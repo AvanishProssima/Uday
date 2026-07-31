@@ -1,0 +1,1933 @@
+From a466da344e54672b3c385512acaf87a995d5b5a1 Mon Sep 17 00:00:00 2001
+From: AvanishProssima <avanish.upadhyay@prossimatech.com>
+Date: Fri, 31 Jul 2026 17:54:20 +0000
+Subject: [PATCH] Beta App Ready with chat features
+
+---
+ .gitignore                                    |   9 +
+ README.md                                     |   4 +
+ SETUP.md                                      | 165 ++++++++
+ dust_local_setup_guide.md                     | 365 ++++++++++++++++++
+ dust_plan.md                                  | 277 +++++++++++++
+ dust_setup_progress.md                        | 170 ++++++++
+ dust_what_is_done.md                          | 209 ++++++++++
+ front-api/esbuild.dev.ts                      |   2 +-
+ front-api/routes/w/[wId]/models.ts            |  12 +-
+ front/components/providers/model_configs.ts   |   2 +
+ front/lib/api/assistant/conversation/title.ts |  56 ++-
+ .../global_agents/configurations/dust/dust.ts |  17 +-
+ front/lib/api/config.ts                       |   6 +
+ front/lib/api/provider_credentials.ts         |   4 +
+ front/lib/api/workos/client.ts                |   4 +-
+ front/lib/iam/workspaces.ts                   |   7 +-
+ .../deepseek/models/deepseek_chat.ts          |  22 ++
+ .../deepseek_deepseek_chat_global_deepseek.ts |  11 +
+ front/lib/llms/stream/index.ts                |   4 +
+ .../providers/deepseek/inputConfig.ts         |  14 +
+ .../deepseek/models/deepseek_chat.ts          |  24 ++
+ .../stream/clients/deepseek.ts                |  75 ++++
+ .../deepseek_deepseek_chat_global_deepseek.ts |  20 +
+ ...seek_deepseek_chat_global_deepseek.test.ts |  23 ++
+ .../model_constructors/types/credentials.ts   |   1 +
+ front/lib/model_constructors/types/hosts.ts   |   2 +
+ front/lib/model_constructors/types/models.ts  |   2 +
+ front/types/assistant/models/deepseek.ts      |   3 -
+ front/types/assistant/models/models.ts        |   3 +-
+ front/types/assistant/models/providers.ts     |   1 +
+ front/types/provider_credential.ts            |   1 +
+ temporal/docker-compose.override.yml          |  12 +
+ 32 files changed, 1482 insertions(+), 45 deletions(-)
+ create mode 100644 SETUP.md
+ create mode 100644 dust_local_setup_guide.md
+ create mode 100644 dust_plan.md
+ create mode 100644 dust_setup_progress.md
+ create mode 100644 dust_what_is_done.md
+ create mode 100644 front/lib/llms/providers/deepseek/models/deepseek_chat.ts
+ create mode 100644 front/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_deepseek.ts
+ create mode 100644 front/lib/model_constructors/providers/deepseek/inputConfig.ts
+ create mode 100644 front/lib/model_constructors/providers/deepseek/models/deepseek_chat.ts
+ create mode 100644 front/lib/model_constructors/stream/clients/deepseek.ts
+ create mode 100644 front/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_deepseek.ts
+ create mode 100644 front/lib/model_constructors/test/endpoints/deepseek_deepseek_chat_global_deepseek.test.ts
+ create mode 100644 temporal/docker-compose.override.yml
+
+diff --git a/.gitignore b/.gitignore
+index 1dd00f9..ed237b3 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -34,6 +34,15 @@ thoughts/*
+ # dust-hive worktrees
+ .hives/
+ 
++# Local env files (secrets — never commit)
++/.env
++/.env.bak
++/.env.infra
++
++# Local runtime logs & pid files
++.logs/
++*.pid
++
+ # Direnv
+ .direnv/
+ .envrc
+diff --git a/README.md b/README.md
+index b74a5d9..093e859 100644
+--- a/README.md
++++ b/README.md
+@@ -4,6 +4,10 @@ Custom AI agent platform to speed up your work.
+ 
+ Check out our [user guides and developer platform](https://docs.dust.tt)
+ 
++## Local development
++
++See [SETUP.md](./SETUP.md) for prerequisites, first-time setup, and the daily run command.
++
+ ## We're hiring
+ 
+ - [About Us](https://dust.tt/home/about)
+diff --git a/SETUP.md b/SETUP.md
+new file mode 100644
+index 0000000..5dd6be9
+--- /dev/null
++++ b/SETUP.md
+@@ -0,0 +1,165 @@
++# Local Development Setup
++
++This guide gets a new contributor from a fresh clone to a running dev stack.
++Everything here is automated by existing scripts — you should not need to do any
++manual wiring beyond installing prerequisites and providing environment variables.
++
++The stack is macOS / Linux / WSL2 only (the dev scripts are bash and rely on
++`nvm` + Homebrew). It is a polyglot monorepo:
++
++| Service        | Lang | What it is                                  |
++| -------------- | ---- | ------------------------------------------- |
++| `front`        | TS   | Business logic, React components, workers   |
++| `front-api`    | TS   | HTTP API (Hono) — serves `/api/*` on :3000  |
++| `front-spa`    | TS   | Browser app + poke (Next)                   |
++| `connectors`   | TS   | Connector service + Temporal workers (:3002)|
++| `core`         | Rust | core-api (:3001), sqlite-worker, oauth      |
++| `sparkle`      | TS   | Design system (build target, not a server)  |
++| `sdks/js`      | TS   | TypeScript SDK (build target)               |
++
++## 1. Prerequisites
++
++Install once:
++
++- **Node 24.x** via [nvm](https://github.com/nvm-sh/nvm). The version is pinned in
++  `.nvmrc` (currently `24.16.0`). `tools/dev.sh` runs `nvm install` for you, so
++  `~/.nvm/nvm.sh` must exist.
++- **npm 11.x** (the repo pins `npm@11.11.0` via `packageManager`). Enable corepack
++  once: `corepack enable`.
++- **Rust toolchain** (stable) — required to build `core/`.
++- **Docker** (Docker Desktop or OrbStack), running. All infrastructure
++  (Postgres, Redis, Elasticsearch, Qdrant, Temporal) runs in Docker.
++- **process-compose**: `brew install f1bonacc1/tap/process-compose`
++- **cargo-watch** (live reload for Rust services): `cargo install cargo-watch`
++
++`tools/dev.sh` checks for Docker, process-compose and cargo-watch and exits with
++the install command if any is missing.
++
++## 2. Environment variables
++
++There is **no committed `.env` template**. You need two kinds of env config:
++
++1. **Infrastructure defaults** — already committed in `.env.infra` (Elasticsearch
++   version, local dev passwords like `ELASTICSEARCH_PASSWORD=devpassword`, Kibana
++   keys). Docker Compose reads these. You do not edit this.
++2. **Application secrets** — live in the root `.env` (LLM provider keys, WorkOS,
++   Stripe, SendGrid, OAuth client IDs, JWT secrets, etc.). This file is **not**
++   shared in git. Get it from a teammate or the internal
++   **"Runbook - Local Dev setup"** Notion page, and drop it at the repo root as `.env`.
++
++Personal overrides go in `.env.local` (gitignored). The app reads env lazily; many
++vars are optional and only needed for specific features (see `front/lib/api/config.ts`
++for the full, authoritative list of what is read).
++
++> Security: before pushing, confirm the root `.env` is **not** tracked by git. Only
++> `.env.local`, `.envrc`, and `.envrc.local` are listed in `.gitignore`. If `.env`
++> is tracked, untrack it (`git rm --cached .env`) and add `/.env` to `.gitignore`.
++
++## 3. First-time setup (do once)
++
++These one-time steps create the databases, search indices, and seed data. Run them
++from the repo root.
++
++```bash
++# 1. Start infrastructure containers (db, redis, ES, qdrant) so the init scripts
++#    can connect. `tools/dev.sh` also does this, but starting infra first lets the
++#    one-time bootstrap run cleanly.
++docker compose up -d db redis elasticsearch qdrant_primary qdrant_secondary
++
++# 2. Create the Postgres databases, the Qdrant collection, and the Elasticsearch
++#    indices. (Requires `cargo` because it runs core binaries.)
++./init_dev_container.sh
++```
++
++`init_dev_container.sh` prints the remaining follow-up commands at the end:
++
++```bash
++# 3. Create tables + seed plans. `--unsafe` bypasses the "must be on main & clean"
++#    guard that protects production; it is required for local dev branches.
++cd front  && ./admin/init_db.sh   --unsafe && cd -
++cd front  && ./admin/init_plans.sh --unsafe && cd -
++cd connectors && npm run migration:apply && cd -
++cd core   && cargo run --bin init_db && cd -
++```
++
++Notes:
++- `front/admin/init_db.sh` refuses to run unless you are on `main` and up to date
++  with `origin/main`, **unless** you pass `--unsafe` (or set `ALLOW_UNSAFE_INITDB=true`).
++  Always use `--unsafe` locally.
++- To wipe and recreate everything: `./init_dev_container.sh --reset-db`, then repeat step 3.
++
++## 4. Daily run
++
++```bash
++./tools/dev.sh
++```
++
++This single command does everything: selects the Node version via nvm, clears stale
++SDK build artifacts, runs `npm install` for all workspaces, and launches
++**process-compose** with `tools/process-compose.yaml`. process-compose then brings up:
++
++- infra (Docker: Postgres, Redis, ES, Qdrant, Temporal + search-attribute bootstrap),
++- SDK build watchers (`sparkle`, `sdks/js`) — readiness gates for the app,
++- core Rust services with live reload (`core-api`, `sqlite-worker`, `oauth`),
++- the app: `front-api`, `front-workers`, `connectors`, `front-spa`, `front-poke`.
++
++> Always run `tools/dev.sh`, never `process-compose` directly. A guard process
++> (`_check-start-script`) fails the launch if you skip the wrapper, because the
++> wrapper sets up nvm, clears stale artifacts, and installs deps.
++
++The process-compose TUI lets you start/stop/restart individual services and view
++per-service logs. Closing the TUI stops all managed processes.
++
++## 5. Ports
++
++| Port | Service        | Check                              |
++| ---- | -------------- | ---------------------------------- |
++| 3000 | front-api      | `curl localhost:3000/api/healthz`  |
++| 3001 | core-api       | Rust service                       |
++| 3002 | connectors     | Connector API                      |
++| 5432 | postgres       | `dev:dev`                          |
++| 6379 | redis          |                                    |
++| 9200 | elasticsearch  | user `elastic` / pw from `.env.infra` |
++| 6333 | qdrant         |                                    |
++| 7233 | temporal       |                                    |
++
++The browser app is served by `front-spa`; its URL is `NEXT_PUBLIC_DUST_APP_URL`
++(set in your `.env`).
++
++## 6. Tests, type-check, lint
++
++```bash
++# front tests (watch mode)
++cd front && ./admin/test.sh              # or: npm run test -- <file>
++
++# connectors tests (requires a test DB URI)
++cd connectors && ./admin/test.sh         # needs TEST_CONNECTORS_DATABASE_URI
++
++# core tests
++cd core && cargo test
++
++# type-check the front workspace
++cd front && npx tsgo --noEmit
++
++# format / lint changed files (Biome) — run from repo root
++npm run format:changed
++```
++
++## 7. Common gotchas
++
++- **"ERROR: Run tools/dev.sh instead of invoking process-compose directly"** — you
++  launched process-compose without the wrapper. Use `./tools/dev.sh`.
++- **Docker not running** — start Docker Desktop / OrbStack first.
++- **`nvm: command not found`** — `tools/dev.sh` sources `~/.nvm/nvm.sh`; install nvm.
++- **init_db.sh aborts with "Not on main branch"** — pass `--unsafe` for local dev.
++- **Elasticsearch won't start / OOM** — give Docker enough memory; the ES heap is
++  `512m` (see `.env.infra`). Raise `ES_LOCAL_HEAP_MAX` if needed.
++- **Stale SDK errors after switching branches** — `tools/dev.sh` clears
++  `sdks/js/dist`; if you bypass it, run `rm -rf sdks/js/dist` manually.
++
++## 8. Optional services
++
++Disabled by default in process-compose (start from the TUI or REST as needed):
++`marketing-site`, `sparkle-storybook`, `viz`, browser extensions, `ngrok` (for
++Slack/webhooks), `stripe` CLI (billing webhooks), `apache-tika` (text extraction),
++`kibana` (ES UI), `gotenberg` (document preview), `novu` (notifications).
+diff --git a/dust_local_setup_guide.md b/dust_local_setup_guide.md
+new file mode 100644
+index 0000000..ffb22e5
+--- /dev/null
++++ b/dust_local_setup_guide.md
+@@ -0,0 +1,365 @@
++# Dust.tt — Local Setup Guide (WSL2 Ubuntu)
++
++> Run ALL commands from inside the **Ubuntu** terminal (Start menu → "Ubuntu", or `wsl` in PowerShell).
++> Repo path in WSL: `~/dust` (= `/home/dust/dust`). Do NOT use `/mnt/c/...` for running services (too slow + wrong binaries).
++
++---
++
++## STEP 0 — Finish prep (one-time)
++
++### 0.1 Open Ubuntu, verify tools
++```bash
++nvm use default          # should say "Now using node v24.16.0"
++node -v                  # v24.16.0
++rustc --version          # 1.97.x
++cargo-watch -V
++process-compose version
++psql --version
++```
++If `nvm use default` fails, run:
++```bash
++export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && nvm alias default 24.16.0
++```
++
++### 0.2 Verify Docker works inside Ubuntu
++```bash
++docker ps
++```
++You should see the running containers (qdrant, redis, etc.).
++If you get "command not found" or "Cannot connect to the Docker daemon":
++→ Docker Desktop → Settings → Resources → WSL Integration → enable **Ubuntu** → Apply & restart.
++
++### 0.3 npm install in the WSL repo (REQUIRED — do this even if you did it on Windows)
++```bash
++cd ~/dust
++npm install --no-audit --no-fund
++```
++This takes 5–10 min. When done, `ls node_modules | wc -l` should show thousands.
++
++---
++
++## STEP 1 — Create your `.env` file (the critical step)
++
++`front-api` reads env vars via `front/lib/api/config.ts`, which **throws on any missing required var**. There is no `.env.example` in the repo, so create one.
++
++Create `~/dust/.env` and fill it. Two categories: **local stubs** (use as-is) and **real credentials** (you must supply).
++
++```bash
++# ---- .env : copy below this line into ~/dust/.env ----
++
++# === PUBLIC URLs ===
++NEXT_PUBLIC_DUST_API_URL=http://localhost:3000
++NEXT_PUBLIC_DUST_APP_URL=http://localhost:3000
++NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL=http://localhost:3000
++DUST_WEBHOOKS_PUBLIC_URL=http://localhost:3000
++DUST_AUTH_REDIRECT_BASE_URL=http://localhost:3000
++
++# === DATABASES (created in Step 2) ===
++FRONT_DATABASE_URI=postgresql://dev:dev@localhost:5432/dust_front
++CONNECTORS_DATABASE_URI=postgresql://dev:dev@localhost:5432/dust_connectors
++CORE_DATABASE_URI=postgresql://dev:dev@localhost:5432/dust_api
++OAUTH_DATABASE_URI=postgresql://dev:dev@localhost:5432/dust_oauth
++DATABASES_STORE_DATABASE_URI=postgresql://dev:dev@localhost:5432/dust_databases_store
++
++# === REDIS ===
++REDIS_URI=redis://localhost:6379
++REDIS_CACHE_URI=redis://localhost:6379
++
++# === INTERNAL SERVICES ===
++CORE_API=http://localhost:3001
++CORE_API_KEY=soupinou
++OAUTH_API=http://localhost:3006
++CONNECTORS_API=http://localhost:3002
++DUST_CONNECTORS_SECRET=local-connectors-secret-change-me
++DUST_CONNECTORS_WEBHOOKS_SECRET=local-webhooks-secret-change-me
++
++# === SEARCH ===
++QDRANT_URL=http://localhost:6333
++QDRANT_USE_SHARDING=true
++ELASTICSEARCH_URL=http://localhost:9200
++ELASTICSEARCH_USERNAME=elastic
++ELASTICSEARCH_PASSWORD=devpassword    # MUST match what you pass to docker compose (Step 2)
++
++# === REGION / MISC ===
++REGI ON=local
++PORT=3000
++
++# === RANDOM SECRETS (generate with: openssl rand -hex 32) ===
++WORKOS_COOKIE_PASSWORD=REPLACE_WITH_32PLUS_RANDOM_CHARS_xxxxxxxxxxxxxxxx
++DUST_SANDBOX_JWT_SECRET=REPLACE_RANDOM
++DUST_INVITE_TOKEN_SECRET=REPLACE_RANDOM
++DUST_DEVELOPERS_SECRETS_SECRET=REPLACE_RANDOM
++DUST_MCP_SERVER_CREDENTIALS_SECRET=REPLACE_RANDOM
++VIZ_JWT_SECRET=REPLACE_RANDOM
++VIZ_PUBLIC_URL=http://localhost:3000
++DUST_DEVELOPERS_SECRETS_SECRET=REPLACE_RANDOM
++
++# === STORAGE (dummy for boot; real uploads need GCS or a fork) ===
++DUST_UPLOAD_BUCKET=local-uploads-bucket
++DUST_PRIVATE_UPLOADS_BUCKET=local-private-uploads-bucket
++EGRESS_PROXY_POLICY_BUCKET=local-egress-policy-bucket
++
++# === REQUIRED REAL CREDENTIALS (platform will not fully work without these) ===
++# WorkOS (login) — get from https://dashboard.workos.com
++WORKOS_API_KEY=
++WORKOS_CLIENT_ID=
++WORKOS_ISSUER_URL=https://api.workos.com
++WORKOS_AUTHKIT_DOMAIN=               # e.g. your-app.authkit.app
++WORKOS_ENVIRONMENT_ID=
++
++# LLM — at least one provider (OpenAI is easiest)
++DUST_MANAGED_OPENAI_API_KEY=
++# Or self-hosted (Ollama/vLLM):
++# DUST_MANAGED_OPENAI_API_KEY=anything
++# DUST_MANAGED_OPENAI_BASE_URL=http://localhost:11434/v1
++
++# E2B sandbox (dummy OK if no agent runs code)
++E2B_API_KEY=local-dummy
++
++# === OAUTH APPS (one per connector you want to use) ===
++# Leave empty until you register each app (Step 8)
++OAUTH_SLACK_CLIENT_ID=
++OAUTH_SLACK_BOT_CLIENT_ID=
++OAUTH_GOOGLE_DRIVE_CLIENT_ID=
++OAUTH_NOTION_CLIENT_ID=
++# ...secrets come from the same registrations
++```
++
++> **Reality check:** The `.env` above will get the **process to boot** and `/api/healthz` to respond.
++> Actual **login** needs real WorkOS values. **Agents** need a real LLM key. **Connectors** need their OAuth apps. Everything throws only when its code path runs, so you can bring the stack up with dummies and fill real creds in incrementally.
++
++Generate random secrets:
++```bash
++for i in 1 2 3 4 5 6; do openssl rand -hex 32; done
++```
++
++---
++
++## STEP 2 — Start infrastructure containers
++
++### 2.1 Set Elasticsearch vars (these feed `docker-compose.yml`)
++Put them in your shell or a separate `~/dust/.env.infra` you source:
++```bash
++export ES_LOCAL_VERSION=8.16.0
++export ES_LOCAL_CONTAINER_NAME=dev-elasticsearch
++export ES_LOCAL_PORT=9200
++export ES_LOCAL_HEAP_INIT=1g
++export ES_LOCAL_HEAP_MAX=2g
++export ELASTICSEARCH_PASSWORD=devpassword     # must match .env above
++export KIBANA_LOCAL_PASSWORD=kibanapassword
++export KIBANA_LOCAL_CONTAINER_NAME=dev-kibana
++export KIBANA_LOCAL_PORT=5601
++export KIBANA_ENCRYPTION_KEY=$(openssl rand -hex 16)
++```
++> Tip: save these into `~/dust/.env.infra` and `set -a; source ~/dust/.env.infra; set +a` each session.
++
++### 2.2 Bring up the infra
++```bash
++cd ~/dust
++docker compose up -d                              # postgres, redis, qdrant, elasticsearch
++(cd temporal && docker compose up -d)             # temporal + its own pg/es (port 7233, UI 8080)
++```
++Verify:
++```bash
++docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
++```
++You should see: postgres on 5432, redis 6379, qdrant 6333/6334, elasticsearch 9200, temporal 7233, temporal-ui 8080.
++
++Check ES responds:
++```bash
++curl -u elastic:devpassword http://localhost:9200
++```
++
++---
++
++## STEP 3 — Create databases + search indices (one-time)
++
++This runs `init_dev_container.sh`, which creates 7 Postgres DBs, the Qdrant collection, and core ES indices.
++
++```bash
++cd ~/dust
++./init_dev_container.sh
++```
++If any DB already exists it will error on that line — that's fine, ignore "database already exists".
++
++Then set up tables (the script prints these at the end — run them):
++```bash
++cd ~/dust/front      && ./admin/init_db.sh --unsafe && ./admin/init_plans.sh --unsafe && cd ..
++cd ~/dust/connectors && ./admin/init_db.sh --unsafe && cd ..
++cd ~/dust/core       && cargo run --bin init_db && cd ..
++```
++> `init_db.sh --unsafe` refuses unless on git `main` and up to date. `--unsafe` bypasses that. If it still complains, set `ALLOW_UNSAFE_INITDB=true`.
++
++---
++
++## STEP 4 — Build shared libraries (sparkle + sdks/js)
++
++`front-api` imports `@dust-tt/sparkle` and `@dust-tt/client`. Build them once:
++```bash
++cd ~/dust/sparkle && npm run build && cd ..
++cd ~/dust/sdks/js && npm run build && cd ..   # if it has a build script; check package.json
++```
++> If `npm run build` doesn't exist for sdks/js, the workspace `npm install` already symlinked it — check `ls sdks/js/dist`.
++
++---
++
++## STEP 5 — Run the Core services (Rust)
++
++Open **3 separate Ubuntu terminals** (or use tmux). In each, load env first:
++```bash
++cd ~/dust
++set -a; source .env; source .env.infra; set +a
++. "$HOME/.cargo/env"
++```
++
++Terminal A — **core-api** (port 3001):
++```bash
++cd ~/dust/core && cargo run --bin core-api
++```
++Terminal B — **oauth** (port 3006):
++```bash
++cd ~/dust/core && cargo run --bin oauth
++```
++Terminal C — **sqlite-worker** (no port; polls core-api):
++```bash
++cd ~/dust/core
++CORE_API=http://localhost:3001 IS_LOCAL_DEV=1 \
++DATABASES_STORE_DATABASE_URI=postgresql://dev:dev@localhost:5432/dust_databases_store \
++CORE_API_KEY=soupinou HOSTNAME=loc \
++cargo run --bin sqlite-worker
++```
++> First Rust build is slow (10–25 min, many deps). Subsequent builds are fast. Use `cargo watch -x 'run --bin core-api'` later for auto-reload.
++
++Verify core-api is up:
++```bash
++curl http://localhost:3001/healthz    # or just check the log shows "listening on :3001"
++```
++
++---
++
++## STEP 6 — Run Connectors (port 3002)
++
++New terminal, load env, then:
++```bash
++cd ~/dust
++set -a; source .env; set +a
++cd connectors && ./admin/dev.sh
++```
++`dev.sh` runs `tsx ./src/start.ts -p 3002` (Express server + all connector Temporal workers).
++
++Verify:
++```bash
++curl http://localhost:3002/healthz    # or watch logs for "listening on 3002"
++```
++
++---
++
++## STEP 7 — Run front-api (port 3000)
++
++New terminal, load env, then:
++```bash
++cd ~/dust
++set -a; source .env; set +a
++cd front-api && npm run dev
++```
++This runs the Hono API via esbuild. Watch for errors — if it throws on a missing env var, add it to `.env` and restart.
++
++Verify:
++```bash
++curl http://localhost:3000/api/healthz
++```
++If you get a JSON health response → **front-api is live.** 🎉
++
++---
++
++## STEP 8 — Run front-spa (browser UI, port 5173)
++
++New terminal, load env, then:
++```bash
++cd ~/dust
++set -a; source .env; set +a
++cd front-spa && npm run dev:app
++```
++Open **http://localhost:5173** in your browser.
++
++> Login will fail until WorkOS creds in `.env` are real. That's expected at this stage.
++
++---
++
++## STEP 9 (later) — Connect the apps (Slack/Notion/Google Drive/Gmail)
++
++For each provider, register your own OAuth app and put client ID + secret in `.env`:
++
++| App | Register at | Env vars |
++|---|---|---|
++| Slack | https://api.slack.com/apps | `OAUTH_SLACK_CLIENT_ID`, `OAUTH_SLACK_BOT_CLIENT_ID` (+ secrets) |
++| Google Drive + Gmail | Google Cloud Console → enable Drive API + Gmail API → OAuth consent (Testing mode) | `OAUTH_GOOGLE_DRIVE_CLIENT_ID` (+ secret) |
++| Notion | https://www.notion.so/my-integrations | `OAUTH_NOTION_CLIENT_ID` (+ secret) |
++
++Set redirect URIs to your host (e.g. `http://localhost:3000/...` — check `connectors/src/` for exact paths). Then in the running UI: **Connectors → Connect** each one.
++
++---
++
++## THE EASY WAY — use process-compose instead of manual terminals
++
++Once Steps 0–3 are done (env + infra + DBs), you can replace Steps 5–8 with one command:
++```bash
++cd ~/dust
++./tools/dev.sh
++```
++This runs process-compose with `tools/process-compose.yaml` and boots core → front-api → workers → connectors → spa with health-gated ordering, in one TUI.
++
++⚠️ `dev.sh` requires `process-compose` and `cargo-watch` on PATH (✅ installed) and **all env vars exported in the shell that launches it**. So:
++```bash
++cd ~/dust
++set -a; source .env; source .env.infra; set +a
++. "$HOME/.cargo/env"
++nvm use default
++./tools/dev.sh
++```
++
++---
++
++## Troubleshooting cheat-sheet
++
++| Symptom | Fix |
++|---|---|
++| `nvm: command not found` in a new shell | `export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh"` |
++| `error: environment variable X is required` at boot | Add `X=` to `.env`, re-source, restart service |
++| core-api: "cannot connect to postgres" | Check `docker ps` shows postgres, DBs created (Step 3) |
++| elasticsearch won't start | You forgot to `export ES_LOCAL_*` before `docker compose up` |
++| `init_db.sh` refuses | Add `--unsafe`, or `export ALLOW_UNSAFE_INITDB=true` |
++| Rust build OOM / very slow | It's normal first time; close other apps. Subsequent builds cached. |
++| Login fails / redirect to WorkOS error | WorkOS creds missing or wrong in `.env` |
++| Port already in use | `lsof -i :3000` (or the port) to find & kill, or stop the old service |
++| `docker compose` not found in Ubuntu | Re-enable Docker Desktop WSL integration (Step 0.2) |
++
++---
++
++## Port reference
++
++| Service | Port |
++|---|---|
++| front-api | 3000 |
++| core-api | 3001 |
++| connectors | 3002 |
++| oauth | 3006 |
++| front-spa (app) | 5173 |
++| postgres | 5432 |
++| redis | 6379 |
++| qdrant | 6333 / 6334 |
++| elasticsearch | 9200 |
++| temporal | 7233 (+ UI 8080) |
++| apache-tika (optional) | 9998 |
++| gotenberg (optional) | 3100 |
++
++---
++
++## What "live" means at each milestone
++- **After Step 7:** front-api process boots, `/api/healthz` responds. You can read code, hit endpoints.
++- **After Step 8:** UI loads in browser (but login fails without WorkOS).
++- **With WorkOS filled in:** you can sign up/in, create a workspace.
++- **With LLM key filled in:** agents can run.
++- **With OAuth apps (Step 9):** connectors (Slack/Notion/Drive/Gmail) connect and sync.
++
++Come back with any specific error and I'll help unblock it.
+diff --git a/dust_plan.md b/dust_plan.md
+new file mode 100644
+index 0000000..2148c49
+--- /dev/null
++++ b/dust_plan.md
+@@ -0,0 +1,277 @@
++# Dust.tt — Local Execution Plan (working personal instance)
++
++> **Target:** login (WorkOS) + agents (LLM) + one connector (Google Drive), running locally.
++> **Machine:** Windows 11 + WSL2 Ubuntu, **4GB RAM + 4GB swap** (hard ceiling ~3.3GB usable).
++> **Repo:** `~/dust` (= `\\wsl.localhost\Ubuntu\home\dust\dust`).
++> **Reality:** this repo *is* dust.tt (Apache-2.0). Features already exist in code. The work is:
++> boot it -> wire real SaaS creds -> run services. No feature re-implementation needed.
++> Companion docs: `dust_local_setup_guide.md` (how-to), `dust_setup_progress.md` (solved bugs).
++
++---
++
++## Verified current state (probed this session)
++
++| Item | Status |
++|---|---|
++| Docker containers | **ALL DOWN** (WSL restart) |
++| DB tables | **0** across every DB (hard blocker) |
++| Qdrant / Elasticsearch | not responding (down) |
++| App services (3000/3001/3002/3006/5173) | none listening |
++| Rust bins (`core-api`,`oauth`,`init_db`,`sqlite-worker`) | **BUILT** (expensive part done) |
++| `sparkle/dist` | **BUILT** |
++| `.env` infra vars | all set (REGION, DB URIs, QDRANT_CLUSTER_0_*, ES, CORE_API_KEY) |
++| `.env` real creds | **BLANK**: `DUST_MANAGED_OPENAI_API_KEY`, `WORKOS_API_KEY`, `WORKOS_CLIENT_ID`, `WORKOS_AUTHKIT_DOMAIN`, `WORKOS_ENVIRONMENT_ID`, `OAUTH_GOOGLE_DRIVE_CLIENT_ID/SECRET` |
++| Memory available | ~3.3GB with infra down |
++
++**Net:** nothing is broken in code. It's just down + unprovisioned. The two blockers are
++(1) zero DB tables and (2) blank credentials.
++
++---
++
++## Session bootstrap (run in EVERY new Ubuntu shell before any command)
++
++```bash
++cd ~/dust
++set -a; source .env; source .env.infra; set +a
++export CXXFLAGS="-include cstdint"
++export OPENSSL_NO_VENDOR=1
++export CARGO_BUILD_JOBS=1
++export MAKEFLAGS="-j1"
++. "$HOME/.nvm/nvm.sh" && nvm use default
++. "$HOME/.cargo/env"
++```
++
++---
++
++## Architecture (so the phases make sense)
++
++| Service | Lang | Port | Role |
++|---|---|---|---|
++| front-api | Node (Hono/esbuild) | 3000 | main API the browser talks to |
++| front-spa | Node (Vite/React) | 5173 | browser UI |
++| core-api | Rust | 3001 | agents, LLM calls, embeddings, data sources |
++| oauth | Rust | 3006 | centralized OAuth manager (holds connector creds) |
++| sqlite-worker | Rust | — | syncs DB-store |
++| connectors | Node | 3002 | connector sync; every sync = a Temporal workflow |
++| temporal | docker | 7233 | workflow engine for connectors |
++| postgres / redis / qdrant / elasticsearch | docker | 5432/6379/6333/9200 | infra |
++
++Key fact (from `connectors/src/lib/temporal.ts:54-59`): when `NODE_ENV` is NOT
++production/staging, connectors connect to Temporal on **localhost:7233 by default**
++— **no `TEMPORAL_*` address env vars needed** locally. Just run the temporal container.
++
++---
++
++## Phase 0 — Resurrect infrastructure  (no creds needed)
++
++```bash
++cd ~/dust
++set -a; source .env.infra; set +a   # CRITICAL: source BEFORE up, or ES volume corrupts
++docker compose up -d db redis qdrant_primary elasticsearch
++# wait for ES health:
++until [ "$(docker inspect -f '{{.State.Health.Status}}' dev-elasticsearch 2>/dev/null)" = "healthy" ]; do sleep 5; done
++```
++
++**Deliberately skip** `qdrant_secondary`, `apache-tika`, `kibana` to save ~600MB RAM.
++(Add tika back only if syncing PDF/DOCX through Drive later.)
++
++Verify:
++```bash
++psql "postgresql://dev:dev@localhost:5432/dust_front" -tAc "select 1"   # -> 1
++curl -s -u elastic:devpassword http://localhost:9200/_cluster/health | grep status  # green/yellow
++curl -s http://localhost:6333/collections                                          # lists c_openai_...
++```
++
++Errors to pre-empt:
++- ES "unhealthy / failed to authenticate [kibana_system]" => corrupted volume from a prior
++  boot without `.env.infra`. Fix: `docker compose rm -sf elasticsearch; docker volume rm dust_dev-elasticsearch; docker compose up -d elasticsearch` (fresh bootstrap).
++
++---
++
++## Phase 1 — Create DB tables  (THE hard blocker; no creds needed)
++
++```bash
++cd ~/dust/front      && ALLOW_UNSAFE_INITDB=true ./admin/init_db.sh --unsafe && ./admin/init_plans.sh --unsafe
++cd ~/dust/connectors && ALLOW_UNSAFE_INITDB=true ./admin/init_db.sh --unsafe
++cd ~/dust/core       && cargo run --bin init_db
++```
++
++`cargo run --bin init_db` is fast (binary built). `init_db.sh` builds no Rust.
++
++**Verify (mandatory — these scripts print "success" even on failure, no `set -e`):**
++```bash
++for db in dust_front dust_connectors dust_api dust_oauth; do
++  n=$(psql "postgresql://dev:dev@localhost:5432/$db" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public';")
++  echo "$db: $n tables"
++done
++```
++Each must show **dozens**. If any is 0, that script silently failed — re-run it and read its output.
++
++---
++
++## Phase 2 — Rust core services  (no creds needed to BOOT)
++
++Three terminals (or tmux), each with the session bootstrap sourced:
++```bash
++# core-api (3001)
++cd ~/dust/core && cargo run --bin core-api
++# oauth (3006)
++cd ~/dust/core && cargo run --bin oauth
++# sqlite-worker
++cd ~/dust/core && CORE_API=http://localhost:3001 IS_LOCAL_DEV=1 \
++  DATABASES_STORE_DATABASE_URI=postgresql://dev:dev@localhost:5432/dust_databases_store \
++  CORE_API_KEY=soupinou HOSTNAME=loc cargo run --bin sqlite-worker
++```
++First launch of `oauth`/`sqlite-worker` compiles (single-threaded, ~2-5 min each; deps cached).
++Verify: `curl -s http://localhost:3001/healthz` and the oauth log shows listening on 3006.
++
++> RAM tip: these three Rust bins idle ~230MB total. Fine on 4GB now that builds are done.
++
++---
++
++## Phase 3 — Web layer  (no creds needed to BOOT)
++
++```bash
++cd ~/dust/front-api && npm run dev      # port 3000
++cd ~/dust/front-spa && npm run dev:app  # port 5173
++```
++Verify: `curl -s http://localhost:3000/api/healthz`; open http://localhost:5173.
++**UI loads now; login will fail until Phase 4.** That's expected.
++
++Error to pre-empt: if front-api throws "X is required", add `X=` to `.env`, re-source, restart.
++
++---
++
++## Phase 4 — Real auth (WorkOS)  -> login works
++
++1. Sign up free at dashboard.workos.com -> create an **AuthKit** app.
++2. In AuthKit, set the application redirect URI to `http://localhost:3000/...`
++   (match the front-api auth callback route) and note the domain `xxx.authkit.app`.
++3. From the WorkOS dashboard copy: API Key, Client ID, Environment ID.
++4. Fill `.env`:
++   ```
++   WORKOS_API_KEY=<...>
++   WORKOS_CLIENT_ID=<...>
++   WORKOS_AUTHKIT_DOMAIN=xxx.authkit.app
++   WORKOS_ENVIRONMENT_ID=<...>
++   ```
++5. Restart core-api + front-api (re-source `.env`).
++6. Test: http://localhost:5173 -> sign up -> **workspace created** = success.
++
++Errors to pre-empt:
++- redirect_400 / "redirect_uri mismatch" => the URI in WorkOS doesn't exactly match what the
++  app sends. Copy the exact URI from the failing browser URL into WorkOS.
++- Missing `WORKOS_ENVIRONMENT_ID` => redirect/auth flow 400s.
++
++---
++
++## Phase 5 — Agents (LLM)  -> chat works
++
++Easiest: OpenAI prepaid (~$5). Add to `.env`:
++```
++DUST_MANAGED_OPENAI_API_KEY=sk-...
++```
++Local alternative (no spend, slower):
++```
++DUST_MANAGED_OPENAI_API_KEY=anything
++DUST_MANAGED_OPENAI_BASE_URL=http://localhost:11434/v1
++```
++(and run Ollama with a model + an embedding model). Restart core-api.
++
++Test: create an Assistant -> send a message -> it replies; embeddings hit Qdrant.
++> Use skill `dust-llm` here if wiring a non-default model/region.
++
++---
++
++## Phase 6 — Google Drive connector  -> docs become knowledge
++
++Connectors' sync runs as **Temporal workflows**, so Temporal is mandatory.
++
++### 6a. Run Temporal (its own compose; note version env vars it needs)
++```bash
++cd ~/dust/temporal
++# set versions it references:
++export TEMPORAL_VERSION=1.24.1
++export POSTGRESQL_VERSION=15
++export ELASTICSEARCH_VERSION=7.17.0
++docker compose up -d   # temporal + temporal-postgresql + temporal-elasticsearch (256m heap)
++```
++- If `temporal-elasticsearch` misbehaves (same corruption bug as the main ES): wipe+recreate its
++  volume the same way as Phase 0.
++- Verify: `curl -s http://localhost:7233` (or `docker logs temporal` shows "default" namespace up).
++
++### 6b. Set the Drive OAuth creds (consumed by the `oauth` Rust service)
++Confirmed var names (from `core/src/oauth/providers/google_drive.rs:22-25`):
++```
++OAUTH_GOOGLE_DRIVE_CLIENT_ID=<google oauth client id>
++OAUTH_GOOGLE_DRIVE_CLIENT_SECRET=<google oauth client secret>
++```
++Restart `oauth` after setting these.
++
++### 6c. Register the Google Cloud OAuth app
++- Google Cloud Console -> new project -> enable **Google Drive API** (+ Gmail API if wanted).
++- OAuth consent screen -> "Testing" -> add yourself as a test user.
++- Credentials -> OAuth client ID (Web). Authorized redirect URI: the Dust oauth callback
++  (confirm the exact path from the connectors/oauth routes at runtime; register it in Google).
++- Put the resulting client id/secret into the two vars above.
++
++### 6d. Start connectors
++```bash
++cd ~/dust && set -a; source .env; set +a
++cd connectors && ./admin/dev.sh    # port 3002, starts Express + Temporal workers
++```
++The workers auto-connect to Temporal on localhost:7233 (no `TEMPORAL_*` address config needed
++locally). Verify: `curl -s http://localhost:3002/healthz`.
++
++### 6e. Connect + sync
++In the UI: Assistant knowledge -> add Google Drive -> OAuth -> pick a folder -> sync.
++Success: files appear as data-source nodes; querying the assistant surfaces their content.
++> Use skill `dust-temporal` if Temporal workflow issues arise.
++
++---
++
++## 4GB memory strategy (the binding constraint)
++
++Steady-state estimates (Phases 0-5): postgres ~100 + redis ~15 + qdrant ~150 + ES ~700 +
++3 Rust ~230 + front-api ~120 + front-spa ~200 = **~1.5GB**. Comfortable.
++
++Phase 6 adds temporal ~300 + temporal-ES ~350 + connectors ~150 = **+0.8GB** -> tightest point.
++Mitigations if you OOM here:
++- Run Temporal with **postgres visibility only**: in `temporal/docker-compose.yml` set
++  `ENABLE_ES=false` and drop the `elasticsearch` + `ES_*` bits (saves ~350MB). Visibility
++  queries are slower but fine for one workspace.
++- `cd front-spa && npm run build` and serve the static build instead of Vite dev (saves ~200MB)
++  when you're not editing the UI.
++- Stop `qdrant_secondary` permanently (already skipped).
++- Close browsers/other apps; the earlier OOMs were during Rust *builds*, which are now done.
++
++---
++
++## Skills to invoke while executing
++
++| Phase | Skill | When |
++|---|---|---|
++| 5 | `dust-llm` | wiring a non-default model/region/base-url |
++| 6 | `dust-temporal` | Temporal/workers issues |
++| 6 | `dust-db-migration` | if a schema change is ever needed |
++| later | `dust-webhook-source` | adding a webhook-style connector |
++| later | `dust-mcp-server` | adding an internal MCP integration |
++
++---
++
++## Standing gotchas (from solved history)
++
++- `init_db.sh` / `init_dev_container.sh` have no `set -e` -> "success" lies. Always re-verify.
++- ES volume corruption recurs if `.env.infra` isn't sourced before `docker compose up`.
++- `QDRANT_URL=6333` (REST) stays; only `QDRANT_CLUSTER_0_URL=6334` (gRPC) for the Rust client.
++- Heredoc with `<<'EOF'` suppresses `$(...)`; use `<<EOF` when generating secrets.
++- `wsl --shutdown` is a Windows command, not Linux.
++
++---
++
++## Milestone meanings
++
++- After Phase 3: stack boots, UI loads, `/api/healthz` green.
++- After Phase 4: can sign up / log in / create a workspace.
++- After Phase 5: can chat with an assistant.
++- After Phase 6: assistant reads your Google Drive.
+diff --git a/dust_setup_progress.md b/dust_setup_progress.md
+new file mode 100644
+index 0000000..9ecc633
+--- /dev/null
++++ b/dust_setup_progress.md
+@@ -0,0 +1,170 @@
++# Dust Local Setup — Progress & Context (Reference for New Sessions)
++
++> **Machine:** Windows 11 laptop, 5.85 GB total RAM (very constrained).
++> **WSL2 Ubuntu** at `~/dust` (= `\\wsl.localhost\Ubuntu\home\dust\dust` from Windows).
++> **Toolchain:** Node v24.16.0 (nvm), Rust stable, GCC 15, Docker Desktop with WSL integration.
++> Last updated: session that got through ES-index creation + Qdrant collection.
++
++---
++
++## 1. Critical environment constraints (READ FIRST)
++
++- **WSL RAM: 4 GB + 4 GB swap**, set in `C:\Users\7CIN\.wslconfig`:
++  ```ini
++  [wsl2]
++  memory=4GB
++  swap=4GB
++  processors=4
++  ```
++- **`vm.max_map_count=262144`** persisted via `/etc/wsl.conf` (for Elasticsearch).
++- **Cargo MUST run single-threaded** or the build OOM-kills `rustc`. Every cargo shell needs:
++  ```bash
++  export CXXFLAGS="-include cstdint"          # GCC 15 fix for sentencepiece-sys
++  export OPENSSL_NO_VENDOR=1                   # use system openssl (libssl-dev + pkg-config installed)
++  export CARGO_BUILD_JOBS=1
++  export MAKEFLAGS="-j1"
++  ```
++  **DO NOT** also set `CFLAGS="-include cstdint"` — `<cstdint>` is C++ only and breaks cmake's C compiler test.
++- For very heavy builds (e.g. `core-api`), may need to `docker stop dev-elasticsearch` to free ~700 MB, then restart after.
++
++---
++
++## 2. Problems already solved (don't redo)
++
++| Symptom | Root cause | Fix |
++|---|---|---|
++| `sentencepiece-sys` compile error: `'uint32_t' does not name a type` | GCC 15 stopped transitively including `<cstdint>` | `export CXXFLAGS="-include cstdint"` |
++| `cmake` C compiler test fails: `fatal error: cstdint: No such file` | `CFLAGS` was also set to `-include cstdint` (C++ header in C) | Only set `CXXFLAGS`, never `CFLAGS` |
++| `REGION is required but not set` | `.env` missing `REGION=local` | Added `REGION=local` to `.env` |
++| `dev-elasticsearch` exits "unhealthy" + logs spam `failed to authenticate user [kibana_system]` | ES volume bootstrapped earlier without `ES_LOCAL_*` vars; password mismatch persisted in volume | `docker compose rm -sf elasticsearch; docker volume rm dust_dev-elasticsearch; docker compose up -d elasticsearch` (fresh bootstrap with correct `ELASTIC_PASSWORD=devpassword`) |
++| `rustc` killed, `signal: 9, SIGKILL` mid-build | OOM — WSL had only 2.8 GB | `.wslconfig` → `memory=4GB swap=4GB`; reduced ES heap to 512m; `-j1` |
++| ES still OOMs at 2 GB heap | Dev doesn't need that much | `.env.infra`: `ES_LOCAL_HEAP_INIT=512m`, `ES_LOCAL_HEAP_MAX=512m` |
++| `Error creating collection ... h2 protocol error` from `qdrant_create_collection` | Qdrant Rust client uses gRPC (port 6334), not REST (6333) | `QDRANT_CLUSTER_0_URL=http://localhost:6334` (NOT 6333) |
++| `QDRANT_CLUSTER_0_URL is not set` | Per-cluster env var required by `core/src/data_sources/qdrant.rs:83` | Added `QDRANT_CLUSTER_0_URL` and `QDRANT_CLUSTER_0_API_KEY=dev` to `.env` |
++| `.env` secrets ended up as literal `$(openssl rand -hex 32)` text | Heredoc was `<<'EOF'` (single-quoted suppresses substitution) | Use `<<EOF` (unquoted) so `$(...)` executes |
++| `wsl: command not found` when user ran `wsl --shutdown` inside Ubuntu | `wsl.exe` is a Windows command, not Linux | Run from PowerShell, or `powershell.exe -Command "wsl --shutdown"` from inside WSL |
++
++---
++
++## 3. Setup state — what is DONE
++
++### Config files
++- `~/dust/.env` — populated with: REGION=local, PORT=3000, all DB URIs, REDIS_*, QDRANT_URL (REST, 6333), QDRANT_CLUSTER_0_URL (gRPC, 6334) + API_KEY=dev, ELASTICSEARCH_* (elastic/devpassword), CORE_API(_KEY)/OAUTH_API/CONNECTORS_API, all NEXT_PUBLIC_* URLs, internal DUST_* secrets (all generated via openssl, 64-char hex), DUST_UPLOAD_BUCKET (dummy), E2B_API_KEY=local-dummy, VIZ_*.
++  - **Still empty (intentional for now):** `WORKOS_API_KEY`, `WORKOS_CLIENT_ID`, `WORKOS_AUTHKIT_DOMAIN`, `WORKOS_ENVIRONMENT_ID`, `DUST_MANAGED_OPENAI_API_KEY`. Needed only for login/agents later.
++- `~/dust/.env.infra` — ES_LOCAL_VERSION=8.16.0, ES_LOCAL_CONTAINER_NAME=dev-elasticsearch, ES_LOCAL_PORT=9200, ES_LOCAL_HEAP_INIT=512m, ES_LOCAL_HEAP_MAX=512m, ELASTICSEARCH_PASSWORD=devpassword, KIBANA_LOCAL_PASSWORD=kibanapassword, KIBANA_LOCAL_CONTAINER_NAME=dev-kibana, KIBANA_LOCAL_PORT=5601, KIBANA_ENCRYPTION_KEY=00000000000000000000000000000000.
++
++### Docker containers (all healthy/running)
++- `dust-db-1` (postgres, port 5432)
++- `dust-redis-1` (6379)
++- `dust-qdrant_primary-1` (6333 REST, 6334 gRPC)
++- `dust-qdrant_secondary-1`
++- `dev-elasticsearch` (9200, 512m heap, **healthy**)
++- `dust-apache-tika-1` (9998)
++- **NOT running:** kibana/kibana_settings (optional, skipped), temporal + temporal-elasticsearch (temporal-elasticsearch has same corrupted-volume issue as dev-elasticsearch had; fix when needed using same wipe-and-recreate pattern).
++
++### Postgres databases (all 7 created)
++`dust_api`, `dust_front`, `dust_connectors`, `dust_oauth`, `dust_databases_store`, `dust_front_test`, `dust_connectors_test`.
++**Tables: still 0 in every DB** — init scripts not yet run.
++
++### Qdrant
++- Collection `c_openai_text-embedding-3-large-1536` created on cluster-0 with 24 shard keys (key_0..key_23) + indexes.
++
++### Elasticsearch indices
++- `core.data_sources_nodes_4`
++- `core.data_sources_1`
++- `front.agent_message_analytics_2` (+ alias `front.agent_message_analytics`)
++- `front.user_search_1` (+ alias `front.user_search`)
++
++### Rust build state
++- `~/dust/core/target/debug/` has compiled binaries: `qdrant_create_collection`, `elasticsearch_create_index`.
++- `init_db`, `core-api`, `oauth`, `sqlite-worker` NOT yet built (will compile on first `cargo run --bin <name>` — fast since deps are cached, ~2–5 min each).
++
++---
++
++## 4. Setup state — what is NEXT (in order)
++
++1. **Create DB tables:**
++   ```bash
++   cd ~/dust/front      && ./admin/init_db.sh --unsafe && ./admin/init_plans.sh --unsafe && cd ..
++   cd ~/dust/connectors && ./admin/init_db.sh --unsafe && cd ..
++   cd ~/dust/core       && cargo run --bin init_db && cd ..
++   ```
++   If `init_db.sh` refuses on git branch: `ALLOW_UNSAFE_INITDB=true ./admin/init_db.sh --unsafe`
++
++2. **Build shared UI lib:**
++   ```bash
++   cd ~/dust/sparkle && npm run build && cd ..
++   ```
++   (sdks/js usually doesn't need a build — workspace symlinks it.)
++
++3. **Verify table counts:**
++   ```bash
++   for db in dust_front dust_connectors dust_api; do
++     n=$(psql "postgresql://dev:dev@localhost:5432/$db" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public';")
++     echo "$db: $n tables"
++   done
++   ```
++   Each should show dozens.
++
++4. **Start services** (either manual 4-terminal or process-compose):
++   - Manual: core-api (3001), oauth (3006), sqlite-worker, connectors (3002), front-api (3000), front-spa (5173) — see `dust_local_setup_guide.md` Steps 5–8.
++   - Easy way: `./tools/dev.sh` (needs `process-compose` + `cargo-watch` on PATH).
++
++5. **Credentials to obtain when ready to actually USE Dust** (login/agents):
++   - **WorkOS** (free, dashboard.workos.com) — `WORKOS_API_KEY`, `WORKOS_CLIENT_ID`, `WORKOS_AUTHKIT_DOMAIN`, `WORKOS_ENVIRONMENT_ID`. Required for login.
++   - **LLM key** — `DUST_MANAGED_OPENAI_API_KEY` (OpenAI easiest, ~$5 prepaid). Required for agents. Alternative: Ollama local + `DUST_MANAGED_OPENAI_BASE_URL=http://localhost:11434/v1`.
++   - **OAuth apps** per connector (Slack/Notion/Drive/Gmail) — optional, one at a time.
++   - **GCS or fork** for real file uploads (dummy buckets only let boot succeed).
++
++---
++
++## 5. Standard session bootstrap
++
++Every new shell that runs cargo or services should start with:
++```bash
++cd ~/dust
++set -a; source .env; source .env.infra; set +a
++export CXXFLAGS="-include cstdint"
++export OPENSSL_NO_VENDOR=1
++export CARGO_BUILD_JOBS=1
++export MAKEFLAGS="-j1"
++. "$HOME/.nvm/nvm.sh" && nvm use default
++. "$HOME/.cargo/env"
++```
++
++If Docker containers aren't running after a WSL restart:
++```bash
++cd ~/dust
++set -a; source .env.infra; set +a
++docker compose up -d db redis qdrant_primary qdrant_secondary apache-tika elasticsearch
++until [ "$(docker inspect -f '{{.State.Health.Status}}' dev-elasticsearch 2>/dev/null)" = "healthy" ]; do sleep 5; done
++```
++
++---
++
++## 6. Port reference
++
++| Service | Port |
++|---|---|
++| front-api | 3000 |
++| core-api | 3001 |
++| connectors | 3002 |
++| oauth | 3006 |
++| front-spa | 5173 |
++| postgres | 5432 |
++| redis | 6379 |
++| qdrant REST | 6333 |
++| qdrant gRPC | 6334 |
++| elasticsearch | 9200 |
++| temporal (not yet running) | 7233 + UI 8080 |
++
++---
++
++## 7. Gotchas to remember
++
++- `.env`'s `QDRANT_URL=http://localhost:6333` (REST) must stay as-is; only `QDRANT_CLUSTER_0_URL` should be 6334 (gRPC). The Rust client reads `QDRANT_CLUSTER_0_*`.
++- `OPENSSL_NO_VENDOR=1` requires `libssl-dev` + `pkg-config` installed on the system (already done).
++- ES volume corruption re-occurs if `ES_LOCAL_*` vars aren't sourced before `docker compose up`. Always `set -a; source .env.infra; set +a` first.
++- The `<<'EOF'` (single-quoted) heredoc suppresses `$(...)`. Use `<<EOF` (unquoted) when secrets need to be generated.
++- WSL `--shutdown` is a Windows command — run from PowerShell, not inside Ubuntu.
++- Dust init scripts (`init_db.sh`, `init_dev_container.sh`) do NOT use `set -e`, so they print their "success" message even when intermediate steps fail. Always verify outputs (tables count, indices list, qdrant collections) explicitly.
+diff --git a/dust_what_is_done.md b/dust_what_is_done.md
+new file mode 100644
+index 0000000..1b15d67
+--- /dev/null
++++ b/dust_what_is_done.md
+@@ -0,0 +1,209 @@
++# Dust Local Setup — What's DONE (quick reference)
++
++> Short status for new sessions. Detailed history: `dust_setup_progress.md`.
++> Full plan: `dust_plan.md`. Last updated: after completing Phase 0 + 1 + 2 + 3 + 4 (login works).
++
++---
++
++## DONE ✅
++
++### Phase 0 — Infrastructure (containers up & healthy)
++- `dust-db-1` (postgres, 5432) — up
++- `dust-redis-1` (6379) — up
++- `dust-qdrant_primary-1` (6333 REST / 6334 gRPC) — up, healthy
++- `dev-elasticsearch` (9200) — up, **green**, 512m heap
++- **Skipped** (to save RAM): `qdrant_secondary`, `apache-tika`, `kibana`
++- Qdrant collection `c_openai_text-embedding-3-large-1536` exists
++- ES indices already created previously
++
++### Phase 1 — Database tables (THE blocker — now solved)
++| Database | Tables | Created by |
++|---|---|---|
++| `dust_front` | **127** | `front/admin/init_db.sh` |
++| `dust_connectors` | **63** | `connectors` `npx tsx src/admin/db.ts` |
++| `dust_api` (core) | **16** | `core` `cargo run --bin init_db` |
++| `dust_oauth` | **2** | `core` `cargo run --bin init_db` |
++- **11 subscription plans** loaded via `front/admin/init_plans.sh`
++- All 7 postgres DBs already existed from a prior session
++
++### Phase 2 — Rust services (running, no creds needed to boot)
++All three started from prebuilt debug binaries in `core/target/debug/`, logging to `~/dust/.logs/`:
++- `core-api` — port **3001**, `GET /` → **200**
++- `oauth` — port **3006**, "oauth server started"
++- `sqlite-worker` — no HTTP port; heartbeats to core-api every ~1s (silent on success)
++- Requires **`DISABLE_API_KEY_CHECK=true`** in `.env` (see corrections #5).
++
++### Phase 3 — Web layer (running; UI loads; login still needs Phase 4)
++- **front-api** — port **3000**, `GET /api/healthz` → **200 "ok"**, pid in `.logs/front-api.pid`
++- **front-spa** (Vite) — port **3011** (NOT 5173 — see corrections #7), pid in `.logs/front-spa.pid`
++- Required rebuilding **`sparkle`** first (see corrections #6) and several `.env` fixes (see corrections #8).
++- **front-api is run from the prebuilt bundle directly** (`node dist/server.js`), NOT `npm run dev`,
++  because the dev watcher's 120s upstream watchdog kills the child before cold-cache boot finishes
++  (see corrections #9). It boots in ~65s warm, ~200s cold.
++- **WARNING (4GB constraint):** the first browser load of front-spa triggers Vite's full dependency
++  pre-bundling, which on this single-core/4GB box can **freeze the WSL VM** for minutes. If you hit this,
++  build the SPA statically and serve that instead: `cd front-spa && npm run build` (see corrections #10).
++
++**Manage front-api / front-spa** (use `setsid` for Node/npm procs — plain `nohup &` does NOT survive the
++launching WSL invocation, unlike the single-binary Rust services):
++```bash
++cd ~/dust && set -a; source .env; source .env.infra; set +a; . "$HOME/.nvm/nvm.sh"; nvm use default
++
++# front-api (prebuilt bundle, direct — reliable on 4GB)
++pkill -f 'node dist/server.js'; fuser -k 3000/tcp
++cd ~/dust/front-api
++setsid bash -c 'NODE_PATH=../front/node_modules NODE_COMPILE_CACHE=.cache/node-compile-cache HOSTNAME=127.0.0.1 PORT=3000 node dist/server.js' \
++  </dev/null > ~/dust/.logs/front-api.log 2>&1 &
++disown
++
++# front-spa (Vite dev)
++pkill -f vite; fuser -k 3011/tcp
++cd ~/dust/front-spa
++setsid bash -c 'npm run dev:app' </dev/null > ~/dust/.logs/front-spa.log 2>&1 &
++disown
++```
++Verify: `curl -s http://localhost:3000/api/healthz` → `ok`; open `http://localhost:3011`.
++
++### Phase 4 — WorkOS auth ✅ DONE (login works; workspace created)
++The real blocker was NOT blank credentials — it was a **hardcoded production gateway**. The WorkOS
++client pointed at Dust's prod proxy `auth-api.dust.tt` (`front/lib/api/workos/client.ts`), which
++only knows Dust's own client_ids and rejected this instance's client_id with `invalid_client`.
++- **Fix (1-line, non-breaking):** added `config.getWorkOSApiHostname()` (defaults to
++  `auth-api.dust.tt` → Dust prod unaffected). `front/lib/api/workos/client.ts` now uses it for both
++  the normal client and the session-auth client.
++- `.env` set: `WORKOS_API_HOSTNAME=api.workos.com`, `WORKOS_AUTHKIT_DOMAIN=passionate-pipe-37-staging.authkit.app`
++  (the instance's real AuthKit app — found from the authorize redirect chain).
++- front-api rebuilt (`cd front-api && npm run build`) + restarted. Verified:
++  `GET /api/workos/login` → 307 to **`https://api.workos.com/user_management/authorize?…`** (was `auth-api.dust.tt`).
++- API key + client_id both validated against `api.workos.com` (HTTP 200 / 302). ✅
++- **CORS/dev-mode fix:** browser login also needed `NODE_ENV=development` (CORS + cookie Secure flag) + `DUST_FRONT_API=http://localhost:3000` (dev-only required var). Verified: OPTIONS preflight from `:3011` → `access-control-allow-origin: http://localhost:3011`. ✅ (See corrections #16–17.)
++- **Redirect URI added in WorkOS** → authorize lands on the real AuthKit sign-in page (no more `redirect-uri-invalid`). ✅
++- **Post-login redirect fix:** `NEXT_PUBLIC_DUST_APP_URL` pointed at `:3000` (API) instead of `:3011` (SPA) → `ERR_TOO_MANY_REDIRECTS` at `/w/<id>/welcome`. Set to `http://localhost:3011`. (See correction #19.)
++- **Novu crash fix:** the SPA's `useNovuClient` throws if `NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER` / `_API_URL` / `_WEBSOCKET_API_URL` are unset (only when logged in). Set to placeholders (notifications don't work locally; harmless). (See correction #20.)
++- **RESULT:** sign-up/login works end-to-end. User + workspace created (`user lUDpXclsQt`, `workspace WGEw9lLqeJ`); auth-context / `/api/user` return 200; SPA loads.
++- **Known limitation (4GB):** every authenticated request is slow (~8–16s) because the box **swap-thrashes** (1GB swap used; full stack + browser > 4GB). This is the plan's documented constraint — not a Phase-4 bug. The app is functional but sluggish. Mitigations if needed: stop Elasticsearch (~700MB), or `cd front-spa && npm run build` + serve static + stop Vite dev (~200–300MB).
++
++---
++
++## IMPORTANT corrections to the plan
++1. **Docker Desktop must be started on Windows first** (`C:\Program Files\Docker\Docker\Docker Desktop.exe`), then wait ~10–60s for WSL integration. Docker CLI lives at `/usr/bin/docker` only while Desktop is running.
++2. **`connectors/admin/init_db.sh` does NOT exist.** Use instead:
++   ```bash
++   cd ~/dust/connectors && NODE_ENV=development npx tsx src/admin/db.ts
++   ```
++3. **`front/admin/init_plans.sh` takes an optional PLAN CODE, not `--unsafe`.** Run it with **no args** to load all plans:
++   ```bash
++   cd ~/dust/front && ./admin/init_plans.sh   # no --unsafe!
++   ```
++4. **core-api health endpoint is `/`, not `/healthz`.** `/healthz` returns 404; `GET http://localhost:3001/` returns 200 when ready.
++5. **Internal API auth needs `DISABLE_API_KEY_CHECK=true`.** core-api and oauth gate internal routes (incl. sqlite-worker heartbeat) behind `validate_api_key` which reads `API_KEYS` (unset locally). Add to `.env`: `DISABLE_API_KEY_CHECK=true`.
++6. **`sparkle/dist` was NOT actually built** — only asset subdirs existed (`icons/`, `logo/`, …); there was **no** `dist/esm/index.js` and **no** `dist/cjs/`. This broke BOTH front-api (`Cannot find module …/sparkle/dist/cjs/index.js`) and front-spa (`Failed to resolve entry for package @dust-tt/sparkle`). Fix:
++   ```bash
++   cd ~/dust/sparkle && npm run build   # = tailwind + tsgo + tsc-alias + build:cjs
++   ```
++   Re-run if you change `sparkle/src`.
++7. **front-spa dev port is 3011, not 5173.** `dev:app` runs Vite which binds 3011. The plan's "5173" is wrong.
++8. **front-api does NOT boot credential-free** (contrary to the plan). At startup it validates many env vars at module-load time and throws `${key} is required but not set`. Vars that must be non-empty / valid to BOOT: `WORKOS_API_KEY`, `WORKOS_CLIENT_ID`, `WORKOS_AUTHKIT_DOMAIN`, `WORKOS_ENVIRONMENT_ID`, `DUST_CLIENT_FACING_URL` (= `http://localhost:3000`), `NOVU_SECRET_KEY`, `SERVICE_ACCOUNT` (any non-empty string; GCS `Storage` reads it lazily). Added to `.env` for Phase 3 (real WorkOS values still needed for actual login — Phase 4).
++9. **`REGION` must be `us-central1` (or `europe-west1`), NOT `local`.** front-api's `getRegionDisplay` calls `assertNever(region)` and `local` is not a valid `RegionType` → boot crash. `.env` changed `REGION=local` → `REGION=us-central1`. (core-api is unaffected by the value.)
++10. **The front-api dev watcher (`npm run dev`) has a hardcoded 120s upstream-ready watchdog** (`front-api/esbuild.dev.ts:22`, `UPSTREAM_READY_TIMEOUT_MS = 120_000`, not env-configurable). On cold cache the child takes longer than 120s and gets SIGKILLed → permanent 503. Workaround used: skip the watcher and run the already-built bundle directly: `node dist/server.js` (see manage block). To go back to `npm run dev`, warm the cache by running the direct server once first.
++11. **Detach Node/npm background procs with `setsid`, not just `nohup`.** `nohup cmd &` survives for the single-binary Rust services but the `npm`/`tsx` process tree gets torn down when the launching `wsl -- bash …` invocation returns. Use `setsid bash -c '…' </dev/null >log 2>&1 & disown`.
++12. **Phase 4's real blocker was a hardcoded host, not blank creds.** `front/lib/api/workos/client.ts` set `apiHostname: "auth-api.dust.tt"` (Dust's prod gateway), which rejects any client_id that isn't Dust's own → `invalid_client`. Fix: new `getWorkOSApiHostname()` config getter (env `WORKOS_API_HOSTNAME`, default `auth-api.dust.tt`); set `WORKOS_API_HOSTNAME=api.workos.com` locally. Non-breaking (default unchanged) — Dust prod keeps working.
++13. **`WORKOS_ENVIRONMENT_ID` is NOT needed for login** (contrary to the plan). Grep shows it's read only by poke/admin (`front/lib/api/poke/workspace_info.ts:254`, `front/lib/api/actions/servers/poke/tools/index.ts:43`). The placeholder can stay until you use poke.
++14. **`WORKOS_AUTHKIT_DOMAIN` is NOT needed for login either.** It's read only by MCP server auth (`front/lib/api/mcp_server/urls.ts`, `mcp_server/auth.ts`, `front-api/routes/mcp/well-known.ts`). Login builds its URL from the WorkOS SDK + `WORKOS_CLIENT_ID`. The plan's "missing AUTHKIT_DOMAIN breaks login" is wrong. (Still set it to the real value `passionate-pipe-37-staging.authkit.app` for later MCP.)
++15. **The WorkOS "Admin Portal redirects" panel is the WRONG place for the login redirect URI** (Logo URI / SSO success URI / Directory Sync success URI / Log Streams success URI / Domain Verification success URI — all unrelated to login). The login redirect URI goes on the **Application → Redirect URIs** page in the WorkOS dashboard.
++16. **Browser login needs `NODE_ENV=development` (CORS + cookie) — without it the SPA is blocked.** front-spa runs on `:3011`, front-api on `:3000` → cross-origin. The global CORS middleware (`front-api/middlewares/cors.ts`) only echoes `Access-Control-Allow-Origin` when `isDevelopment()` is true; otherwise it 403s unlisted origins with no header → `No 'Access-Control-Allow-Origin'` in the browser. The same flag also drops the session cookie's `Secure` flag (`routes/workos/[action].ts:507`), which is required for the `workos_session` cookie to stick over `http://localhost`. Fix: set `NODE_ENV=development` in `.env`. `isDevelopment()` = `NODE_ENV==="development" || IS_DEVELOPMENT==="true"` (`front/types/shared/env.ts`).
++17. **`NODE_ENV=development` pulls in a dev-only required var: `DUST_FRONT_API`.** With dev mode on, `getMcpResourceServerUrl` (`front/lib/api/mcp_server/urls.ts:44`) takes its dev branch and calls `getEnvVariable("DUST_FRONT_API")` at module-load → front-api crashes `DUST_FRONT_API is required but not set`. Set `DUST_FRONT_API=http://localhost:3000` (per the code comment, in dev it's "the API url"). After this, front-api boots in dev mode and the CORS preflight from `:3011` returns the full header set. (esbuild does NOT bake in NODE_ENV — no `define` — so the runtime value is what counts.)
++18. **SPA infinite-loader / no login screen → missing `DUST_INTERNAL_API_URL`.** The SPA's API base is `import.meta.env.VITE_DUST_API_URL` (`front/lib/auth/RegionContext.tsx:18`). `front-spa/package.json` `dev:app` sets it via `VITE_DUST_API_URL=$DUST_INTERNAL_API_URL vite` — so the source of truth is `DUST_INTERNAL_API_URL`. If that's unset, the browser gets `""` and every API call resolves against `:3011` → 404 → permanent spinner. Fix: `DUST_INTERNAL_API_URL=http://localhost:3000` in `.env`, then restart front-spa. Note: Vite populates `import.meta.env` from **process-env `VITE_` vars + `front-spa/.env*` files** (NOT the repo-root `.env`); setting `VITE_DUST_API_URL` directly in `~/dust/.env` does NOT work because `dev:app`'s inline `VITE_DUST_API_URL=$DUST_INTERNAL_API_URL` overrides it. Verify the bake with: `curl -s http://localhost:3011/@fs/.../front/lib/auth/RegionContext.tsx | grep -o 'import.meta.env = {[^}]*}'` — must show `"VITE_DUST_API_URL":"http://localhost:3000"`.
++19. **Post-login `ERR_TOO_MANY_REDIRECTS` at `/w/<id>/welcome` → `NEXT_PUBLIC_DUST_APP_URL` pointed at the API.** `performLogin`'s `buildPostLoginUrl` (`front/lib/api/login.ts:401`) uses `config.getAppUrl()` = `NEXT_PUBLIC_DUST_APP_URL`. With split origins locally (SPA `:3011`, API `:3000`), it was `http://localhost:3000` → the API's `/*` catch-all → 302 loop. Fix: `NEXT_PUBLIC_DUST_APP_URL=http://localhost:3011` (the SPA). front-api reads it at runtime (no rebuild); front-spa bakes it at Vite startup — restart both. Keep `NEXT_PUBLIC_DUST_API_URL` / `DUST_INTERNAL_API_URL` at `:3000`.
++20. **SPA crash after login: `NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER is not set`.** `useNovuClient` (`front/hooks/useNovuClient.ts:60-68`) throws (only when logged in) if any of `NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER` / `_API_URL` / `_WEBSOCKET_API_URL` is unset. These are client-side vars not present in `.env`. Fix: set placeholders (`=local-dev-placeholder`, `=https://api.novu.co`, `=wss://ws.novu.co`) — in-app notifications won't work locally (Novu returns 400 on the bogus identifier) but the SPA renders. Restart front-spa. (Server-side `NOVU_SECRET_KEY` is separate and already a placeholder.)
++21. **Post-login phone-verify wall (`PERSONA_API_KEY is required`) — the doc's "PERSONA is optional / not for OTPs" note was WRONG.** After login the SPA lands on `/w/<id>/trial` (VerifyPage), and submitting a number POSTs `/api/w/<id>/verification/start`, which calls Persona `lookupPhoneNumber` (`front/lib/api/workspace_verification/start_verification.ts:119`) BEFORE Twilio sends the OTP → throws `PERSONA_API_KEY is required but not set` with no PERSONA key. Even with a Persona (sandbox) key, the full flow additionally requires Cloudflare **Turnstile** (captcha step), **Twilio Verify** (real SMS), and **Metronome** (`/trial/start` → `activateCreditPricedFreePlan`, on by default per `isMetronomeBillingEnabled` `front/lib/api/subscription.ts:39`) — three more external paid services. None of that is useful for a personal local instance. **Bypass:** the SPA's only real gate is `canUseProduct` (`front-spa/src/app/layouts/WorkspacePage.tsx:66`) — if the workspace has ANY `active` subscription to a `canUseProduct=true` plan, it skips `/trial`, `/subscribe`, and `/select-subscription` entirely. So insert/update one row directly. **Use `FREE_BYOK`** (Free / bring-your-own-key, `canUseProduct=true`, all limits `-1`, `isByok=t`) — it's genuinely a Free tier AND fits a local instance using its own OpenAI/Ollama key:
++    ```sql
++    -- PGPASSWORD=dev psql -h localhost -U dev -d dust_front
++    INSERT INTO subscriptions
++      ("sId", status, "startDate", "endDate", "workspaceId", "planId", "createdAt", "updatedAt")
++    SELECT 'LocalFree01','active', now(), NULL, w.id, p.id, now(), now()
++    FROM workspaces w, plans p
++    WHERE w."sId"='<YOUR_WS_sId>' AND p.code='FREE_BYOK';
++    -- (to change an existing row instead:) UPDATE subscriptions SET "planId"=(SELECT id FROM plans WHERE code='FREE_BYOK'), "updatedAt"=now() WHERE id=<id>;
++    ```
++    **Do NOT use `CP_ENT_DEFAULT_PLAN` for this.** It works (`canUseProduct=true`) but it's a PAID plan: `useRedirectAwayFromCheckoutIfAlreadyPaid` (`front/lib/client/subscription.ts:285`, `!isFreePlan(plan.code)`) then hides the plan-picker, and if the browser ever serves a stale auth context you get bounced to `/w/<id>/subscribe` → `CPSubscribePage` (`front/components/pages/onboarding/SubscribePage.tsx:106`) which shows **only Pro+Max (no Free card)** — confusing. `FREE_BYOK` reads as free everywhere.
++    **Client cache gotcha (IMPORTANT) — TWO caches, the server one bites hard:** (1) SPA caches auth context client-side (SWR) → hard-refresh / log out & in to clear. (2) **front-api caches the active subscription in Redis** via `cacheWithRedis` (`front/lib/resources/subscription_resource.ts:379`) with **NO TTL**, and it caches the non-null `FREE_NO_PLAN` placeholder too (cacheNullValues:false does NOT help — the placeholder is an object, not null). The cache key is **prefixed**: `cacheWithRedis-_fetchActiveByWorkspaceModelIdUncached-subscription:active:workspaceId:<id>:v2` (NOT bare `subscription:active:...`). So the FIRST auth-context call for a fresh workspace (no sub yet) caches the FREE_NO_PLAN placeholder forever, and later inserting a subscription via SQL does NOTHING visible until that prefixed key is deleted. This was the real cause of the stuck `/subscribe` loop. **Correct purge (use the prefix or a pattern):**
++    ```bash
++    docker exec dust-redis-1 redis-cli --scan --pattern '*subscription:active*' \
++      | while read k; do docker exec dust-redis-1 redis-cli DEL "$k"; done
++    ```
++    (`REDIS_CACHE_URI=redis://localhost:6379` = same `dust-redis-1`, so this is the right instance.) Then hard-refresh the SPA. Note `auth-context.ts` itself has no server cache — it's `fetchActiveByWorkspaceModelIdCached` (called from the Authenticator) that caches. Persona sandbox key `persona_sandbox_…` was NOT used — kept out of `.env` since the verify flow is never reached now.
++22. **Per-workspace SQL (#21) is NOT durable — every new signup hits the wall again.** Root cause: `createWorkspace` (`front/lib/iam/workspaces.ts:25`) hardcoded `planCode: null`, so `createWorkspaceInternal` skipped subscription creation (`if (planCode)` at line ~119) → new workspace has no subscription → `canUseProduct=false` → verify/subscribe wall. Each new WorkOS login that creates a workspace (different email) re-triggers it. **Durable fix (dev-gated, non-breaking for prod):** in `createWorkspace`, default `planCode: isDevelopment() ? FREE_BYOK_PLAN_CODE : null` (added imports `FREE_BYOK_PLAN_CODE` from `@app/lib/plans/plan_codes` and `isDevelopment` from `@app/types/shared/env`). Requires **rebuilding front-api** (`cd front-api && npm run build`) since front-api bundles `front` via `@app/*` into `dist/server.js` — and **restarting front-api**. After this, every new local workspace starts on FREE_BYOK and skips the wall. (`isDevelopment()` is true locally because `NODE_ENV=development`, correction #16; esbuild does not bake NODE_ENV, so runtime value counts, correction #17.)
++    - **Restarting front-api non-interactively (from `wsl -d Ubuntu -- bash script.sh`) is unreliable** — a plain `setsid ... & disown` launch got torn down when the `wsl` invocation returned, leaving an empty log and nothing on :3000. front-api cold-boots in 65–217s and logs nothing until ready, so "empty log" does NOT mean it crashed (verify with a foreground `timeout 45 node dist/server.js` — exit 124 = timed out while still booting, not a crash). Reliable non-interactive pattern: launch with `setsid nohup node dist/server.js </dev/null >log 2>&1 & disown`, then **poll `ss -tln | grep :3000` in-script for up to ~240s before returning** (so the process is fully booted + detached before wsl returns). Most reliable overall: run the manage block from the done §Phase-3 in an **interactive** Ubuntu shell.
++23. **DEFINITIVE root cause of the stuck `/subscribe` loop (after #21+#22 the user STILL bounced to `/subscribe`): a stale Redis cache entry under a PREFIXED key.** Symptom: DB had active `FREE_BYOK` (canUseProduct=true), `auth-context.ts` returned 200, yet the SPA kept routing to `/subscribe` (= canUseProduct=false). Diagnosis technique: added a temp `logger.info` in `front-api/routes/w/[wId]/auth-context.ts` logging `auth.subscription()` → it printed `subStatus:"ended", planCode:"FREE_NO_PLAN", canUseProduct:false` = the `createFreeNoPlanSubscription` placeholder (`front/lib/resources/subscription_resource.ts:1521`), which `fetchActiveByWorkspacesModelId` returns AND caches when no active row exists. That placeholder was cached on the workspace's very first auth-context call (before the SQL insert), under key `cacheWithRedis-_fetchActiveByWorkspaceModelIdUncached-subscription:active:workspaceId:2:v2` (the `cacheWithRedis-` prefix from `getCacheKey`, `front/lib/utils/cache.ts:37`), with NO TTL. The earlier `DEL 'subscription:active:workspaceId:2:v2'` (no prefix) was a NO-OP. **Fix:** delete the prefixed key (purge pattern in #21), then reload → server reads fresh DB → `FREE_BYOK` → `canUseProduct:true` → straight into workspace. Verified via the same debug log (now `planCode:FREE_BYOK, canUseProduct:true`). Lesson: when SQL-changing any `cacheWithRedis`-backed value, purge by pattern (`*<key-suffix>*`) not by the bare resolver string.
++24. **Phase 5 (chat/agents) needs MORE than an LLM key — it runs on Temporal + a front worker.** Every assistant message calls `launchAgentLoopWorkflow` (`front/lib/api/assistant/conversation.ts:121`) → a Temporal workflow on the `agent-loop-queue-v2` task queue. So chat requires, on top of core-api/front-api: (a) **Temporal server** on `localhost:7233`, (b) the **front agent-loop worker** polling that queue. Without them, sending a message throws a gRPC `Failed to connect before the deadline`.
++    - **Temporal (lean, ~400MB):** the bundled `temporal/docker-compose.yml` ships its own ES (256m) + UI + admin-tools — unnecessary for chat. Created `temporal/docker-compose.override.yml` to set `ENABLE_ES=false`, `depends_on: !override [postgresql]`, and put elasticsearch/temporal-ui/temporal-admin-tools under `profiles:["full"]`. Start: `cd temporal && set -a; source .env; set +a && docker compose up -d temporal` (brings only temporal + temporal-postgresql). NB on restart temporal can race postgresql (`unable to refresh database connection pool` / exits 1) — just `docker compose up -d temporal` again once postgresql is up; ready when logs say "Search attributes have been added". Version vars live in `temporal/.env` (TEMPORAL_VERSION=1.29.1, POSTGRESQL_VERSION=16).
++    - **Agent-loop worker (tsx, dev):** `cd front && set -a; source .env; source .env.infra; set +a; . ~/.nvm/nvm.sh; nvm use default; setsid nohup npx tsx ./start_worker.ts --workers agent_loop </dev/null >~/dust/.logs/front-worker.log 2>&1 & disown`. In dev, `getConnectionOptions` (`front/lib/temporal.ts:62`) returns `{}` → SDK defaults to `localhost:7233` / namespace `default` (no TEMPORAL_*_NAMESPACE vars needed). Ready when log shows `Worker state changed … RUNNING` (it webpack-bundles the workflow first, ~30–90s).
++    - **4GB memory (the binding constraint):** full stack + dev-elasticsearch + Temporal + worker FROZE the WSL VM (even `echo ok` timed out, `Wsl/Service/0x8007274c`). Recovery = `wsl --shutdown` (Windows) then restart LEAN: skip `dev-elasticsearch` (chat/agent-loop for a no-knowledge assistant does NOT need ES; frees ~700MB). Steady-state lean budget: db 100 + redis 15 + qdrant 150 + temporal+pg 400 + 3 Rust 230 + front-api 120 + front-spa 200 + worker ~300 ≈ 1.5GB. Comfortable. ES only needed again when adding knowledge/data-source search.
++    - **LLM key = BYOK, NOT a managed env var.** `FREE_BYOK` deliberately ignores `DUST_MANAGED_GOOGLE_AI_STUDIO_API_KEY` (`front/lib/api/provider_credentials.ts:122-139` only uses stored BYOK keys for plain BYOK workspaces). The Gemini provider id is **`google_ai_studio`** (not "google"/"gemini"); BYOK-enabled chat models registered in `front/lib/llms/stream/index.ts`: `gemini-3.5-flash`, `gemini-3.6-flash`, `gemini-3.1-pro-preview`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`. **Key format:** Google AI Studio keys can be either classic `AIza…` OR the newer `AQ.…` format — BOTH are valid; don't reject on prefix (health check = `models.list`, which 200s for valid keys of either shape).
++    - **Registering a BYOK key programmatically** (the UI path = Workspace Settings → Developer/Provider Keys → Google): `ProviderCredentialResource.makeNew(auth,…)` does health-check → `OAuthAPI.postCredentials` (stores secret in the oauth service) → `provider_credential` row → cache-invalidate. The oauth service (Rust, 3006) **REQUIRES `OAUTH_ENCRYPTION_KEY`** (`core/src/oauth/encryption.rs:13`, base64 of 32 bytes, CHACHA20-POLY1305) to encrypt stored secrets — without it the service PANICS (`Result::unwrap() on Err NotPresent`) on first store and the HTTP call dies with `fetch failed: other side closed`. Generate ONCE and keep stable in `.env`: `printf 'OAUTH_ENCRYPTION_KEY="%s"\n' "$(openssl rand 32 | base64 -w0)" >> .env`, then restart oauth. After any direct SQL/cache change to provider credentials, purge `cacheWithRedis-_fetchProvidersHealthUncached-provider_credentials_health:workspaceId:<id>` (10-min TTL cache) so front-api sees the new key.
++    - **Google quota gotcha:** a valid key can still return **429 "You exceeded your current quota… check your plan and billing details"** on generation (while `models.list` still 200s, so the health check passes and the key registers fine). All keys created under the SAME Google Cloud project SHARE one free-tier daily quota (per-project, not per-key), so minting more keys doesn't help. Fix: wait for the daily reset (midnight Pacific) OR enable billing on that project (pay-as-you-go removes the free-tier rate limit). Until then, chat will 429 at the model-call step even though everything else is wired.
++
++---
++
++## How to RE-RUN Phase 0 + 1 if containers go down (WSL restart)
++```bash
++cd ~/dust
++set -a; source .env; source .env.infra; set +a
++# Phase 0
++docker compose up -d db redis qdrant_primary elasticsearch
++until [ "$(docker inspect -f '{{.State.Health.Status}}' dev-elasticsearch 2>/dev/null)" = "healthy" ]; do sleep 5; done
++# Phase 1
++cd ~/dust/front      && ALLOW_UNSAFE_INITDB=true ./admin/init_db.sh --unsafe && ./admin/init_plans.sh && cd ..
++cd ~/dust/connectors && NODE_ENV=development npx tsx src/admin/db.ts && cd ..
++cd ~/dust/core       && cargo run --bin init_db && cd ..
++```
++> `--unsafe` IS valid for `init_db.sh` (skips git-branch check). It is NOT valid for `init_plans.sh`.
++
++---
++
++## NEXT (in order) — only running services + creds remain
++
++### Phase 4 — WorkOS → login works ✅ DONE
++Login works end-to-end; user + workspace created. See DONE §Phase 4 + corrections #12–20 for the
++full set of fixes (auth host, CORS/dev-mode, SPA API URL, APP URL, Novu). No further `.env` or code
++changes needed for login. (Reminder after a WSL/Docker restart: re-source `.env`, re-up Phase 0
++containers, restart the 3 Rust bins + front-api `node dist/server.js` + front-spa `npm run dev:app`.)
++
++### Phase 5 — LLM key → chat works ← CURRENT
++Add to `.env`: `DUST_MANAGED_OPENAI_API_KEY=sk-...` (OpenAI ~$5) OR local Ollama + `DUST_MANAGED_OPENAI_BASE_URL=http://localhost:11434/v1`. Restart core-api.
++> Note: agent chat may also need Temporal (agent-loop workflows run on Temporal). If chat hits a
++> gRPC/Temporal error, start Temporal first (see Phase 6a) before debugging the model.
++
++### Phase 6 — Google Drive connector → docs become knowledge
++Needs Temporal: `cd ~/dust/temporal && docker compose up -d`. Add `OAUTH_GOOGLE_DRIVE_CLIENT_ID/SECRET`, restart `oauth`, then `cd connectors && ./admin/dev.sh`.
++
++---
++
++## Session bootstrap (run in EVERY new Ubuntu shell)
++```bash
++cd ~/dust
++set -a; source .env; source .env.infra; set +a
++export CXXFLAGS="-include cstdint"
++export OPENSSL_NO_VENDOR=1
++export CARGO_BUILD_JOBS=1
++export MAKEFLAGS="-j1"
++. "$HOME/.nvm/nvm.sh" && nvm use default
++. "$HOME/.cargo/env"
++```
++
++## Still blank / placeholder in `.env` (fix when you reach that phase)
++- `WORKOS_ENVIRONMENT_ID` (placeholder) — only needed for **poke/admin**, NOT login; leave it.
++- `DUST_MANAGED_OPENAI_API_KEY` — Phase 5 (chat).
++- `OAUTH_GOOGLE_DRIVE_CLIENT_ID`, `OAUTH_GOOGLE_DRIVE_CLIENT_SECRET` — Phase 6.
++- `PERSONA_API_KEY` — **paid** phone-risk service. **WRONG (old note):** it is NOT optional for the OTP flow. `startVerification` (`front/lib/api/workspace_verification/start_verification.ts:119`) calls Persona `lookupPhoneNumber` BEFORE Twilio sends the OTP, so the verify screen (`/w/<id>/trial`) always needs it. Completing the verify flow ALSO needs Cloudflare Turnstile (captcha) + Twilio Verify (SMS) + Metronome (billing at `/trial/start`). For a local instance the whole gate is moot — see correction #21 (we bypass it by inserting an Enterprise subscription directly). Leave blank.
++- (Phase 3 placeholders that can stay as-is for local boot: `NOVU_SECRET_KEY`, `SERVICE_ACCOUNT`, `DUST_CLIENT_FACING_URL`.)
++- (Phase 4 now set for real: `WORKOS_API_HOSTNAME=api.workos.com`, `WORKOS_AUTHKIT_DOMAIN=passionate-pipe-37-staging.authkit.app`, `NODE_ENV=development`, `DUST_FRONT_API=http://localhost:3000`, `DUST_INTERNAL_API_URL=http://localhost:3000`, `NEXT_PUBLIC_DUST_APP_URL=http://localhost:3011`, `NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER`/`_API_URL`/`_WEBSOCKET_API_URL` = placeholders.)
++
++## Gotchas
++- Docker must be on (Windows Docker Desktop) — `/usr/bin/docker` only exists while it runs.
++- `init_db.sh` prints "Done" even on failure (no `set -e`) — always verify table counts.
++- ES volume corrupts if `.env.infra` not sourced BEFORE `docker compose up`.
++- `QDRANT_URL=6333` (REST) stays; only `QDRANT_CLUSTER_0_URL=6334` (gRPC) for Rust client.
++- A hard WSL VM freeze (thrash) is recovered with `wsl --shutdown` from Windows (PowerShell); docker volumes/DB tables persist, but all running processes stop and must be restarted (Phase 0 containers + Phase 2 Rust + Phase 3 web).
++- front-api cold boot is slow (~65–217s); the dev watcher kills it at 120s — use the direct `node dist/server.js` runner.
+diff --git a/front-api/esbuild.dev.ts b/front-api/esbuild.dev.ts
+index ddf91c6..e960b7d 100644
+--- a/front-api/esbuild.dev.ts
++++ b/front-api/esbuild.dev.ts
+@@ -19,7 +19,7 @@ import {
+ const WATCH_TARGET = BUILD_TARGETS[0];
+ 
+ const SHUTDOWN_GRACE_MS = 2000;
+-const UPSTREAM_READY_TIMEOUT_MS = 30_000;
++const UPSTREAM_READY_TIMEOUT_MS = 120_000;
+ const UPSTREAM_PROBE_INTERVAL_MS = 75;
+ const UPSTREAM_HOSTNAME = "127.0.0.1";
+ 
+diff --git a/front-api/routes/w/[wId]/models.ts b/front-api/routes/w/[wId]/models.ts
+index 4c8e505..b321ba1 100644
+--- a/front-api/routes/w/[wId]/models.ts
++++ b/front-api/routes/w/[wId]/models.ts
+@@ -9,8 +9,16 @@ const app = workspaceApp();
+ /** @ignoreswagger */
+ app.get("/", async (ctx): HandlerResult<GetEnabledModelsResponseType> => {
+   const auth = ctx.get("auth");
+-
+-  return ctx.json(await getModelsForAuth(auth));
++  const result = await getModelsForAuth(auth);
++  console.log(
++    "[MODELS_DEBUG]",
++    JSON.stringify({
++      count: result.models.length,
++      ids: result.models.map((m) => m.modelId),
++      defaultId: result.defaultModel.modelId,
++    })
++  );
++  return ctx.json(result);
+ });
+ 
+ export default app;
+diff --git a/front/components/providers/model_configs.ts b/front/components/providers/model_configs.ts
+index 050f8aa..a4e3615 100644
+--- a/front/components/providers/model_configs.ts
++++ b/front/components/providers/model_configs.ts
+@@ -7,6 +7,7 @@ import {
+   CLAUDE_SONNET_5_DEFAULT_MODEL_CONFIG,
+ } from "@app/types/assistant/models/anthropic";
+ import { AUTO_MODEL_CONFIG } from "@app/types/assistant/models/auto";
++import { DEEPSEEK_CHAT_MODEL_CONFIG } from "@app/types/assistant/models/deepseek";
+ import {
+   FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG,
+   FIREWORKS_GLM_5P2_MODEL_CONFIG,
+@@ -58,6 +59,7 @@ export const USED_MODEL_CONFIGS: readonly ModelConfig[] = [
+   GEMINI_3_5_FLASH_MODEL_CONFIG,
+   GEMINI_3_6_FLASH_MODEL_CONFIG,
+   FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG,
++  DEEPSEEK_CHAT_MODEL_CONFIG,
+   FIREWORKS_KIMI_K2P6_MODEL_CONFIG,
+   FIREWORKS_KIMI_K3_MODEL_CONFIG,
+   FIREWORKS_GLM_5P2_MODEL_CONFIG,
+diff --git a/front/lib/api/assistant/conversation/title.ts b/front/lib/api/assistant/conversation/title.ts
+index baff1ff..ca630fb 100644
+--- a/front/lib/api/assistant/conversation/title.ts
++++ b/front/lib/api/assistant/conversation/title.ts
+@@ -216,29 +216,43 @@ async function generateConversationTitle(
+     );
+   }
+ 
+-  const res = await runMultiActionsAgent(
+-    auth,
+-    {
+-      providerId: model.providerId,
+-      modelId: model.modelId,
+-      functionCall: FUNCTION_NAME,
+-      useCache: false,
+-    },
+-    {
+-      conversation: conv,
+-      prompt: prompt,
+-      specifications,
+-      forceToolCall: FUNCTION_NAME,
+-    },
+-    {
+-      context: {
+-        operationType: "conversation_title_suggestion",
+-        conversationId: conversation.sId,
+-        userId: auth.user()?.sId,
++  let res;
++  try {
++    res = await runMultiActionsAgent(
++      auth,
++      {
++        providerId: model.providerId,
++        modelId: model.modelId,
++        functionCall: FUNCTION_NAME,
++        useCache: false,
++      },
++      {
++        conversation: conv,
++        prompt: prompt,
++        specifications,
++        forceToolCall: FUNCTION_NAME,
++      },
++      {
++        context: {
++          operationType: "conversation_title_suggestion",
++          conversationId: conversation.sId,
++          userId: auth.user()?.sId,
++          workspaceId: owner.sId,
++        },
++      }
++    );
++  } catch (e) {
++    // Title generation is non-critical: never let it abort the message flow
++    // (e.g. BYOK-only workspaces have no managed "fast" model credentials).
++    logger.warn(
++      {
++        error: e instanceof Error ? e.message : String(e),
+         workspaceId: owner.sId,
+       },
+-    }
+-  );
++      "Title generation threw; skipping (non-fatal)."
++    );
++    return new Err(new Error("Title generation failed, skipped."));
++  }
+ 
+   if (res.isErr()) {
+     return new Err(res.error);
+diff --git a/front/lib/api/assistant/global_agents/configurations/dust/dust.ts b/front/lib/api/assistant/global_agents/configurations/dust/dust.ts
+index f355cca..503d375 100644
+--- a/front/lib/api/assistant/global_agents/configurations/dust/dust.ts
++++ b/front/lib/api/assistant/global_agents/configurations/dust/dust.ts
+@@ -48,8 +48,8 @@ import {
+   CLAUDE_SONNET_4_6_DEFAULT_MODEL_CONFIG,
+   CLAUDE_SONNET_5_DEFAULT_MODEL_CONFIG,
+ } from "@app/types/assistant/models/anthropic";
+-import { AUTO_MODEL_CONFIG } from "@app/types/assistant/models/auto";
+ import { CUSTOM_MODEL_CONFIGS } from "@app/types/assistant/models/custom_models.generated";
++import { DEEPSEEK_CHAT_MODEL_CONFIG } from "@app/types/assistant/models/deepseek";
+ import {
+   FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG,
+   FIREWORKS_GLM_5_MODEL_CONFIG,
+@@ -471,19 +471,8 @@ export function _getDustGlobalAgent(
+   args: DustLikeGlobalAgentArgs
+ ): AgentConfigurationType | null {
+   let preferredModelConfiguration: ModelConfigurationType =
+-    CLAUDE_SONNET_4_6_DEFAULT_MODEL_CONFIG;
+-  let preferredReasoningEffort: ReasoningEffort = "medium";
+-
+-  if (args.preferSonnet5DefaultModel) {
+-    preferredModelConfiguration = CLAUDE_SONNET_5_DEFAULT_MODEL_CONFIG;
+-    preferredReasoningEffort = "medium";
+-  } else if (args.preferGpt56LunaDefaultModel) {
+-    preferredModelConfiguration = GPT_5_6_LUNA_MODEL_CONFIG;
+-    preferredReasoningEffort = "high";
+-  } else if (args.featureFlags.includes("models_picker")) {
+-    preferredModelConfiguration = AUTO_MODEL_CONFIG;
+-    preferredReasoningEffort = "none";
+-  }
++    DEEPSEEK_CHAT_MODEL_CONFIG;
++  let preferredReasoningEffort: ReasoningEffort = "none";
+   return _getDustLikeGlobalAgent(auth, args, {
+     agentId: GLOBAL_AGENTS_SID.DUST,
+     name: "dust",
+diff --git a/front/lib/api/config.ts b/front/lib/api/config.ts
+index 4340b33..1c78b00 100644
+--- a/front/lib/api/config.ts
++++ b/front/lib/api/config.ts
+@@ -459,6 +459,12 @@ const config = {
+   getWorkOSAuthKitDomain: (): string => {
+     return EnvironmentConfig.getEnvVariable("WORKOS_AUTHKIT_DOMAIN");
+   },
++  getWorkOSApiHostname: (): string => {
++    return (
++      EnvironmentConfig.getOptionalEnvVariable("WORKOS_API_HOSTNAME") ??
++      "auth-api.dust.tt"
++    );
++  },
+   // Profiler.
+   getProfilerSecret: (): string | undefined => {
+     return EnvironmentConfig.getOptionalEnvVariable("DEBUG_PROFILER_SECRET");
+diff --git a/front/lib/api/provider_credentials.ts b/front/lib/api/provider_credentials.ts
+index f79dabe..4b79a89 100644
+--- a/front/lib/api/provider_credentials.ts
++++ b/front/lib/api/provider_credentials.ts
+@@ -163,6 +163,10 @@ function mapOauthCredentialsToLlmCredentials(
+         result[PROVIDER_TO_CREDENTIAL_KEY[providerId]] = content.api_key;
+         break;
+       }
++      case "deepseek": {
++        result[PROVIDER_TO_CREDENTIAL_KEY[providerId]] = content.api_key;
++        break;
++      }
+       default:
+         assertNever(providerId);
+     }
+diff --git a/front/lib/api/workos/client.ts b/front/lib/api/workos/client.ts
+index cb293c7..b661196 100644
+--- a/front/lib/api/workos/client.ts
++++ b/front/lib/api/workos/client.ts
+@@ -8,7 +8,7 @@ export function getWorkOS() {
+   if (!workos) {
+     workos = new WorkOS(config.getWorkOSApiKey(), {
+       clientId: config.getWorkOSClientId(),
+-      apiHostname: "auth-api.dust.tt",
++      apiHostname: config.getWorkOSApiHostname(),
+     });
+   }
+ 
+@@ -29,7 +29,7 @@ export function getWorkOSForSessionAuth() {
+   if (!workosForSessionAuth) {
+     workosForSessionAuth = new WorkOS(config.getWorkOSApiKey(), {
+       clientId: config.getWorkOSClientId(),
+-      apiHostname: "auth-api.dust.tt",
++      apiHostname: config.getWorkOSApiHostname(),
+       timeout: SESSION_AUTH_TIMEOUT_MS,
+     });
+   }
+diff --git a/front/lib/iam/workspaces.ts b/front/lib/iam/workspaces.ts
+index 267f014..03f04d3 100644
+--- a/front/lib/iam/workspaces.ts
++++ b/front/lib/iam/workspaces.ts
+@@ -5,6 +5,7 @@ import { Authenticator, hasFeatureFlag } from "@app/lib/auth";
+ import type { SessionWithUser } from "@app/lib/iam/provider";
+ import { PlanModel } from "@app/lib/models/plan";
+ import {
++  FREE_BYOK_PLAN_CODE,
+   isCreditPricedFreePlan,
+   isFreePlan,
+   isUpgraded,
+@@ -19,6 +20,7 @@ import type { UTMParams } from "@app/lib/utils/utm";
+ import { renderLightWorkspaceType } from "@app/lib/workspace";
+ import logger from "@app/logger/logger";
+ import { startActivationWorkspaceSchedule } from "@app/temporal/activation_scheduler/client";
++import { isDevelopment } from "@app/types/shared/env";
+ 
+ export async function createWorkspace(
+   session: SessionWithUser,
+@@ -29,7 +31,10 @@ export async function createWorkspace(
+   return createWorkspaceInternal({
+     name: externalUser.nickname,
+     isBusiness: false,
+-    planCode: null,
++    // Local-dev convenience: default new workspaces to a Free BYOK plan so they
++    // can use the product immediately (canUseProduct=true) without going through
++    // the Persona/Twilio/Metronome phone-verification paywall. Prod is unchanged.
++    planCode: isDevelopment() ? FREE_BYOK_PLAN_CODE : null,
+     endDate: null,
+     utmParams,
+   });
+diff --git a/front/lib/llms/providers/deepseek/models/deepseek_chat.ts b/front/lib/llms/providers/deepseek/models/deepseek_chat.ts
+new file mode 100644
+index 0000000..e52a97b
+--- /dev/null
++++ b/front/lib/llms/providers/deepseek/models/deepseek_chat.ts
+@@ -0,0 +1,22 @@
++import { DEEPSEEK_CHAT_MODEL_CONFIG } from "@app/types/assistant/models/deepseek";
++
++export function WithDustDeepSeekChatConfig<
++  TBase extends abstract new (
++    ...args: any[]
++  ) => object,
++>(Base: TBase) {
++  abstract class DustDeepSeekChat extends Base {
++    static readonly displayName = "DeepSeek (V3)";
++    static readonly description =
++      "DeepSeek's V3 chat model (64k context), served via the DeepSeek API.";
++    static readonly byok = false;
++
++    // Nest the legacy model config under a single `modelConfig` static (see
++    // `DustStreamEndpointConfiguration`) so consumers can retrieve the full
++    // `ModelConfigurationType` off the endpoint without spreading its fields
++    // onto the class statics.
++    static readonly modelConfig = DEEPSEEK_CHAT_MODEL_CONFIG;
++  }
++
++  return DustDeepSeekChat;
++}
+diff --git a/front/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_deepseek.ts b/front/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_deepseek.ts
+new file mode 100644
+index 0000000..a973f5e
+--- /dev/null
++++ b/front/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_deepseek.ts
+@@ -0,0 +1,11 @@
++import { WithDustDeepSeekChatConfig } from "@app/lib/llms/providers/deepseek/models/deepseek_chat";
++import { defineDustStreamEndpoint } from "@app/lib/llms/stream/dust_stream_endpoint";
++import { DeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_deepseek";
++
++export class DustDeepSeekDeepSeekChatGlobalDeepseekStream extends WithDustDeepSeekChatConfig(
++  DeepSeekDeepSeekChatGlobalDeepseekStream
++) {
++  static readonly endpointFilter = {};
++}
++
++defineDustStreamEndpoint(DustDeepSeekDeepSeekChatGlobalDeepseekStream);
+diff --git a/front/lib/llms/stream/index.ts b/front/lib/llms/stream/index.ts
+index a4a4990..ea9cf2f 100644
+--- a/front/lib/llms/stream/index.ts
++++ b/front/lib/llms/stream/index.ts
+@@ -14,6 +14,7 @@ import { DustAnthropicClaudeSonnetFiveEuropeAgentPlatformStream } from "@app/lib
+ import { DustAnthropicClaudeSonnetFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_global_anthropic";
+ import { DustAnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_eu_agent_platform";
+ import { DustAnthropicClaudeSonnetFourDotSixGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_anthropic";
++import { DustDeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_deepseek";
+ import { DustDeepSeekDeepSeekV4ProGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v4_pro_global_fireworks";
+ import { DustGoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_flash_lite_global_agent_platform";
+ import { DustGoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_flash_lite_global_google_ai_studio";
+@@ -112,6 +113,9 @@ export const DUST_STREAM_ENDPOINTS = {
+   [DustDeepSeekDeepSeekV4ProGlobalFireworksStream.id]:
+     DustDeepSeekDeepSeekV4ProGlobalFireworksStream,
+ 
++  [DustDeepSeekDeepSeekChatGlobalDeepseekStream.id]:
++    DustDeepSeekDeepSeekChatGlobalDeepseekStream,
++
+   [DustZAiGlmFiveDotTwoGlobalFireworksStream.id]:
+     DustZAiGlmFiveDotTwoGlobalFireworksStream,
+ 
+diff --git a/front/lib/model_constructors/providers/deepseek/inputConfig.ts b/front/lib/model_constructors/providers/deepseek/inputConfig.ts
+new file mode 100644
+index 0000000..998d7f6
+--- /dev/null
++++ b/front/lib/model_constructors/providers/deepseek/inputConfig.ts
+@@ -0,0 +1,14 @@
++import { inputConfigSchema } from "@app/lib/model_constructors/types/input/configuration";
++import { z } from "zod";
++
++// DeepSeek (deepseek-chat / V3) is a non-reasoning model served through the
++// OpenAI chat-completions API. Only the `none` reasoning effort is supported;
++// any other effort is rejected before the request. DeepSeek performs automatic
++// context caching, so there is no explicit prompt-cache key.
++// https://api-docs.deepseek.com/guides/kv_cache
++export const deepseekConfigSchema = inputConfigSchema.extend({
++  reasoning: z.object({ effort: z.enum(["none"]) }).optional(),
++  cacheKey: z.undefined(),
++});
++
++export type DeepSeekInputConfig = z.infer<typeof deepseekConfigSchema>;
+diff --git a/front/lib/model_constructors/providers/deepseek/models/deepseek_chat.ts b/front/lib/model_constructors/providers/deepseek/models/deepseek_chat.ts
+new file mode 100644
+index 0000000..18002ac
+--- /dev/null
++++ b/front/lib/model_constructors/providers/deepseek/models/deepseek_chat.ts
+@@ -0,0 +1,24 @@
++import { deepseekConfigSchema } from "@app/lib/model_constructors/providers/deepseek/inputConfig";
++import { DEEPSEEK_CHAT } from "@app/lib/model_constructors/types/models";
++
++// https://api-docs.deepseek.com/ (deepseek-chat / V3: 64k context, 8k max output)
++const CONTEXT_SIZE = 64_000;
++const MAX_OUTPUT_TOKENS = 8_192;
++
++export function WithDeepSeekChatConfig<
++  TBase extends abstract new (
++    ...args: any[]
++  ) => object,
++>(Base: TBase) {
++  abstract class DeepSeekChat extends Base {
++    static readonly model = DEEPSEEK_CHAT;
++
++    static readonly configSchema = deepseekConfigSchema;
++
++    static readonly contextSize = CONTEXT_SIZE;
++
++    static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;
++  }
++
++  return DeepSeekChat;
++}
+diff --git a/front/lib/model_constructors/stream/clients/deepseek.ts b/front/lib/model_constructors/stream/clients/deepseek.ts
+new file mode 100644
+index 0000000..e776735
+--- /dev/null
++++ b/front/lib/model_constructors/stream/clients/deepseek.ts
+@@ -0,0 +1,75 @@
++import {
++  type DeepSeekInputConfig,
++  deepseekConfigSchema,
++} from "@app/lib/model_constructors/providers/deepseek/inputConfig";
++import { WithOpenAICompletionsInputConverter } from "@app/lib/model_constructors/sdk/openai_completions/converters/input";
++import { rawOutputToEvents } from "@app/lib/model_constructors/sdk/openai_completions/converters/output/utils";
++import { StreamEndpoint } from "@app/lib/model_constructors/stream/endpoint";
++import type { Credentials } from "@app/lib/model_constructors/types/credentials";
++import { DEEPSEEK_HOST } from "@app/lib/model_constructors/types/hosts";
++import type { Payload } from "@app/lib/model_constructors/types/input/messages";
++import type { Model } from "@app/lib/model_constructors/types/models";
++import type { ModelResponseEvent } from "@app/lib/model_constructors/types/output/events";
++import OpenAI from "openai";
++import type {
++  ChatCompletionChunk,
++  ChatCompletionCreateParamsStreaming,
++} from "openai/resources/chat/completions";
++
++// DeepSeek exposes an OpenAI-compatible chat-completions API.
++// https://api-docs.deepseek.com/
++const DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1";
++
++export abstract class DeepSeekStream extends WithOpenAICompletionsInputConverter(
++  StreamEndpoint<
++    ChatCompletionCreateParamsStreaming,
++    ChatCompletionChunk,
++    DeepSeekInputConfig
++  >
++) {
++  static readonly host = DEEPSEEK_HOST;
++
++  static readonly configSchema = deepseekConfigSchema;
++
++  private readonly client: OpenAI;
++
++  constructor({ DEEPSEEK_API_KEY }: Credentials) {
++    super();
++    this.client = new OpenAI({
++      apiKey: DEEPSEEK_API_KEY,
++      baseURL: DEEPSEEK_BASE_URL,
++    });
++  }
++
++  // DeepSeek's API accepts the bare model id (e.g. `deepseek-chat`); no prefix.
++  modelToHostModel = (modelId: Model): string => modelId;
++
++  // DeepSeek always streams, so opt into `stream`/`stream_options` here rather
++  // than in `streamRaw`, keeping the request payload self-contained.
++  override buildRequestPayload(
++    payload: Payload,
++    config: DeepSeekInputConfig
++  ): ChatCompletionCreateParamsStreaming {
++    return {
++      ...super.buildRequestPayload(payload, config),
++      stream: true,
++      stream_options: { include_usage: true },
++    };
++  }
++
++  async *streamRaw(
++    input: ChatCompletionCreateParamsStreaming
++  ): AsyncGenerator<ChatCompletionChunk> {
++    const stream = await this.client.chat.completions.create(input);
++
++    for await (const event of stream) {
++      yield event;
++    }
++  }
++
++  async *rawStreamOutputToEvents(
++    stream: AsyncGenerator<ChatCompletionChunk>
++  ): AsyncGenerator<ModelResponseEvent> {
++    yield* rawOutputToEvents(stream, this.metadata());
++  }
++}
+diff --git a/front/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_deepseek.ts b/front/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_deepseek.ts
+new file mode 100644
+index 0000000..a253c4c
+--- /dev/null
++++ b/front/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_deepseek.ts
+@@ -0,0 +1,20 @@
++import { WithDeepSeekChatConfig } from "@app/lib/model_constructors/providers/deepseek/models/deepseek_chat";
++import { DeepSeekStream } from "@app/lib/model_constructors/stream/clients/deepseek";
++import type { StreamEndpointConstructor } from "@app/lib/model_constructors/stream/configuration";
++import { DEEPSEEK_LAB } from "@app/lib/model_constructors/types/labs";
++import { GLOBAL } from "@app/lib/model_constructors/types/regions";
++
++export class DeepSeekDeepSeekChatGlobalDeepseekStream extends WithDeepSeekChatConfig(
++  DeepSeekStream
++) {
++  // https://api-docs.deepseek.com/quick_start/pricing (deepseek-chat / V3, USD per 1M tokens)
++  static readonly tokenPricing = {
++    cacheHit: 0.07,
++    standardInput: 0.27,
++    standardOutput: 1.1,
++  };
++  static readonly lab = DEEPSEEK_LAB;
++  static readonly region = GLOBAL;
++  static readonly id = this.buildId();
++}
++DeepSeekDeepSeekChatGlobalDeepseekStream satisfies StreamEndpointConstructor;
+diff --git a/front/lib/model_constructors/test/endpoints/deepseek_deepseek_chat_global_deepseek.test.ts b/front/lib/model_constructors/test/endpoints/deepseek_deepseek_chat_global_deepseek.test.ts
+new file mode 100644
+index 0000000..5ead541
+--- /dev/null
++++ b/front/lib/model_constructors/test/endpoints/deepseek_deepseek_chat_global_deepseek.test.ts
+@@ -0,0 +1,23 @@
++// @vitest-environment node
++
++import { DeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_deepseek";
++import { runStreamEndpointTests } from "@app/lib/model_constructors/test/runner";
++import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
++
++// Minimal single-call verification of the native DeepSeek (deepseek-chat / V3)
++// endpoint against the live DeepSeek API.
++export const DeepSeekDeepSeekChatGlobalDeepseekStreamSetup: StreamSetup = {
++  createInstance: () =>
++    new DeepSeekDeepSeekChatGlobalDeepseekStream({
++      DEEPSEEK_API_KEY: process.env.DUST_MANAGED_DEEPSEEK_API_KEY ?? "",
++    }),
++  tests: {
++    "simple/no-tools/t-default/r-default": null,
++  },
++};
++
++// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js lib/model_constructors/test/endpoints/deepseek_deepseek_chat_global_deepseek.test.ts
++runStreamEndpointTests(
++  DeepSeekDeepSeekChatGlobalDeepseekStream,
++  DeepSeekDeepSeekChatGlobalDeepseekStreamSetup
++);
+diff --git a/front/lib/model_constructors/types/credentials.ts b/front/lib/model_constructors/types/credentials.ts
+index 9d7e45c..df8fddd 100644
+--- a/front/lib/model_constructors/types/credentials.ts
++++ b/front/lib/model_constructors/types/credentials.ts
+@@ -6,4 +6,5 @@ export type Credentials = {
+   MISTRAL_API_KEY?: string;
+   FIREWORKS_API_KEY?: string;
+   XAI_API_KEY?: string;
++  DEEPSEEK_API_KEY?: string;
+ };
+diff --git a/front/lib/model_constructors/types/hosts.ts b/front/lib/model_constructors/types/hosts.ts
+index 93eb0c1..55a9e5a 100644
+--- a/front/lib/model_constructors/types/hosts.ts
++++ b/front/lib/model_constructors/types/hosts.ts
+@@ -6,6 +6,7 @@ export const MISTRAL_HOST = "mistral" as const;
+ export const FIREWORKS_HOST = "fireworks" as const;
+ export const XAI_HOST = "xai" as const;
+ export const NOOP_HOST = "noop" as const;
++export const DEEPSEEK_HOST = "deepseek" as const;
+ 
+ const HOSTS = [
+   OPENAI_RESPONSES_HOST,
+@@ -16,5 +17,6 @@ const HOSTS = [
+   FIREWORKS_HOST,
+   XAI_HOST,
+   NOOP_HOST,
++  DEEPSEEK_HOST,
+ ] as const;
+ export type Host = (typeof HOSTS)[number];
+diff --git a/front/lib/model_constructors/types/models.ts b/front/lib/model_constructors/types/models.ts
+index 90d5d33..3ba5f66 100644
+--- a/front/lib/model_constructors/types/models.ts
++++ b/front/lib/model_constructors/types/models.ts
+@@ -33,6 +33,7 @@ export const MISTRAL_CODESTRAL = "codestral-latest" as const;
+ 
+ export const DEEPSEEK_V3P2 = "deepseek-v3p2" as const;
+ export const DEEPSEEK_V4_PRO = "deepseek-v4-pro" as const;
++export const DEEPSEEK_CHAT = "deepseek-chat" as const;
+ export const KIMI_K2_INSTRUCT = "kimi-k2-instruct-0905" as const;
+ export const KIMI_K2P5 = "kimi-k2p5" as const;
+ export const KIMI_K2P6 = "kimi-k2p6" as const;
+@@ -80,6 +81,7 @@ export const MODELS = [
+   MISTRAL_CODESTRAL,
+   DEEPSEEK_V3P2,
+   DEEPSEEK_V4_PRO,
++  DEEPSEEK_CHAT,
+   KIMI_K2_INSTRUCT,
+   KIMI_K2P5,
+   KIMI_K2P6,
+diff --git a/front/types/assistant/models/deepseek.ts b/front/types/assistant/models/deepseek.ts
+index bc704f1..13e4933 100644
+--- a/front/types/assistant/models/deepseek.ts
++++ b/front/types/assistant/models/deepseek.ts
+@@ -22,9 +22,6 @@ export const DEEPSEEK_CHAT_MODEL_CONFIG: ModelConfigurationType = {
+     high: false,
+   },
+   defaultReasoningEffort: "none",
+-  availableIfOneOf: {
+-    featureFlag: "deepseek_feature",
+-  },
+   tokenizer: { type: "tiktoken", base: "o200k_base" },
+   regionalAvailability: {
+     "us-central1": true,
+diff --git a/front/types/assistant/models/models.ts b/front/types/assistant/models/models.ts
+index 48b045a..3164554 100644
+--- a/front/types/assistant/models/models.ts
++++ b/front/types/assistant/models/models.ts
+@@ -43,7 +43,7 @@ import {
+   CUSTOM_MODEL_CONFIGS,
+   CUSTOM_MODEL_IDS,
+ } from "./custom_models.generated";
+-import { DEEPSEEK_CHAT_MODEL_ID } from "./deepseek";
++import { DEEPSEEK_CHAT_MODEL_CONFIG, DEEPSEEK_CHAT_MODEL_ID } from "./deepseek";
+ import {
+   FIREWORKS_DEEPSEEK_V3P2_MODEL_ID,
+   FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG,
+@@ -291,6 +291,7 @@ export const SUPPORTED_MODEL_CONFIGS: ModelConfigurationType[] = [
+   GEMINI_3_5_FLASH_LITE_MODEL_CONFIG,
+   GEMINI_3_5_FLASH_MODEL_CONFIG,
+   GEMINI_3_6_FLASH_MODEL_CONFIG,
++  DEEPSEEK_CHAT_MODEL_CONFIG,
+   FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG,
+   FIREWORKS_KIMI_K2P5_MODEL_CONFIG,
+   FIREWORKS_KIMI_K2P6_MODEL_CONFIG,
+diff --git a/front/types/assistant/models/providers.ts b/front/types/assistant/models/providers.ts
+index 8c42e80..d921a7a 100644
+--- a/front/types/assistant/models/providers.ts
++++ b/front/types/assistant/models/providers.ts
+@@ -32,6 +32,7 @@ export const BYOK_MODEL_PROVIDER_IDS = [
+   "anthropic",
+   "openai",
+   "google_ai_studio",
++  "deepseek",
+ ] as const satisfies ModelProviderIdType[];
+ 
+ export function getProviderDisplayName(
+diff --git a/front/types/provider_credential.ts b/front/types/provider_credential.ts
+index a8df8c0..3261d52 100644
+--- a/front/types/provider_credential.ts
++++ b/front/types/provider_credential.ts
+@@ -48,6 +48,7 @@ export const PROVIDER_TO_CREDENTIAL_KEY = {
+   openai: "OPENAI_API_KEY",
+   anthropic: "ANTHROPIC_API_KEY",
+   google_ai_studio: "GOOGLE_AI_STUDIO_API_KEY",
++  deepseek: "DEEPSEEK_API_KEY",
+ } as const satisfies Record<ByokModelProviderIdType, keyof LLMCredentialsType>;
+ 
+ export type ProviderCredentialKey =
+diff --git a/temporal/docker-compose.override.yml b/temporal/docker-compose.override.yml
+new file mode 100644
+index 0000000..9ab7c1e
+--- /dev/null
++++ b/temporal/docker-compose.override.yml
+@@ -0,0 +1,12 @@
++services:
++  temporal:
++    environment:
++      - ENABLE_ES=false
++    depends_on: !override
++      - postgresql
++  elasticsearch:
++    profiles: ["full"]
++  temporal-ui:
++    profiles: ["full"]
++  temporal-admin-tools:
++    profiles: ["full"]
+-- 
+2.53.0
+

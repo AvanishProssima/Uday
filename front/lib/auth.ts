@@ -1,0 +1,1910 @@
+import config from "@app/lib/api/config";
+import { config as multiRegionsConfig } from "@app/lib/api/regions/config";
+import type {
+  SandboxFunctionInvocationTokenPayload,
+  SandboxTokenPayload,
+} from "@app/lib/api/sandbox/access_tokens";
+import {
+  isSandboxExecTokenPayload,
+  isSandboxFunctionInvocationTokenPayload,
+  SANDBOX_TOKEN_PREFIX,
+} from "@app/lib/api/sandbox/access_tokens";
+import type { WorkOSJwtPayload } from "@app/lib/api/workos";
+import { getUserFromWorkOSToken, verifyWorkOSToken } from "@app/lib/api/workos";
+import type { SessionWithUser } from "@app/lib/iam/provider";
+import { ConversationModel } from "@app/lib/models/agent/conversation";
+import { isUpgraded } from "@app/lib/plans/plan_codes";
+import { FeatureFlagResource } from "@app/lib/resources/feature_flag_resource";
+import { GlobalFeatureFlagResource } from "@app/lib/resources/global_feature_flag_resource";
+import {
+  allWorkspacePermissions,
+  grantTypesForVerb,
+  workspacePermissionsFromGrants,
+} from "@app/lib/resources/group_permission_registry";
+import { GroupPermissionResource } from "@app/lib/resources/group_permission_resource";
+import { GroupResource } from "@app/lib/resources/group_resource";
+import type { KeyAuthType } from "@app/lib/resources/key_resource";
+import {
+  DEFAULT_SYSTEM_KEY_NAME,
+  KeyResource,
+  SECRET_KEY_PREFIX,
+} from "@app/lib/resources/key_resource";
+import { MembershipResource } from "@app/lib/resources/membership_resource";
+import { ProviderCredentialResource } from "@app/lib/resources/provider_credential_resource";
+import { GroupSpaceModel } from "@app/lib/resources/storage/models/group_spaces";
+import { SpaceModel } from "@app/lib/resources/storage/models/spaces";
+import {
+  getResourceIdFromSId,
+  isResourceSId,
+} from "@app/lib/resources/string_ids";
+import { SubscriptionResource } from "@app/lib/resources/subscription_resource";
+import { UserResource } from "@app/lib/resources/user_resource";
+import { WorkspaceResource } from "@app/lib/resources/workspace_resource";
+import { renderLightWorkspaceType } from "@app/lib/workspace";
+import logger from "@app/logger/logger";
+import tracer from "@app/logger/tracer";
+import type { APIErrorWithContentfulStatusCode } from "@app/types/error";
+import type {
+  ConcreteResourceType,
+  GrantVerb,
+  WorkspacePermissions,
+} from "@app/types/group_permissions";
+import { WHOLE_TYPE_RESOURCE_ID } from "@app/types/group_permissions";
+import type { GroupKind } from "@app/types/groups";
+import type { PlanType, SubscriptionType } from "@app/types/plan";
+import type { ProvidersHealth } from "@app/types/provider_credential";
+import type {
+  PermissionType,
+  ResourcePermission,
+} from "@app/types/resource_permissions";
+import { hasRolePermissions } from "@app/types/resource_permissions";
+import { isDevelopment } from "@app/types/shared/env";
+import type { WhitelistableFeature } from "@app/types/shared/feature_flags";
+import {
+  isWhitelistableFeature,
+  WHITELISTABLE_FEATURES,
+} from "@app/types/shared/feature_flags";
+import type { ModelId } from "@app/types/shared/model_id";
+import type { Result } from "@app/types/shared/result";
+import { Err, Ok } from "@app/types/shared/result";
+import { isString, removeNulls } from "@app/types/shared/utils/general";
+import { decodeUtf8HeaderValue } from "@app/types/shared/utils/http_headers";
+import type {
+  LightWorkspaceType,
+  RoleType,
+  WorkspaceType,
+} from "@app/types/user";
+import { isAdmin, isBuilder, isManager, isUser } from "@app/types/user";
+import assert from "assert";
+import { TokenExpiredError } from "jsonwebtoken";
+import memoizer from "lru-memoizer";
+import type { Transaction } from "sequelize";
+
+const { ACTIVATE_ALL_FEATURES_DEV = false } = process.env;
+
+const DUST_INTERNAL_EMAIL_REGEXP = /^[^@]+@dust\.tt$/;
+
+const DustApiKeyNameHeader = "x-dust-api-key-name";
+
+export type AuthMethodType =
+  | "system_api_key"
+  | "api_key"
+  | "oauth"
+  | "session"
+  | "sandbox_token"
+  | "internal";
+
+// Bearer tokens are identified by their prefix: API keys start with `sk-`,
+// sandbox exec tokens with `sbt-`. Anything else is treated as an OAuth
+// (WorkOS) token.
+export type AuthTokenKind = "api_key" | "sandbox_token" | "oauth";
+
+export function getAuthTokenKind(token: string): AuthTokenKind {
+  if (token.startsWith(SECRET_KEY_PREFIX)) {
+    return "api_key";
+  }
+  if (token.startsWith(SANDBOX_TOKEN_PREFIX)) {
+    return "sandbox_token";
+  }
+  return "oauth";
+}
+
+export interface AuthenticatorType {
+  authMethod: AuthMethodType;
+  workspaceId: string;
+  userId: string | null;
+  role: RoleType;
+  groupIds: string[];
+  subscriptionId: string | null;
+  isByok: boolean;
+  key?: KeyAuthType;
+  attributionKey?: { id: ModelId; name: string };
+  clientIp?: string;
+}
+
+/**
+ * This is a class that will be used to check if a user can perform an action on a resource.
+ * It acts as a central place to enforce permissioning across all of Dust.
+ *
+ * It explicitly does not store a reference to the current user to make sure our permissions are
+ * workspace oriented. Use `getUserFromSession` if needed.
+ */
+export class Authenticator {
+  _key?: KeyAuthType;
+  // Attribution-only key reference. Records which API key a request should be
+  // *attributed* to for usage analytics, independently of `_key`. It never
+  // influences authorization (role, caps, system-key checks all read `_key`).
+  _attributionKey?: { id: ModelId; name: string };
+  _role: RoleType;
+  _subscription: SubscriptionResource | null;
+  _user: UserResource | null;
+  _groupModelIds: ModelId[];
+  _workspace: WorkspaceResource | null;
+  _authMethod: AuthMethodType;
+  _providersHealth: ProvidersHealth | null;
+  _clientIp?: string;
+
+  // Should only be called from the static methods below.
+  constructor({
+    workspace,
+    user,
+    role,
+    groupModelIds,
+    authMethod,
+    subscription,
+    key,
+    attributionKey,
+    providersHealth,
+    clientIp,
+  }: {
+    workspace?: WorkspaceResource | null;
+    user?: UserResource | null;
+    role: RoleType;
+    groupModelIds: ModelId[];
+    authMethod: AuthMethodType;
+    subscription?: SubscriptionResource | null;
+    key?: KeyAuthType;
+    attributionKey?: { id: ModelId; name: string };
+    providersHealth?: ProvidersHealth | null;
+    clientIp?: string;
+  }) {
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+    this._workspace = workspace || null;
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+    this._user = user || null;
+    this._groupModelIds = groupModelIds;
+    this._role = role;
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+    this._subscription = subscription || null;
+    this._authMethod = authMethod;
+    this._key = key;
+    this._attributionKey = attributionKey;
+    this._providersHealth = providersHealth ?? null;
+    this._clientIp = clientIp;
+    if (user) {
+      tracer.setUser({
+        id: user?.sId,
+        role: role,
+        plan: subscription?.getPlan().code,
+        workspaceId: workspace?.sId,
+        workspaceName: workspace?.name,
+      });
+    }
+  }
+
+  /**
+   * Converts an array of arrays of group sIDs into ResourcePermission objects.
+   *
+   * This utility method creates standard read/write permissions for each group.
+   *
+   * Permission logic:
+   * - A user must belong to AT LEAST ONE group from EACH sub-array.
+   *   Each sub-array creates a ResourcePermission entry that can be satisfied by ANY of its groups.
+   *   Example: [[1,2], [3,4]] means (1 OR 2) AND (3 OR 4)
+   *
+   * @param groupIds - Array of arrays of group string identifiers
+   * @returns Array of ResourcePermission objects, one entry per sub-array
+   */
+  static createResourcePermissionsFromGroupIds(
+    groupIds: string[][]
+  ): ResourcePermission[] {
+    const getIdFromSIdOrThrow = (groupId: string) => {
+      const id = getResourceIdFromSId(groupId);
+      if (!id) {
+        throw new Error(`Unexpected: Could not find id for group ${groupId}`);
+      }
+      return id;
+    };
+
+    // Each group in the same entry enforces OR relationship.
+    return groupIds.map((group) => ({
+      groups: group.map((groupId) => ({
+        id: getIdFromSIdOrThrow(groupId),
+        permissions: ["read", "write"],
+      })),
+    }));
+  }
+
+  static async userFromSession(
+    session: SessionWithUser | null
+  ): Promise<UserResource | null> {
+    if (session) {
+      return UserResource.fetchByWorkOSUserId(session.user.workOSUserId);
+    }
+
+    return null;
+  }
+
+  /**
+   * Fetches role, group memberships, and subscription for a user in a workspace.
+   * Runs all three queries in parallel. If the user is not a member (role is
+   * "none"), groups are reset to [] to prevent non-members from getting access
+   * via the global group.
+   */
+  private static async fetchRoleGroupsAndSubscription({
+    user,
+    workspace,
+    transaction,
+  }: {
+    user: UserResource;
+    workspace: WorkspaceResource;
+    transaction?: Transaction;
+  }): Promise<{
+    role: RoleType;
+    groupModelIds: ModelId[];
+    subscription: SubscriptionResource | null;
+  }> {
+    const lightWorkspace = renderLightWorkspaceType({ workspace });
+
+    const [role, groupModelIds, subscription] = await Promise.all([
+      MembershipResource.getActiveRoleForUserInWorkspace({
+        user,
+        workspace: lightWorkspace,
+        transaction,
+      }),
+      GroupResource.dangerouslyListUserGroupsForAuth({
+        user,
+        workspace: lightWorkspace,
+        transaction,
+      }),
+      SubscriptionResource.fetchActiveByWorkspaceModelId(
+        lightWorkspace.id,
+        transaction
+      ),
+    ]);
+
+    return {
+      role,
+      groupModelIds: Authenticator.isMember(role) ? groupModelIds : [],
+      subscription,
+    };
+  }
+
+  /**
+   * Get an Authenticator for the target workspace associated with the authentified user from the
+   * workos session.
+   *
+   * @param session any workos session
+   * @param wId string target workspace id
+   * @returns Promise<Authenticator>
+   */
+  static async fromSession(
+    session: SessionWithUser | null,
+    wId: string
+  ): Promise<Authenticator> {
+    return tracer.trace("fromSession", async () => {
+      const [workspace, user] = await Promise.all([
+        WorkspaceResource.fetchById(wId),
+        this.userFromSession(session),
+      ]);
+
+      let role = "none" as RoleType;
+      let groupModelIds: ModelId[] = [];
+      let subscription: SubscriptionResource | null = null;
+
+      if (user && workspace) {
+        const authData = await this.fetchRoleGroupsAndSubscription({
+          user,
+          workspace,
+        });
+        role = authData.role;
+        groupModelIds = authData.groupModelIds;
+        subscription = authData.subscription;
+      }
+
+      const providersHealth = await this.fetchByokProvidersHealth(
+        workspace,
+        subscription
+      );
+
+      return new Authenticator({
+        authMethod:
+          session?.authenticationMethod === "bearer" ? "oauth" : "session",
+        workspace,
+        user,
+        role,
+        groupModelIds,
+        subscription,
+        providersHealth,
+      });
+    });
+  }
+
+  /**
+   * Checks if a role indicates workspace membership (role is not "none").
+   */
+  static isMember(role: RoleType): boolean {
+    return role !== "none";
+  }
+
+  private static async fetchByokProvidersHealth(
+    workspace: WorkspaceResource | null | undefined,
+    subscription: SubscriptionResource | null,
+    transaction?: Transaction
+  ): Promise<ProvidersHealth | null> {
+    if (!workspace || !subscription?.getPlan().isByok) {
+      return null;
+    }
+    return ProviderCredentialResource.fetchProvidersHealthByWorkspaceId(
+      workspace.id,
+      transaction
+    );
+  }
+
+  async refresh({ transaction }: { transaction?: Transaction } = {}) {
+    if (this._user && this._workspace) {
+      this._groupModelIds = Authenticator.isMember(this._role)
+        ? await GroupResource.dangerouslyListUserGroupsForAuth({
+            user: this._user,
+            workspace: renderLightWorkspaceType({ workspace: this._workspace }),
+            transaction,
+          })
+        : [];
+    }
+  }
+
+  /**
+   * Get a an Authenticator for the target workspace and the authentified Super User user from the
+   * workos session.
+   * Super User will have `role` set to `admin` regardless of their actual role in the workspace.
+   *
+   * @param session any workos session
+   * @param wId string target workspace id
+   * @returns Promise<Authenticator>
+   */
+  static async fromSuperUserSession(
+    session: SessionWithUser | null,
+    wId: string | null
+  ): Promise<Authenticator> {
+    const [workspace, user] = await Promise.all([
+      wId ? WorkspaceResource.fetchById(wId) : null,
+      this.userFromSession(session),
+    ]);
+
+    let groups: GroupResource[] = [];
+    let subscription: SubscriptionResource | null = null;
+
+    if (workspace) {
+      [groups, subscription] = await Promise.all([
+        user?.isDustSuperUser
+          ? GroupResource.internalFetchAllWorkspaceGroups({
+              workspaceId: workspace.id,
+            })
+          : [],
+        SubscriptionResource.fetchActiveByWorkspaceModelId(workspace.id),
+      ]);
+    }
+
+    const providersHealth = await this.fetchByokProvidersHealth(
+      workspace,
+      subscription
+    );
+
+    return new Authenticator({
+      authMethod: "session",
+      workspace,
+      user,
+      role: user?.isDustSuperUser ? "admin" : "none",
+      groupModelIds: groups.map((g) => g.id),
+      subscription,
+      providersHealth,
+    });
+  }
+  /**
+   * Get an Authenticator for the target workspace associated with the specified user.
+   * To be used only in context where you can't get an authenticator object from a secured key (session or API Key)
+   *
+   * @param uId number user id
+   * @param wId string target workspace sid
+   * @returns Promise<Authenticator>
+   */
+  static async fromUserIdAndWorkspaceId(
+    uId: string,
+    wId: string,
+    { transaction }: { transaction?: Transaction } = {}
+  ): Promise<Authenticator> {
+    const [workspace, user] = await Promise.all([
+      WorkspaceResource.fetchById(wId, transaction),
+      UserResource.fetchById(uId, transaction),
+    ]);
+
+    let role: RoleType = "none";
+    let groupModelIds: ModelId[] = [];
+    let subscription: SubscriptionResource | null = null;
+
+    if (user && workspace) {
+      const authData = await this.fetchRoleGroupsAndSubscription({
+        user,
+        workspace,
+        transaction,
+      });
+      role = authData.role;
+      groupModelIds = authData.groupModelIds;
+      subscription = authData.subscription;
+    }
+
+    const providersHealth = await this.fetchByokProvidersHealth(
+      workspace,
+      subscription,
+      transaction
+    );
+
+    return new Authenticator({
+      authMethod: "internal",
+      workspace,
+      user,
+      role,
+      groupModelIds,
+      subscription,
+      providersHealth,
+    });
+  }
+
+  static async fromWorkOSToken({
+    token,
+    wId,
+  }: {
+    token: WorkOSJwtPayload;
+    wId: string;
+  }): Promise<
+    Result<
+      Authenticator,
+      { code: "user_not_found" | "workspace_not_found" | "sso_enforced" }
+    >
+  > {
+    const [user, workspace] = await Promise.all([
+      UserResource.fetchByWorkOSUserId(token.sub),
+      WorkspaceResource.fetchById(wId),
+    ]);
+
+    if (!user) {
+      return new Err({ code: "user_not_found" });
+    }
+    if (!workspace) {
+      return new Err({ code: "workspace_not_found" });
+    }
+
+    const authData = await this.fetchRoleGroupsAndSubscription({
+      user,
+      workspace,
+    });
+
+    const providersHealth = await this.fetchByokProvidersHealth(
+      workspace,
+      authData.subscription
+    );
+
+    return new Ok(
+      new Authenticator({
+        authMethod: "oauth",
+        workspace,
+        groupModelIds: authData.groupModelIds,
+        user,
+        role: authData.role,
+        subscription: authData.subscription,
+        providersHealth,
+      })
+    );
+  }
+
+  static async fromSandboxToken(
+    claims: SandboxTokenPayload,
+    wId: string
+  ): Promise<Result<Authenticator, APIErrorWithContentfulStatusCode>> {
+    if (claims.wId !== wId) {
+      return new Err({
+        status_code: 401,
+        api_error: {
+          type: "invalid_sandbox_token_error",
+          message: "The sandbox token workspace does not match the request.",
+        },
+      });
+    }
+
+    const [workspace, user] = await Promise.all([
+      WorkspaceResource.fetchById(wId),
+      claims.uId ? UserResource.fetchById(claims.uId) : Promise.resolve(null),
+    ]);
+
+    if (!workspace) {
+      return new Err({
+        status_code: 404,
+        api_error: {
+          type: "workspace_not_found",
+          message: "The workspace was not found.",
+        },
+      });
+    }
+
+    if (claims.uId && !user) {
+      return new Err({
+        status_code: 401,
+        api_error: {
+          type: "invalid_sandbox_token_error",
+          message: "The user referenced by the sandbox token was not found.",
+        },
+      });
+    }
+
+    let role: RoleType;
+    let baseGroupModelIds: ModelId[];
+    let subscription: SubscriptionResource | null;
+
+    if (user) {
+      const authData = await this.fetchRoleGroupsAndSubscription({
+        user,
+        workspace,
+      });
+
+      if (authData.role === "none") {
+        return new Err({
+          status_code: 401,
+          api_error: {
+            type: "invalid_sandbox_token_error",
+            message: "The user is not a member of this workspace.",
+          },
+        });
+      }
+
+      role = authData.role;
+      baseGroupModelIds = authData.groupModelIds;
+      subscription = authData.subscription;
+    } else {
+      // Userless sandbox token: conversation was driven by a non-human actor
+      // (e.g. Slack bot user). Grant the lowest authenticated workspace role
+      // and start from the workspace global group; conversation-space
+      // restriction below still applies.
+      const [globalGroup, activeSubscription] = await Promise.all([
+        GroupResource.internalFetchWorkspaceGlobalGroup(workspace.id),
+        SubscriptionResource.fetchActiveByWorkspaceModelId(workspace.id),
+      ]);
+
+      if (!globalGroup) {
+        return new Err({
+          status_code: 500,
+          api_error: {
+            type: "invalid_sandbox_token_error",
+            message:
+              "Could not resolve workspace global group for userless sandbox token.",
+          },
+        });
+      }
+
+      role = "user";
+      baseGroupModelIds = [globalGroup.id];
+      subscription = activeSubscription;
+    }
+
+    // Restrict groups to the sandbox owner's spaces so sandbox auth can only
+    // access resources visible to the workload, not everything the user can.
+    const groupModelIdSets: ModelId[][] = [];
+    if (isSandboxExecTokenPayload(claims)) {
+      groupModelIdSets.push(
+        await this.restrictGroupsToConversationSpaces(
+          baseGroupModelIds,
+          claims.cId,
+          workspace.id
+        )
+      );
+    }
+    if (isSandboxFunctionInvocationTokenPayload(claims)) {
+      const groupModelIdsRes =
+        await this.restrictGroupsToSandboxFunctionInvocationSpaces(
+          baseGroupModelIds,
+          claims,
+          workspace.id
+        );
+      if (groupModelIdsRes.isErr()) {
+        return new Err(groupModelIdsRes.error);
+      }
+      groupModelIdSets.push(groupModelIdsRes.value);
+    }
+    if (groupModelIdSets.length === 0) {
+      return new Err({
+        status_code: 401,
+        api_error: {
+          type: "invalid_sandbox_token_error",
+          message: "Unsupported sandbox token payload.",
+        },
+      });
+    }
+    const groupModelIds = [...new Set(groupModelIdSets.flat())];
+
+    const providersHealth = await this.fetchByokProvidersHealth(
+      workspace,
+      subscription
+    );
+
+    return new Ok(
+      new Authenticator({
+        authMethod: "sandbox_token",
+        workspace,
+        user: user ?? undefined,
+        role,
+        groupModelIds,
+        subscription,
+        providersHealth,
+      })
+    );
+  }
+
+  private static async fetchRequestedSpaceIdsForSandboxTokenAuth({
+    conversationId,
+    workspaceId,
+  }: {
+    conversationId: string;
+    workspaceId: ModelId;
+  }): Promise<ModelId[] | null> {
+    // Keep this direct lookup local to Authenticator for now. Sandbox-token
+    // auth is being constructed here, and importing ConversationResource would
+    // currently create an auth <-> conversation_resource runtime cycle because
+    // ConversationResource imports auth helpers such as hasFeatureFlag.
+    const conversation = await ConversationModel.findOne({
+      where: { sId: conversationId, workspaceId },
+      attributes: ["requestedSpaceIds"],
+    });
+
+    return conversation?.requestedSpaceIds ?? null;
+  }
+
+  /**
+   * Given a user's full group IDs, restricts them to only the groups associated
+   * with the conversation's requested spaces. Falls back to the full set if the
+   * conversation is not found or has no requested spaces.
+   */
+  private static async restrictGroupsToConversationSpaces(
+    userGroupIds: ModelId[],
+    conversationId: string,
+    workspaceId: ModelId
+  ): Promise<ModelId[]> {
+    const requestedSpaceIds =
+      await this.fetchRequestedSpaceIdsForSandboxTokenAuth({
+        workspaceId,
+        conversationId,
+      });
+
+    if (requestedSpaceIds === null || requestedSpaceIds.length === 0) {
+      return userGroupIds;
+    }
+
+    const spaceGroups = await GroupSpaceModel.findAll({
+      where: {
+        vaultId: requestedSpaceIds,
+        workspaceId: workspaceId,
+      },
+      attributes: ["groupId"],
+    });
+
+    const allowedGroupIds = new Set(
+      spaceGroups.map((sg) => Number(sg.groupId) as ModelId)
+    );
+
+    return userGroupIds.filter((id) => allowedGroupIds.has(id));
+  }
+
+  private static async restrictGroupsToSandboxFunctionInvocationSpaces(
+    userGroupIds: ModelId[],
+    claims: SandboxFunctionInvocationTokenPayload,
+    workspaceId: ModelId
+  ): Promise<Result<ModelId[], APIErrorWithContentfulStatusCode>> {
+    if (!isResourceSId("space", claims.spaceId)) {
+      return new Err({
+        status_code: 401,
+        api_error: {
+          type: "invalid_sandbox_token_error",
+          message: "The sandbox token pod space is invalid.",
+        },
+      });
+    }
+
+    const podSpaceModelId = getResourceIdFromSId(claims.spaceId);
+    if (podSpaceModelId === null) {
+      return new Err({
+        status_code: 401,
+        api_error: {
+          type: "invalid_sandbox_token_error",
+          message: "The sandbox token pod space is invalid.",
+        },
+      });
+    }
+
+    const allowedSpaceIds = new Set<ModelId>([podSpaceModelId]);
+
+    // Auto internal MCP server views live in the global space: without it, a function invocation
+    // cannot list or call any tool. Group membership still applies (the groups below are
+    // intersected with the token's base groups).
+    const globalSpace = await SpaceModel.findOne({
+      attributes: ["id"],
+      where: { workspaceId, kind: "global" },
+    });
+    if (globalSpace) {
+      allowedSpaceIds.add(globalSpace.id);
+    }
+
+    if (claims.cId) {
+      const requestedSpaceIds =
+        await this.fetchRequestedSpaceIdsForSandboxTokenAuth({
+          workspaceId,
+          conversationId: claims.cId,
+        });
+
+      if (requestedSpaceIds === null) {
+        return new Err({
+          status_code: 401,
+          api_error: {
+            type: "invalid_sandbox_token_error",
+            message: "The sandbox token conversation is invalid.",
+          },
+        });
+      }
+
+      for (const spaceId of requestedSpaceIds) {
+        allowedSpaceIds.add(spaceId);
+      }
+    }
+
+    const spaceGroups = await GroupSpaceModel.findAll({
+      where: {
+        vaultId: [...allowedSpaceIds],
+        workspaceId,
+      },
+      attributes: ["groupId"],
+    });
+
+    const allowedGroupIds = new Set(
+      spaceGroups.map((sg) => Number(sg.groupId) as ModelId)
+    );
+
+    return new Ok(userGroupIds.filter((id) => allowedGroupIds.has(id)));
+  }
+
+  /**
+   * Returns two Authenticators, one for the workspace associated with the key and one for the
+   * workspace provided as an argument.
+   *
+   * @param key Key the API key
+   * @param wId the target workspaceId
+   * @param requestedGroupIds optional groups to assign the auth in place of the key groups (only
+   *                                   possible with a system key).
+   * @param requestedRole optional role to assign the auth in place of the key role (only possible
+   *                               with a system key).
+   * @returns Promise<{ workspaceAuth: Authenticator, keyAuth: Authenticator }>
+   */
+  static async fromKey(
+    key: KeyResource,
+    wId: string,
+    requestedGroupIds?: string[],
+    requestedRole?: RoleType
+  ): Promise<{
+    workspaceAuth: Authenticator;
+    keyAuth: Authenticator;
+  }> {
+    const [workspace, keyWorkspace] = await Promise.all([
+      WorkspaceResource.fetchById(wId),
+      WorkspaceResource.fetchByModelId(key.workspaceId),
+    ]);
+
+    if (!keyWorkspace) {
+      throw new Error("Key workspace not found");
+    }
+
+    let role = "none" as RoleType;
+    const isKeyWorkspace = keyWorkspace.id === workspace?.id;
+    if (isKeyWorkspace) {
+      if (key.isSystem) {
+        // System keys have admin role on their workspace unless requested otherwise.
+        role = requestedRole ?? "admin";
+      } else {
+        // Regular keys use the role they provide
+        role = key.role;
+      }
+    }
+
+    let keyGroups: GroupResource[] = [];
+    let requestedGroups: GroupResource[] = [];
+    let workspaceSubscription: SubscriptionResource | null = null;
+    let keySubscription: SubscriptionResource | null = null;
+
+    if (workspace) {
+      const lightWorkspace = renderLightWorkspaceType({ workspace });
+      const lightKeyWorkspace = renderLightWorkspaceType({
+        workspace: keyWorkspace,
+      });
+      if (requestedGroupIds && key.isSystem) {
+        [requestedGroups, keySubscription, workspaceSubscription] =
+          await Promise.all([
+            GroupResource.listGroupsWithSystemKey(key, requestedGroupIds),
+            SubscriptionResource.fetchActiveByWorkspaceModelId(
+              lightKeyWorkspace.id
+            ),
+            // We need to fetch the subscription separately as requested groups
+            // might not include the global group which is used to fetch the
+            // subscription in fetchRoleGroupsAndSubscription.
+            isKeyWorkspace
+              ? null
+              : SubscriptionResource.fetchActiveByWorkspaceModelId(
+                  lightWorkspace.id
+                ),
+          ]);
+      } else {
+        [keyGroups, keySubscription, workspaceSubscription] = await Promise.all(
+          [
+            GroupResource.listWorkspaceGroupsFromKey(key),
+            SubscriptionResource.fetchActiveByWorkspaceModelId(
+              lightKeyWorkspace.id
+            ),
+            isKeyWorkspace
+              ? null
+              : SubscriptionResource.fetchActiveByWorkspaceModelId(
+                  lightWorkspace.id
+                ),
+          ]
+        );
+      }
+
+      // When the key workspace is the target workspace, both subscriptions
+      // are identical - reuse the one we already fetched.
+      if (isKeyWorkspace) {
+        workspaceSubscription = keySubscription;
+      }
+    }
+    const allGroups = requestedGroupIds ? requestedGroups : keyGroups;
+
+    const workspaceProvidersHealth = await this.fetchByokProvidersHealth(
+      workspace,
+      workspaceSubscription
+    );
+
+    return {
+      workspaceAuth: new Authenticator({
+        authMethod: key.isSystem ? "system_api_key" : "api_key",
+        // If the key is associated with the workspace, we associate the groups.
+        groupModelIds: isKeyWorkspace ? allGroups.map((g) => g.id) : [],
+        key: key.toAuthJSON(),
+        role,
+        subscription: workspaceSubscription,
+        workspace,
+        providersHealth: workspaceProvidersHealth,
+      }),
+      keyAuth: new Authenticator({
+        authMethod: key.isSystem ? "system_api_key" : "api_key",
+        groupModelIds: allGroups.map((g) => g.id),
+        key: key.toAuthJSON(),
+        role: "builder",
+        subscription: keySubscription,
+        workspace: keyWorkspace,
+      }),
+    };
+  }
+
+  /**
+   * Creates an Authenticator for a given workspace (with role `builder`). Used for internal calls
+   * to the Dust API or other functions, when the system is calling something for the workspace.
+   * @param workspaceId string
+   */
+  static async internalBuilderForWorkspace(
+    workspaceId: string
+  ): Promise<Authenticator> {
+    const workspace = await WorkspaceResource.fetchById(workspaceId);
+    if (!workspace) {
+      throw new Error(`Could not find workspace with sId ${workspaceId}`);
+    }
+
+    let globalGroup: GroupResource | null = null;
+    let subscription: SubscriptionResource | null = null;
+
+    [globalGroup, subscription] = await Promise.all([
+      GroupResource.internalFetchWorkspaceGlobalGroup(workspace.id),
+      SubscriptionResource.fetchActiveByWorkspaceModelId(workspace.id),
+    ]);
+
+    const providersHealth = await this.fetchByokProvidersHealth(
+      workspace,
+      subscription
+    );
+
+    return new Authenticator({
+      authMethod: "internal",
+      workspace,
+      role: "builder",
+      groupModelIds: globalGroup ? [globalGroup.id] : [],
+      subscription,
+      providersHealth,
+    });
+  }
+
+  /* As above, with role `admin`. Use requestAllGroups with care as it gives access to all groups
+   * within the workpsace. */
+  static async internalAdminForWorkspace(
+    workspaceId: string,
+    options?: {
+      dangerouslyRequestAllGroups: boolean;
+      // Only applies when dangerouslyRequestAllGroups is true. Overrides the group kinds fetched,
+      // e.g. to include editor groups that are excluded by default.
+      groupKinds?: GroupKind[];
+    }
+  ): Promise<Authenticator> {
+    const workspace = await WorkspaceResource.fetchById(workspaceId);
+    if (!workspace) {
+      throw new Error(`Could not find workspace with sId ${workspaceId}`);
+    }
+
+    const [groups, subscription] = await Promise.all([
+      (async () => {
+        if (options?.dangerouslyRequestAllGroups) {
+          return GroupResource.internalFetchAllWorkspaceGroups({
+            workspaceId: workspace.id,
+            ...(options.groupKinds ? { groupKinds: options.groupKinds } : {}),
+          });
+        } else {
+          const globalGroup =
+            await GroupResource.internalFetchWorkspaceGlobalGroup(workspace.id);
+          return globalGroup ? [globalGroup] : [];
+        }
+      })(),
+      SubscriptionResource.fetchActiveByWorkspaceModelId(workspace.id),
+    ]);
+
+    const providersHealth = await this.fetchByokProvidersHealth(
+      workspace,
+      subscription
+    );
+
+    return new Authenticator({
+      authMethod: "internal",
+      workspace,
+      role: "admin",
+      groupModelIds: groups.map((g) => g.id),
+      subscription,
+      providersHealth,
+    });
+  }
+
+  /**
+   * Exchanges an Authenticator associated with a system key for one associated with a user.
+   *
+   * /!\ This function should only be used with Authenticators that are associated with a system key.
+   *
+   * @param auth
+   * @param param1
+   * @returns
+   */
+  async exchangeSystemKeyForUserAuthByEmail(
+    auth: Authenticator,
+    { userEmail }: { userEmail: string }
+  ): Promise<Authenticator | null> {
+    if (!auth.isSystemKey()) {
+      logger.error(
+        {
+          keyId: auth.key()?.id,
+          userEmail,
+          workspaceId: auth.workspace()?.sId,
+        },
+        "Attempted to exchange non-system key authenticator for user authenticator"
+      );
+
+      throw new Error("Provided authenticator does not have a system key.");
+    }
+
+    const owner = auth.workspace();
+    if (!owner) {
+      throw new Error("Workspace not found.");
+    }
+
+    // The same email address might be linked to multiple users.
+    const users = await UserResource.listByEmail(userEmail);
+    // If no user exist (e.g., whitelisted email addresses),
+    // simply ignore and return null.
+    if (users.length === 0) {
+      return null;
+    }
+
+    // Verify that one of the user has an active membership in the specified workspace.
+    const { memberships: activeMemberships, total } =
+      await MembershipResource.getActiveMemberships({
+        users,
+        workspace: owner,
+      });
+    // If none of the user has an active membership in the workspace,
+    // simply ignore and return null.
+    if (total === 0) {
+      return null;
+    }
+
+    // Take the oldest active membership.
+    const [activeMembership] = activeMemberships.sort(
+      (a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime()
+    );
+    // Find the user associated with the active membership.
+    const user = users.find((u) => u.id === activeMembership.userId);
+    if (!user) {
+      return null;
+    }
+
+    // Membership already verified above (activeMembership found).
+    const groupModelIds = await GroupResource.dangerouslyListUserGroupsForAuth({
+      user,
+      workspace: owner,
+    });
+
+    return new Authenticator({
+      authMethod: auth.authMethod(),
+      key: auth._key,
+      // We limit scope to a user role.
+      role: "user",
+      groupModelIds,
+      user,
+      subscription: auth._subscription,
+      workspace: auth._workspace,
+      providersHealth: auth._providersHealth,
+    });
+  }
+
+  exchangeKey(key: KeyAuthType) {
+    return new Authenticator({
+      authMethod: this.authMethod(),
+      key,
+      role: this._role,
+      groupModelIds: this._groupModelIds,
+      user: this._user,
+      subscription: this._subscription,
+      workspace: this._workspace,
+      clientIp: this._clientIp,
+      providersHealth: this._providersHealth,
+    });
+  }
+
+  providersHealth(): ProvidersHealth | null {
+    return this._providersHealth;
+  }
+
+  clientIp(): string | undefined {
+    return this._clientIp;
+  }
+
+  setClientIp(ip: string) {
+    this._clientIp = ip;
+  }
+
+  role(): RoleType {
+    return this._role;
+  }
+
+  isUser(): boolean {
+    return isUser(this.workspace());
+  }
+
+  isBuilder(): boolean {
+    return isBuilder(this.workspace());
+  }
+
+  isManager(): boolean {
+    return isManager(this.workspace());
+  }
+
+  isAdmin(): boolean {
+    return isAdmin(this.workspace());
+  }
+
+  /**
+   * Whether the caller holds a workspace-level capability. A capability is asked as a verb (e.g.
+   * "create"), expanded via the registry into the stored grant types (role names) that imply it, and
+   * checked against the type-wide (-1) group_permissions rows. Admins bypass unconditionally
+   * (billing/security are admin-by-default). Otherwise we look for a -1 grant on any of the caller's
+   * groups; "*" grants match any grant type / resource type.
+   *
+   * Cold path: a query per check is fine — no caching yet (pending auth-resolution decision).
+   */
+  async hasWorkspacePermission(
+    verb: GrantVerb,
+    resourceType: ConcreteResourceType
+  ): Promise<boolean> {
+    // Reject invalid capability queries (e.g. create/billing) up front, so a "*" grant can't satisfy
+    // a pair the registry forbids, and so callers fail fast on a programmer error.
+    const grantTypes = grantTypesForVerb(resourceType, verb, "type");
+    assert(
+      grantTypes.length > 0,
+      `Verb "${verb}" is not allowed (no type-level role grants it) on resource type "${resourceType}".`
+    );
+
+    if (this.isAdmin()) {
+      return true;
+    }
+    if (!this.workspace()) {
+      return false;
+    }
+
+    const grants = await GroupPermissionResource.listForGroups(this, {
+      groupModelIds: this._groupModelIds,
+      resourceId: WHOLE_TYPE_RESOURCE_ID,
+    });
+
+    return grants.some(
+      (grant) =>
+        (grant.resourceType === resourceType || grant.resourceType === "*") &&
+        (grant.grantType === "*" || grantTypes.includes(grant.grantType))
+    );
+  }
+
+  /**
+   * All workspace-level (type-wide) verbs the caller holds, grouped by resource type. This is the
+   * batch companion to hasWorkspacePermission: it expands every type-wide (-1) grant on the
+   * caller's groups into the verbs it confers. Admins hold every type-level capability by default,
+   * and "*" grants expand to all type-level verbs of the matched resource type(s), mirroring
+   * hasWorkspacePermission's semantics.
+   */
+  async getWorkspacePermissions(): Promise<WorkspacePermissions> {
+    // Admins bypass grants entirely: every type-level capability is theirs by default.
+    if (this.isAdmin()) {
+      return allWorkspacePermissions();
+    }
+
+    const grants = await GroupPermissionResource.listForGroups(this, {
+      groupModelIds: this._groupModelIds,
+      resourceId: WHOLE_TYPE_RESOURCE_ID,
+    });
+
+    return workspacePermissionsFromGrants(grants);
+  }
+
+  isSystemKey(): boolean {
+    return !!this._key?.isSystem;
+  }
+
+  isKey(): boolean {
+    return !!this._key;
+  }
+
+  isSandboxToken(): boolean {
+    return this._authMethod === "sandbox_token";
+  }
+
+  authMethod(): AuthMethodType {
+    return this._authMethod;
+  }
+
+  workspace(): WorkspaceType | null {
+    return this._workspace
+      ? {
+          id: this._workspace.id,
+          sId: this._workspace.sId,
+          name: this._workspace.name,
+          role: this._role,
+          // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+          segmentation: this._workspace.segmentation || null,
+          ssoEnforced: this._workspace.ssoEnforced,
+          regionalModelsOnly: this._workspace.regionalModelsOnly,
+          workOSOrganizationId: this._workspace.workOSOrganizationId,
+          whiteListedProviders: this._workspace.whiteListedProviders,
+          defaultEmbeddingProvider: this._workspace.defaultEmbeddingProvider,
+          metadata: this._workspace.metadata,
+          metronomeCustomerId: this._workspace.metronomeCustomerId ?? null,
+          sharingPolicy: this._workspace.sharingPolicy ?? "all_scopes",
+        }
+      : null;
+  }
+
+  getNonNullableWorkspace(): WorkspaceType {
+    const workspace = this.workspace();
+
+    if (!workspace) {
+      throw new Error(
+        "Unexpected unauthenticated call to `getNonNullableWorkspace`."
+      );
+    }
+
+    return workspace;
+  }
+
+  subscription(): SubscriptionType | null {
+    return this._subscription === null ? null : this._subscription.toJSON();
+  }
+
+  getNonNullableSubscription(): SubscriptionType {
+    const subscription = this.subscription();
+
+    if (!subscription) {
+      throw new Error(
+        "Unexpected unauthenticated call to `getNonNullableSubscription`."
+      );
+    }
+
+    return subscription;
+  }
+
+  subscriptionResource(): SubscriptionResource | null {
+    return this._subscription;
+  }
+
+  getNonNullableSubscriptionResource(): SubscriptionResource {
+    const subscriptionResource = this.subscriptionResource();
+
+    if (!subscriptionResource) {
+      throw new Error(
+        "Unexpected unauthenticated call to `getNonNullableSubscriptionResource`."
+      );
+    }
+
+    return subscriptionResource;
+  }
+
+  plan(): PlanType | null {
+    return this._subscription ? this._subscription.getPlan() : null;
+  }
+
+  getNonNullablePlan(): PlanType {
+    const plan = this.plan();
+
+    if (!plan) {
+      throw new Error(
+        "Unexpected unauthenticated call to `getNonNullablePlan`."
+      );
+    }
+
+    return plan;
+  }
+
+  isUpgraded(): boolean {
+    return isUpgraded(this.plan());
+  }
+
+  /**
+   * This is a convenience method to get the user from the Authenticator. The returned UserResource
+   * object won't have the user's workspaces set.
+   * @returns
+   */
+  user(): UserResource | null {
+    return this._user ?? null;
+  }
+
+  getNonNullableUser(): UserResource {
+    const user = this.user();
+
+    if (!user) {
+      throw new Error(
+        "Unexpected unauthenticated call to `getNonNullableUser`."
+      );
+    }
+
+    return user;
+  }
+
+  isDustSuperUser(): boolean {
+    if (!this._user) {
+      return false;
+    }
+
+    const { email, isDustSuperUser = false } = this._user;
+    const isDustInternal =
+      isDevelopment() || DUST_INTERNAL_EMAIL_REGEXP.test(email);
+
+    return isDustInternal && isDustSuperUser;
+  }
+
+  groupIds(): string[] {
+    const workspaceId = this._workspace?.id;
+    // Group are always tied to a workspace, so we can't have a group without a workspace.
+    if (!workspaceId) {
+      return [];
+    }
+
+    return this._groupModelIds.map((id) =>
+      GroupResource.modelIdToSId({ id, workspaceId })
+    );
+  }
+
+  groupModelIds(): ModelId[] {
+    return this._groupModelIds;
+  }
+
+  hasGroup(groupId: string): boolean {
+    const workspaceId = this._workspace?.id;
+    // Group are always tied to a workspace, so we can't have a group without a workspace.
+    if (!workspaceId) {
+      return false;
+    }
+
+    return this._groupModelIds.some(
+      (id) =>
+        GroupResource.modelIdToSId({
+          id,
+          workspaceId,
+        }) === groupId
+    );
+  }
+
+  hasGroupByModelId(groupId: ModelId): boolean {
+    return this._groupModelIds.includes(groupId);
+  }
+
+  /**
+   * Checks if the user has the specified permission across all resource permissions.
+   *
+   * This method applies a conjunction (AND) over all resource permission entries. The user
+   * must have the required permission in EVERY entry for the check to pass.
+   */
+  hasPermissionForAllResources(
+    resourcePermissions: ResourcePermission[],
+    permission: PermissionType
+  ): boolean {
+    // Apply conjunction (AND) over all resource permission entries.
+    return resourcePermissions.every((rp) =>
+      this.hasResourcePermission(rp, permission)
+    );
+  }
+
+  /**
+   * Determines if a user has a specific permission on a resource based on their role and group
+   * memberships.
+   *
+   * The permission check follows two independent paths (OR):
+   *
+   * 1. Role-based permission check:
+   *    Applies when the resource has role-based permissions configured.
+   *    Permission is granted if:
+   *    - The resource has public access (role="none") for the requested permission, OR
+   *    - The user's role has the required permission AND the resource belongs to user's workspace
+   *
+   * 2. Group-based permission check:
+   *    Applies when the resource has group-based permissions configured.
+   *    Permission is granted if:
+   *    - The user belongs to a group that has the required permission on this resource
+   *
+   * @param resourcePermission - The resource's permission configuration
+   * @param permission - The specific permission being checked
+   * @returns true if either permission path grants access
+   */
+  private hasResourcePermission(
+    resourcePermission: ResourcePermission,
+    permission: PermissionType
+  ): boolean {
+    // First path: Role-based permission check.
+    if (hasRolePermissions(resourcePermission)) {
+      const workspace = this.getNonNullableWorkspace();
+
+      // Check workspace-specific role permissions.
+      const hasRolePermission = resourcePermission.roles.some(
+        (r) => this.role() === r.role && r.permissions.includes(permission)
+      );
+
+      if (
+        hasRolePermission &&
+        workspace.id === resourcePermission.workspaceId
+      ) {
+        return true;
+      }
+    }
+
+    // Second path: Group-based permission check.
+    return this._groupModelIds.some((groupId) =>
+      resourcePermission.groups.some(
+        (gp) => gp.id === groupId && gp.permissions.includes(permission)
+      )
+    );
+  }
+
+  canAdministrate(resourcePermissions: ResourcePermission[]): boolean {
+    return this.hasPermissionForAllResources(resourcePermissions, "admin");
+  }
+
+  canRead(resourcePermissions: ResourcePermission[]): boolean {
+    return this.hasPermissionForAllResources(resourcePermissions, "read");
+  }
+
+  canWrite(resourcePermissions: ResourcePermission[]): boolean {
+    return this.hasPermissionForAllResources(resourcePermissions, "write");
+  }
+
+  key(): KeyAuthType | null {
+    return this._key ?? null;
+  }
+
+  attributionKey(): { id: ModelId; name: string } | null {
+    return this._attributionKey ?? null;
+  }
+
+  attributionKeyModelId(): ModelId | null {
+    return this._attributionKey?.id ?? null;
+  }
+
+  // Returns a copy of this authenticator carrying an attribution-only key
+  // reference. Used to attribute usage to the original caller's key when an
+  // internal flow re-authenticates with the workspace system key (e.g. run_agent
+  // sub-agents). This is attribution only: `_key` is left untouched, so role,
+  // caps and system-key checks keep operating on the actual (system) key.
+  withAttributionKey(attributionKey: {
+    id: ModelId;
+    name: string;
+  }): Authenticator {
+    return new Authenticator({
+      authMethod: this._authMethod,
+      key: this._key,
+      attributionKey,
+      role: this._role,
+      groupModelIds: this._groupModelIds,
+      user: this._user,
+      subscription: this._subscription,
+      workspace: this._workspace,
+      clientIp: this._clientIp,
+      providersHealth: this._providersHealth,
+    });
+  }
+
+  toJSON(): AuthenticatorType {
+    const workspace = this._workspace;
+    assert(workspace, "Workspace is required to serialize Authenticator");
+
+    return {
+      authMethod: this._authMethod,
+      workspaceId: workspace.sId,
+      userId: this._user?.sId ?? null,
+      role: this._role,
+      groupIds: this.groupIds(),
+      subscriptionId: this._subscription?.sId ?? null,
+      isByok: this.plan()?.isByok ?? false,
+      key: this._key,
+      attributionKey: this._attributionKey,
+      clientIp: this._clientIp,
+    };
+  }
+
+  static async fromJSON(authType: AuthenticatorType): Promise<Authenticator> {
+    const [workspace, user] = await Promise.all([
+      authType.workspaceId
+        ? WorkspaceResource.fetchById(authType.workspaceId)
+        : null,
+      authType.userId ? UserResource.fetchById(authType.userId) : null,
+    ]);
+
+    const subscription = workspace
+      ? await SubscriptionResource.fetchActiveByWorkspaceModelId(workspace.id)
+      : null;
+
+    // Skip mismatch check for no-plan subscriptions: they have ephemeral random sIds
+    // that change on every fetch, so they can never match the original.
+    if (
+      authType.subscriptionId &&
+      subscription &&
+      subscription.sId !== authType.subscriptionId &&
+      !subscription.isLegacyFreeNoPlan()
+    ) {
+      logger.info(
+        {
+          workspaceId: authType.workspaceId,
+          originalSubscriptionId: authType.subscriptionId,
+          currentSubscriptionId: subscription.sId,
+        },
+        "Subscription changed since auth was serialized, using current active subscription"
+      );
+    }
+
+    const groupIds = removeNulls(
+      authType.groupIds.map((sId) => getResourceIdFromSId(sId))
+    );
+
+    const providersHealth = await this.fetchByokProvidersHealth(
+      workspace,
+      subscription
+    );
+
+    return new Authenticator({
+      authMethod: authType.authMethod,
+      workspace,
+      user,
+      role: authType.role,
+      groupModelIds: groupIds,
+      subscription,
+      key: authType.key,
+      attributionKey: authType.attributionKey,
+      providersHealth,
+      clientIp: authType.clientIp,
+    });
+  }
+
+  /**
+   * Rebuilds an Authenticator from a serialized snapshot and refreshes group
+   * memberships from the database. Used by the agent loop, which freezes auth at
+   * workflow start: tools that grant new group access (e.g. create_pod) must see
+   * up-to-date memberships on subsequent steps.
+   */
+  static async fromJsonWithRefrehedGroups(
+    authType: AuthenticatorType
+  ): Promise<Authenticator> {
+    const auth = await Authenticator.fromJSON(authType);
+    await auth.refresh();
+    return auth;
+  }
+}
+
+/**
+ * Extracts the Bearer token from an Authorization header value.
+ */
+export async function getBearerToken(
+  authHeader: string | undefined
+): Promise<Result<string, APIErrorWithContentfulStatusCode>> {
+  if (!authHeader) {
+    return new Err({
+      status_code: 401,
+      api_error: {
+        type: "missing_authorization_header_error",
+        message: "Missing Authorization header",
+      },
+    });
+  }
+
+  const parse = authHeader.match(/^Bearer\s+([A-Za-z0-9-._~+/]+=*)$/i);
+  if (!parse || !parse[1]) {
+    return new Err({
+      status_code: 401,
+      api_error: {
+        type: "malformed_authorization_header_error",
+        message: "Missing Authorization header",
+      },
+    });
+  }
+
+  return new Ok(parse[1]);
+}
+
+export type BearerTokenError =
+  | "not_authenticated"
+  | "invalid_oauth_token_error"
+  | "expired_oauth_token_error"
+  | "user_not_found";
+
+/**
+ * Attempts to create a SessionWithUser from a bearer token in the request.
+ *
+ * This is used as a fallback in withLogging when no cookie-based session is available.
+ * It validates the bearer token, resolves the user, and synthesizes a SessionWithUser
+ * object so that downstream handlers (getUserFromSession, etc.) work transparently.
+ *
+ * Returns an Err with a BearerTokenError if the token is present but invalid/expired,
+ * or Ok(null) if no bearer token is present, or Ok(session) on success.
+ */
+export async function getSessionFromBearerToken(
+  authHeader: string | undefined
+): Promise<Result<SessionWithUser | null, BearerTokenError>> {
+  const bearerTokenRes = await getBearerToken(authHeader);
+  if (bearerTokenRes.isErr()) {
+    return new Ok(null);
+  }
+
+  const bearerToken = bearerTokenRes.value;
+  if (getAuthTokenKind(bearerToken) !== "oauth") {
+    return new Ok(null);
+  }
+
+  let workOSDecoded: Result<WorkOSJwtPayload, Error>;
+  try {
+    workOSDecoded = await verifyWorkOSToken(bearerToken);
+  } catch {
+    // verifyWorkOSToken can throw if config is missing (e.g. WORKOS_CLIENT_ID).
+    return new Ok(null);
+  }
+  if (workOSDecoded.isErr()) {
+    if (workOSDecoded.error instanceof TokenExpiredError) {
+      // Token signature was valid but expired — this is definitely a WorkOS token.
+      return new Err("expired_oauth_token_error");
+    }
+    // Verification failed — could be a non-WorkOS token (e.g. viz JWT).
+    // Return null to let the handler do its own auth.
+    return new Ok(null);
+  }
+
+  const user = await getUserFromWorkOSToken(workOSDecoded.value);
+  if (!user) {
+    return new Err("user_not_found");
+  }
+
+  return new Ok({
+    type: "workos",
+    sessionId: "bearer-token",
+    user: {
+      email: user.email,
+      email_verified: true,
+      name: user.name,
+      nickname: user.username,
+      workOSUserId: user.workOSUserId ?? "",
+      given_name: user.firstName,
+      family_name: user.lastName ?? undefined,
+      picture: user.imageUrl ?? undefined,
+    },
+    region: multiRegionsConfig.getCurrentRegion(),
+    organizationId: workOSDecoded.value.org_id,
+    isSSO: false,
+    authenticationMethod: "bearer",
+  });
+}
+
+/**
+ * Retrieves the API Key from the Authorization header value.
+ * @returns Result<Key, APIErrorWithContentfulStatusCode>
+ */
+export async function getAPIKey(
+  authHeader: string | undefined
+): Promise<Result<KeyResource, APIErrorWithContentfulStatusCode>> {
+  const token = await getBearerToken(authHeader);
+
+  if (token.isErr()) {
+    return new Err(token.error);
+  }
+
+  if (!token.value.startsWith("sk-")) {
+    return new Err({
+      status_code: 401,
+      api_error: {
+        type: "malformed_authorization_header_error",
+        message: "Malformed Authorization header",
+      },
+    });
+  }
+
+  const key = await KeyResource.fetchBySecret(token.value);
+
+  if (!key || !key.isActive) {
+    return new Err({
+      status_code: 401,
+      api_error: {
+        type: "invalid_api_key_error",
+        message: "The API key provided is invalid or disabled.",
+      },
+    });
+  }
+
+  if (!key.isSystem) {
+    await key.markAsUsed();
+  }
+
+  return new Ok(key);
+}
+
+/**
+ * Retrieves or create a system API key for a given workspace
+ * @param workspace WorkspaceType
+ * @returns Promise<Result<KeyResource, Error>>
+ */
+export async function getOrCreateSystemApiKey(
+  workspace: LightWorkspaceType
+): Promise<Result<KeyResource, Error>> {
+  let key = await KeyResource.fetchSystemKeyForWorkspace(workspace);
+
+  if (!key) {
+    const group = await GroupResource.internalFetchWorkspaceSystemGroup(
+      workspace.id
+    );
+    key = await KeyResource.makeNew(
+      {
+        workspaceId: workspace.id,
+        isSystem: true,
+        status: "active",
+        role: "admin",
+        name: DEFAULT_SYSTEM_KEY_NAME,
+      },
+      [group]
+    );
+  }
+
+  if (!key) {
+    return new Err(new Error("Failed to create system key."));
+  }
+
+  return new Ok(key);
+}
+
+/**
+ * Retrieves a system API key for the given owner, creating one if needed.
+ *
+ * In development mode, we retrieve the system API key from the environment variable
+ * `DUST_DEVELOPMENT_SYSTEM_API_KEY`, so that we always use our own `dust` workspace in production
+ * to iterate on the design of the packaged apps. When that's the case, the `owner` paramater (which
+ * is local) is ignored.
+ *
+ * @param owner WorkspaceType
+ * @returns DustAPICredentials
+ */
+export async function prodAPICredentialsForOwner(
+  owner: LightWorkspaceType,
+  {
+    useLocalInDev,
+  }: {
+    useLocalInDev: boolean;
+  } = { useLocalInDev: false }
+): Promise<{
+  apiKey: string;
+  workspaceId: string;
+}> {
+  if (
+    isDevelopment() &&
+    !config.getDustAPIConfig().url.startsWith("http://localhost") &&
+    !useLocalInDev
+  ) {
+    return {
+      apiKey: config.getDustDevelopmentSystemAPIKey(),
+      workspaceId: config.getDustDevelopmentWorkspaceId(),
+    };
+  }
+
+  const systemAPIKeyRes = await getOrCreateSystemApiKey(owner);
+  if (systemAPIKeyRes.isErr()) {
+    logger.error(
+      {
+        owner,
+        error: systemAPIKeyRes.error,
+      },
+      "Could not create system API key for workspace"
+    );
+    throw new Error(`Could not create system API key for workspace`);
+  }
+
+  return {
+    apiKey: systemAPIKeyRes.value.secret,
+    workspaceId: owner.sId,
+  };
+}
+
+// Use memoizer's callback-based API so the LRU cache stores the resolved value, not a Promise.
+// memoizer.sync with an async load caches the Promise itself, which retains Node async context and
+// causes memory growth.
+
+// Global feature flags are shared across all workspaces and cached separately.
+const GLOBAL_FEATURE_FLAG_TTL_MS = 60000;
+const _getGlobalFeatureFlags = memoizer<
+  Record<string, never>,
+  GlobalFeatureFlagResource[]
+>({
+  load: (_, callback) => {
+    GlobalFeatureFlagResource.listAll()
+      .then((flags) => callback(null, flags))
+      .catch((err: Error) => callback(err));
+  },
+
+  hash: () => "global_feature_flags",
+
+  max: 1,
+  ttl: GLOBAL_FEATURE_FLAG_TTL_MS,
+});
+
+function getGlobalFeatureFlags(): Promise<GlobalFeatureFlagResource[]> {
+  return new Promise((resolve, reject) => {
+    _getGlobalFeatureFlags({}, (err, result) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(result ?? []);
+      }
+    });
+  });
+}
+
+const _getFeatureFlags = memoizer<LightWorkspaceType, WhitelistableFeature[]>({
+  load: (workspace, callback) => {
+    if (ACTIVATE_ALL_FEATURES_DEV && isDevelopment()) {
+      callback(null, [...WHITELISTABLE_FEATURES]);
+      return;
+    }
+
+    Promise.all([
+      FeatureFlagResource.listForWorkspace(workspace),
+      getGlobalFeatureFlags(),
+    ])
+      .then(([workspaceFlags, globalFlags]) => {
+        const workspaceFlagNames = new Set(
+          workspaceFlags.map((flag) => flag.name)
+        );
+
+        // Start with workspace-level flags (always take precedence).
+        const effectiveFlags = [...workspaceFlagNames];
+
+        // Add global flags that aren't already set at workspace level.
+        for (const globalFlag of globalFlags) {
+          const globalFlagName = globalFlag.name;
+          if (!isWhitelistableFeature(globalFlagName)) {
+            continue;
+          }
+
+          if (
+            !workspaceFlagNames.has(globalFlagName) &&
+            GlobalFeatureFlagResource.isInRollout(
+              workspace.id,
+              globalFlag.rolloutPercentage
+            )
+          ) {
+            effectiveFlags.push(globalFlagName);
+          }
+        }
+
+        callback(null, effectiveFlags);
+      })
+      .catch((err: Error) => callback(err));
+  },
+
+  hash: (workspace: LightWorkspaceType) => `feature_flags_${workspace.id}`,
+
+  max: 100,
+  ttl: 3000,
+});
+
+export function getFeatureFlagsForWorkspace(
+  workspace: LightWorkspaceType
+): Promise<WhitelistableFeature[]> {
+  return new Promise((resolve, reject) => {
+    _getFeatureFlags(workspace, (err, result) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(result ?? []);
+      }
+    });
+  });
+}
+
+export function getFeatureFlags(
+  auth: Authenticator
+): Promise<WhitelistableFeature[]> {
+  return getFeatureFlagsForWorkspace(auth.getNonNullableWorkspace());
+}
+
+export async function hasFeatureFlag(
+  auth: Authenticator,
+  flag: WhitelistableFeature
+): Promise<boolean> {
+  const flags = await getFeatureFlags(auth);
+  return flags.includes(flag);
+}
+
+export function invalidateFeatureFlagsCache(auth: Authenticator): void {
+  const workspace = auth.getNonNullableWorkspace();
+  _getFeatureFlags.del(workspace);
+}
+
+export function invalidateGlobalFeatureFlagsCache(): void {
+  _getGlobalFeatureFlags.del({});
+}
+
+export function getApiKeyNameFromHeaders(headers: {
+  [key: string]: string | string[] | undefined;
+}) {
+  const apiKeyName = headers[DustApiKeyNameHeader];
+  if (isString(apiKeyName)) {
+    return decodeUtf8HeaderValue(apiKeyName);
+  }
+  return undefined;
+}
+
+export function getApiKeyNameHeader(auth: Authenticator) {
+  // Prefer the attribution key name over the request's own key so the original
+  // caller's key name propagates transitively through nested internal system-key
+  // calls (e.g. a sub-agent that itself spawns sub-agents). Without this, a nested
+  // call would forward the system key name ("DustSystemKey") and lose attribution.
+  const name = auth.attributionKey()?.name ?? auth.key()?.name;
+  if (!name) {
+    return undefined;
+  }
+
+  // The name may exceed Latin-1 (emoji, non-Latin scripts); DustAPI encodes
+  // extra header values on the wire (see @dust-tt/client baseHeaders).
+  return {
+    [DustApiKeyNameHeader]: name,
+  };
+}

@@ -1,0 +1,12 @@
+services:
+  temporal:
+    environment:
+      - ENABLE_ES=false
+    depends_on: !override
+      - postgresql
+  elasticsearch:
+    profiles: ["full"]
+  temporal-ui:
+    profiles: ["full"]
+  temporal-admin-tools:
+    profiles: ["full"]

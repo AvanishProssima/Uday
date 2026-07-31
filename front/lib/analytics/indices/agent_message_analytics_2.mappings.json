@@ -1,0 +1,163 @@
+{
+  "properties": {
+    "message_id": {
+      "type": "keyword"
+    },
+    "workspace_id": {
+      "type": "keyword"
+    },
+    "conversation_id": {
+      "type": "keyword"
+    },
+    "space_id": {
+      "type": "keyword"
+    },
+    "agent_id": {
+      "type": "keyword"
+    },
+    "agent_version": {
+      "type": "keyword"
+    },
+    "agent_tag_ids": {
+      "type": "keyword"
+    },
+    "ancestor_message_ids": {
+      "type": "keyword"
+    },
+    "user_id": {
+      "type": "keyword"
+    },
+    "context_origin": {
+      "type": "keyword"
+    },
+    "auth_method": {
+      "type": "keyword"
+    },
+    "api_key_name": {
+      "type": "keyword"
+    },
+    "timestamp": {
+      "type": "date"
+    },
+    "status": {
+      "type": "keyword"
+    },
+    "is_free_seat": {
+      "type": "boolean"
+    },
+    "latency_ms": {
+      "type": "integer"
+    },
+    "content": {
+      "type": "text",
+      "index": "false"
+    },
+    "version": {
+      "type": "keyword"
+    },
+    "tokens": {
+      "type": "object",
+      "properties": {
+        "prompt": {
+          "type": "integer"
+        },
+        "completion": {
+          "type": "integer"
+        },
+        "reasoning": {
+          "type": "integer"
+        },
+        "cached": {
+          "type": "integer"
+        },
+        "cost_micro_usd": {
+          "type": "long"
+        }
+      }
+    },
+    "cost": {
+      "type": "object",
+      "properties": {
+        "full_awu": {
+          "type": "integer"
+        },
+        "llm_awu": {
+          "type": "integer"
+        },
+        "tool_awu": {
+          "type": "integer"
+        }
+      }
+    },
+    "tools_used": {
+      "type": "nested",
+      "properties": {
+        "step_index": {
+          "type": "short"
+        },
+        "server_name": {
+          "type": "keyword"
+        },
+        "tool_name": {
+          "type": "keyword"
+        },
+        "mcp_server_configuration_sid": {
+          "type": "keyword"
+        },
+        "execution_time_ms": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "keyword"
+        },
+        "cost_awu": {
+          "type": "integer"
+        }
+      }
+    },
+    "skills_used": {
+      "type": "nested",
+      "properties": {
+        "skill_id": {
+          "type": "keyword"
+        },
+        "skill_name": {
+          "type": "keyword"
+        },
+        "skill_type": {
+          "type": "keyword"
+        },
+        "source": {
+          "type": "keyword"
+        }
+      }
+    },
+    "feedbacks": {
+      "type": "nested",
+      "properties": {
+        "feedback_id": {
+          "type": "keyword"
+        },
+        "user_id": {
+          "type": "keyword"
+        },
+        "thumb_direction": {
+          "type": "keyword"
+        },
+        "content": {
+          "type": "text",
+          "index": "false"
+        },
+        "is_conversation_shared": {
+          "type": "boolean"
+        },
+        "dismissed": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "date"
+        }
+      }
+    }
+  }
+}

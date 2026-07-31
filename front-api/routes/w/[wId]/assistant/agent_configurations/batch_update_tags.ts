@@ -1,0 +1,60 @@
+import { getAgentConfigurations } from "@app/lib/api/assistant/configuration/agent";
+import { TagResource } from "@app/lib/resources/tags_resource";
+import { workspaceApp } from "@front-api/middlewares/ctx";
+import { apiError } from "@front-api/middlewares/utils";
+import { validate } from "@front-api/middlewares/validator";
+import { z } from "zod";
+
+const BatchUpdateAgentTagsRequestBodySchema = z.object({
+  agentIds: z.array(z.string()),
+  addTagIds: z.array(z.string()).optional(),
+  removeTagIds: z.array(z.string()).optional(),
+});
+
+// Mounted at /api/w/:wId/assistant/agent_configurations/batch_update_tags.
+const app = workspaceApp();
+
+/** @ignoreswagger */
+app.post(
+  "/",
+  validate("json", BatchUpdateAgentTagsRequestBodySchema),
+  async (ctx) => {
+    const auth = ctx.get("auth");
+    const {
+      agentIds,
+      addTagIds = [],
+      removeTagIds = [],
+    } = ctx.req.valid("json");
+
+    const tagsToAdd = await TagResource.fetchByIds(auth, addTagIds);
+    const tagsToRemove = await TagResource.fetchByIds(auth, removeTagIds);
+
+    if (
+      tagsToAdd.length !== addTagIds.length ||
+      tagsToRemove.length !== removeTagIds.length
+    ) {
+      return apiError(ctx, {
+        status_code: 404,
+        api_error: {
+          type: "agent_configuration_not_found",
+          message: "One or more specified tags were not found.",
+        },
+      });
+    }
+
+    const agents = await getAgentConfigurations(auth, {
+      agentIds,
+      variant: "light",
+    });
+    const editableAgents = agents.filter(
+      (agent) => agent.canEdit || auth.isAdmin()
+    );
+
+    await TagResource.addToAgents(auth, tagsToAdd, editableAgents);
+    await TagResource.removeFromAgents(auth, tagsToRemove, editableAgents);
+
+    return ctx.json({ success: true });
+  }
+);
+
+export default app;

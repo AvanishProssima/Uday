@@ -1,0 +1,144 @@
+import { frontSequelize } from "@app/lib/resources/storage";
+import { DataTypes } from "@app/lib/resources/storage/data_types";
+import { AppModel } from "@app/lib/resources/storage/models/apps";
+import { WorkspaceAwareModel } from "@app/lib/resources/storage/wrappers/workspace_models";
+import type { CreationOptional, ForeignKey, NonAttribute } from "sequelize";
+
+export class RunModel extends WorkspaceAwareModel<RunModel> {
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+
+  declare dustRunId: string;
+  declare runType: string;
+  declare useWorkspaceCredentials: boolean | null;
+  // Identifies the agent-loop execution this run belongs to (sha256 of the
+  // execution's sorted dustRunIds). Set at finalize so per-execution credit
+  // costs can be ceiled per group, matching the Metronome billing partition.
+  // Null for non-agent-loop runs and legacy rows.
+  declare runKey: string | null;
+
+  declare appId: ForeignKey<AppModel["id"]> | null;
+
+  declare app: NonAttribute<AppModel>;
+}
+
+RunModel.init(
+  {
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+    },
+    dustRunId: {
+      type: DataTypes.STRING,
+      allowNull: false,
+    },
+    runType: {
+      type: DataTypes.STRING,
+      allowNull: false,
+    },
+    useWorkspaceCredentials: {
+      type: DataTypes.BOOLEAN,
+      allowNull: true,
+    },
+    runKey: {
+      type: DataTypes.STRING,
+      allowNull: true,
+    },
+  },
+  {
+    modelName: "run",
+    sequelize: frontSequelize,
+    indexes: [
+      { fields: ["workspaceId", "appId", "runType", "createdAt"] },
+      { fields: ["workspaceId", "createdAt"] },
+      { unique: true, fields: ["dustRunId"] },
+    ],
+  }
+);
+AppModel.hasMany(RunModel, {
+  foreignKey: { allowNull: true },
+  onDelete: "RESTRICT",
+});
+RunModel.belongsTo(AppModel, {
+  as: "app",
+  foreignKey: { name: "appId", allowNull: true },
+});
+
+export class RunUsageModel extends WorkspaceAwareModel<RunUsageModel> {
+  declare runId: ForeignKey<RunModel["id"]>;
+
+  declare providerId: string; //ModelProviderIdType;
+  declare modelId: string; //ModelIdType;
+
+  declare promptTokens: number;
+  declare completionTokens: number;
+  declare cachedTokens: number | null;
+  declare cacheCreationTokens: number | null;
+
+  declare costMicroUsd: number;
+  declare isBatch: boolean;
+}
+
+RunUsageModel.init(
+  {
+    providerId: {
+      type: DataTypes.STRING,
+      allowNull: false,
+    },
+    modelId: {
+      type: DataTypes.STRING,
+      allowNull: false,
+    },
+    promptTokens: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+    completionTokens: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+    cachedTokens: {
+      type: DataTypes.INTEGER,
+      defaultValue: null,
+      allowNull: true,
+    },
+    cacheCreationTokens: {
+      type: DataTypes.INTEGER,
+      defaultValue: null,
+      allowNull: true,
+    },
+    costMicroUsd: {
+      type: DataTypes.BIGINT,
+      defaultValue: 0,
+      allowNull: false,
+    },
+    isBatch: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+      allowNull: false,
+    },
+  },
+  {
+    modelName: "run_usages",
+    sequelize: frontSequelize,
+    indexes: [
+      { fields: ["runId"] },
+      { fields: ["providerId", "modelId"] },
+      { fields: ["workspaceId"], concurrently: true },
+    ],
+  }
+);
+
+RunModel.hasMany(RunUsageModel, {
+  foreignKey: { allowNull: false },
+  onDelete: "RESTRICT",
+});
+RunUsageModel.belongsTo(RunModel, {
+  foreignKey: { allowNull: false },
+});

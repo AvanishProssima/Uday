@@ -1,0 +1,39 @@
+import { CreditResource } from "@app/lib/resources/credit_resource";
+import type { PokeListCreditsResponseBody } from "@app/types/api/poke/credits";
+import { pokeApp } from "@front-api/middlewares/ctx";
+import type { HandlerResult } from "@front-api/middlewares/utils";
+
+import awuPoolSummary from "./awu-pool-summary";
+import membersUsage from "./members-usage";
+
+// Mounted at /api/poke/workspaces/:wId/credits.
+const app = pokeApp();
+
+/** @ignoreswagger */
+app.get("/", async (ctx): HandlerResult<PokeListCreditsResponseBody> => {
+  const auth = ctx.get("auth");
+
+  const DAYS_30_MS = 30 * 24 * 60 * 60 * 1000;
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now.getTime() - DAYS_30_MS);
+
+  const [credits, excessCreditsLast30DaysMicroUsd] = await Promise.all([
+    CreditResource.listAll(auth),
+    CreditResource.sumExcessCreditsInPeriod(auth, {
+      periodStart: thirtyDaysAgo,
+      periodEnd: now,
+    }),
+  ]);
+
+  const rows = credits.map((credit) => credit.toJSONForAdmin());
+
+  return ctx.json({
+    rows,
+    excessCreditsLast30DaysMicroUsd,
+  });
+});
+
+app.route("/awu-pool-summary", awuPoolSummary);
+app.route("/members-usage", membersUsage);
+
+export default app;

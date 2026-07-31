@@ -1,0 +1,297 @@
+import type { IconOnlyButtonProps } from "@sparkle/components/Button";
+import { Button } from "@sparkle/components/Button";
+import type { LinkWrapperProps } from "@sparkle/components/LinkWrapper";
+import {
+  noHrefLink,
+  SparkleContext,
+  type SparkleContextLinkType,
+} from "@sparkle/context";
+import { XClose } from "@sparkle/icons/v2-stroke";
+import { cn } from "@sparkle/lib/utils";
+import { cva } from "class-variance-authority";
+import React from "react";
+
+export const CARD_VARIANTS = [
+  "primary",
+  "active",
+  "secondary",
+  "tertiary",
+  "highlight",
+  "warning",
+] as const;
+export type CardVariantType = (typeof CARD_VARIANTS)[number];
+
+export const CARD_SIZES = ["xs", "sm", "md", "lg"] as const;
+export type CardSizeType = (typeof CARD_SIZES)[number];
+
+const interactiveClasses = cn(
+  "cursor-pointer",
+  "transition duration-200",
+  "hover:bg-primary-100",
+  "active:bg-primary-150",
+  "disabled:text-primary-muted",
+  "disabled:border-border",
+  "disabled:pointer-events-none"
+);
+
+const cardVariants = cva(
+  cn(
+    "flex text-left group",
+    "border border-border overflow-hidden",
+    "text-foreground"
+  ),
+  {
+    variants: {
+      variant: {
+        primary: cn("bg-muted-background", "border-transparent"),
+        active: cn("bg-muted-background", "border-border"),
+        highlight: cn("bg-highlight-50", "border-transparent"),
+        warning: cn("bg-warning-50", "border-transparent"),
+        secondary: cn("bg-background", "border-border"),
+        tertiary: cn("bg-background", "border-transparent"),
+      },
+      size: {
+        xs: "px-2 py-1.5 rounded-lg",
+        sm: "p-3 rounded-xl",
+        md: "p-4 rounded-2xl",
+        lg: "p-5 rounded-3xl",
+      },
+      selected: {
+        true: cn(
+          "border-highlight-300",
+          "ring-2 ring-highlight-200/70",
+          "shadow-sm"
+        ),
+        false: "",
+      },
+    },
+    defaultVariants: {
+      variant: "primary",
+      size: "md",
+      selected: false,
+    },
+  }
+);
+
+interface CommonProps {
+  variant?: CardVariantType;
+  size?: CardSizeType;
+  className?: string;
+  selected?: boolean;
+  isPulsing?: boolean;
+  style?: React.CSSProperties;
+}
+
+interface CardLinkProps extends CommonProps, LinkWrapperProps {
+  onClick?: never;
+}
+
+interface CardButtonProps
+  extends CommonProps,
+    React.ButtonHTMLAttributes<HTMLDivElement> {
+  href?: never;
+  target?: never;
+  rel?: never;
+  replace?: never;
+  shallow?: never;
+}
+
+type InnerCardProps = CardLinkProps | CardButtonProps;
+
+const InnerCard = React.forwardRef<HTMLDivElement, InnerCardProps>(
+  (
+    {
+      children,
+      variant,
+      size,
+      className,
+      onClick,
+      href,
+      target = "_blank",
+      rel = "",
+      replace,
+      shallow,
+      selected,
+      isPulsing,
+      style,
+      ...props
+    },
+    ref
+  ) => {
+    const { components } = React.useContext(SparkleContext);
+    const Link: SparkleContextLinkType = href ? components.link : noHrefLink;
+
+    // Determine if the card is interactive based on href or onClick
+    const isInteractive = Boolean(href || onClick);
+    const isSelected = Boolean(selected);
+    const hasSelectionProp = typeof selected !== "undefined";
+
+    const cardButtonClassNames = cn(
+      cardVariants({ variant, size, selected: isSelected }),
+      // Apply interactive styles when either href or onClick is present
+      isInteractive ? interactiveClasses : "",
+      isPulsing && "animate-ring-pulse overflow-visible",
+      className
+    );
+
+    const cardStyle = isPulsing ? { animationDuration: "3s", ...style } : style;
+
+    if (href) {
+      const linkContent = (
+        <Link
+          href={href}
+          className={isPulsing ? "block h-full w-full" : cardButtonClassNames}
+          replace={replace}
+          shallow={shallow}
+          target={target}
+          rel={rel}
+          aria-selected={hasSelectionProp ? isSelected : undefined}
+        >
+          {children}
+        </Link>
+      );
+      if (isPulsing) {
+        return (
+          <div className={cardButtonClassNames} style={cardStyle}>
+            {linkContent}
+          </div>
+        );
+      }
+      return linkContent;
+    }
+
+    return (
+      <div
+        ref={ref}
+        className={cardButtonClassNames}
+        style={cardStyle}
+        onClick={onClick}
+        role={isInteractive ? "button" : undefined}
+        aria-pressed={
+          isInteractive && hasSelectionProp ? isSelected : undefined
+        }
+        aria-selected={hasSelectionProp ? isSelected : undefined}
+        {...props}
+      >
+        {children}
+      </div>
+    );
+  }
+);
+
+interface CardPropsBase {
+  action?: React.ReactNode;
+  containerClassName?: string;
+  className?: string;
+  variant?: CardVariantType;
+  size?: CardSizeType;
+}
+
+interface CardPropsWithLink
+  extends CardPropsBase,
+    Omit<CardLinkProps, keyof CardPropsBase> {
+  href: string;
+  onClick?: never;
+}
+
+interface CardPropsWithButton
+  extends CardPropsBase,
+    Omit<CardButtonProps, keyof CardPropsBase> {
+  href?: never;
+}
+
+InnerCard.displayName = "InnerCard";
+
+export type CardProps = CardPropsWithLink | CardPropsWithButton;
+
+export const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ containerClassName, className, action, ...props }, ref) => {
+    return (
+      <div className={cn("group/card relative", containerClassName)} ref={ref}>
+        <InnerCard className={cn("h-full w-full", className)} {...props} />
+        {action && <CardActions>{action}</CardActions>}
+      </div>
+    );
+  }
+);
+Card.displayName = "Card";
+
+const CardActions = React.forwardRef<
+  HTMLDivElement,
+  React.ComponentPropsWithoutRef<"div"> & {
+    children: React.ReactNode;
+  }
+>(({ children, ...props }, ref) => {
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        "absolute right-2 top-2 transition-opacity sm:opacity-0",
+        "group-focus-within/card:opacity-100 group-hover/card:opacity-100"
+      )}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+});
+
+CardActions.displayName = "CardActions";
+
+export const CardActionButton = React.forwardRef<
+  HTMLButtonElement,
+  IconOnlyButtonProps
+>(({ className, variant = "outline", icon = XClose, ...props }, ref) => {
+  return (
+    <Button
+      ref={ref}
+      variant={variant}
+      icon={icon}
+      className={className}
+      {...props}
+    />
+  );
+});
+
+CardActionButton.displayName = "CardActionButton";
+
+const uncappedGridClasses = cn(
+  "@xxs:grid-cols-2",
+  "@sm:grid-cols-3",
+  "@lg:grid-cols-4",
+  "@xl:grid-cols-5"
+);
+
+const adaptiveGridClasses = cn(
+  "@xxs:has-[>:nth-child(2)]:grid-cols-2",
+  "@sm:has-[>:nth-child(3)]:grid-cols-3",
+  "@lg:has-[>:nth-child(4)]:grid-cols-4",
+  "@xl:has-[>:nth-child(5)]:grid-cols-5"
+);
+
+interface CardGridProps extends React.HTMLAttributes<HTMLDivElement> {
+  adaptColumns?: boolean;
+  gridClassName?: string;
+}
+
+export const CardGrid = React.forwardRef<HTMLDivElement, CardGridProps>(
+  (
+    { children, className, gridClassName, adaptColumns = false, ...props },
+    ref
+  ) => {
+    return (
+      <div ref={ref} className={cn("@container", className)} {...props}>
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-2",
+            gridClassName ??
+              (adaptColumns ? adaptiveGridClasses : uncappedGridClasses)
+          )}
+        >
+          {children}
+        </div>
+      </div>
+    );
+  }
+);
+CardGrid.displayName = "CardGrid";

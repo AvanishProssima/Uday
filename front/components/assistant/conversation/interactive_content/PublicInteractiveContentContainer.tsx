@@ -1,0 +1,81 @@
+import { CenteredState } from "@app/components/assistant/conversation/interactive_content/CenteredState";
+import { PublicFrameRenderer } from "@app/components/assistant/conversation/interactive_content/PublicFrameRenderer";
+import { UnsupportedContentRenderer } from "@app/components/assistant/conversation/interactive_content/UnsupportedContentRenderer";
+import Custom404 from "@app/components/pages/Custom404";
+import { usePublicFrame } from "@app/lib/swr/frames";
+import { frameContentType, frameSlideshowContentType } from "@app/types/files";
+import { Spinner } from "@dust-tt/sparkle";
+
+interface PublicInteractiveContentContainerProps {
+  shareToken: string;
+  workspaceId: string;
+  vizUrl: string;
+  logoUrl?: string | null;
+  showSignUpCta?: boolean;
+  hideHeader?: boolean;
+}
+
+/**
+ * Public-specific container for interactive content.
+ * Works without authentication, conversation context, or session requirements.
+ */
+export function PublicInteractiveContentContainer({
+  shareToken,
+  workspaceId,
+  vizUrl,
+  logoUrl,
+  showSignUpCta = false,
+  hideHeader = false,
+}: PublicInteractiveContentContainerProps) {
+  const { frameMetadata, isFrameLoading, error } = usePublicFrame({
+    shareToken,
+  });
+
+  const renderContent = () => {
+    if (isFrameLoading) {
+      return (
+        <CenteredState>
+          <Spinner size="sm" />
+          <span>Loading frame...</span>
+        </CenteredState>
+      );
+    }
+
+    if (error || !frameMetadata) {
+      return <Custom404 />;
+    }
+
+    switch (frameMetadata.contentType) {
+      case frameContentType:
+      case frameSlideshowContentType:
+        return (
+          <PublicFrameRenderer
+            fileId={frameMetadata.sId}
+            fileName={frameMetadata.fileName}
+            shareToken={shareToken}
+            workspaceId={workspaceId}
+            vizUrl={vizUrl}
+            logoUrl={logoUrl}
+            showSignUpCta={showSignUpCta}
+            hideHeader={hideHeader}
+          />
+        );
+
+      default:
+        return (
+          <UnsupportedContentRenderer
+            fileName={frameMetadata.fileName}
+            contentType={frameMetadata.contentType}
+          />
+        );
+    }
+  };
+
+  return (
+    <div className="flex w-full flex-col">
+      <div className="flex-1 overflow-hidden bg-primary-50">
+        {renderContent()}
+      </div>
+    </div>
+  );
+}

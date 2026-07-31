@@ -1,0 +1,198 @@
+import { Avatar } from "@sparkle/components/Avatar";
+import { CitationGrid } from "@sparkle/components/Citation";
+import { cn } from "@sparkle/lib/utils";
+import { cva } from "class-variance-authority";
+import React from "react";
+
+type ConversationMessageType = "user" | "agent";
+type MessageType = "me" | "user" | "agent";
+
+const wrapperVariants = cva("flex flex-col @container @xs:flex-row", {
+  variants: {
+    messageType: {
+      agent: "pr-0",
+      me: "pl-9",
+      user: "pr-9",
+    },
+  },
+  defaultVariants: {
+    messageType: "agent",
+  },
+});
+const messageVariants = cva("flex rounded-2xl max-w-full", {
+  variants: {
+    type: {
+      user: "gap-2 w-fit",
+      agent: "w-full gap-3 flex-col",
+    },
+  },
+  defaultVariants: {
+    type: "agent",
+  },
+});
+
+interface ConversationMessageContainerProps
+  extends React.HTMLAttributes<HTMLDivElement> {
+  messageType: MessageType;
+  type: ConversationMessageType;
+}
+
+// This component should only contain padding (inside the bubble).
+// Any margin (inter-message spacing) should live outside of Sparkle.
+export const ConversationMessageContainer = React.forwardRef<
+  HTMLDivElement,
+  ConversationMessageContainerProps
+>(({ children, className, messageType, type, ...props }, ref) => {
+  return (
+    <div ref={ref} className={cn(wrapperVariants({ messageType }))}>
+      <div className={cn(messageVariants({ type, className }))} {...props}>
+        {children}
+      </div>
+    </div>
+  );
+});
+
+ConversationMessageContainer.displayName = "ConversationMessageContainer";
+
+interface ConversationMessageContentProps
+  extends React.HTMLAttributes<HTMLDivElement> {
+  children: React.ReactNode;
+  citations?: React.ReactElement[];
+  type: ConversationMessageType;
+  infoChip?: React.ReactNode;
+  reversed?: boolean;
+  showContent?: boolean;
+}
+
+export const ConversationMessageContent = React.forwardRef<
+  HTMLDivElement,
+  ConversationMessageContentProps
+>(
+  (
+    {
+      children,
+      citations,
+      className,
+      type,
+      reversed,
+      showContent = true,
+      ...props
+    },
+    ref
+  ) => {
+    return (
+      <>
+        {type === "user" && citations && citations.length > 0 && (
+          <CitationGrid reversed={reversed}>{citations}</CitationGrid>
+        )}
+        {showContent && (
+          <div
+            ref={ref}
+            className={cn(
+              "flex min-w-0 flex-col gap-1",
+              type === "user" && "rounded-2xl bg-muted-background px-4 py-3",
+              className
+            )}
+            {...props}
+          >
+            <div className="text-base text-foreground">{children}</div>
+            {type === "agent" && citations && citations.length > 0 && (
+              <CitationGrid>{citations}</CitationGrid>
+            )}
+          </div>
+        )}
+      </>
+    );
+  }
+);
+
+ConversationMessageContent.displayName = "ConversationMessageContent";
+
+interface ConversationMessageAvatarProps
+  extends React.HTMLAttributes<HTMLDivElement> {
+  avatarUrl?: string | React.ReactNode;
+  isBusy?: boolean;
+  isDisabled?: boolean;
+  name?: string;
+  type: ConversationMessageType;
+}
+
+export const ConversationMessageAvatar = React.forwardRef<
+  HTMLDivElement,
+  ConversationMessageAvatarProps
+>(
+  (
+    { avatarUrl, isBusy, isDisabled, name = "", className, type, ...props },
+    ref
+  ) => {
+    return (
+      <div
+        ref={ref}
+        className={cn("conversation:p-0 flex gap-2", className)}
+        {...props}
+      >
+        <Avatar
+          name={name}
+          visual={avatarUrl}
+          busy={isBusy}
+          disabled={isDisabled}
+          isRounded={type === "user"}
+          size="xs"
+        />
+      </div>
+    );
+  }
+);
+
+ConversationMessageAvatar.displayName = "ConversationMessageAvatar";
+
+interface ConversationMessageTitleProps
+  extends React.HTMLAttributes<HTMLDivElement> {
+  name?: string;
+  timestamp?: string;
+  infoChip?: React.ReactNode;
+  completionStatus?: React.ReactNode;
+  renderName: (name: string | null) => React.ReactNode;
+}
+
+export const ConversationMessageTitle = React.forwardRef<
+  HTMLDivElement,
+  ConversationMessageTitleProps
+>(
+  (
+    {
+      name = "",
+      timestamp,
+      infoChip,
+      completionStatus,
+      renderName,
+      className,
+      ...props
+    },
+    ref
+  ) => {
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          "inline-flex flex-1 items-center justify-between gap-0.5",
+          className
+        )}
+        {...props}
+      >
+        <div className="inline-flex items-baseline gap-2 text-foreground">
+          <span className="text-sm font-medium">{renderName(name)}</span>
+          <span className="text-xs text-muted-foreground">{timestamp}</span>
+          {infoChip && (
+            <div className="inline-flex self-[anchor-center]">{infoChip}</div>
+          )}
+        </div>
+        <div className="ml-1 inline-flex items-center">
+          {completionStatus ?? null}
+        </div>
+      </div>
+    );
+  }
+);
+
+ConversationMessageTitle.displayName = "ConversationMessageTitle";

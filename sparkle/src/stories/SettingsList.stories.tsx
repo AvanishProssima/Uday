@@ -1,0 +1,81 @@
+import type { Meta, StoryObj } from "@storybook/react";
+import React from "react";
+
+import { Input, SettingsList, SliderToggle } from "../index_with_tw_base";
+
+const meta = {
+  title: "Lists/SettingsList",
+  component: SettingsList,
+  parameters: {
+    docs: {
+      description: {
+        component: `A vertically stacked list of settings, where each **SettingsList.Row** pairs a **title** and optional **description** with a trailing **action** control. The container handles dividers and spacing so rows line up consistently.
+
+**When to use**
+- For a settings or preferences panel where each row exposes a single labelled control.
+
+**Guidelines**
+- Compose rows with **SettingsList.Row**; both **description** and **action** are optional, so rows can be title-only.
+- Use a **SliderToggle** for instant on/off settings or an **Input** for value entry in the **action** slot.
+- For list rows that need a leading visual or hover-revealed controls, use **ContextItem** instead.`,
+      },
+    },
+  },
+  args: {
+    children: null,
+  },
+} satisfies Meta<typeof SettingsList>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  render: () => (
+    <div className="w-full max-w-xl">
+      <SettingsList>
+        <SettingsList.Row
+          title="Upgrade request"
+          description="Allow users to request plan upgrades and limit increase"
+          action={<SliderToggle selected={false} />}
+        />
+        <SettingsList.Row
+          title="Auto upgrade Free to Pro"
+          description="Automatically upgrade free users to pro plan when they reach their limit"
+          action={<SliderToggle selected />}
+        />
+        <SettingsList.Row
+          title="Default usage limit"
+          description="Define the default usage limit for all the users in your workspace"
+          action={
+            <Input
+              type="text"
+              inputMode="numeric"
+              defaultValue="1000"
+              className="w-28"
+            />
+          }
+        />
+      </SettingsList>
+    </div>
+  ),
+};
+
+// Exercises the optional `description` and `action` props: rows can omit
+// either, and the layout should remain coherent when mixed.
+export const OptionalDescriptionAndAction: Story = {
+  render: () => (
+    <div className="w-full max-w-xl">
+      <SettingsList>
+        <SettingsList.Row
+          title="Title and action only"
+          action={<SliderToggle selected />}
+        />
+        <SettingsList.Row
+          title="Title and description only"
+          description="No action is rendered when the prop is omitted."
+        />
+        <SettingsList.Row title="Title only" />
+      </SettingsList>
+    </div>
+  ),
+};

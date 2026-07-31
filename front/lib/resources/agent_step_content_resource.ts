@@ -1,0 +1,365 @@
+import { getAgentConfigurations } from "@app/lib/api/assistant/configuration/agent";
+import type { Authenticator } from "@app/lib/auth";
+import type { AgentMCPActionModel } from "@app/lib/models/agent/actions/mcp";
+import { AgentStepContentModel } from "@app/lib/models/agent/agent_step_content";
+import { AgentMessageModel } from "@app/lib/models/agent/conversation";
+import { BaseResource } from "@app/lib/resources/base_resource";
+import type { ReadonlyAttributesType } from "@app/lib/resources/storage/types";
+import type { ModelStaticWorkspaceAware } from "@app/lib/resources/storage/wrappers/workspace_models";
+import { makeSId } from "@app/lib/resources/string_ids";
+import { concurrentExecutor } from "@app/lib/utils/async_utils";
+import { withTransaction } from "@app/lib/utils/sql_utils";
+import logger from "@app/logger/logger";
+import type {
+  AgentFunctionCallContentType,
+  AgentStepContentType,
+} from "@app/types/assistant/agent_message_content";
+import { isAgentFunctionCallContent } from "@app/types/assistant/agent_message_content";
+import type { ModelId } from "@app/types/shared/model_id";
+import type { Result } from "@app/types/shared/result";
+import { Err, Ok } from "@app/types/shared/result";
+import assert from "assert";
+import chunk from "lodash/chunk";
+import groupBy from "lodash/groupBy";
+import type { Attributes, CreationAttributes, Transaction } from "sequelize";
+import { Op, Sequelize } from "sequelize";
+
+export const FETCH_BY_AGENT_MESSAGES_CHUNK_SIZE = 512;
+
+// DO NOT INCREASE THIS BLINDLY, instead you can first try
+// to bump up FETCH_BY_AGENT_MESSAGES_CHUNK_SIZE
+// value = max peak concurrency - 1
+const FETCH_BY_AGENT_MESSAGES_CONCURRENCY = 4;
+
+// Attributes are marked as read-only to reflect the stateless nature of our Resource.
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
+export interface AgentStepContentResource
+  extends ReadonlyAttributesType<AgentStepContentModel> {}
+
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
+export class AgentStepContentResource extends BaseResource<AgentStepContentModel> {
+  static model: ModelStaticWorkspaceAware<AgentStepContentModel> =
+    AgentStepContentModel;
+
+  constructor(
+    model: ModelStaticWorkspaceAware<AgentStepContentModel>,
+    blob: Attributes<AgentStepContentModel> & {
+      agentMCPActions?: AgentMCPActionModel[];
+    }
+  ) {
+    super(AgentStepContentModel, blob);
+  }
+
+  /**
+   * Helper function to check if the user can read the agent message
+   * and fetch the agent configuration.
+   */
+  private static async checkAgentMessageAccess(
+    auth: Authenticator,
+    agentMessageIds: ModelId[]
+  ): Promise<ModelId[]> {
+    const uniqueAgentMessageIds = [...new Set(agentMessageIds)];
+
+    if (uniqueAgentMessageIds.length === 0) {
+      return [];
+    }
+
+    const agentMessages = await AgentMessageModel.findAll({
+      attributes: ["id", "agentConfigurationId"],
+      where: {
+        workspaceId: auth.getNonNullableWorkspace().id,
+        id: {
+          [Op.any]: Sequelize.literal("$agentMessageIds::bigint[]"),
+        },
+      },
+      bind: {
+        agentMessageIds: uniqueAgentMessageIds,
+      },
+    });
+
+    assert(
+      agentMessages.length === uniqueAgentMessageIds.length,
+      "Unexpected: missing agent messages"
+    );
+
+    const uniqueAgentIds = [
+      ...new Set(agentMessages.map((a) => a.agentConfigurationId)),
+    ];
+    // Fetch agent configuration to check permissions
+    const agentConfigurations = await getAgentConfigurations(auth, {
+      agentIds: uniqueAgentIds,
+      variant: "extra_light",
+    });
+
+    if (agentConfigurations.length !== uniqueAgentIds.length) {
+      logger.info(
+        {
+          workspaceId: auth.getNonNullableWorkspace().sId,
+          agentIds: uniqueAgentIds,
+          found: agentConfigurations.map((a) => a.sId),
+        },
+        "User does not have access to agents"
+      );
+    }
+
+    const allowedAgentIds = new Set(agentConfigurations.map((a) => a.sId));
+    return agentMessages
+      .filter((a) => allowedAgentIds.has(a.agentConfigurationId))
+      .map((a) => a.id);
+  }
+
+  private static async makeNew(
+    blob: CreationAttributes<AgentStepContentModel>,
+    transaction?: Transaction
+  ): Promise<AgentStepContentResource> {
+    const agentStepContent = await this.model.create(blob, {
+      transaction,
+    });
+
+    return new AgentStepContentResource(this.model, agentStepContent.get());
+  }
+
+  public static async fetchByModelIds(
+    auth: Authenticator,
+    ids: ModelId[]
+  ): Promise<AgentStepContentResource[]> {
+    const contents = await this.model.findAll({
+      where: {
+        workspaceId: auth.getNonNullableWorkspace().id,
+        id: { [Op.in]: ids },
+      },
+    });
+
+    return contents.map((content) => new this(this.model, content.get()));
+  }
+
+  public static async fetchByModelIdWithAuth(
+    auth: Authenticator,
+    id: ModelId
+  ): Promise<AgentStepContentResource | null> {
+    const stepContents = await this.fetchByModelIds(auth, [id]);
+
+    return stepContents[0] ?? null;
+  }
+
+  /**
+   * Helper to filter latest versions from fetched content
+   */
+  private static filterLatestVersions(
+    contents: AgentStepContentModel[],
+    groupByFields: string[]
+  ): AgentStepContentModel[] {
+    const grouped = groupBy(contents, (content) =>
+      groupByFields
+        .map((field) => content[field as keyof AgentStepContentModel])
+        .join("-")
+    );
+
+    // For each group, keep only the first item (already sorted by version DESC)
+    return Object.values(grouped).map((group) => group[0]);
+  }
+
+  static async fetchByAgentMessages(
+    auth: Authenticator,
+    {
+      agentMessageIds,
+      transaction,
+      latestVersionsOnly = false,
+      textContentOnly = false,
+    }: {
+      agentMessageIds: ModelId[];
+      transaction?: Transaction;
+      latestVersionsOnly?: boolean;
+      textContentOnly?: boolean;
+    }
+  ): Promise<AgentStepContentResource[]> {
+    const owner = auth.getNonNullableWorkspace();
+
+    if (agentMessageIds.length === 0) {
+      return [];
+    }
+
+    const chunks = chunk(agentMessageIds, FETCH_BY_AGENT_MESSAGES_CHUNK_SIZE);
+
+    const batchResults = await concurrentExecutor(
+      chunks,
+      async (chunk) =>
+        this.model.findAll({
+          where: {
+            workspaceId: owner.id,
+            ...(textContentOnly ? { type: "text_content" } : {}),
+            agentMessageId: {
+              [Op.any]: Sequelize.literal("$agentMessageIds::bigint[]"),
+            },
+          },
+          order: [
+            ["step", "ASC"],
+            ["index", "ASC"],
+            ["version", "DESC"],
+          ],
+          bind: {
+            agentMessageIds: chunk,
+          },
+          transaction,
+        }),
+      {
+        concurrency: transaction ? 1 : FETCH_BY_AGENT_MESSAGES_CONCURRENCY,
+      }
+    );
+
+    let contents = batchResults.flat();
+
+    if (latestVersionsOnly) {
+      contents = this.filterLatestVersions(contents, [
+        "agentMessageId",
+        "step",
+        "index",
+      ]);
+    }
+
+    return contents.map(
+      (content) => new AgentStepContentResource(this.model, content.get())
+    );
+  }
+
+  isFunctionCallContent(): this is AgentStepContentResource & {
+    value: AgentFunctionCallContentType;
+  } {
+    return isAgentFunctionCallContent(this.value);
+  }
+
+  async delete(
+    auth: Authenticator,
+    { transaction }: { transaction?: Transaction } = {}
+  ): Promise<Result<number | undefined, Error>> {
+    const owner = auth.getNonNullableWorkspace();
+
+    if (this.workspaceId !== owner.id) {
+      return new Err(
+        new Error("Cannot delete agent step content from another workspace")
+      );
+    }
+
+    const allowedAgentMessageIds =
+      await AgentStepContentResource.checkAgentMessageAccess(auth, [
+        this.agentMessageId,
+      ]);
+
+    if (allowedAgentMessageIds.length === 0) {
+      return new Err(new Error("User does not have access to agents"));
+    }
+
+    const deletedCount = await this.model.destroy({
+      where: {
+        id: this.id,
+        workspaceId: owner.id,
+      },
+      transaction,
+    });
+
+    return new Ok(deletedCount);
+  }
+
+  static async deleteByAgentMessageIds(
+    auth: Authenticator,
+    { agentMessageIds }: { agentMessageIds: ModelId[] }
+  ): Promise<number> {
+    return this.model.destroy({
+      where: {
+        workspaceId: auth.getNonNullableWorkspace().id,
+        agentMessageId: { [Op.in]: agentMessageIds },
+      },
+    });
+  }
+
+  toJSON(): AgentStepContentType {
+    let value = this.value;
+    if (this.type === "reasoning" && value.type === "reasoning") {
+      value = {
+        ...value,
+        value: {
+          ...value.value,
+          // TODO(DURABLE-AGENTS 2025-07-16): remove defaults once backfill is done.
+          tokens: value.value.tokens ?? 0,
+          provider: value.value.provider ?? "openai",
+        },
+      };
+    }
+
+    return {
+      id: this.id,
+      sId: this.sId,
+      createdAt: this.createdAt.getTime(),
+      updatedAt: this.updatedAt.getTime(),
+      agentMessageId: this.agentMessageId,
+      step: this.step,
+      index: this.index,
+      version: this.version,
+      type: this.type,
+      value,
+    };
+  }
+
+  static async createNewVersion({
+    agentMessageId,
+    workspaceId,
+    step,
+    index,
+    type,
+    value,
+  }: Omit<
+    CreationAttributes<AgentStepContentModel>,
+    "version"
+  >): Promise<AgentStepContentResource> {
+    return withTransaction(async (transaction: Transaction) => {
+      const existingContent = await this.model.findAll({
+        where: {
+          agentMessageId,
+          step,
+          index,
+          workspaceId,
+        },
+        order: [["version", "DESC"]],
+        attributes: ["version"],
+        limit: 1,
+        transaction,
+      });
+
+      const currentMaxVersion =
+        existingContent.length > 0 ? existingContent[0].version + 1 : 0;
+
+      return this.makeNew(
+        {
+          agentMessageId,
+          workspaceId,
+          step,
+          index,
+          version: currentMaxVersion,
+          type,
+          value,
+        },
+        transaction
+      );
+    });
+  }
+
+  get sId(): string {
+    return AgentStepContentResource.modelIdToSId({
+      id: this.id,
+      workspaceId: this.workspaceId,
+    });
+  }
+
+  static modelIdToSId({
+    id,
+    workspaceId,
+  }: {
+    id: ModelId;
+    workspaceId: ModelId;
+  }): string {
+    return makeSId("agent_step_content", {
+      id,
+      workspaceId,
+    });
+  }
+}

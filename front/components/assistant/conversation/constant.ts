@@ -1,0 +1,1 @@
+export const DEFAULT_RIGHT_PANEL_SIZE = 40;
