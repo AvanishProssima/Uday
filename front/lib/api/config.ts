@@ -184,6 +184,14 @@ const config = {
   getServiceAccount: (): string => {
     return EnvironmentConfig.getEnvVariable("SERVICE_ACCOUNT");
   },
+  // When true, the GCS client uses Application Default Credentials instead of
+  // the SERVICE_ACCOUNT key file. In production this means Workload Identity
+  // (metadata server); in local dev this means the file at
+  // GOOGLE_APPLICATION_CREDENTIALS (from `gcloud auth application-default
+  // login`). Useful when the GCP org blocks service-account key creation.
+  getGcpUseAdc: (): boolean => {
+    return EnvironmentConfig.getOptionalEnvVariable("GCP_USE_ADC") === "true";
+  },
   getPostHogApiKey: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("NEXT_PUBLIC_POSTHOG_KEY");
   },
@@ -675,6 +683,23 @@ const config = {
   },
   getVertexAiProjectId: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("VERTEX_AI_PROJECT_ID");
+  },
+  // Base URL of the self-hosted LiteLLM proxy sidecar that fronts Amazon
+  // Bedrock behind an OpenAI-compatible /v1/chat/completions API. Defaults to
+  // the in-cluster sidecar hostname; override (e.g. http://localhost:4000/v1)
+  // via LITELLM_BASE_URL for local dev.
+  getLiteLLMBaseUrl: (): string => {
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("LITELLM_BASE_URL") ??
+      "http://litellm-proxy:4000/v1"
+    );
+  },
+  // Operator opt-in to prefer the LiteLLM (Bedrock) host over native endpoints
+  // for the in-scope model families (Claude / Mistral / DeepSeek). Unset → null
+  // → current behavior (native first). Set PREFERRED_LLM_HOST=litellm to flip
+  // the default; native endpoints stay registered as automatic fallback.
+  getPreferredLlmHost: (): string | null => {
+    return EnvironmentConfig.getOptionalEnvVariable("PREFERRED_LLM_HOST") ?? null;
   },
   getDustWebhooksPublicUrl: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("DUST_WEBHOOKS_PUBLIC_URL");

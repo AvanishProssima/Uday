@@ -2,6 +2,7 @@ import { getWorkspaceFilter, legacyModelIdToModel } from "@app/lib/api/llm";
 import { config as multiRegionsConfig } from "@app/lib/api/regions/config";
 import type { Authenticator } from "@app/lib/auth";
 import { getFeatureFlags } from "@app/lib/auth";
+import config from "@app/lib/api/config";
 import { getBatchEndpoints } from "@app/lib/llms/batch";
 import type { DustBatchEndpointConstructor } from "@app/lib/llms/batch/dust_batch_endpoint";
 import { getStreamEndpoints } from "@app/lib/llms/stream";
@@ -13,6 +14,7 @@ import type {
 } from "@app/lib/llms/types/filter";
 import { REGION_MAPPING } from "@app/lib/llms/types/region_mapping";
 import { sortEndpointsByPreferredRegion } from "@app/lib/llms/utils/sort_endpoints";
+import type { Host } from "@app/lib/model_constructors/types/hosts";
 import type { Region } from "@app/lib/model_constructors/types/regions";
 import {
   isCreditPricedPlanPrefix,
@@ -24,8 +26,13 @@ import type { ModelIdType } from "@app/types/assistant/models/types";
 // shared by the stream and batch resolvers. The only thing that varies between
 // the two surfaces is which registry of endpoints we filter over (`getEndpoints`)
 // and the extra `filter` (e.g. `{ model: { eq: model } }`).
+//
+// The operator-side host preference (`PREFERRED_LLM_HOST`) is applied as a
+// stable secondary sort key after region, so a Bedrock (LiteLLM) alternate for a
+// model wins over its native endpoint when both are available. Unset → null →
+// native-first (current behavior).
 export async function selectPreferredEndpointForWorkspace<
-  T extends { region: Region },
+  T extends { region: Region; host: Host },
 >(
   auth: Authenticator,
   getEndpoints: (
@@ -49,8 +56,13 @@ export async function selectPreferredEndpointForWorkspace<
   );
 
   const preferredRegion = REGION_MAPPING[multiRegionsConfig.getCurrentRegion()];
+  const preferredHost = config.getPreferredLlmHost() as Host | null;
 
-  return sortEndpointsByPreferredRegion(endpoints, preferredRegion)[0] ?? null;
+  return sortEndpointsByPreferredRegion(
+    endpoints,
+    preferredRegion,
+    preferredHost
+  )[0] ?? null;
 }
 
 export async function selectPreferredStreamEndpointForWorkspace(

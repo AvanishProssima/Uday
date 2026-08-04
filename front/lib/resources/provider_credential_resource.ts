@@ -611,6 +611,26 @@ async function isCredentialHealthy({
 
       return true;
     }
+    case "deepseek": {
+      // DeepSeek exposes an OpenAI-compatible API.
+      // https://api-docs.deepseek.com/
+      const client = new OpenAI({
+        apiKey: credentials.api_key,
+        baseURL: "https://api.deepseek.com/v1",
+      });
+
+      try {
+        await client.models.list();
+      } catch (error) {
+        logger.warn(
+          { error, workspaceId },
+          "Error while validating DeepSeek credentials"
+        );
+        return false;
+      }
+
+      return true;
+    }
     default:
       assertNever(provider);
   }
@@ -662,6 +682,21 @@ async function hasCredentialAuthError({
         const normalized = normalizeError(error);
 
         return isGoogleAuthenticationErrorMessage(normalized.message);
+      }
+    }
+    case "deepseek": {
+      // DeepSeek exposes an OpenAI-compatible API, so a 401 surfaces as an
+      // OpenAI AuthenticationError.
+      // https://api-docs.deepseek.com/
+      const client = new OpenAI({
+        apiKey: credentials.api_key,
+        baseURL: "https://api.deepseek.com/v1",
+      });
+      try {
+        await client.models.list();
+        return false;
+      } catch (error) {
+        return error instanceof OpenAI.AuthenticationError;
       }
     }
     default:

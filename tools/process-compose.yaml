@@ -92,6 +92,36 @@ processes:
       period_seconds: 3
       failure_threshold: 120
 
+  # Self-hosted LiteLLM proxy sidecar that fronts Amazon Bedrock behind an
+  # OpenAI-compatible /v1/chat/completions API. Dust's LiteLLMStream client
+  # points at this. AWS creds + master key come from the operator env; the
+  # alias→Bedrock-id map is the repo's litellm/config.yaml. No DB dependency.
+  # Off unless the operator sets AWS creds + LITELLM_MASTER_KEY in .env.
+  infra-litellm:
+    command: |
+      docker run --rm -p 4000:4000 \
+        -e AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID \
+        -e AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY \
+        -e AWS_REGION=$AWS_REGION \
+        -e LITELLM_MASTER_KEY=$LITELLM_MASTER_KEY \
+        -v ${DUST_DEV_ROOT}/litellm/config.yaml:/app/config.yaml:ro \
+        ghcr.io/berriai/litellm:main-latest \
+        --config /app/config.yaml --port 4000 --num_workers 4
+    working_dir: "${DUST_DEV_ROOT}"
+    namespace: 99-infra
+    availability:
+      restart: on_failure
+      backoff_seconds: 5
+    readiness_probe:
+      http_get:
+        host: localhost
+        scheme: http
+        port: 4000
+        path: "/health/liveliness"
+      period_seconds: 3
+      failure_threshold: 120
+    is_daemon: true
+
   # Temporal server + search-attribute bootstrap. Runs its own postgres and
   # elasticsearch inside the temporal-network (no host-port conflicts with the
   # other infra services). The readiness probe verifies search attributes are
@@ -213,7 +243,10 @@ processes:
       - "NODE_ENV=development"
       # forbid-next.cjs throws if anything loads `next` at runtime, guaranteeing
       # the Hono server (not Next) serves every request.
-      - "NODE_OPTIONS=--require=./forbid-next.cjs"
+      - "NODE_OPTION=--require=./forbid-next.cjs --dns-result-order=ipv4first"
+      # Point the LiteLLMStream client at the local sidecar (Phase 6.2). Inert
+      # unless PREFERRED_LLM_HOST=litellm is also set.
+      - "LITELLM_BASE_URL=http://localhost:4000/v1"
     availability:
       restart: on_failure
       backoff_seconds: 5
@@ -254,6 +287,10 @@ processes:
     command: "./admin/dev.sh"
     working_dir: "${DUST_DEV_ROOT}/connectors"
     namespace: 00-front
+    environment:
+      # WSL2 returns an unreachable IPv6 NAT64 address for RDS; force IPv4
+      # resolution or Node's connect loop times out on the AAAA record.
+      - "NODE_OPTIONS=--dns-result-order=ipv4first"
     availability:
       restart: on_failure
       backoff_seconds: 5

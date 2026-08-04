@@ -1,14 +1,11 @@
-use bb8::Pool;
-use bb8_postgres::PostgresConnectionManager;
 use clap::Parser;
 use dust::{
     search_stores::search_store::ElasticsearchSearchStore,
-    stores::{postgres::PostgresStore, store::Store},
+    stores::{db::DbPool, postgres::PostgresStore, store::Store},
 };
 use elasticsearch::{http::request::JsonBody, indices::IndicesExistsParts, BulkParts};
 use http::StatusCode;
 use serde_json::json;
-use tokio_postgres::NoTls;
 
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
 enum NodeType {
@@ -51,7 +48,7 @@ async fn main() {
 }
 
 async fn list_data_source_documents(
-    pool: &Pool<PostgresConnectionManager<NoTls>>,
+    pool: &DbPool,
     id_cursor: i64,
     batch_size: i64,
 ) -> Result<Vec<(i64, String, Vec<String>, String, String)>, Box<dyn std::error::Error>> {
@@ -189,7 +186,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 async fn get_node_batch(
-    pool: &Pool<PostgresConnectionManager<NoTls>>,
+    pool: &DbPool,
     next_cursor: i64,
     batch_size: usize,
 ) -> Result<

@@ -1,11 +1,17 @@
 import config from "@app/lib/api/config";
-import { FilteredLangfuseSpanProcessor } from "@app/lib/api/instrumentation/processor";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
-import { configureGlobalLogger, LogLevel } from "@langfuse/core";
+
+// NOTE: the @langfuse/core and @opentelemetry/* imports below are deliberately
+// dynamic (inside the function) rather than top-level. These packages are
+// ESM-first and form a large cyclic dependency graph. When the front-api
+// esbuild bundle pulls them in at the top level, the ESM→CJS interop triggers
+// a synchronous require() storm (~25k+ re-evaluations of @opentelemetry/api)
+// that pins a CPU core and prevents the server from ever reaching its first
+// log line. Deferring the load to when Langfuse is actually enabled keeps the
+// common (Langfuse-disabled) boot path fast. The type-only imports are erased
+// at compile time and are safe to keep static.
 import type { Resource } from "@opentelemetry/resources";
-import { resourceFromAttributes } from "@opentelemetry/resources";
-import { NodeSDK } from "@opentelemetry/sdk-node";
-import { ATTR_SERVICE_NAME } from "@opentelemetry/semantic-conventions";
+import type { NodeSDK } from "@opentelemetry/sdk-node";
 
 let sdk: NodeSDK | undefined;
 export let resource: Resource | undefined;
@@ -13,8 +19,12 @@ export let resource: Resource | undefined;
 /**
  * Initialize OpenTelemetry with Langfuse instrumentation for agent-loop observability.
  * This sets up manual tracing for LLM and agent operations only.
+ *
+ * The heavy OTel/Langfuse modules are loaded lazily here (only when Langfuse is
+ * enabled) to avoid a bundling-induced require() storm at boot — see the note
+ * above the imports.
  */
-export function initializeOpenTelemetryInstrumentation({
+export async function initializeOpenTelemetryInstrumentation({
   serviceName,
 }: {
   serviceName:
@@ -22,12 +32,22 @@ export function initializeOpenTelemetryInstrumentation({
     | "dust-front"
     | "dust-reinforcement"
     | "dust-project-todo";
-}): void {
+}): Promise<void> {
   if (!config.isLangfuseEnabled() || sdk) {
     return;
   }
 
   try {
+    const { configureGlobalLogger, LogLevel } = await import("@langfuse/core");
+    const { FilteredLangfuseSpanProcessor } = await import(
+      "@app/lib/api/instrumentation/processor"
+    );
+    const { resourceFromAttributes } = await import("@opentelemetry/resources");
+    const { NodeSDK } = await import("@opentelemetry/sdk-node");
+    const { ATTR_SERVICE_NAME } = await import(
+      "@opentelemetry/semantic-conventions"
+    );
+
     // Suppress noisy "[Langfuse SDK] [WARN] No active OTEL span in context" warnings.
     configureGlobalLogger({ level: LogLevel.ERROR });
 

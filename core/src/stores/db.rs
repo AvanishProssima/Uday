@@ -1,0 +1,215 @@
+//! Centralized Postgres connection-pool factory.
+//!
+//! `core` connects to Postgres from many places ([`crate::stores::postgres::PostgresStore`],
+//! [`crate::oauth::store::PostgresOAuthStore`], and several `bin/` tools). Every pool was
+//! historically built with [`tokio_postgres::NoTls`], which **silently ignores** the
+//! `sslmode` query parameter in the connection string — so traffic was always plaintext.
+//! Amazon RDS requires TLS, so we need a real TLS connector.
+//!
+//! But the local Docker dev postgres has `ssl = off` and no cert files, so a TLS
+//! connector cannot complete the handshake against it. We support both worlds by
+//! selecting the connector from the `CORE_DB_TLS` env var:
+//!
+//! | `CORE_DB_TLS` | Connector        | Use when                          |
+//! |--------------|------------------|-----------------------------------|
+//! | `require` (default) | rustls (encrypt, no CA verify) | RDS / production |
+//! | `disable`    | `NoTls`          | Local Docker dev (`ssl = off`)    |
+//!
+//! Because `Pool<PostgresConnectionManager<NoTls>>` and
+//! `Pool<PostgresConnectionManager<MakeRustlsConnect>>` are distinct concrete types
+//! (the connector is a type parameter), we expose a [`DbPool`] enum wrapping either.
+//! [`DbPool::get`] returns a [`DbConnection`] whose `Deref` target is
+//! [`tokio_postgres::Client`], so existing call sites — `c.query(...)`,
+//! `c.execute(...)`, `c.build_transaction()` — compile unchanged regardless of the
+//! underlying connector.
+
+use std::ops::Deref;
+use std::ops::DerefMut;
+use std::str::FromStr;
+use std::sync::Arc;
+
+use anyhow::{anyhow, Result};
+use bb8::PooledConnection;
+use bb8::Pool;
+use bb8_postgres::PostgresConnectionManager;
+use tokio_postgres::Client;
+use tokio_postgres::NoTls;
+
+/// The TLS mode for outbound Postgres connections.
+///
+/// Mirrors libpq's `sslmode` for the two modes we need. `Prefer` (opportunistic
+/// TLS with plaintext fallback) is intentionally not supported:
+/// `tokio-postgres-rustls` does not implement that fallback, and a half-open
+/// connection is worse than an explicit choice.
+pub enum DbTlsMode {
+    /// Require TLS, do not verify the server certificate (sslmode=require).
+    Require,
+    /// No TLS (legacy behavior; for the local Docker dev postgres where `ssl = off`).
+    Disable,
+}
+
+impl FromStr for DbTlsMode {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "require" | "verify-ca" | "verify-full" | "on" | "yes" | "true" => {
+                Ok(DbTlsMode::Require)
+            }
+            "disable" | "no" | "false" | "off" => Ok(DbTlsMode::Disable),
+            other => Err(anyhow!(
+                "CORE_DB_TLS must be one of: require | disable  (got {other:?})"
+            )),
+        }
+    }
+}
+
+/// Resolve the TLS mode from the `CORE_DB_TLS` env var, defaulting to [`DbTlsMode::Require`].
+///
+/// Defaulting to `Require` means a production / RDS deployment is encrypted by default.
+/// Local-dev users who point at the no-SSL Docker container opt out with
+/// `CORE_DB_TLS=disable`.
+pub fn tls_mode_from_env() -> DbTlsMode {
+    match std::env::var("CORE_DB_TLS") {
+        Ok(v) => v.parse().unwrap_or(DbTlsMode::Require),
+        Err(_) => DbTlsMode::Require,
+    }
+}
+
+/// A connection pool whose connector is either TLS (rustls) or `NoTls`.
+#[derive(Clone)]
+pub enum DbPool {
+    Tls(Pool<PostgresConnectionManager<tokio_postgres_rustls::MakeRustlsConnect>>),
+    NoTls(Pool<PostgresConnectionManager<NoTls>>),
+}
+
+/// A checked-out connection from a [`DbPool`].
+///
+/// Derefs to [`tokio_postgres::Client`], so it is a drop-in replacement for a raw
+/// `bb8::PooledConnection<...>` in store and bin code.
+pub enum DbConnection<'a> {
+    Tls(PooledConnection<'a, PostgresConnectionManager<tokio_postgres_rustls::MakeRustlsConnect>>),
+    NoTls(PooledConnection<'a, PostgresConnectionManager<NoTls>>),
+}
+
+impl Deref for DbConnection<'_> {
+    type Target = Client;
+
+    fn deref(&self) -> &Client {
+        match self {
+            DbConnection::Tls(c) => c.deref(),
+            DbConnection::NoTls(c) => c.deref(),
+        }
+    }
+}
+
+impl DerefMut for DbConnection<'_> {
+    fn deref_mut(&mut self) -> &mut Client {
+        match self {
+            DbConnection::Tls(c) => c.deref_mut(),
+            DbConnection::NoTls(c) => c.deref_mut(),
+        }
+    }
+}
+
+impl DbPool {
+    /// Maximum connections per pool. Matches the historical `max_size(16)` used by
+    /// both stores.
+    pub const MAX_SIZE: u32 = 16;
+
+    /// Build a pool for `db_uri`, selecting the connector from `CORE_DB_TLS`
+    /// (default `require`).
+    pub async fn new(db_uri: &str) -> Result<Self> {
+        Self::with_tls(db_uri, tls_mode_from_env()).await
+    }
+
+    /// Build a pool with an explicit TLS mode.
+    pub async fn with_tls(db_uri: &str, mode: DbTlsMode) -> Result<Self> {
+        match mode {
+            DbTlsMode::Require => {
+                let tls = make_rustls_connector();
+                let manager =
+                    PostgresConnectionManager::new_from_stringlike(db_uri, tls)?;
+                let pool = Pool::builder()
+                    .max_size(Self::MAX_SIZE)
+                    .build(manager)
+                    .await?;
+                Ok(DbPool::Tls(pool))
+            }
+            DbTlsMode::Disable => {
+                let manager =
+                    PostgresConnectionManager::new_from_stringlike(db_uri, NoTls)?;
+                let pool = Pool::builder()
+                    .max_size(Self::MAX_SIZE)
+                    .build(manager)
+                    .await?;
+                Ok(DbPool::NoTls(pool))
+            }
+        }
+    }
+
+    /// Check out a connection. The returned [`DbConnection`] derefs to
+    /// [`tokio_postgres::Client`].
+    pub async fn get(&self) -> Result<DbConnection<'_>> {
+        match self {
+            DbPool::Tls(p) => Ok(DbConnection::Tls(p.get().await?)),
+            DbPool::NoTls(p) => Ok(DbConnection::NoTls(p.get().await?)),
+        }
+    }
+}
+
+/// Build a rustls TLS connector configured for `sslmode=require` semantics:
+/// the connection is **encrypted** but the server certificate is **not verified**.
+///
+/// This matches `rejectUnauthorized: false` in the Node services (front + connectors),
+/// so TLS behavior is consistent across all three runtimes. Only acceptable because
+/// we control both endpoints (app → RDS, in-VPC); do NOT use this to connect to a
+/// database over an untrusted network.
+fn make_rustls_connector() -> tokio_postgres_rustls::MakeRustlsConnect {
+    let config = rustls::ClientConfig::builder()
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(NoVerifier))
+        .with_no_client_auth();
+    tokio_postgres_rustls::MakeRustlsConnect::new(config)
+}
+
+/// A no-op certificate verifier that accepts any server certificate (sslmode=require).
+#[derive(Debug)]
+struct NoVerifier;
+
+impl rustls::client::danger::ServerCertVerifier for NoVerifier {
+    fn verify_server_cert(
+        &self,
+        _end_entity: &rustls::pki_types::CertificateDer<'_>,
+        _intermediates: &[rustls::pki_types::CertificateDer<'_>],
+        _server_name: &rustls::pki_types::ServerName<'_>,
+        _ocsp_response: &[u8],
+        _now: rustls::pki_types::UnixTime,
+    ) -> std::result::Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        Ok(rustls::client::danger::ServerCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        _message: &[u8],
+        _cert: &rustls::pki_types::CertificateDer<'_>,
+        _dss: &rustls::DigitallySignedStruct,
+    ) -> std::result::Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        _message: &[u8],
+        _cert: &rustls::pki_types::CertificateDer<'_>,
+        _dss: &rustls::DigitallySignedStruct,
+    ) -> std::result::Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        rustls::crypto::ring::default_provider()
+            .signature_verification_algorithms
+            .supported_schemes()
+    }
+}

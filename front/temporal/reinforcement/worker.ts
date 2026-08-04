@@ -29,7 +29,7 @@ const SHUTDOWN_GRACE_TIME_MS = 70 * 1_000;
 export async function runReinforcementWorker() {
   const { connection, namespace } = await getTemporalWorkerConnection();
 
-  initializeOpenTelemetryInstrumentation({
+  await initializeOpenTelemetryInstrumentation({
     serviceName: "dust-reinforcement",
   });
 

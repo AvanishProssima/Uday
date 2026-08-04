@@ -1,7 +1,5 @@
 use anyhow::{anyhow, Result};
 use async_trait::async_trait;
-use bb8::Pool;
-use bb8_postgres::PostgresConnectionManager;
 use futures::future::try_join_all;
 use serde_json::Value;
 use std::collections::hash_map::DefaultHasher;
@@ -10,8 +8,10 @@ use std::hash::Hash;
 use std::hash::Hasher;
 use std::str::FromStr;
 use tokio_postgres::types::ToSql;
-use tokio_postgres::{NoTls, Transaction};
+use tokio_postgres::Transaction;
 use tracing::info;
+
+use super::db::DbPool;
 
 use crate::data_sources::data_source::DocumentStatus;
 use crate::data_sources::node::{Node, NodeESDocument, NodeType, ProviderVisibility};
@@ -45,7 +45,7 @@ use super::store::{DocumentCreateParams, FolderUpsertParams, TableUpsertParams};
 
 #[derive(Clone)]
 pub struct PostgresStore {
-    pool: Pool<PostgresConnectionManager<NoTls>>,
+    pool: DbPool,
 }
 
 pub struct UpsertNode<'a> {
@@ -63,8 +63,7 @@ pub struct UpsertNode<'a> {
 
 impl PostgresStore {
     pub async fn new(db_uri: &str) -> Result<Self> {
-        let manager = PostgresConnectionManager::new_from_stringlike(db_uri, NoTls)?;
-        let pool = Pool::builder().max_size(16).build(manager).await?;
+        let pool = DbPool::new(db_uri).await?;
         Ok(PostgresStore { pool })
     }
 
@@ -210,7 +209,7 @@ impl PostgresStore {
 
 #[async_trait]
 impl Store for PostgresStore {
-    fn raw_pool(&self) -> &Pool<PostgresConnectionManager<NoTls>> {
+    fn raw_pool(&self) -> &DbPool {
         return &self.pool;
     }
 

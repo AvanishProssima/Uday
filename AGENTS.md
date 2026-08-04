@@ -1,3 +1,375 @@
 @CODING_RULES.md
 
-@AGENTS.local.md
+# Work history
+
+## DeepSeek direct-API integration (added 2026-08-01)
+
+DeepSeek can be used two ways in this repo: through **Fireworks** (was already
+working) and **directly via the DeepSeek API** (added in this change). The
+direct integration mirrors the Google Gemini integration exactly.
+
+What was done (all in `front/`):
+
+- **Model config** — `types/assistant/models/deepseek.ts`: `deepseek-chat`
+  (DeepSeek V3, 64k context). Marked `supportsResponseFormat: false` because
+  deepseek-chat rejects `response_format` (only v4-pro supports structured
+  outputs). Registered in `components/providers/model_configs.ts`
+  (`USED_MODEL_CONFIGS`).
+- **Endpoint class** — registered
+  `DeepSeekDeepSeekChatGlobalDeepseekStream` in
+  `lib/model_constructors/stream/index.ts` (`STREAM_ENDPOINTS`) and the
+  matching setup in `lib/model_constructors/test/endpoints/setups.ts`.
+- **Client fix** — `lib/model_constructors/stream/clients/deepseek.ts`:
+  overrides `systemMessageToMessage` to emit role `system` instead of the
+  shared `developer` default, because the DeepSeek API rejects `developer`
+  (`unknown variant 'developer'`). This override is DeepSeek-only; Fireworks
+  is untouched.
+- **Input schema** — `lib/model_constructors/providers/deepseek/inputConfig.ts`:
+  `outputFormat: z.undefined()` so `response_format` is never sent.
+- **BYOK / credentials** — `lib/api/provider_credentials.ts` and
+  `lib/resources/provider_credential_resource.ts`: added `deepseek` to the
+  Dust-managed key map and the credential health checks. UI docs link added
+  in `KeyConfigurationSheet.tsx`.
+- **Tests** — full 40-case matrix in
+  `lib/model_constructors/test/endpoints/deepseek_deepseek_chat_global_deepseek.test.ts`,
+  all passing live.
+
+Key is the Dust-managed `DUST_MANAGED_DEEPSEEK_API_KEY` in `.env`. No BYOK
+setup is required on non-BYOK plans (e.g. `FREE_UPGRADED_PLAN`,
+`isByok = false`); the key is injected automatically.
+
+Verification: server returns all 27 models including `deepseek-chat`; the key
+authenticates live against `https://api.deepseek.com/v1/models` (HTTP 200).
+
+## RDS Postgres cutover — Phase 1 (SSL code) complete (added 2026-08-01)
+
+The platform connects to **four live Postgres DBs** (`dust_front`,
+`dust_connectors`, `dust_api`/core, `dust_oauth`) plus the orphaned
+`dust_databases_store` (core uses GCS, not Postgres, for that). To migrate to
+**Amazon RDS** (1 instance, 5 logical DBs, `sslmode=require`), all three
+runtimes needed real TLS code — previously every connection was plaintext
+because core hardcoded `tokio_postgres::NoTls` (which silently ignores
+`sslmode`) and front/connectors passed no `ssl` to Sequelize.
+
+**What was done (Phase 1 — code; env + migrations are the user's Phase 0/2/3):**
+
+- **front** (`front/lib/api/database.ts`) — relaxed the peer-reviewed
+  `StrictDialectOptions` guardrail to also permit `ssl` alongside `appName`.
+  Added an env-gated `FRONT_DB_SSL` (reads `DB_SSL`; default = encrypt, no CA
+  verify = `sslmode=require`; `DB_SSL=disable` omits the `ssl` key for local
+  Docker). Applied to primary, replica (`front/lib/resources/storage/index.ts`),
+  and production_checks (`front/lib/production_checks/utils.ts`) pools.
+- **connectors** (`connectors/src/resources/storage/index.ts`) — added an
+  env-gated `CONNECTORS_DB_SSL` (same `DB_SSL` var, same semantics) to
+  `connectorsSequelize`.
+- **core** (Rust) — new `core/src/stores/db.rs`: a `DbPool` enum wrapping either
+  a `Pool<PostgresConnectionManager<MakeRustlsConnect>>` or the legacy
+  `Pool<PostgresConnectionManager<NoTls>>`, env-gated via `CORE_DB_TLS` (default
+  `require` → rustls encrypt, no CA verify; `disable` → `NoTls`). `DbPool::get`
+  returns a `DbConnection` that `Deref`s (and `DerefMut`s) to
+  `tokio_postgres::Client`, so ~70 existing `pool.get().await?.query(...)` /
+  `.transaction()` call sites are unchanged. Cargo deps added: `tokio-postgres-rustls`,
+  `rustls` (0.23, `ring` feature). Swapped the pool type across
+  `stores/postgres.rs`, `stores/store.rs` (the `raw_pool()` trait signature),
+  `oauth/store.rs`, and **8 `bin/` files** (helper signatures + the
+  `migrate_slack…` one-off pool).
+- **local-dev parity** (`tools/process-compose.yaml`) — added
+  `CORE_DB_TLS=disable` to the three core processes and `DB_SSL=disable` to
+  front-api + connectors. **This is mandatory:** Node's `pg` *fails hard*
+  (`The server does not support SSL connections`) when `ssl.require` is set
+  against the local Docker postgres (`ssl = off`), and the rustls connector
+  likewise cannot handshake. Without these flags, local dev breaks; with them,
+  local dev uses `NoTls`/no-ssl exactly as before.
+
+**Why env-gating, not always-TLS:** the local Docker postgres has `ssl = off`
+and no cert files, so a TLS connector cannot connect to it. Defaulting to TLS
+keeps production/RDS encrypted-by-default; the `…=disable` flags restore
+plaintext for local Docker. Verified end-to-end against the live container.
+
+**Verification done (Phase 1):** `npx tsgo --noEmit` clean for front-api, front,
+and connectors; `cargo check` + `cargo check --bins` clean for core; `DB_SSL` /
+`CORE_DB_TLS` gate behavior empirically confirmed against the Docker postgres.
+
+**Pending (user-owned, see plan + MANUAL_STEPS.md):**
+- Phase 0 — provision the RDS instance, 5 DBs, user, SG (`db.t4g.small`).
+- Phase 2 — set the 9 `*_DATABASE*_URI` DSNs in `.env` to the RDS endpoint with
+  `?sslmode=require`, and the 4 `*_READ_REPLICA_URI` = primary (currently
+  missing). **Do NOT set `DB_SSL=disable`/`CORE_DB_TLS=disable` in `.env`** for
+  RDS — those are local-dev-only flags that live in `tools/process-compose.yaml`.
+- Phase 3 — run `npm -w front run migration:apply`,
+  `npm -w connectors run migration:apply`, and `cargo run --bin init_db` against
+  RDS (fresh empty DBs = clean migration ledger).
+- Phase 4 — verify connectivity, `show ssl`, schema counts, migration status,
+  app boot, and the `[env-check]` log.
+
+### Status: cutover COMPLETE & verified (2026-08-01)
+
+All four live DBs run on the RDS instance
+(`reminder-agent-prod.c5sc0awek0ei.ap-southeast-2.rds.amazonaws.com`):
+
+| DB | Tables | Service |
+|---|---|---|
+| `dust_front` | 130 | front-api (Sequelize) |
+| `dust_connectors` | 63 | connectors (Sequelize) |
+| `dust_api` | 16 | core-api (Rust / tokio-postgres + rustls) |
+| `dust_oauth` | 2 | core-api oauth store |
+| `dust_databases_store` | 0 | orphaned (core uses GCS); created for parity |
+
+Verified end-to-end: front-api `GET /api/healthz → 200 ok` with an **active
+RDS connection** in `pg_stat_activity` (client `152.58.155.74`); core-api
+`GET / → dust_api server ready`. The `.env` DSNs carry no `sslmode` (Sequelize
+gets SSL from `dialectOptions.ssl`); `PGSSLMODE=require` covers `psql`.
+WSL2's IPv6 NAT64 for the RDS host is handled by
+`NODE_OPTIONS=--dns-result-order=ipv4first` in `tools/process-compose.yaml`.
+
+### Boot-hang fix: OTel/Langfuse require storm (added 2026-08-01)
+
+front-api's esbuild bundle hung at 150% CPU during boot and never bound its
+port (the esbuild.dev.ts proxy's 120s upstream probe timed out). Root cause:
+`front/lib/api/instrumentation/init.ts` imported `@langfuse/core`,
+`@opentelemetry/sdk-node`, `@opentelemetry/resources`, and
+`@opentelemetry/semantic-conventions` at the **top level**. These are
+ESM-first packages with a large cyclic dependency graph; bundling them into a
+single CJS file triggered a synchronous `require()` storm (~25k+
+re-evaluations of `@opentelemetry/api`) that pinned a core before the first
+log line. This was a **pre-existing** build issue (in the initial commit) —
+the `sdk.start()` call was already gated by `isLangfuseEnabled()`, but the
+imports themselves ran unconditionally at module load.
+
+Fix: converted the value imports to **dynamic `await import(...)`** inside
+`initializeOpenTelemetryInstrumentation()` (now `async`), so the heavy modules
+only load when Langfuse is actually enabled (type-only imports stay static —
+they're erased at compile time). The bundle shrank from 43 MB → 7.8 MB and
+boots in ~10s. Callers updated to `await`/`.catch()`:
+`front-api/lib/instrumentation-config.ts`,
+`front/temporal/{agent_loop,reinforcement,project_task}/worker.ts`.
+
+Files: `front/lib/api/instrumentation/init.ts`,
+`front-api/lib/instrumentation-config.ts`, and the three worker files above.
+
+## Amazon Bedrock via LiteLLM proxy sidecar (added 2026-08-03)
+
+Dust's existing model families — **Anthropic Claude, Mistral, DeepSeek** — can
+now be served through **Amazon Bedrock**, via a self-hosted **LiteLLM proxy
+sidecar**. Bedrock is an alternate **host** (not a lab) for these models: the
+same model dropdown entries, the same model ids, an alternate host selected at
+request time. Native endpoints stay registered as **automatic fallback**.
+Bedrock-native families (Llama/Nova/Titan/Cohere/AI21) are out of scope; the
+LiteLLM infra makes adding them later a pure config + endpoint-class addition.
+
+**Why LiteLLM proxy (not direct SDK):** each Bedrock family has an incompatible
+`InvokeModel` body shape and streaming chunk schema, and tool-calling is native
+only on Claude (others need Bedrock's separate `Converse` API). LiteLLM collapses
+all of that into one OpenAI-compatible `/v1/chat/completions` and normalizes
+tool-calling via Converse. Dust already had 4 OpenAI-compatible clients
+(openai/deepseek/fireworks/xai) — the LiteLLM client is the same ~90-line
+pattern and reuses the shared OpenAI-completions input converter unchanged.
+
+### What was done (all in `front/` unless noted)
+
+- **Types** — `lib/model_constructors/types/hosts.ts`: added `LITELLM_HOST =
+  "litellm"` to `HOSTS`. `lib/model_constructors/types/credentials.ts`: added
+  `LITELLM_API_KEY?: string` to `Credentials`.
+- **Credentials** — `lib/api/provider_credentials.ts`: added
+  `LITELLM_API_KEY: env("DUST_MANAGED_LITELLM_API_KEY")` to
+  `DUST_MANAGED_OTHER_PROVIDERS_API_KEYS`. BYOK stays untouched (LiteLLM uses a
+  single proxy master key, not per-workspace keys).
+- **Config getters** — `lib/api/config.ts`: `getLiteLLMBaseUrl()` reads
+  `LITELLM_BASE_URL` (default `http://litellm-proxy:4000/v1`); `getPreferredLlmHost()`
+  reads `PREFERRED_LLM_HOST` (default unset → null → native-first).
+- **Client** — `lib/model_constructors/stream/clients/litellm.ts`: `LiteLLMStream`
+  extends `WithOpenAICompletionsInputConverter(StreamEndpoint<…>)`. Multi-family
+  (no single lab), so each endpoint class sets `lab` explicitly (Anthropic /
+  Mistral / DeepSeek), matching the Fireworks pattern. `host = LITELLM_HOST`.
+  `modelToHostModel` is identity (the proxy alias matches the Dust model id).
+- **Endpoints (15 total)** — one `*_global_litellm.ts` per in-scope model,
+  composing the **same per-model config mixin** the native endpoint uses into
+  `LiteLLMStream`:
+  - **Claude (8):** sonnet-5, fable-5, opus-5, opus-4.8, opus-4.7, opus-4.6,
+    sonnet-4.6, haiku-4.5.
+  - **Mistral (4):** large, medium-3-5, small, codestral.
+  - **DeepSeek (3):** deepseek-chat, v3p2, v4-pro. The latter two required new
+    config mixins (`providers/deepseek/models/deepseek_v3p2.ts`,
+    `deepseek_v4_pro.ts`) and new Dust-side mixins
+    (`lib/llms/providers/deepseek/models/`) since none existed for them as
+    DeepSeek-lab models — V4 Pro previously existed only as a Fireworks-hosted
+    endpoint, V3P2 had no endpoint class at all.
+- **Registration (4 completeness-checked sites per endpoint):**
+  `lib/model_constructors/stream/index.ts` (`STREAM_ENDPOINTS`),
+  `lib/llms/stream/index.ts` (`DUST_STREAM_ENDPOINTS`),
+  `lib/model_constructors/test/endpoints/setups.ts` (`STREAM_ENDPOINT_SETUPS`),
+  and one `*_global_litellm.test.ts` per endpoint. The
+  `satisfies Record<StreamEndpointId, …>` guards fail the typecheck if any site
+  is missed. **No model-config / dropdown changes** — the models already appear
+  via `SUPPORTED_MODEL_CONFIGS`.
+- **Routing — "Bedrock-default, native fallback"** —
+  `lib/llms/utils/sort_endpoints.ts`: `sortEndpointsByPreferredRegion` now takes
+  an optional `preferredHost` and applies it as a stable secondary sort key
+  (after region). When both native + LiteLLM endpoints exist for a model and
+  `preferredHost=litellm`, LiteLLM wins; when LiteLLM isn't registered for a
+  model, native is already first. **This is the fallback mechanism — no explicit
+  fallback code.** Threaded through `lib/api/llm/selectPreferredEndpointForWorkspace.ts`
+  (reads `getPreferredLlmHost()`), so batch endpoints benefit too.
+  `lib/llms/utils/sort_endpoints.test.ts` updated with host-preference cases.
+- **Proxy config** — `litellm/config.yaml` (repo-root): maps Dust model aliases
+  → Bedrock inference profile ids + region. AWS creds come from env
+  (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`AWS_REGION`), **not** in this
+  file.
+- **Local-dev sidecar** — `tools/process-compose.yaml`: `infra-litellm` process
+  (a `docker run` of `ghcr.io/berriai/litellm:main-latest` on port 4000, no DB
+  dependency) + `LITELLM_BASE_URL=http://localhost:4000/v1` in the `front-api`
+  env block. Off unless the operator sets `AWS_*` + `LITELLM_MASTER_KEY`.
+
+### Env vars (operator-owned)
+
+| Var | Purpose | Default |
+|---|---|---|
+| `LITELLM_BASE_URL` | Proxy base URL | `http://litellm-proxy:4000/v1` (local: `http://localhost:4000/v1`) |
+| `DUST_MANAGED_LITELLM_API_KEY` | Proxy master key (injected into Dust) | — |
+| `LITELLM_MASTER_KEY` | Proxy master key (read by the sidecar) | — |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` | Bedrock creds (sidecar only) | — |
+| `PREFERRED_LLM_HOST` | `litellm` = Bedrock-default; unset = native-first | unset |
+
+### Verification done (Phase 1)
+
+`npx tsgo --noEmit` clean across **front, front-api, connectors** (exit 0).
+Registration counts verified: 15 LiteLLM entries in each of the 3 registries
+(8 Claude + 4 Mistral + 3 DeepSeek).
+
+### Pending (operator-owned — see BEDROCK_LITELLM_PLAN.md §Risks)
+
+1. **Bedrock inference-profile ids MUST be verified** per region/account
+   (`aws bedrock list-foundation-models`, `list-inference-profiles`). The
+   `litellm/config.yaml` ids are the expected shape, unverified.
+2. **DeepSeek on Bedrock is currently R1, not V3/V3.2/V4 Pro.** Bedrock exposes
+   `us.deepseek.r1-v1:0` (DeepSeek-R1). The proxy aliases for `deepseek-chat`,
+   `deepseek-v3p2`, `deepseek-v4-pro` all currently route to R1 — a *different
+   model*. The config-schema rejections in the DeepSeek LiteLLM tests still hold
+   (they're Dust-side, pre-request), but live responses will be R1's until
+   Bedrock ships V3.x / V4 Pro profiles. Verify or drop those aliases.
+3. **Bedrock feature parity** (cache-diagnostics beta, prompt-caching TTLs,
+   reasoning/thinking configs) may differ per family. LiteLLM `drop_params: true`
+   is set to avoid 400s on unsupported params. Narrow an endpoint's
+   `configSchema` if a Bedrock-side limitation surfaces during the live smoke
+   test.
+4. **Live smoke test (manual, gated):** with the proxy running + real AWS creds,
+   run one Claude, one Mistral, one DeepSeek endpoint live via the shared
+   `runStream` harness (`RUN_LLM_TEST=true`) to confirm LiteLLM handshake,
+   streaming, tool-calling, and `ModelResponseEvent` conversion end-to-end.
+5. **`modelConfig.providerId` telemetry limitation:** DeepSeek V3P2/V4 Pro
+   LiteLLM endpoints reuse the Fireworks `ModelConfigurationType` for the
+   `modelConfig` static (no new dropdown entries), so telemetry/billing
+   attributes that traffic to "fireworks" regardless of host. Revisit if Bedrock
+   attribution is needed.
+
+## Known local-dev gap: chat fails with 500 on SERVICE_ACCOUNT
+
+This is **unrelated to DeepSeek**. In local dev, `.env` has
+`SERVICE_ACCOUNT=local-placeholder`. The conversation file system
+(`front/lib/file_storage/index.ts`) builds the GCS client with
+`keyFilename: SERVICE_ACCOUNT`, and the GCS SDK treats that as a file path —
+so it tries to open `/.../front-api/local-placeholder` and fails with
+`ENOENT`. This surfaces as a 500 on `GET .../plan_mode`, which aborts every
+conversation load, so chat looks broken for **all** models and workspaces.
+
+Fix: set `SERVICE_ACCOUNT` to a real GCP service-account JSON file path (or
+the JSON contents) with Storage Object Admin on the buckets, and point the
+`DUST_*_BUCKET` vars at real buckets. At minimum, `SERVICE_ACCOUNT` and
+`DUST_PRIVATE_UPLOADS_BUCKET` must be valid for chat to work.
+
+## Diagnostic notes for this environment
+
+- The running app is `front-api/` (Hono, port 3000, `npm run dev` =
+  `tsx esbuild.dev.ts`) + `front-spa/` (Vite, port 3011). Both import shared
+  code from `front/` via the `@app/*` alias (see `front-api/tsconfig.json`).
+- The esbuild watcher **only watches `front-api/`**, not `../front/`. After
+  editing files under `front/`, restart: `process-compose process restart
+  front-api`.
+- Model list debugging: a `[MODELS_DEBUG]` log is in
+  `front-api/routes/w/[wId]/models.ts` (pre-existing, not part of the
+  DeepSeek change) — it prints the count and ids returned by
+  `getModelsForAuth`. Use `process-compose process logs front-api` to read
+  it.
+- The dropdown's model list (`GET /models` → `getModelsForAuth`) reads only
+  the DB + plan + feature flags and **never touches GCS**. A stale browser
+  cache is the usual reason a model "doesn't appear" after a server
+  restart — a hard refresh fixes it.
+
+## Boot-time env validator (added 2026-08-01)
+
+`EnvironmentConfig` is **lazy**: getters throw on first *access*, not at boot, so
+a missing/placeholder required var passes startup and fails mid-request with a
+cryptic error (the core "hidden setup issue" class). An eager validator now
+probes the env at boot and logs one aggregated report.
+
+- **Module:** `front-api/lib/env-check.ts`, wired after the sign-of-life log in
+  `front-api/server.ts:4-12` (runs before the app module graph binds the socket).
+- **Behavior:** calls every relevant `config.getXxx()` / `EnvironmentConfig`
+  getter once, each in its own try/catch so one bad var never masks others.
+  Emits a single `[env-check]` log block listing every problem.
+  - **Critical** vars (DB, Redis, auth, storage, core/connector IPC, app URLs):
+    fatal in prod (`process.exit(1)` so the orchestrator surfaces it), warn-only
+    in dev (so local dev can boot with a partial `.env`).
+  - **Optional / feature-gated** vars (LLM keys, GCS buckets, SendGrid/Stripe/
+    Novu): warn in dev, never fatal.
+- **Placeholder guard (TICKET-23):** beyond presence, secret/key/path getters
+  re-read the cached value and reject placeholder shapes (`local-placeholder`,
+  `stub`, `changeme`, `your-`, `xxx`, `todo`, `replace-me`, `dummy`, `example`,
+  `test-key`) and a 12-char length floor for secrets. `SERVICE_ACCOUNT` is
+  path-or-JSON, so it's flagged on vocabulary only (`isPath: true`).
+- **Mode-gated checks:** a check may declare `skipIfEnvVar: "GCP_USE_ADC"` to
+  be skipped when that flag is set. `SERVICE_ACCOUNT` uses it: under
+  `GCP_USE_ADC=true` the GCS client authenticates via Application Default
+  Credentials (Workload Identity in prod, `gcloud auth application-default
+  login` locally) and `SERVICE_ACCOUNT` is not required, so the validator
+  reports it as `skipped` instead of failing. See `MANUAL_STEPS.md` P0 step 1
+  for the two supported auth modes.
+- **Compliance:** uses the app `logger` (**[GEN8]**, no `console.*`) and goes
+  through the `config` modules / `EnvironmentConfig` (**[GEN11]**, no direct
+  `process.env`).
+- **Tests:** `front-api/lib/env-check.test.ts` — 10 cases covering the
+  placeholder guard and the critical/optional aggregation.
+  Run: `cd front-api && NODE_ENV=test FRONT_DATABASE_URI=<test uri> REDIS_URI=<uri> REDIS_CACHE_URI=<uri> npx vitest --run lib/env-check.test.ts`
+
+### Validator live output (current `.env`)
+
+On the current environment the validator reports (counts): `checked: 35, ok: 22`.
+
+- **Critical (4)** — would be fatal in prod, warn in dev:
+  `SERVICE_ACCOUNT` (placeholder), `ELASTICSEARCH_PASSWORD` (placeholder),
+  `E2B_API_KEY` (placeholder), `GOOGLE_CLOUD_PROJECT_ID` (missing).
+- **Optional (9):** the 6 GCS buckets (`DUST_DATA_SOURCES_BUCKET`,
+  `DUST_UPSERT_QUEUE_BUCKET`, `DUST_WEBHOOK_REQUESTS_BUCKET`,
+  `DUST_LLM_TRACES_BUCKET`, `DUST_POKE_USER_CONFIG_BUCKET`, `DUST_TABLES_BUCKET`
+  — all missing), `SENDGRID_API_KEY` (missing), `STRIPE_SECRET_KEY` (missing),
+  `NOVU_SECRET_KEY` (placeholder).
+- **Passing:** `DUST_MANAGED_DEEPSEEK_API_KEY` (real), all DB URIs, Redis,
+  WorkOS auth set, `DUST_CONNECTORS_SECRET`, front-api/SPA URLs.
+
+These map 1:1 to the manual-provisioning steps below. Read the report at boot
+with: `process-compose process logs front-api | grep -A40 env-check`.
+
+## Setup verification
+
+For a full, ticketed verification that the entire app is correctly wired and
+configured (database, auth, env vars, services, background workers, etc.), see
+**[SETUP_VERIFICATION.md](./SETUP_VERIFICATION.md)**. It covers:
+
+- A verified baseline of what already works.
+- **P0** tickets to get chat working locally (infra, DBs/migrations, Redis, ES,
+  Qdrant, Temporal, core-api, WorkOS login, and the `SERVICE_ACCOUNT`/GCS
+  blocker that 500s on `plan_mode`).
+- **P1** tickets for full feature coverage (LLM provider keys — only DeepSeek is
+  set today — connectors secret, OAuth providers, SendGrid, Stripe, Novu,
+  document rendering, and the 6 missing GCS buckets).
+- **P2** tickets for production hardening (a boot-time env validator — the env
+  layer is lazy-only today, `front/types/shared/utils/config.ts:1-29` — secret
+  hygiene, a placeholder-value guard, WorkOS webhook secrets,
+  `GOOGLE_CLOUD_PROJECT_ID`, and a doc delta).
+- A **quick fix** for the broken `@AGENTS.local.md` import below (line 3
+  references a file that does not exist).
+
+Each ticket states why it matters, what to verify, the expected outcome, and the
+exact files/commands. The env layer throws on first access rather than at boot,
+so missing/placeholder vars pass startup and fail mid-request — that is the core
+hidden-issue class the document targets.

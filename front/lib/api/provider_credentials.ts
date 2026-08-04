@@ -55,6 +55,7 @@ export async function getLlmCredentials(
     ANTHROPIC_API_KEY: env("DUST_MANAGED_ANTHROPIC_API_KEY"),
     OPENAI_API_KEY: env("DUST_MANAGED_OPENAI_API_KEY"),
     GOOGLE_AI_STUDIO_API_KEY: env("DUST_MANAGED_GOOGLE_AI_STUDIO_API_KEY"),
+    DEEPSEEK_API_KEY: env("DUST_MANAGED_DEEPSEEK_API_KEY"),
   };
 
   const DUST_MANAGED_OTHER_PROVIDERS_API_KEYS = {
@@ -66,6 +67,9 @@ export async function getLlmCredentials(
     DEEPSEEK_API_KEY: env("DUST_MANAGED_DEEPSEEK_API_KEY"),
     FIREWORKS_API_KEY: env("DUST_MANAGED_FIREWORKS_API_KEY"),
     XAI_API_KEY: env("DUST_MANAGED_XAI_API_KEY"),
+    // LiteLLM proxy master key. BYOK stays untouched: LiteLLM uses a single
+    // proxy master key (not per-workspace), so it is injected from env.
+    LITELLM_API_KEY: env("DUST_MANAGED_LITELLM_API_KEY"),
   };
 
   // Safer to always point to the same hosting region while we handle US first,

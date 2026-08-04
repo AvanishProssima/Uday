@@ -7,11 +7,15 @@ import { rawOutputToEvents } from "@app/lib/model_constructors/sdk/openai_comple
 import { StreamEndpoint } from "@app/lib/model_constructors/stream/endpoint";
 import type { Credentials } from "@app/lib/model_constructors/types/credentials";
 import { DEEPSEEK_HOST } from "@app/lib/model_constructors/types/hosts";
-import type { Payload } from "@app/lib/model_constructors/types/input/messages";
+import type {
+  Payload,
+  SystemTextMessage,
+} from "@app/lib/model_constructors/types/input/messages";
 import type { Model } from "@app/lib/model_constructors/types/models";
 import type { ModelResponseEvent } from "@app/lib/model_constructors/types/output/events";
 import OpenAI from "openai";
 import type {
+  ChatCompletionMessageParam,
   ChatCompletionChunk,
   ChatCompletionCreateParamsStreaming,
 } from "openai/resources/chat/completions";
@@ -40,6 +44,18 @@ export abstract class DeepSeekStream extends WithOpenAICompletionsInputConverter
       baseURL: DEEPSEEK_BASE_URL,
     });
   }
+
+  // DeepSeek's API accepts the `system` role but rejects the OpenAI-style
+  // `developer` role that the shared converter emits by default (matching the
+  // legacy Fireworks client). Override the leaf converter so the system prompt
+  // is sent as `system`.
+  // https://api-docs.deepseek.com/
+  override systemMessageToMessage = (
+    message: SystemTextMessage
+  ): ChatCompletionMessageParam => ({
+    role: "system",
+    content: message.content.value,
+  });
 
   // DeepSeek's API accepts the bare model id (e.g. `deepseek-chat`); no prefix.
   modelToHostModel = (modelId: Model): string => modelId;

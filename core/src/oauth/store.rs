@@ -2,12 +2,10 @@ use std::str::FromStr;
 
 use crate::oauth::connection::{Connection, ConnectionProvider, ConnectionStatus};
 use crate::oauth::credential::{Credential, CredentialProvider};
+use crate::stores::db::DbPool;
 use crate::utils;
 use anyhow::Result;
 use async_trait::async_trait;
-use bb8::Pool;
-use bb8_postgres::PostgresConnectionManager;
-use tokio_postgres::NoTls;
 
 use super::credential::CredentialMetadata;
 
@@ -50,13 +48,12 @@ impl Clone for Box<dyn OAuthStore + Sync + Send> {
 
 #[derive(Clone)]
 pub struct PostgresOAuthStore {
-    pool: Pool<PostgresConnectionManager<NoTls>>,
+    pool: DbPool,
 }
 
 impl PostgresOAuthStore {
     pub async fn new(db_uri: &str) -> Result<Self> {
-        let manager = PostgresConnectionManager::new_from_stringlike(db_uri, NoTls)?;
-        let pool = Pool::builder().max_size(16).build(manager).await?;
+        let pool = DbPool::new(db_uri).await?;
         Ok(Self { pool })
     }
 

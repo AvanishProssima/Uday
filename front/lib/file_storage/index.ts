@@ -1,3 +1,4 @@
+import appConfig from "@app/lib/api/config";
 import config from "@app/lib/file_storage/config";
 import {
   type GCSAPIError,
@@ -118,8 +119,17 @@ export class FileStorage {
     bucketKey: string,
     { useServiceAccount }: FileStorageOptions = { useServiceAccount: true }
   ) {
+    // When GCP_USE_ADC=true, ignore SERVICE_ACCOUNT and use Application Default
+    // Credentials. In production this resolves to Workload Identity (the GCE/GKE
+    // metadata server); in local dev it resolves to the file at
+    // GOOGLE_APPLICATION_CREDENTIALS (from `gcloud auth application-default
+    // login`). Useful when the GCP org blocks service-account key creation
+    // (constraints/iam.disableServiceAccountKeyCreation) — no JSON key is ever
+    // created, so the policy never triggers.
+    const useAdc = appConfig.getGcpUseAdc();
     this.storage = new Storage({
-      keyFilename: useServiceAccount ? config.getServiceAccount() : undefined,
+      keyFilename:
+        useServiceAccount && !useAdc ? config.getServiceAccount() : undefined,
       retryOptions: {
         maxRetries: GCS_MAX_RETRIES,
         retryableErrorFn: isRetryableGCSError,

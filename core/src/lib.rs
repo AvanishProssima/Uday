@@ -6,6 +6,7 @@ extern crate pest_derive;
 pub struct DustParser;
 
 pub mod stores {
+    pub mod db;
     pub mod postgres;
     pub mod store;
 }

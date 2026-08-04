@@ -1,15 +1,12 @@
-use bb8::Pool;
-use bb8_postgres::PostgresConnectionManager;
 use clap::Parser;
 use dust::{
     data_sources::node::{Node, NodeType, ProviderVisibility},
     search_stores::search_store::ElasticsearchSearchStore,
-    stores::{postgres::PostgresStore, store::Store},
+    stores::{db::DbPool, postgres::PostgresStore, store::Store},
 };
 use elasticsearch::{indices::IndicesExistsParts, BulkOperation, BulkParts};
 use http::StatusCode;
 use serde_json::{json, Value};
-use tokio_postgres::NoTls;
 
 #[derive(Parser, Debug)]
 struct Args {
@@ -42,7 +39,7 @@ async fn main() {
 }
 
 async fn list_data_source_nodes(
-    pool: &Pool<PostgresConnectionManager<NoTls>>,
+    pool: &DbPool,
     id_cursor: i64,
     batch_size: i64,
 ) -> Result<Vec<(Node, i64, i64)>, Box<dyn std::error::Error>> {
@@ -224,7 +221,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 async fn get_node_batch(
-    pool: &Pool<PostgresConnectionManager<NoTls>>,
+    pool: &DbPool,
     next_cursor: i64,
     batch_size: usize,
 ) -> Result<(Vec<Node>, Option<i64>), Box<dyn std::error::Error>> {

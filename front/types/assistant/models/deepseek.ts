@@ -15,6 +15,9 @@ export const DEEPSEEK_CHAT_MODEL_CONFIG: ModelConfigurationType = {
   isLatest: false,
   generationTokensCount: 2048,
   supportsVision: false,
+  // `deepseek-chat` (V3) does not support `response_format` structured outputs.
+  // https://api-docs.deepseek.com/guides/json_mode
+  supportsResponseFormat: false,
   supportedReasoningEfforts: {
     none: true,
     light: false,

@@ -1,0 +1,173 @@
+import { describe, expect, it } from "vitest";
+
+// Pure-logic tests for the boot-time env validator (TICKET-21 + TICKET-23).
+//
+// We test the two concerns in isolation to avoid coupling to the global
+// @app/lib/api/config mock (vite.setup.ts) and to the host's .env:
+//   1. classifyValue — the placeholder-shape guard (TICKET-23).
+//   2. runEnvChecks aggregation — by flipping process.env for the checks whose
+//      probes read EnvironmentConfig / unmocked config modules directly.
+
+import { EnvironmentConfig } from "@app/types/shared/utils/config";
+import {
+  classifyValue,
+  runEnvChecks,
+  type Check,
+} from "./env-check";
+
+// EnvironmentConfig caches values for the lifetime of the process; reset it
+// between env mutations so each test observes the freshly-set value.
+function resetCache(): void {
+  // The cache is a private static record; clear it via the public surface by
+  // re-reading. The simplest portable reset is to delete known keys we set.
+  // Access is intentionally via the same module instance the app uses.
+  const cache = (EnvironmentConfig as unknown as { cache: Record<string, string> })
+    .cache;
+  for (const k of Object.keys(cache)) {
+    delete cache[k];
+  }
+}
+
+const baseCheck: Check = {
+  envVar: "TEST_VAR",
+  probe: () => {},
+  critical: true,
+  rejectPlaceholderValue: true,
+};
+
+describe("classifyValue (placeholder guard — TICKET-23)", () => {
+  it("flags an empty value as missing", () => {
+    expect(classifyValue("", baseCheck)).toBe("missing");
+    expect(classifyValue(undefined, baseCheck)).toBe("missing");
+  });
+
+  it("flags explicit placeholder vocabulary", () => {
+    for (const v of [
+      "local-placeholder",
+      "placeholder",
+      "stub",
+      "changeme",
+      "your-api-key",
+      "your_key",
+      "xxxx",
+      "todo",
+      "replace-me",
+      "dummy",
+      "example",
+      "test-key",
+    ]) {
+      expect(classifyValue(v, baseCheck)).toBe("placeholder");
+    }
+  });
+
+  it("flags a secret shorter than the length floor as placeholder", () => {
+    // 11 chars -> below the 12-char floor -> placeholder.
+    expect(classifyValue("abcdefghijk", baseCheck)).toBe("placeholder");
+  });
+
+  it("accepts a real-looking secret at or above the length floor", () => {
+    expect(classifyValue("sk-real-looking-secret-1234567890", baseCheck)).toBe(
+      "ok"
+    );
+  });
+
+  it("allows short values when isPath is set (paths can be short)", () => {
+    const pathCheck: Check = { ...baseCheck, isPath: true };
+    // A real key-file path that happens to be short is not flagged on length.
+    expect(classifyValue("/opt/dust/gcp.json", pathCheck)).toBe("ok");
+    // ...but placeholder vocabulary still flags a path.
+    expect(classifyValue("local-placeholder", pathCheck)).toBe("placeholder");
+  });
+
+  it("classifyValue applies the length floor regardless of rejectPlaceholderValue", () => {
+    // classifyValue itself is a pure helper; the rejectPlaceholderValue flag
+    // only controls whether runCheck *calls* it. The length floor still applies
+    // whenever the helper is invoked, so a too-short value is never "ok".
+    const noGuard: Check = { ...baseCheck, rejectPlaceholderValue: undefined };
+    expect(classifyValue("short", noGuard)).toBe("placeholder");
+    expect(classifyValue("a-real-enough-value", noGuard)).toBe("ok");
+  });
+});
+
+describe("runEnvChecks (aggregation — TICKET-21)", () => {
+  // These probes go through EnvironmentConfig directly (not the mocked config
+  // module), so toggling process.env changes their outcome deterministically.
+  const DEEPSEEK_KEY = "DUST_MANAGED_DEEPSEEK_API_KEY";
+
+  function withEnv(vars: Record<string, string | undefined>, fn: () => void) {
+    const snapshot: Record<string, string | undefined> = {};
+    for (const [k, v] of Object.entries(vars)) {
+      snapshot[k] = process.env[k];
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
+    }
+    resetCache();
+    try {
+      fn();
+    } finally {
+      for (const [k, v] of Object.entries(snapshot)) {
+        if (v === undefined) {
+          delete process.env[k];
+        } else {
+          process.env[k] = v;
+        }
+      }
+      resetCache();
+    }
+  }
+
+  it("reports a missing optional var as optionalFailed (non-fatal)", () => {
+    withEnv({ [DEEPSEEK_KEY]: undefined }, () => {
+      const report = runEnvChecks();
+      const hit = report.optionalFailed.find((r) => r.envVar === DEEPSEEK_KEY);
+      expect(hit).toBeDefined();
+      expect(hit?.outcome).toBe("missing");
+    });
+  });
+
+  it("reports a placeholder-shaped optional var as placeholder", () => {
+    withEnv({ [DEEPSEEK_KEY]: "local-placeholder" }, () => {
+      const report = runEnvChecks();
+      const hit = report.optionalFailed.find((r) => r.envVar === DEEPSEEK_KEY);
+      expect(hit).toBeDefined();
+      expect(hit?.outcome).toBe("placeholder");
+    });
+  });
+
+  it("reports a real optional var as ok (not in any failed list)", () => {
+    withEnv({ [DEEPSEEK_KEY]: "sk-real-deepseek-key-1234567890" }, () => {
+      const report = runEnvChecks();
+      expect(report.optionalFailed.find((r) => r.envVar === DEEPSEEK_KEY)).toBeUndefined();
+      expect(report.criticalFailed.find((r) => r.envVar === DEEPSEEK_KEY)).toBeUndefined();
+    });
+  });
+
+  it("keeps critical and optional failures in separate buckets", () => {
+    // DUST_PRIVATE_UPLOADS_BUCKET is a critical, unmocked storage getter.
+    withEnv(
+      {
+        [DEEPSEEK_KEY]: undefined,
+        DUST_PRIVATE_UPLOADS_BUCKET: undefined,
+      },
+      () => {
+        const report = runEnvChecks();
+        expect(
+          report.criticalFailed.find(
+            (r) => r.envVar === "DUST_PRIVATE_UPLOADS_BUCKET"
+          )
+        ).toBeDefined();
+        expect(
+          report.optionalFailed.find((r) => r.envVar === DEEPSEEK_KEY)
+        ).toBeDefined();
+        // Totals are internally consistent.
+        expect(report.failed.length).toBe(
+          report.criticalFailed.length + report.optionalFailed.length
+        );
+        expect(report.checked).toBe(report.ok + report.failed.length);
+      }
+    );
+  });
+});

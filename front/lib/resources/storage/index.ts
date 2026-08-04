@@ -1,5 +1,5 @@
 import config from "@app/lib/api/config";
-import { SequelizeWithComments } from "@app/lib/api/database";
+import { FRONT_DB_SSL, SequelizeWithComments } from "@app/lib/api/database";
 import { dbConfig } from "@app/lib/resources/storage/config";
 import { getStatsDClient } from "@app/lib/utils/statsd";
 import { isDevelopment } from "@app/types/shared/env";
@@ -124,6 +124,7 @@ export const frontSequelize = new SequelizeWithComments(
     },
     dialectOptions: {
       appName: "front master",
+      ssl: FRONT_DB_SSL,
     },
   }
 );
@@ -139,6 +140,7 @@ export function getFrontReplicaDbConnection() {
         logging: false,
         dialectOptions: {
           appName: "front replica",
+          ssl: FRONT_DB_SSL,
         },
       }
     );
