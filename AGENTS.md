@@ -2,6 +2,121 @@
 
 # Work history
 
+## Storage abstraction — Phase A (WS-3) complete + gap-closure (added 2026-08-07)
+
+Object storage is now behind a swappable provider-neutral interface, so the
+platform runs against GCS (default) or S3 by setting `STORAGE_BACKEND=gcs|s3`.
+This is the dual-cloud-safe foundation for the AWS cutover (WS-3) and the
+prerequisite for the sandbox-to-S3 work (WS-5).
+
+**What was done (all in `front/` + `front-api/` + `tools/`):**
+
+- **Interface** — `lib/file_storage/backend.ts`: `StorageBackend`,
+  `StorageFileHandle` (9-method polymorphic handle), `StorageFile`,
+  `StorageFileMetadata` (index-signed), `FileMetadata`. The handle exposes
+  exactly the surface the ~42 `.file()` callers use so all legacy callers
+  compile unchanged.
+- **GCS impl** — `lib/file_storage/index.ts`: `GCSStorageBackend implements
+  StorageBackend`. `file()` returns a `GCSFileHandle` adapter (wraps the native
+  GCS `File`). `FileStorage` kept as a deprecated type/const alias.
+- **S3 impl** — `lib/file_storage/s3.ts`: `S3StorageBackend` + `S3FileHandle`,
+  full surface via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner`.
+  `IfNoneMatch:'*'` for create-only, `ListObjectVersions` for version listing,
+  `transformToByteArray()` (SDK stream mixin) for type-safe body reads. Default
+  AWS SDK credential chain (no keys in code).
+- **Factories** — `getBucketInstance` reads `getStorageBackend()` (env
+  `STORAGE_BACKEND`, default `gcs`) and instantiates GCS or S3. Cache key
+  includes the backend so an env flip doesn't return a stale instance.
+
+### Gap-closure (this pass — AWS configured correctly + GCS [GEN4] cleanup)
+
+The original Phase A landed sound structurally but with **4 AWS-side config
+gaps** and pervasive **[GEN4] `as`-cast violations**. All closed here:
+
+- **AWS SDK deps declared** (`front/package.json`) — `@aws-sdk/client-s3` +
+  `@aws-sdk/s3-request-presigner`, pinned `3.1103.0`, in `dependencies` (they
+  are runtime). Previously resolved only via transitive hoisting from
+  `snowflake-sdk`/`youch`/`wrangler` — a clean install or CI broke.
+- **AWS config getters** (`lib/file_storage/config.ts`) — the canonical
+  [GEN11] getters, the first AWS getters in app code:
+  `getAwsRegion()` (required when `STORAGE_BACKEND=s3`),
+  `getOptionalS3ClientEndpoint()` (LocalStack only),
+  `getOptionalS3ForcePathStyle()` (LocalStack only).
+- **S3 client wired correctly** (`s3.ts`) — explicit `region` (required on
+  Fargate, which does not inject `AWS_REGION`), optional `endpoint` +
+  `forcePathStyle` for LocalStack. Credentials left to the default chain
+  (auto-picks the ECS task role via `AWS_CONTAINER_CREDENTIALS_RELATIVE_URI`);
+  a comment guards against a "helpful" static-credential provider.
+- **env-check is S3-aware** (`front-api/lib/env-check.ts`) — reads
+  `getStorageBackend()` once; when `s3`, demotes `SERVICE_ACCOUNT` +
+  `GOOGLE_CLOUD_PROJECT_ID` from critical → non-critical (S3 uses neither) and
+  adds `AWS_REGION` as critical. A prod deploy with `STORAGE_BACKEND=s3` + no
+  GCS creds no longer `process.exit(1)` at boot. Bucket-name vars stay critical
+  either way (backend-neutral). 5 unit-test cases cover the S3 branch.
+- **LocalStack local-dev wiring** (`tools/process-compose.yaml`) — opt-in
+  `infra-localstack` process (`docker run localstack/localstack -p 4566`) +
+  commented env in the `front-api` block showing how to point local dev at it.
+  GCS stays the default.
+- **[GEN4] strict compliance** — every unsound `as` removed across
+  `s3.ts` (~16 sites), `index.ts` (`GCSFileHandle`, 6 sites), and `types.ts`
+  (3 sites). The double-cast `as unknown as [Buffer]` → explicit tuple
+  annotation; `res.Body as Readable` → `instanceof ReadableFrom` narrowing +
+  `transformToByteArray()`; `o.Key as string` → `.filter()` type-guard
+  predicates; `this`-stashed Writable state → closure-captured `chunks`;
+  AWS-error `$metadata` access → `in`-checks via a `awsErrorHttpStatus` helper;
+  the operator-precedence bug in `isStorageNotFound` (`||` chain re-checking
+  `typeof`) → a single `hasStringName` guard. Only `as const` / type-only
+  re-exports remain.
+- **Malformed `publicUrl()` fix** (`s3.ts`) — `S3FileHandle.publicUrl()` was
+  building its URL from `this.client.config.region`, which in AWS SDK v3 is an
+  **async region provider**, not the region string — so the URL embedded a
+  function representation (`https://...s3.[object Function]...amazonaws.com/`)
+  and was unusable. Replaced with a configured canonical public base URL
+  (`S3_PUBLIC_BASE_URL`, normally a CloudFront/custom domain fronting the
+  bucket): new `getOptionalS3PublicBaseUrl()` getter in `config.ts`, `publicUrl()`
+  reads it, percent-encodes each object-key path segment (`/` preserved), strips a
+  trailing slash, and **throws** when unset so the gap surfaces at the call site
+  instead of emitting a silently-broken URL. Keeps `publicUrl()` synchronous
+  (no `await client.config.region()`, so no async-interface/caller churn) and
+  works with CloudFront / Origin Access Control / private buckets. Private
+  objects still use `getSignedUrl()`; `publicUrl()` is reserved for genuinely
+  public assets (avatars, public uploads). env-check now lists
+  `S3_PUBLIC_BASE_URL` (optional, warn-only — missing does not break the app,
+  it just throws at the `publicUrl()` call site) so operators get a boot-time
+  heads-up. New env var: `S3_PUBLIC_BASE_URL`.
+
+### Verification (this pass)
+
+- `npx tsgo --noEmit` exit 0 across **front, front-api, connectors**.
+- Static conformance tests pass (3/3; 8 live cases skip gracefully without a
+  bucket): `npx vitest --run lib/file_storage/backend.test.ts`.
+- env-check tests green (15 cases incl. 5 new S3-branch cases).
+- `grep -nE "\bas\s+[A-Z]|\bas\s+unknown" front/lib/file_storage/{s3.ts,index.ts,types.ts}`
+  → nothing unsound remains.
+
+### Single remaining gate (operator-owned — only YOU can close it)
+
+The live S3 contract suite has **never been run** — the one end-to-end proof
+needs a real versioned bucket + AWS creds:
+
+```
+STORAGE_BACKEND=s3 \
+DUST_TEST_STORAGE_BACKEND=s3 DUST_TEST_STORAGE_BUCKET=<bucket> \
+AWS_REGION=ap-southeast-2 AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=… \
+npx vitest --run lib/file_storage/backend.test.ts
+```
+
+**Green here = Phase A genuinely complete** (dual-cloud-safe, S3-verified,
+mergeable, Phase B unblocked). S3 buckets must be **versioned** for
+`getSortedFileVersions` parity.
+
+### Explicitly out of scope (flagged, not fixed here)
+- **Connectors still import `@google-cloud/storage` directly** (4 runtime
+  sites). Intentional Phase A scope (front only); belongs to a later
+  connectors-storage phase.
+- **Prod ECS task role / IAM** — Phase D2; the code is already task-role-ready
+  (default cred chain), just needs the IaC to attach the role.
+
 ## DeepSeek direct-API integration (added 2026-08-01)
 
 DeepSeek can be used two ways in this repo: through **Fireworks** (was already

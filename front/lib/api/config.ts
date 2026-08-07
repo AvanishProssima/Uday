@@ -699,7 +699,9 @@ const config = {
   // → current behavior (native first). Set PREFERRED_LLM_HOST=litellm to flip
   // the default; native endpoints stay registered as automatic fallback.
   getPreferredLlmHost: (): string | null => {
-    return EnvironmentConfig.getOptionalEnvVariable("PREFERRED_LLM_HOST") ?? null;
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("PREFERRED_LLM_HOST") ?? null
+    );
   },
   getDustWebhooksPublicUrl: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("DUST_WEBHOOKS_PUBLIC_URL");

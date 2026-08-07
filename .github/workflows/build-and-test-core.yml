@@ -89,6 +89,11 @@ jobs:
         run: cargo run --bin init_db
         env:
           OAUTH_DATABASE_URI: "postgres://test:test@localhost:5433/oauth"
+          # The CI postgres has `ssl = off`; core's pool defaults to rustls
+          # (CORE_DB_TLS=require, for Amazon RDS), so the handshake fails unless
+          # we opt out here. Mirrors the `CORE_DB_TLS=disable` local-dev flag in
+          # tools/process-compose.yaml (see AGENTS.md).
+          CORE_DB_TLS: "disable"
 
       - name: Test
         working-directory: core
@@ -97,6 +102,11 @@ jobs:
           DISABLE_API_KEY_CHECK: "true"
           OAUTH_DATABASE_URI: "postgres://test:test@localhost:5433/oauth"
           REDIS_URI: "redis://localhost:5434"
+          # The CI postgres has `ssl = off`; core's pool defaults to rustls
+          # (CORE_DB_TLS=require, for Amazon RDS), so the handshake fails unless
+          # we opt out here. Mirrors the `CORE_DB_TLS=disable` local-dev flag in
+          # tools/process-compose.yaml (see AGENTS.md).
+          CORE_DB_TLS: "disable"
           OAUTH_ENCRYPTION_KEY: ${{ secrets.TEST_OAUTH_ENCRYPTION_KEY }}
           OAUTH_SLACK_CLIENT_ID: "test_slack_client_id"
           OAUTH_SLACK_CLIENT_SECRET: "test_slack_client_secret"

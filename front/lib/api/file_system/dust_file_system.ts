@@ -241,7 +241,7 @@ export class DustFileSystem {
 
     const backend = new GCSFileSystemBackend(
       owner.sId,
-      fileStorageConfig.getGcsPrivateUploadsBucket()
+      fileStorageConfig.getPrivateUploadsBucket()
     );
 
     return new Ok(new DustFileSystem(auth, mounts, backend));
@@ -284,7 +284,7 @@ export class DustFileSystem {
 
     const backend = new GCSFileSystemBackend(
       owner.sId,
-      fileStorageConfig.getGcsPrivateUploadsBucket()
+      fileStorageConfig.getPrivateUploadsBucket()
     );
 
     return new Ok(
@@ -384,7 +384,7 @@ export class DustFileSystem {
     const owner = auth.getNonNullableWorkspace();
     const backend = new GCSFileSystemBackend(
       owner.sId,
-      fileStorageConfig.getGcsPrivateUploadsBucket()
+      fileStorageConfig.getPrivateUploadsBucket()
     );
 
     return new Ok(new DustFileSystem(auth, mounts, backend));

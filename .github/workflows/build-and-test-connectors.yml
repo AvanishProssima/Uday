@@ -53,6 +53,11 @@ jobs:
         working-directory: connectors
         env:
           CONNECTORS_DATABASE_URI: "postgres://test:test@localhost:5433/connectors_test"
+          # The CI postgres has `ssl = off`; the connectors Sequelize pool defaults
+          # to ssl=require (for Amazon RDS), so `pg` fails hard ("The server does
+          # not support SSL connections") unless we opt out here. Mirrors the
+          # `DB_SSL=disable` local-dev flag documented in AGENTS.md.
+          DB_SSL: "disable"
           NODE_ENV: test
         run: npx tsx src/admin/db.ts && npm run test:ci
       - name: Build Tests Report

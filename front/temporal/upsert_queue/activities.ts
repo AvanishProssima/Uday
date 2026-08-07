@@ -2,6 +2,7 @@ import config from "@app/lib/api/config";
 import { decodeBuffer } from "@app/lib/api/files/utils";
 import { getLlmCredentials } from "@app/lib/api/provider_credentials";
 import { Authenticator } from "@app/lib/auth";
+import { getUpsertQueueBucket } from "@app/lib/file_storage";
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
 import { KillSwitchResource } from "@app/lib/resources/kill_switch_resource";
 import type { WorkflowError } from "@app/lib/temporal_monitoring";
@@ -11,11 +12,8 @@ import { cleanTimestamp } from "@app/lib/utils/timestamps";
 import mainLogger from "@app/logger/logger";
 import { CoreAPI } from "@app/types/core/core_api";
 import { safeSubstring } from "@app/types/shared/utils/string_utils";
-import { Storage } from "@google-cloud/storage";
 import { ApplicationFailure } from "@temporalio/common";
 import { fromError } from "zod-validation-error";
-
-const { DUST_UPSERT_QUEUE_BUCKET, SERVICE_ACCOUNT } = process.env;
 
 export function cleanUtf8Content(content: string): string {
   // Strip null bytes (invalid in PostgreSQL text columns and JSON strings per RFC4627)
@@ -48,19 +46,14 @@ export async function upsertDocumentActivity(
     });
   }
 
-  if (!DUST_UPSERT_QUEUE_BUCKET) {
-    throw new Error("DUST_UPSERT_QUEUE_BUCKET is not set");
-  }
-  if (!SERVICE_ACCOUNT) {
-    throw new Error("SERVICE_ACCOUNT is not set");
-  }
-
-  const storage = new Storage({ keyFilename: SERVICE_ACCOUNT });
-  const bucket = storage.bucket(DUST_UPSERT_QUEUE_BUCKET);
-  // GCS bucket.file().download() returns a `DownloadResponse = [Buffer]` — it's defined as a tuple with exactly one element.
-  // It's a quirk of the GCS SDK's callback-style API converted to a promise
-  // There's never more than one Buffer => destructuring is fine
-  const [fileBuffer] = await bucket.file(`${upsertQueueId}.json`).download();
+  // Read the queued upsert payload through the storage abstraction (respects
+  // STORAGE_BACKEND, credentials handled by the backend) instead of
+  // constructing a native GCS Storage() client. The bucket is resolved and
+  // validated through config.getUpsertQueueBucket() inside
+  // getUpsertQueueBucket() — the single source of truth for DUST_UPSERT_QUEUE_BUCKET.
+  const fileBuffer = await getUpsertQueueBucket().fetchFileBuffer(
+    `${upsertQueueId}.json`
+  );
   const upsertDocument = JSON.parse(cleanUtf8Content(decodeBuffer(fileBuffer)));
 
   const documentItemValidation =

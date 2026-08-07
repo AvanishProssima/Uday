@@ -29,8 +29,8 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use anyhow::{anyhow, Result};
-use bb8::PooledConnection;
 use bb8::Pool;
+use bb8::PooledConnection;
 use bb8_postgres::PostgresConnectionManager;
 use tokio_postgres::Client;
 use tokio_postgres::NoTls;
@@ -128,8 +128,7 @@ impl DbPool {
         match mode {
             DbTlsMode::Require => {
                 let tls = make_rustls_connector();
-                let manager =
-                    PostgresConnectionManager::new_from_stringlike(db_uri, tls)?;
+                let manager = PostgresConnectionManager::new_from_stringlike(db_uri, tls)?;
                 let pool = Pool::builder()
                     .max_size(Self::MAX_SIZE)
                     .build(manager)
@@ -137,8 +136,7 @@ impl DbPool {
                 Ok(DbPool::Tls(pool))
             }
             DbTlsMode::Disable => {
-                let manager =
-                    PostgresConnectionManager::new_from_stringlike(db_uri, NoTls)?;
+                let manager = PostgresConnectionManager::new_from_stringlike(db_uri, NoTls)?;
                 let pool = Pool::builder()
                     .max_size(Self::MAX_SIZE)
                     .build(manager)

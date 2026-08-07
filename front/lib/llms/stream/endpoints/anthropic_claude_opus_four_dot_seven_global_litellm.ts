@@ -11,4 +11,6 @@ export class DustAnthropicClaudeOpusFourDotSevenGlobalLiteLLMStream extends With
   static readonly endpointFilter = {};
 }
 
-defineDustStreamEndpoint(DustAnthropicClaudeOpusFourDotSevenGlobalLiteLLMStream);
+defineDustStreamEndpoint(
+  DustAnthropicClaudeOpusFourDotSevenGlobalLiteLLMStream
+);

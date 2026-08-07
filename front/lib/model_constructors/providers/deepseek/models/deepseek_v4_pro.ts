@@ -1,7 +1,7 @@
 import { deepseekConfigSchema } from "@app/lib/model_constructors/providers/deepseek/inputConfig";
 import { DEEPSEEK_V4_PRO } from "@app/lib/model_constructors/types/models";
 
-import { z } from "zod";
+import type { z } from "zod";
 
 // DeepSeek V4 Pro served via the LiteLLM proxy (Bedrock). The proxy currently
 // routes deepseek-v4-pro to Bedrock's DeepSeek-R1 inference profile

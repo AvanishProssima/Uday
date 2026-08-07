@@ -12,6 +12,7 @@ import {
 } from "@app/lib/api/file_system/types";
 import { TOOL_OUTPUTS_FOLDER_NAME } from "@app/lib/api/files/mount_path";
 import { getPrivateUploadBucket } from "@app/lib/file_storage";
+import type { StorageFile } from "@app/lib/file_storage/backend";
 import fileStorageConfig from "@app/lib/file_storage/config";
 import { getCachedPrivateUploadSignedUrl } from "@app/lib/file_storage/signed_url_cache";
 import logger from "@app/logger/logger";
@@ -158,7 +159,7 @@ export class GCSFileSystemBackend implements FileSystemBackend {
     }
 
     const bucket = getPrivateUploadBucket();
-    let rawFiles: { name: string; metadata: Record<string, unknown> }[];
+    let rawFiles: StorageFile[];
 
     try {
       if (maxFiles !== undefined) {
@@ -242,17 +243,16 @@ export class GCSFileSystemBackend implements FileSystemBackend {
           fileName: name,
           path: scopedFilePath,
           sizeBytes: 0,
-          lastModifiedMs: isString(f.metadata["updated"])
-            ? new Date(f.metadata["updated"] as string).getTime()
+          lastModifiedMs: isString(f.updated)
+            ? new Date(f.updated).getTime()
             : 0,
         },
       ];
     });
 
     const fileEntries: FileSystemEntry[] = regularFiles.map((gcsFile) => {
-      const meta = gcsFile.metadata;
-      const rawCT = isString(meta["contentType"])
-        ? (meta["contentType"] as string)
+      const rawCT = isString(gcsFile.contentType)
+        ? gcsFile.contentType
         : "application/octet-stream";
       const contentType = stripMimeParameters(rawCT);
       const scopedFilePath = this.fromGCSPath(gcsFile.name) ?? gcsFile.name;
@@ -261,10 +261,10 @@ export class GCSFileSystemBackend implements FileSystemBackend {
         isDirectory: false as const,
         fileName: gcsFile.name.split("/").pop() ?? gcsFile.name,
         path: scopedFilePath,
-        sizeBytes: Number(meta["size"] ?? 0),
+        sizeBytes: Number(gcsFile.size ?? 0),
         contentType,
-        lastModifiedMs: isString(meta["updated"])
-          ? new Date(meta["updated"] as string).getTime()
+        lastModifiedMs: isString(gcsFile.updated)
+          ? new Date(gcsFile.updated).getTime()
           : 0,
         fileId: null,
         // Thumbnail URLs are application-layer concerns (they point to our API).
@@ -609,7 +609,7 @@ export class GCSFileSystemBackend implements FileSystemBackend {
     mounts: ReadonlyArray<FileSystemMount>,
     sandboxOnlyMounts: ReadonlyArray<SandboxOnlyMount> = []
   ): SandboxMountAdapter {
-    const bucket = fileStorageConfig.getGcsPrivateUploadsBucket();
+    const bucket = fileStorageConfig.getPrivateUploadsBucket();
     const targets: GCSMountTarget[] = [
       ...mounts.map(
         (mount): GCSMountTarget => ({

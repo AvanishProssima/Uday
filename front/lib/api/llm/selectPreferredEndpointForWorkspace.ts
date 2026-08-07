@@ -1,8 +1,8 @@
+import config from "@app/lib/api/config";
 import { getWorkspaceFilter, legacyModelIdToModel } from "@app/lib/api/llm";
 import { config as multiRegionsConfig } from "@app/lib/api/regions/config";
 import type { Authenticator } from "@app/lib/auth";
 import { getFeatureFlags } from "@app/lib/auth";
-import config from "@app/lib/api/config";
 import { getBatchEndpoints } from "@app/lib/llms/batch";
 import type { DustBatchEndpointConstructor } from "@app/lib/llms/batch/dust_batch_endpoint";
 import { getStreamEndpoints } from "@app/lib/llms/stream";
@@ -58,11 +58,13 @@ export async function selectPreferredEndpointForWorkspace<
   const preferredRegion = REGION_MAPPING[multiRegionsConfig.getCurrentRegion()];
   const preferredHost = config.getPreferredLlmHost() as Host | null;
 
-  return sortEndpointsByPreferredRegion(
-    endpoints,
-    preferredRegion,
-    preferredHost
-  )[0] ?? null;
+  return (
+    sortEndpointsByPreferredRegion(
+      endpoints,
+      preferredRegion,
+      preferredHost
+    )[0] ?? null
+  );
 }
 
 export async function selectPreferredStreamEndpointForWorkspace(

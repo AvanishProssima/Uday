@@ -9,11 +9,7 @@ import { describe, expect, it } from "vitest";
 //      probes read EnvironmentConfig / unmocked config modules directly.
 
 import { EnvironmentConfig } from "@app/types/shared/utils/config";
-import {
-  classifyValue,
-  runEnvChecks,
-  type Check,
-} from "./env-check";
+import { type Check, classifyValue, runEnvChecks } from "./env-check";
 
 // EnvironmentConfig caches values for the lifetime of the process; reset it
 // between env mutations so each test observes the freshly-set value.
@@ -21,8 +17,9 @@ function resetCache(): void {
   // The cache is a private static record; clear it via the public surface by
   // re-reading. The simplest portable reset is to delete known keys we set.
   // Access is intentionally via the same module instance the app uses.
-  const cache = (EnvironmentConfig as unknown as { cache: Record<string, string> })
-    .cache;
+  const cache = (
+    EnvironmentConfig as unknown as { cache: Record<string, string> }
+  ).cache;
   for (const k of Object.keys(cache)) {
     delete cache[k];
   }
@@ -140,8 +137,12 @@ describe("runEnvChecks (aggregation — TICKET-21)", () => {
   it("reports a real optional var as ok (not in any failed list)", () => {
     withEnv({ [DEEPSEEK_KEY]: "sk-real-deepseek-key-1234567890" }, () => {
       const report = runEnvChecks();
-      expect(report.optionalFailed.find((r) => r.envVar === DEEPSEEK_KEY)).toBeUndefined();
-      expect(report.criticalFailed.find((r) => r.envVar === DEEPSEEK_KEY)).toBeUndefined();
+      expect(
+        report.optionalFailed.find((r) => r.envVar === DEEPSEEK_KEY)
+      ).toBeUndefined();
+      expect(
+        report.criticalFailed.find((r) => r.envVar === DEEPSEEK_KEY)
+      ).toBeUndefined();
     });
   });
 
@@ -167,6 +168,119 @@ describe("runEnvChecks (aggregation — TICKET-21)", () => {
           report.criticalFailed.length + report.optionalFailed.length
         );
         expect(report.checked).toBe(report.ok + report.failed.length);
+      }
+    );
+  });
+});
+
+describe("runEnvChecks (S3-aware storage — gap-closure GAP 2)", () => {
+  // The object-storage backend decides which credential/project vars are
+  // critical. GCS needs SERVICE_ACCOUNT + GOOGLE_CLOUD_PROJECT_ID; S3 needs
+  // AWS_REGION instead. These probes go through EnvironmentConfig directly so
+  // toggling process.env drives the outcome deterministically.
+
+  function withEnv(vars: Record<string, string | undefined>, fn: () => void) {
+    const snapshot: Record<string, string | undefined> = {};
+    for (const [k, v] of Object.entries(vars)) {
+      snapshot[k] = process.env[k];
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
+    }
+    resetCache();
+    try {
+      fn();
+    } finally {
+      for (const [k, v] of Object.entries(snapshot)) {
+        if (v === undefined) {
+          delete process.env[k];
+        } else {
+          process.env[k] = v;
+        }
+      }
+      resetCache();
+    }
+  }
+
+  it("makes AWS_REGION critical (boot-blocking) when STORAGE_BACKEND=s3", () => {
+    withEnv({ STORAGE_BACKEND: "s3", AWS_REGION: undefined }, () => {
+      const report = runEnvChecks();
+      const hit = report.criticalFailed.find((r) => r.envVar === "AWS_REGION");
+      expect(hit).toBeDefined();
+      expect(hit?.outcome).toBe("missing");
+    });
+  });
+
+  it("demotes SERVICE_ACCOUNT to non-critical when STORAGE_BACKEND=s3", () => {
+    // Under S3 the GCS JSON key is unused, so a missing SERVICE_ACCOUNT must
+    // not appear in the critical-failure bucket (would otherwise process.exit(1)
+    // at boot).
+    withEnv({ STORAGE_BACKEND: "s3", SERVICE_ACCOUNT: undefined }, () => {
+      const report = runEnvChecks();
+      expect(
+        report.criticalFailed.find((r) => r.envVar === "SERVICE_ACCOUNT")
+      ).toBeUndefined();
+    });
+  });
+
+  it("demotes GOOGLE_CLOUD_PROJECT_ID to non-critical when STORAGE_BACKEND=s3", () => {
+    withEnv(
+      { STORAGE_BACKEND: "s3", GOOGLE_CLOUD_PROJECT_ID: undefined },
+      () => {
+        const report = runEnvChecks();
+        expect(
+          report.criticalFailed.find(
+            (r) => r.envVar === "GOOGLE_CLOUD_PROJECT_ID"
+          )
+        ).toBeUndefined();
+      }
+    );
+  });
+
+  it("keeps bucket-name vars critical under S3 (backend-neutral)", () => {
+    withEnv(
+      { STORAGE_BACKEND: "s3", DUST_PRIVATE_UPLOADS_BUCKET: undefined },
+      () => {
+        const report = runEnvChecks();
+        expect(
+          report.criticalFailed.find(
+            (r) => r.envVar === "DUST_PRIVATE_UPLOADS_BUCKET"
+          )
+        ).toBeDefined();
+      }
+    );
+  });
+
+  it("passes AWS_REGION when set under S3", () => {
+    withEnv({ STORAGE_BACKEND: "s3", AWS_REGION: "ap-southeast-2" }, () => {
+      const report = runEnvChecks();
+      expect(
+        report.criticalFailed.find((r) => r.envVar === "AWS_REGION")
+      ).toBeUndefined();
+    });
+  });
+
+  it("reports a missing S3_PUBLIC_BASE_URL as optional (non-fatal) so publicUrl() misconfig is surfaced at boot", () => {
+    // S3_PUBLIC_BASE_URL is only needed by callers of publicUrl(); a missing
+    // value must not be boot-blocking (the app still runs; publicUrl() throws
+    // at its call site instead). It is listed so the operator sees the gap in
+    // the boot report rather than discovering it from a runtime error.
+    withEnv(
+      {
+        STORAGE_BACKEND: "s3",
+        AWS_REGION: "ap-southeast-2",
+        S3_PUBLIC_BASE_URL: undefined,
+      },
+      () => {
+        const report = runEnvChecks();
+        expect(
+          report.optionalFailed.find((r) => r.envVar === "S3_PUBLIC_BASE_URL")
+        ).toBeDefined();
+        expect(
+          report.criticalFailed.find((r) => r.envVar === "S3_PUBLIC_BASE_URL")
+        ).toBeUndefined();
       }
     );
   });

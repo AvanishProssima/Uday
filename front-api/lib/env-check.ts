@@ -23,9 +23,9 @@
 import config from "@app/lib/api/config";
 import fileStorageConfig from "@app/lib/file_storage/config";
 import productionChecksConfig from "@app/lib/production_checks/config";
-import { EnvironmentConfig } from "@app/types/shared/utils/config";
-import { isDevelopment } from "@app/types/shared/env";
 import logger from "@app/logger/logger";
+import { isDevelopment } from "@app/types/shared/env";
+import { EnvironmentConfig } from "@app/types/shared/utils/config";
 
 type Outcome = "ok" | "missing" | "placeholder";
 
@@ -67,7 +67,10 @@ const PLACEHOLDER_PATTERN =
 const MIN_SECRET_LENGTH = 12;
 
 // Exported for unit testing.
-export function classifyValue(value: string | undefined, check: Check): Outcome {
+export function classifyValue(
+  value: string | undefined,
+  check: Check
+): Outcome {
   if (value === undefined || value.length === 0) {
     return "missing";
   }
@@ -108,9 +111,7 @@ function runCheck(check: Check): CheckResult {
     rawValue = EnvironmentConfig.getOptionalEnvVariable(check.envVar);
   } catch (err) {
     const msg =
-      err instanceof Error
-        ? err.message
-        : `non-error thrown: ${String(err)}`;
+      err instanceof Error ? err.message : `non-error thrown: ${String(err)}`;
     const isMissing = /required but not set|is not set|is required/i.test(msg);
     return {
       envVar: check.envVar,
@@ -142,14 +143,21 @@ function buildChecks(): Check[] {
   // 3 vars); we still list each env var individually so the report names the
   // exact offender. The probe for a shared getter is identical across its vars,
   // which is fine — the placeholder check then disambiguates by re-reading.
+
+  // The object-storage backend decides which credential/project vars are
+  // critical: GCS needs SERVICE_ACCOUNT + GOOGLE_CLOUD_PROJECT_ID; S3 needs
+  // AWS_REGION instead. Bucket-name vars are backend-neutral (stay critical
+  // either way). Read once so a single env flip is reflected consistently.
+  const backend = fileStorageConfig.getStorageBackend();
+  const isS3 = backend === "s3";
+
   return [
     // --- Databases ---
     {
       envVar: "FRONT_DATABASE_URI",
       critical: true,
       rejectPlaceholderValue: true,
-      probe: () =>
-        EnvironmentConfig.getEnvVariable("FRONT_DATABASE_URI"),
+      probe: () => EnvironmentConfig.getEnvVariable("FRONT_DATABASE_URI"),
     },
     {
       envVar: "CONNECTORS_DATABASE_URI",
@@ -255,10 +263,15 @@ function buildChecks(): Check[] {
       probe: () => void config.getConnectorsAPIConfig(),
     },
 
-    // --- Storage / GCS (the documented plan_mode blocker) ---
+    // --- Storage ---
+    // The object-storage backend drives which credential/project vars are
+    // critical: GCS needs SERVICE_ACCOUNT (GCS JSON key) + GOOGLE_CLOUD_PROJECT_ID;
+    // S3 needs AWS_REGION and uses neither GCS var. Bucket names are
+    // backend-neutral and stay critical either way.
     {
       envVar: "SERVICE_ACCOUNT",
-      critical: true,
+      // Critical only for the GCS backend; S3 never reads it.
+      critical: !isS3,
       rejectPlaceholderValue: true,
       isPath: true,
       // When GCP_USE_ADC=true, the GCS client uses Application Default
@@ -269,12 +282,39 @@ function buildChecks(): Check[] {
     {
       envVar: "DUST_PRIVATE_UPLOADS_BUCKET",
       critical: true,
-      probe: () => fileStorageConfig.getGcsPrivateUploadsBucket(),
+      probe: () => fileStorageConfig.getPrivateUploadsBucket(),
     },
     {
       envVar: "GOOGLE_CLOUD_PROJECT_ID",
-      critical: true,
+      // Critical only for the GCS backend; S3 never reads it.
+      critical: !isS3,
       probe: () => void config.getGoogleCloudProjectId(),
+    },
+    {
+      // Required only by the S3 backend (the S3 client is built with an explicit
+      // region because Fargate does not inject AWS_REGION). Absent under GCS, so
+      // it is included only when STORAGE_BACKEND=s3.
+      envVar: "AWS_REGION",
+      critical: isS3,
+      probe: () => void fileStorageConfig.getAwsRegion(),
+    },
+    {
+      // Canonical public base URL for S3-served assets (CloudFront/custom
+      // domain). Only needed by callers of StorageFileHandle.publicUrl() under
+      // S3, for genuinely public assets (avatars / public uploads); private
+      // objects use getSignedUrl. Optional and warn-only: a missing value does
+      // not break the app, it just throws at the publicUrl() call site, so
+      // surfacing it here gives the operator a boot-time heads-up instead of a
+      // runtime error. The probe throws when the optional getter returns
+      // undefined so a missing value lands in optionalFailed (mirroring the
+      // other optional bucket vars); `critical: false` keeps it non-fatal.
+      envVar: "S3_PUBLIC_BASE_URL",
+      critical: false,
+      probe: () => {
+        if (fileStorageConfig.getOptionalS3PublicBaseUrl() === undefined) {
+          throw new Error("S3_PUBLIC_BASE_URL is not set");
+        }
+      },
     },
 
     // --- Sandbox (E2B) ---
@@ -307,7 +347,8 @@ function buildChecks(): Check[] {
       envVar: "DUST_MANAGED_DEEPSEEK_API_KEY",
       critical: false,
       rejectPlaceholderValue: true,
-      probe: () => EnvironmentConfig.getEnvVariable("DUST_MANAGED_DEEPSEEK_API_KEY"),
+      probe: () =>
+        EnvironmentConfig.getEnvVariable("DUST_MANAGED_DEEPSEEK_API_KEY"),
     },
 
     // --- Optional: additional GCS buckets (each throws lazily on first use) ---
@@ -319,7 +360,7 @@ function buildChecks(): Check[] {
     {
       envVar: "DUST_UPSERT_QUEUE_BUCKET",
       critical: false,
-      probe: () => fileStorageConfig.getGcsUpsertQueueBucket(),
+      probe: () => fileStorageConfig.getUpsertQueueBucket(),
     },
     {
       envVar: "DUST_WEBHOOK_REQUESTS_BUCKET",
