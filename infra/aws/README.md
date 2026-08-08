@@ -9,12 +9,13 @@ Tracks Phase B (WS-0 foundation) onward of the AWS cutover.
 infra/aws/
 ├── backend.tf        # S3 backend + DynamoDB lock (bootstrap separately — see below)
 ├── versions.tf       # provider pins + terraform version
-├── variables.tf      # all inputs (region, project, az count, cidr, ...)
+├── variables.tf      # all inputs (region, project, az count, cidr, org ids, github ids, ...)
 ├── locals.tf         # derived names/tags
 ├── kms.tf            # CMK used for S3, CloudTrail, ECR, logs
 ├── vpc.tf            # VPC, 3-AZ pub/private subnets, IGW, NAT, VPC endpoints
 ├── cloudtrail.tf     # org trail → S3
 ├── account.tf        # root MFA detection (Config) + account password policy
+├── ecr.tf            # 7 ECR repos + lifecycle + registry scanning + GitHub OIDC build role
 ├── outputs.tf        # exported ids (vpc, subnets, kms, etc.)
 └── terraform.tfvars  # per-env values (gitignored in prod; committed here for v1)
 ```
@@ -27,6 +28,47 @@ trigger are recorded in [ADR-001](../../Production%20Grade/ADR-001-aws-infra-in-
 Short version: the downstream phases (B2/B3/B4) already stack on `infra/aws/`,
 and one repo gives a single CI/PR flow; separation is deferred until
 multi-account or regulated-environment isolation forces it.
+
+## ECR & GitHub OIDC (B3)
+
+`ecr.tf` provisions the image registry that B4's `build-aws.yml` pushes to and
+Phase D's ECS tasks pull from.
+
+- **7 repositories** under `dust/*`: `front-api`, `front-workers`, `core`,
+  `connectors`, `oauth`, `egress-proxy`, `litellm`. SSE-KMS with the foundation
+  CMK; account-wide ENHANCED scan-on-push.
+- **Tag mutability** = `IMMUTABLE_WITH_EXCLUSION` (AWS provider v6): every tag
+  is tamper-proof except the rolling `latest`, which is the only overwritable
+  tag (re-pushed each main build).
+- **Lifecycle policy**: expire untagged images > 7 days, then keep the 30 most
+  recent images (any tag). The catch-all count floor covers semver, `sha-…`,
+  and bare-SHA tags uniformly.
+- **GitHub OIDC build role** (`<prefix>-gha-build-aws`): assumable with no
+  long-lived keys. The trust policy matches the exact OIDC `:sub` in the new
+  immutable-ID format (`repo:<owner_id>@<repo_id>:ref:refs/heads/main`) and
+  requires `job_workflow_ref` to equal `build-aws.yml`. Push rights are scoped
+  to the 7 repo ARNs only; no `kms:Decrypt` (ECR SSE-KMS uses internal grants).
+
+### Operator verification steps (prerequisites for the OIDC trust)
+
+These live outside Terraform and must be done once before `terraform apply`:
+
+1. **Capture the GitHub owner/repo IDs** and set them as `github_owner_id` /
+   `github_repo_id` in `terraform.tfvars`:
+   ```bash
+   gh api repos/prossima-ai/Beta-App-ProssimaAI --jq '{owner:.owner.id, repo:.id}'
+   ```
+2. **Confirm the repo emits the new immutable-ID subject** (default for repos
+   created after 2026-07-15). Add `id-token: write` + `permissions:` to a
+   throwaway workflow, capture a live token from a run, and verify `:sub`
+   matches `repo:<owner_id>@<repo_id>:ref:refs/heads/main`. If the repo still
+   emits the classic `repo:owner/repo:ref` form, switch
+   `local.github_oidc_sub` back to the name form.
+3. **Configure the GitHub OIDC subject template to include
+   `job_workflow_ref`** (org or repo setting). Without it, the
+   `StringLike` condition in the trust policy never matches and the role
+   becomes unassumable. This is the known dependency on B4's workflow existing.
+
 
 ## Bootstrap (one-time, operator-run)
 

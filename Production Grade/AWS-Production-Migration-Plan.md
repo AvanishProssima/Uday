@@ -222,19 +222,20 @@ terraform init && terraform plan && terraform apply
 ### WS-1: Container Images → ECR  (Week 1 · ~2 days)
 
 **Goal:** every service buildable as an AWS artifact.
-**DoD:** 6 images in ECR, each boots clean with `docker run` + AWS env.
+**DoD:** 7 images in ECR, each boots clean with `docker run` + AWS env.
 
 #### Code changes
-1. **New GHA workflow** `.github/workflows/build-aws.yml`: Depot build (reuse existing) → push to **ECR** instead of GCP Artifact Registry. Per-repo: `dust/front-api`, `dust/front-workers`, `dust/core`, `dust/connectors`, `dust/oauth`, `dust/egress-proxy`.
+1. **New GHA workflow** `.github/workflows/build-aws.yml`: Depot build (reuse existing) → push to **ECR** instead of GCP Artifact Registry. Per-repo: `dust/front-api`, `dust/front-workers`, `dust/core`, `dust/connectors`, `dust/oauth`, `dust/egress-proxy`, `dust/litellm`.
 2. **Patch `dockerfiles/connectors.Dockerfile`** to compile a `dist/migrate.js` entrypoint (front has it, connectors doesn't — migration gap per verified fact #5).
 3. **Build `init_db` into core image** (currently absent per fact #3): add `init_db` to the `cargo build --release --bin` list in `dockerfiles/core.Dockerfile:14`.
 
 #### Terraform
 | Resource | Purpose |
 |---|---|
-| `aws_ecrpublic_repository` / `aws_ecr_repository` × 6 | Image registry |
+| `aws_ecrpublic_repository` / `aws_ecr_repository` × 7 | Image registry (`IMMUTABLE_WITH_EXCLUSION` — only `latest` overwritable) |
 | `aws_iam_openid_connect_provider` (GitHub) + `aws_iam_role` per workflow | OIDC for GHA — no long-lived keys |
 | `aws_ecr_lifecycle_policy` | Retention (keep last N, expire untagged) |
+| `aws_ecr_registry_scanning_configuration` | Account-wide ENHANCED scan-on-push |
 
 #### Commands
 ```bash

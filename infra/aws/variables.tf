@@ -95,3 +95,27 @@ EOF
     error_message = "organization_management_account_id must be a 12-digit AWS account ID."
   }
 }
+
+# ---------------------------------------------------------------------------
+# GitHub OIDC inputs (build role — B3)
+# ---------------------------------------------------------------------------
+# github_owner_id / github_repo_id are required (no default) so a plan cannot
+# silently trust the wrong repo; the OIDC subject uses the immutable-ID format
+# (repo:<owner_id>@<repo_id>:ref:...). Find with:
+#   gh api repos/prossima-ai/Beta-App-ProssimaAI --jq '{owner:.owner.id, repo:.id}'
+
+variable "github_repo" {
+  type        = string
+  description = "GitHub repo in owner/name form allowed to assume the build OIDC role (B3/B4). Used for the job_workflow_ref claim path (names, not IDs)."
+  default     = "prossima-ai/Beta-App-ProssimaAI"
+}
+
+variable "github_owner_id" {
+  type        = string
+  description = "Numeric, immutable GitHub org/user ID (used in the OIDC subject claim). Find via: gh api repos/prossima-ai/Beta-App-ProssimaAI --jq .owner.id"
+}
+
+variable "github_repo_id" {
+  type        = string
+  description = "Numeric, immutable GitHub repo ID (used in the OIDC subject claim). Find via: gh api repos/prossima-ai/Beta-App-ProssimaAI --jq .id"
+}
