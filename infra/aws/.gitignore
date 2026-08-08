@@ -1,0 +1,21 @@
+# Terraform working artifacts — do not commit.
+# .terraform/ holds provider plugins downloaded by `terraform init`; large and machine-specific.
+# .terraform.tfstate* are local state copies when no backend is configured.
+# crash.log / override files are operator-local.
+.terraform/
+.terraform.tfstate
+.terraform.tfstate.backup
+*.tfstate
+*.tfstate.backup
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Keep .terraform.lock.hcl committed (reproducible provider selection).
+# Keep terraform.tfvars committed for v1 prod (single env); gitignore in prod
+# once multiple environments exist with secrets in tfvars.
