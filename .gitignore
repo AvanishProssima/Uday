@@ -57,3 +57,6 @@ thoughts/*
 # Sandbox provider build scratch dirs
 /front/lib/api/sandbox/providers/sandbox-build-*/
 
+# B2 Bedrock availability gate — raw AWS evidence bundles (operator-run output)
+/.bedrock-gate-evidence/
+
