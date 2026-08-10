@@ -42,7 +42,7 @@ export async function startTransferFrontPublicFiles({
       workspaceId,
     }),
     destRegion,
-    sourceBucket: fileStorageConfig.getGcsPublicUploadBucket(),
+    sourceBucket: fileStorageConfig.getPublicUploadBucket(),
     sourcePath: FileResource.getBaseCloudStorageForWorkspace({
       workspaceId,
     }),
@@ -106,7 +106,7 @@ export async function startTransferFrontPrivateFiles({
       getContentFragmentBaseCloudStorageForWorkspace(workspaceId),
       getBaseMountPathForWorkspace({ workspaceId }),
     ],
-    sourceBucket: fileStorageConfig.getGcsPrivateUploadsBucket(),
+    sourceBucket: fileStorageConfig.getPrivateUploadsBucket(),
     sourceProjectId: config.getGcsSourceProjectId(),
     sourceRegion,
     workspaceId,

@@ -122,6 +122,29 @@ processes:
       failure_threshold: 120
     is_daemon: true
 
+  # LocalStack S3 sidecar for local-dev object storage. Emulates the S3 API on
+  # localhost:4566 so front-api can run with STORAGE_BACKEND=s3 without real
+  # AWS. GCS stays the default; this is opt-in — uncomment the front-api env
+  # vars below and create a bucket first:
+  #   docker exec <container> awslocal s3 mb s3://<DUST_PRIVATE_UPLOADS_BUCKET>
+  # Off unless the operator starts it explicitly (no auth required by LocalStack,
+  # so it does NOT depend on AWS creds from .env).
+  infra-localstack:
+    command: |
+      docker run --rm -p 4566:4566 -p 4510-4559:4510-4559 \
+        localstack/localstack -p 4566
+    working_dir: "${DUST_DEV_ROOT}"
+    namespace: 99-infra
+    availability:
+      restart: on_failure
+      backoff_seconds: 5
+    readiness_probe:
+      exec:
+        command: "nc -z localhost 4566"
+      period_seconds: 3
+      failure_threshold: 120
+    is_daemon: true
+
   # Temporal server + search-attribute bootstrap. Runs its own postgres and
   # elasticsearch inside the temporal-network (no host-port conflicts with the
   # other infra services). The readiness probe verifies search attributes are
@@ -247,6 +270,18 @@ processes:
       # Point the LiteLLMStream client at the local sidecar (Phase 6.2). Inert
       # unless PREFERRED_LLM_HOST=litellm is also set.
       - "LITELLM_BASE_URL=http://localhost:4000/v1"
+      # --- Optional: point object storage at the infra-localstack S3 sidecar ---
+      # Uncomment to run front-api against LocalStack instead of GCS. Requires
+      # the infra-localstack process to be running and the buckets to exist
+      # (create them with `awslocal s3 mb s3://<name>`). AWS_ACCESS_KEY_ID /
+      # AWS_SECRET_ACCESS_KEY are dummy values — LocalStack does not validate
+      # them. GCS stays the default while these stay commented out.
+      # - "STORAGE_BACKEND=s3"
+      # - "S3_CLIENT_ENDPOINT=http://localhost:4566"
+      # - "S3_FORCE_PATH_STYLE=true"
+      # - "AWS_REGION=ap-southeast-2"
+      # - "AWS_ACCESS_KEY_ID=test"
+      # - "AWS_SECRET_ACCESS_KEY=test"
     availability:
       restart: on_failure
       backoff_seconds: 5

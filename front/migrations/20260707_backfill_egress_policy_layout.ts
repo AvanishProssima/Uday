@@ -38,9 +38,8 @@ makeScript({}, async ({ execute }, logger) => {
 
     const workspaceId = match[1];
     const targetPath = `w/${workspaceId}/sandbox-egress-policy.json`;
-    const target = bucket.file(targetPath);
 
-    const [targetExists] = await target.exists();
+    const targetExists = await bucket.exists(targetPath);
     if (targetExists) {
       skippedExisting++;
       logger.info(
@@ -51,7 +50,7 @@ makeScript({}, async ({ execute }, logger) => {
     }
 
     if (execute) {
-      await file.copy(target);
+      await bucket.copyFile(file.name, targetPath);
       logger.info({ workspaceId, targetPath }, "Copied policy to new layout");
     } else {
       logger.info({ workspaceId, targetPath }, "Would copy policy (dry run)");

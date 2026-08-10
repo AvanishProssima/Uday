@@ -8,7 +8,7 @@ const getAllFilesByPrefixMock = vi.hoisted(() => vi.fn());
 const getSignedUrlMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@app/lib/file_storage/config", () => ({
-  default: { getGcsPrivateUploadsBucket: vi.fn(() => "test-bucket") },
+  default: { getPrivateUploadsBucket: vi.fn(() => "test-bucket") },
 }));
 
 function makeGCSFile(

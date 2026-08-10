@@ -14,7 +14,9 @@ import sortBy from "lodash/sortBy";
 // `preferredHost=litellm`, LiteLLM wins; when LiteLLM isn't registered/available
 // for a model, native is already first. Unset → null → host-agnostic (current
 // behavior).
-export function sortEndpointsByPreferredRegion<T extends { region: Region; host: Host }>(
+export function sortEndpointsByPreferredRegion<
+  T extends { region: Region; host: Host },
+>(
   endpoints: T[],
   preferredRegion: Region,
   preferredHost: Host | null = null

@@ -1,0 +1,245 @@
+# ---------------------------------------------------------------------------
+# ECR — one repo per service image. Phase B4's build-aws.yml pushes here;
+# Phase D's ECS tasks pull from here over the ecr.dkr VPC endpoint.
+#
+# 7 services: front-api, front-workers (both built from front.Dockerfile,
+# different targets), core, connectors, oauth, egress-proxy, litellm.
+# ---------------------------------------------------------------------------
+
+locals {
+  # The Dust repo convention groups all images under a `dust/` namespace.
+  # Names are stable so the GHA workflow (B4) and ECS task defs (D2) can
+  # reference them by string without drift.
+  ecr_repositories = [
+    "dust/front-api",
+    "dust/front-workers",
+    "dust/core",
+    "dust/connectors",
+    "dust/oauth",
+    "dust/egress-proxy",
+    "dust/litellm",
+  ]
+}
+
+resource "aws_ecr_repository" "main" {
+  for_each = toset(local.ecr_repositories)
+
+  name = each.value
+  # All tags immutable except the rolling `latest` (re-pushed each main build).
+  # Requires AWS provider v6 (IMMUTABLE_WITH_EXCLUSION, added Jul 2025).
+  image_tag_mutability = "IMMUTABLE_WITH_EXCLUSION"
+  force_delete         = false # never silently drop prod images; operator deletes explicitly.
+
+  # Only the `latest` tag is overwritable; every SHA/semver tag is tamper-proof.
+  image_tag_mutability_exclusion_filter {
+    filter      = "latest"
+    filter_type = "WILDCARD"
+  }
+
+  # NOTE (AWS provider v6): the per-repo `image_scanning { scan_on_push }` block
+  # was removed. Scan-on-push is now configured account-wide via
+  # aws_ecr_registry_scanning_configuration below, which is the v6 idiom and
+  # lets one rule cover all 7 repos.
+
+  # SSE-KMS with the foundation key. (ECR also offers AES256 default; we use the
+  # CMK so the Phase F cost-allocation + key-rotation story is uniform.)
+  encryption_configuration {
+    encryption_type = "KMS"
+    kms_key         = aws_kms_key.foundation.arn
+  }
+
+  tags = merge(local.common_tags, {
+    Name = each.value
+  })
+}
+
+# Account-level scan-on-push (AWS provider v6 idiom — replaces the removed
+# per-repo `image_scanning` block). The v6 resource only accepts
+# filter_type="WILDCARD", so we match every repo under the `dust/*` namespace
+# (all 7 live there) with one rule. Cheap security signal surfaced in Phase F.
+resource "aws_ecr_registry_scanning_configuration" "main" {
+  scan_type = "ENHANCED"
+
+  rule {
+    scan_frequency = "SCAN_ON_PUSH"
+
+    repository_filter {
+      filter      = "dust/*"
+      filter_type = "WILDCARD"
+    }
+  }
+}
+
+# Lifecycle policy: keep the last 30 images + expire untagged (>7d).
+# `latest` is re-pushed every main build so it is always under the 30-tag floor.
+locals {
+  ecr_lifecycle_policy = jsonencode({
+    rules = [
+      {
+        rulePriority = 1
+        description  = "Expire untagged images older than 7 days."
+        selection = {
+          tagStatus   = "untagged"
+          countType   = "sinceImagePushed"
+          countUnit   = "days"
+          countNumber = 7
+        }
+        action = {
+          type = "expire"
+        }
+      },
+      {
+        # tagStatus="any" + tagPrefixList is mutually exclusive — AWS rejects it
+        # on apply. A true catch-all on image count gives the 30-image floor
+        # regardless of tag shape (semver, `sha-…`, or bare SHA).
+        rulePriority = 2
+        description  = "Keep the 30 most recent images (any tag)."
+        selection = {
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
+          countNumber = 30
+        }
+        action = {
+          type = "expire"
+        }
+      },
+    ]
+  })
+}
+
+resource "aws_ecr_lifecycle_policy" "main" {
+  for_each = toset(local.ecr_repositories)
+
+  repository = aws_ecr_repository.main[each.key].name
+  policy     = local.ecr_lifecycle_policy
+}
+
+# ---------------------------------------------------------------------------
+# GitHub OIDC — lets GHA assume an IAM role with no long-lived keys (B4 uses
+# this via aws-actions/configure-aws-credentials).
+#
+# One IAM role per workflow that needs to push images. The trust policy is
+# scoped to THIS repo + the workflow file name, so a stolen token from another
+# repo or workflow cannot push to our ECR.
+# ---------------------------------------------------------------------------
+
+# GitHub OIDC provider — managed here so the module is self-contained (B3's
+# DoD: a test push from GHA succeeds end-to-end). AWS provider v6 no longer
+# requires a thumbprint_list for GitHub (the API validates the signing cert
+# chain directly), which removes the thumbprint-rotation drift that previously
+# made this risky to manage in Terraform. `getClientID` is the GitHub audience.
+resource "aws_iam_openid_connect_provider" "github" {
+  url             = "https://token.actions.githubusercontent.com"
+  client_id_list  = ["sts.amazonaws.com"]
+  thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1"] # GitHub's stable root thumbprint; v6 also validates the chain.
+
+  tags = merge(local.common_tags, {
+    Name = "${local.name_prefix}-github-oidc"
+  })
+}
+
+locals {
+  # job_workflow_ref uses owner/repo names (classic format), not IDs.
+  github_repo = var.github_repo
+
+  # Trust subject uses the new immutable-ID format (default for repos created
+  # after 2026-07-15). Robust against repo rename/transfer — the numeric IDs
+  # never change, whereas owner/name would silently break trust on a move.
+  # Verified by capturing a live token — see README "ECR & GitHub OIDC".
+  github_oidc_sub = "repo:${var.github_owner_id}@${var.github_repo_id}:ref:refs/heads/main"
+
+  # job_workflow_ref is the reusable-workflow path; pinning it means only
+  # build-aws.yml can assume this role, not any other workflow on main. The
+  # repo's OIDC subject template must include the claim (operator step).
+  github_job_workflow_ref = "${var.github_repo}/.github/workflows/build-aws.yml@refs/heads/main"
+
+  # Map workflow filename → {repos, job_workflow_ref}. One role per workflow
+  # keeps blast radius tight (a frontend build cannot overwrite the core image).
+  github_workflows = {
+    "build-aws.yml" = {
+      repos            = [for r in local.ecr_repositories : aws_ecr_repository.main[r].arn]
+      job_workflow_ref = local.github_job_workflow_ref
+    }
+  }
+}
+
+# One IAM role per workflow. The role name encodes the workflow for readability.
+resource "aws_iam_role" "gha_build" {
+  for_each = local.github_workflows
+
+  name = "${local.name_prefix}-gha-${trimsuffix(each.key, ".yml")}"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Federated = aws_iam_openid_connect_provider.github.arn
+      }
+      Action = "sts:AssumeRoleWithWebIdentity"
+      Condition = {
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+          # Exact match on the immutable-ID subject (repo + main ref). Exact,
+          # not StringLike, so no wildcard drift.
+          "token.actions.githubusercontent.com:sub" = local.github_oidc_sub
+        }
+        StringLike = {
+          # job_workflow_ref is only present if the repo's OIDC subject template
+          # includes it (operator step in README). With it, only build-aws.yml
+          # can assume this role — not any other workflow on main.
+          "token.actions.githubusercontent.com:job_workflow_ref" = each.value.job_workflow_ref
+        }
+      }
+    }]
+  })
+
+  tags = merge(local.common_tags, {
+    Name = "${local.name_prefix}-gha-${trimsuffix(each.key, ".yml")}"
+  })
+}
+
+# Inline policy granting each role ECR push rights scoped to its repos only.
+# ecr:GetAuthorizationToken is account-wide (required to log in at all); the
+# image-level actions are scoped by resource ARN.
+resource "aws_iam_role_policy" "gha_build_push" {
+  for_each = local.github_workflows
+
+  name = "${local.name_prefix}-gha-${trimsuffix(each.key, ".yml")}-push"
+  role = aws_iam_role.gha_build[each.key].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "GetAuthorizationToken"
+        Effect = "Allow"
+        Action = [
+          "ecr:GetAuthorizationToken",
+        ]
+        Resource = "*" # token endpoint is not resource-scoped
+      },
+      {
+        Sid    = "PushImages"
+        Effect = "Allow"
+        Action = [
+          "ecr:BatchCheckLayerAvailability",
+          "ecr:CompleteLayerUpload",
+          "ecr:InitiateLayerUpload",
+          "ecr:PutImage",
+          "ecr:UploadLayerPart",
+          "ecr:GetDownloadUrlForLayer",
+          "ecr:BatchGetImage",
+          "ecr:DescribeImages",
+          "ecr:DescribeRepositories",
+          "ecr:ListImages",
+          "ecr:StartLifecyclePolicyPreview",
+        ]
+        Resource = each.value.repos # only this workflow's repos
+      },
+      # No kms:Decrypt grant: ECR SSE-KMS uses ECR's own internal KMS grants,
+      # so the push principal needs no direct decrypt on the shared foundation
+      # key (which also protects CloudTrail — keeping it least-privilege).
+    ]
+  })
+}

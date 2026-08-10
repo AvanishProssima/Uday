@@ -6,11 +6,11 @@ import fileStorageConfig from "@app/lib/file_storage/config";
  * even if they don't perform async operations internally.
  */
 export async function getDestinationPublicBucket() {
-  return fileStorageConfig.getGcsPublicUploadBucket();
+  return fileStorageConfig.getPublicUploadBucket();
 }
 
 export async function getDestinationPrivateBucket() {
-  return fileStorageConfig.getGcsPrivateUploadsBucket();
+  return fileStorageConfig.getPrivateUploadsBucket();
 }
 
 export async function getDestinationTablesBucket() {

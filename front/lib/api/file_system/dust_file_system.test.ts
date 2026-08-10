@@ -54,7 +54,7 @@ async function sessionAuthForUser(
 
 vi.mock("@app/lib/file_storage/config", () => ({
   default: {
-    getGcsPrivateUploadsBucket: vi.fn(() => "test-bucket"),
+    getPrivateUploadsBucket: vi.fn(() => "test-bucket"),
   },
 }));
 

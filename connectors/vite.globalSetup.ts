@@ -22,6 +22,11 @@ export default async function setup() {
 
     // Add any other essential vars you need to keep
     CONNECTORS_DATABASE_URI: process.env.CONNECTORS_DATABASE_URI,
+    // The connectors Sequelize pool defaults to ssl=require (for Amazon RDS);
+    // the CI/local test postgres has ssl off, so DB_SSL=disable must survive
+    // this env reset or every test connection fails with
+    // "The server does not support SSL connections". See AGENTS.md (RDS cutover).
+    DB_SSL: process.env.DB_SSL,
     LOG_LEVEL: process.env.TEST_LOG_LEVEL ?? "silent",
   };
 }

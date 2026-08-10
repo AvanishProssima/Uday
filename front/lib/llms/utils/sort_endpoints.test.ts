@@ -22,7 +22,11 @@ describe("sortEndpointsByPreferredRegion", () => {
 
     const sorted = sortEndpointsByPreferredRegion(endpoints, EUROPE);
 
-    expect(sorted[0]).toEqual({ id: "eu", region: EUROPE, host: ANTHROPIC_HOST });
+    expect(sorted[0]).toEqual({
+      id: "eu",
+      region: EUROPE,
+      host: ANTHROPIC_HOST,
+    });
   });
 
   it("moves all preferred-region endpoints ahead of the others", () => {
@@ -136,7 +140,11 @@ describe("sortEndpointsByPreferredRegion", () => {
         { id: "global-litellm", region: GLOBAL, host: LITELLM_HOST },
       ];
 
-      const sorted = sortEndpointsByPreferredRegion(endpoints, US, LITELLM_HOST);
+      const sorted = sortEndpointsByPreferredRegion(
+        endpoints,
+        US,
+        LITELLM_HOST
+      );
 
       expect(sorted.map((e) => e.id)).toEqual(["us-native", "global-litellm"]);
     });

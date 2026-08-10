@@ -1,7 +1,7 @@
 import { queryTracker } from "@app/lib/api/query_tracker";
 import logger from "@app/logger/logger";
-import { isString } from "@app/types/shared/utils/general";
 import { EnvironmentConfig } from "@app/types/shared/utils/config";
+import { isString } from "@app/types/shared/utils/general";
 import { context as otelContext, trace } from "@opentelemetry/api";
 import type { ReadableSpan } from "@opentelemetry/sdk-trace-base";
 import type {
@@ -153,14 +153,15 @@ const FRONT_DB_SSL_OPTIONS: {
  * `undefined` when `DB_SSL=disable`, which causes Sequelize/pg to omit the `ssl`
  * key and connect without TLS (required for the local no-SSL Docker postgres).
  */
-export const FRONT_DB_SSL: { require: true; rejectUnauthorized: boolean } | undefined =
-  (() => {
-    const mode = EnvironmentConfig.getOptionalEnvVariable("DB_SSL");
-    if (mode?.toLowerCase() === "disable") {
-      return undefined;
-    }
-    return FRONT_DB_SSL_OPTIONS;
-  })();
+export const FRONT_DB_SSL:
+  | { require: true; rejectUnauthorized: boolean }
+  | undefined = (() => {
+  const mode = EnvironmentConfig.getOptionalEnvVariable("DB_SSL");
+  if (mode?.toLowerCase() === "disable") {
+    return undefined;
+  }
+  return FRONT_DB_SSL_OPTIONS;
+})();
 
 /**
  * Wrapper around Sequelize that adds sqlcommenter-style tags to queries.

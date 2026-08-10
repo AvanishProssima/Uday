@@ -283,8 +283,10 @@ export async function hardDeleteDataSource(
 
   let files;
 
+  const dataSourcesBucket = getDustDataSourcesBucket();
+
   do {
-    files = await getDustDataSourcesBucket().getFiles({
+    files = await dataSourcesBucket.getFiles({
       prefix,
       maxResults: FILE_BATCH_SIZE,
     });
@@ -304,7 +306,7 @@ export async function hardDeleteDataSource(
         chunk.map((f) => {
           return (async () => {
             try {
-              await f.delete();
+              await dataSourcesBucket.delete(f.name);
             } catch (error) {
               if (isGCSNotFoundError(error)) {
                 logger.warn(

@@ -1,0 +1,284 @@
+# Build Docker images and push to Amazon ECR (AWS cutover — Phase B4).
+#
+# This is the AWS counterpart of the GCP build path (.github/actions/build-image,
+# which pushes to Artifact Registry via WIF/gcloud). Same Depot-powered build
+# engine, but auth is GitHub OIDC → IAM role (B3's gha_build role, no
+# long-lived keys) and the registry is ECR.
+#
+# Trigger: workflow_dispatch (one component at a time) or push to main (all).
+# Front is special-cased to build TWO targets (workers + front-api) from a
+# single Dockerfile, mirroring action.yml:187-240 — same image, two ECR tags.
+
+name: Build & Push to ECR (AWS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: "Component to build (maps to an ECR repo under dust/)"
+        required: true
+        type: choice
+        options:
+          - front-api
+          - front-workers
+          - core
+          - connectors
+          - oauth
+          - egress-proxy
+  push:
+    branches: [main]
+
+# OIDC is required so configure-aws-credentials can assume the build role
+# (B3's aws_iam_role.gha_build["build-aws.yml"]) with no static keys.
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: ap-southeast-2
+  # ECR registry is the 12-digit account id; resolved at runtime from STS so we
+  # never hardcode it (the account id is an output of B3, not a secret here).
+  ECR_NAMESPACE: dust
+
+jobs:
+  # On a main push with no explicit component, fan out to every service.
+  resolve-components:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+    steps:
+      - id: set
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo 'matrix=["front-api","front-workers","core","connectors","oauth","egress-proxy"]' >> "$GITHUB_OUTPUT"
+          else
+            # Single dispatched component → one-element matrix.
+            echo "matrix=[\"${{ inputs.component }}\"]" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-and-push:
+    needs: resolve-components
+    # One build per component at a time — pushing the same tag concurrently to
+    # ECR corrupts the image manifest. Isolation is per matrix job (not
+    # workflow-level) so a dispatched core build can't race a main-push core
+    # matrix job; each component key is independent. cancel-in-progress=false
+    # so a running build finishes rather than leaving a half-pushed layer.
+    concurrency:
+      group: build-aws-${{ matrix.component }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: ${{ fromJson(needs.resolve-components.outputs.matrix) }}
+      fail-fast: false # one image failing must not abort the others
+    # Job-level secrets shared across both build steps (and any future step).
+    # Hoisted so the depot creds don't need repeating per step and the
+    # observability/license keys (parity with the GCP path's action.yml inputs)
+    # are visible to the build-arg assembly below. The DD_*_API_KEY /
+    # VIRTUOSO_LICENSE_KEY values come from repo secrets (same names used by
+    # deploy.yml, build-canary-image.yml, deploy-spa.yaml).
+    env:
+      DEPOT_TOKEN: ${{ secrets.DEPOT_PROJECT_TOKEN }}
+      DEPOT_PROJECT_ID: ${{ secrets.DEPOT_PROJECT_ID }}
+      DATADOG_API_KEY: ${{ secrets.DD_API_KEY }}
+      DATADOG_CLIENT_TOKEN: ${{ secrets.DD_CLIENT_TOKEN }}
+      VIRTUOSO_LICENSE_KEY: ${{ secrets.VIRTUOSO_LICENSE_KEY }}
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 50 # commit-diff functionality (parity with GCP path)
+
+      # ---- AWS auth via OIDC (B3 role) -------------------------------------
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@b47578312673ae6fa5b5096b330d9fbac3d116df # v4.2.1
+        with:
+          # Role ARN comes solely from secrets.AWS_GHA_BUILD_ROLE_ARN (no B3
+          # Terraform output feeds this). Stored as a secret because the account
+          # id varies per environment; the role name is stable.
+          role-to-assume: ${{ secrets.AWS_GHA_BUILD_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          # ECR push needs these two session tags for the role's condition keys.
+          mask-aws-account-id: false
+
+      - name: Login to ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@261fc3d4806db1fa66a15cc11113c456db8870a7 # v2.1.0
+        with:
+          mask-password: 'true'
+
+      - name: Resolve registry + tags
+        id: meta
+        env:
+          REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+          COMPONENT: ${{ matrix.component }}
+        run: |
+          # Short + long SHAs for image tagging (parity with GCP path).
+          SHORT_SHA="${GITHUB_SHA::7}"
+          {
+            echo "short_sha=${SHORT_SHA}"
+            echo "long_sha=${GITHUB_SHA}"
+            echo "image=${REGISTRY}/${ECR_NAMESPACE}/${COMPONENT}"
+          } >> "$GITHUB_OUTPUT"
+
+      # ---- Build args from the per-env config (parity with build-image) ----
+      # The GCP path reads .github/configs/<region>/.env.<env> for build args.
+      # AWS v1 is single-region ap-southeast-2; reuse the prod config so build
+      # args (Datadog service name, etc.) stay identical. The file is
+      # region-agnostic for the args that matter at build time.
+      - name: Read build args
+        id: args
+        run: |
+          CONFIG_FILE=".github/configs/us-central1/.env.prod"
+          if [[ ! -f "$CONFIG_FILE" ]]; then
+            echo "::error::Required build-args config $CONFIG_FILE not found"
+            exit 1
+          fi
+          # Emit each KEY=value as a GHA output delimited line; consumed below
+          # to build the --build-arg list.
+          {
+            echo "args<<EOF"
+            while IFS='=' read -r key value; do
+              [[ -n "$key" ]] && echo "${key}=${value}"
+            done < "$CONFIG_FILE"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # ---- Fetch custom model config (front images consume it at build time;
+      # front.Dockerfile L37/L40 run scripts/fetch-custom-models.ts which reads
+      # front/custom-models.json). AWS-owned source of truth: an S3 object under
+      # vars.MODEL_CONFIG_BUCKET. Fail closed — a missing/unreadable config must
+      # turn the build red rather than silently shipping zero custom models.
+      - name: Fetch custom model configuration
+        if: matrix.component == 'front-api' || matrix.component == 'front-workers'
+        env:
+          MODEL_CONFIG_BUCKET: ${{ vars.MODEL_CONFIG_BUCKET }}
+        run: |
+          aws s3 cp \
+            "s3://${MODEL_CONFIG_BUCKET}/model-configs/custom.json" \
+            front/custom-models.json
+          test -s front/custom-models.json
+
+      # ---- Depot setup (same engine as the GCP path) ----------------------
+      - name: Setup Depot
+        uses: depot/setup-action@15c09a5f77a0840ad4bce955686522a257853461 # v1.7.1
+
+      # ---- Build + push ----------------------------------------------------
+      # front-api and front-workers are TWO targets from front.Dockerfile
+      # (replicates action.yml:187-240). Every other component is single-target.
+      - name: Build & push (front dual-target)
+        if: matrix.component == 'front-api' || matrix.component == 'front-workers'
+        run: |
+          # Map the ECR component name to the Dockerfile target.
+          #   front-api     → target front-api
+          #   front-workers → target workers
+          if [ "${{ matrix.component }}" = "front-api" ]; then
+            TARGET="front-api"
+          else
+            TARGET="workers"
+          fi
+
+          # Build the --build-arg list from the resolved args.
+          BUILD_ARGS=()
+          while IFS='=' read -r key value; do
+            [[ -n "$key" ]] && BUILD_ARGS+=(--build-arg "${key}=${value}")
+          done <<< "${{ steps.args.outputs.args }}"
+
+          # Production telemetry + license build-args (parity with the GCP
+          # action.yml L134-148). Gated so an unset secret adds no flag rather
+          # than passing an empty build-arg (which the Dockerfiles' own
+          # [ -n "$DATADOG_API_KEY" ] guards would skip anyway).
+          #
+          # NEXT_PUBLIC_DATADOG_SERVICE is set to the literal "front" for BOTH
+          # front targets, exactly as the GCP path does (action.yml:147 uses
+          # $BASE_COMPONENT="front"). The Dockerfile derives the final Datadog
+          # service name itself: the workers target uses it as-is (→ "front"),
+          # the front-api target appends "-api" (→ "front-api"). Setting it to
+          # matrix.component here would double-suffix front-api to
+          # "front-api-api" and split workers into a new "front-workers"
+          # service with no history — both wrong.
+          [[ -n "$DATADOG_API_KEY" ]] && BUILD_ARGS+=(--build-arg "DATADOG_API_KEY=${DATADOG_API_KEY}")
+          [[ -n "$DATADOG_CLIENT_TOKEN" ]] && BUILD_ARGS+=(--build-arg "NEXT_PUBLIC_DATADOG_CLIENT_TOKEN=${DATADOG_CLIENT_TOKEN}")
+          BUILD_ARGS+=(--build-arg "NEXT_PUBLIC_DATADOG_SERVICE=front")
+          BUILD_ARGS+=(--build-arg "NEXT_PUBLIC_BUILD_DATE=$(date +%s)")
+          [[ -n "$VIRTUOSO_LICENSE_KEY" ]] && BUILD_ARGS+=(--build-arg "NEXT_PUBLIC_VIRTUOSO_LICENSE_KEY=${VIRTUOSO_LICENSE_KEY}")
+
+          depot build \
+            --project "$DEPOT_PROJECT_ID" \
+            --platform linux/amd64 \
+            --provenance=false \
+            --target "$TARGET" \
+            -f ./dockerfiles/front.Dockerfile \
+            -t ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.short_sha }} \
+            -t ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.long_sha }} \
+            --build-arg COMMIT_HASH=${{ steps.meta.outputs.short_sha }} \
+            --build-arg COMMIT_HASH_LONG=${{ steps.meta.outputs.long_sha }} \
+            --build-arg DD_GIT_REPOSITORY_URL=https://github.com/${{ github.repository }} \
+            --build-arg DD_GIT_COMMIT_SHA=${{ steps.meta.outputs.long_sha }} \
+            "${BUILD_ARGS[@]}" \
+            --push \
+            .
+
+      - name: Build & push (single-target)
+        if: matrix.component != 'front-api' && matrix.component != 'front-workers'
+        run: |
+          # Map ECR component → Dockerfile name.
+          case "${{ matrix.component }}" in
+            core)          DOCKERFILE="core.Dockerfile" ;;
+            connectors)    DOCKERFILE="connectors.Dockerfile" ;;
+            oauth)         DOCKERFILE="oauth.Dockerfile" ;;
+            egress-proxy)  DOCKERFILE="egress-proxy.Dockerfile" ;;
+            *) echo "::error::Unknown component ${{ matrix.component }}"; exit 1 ;;
+          esac
+
+          BUILD_ARGS=()
+          while IFS='=' read -r key value; do
+            [[ -n "$key" ]] && BUILD_ARGS+=(--build-arg "${key}=${value}")
+          done <<< "${{ steps.args.outputs.args }}"
+
+          # Only connectors consumes DATADOG_API_KEY (connectors.Dockerfile L35,
+          # sourcemap upload L39-48). core/oauth/egress-proxy declare no
+          # Datadog/Virtuoso ARGs, so this guard naturally no-ops for them.
+          [[ -n "$DATADOG_API_KEY" ]] && BUILD_ARGS+=(--build-arg "DATADOG_API_KEY=${DATADOG_API_KEY}")
+
+          depot build \
+            --project "$DEPOT_PROJECT_ID" \
+            --platform linux/amd64 \
+            --provenance=false \
+            -f "./dockerfiles/${DOCKERFILE}" \
+            -t ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.short_sha }} \
+            -t ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.long_sha }} \
+            --build-arg COMMIT_HASH=${{ steps.meta.outputs.short_sha }} \
+            --build-arg COMMIT_HASH_LONG=${{ steps.meta.outputs.long_sha }} \
+            --build-arg DD_GIT_REPOSITORY_URL=https://github.com/${{ github.repository }} \
+            --build-arg DD_GIT_COMMIT_SHA=${{ steps.meta.outputs.long_sha }} \
+            "${BUILD_ARGS[@]}" \
+            --push \
+            .
+
+      - name: Tag latest (main only)
+        if: github.ref == 'refs/heads/main'
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          SHORT_SHA: ${{ steps.meta.outputs.short_sha }}
+        run: |
+          # Roll `latest` forward to the just-pushed commit-sha tag. B3's ECR
+          # repos use IMMUTABLE_WITH_EXCLUSION with `latest` excluded, so
+          # put-image moves `latest` directly — no batch-delete-image needed
+          # (and the gha_build role grants no BatchDeleteImage by design).
+          IMAGE_MANIFEST="$(aws ecr batch-get-image \
+            --repository-name "${ECR_NAMESPACE}/${{ matrix.component }}" \
+            --image-ids imageTag="${SHORT_SHA}" \
+            --query 'images[0].imageManifest' \
+            --output text)"
+
+          if [[ -z "$IMAGE_MANIFEST" || "$IMAGE_MANIFEST" == "None" ]]; then
+            echo "::error::No image manifest found for ${SHORT_SHA}"
+            exit 1
+          fi
+
+          aws ecr put-image \
+            --repository-name "${ECR_NAMESPACE}/${{ matrix.component }}" \
+            --image-tag latest \
+            --image-manifest "$IMAGE_MANIFEST"
+          echo "Tagged ${IMAGE}:latest → ${SHORT_SHA}"

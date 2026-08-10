@@ -19,7 +19,7 @@ import assert from "assert";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/lib/file_storage/config", () => ({
-  default: { getGcsPrivateUploadsBucket: vi.fn(() => "test-bucket") },
+  default: { getPrivateUploadsBucket: vi.fn(() => "test-bucket") },
 }));
 vi.mock("@app/lib/api/config", () => ({
   default: { getApiBaseUrl: vi.fn(() => "https://dust.tt") },

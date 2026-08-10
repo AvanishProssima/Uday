@@ -56,6 +56,11 @@ jobs:
         working-directory: front-api
         env:
           FRONT_DATABASE_URI: "postgres://test:test@localhost:5433/front_api_test_shard_${{ matrix.shardIndex }}"
+          # The CI postgres has `ssl = off`; the front Sequelize pool defaults
+          # to ssl=require (for Amazon RDS), so `pg` fails hard ("The server does
+          # not support SSL connections") unless we opt out here. Mirrors the
+          # `DB_SSL=disable` local-dev flag documented in AGENTS.md.
+          DB_SSL: "disable"
           REDIS_CACHE_URI: "redis://localhost:5434"
           REDIS_URI: "redis://localhost:5434"
           NODE_ENV: test

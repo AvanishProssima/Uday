@@ -9,6 +9,7 @@ import "./lib/instrumentation-config";
 // mid-request. Runs after the sign-of-life log so a hang here still leaves a
 // trace. Fatal in prod on critical failures; warn-only in dev.
 import { runAndReportEnvChecks } from "./lib/env-check";
+
 runAndReportEnvChecks();
 
 import { Server } from "node:http";
