@@ -2,6 +2,39 @@
 
 # Work history
 
+## AWS region locked to ap-southeast-2 + B2 gate RESOLVED (added 2026-08-11)
+
+The B2 premise gate (issue [#3](https://github.com/prossima-ai/Beta-App-ProssimaAI/issues/3))
+ran with real AWS creds against ap-southeast-2. **Verdict: PASS — the region
+holds.** ap-southeast-2 is now the locked production region; the "B2 FAIL can
+reopen the region" vector is closed. Authoritative record:
+[`Production Grade/ADR-002-aws-region-ap-southeast-2.md`](Production Grade/ADR-002-aws-region-ap-southeast-2.md).
+
+What this resolved (the repo previously had ap-southeast-2 and us-west-2
+intermixed):
+
+- **`litellm/config.yaml`** — 10 active aliases, all verified in ap-southeast-2:
+  8 Claude (`au.*`/`global.*` cross-region profiles) + DeepSeek
+  `deepseek-chat`→`deepseek.v3-v1:0` and `deepseek-v3p2`→`deepseek.v3.2`
+  (native foundation models — the *correct* models, replacing the old
+  `us.deepseek.r1-v1:0` R1 routing). The 4 Mistral aliases + `deepseek-v4-pro`
+  (no Bedrock equivalent in ap-southeast-2 or any surveyed region) are commented
+  out and served by their native host via the existing fallback routing.
+- **`.env`** — `AWS_REGION` corrected `us-west-2` → `ap-southeast-2` (operator
+  file, gitignored — live value only).
+- **`BEDROCK_LITELLM_PLAN.md`** §6.1 example rewritten to ap-southeast-2 +
+  verified ids.
+- **`Production Grade/runbooks/B2-bedrock-availability-gate.md`** — RESOLVED/
+  PASS banner added; FAIL-path text retained as the historical decision tree.
+- **`Production Grade/AWS-Production-Migration-Plan.md`** — WS-0 Bedrock
+  blast-radius + §6 carry a "region RESOLVED → ADR-002" note.
+
+**Still pending (see ADR-002 §Consequences):** (1) the live LiteLLM smoke
+(B2 Step 2) before issue #3 closes; (2) prune the 5 native-only Dust-side
+LiteLLM endpoint classes in `front/` (code ticket); (3) cross-branch planning
+docs (CHANGELOG/V2-tickets/Phase-C-status/V2b-grilled on ws-2/ws-3) need the
+same "B2 RESOLVED" update when those branches are next touched.
+
 ## Storage abstraction — Phase A (WS-3) complete + gap-closure (added 2026-08-07)
 
 Object storage is now behind a swappable provider-neutral interface, so the
@@ -351,31 +384,45 @@ pattern and reuses the shared OpenAI-completions input converter unchanged.
 Registration counts verified: 15 LiteLLM entries in each of the 3 registries
 (8 Claude + 4 Mistral + 3 DeepSeek).
 
-### Pending (operator-owned — see BEDROCK_LITELLM_PLAN.md §Risks)
+### Resolved 2026-08-11 (B2 premise gate — see ADR-002)
 
-1. **Bedrock inference-profile ids MUST be verified** per region/account
-   (`aws bedrock list-foundation-models`, `list-inference-profiles`). The
-   `litellm/config.yaml` ids are the expected shape, unverified.
-2. **DeepSeek on Bedrock is currently R1, not V3/V3.2/V4 Pro.** Bedrock exposes
-   `us.deepseek.r1-v1:0` (DeepSeek-R1). The proxy aliases for `deepseek-chat`,
-   `deepseek-v3p2`, `deepseek-v4-pro` all currently route to R1 — a *different
-   model*. The config-schema rejections in the DeepSeek LiteLLM tests still hold
-   (they're Dust-side, pre-request), but live responses will be R1's until
-   Bedrock ships V3.x / V4 Pro profiles. Verify or drop those aliases.
+1. **✅ Bedrock inference-profile ids VERIFIED** for ap-southeast-2 (this
+   account) via the B2 gate (`scripts/bedrock/check-bedrock-availability.sh`).
+   `litellm/config.yaml` now carries verified ids: Claude via `au.*`/`global.*`
+   cross-region profiles; DeepSeek via native `deepseek.v3-v1:0` / `deepseek.v3.2`
+   foundation models. Region locked to ap-southeast-2.
+2. **✅ DeepSeek serves the CORRECT models (V3 / V3.2), not R1.** The earlier
+   `us.deepseek.r1-v1:0` routing (R1, a different model, us-west-2) is removed.
+   `deepseek-chat` → `deepseek.v3-v1:0`; `deepseek-v3p2` → `deepseek.v3.2`.
+   `deepseek-v4-pro` is commented out (no Bedrock equivalent anywhere) and stays
+   on the native host. **Region holds.**
+
+### Pending (operator-owned — see BEDROCK_LITELLM_PLAN.md §Risks + ADR-002)
+
 3. **Bedrock feature parity** (cache-diagnostics beta, prompt-caching TTLs,
    reasoning/thinking configs) may differ per family. LiteLLM `drop_params: true`
    is set to avoid 400s on unsupported params. Narrow an endpoint's
    `configSchema` if a Bedrock-side limitation surfaces during the live smoke
    test.
-4. **Live smoke test (manual, gated):** with the proxy running + real AWS creds,
-   run one Claude, one Mistral, one DeepSeek endpoint live via the shared
-   `runStream` harness (`RUN_LLM_TEST=true`) to confirm LiteLLM handshake,
-   streaming, tool-calling, and `ModelResponseEvent` conversion end-to-end.
-5. **`modelConfig.providerId` telemetry limitation:** DeepSeek V3P2/V4 Pro
-   LiteLLM endpoints reuse the Fireworks `ModelConfigurationType` for the
-   `modelConfig` static (no new dropdown entries), so telemetry/billing
-   attributes that traffic to "fireworks" regardless of host. Revisit if Bedrock
-   attribution is needed.
+4. **Live smoke test (manual, gated) — still required before issue #3 closes:**
+   with the proxy running + real AWS creds, run one Claude + one DeepSeek
+   endpoint live via the shared `runStream` harness (`RUN_LLM_TEST=true`) to
+   confirm LiteLLM handshake, streaming, tool-calling, and
+   `ModelResponseEvent` conversion end-to-end. (Mistral is no longer
+   Bedrock-served — dropped from the smoke; see ADR-002.)
+5. **Dust-side LiteLLM endpoint pruning (code ticket, follow-up):** the 5
+   native-only models (`mistral-large-latest`, `mistral-medium-3-5`,
+   `mistral-small-latest`, `codestral-latest`, `deepseek-v4-pro`) still have
+   registered LiteLLM endpoint classes + tests in `front/`. They MUST be
+   de-registered at the 3 completeness-checked sites so
+   `PREFERRED_LLM_HOST=litellm` never routes to a dead alias. Until then, leave
+   `PREFERRED_LLM_HOST` unset (native-first).
+6. **`modelConfig.providerId` telemetry limitation:** the `deepseek-v3p2`
+   LiteLLM endpoint reuses the Fireworks `ModelConfigurationType` for the
+   `modelConfig` static (no new dropdown entry), so telemetry/billing may
+   attribute that traffic to "fireworks" regardless of host. Revisit if Bedrock
+   attribution is needed. (`deepseek-v4-pro` is now commented out, so this no
+   longer applies to it.)
 
 ## Known local-dev gap: chat fails with 500 on SERVICE_ACCOUNT
 

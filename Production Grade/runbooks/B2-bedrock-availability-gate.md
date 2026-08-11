@@ -2,6 +2,27 @@
 
 **Issue:** [#3](https://github.com/prossima-ai/Beta-App-ProssimaAI/issues/3) · **Phase:** B · **Type:** premise-gate (reopens the region decision on FAIL)
 
+> ## ✅ RESOLVED 2026-08-11 — VERDICT: PASS (catalog check)
+>
+> The gate ran with real AWS creds against ap-southeast-2. **Outcome: region
+> HOLDS — `ap-southeast-2` is locked.** See
+> [ADR-002](../ADR-002-aws-region-ap-southeast-2.md) for the authoritative
+> decision record.
+>
+> - **10/10 active aliases OK** (8 Claude via `au.*`/`global.*` profiles; 2
+>   DeepSeek via native `deepseek.v3-v1:0` / `deepseek.v3.2` foundation models).
+> - **5 aliases commented out** in `litellm/config.yaml` (4 Mistral +
+>   `deepseek-v4-pro`) — no Bedrock equivalent in ap-southeast-2 (or any
+>   surveyed region); served by their native host via fallback routing.
+> - **DeepSeek corrected**: `deepseek-chat`/`deepseek-v3p2` now route to V3 /
+>   V3.2 (the *right* models, in-region) — the old `us.deepseek.r1-v1:0` (R1,
+>   us-west-2) routing is removed.
+> - Evidence bundle: `.bedrock-gate-evidence/b2-gate-20260811T200104Z-36370/`.
+> - **Still required before issue #3 closure:** the [Step 2](#step-2--end-to-end-litellm-smoke-required-before-pass--issue-closure)
+>   end-to-end smoke (catalog membership ≠ live access). The "On FAIL" section
+>   below is retained as the **historical decision tree** that produced this
+>   outcome; the reopen vector is now closed by ADR-002.
+
 This gate answers one question: **are all the Bedrock model aliases in
 `litellm/config.yaml` actually available in the target region
 (`ap-southeast-2`) for this AWS account, from the region LiteLLM will actually
@@ -52,10 +73,12 @@ Hence: run this **same-day, before any Phase C/D work.**
    entry's `aws_region_name` against the gate region.
 4. Classifies each alias:
    - **OK** — id in catalog AND region matches.
-   - **WARN** — the 3 known DeepSeek aliases (`deepseek-chat`, `deepseek-v3p2`,
+   - **WARN** — the 3 DeepSeek aliases (`deepseek-chat`, `deepseek-v3p2`,
      `deepseek-v4-pro`) route to `us.deepseek.r1-v1:0` (R1, a different model).
-     Known placeholder pending a Bedrock V3/V4 profile; the operator decides
-     keep-on-native vs accept-R1.
+     *(Historical classification — **resolved 2026-08-11**: `deepseek-chat` →
+     `deepseek.v3-v1:0` and `deepseek-v3p2` → `deepseek.v3.2` now serve the
+     correct V3 / V3.2 models in ap-southeast-2; `deepseek-v4-pro` is commented
+     out (no Bedrock equivalent). See the RESOLVED banner above + ADR-002.)*
    - **FAIL REGION_MISMATCH** — id is in the catalog, but the entry's
      `aws_region_name` differs from the gate region. **Fix `config.yaml` and
      rerun** — this does *not* by itself reopen the region decision.

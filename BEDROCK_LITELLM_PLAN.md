@@ -225,21 +225,21 @@ operator opts in.
 Maps Dust model aliases → Bedrock inference profile ids + region. Example:
 
 ```yaml
+# Region is LOCKED to ap-southeast-2 — see Production Grade/ADR-002-aws-region-ap-southeast-2.md.
+# ids below are the VERIFIED forms (B2 gate, 2026-08-11), not placeholders.
 model_list:
-  # Claude (Anthropic lab)
+  # Claude (Anthropic) — au.*/global.* cross-region inference profiles
   - model_name: claude-sonnet-5
     litellm_params:
-      model: bedrock/anthropic.claude-sonnet-5-20250929-v1:0
-      aws_region_name: us-west-2
+      model: bedrock/au.anthropic.claude-sonnet-5
+      aws_region_name: ap-southeast-2
   # ... one entry per in-scope model ...
-  - model_name: mistral-large-latest
-    litellm_params:
-      model: bedrock/mistral.mistral-large-2407-v1:0
-      aws_region_name: us-west-2
+  # (Mistral models have no Bedrock equivalent in ap-southeast-2 and are served
+  #  by their native host — no LiteLLM alias. See ADR-002 §Consequences.)
   - model_name: deepseek-chat
     litellm_params:
-      model: bedrock/us.deepseek.r1-v1:0
-      aws_region_name: us-west-2
+      model: bedrock/deepseek.v3-v1:0          # native foundation model in ap-southeast-2
+      aws_region_name: ap-southeast-2
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
