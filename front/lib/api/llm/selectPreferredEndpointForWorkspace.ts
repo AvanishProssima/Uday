@@ -13,7 +13,10 @@ import type {
   WorkspaceConfig,
 } from "@app/lib/llms/types/filter";
 import { REGION_MAPPING } from "@app/lib/llms/types/region_mapping";
-import { sortEndpointsByPreferredRegion } from "@app/lib/llms/utils/sort_endpoints";
+import {
+  filterDisabledEndpoints,
+  sortEndpointsByPreferredRegion,
+} from "@app/lib/llms/utils/sort_endpoints";
 import type { Host } from "@app/lib/model_constructors/types/hosts";
 import type { Region } from "@app/lib/model_constructors/types/regions";
 import {
@@ -58,9 +61,15 @@ export async function selectPreferredEndpointForWorkspace<
   const preferredRegion = REGION_MAPPING[multiRegionsConfig.getCurrentRegion()];
   const preferredHost = config.getPreferredLlmHost() as Host | null;
 
+  // Drop disabled endpoints (e.g. the 5 LiteLLM/Bedrock alternates whose
+  // aliases have no in-region Bedrock equivalent — ADR-002) BEFORE sorting, so
+  // they can never win the host-preference tiebreaker under
+  // PREFERRED_LLM_HOST=litellm. The model then resolves to its native endpoint.
+  const selectable = filterDisabledEndpoints(endpoints);
+
   return (
     sortEndpointsByPreferredRegion(
-      endpoints,
+      selectable,
       preferredRegion,
       preferredHost
     )[0] ?? null

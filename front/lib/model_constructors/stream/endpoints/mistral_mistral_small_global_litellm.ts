@@ -12,6 +12,16 @@ import { GLOBAL } from "@app/lib/model_constructors/types/regions";
 export class MistralMistralSmallGlobalLiteLLMStream extends WithMistralSmallConfig(
   LiteLLMStream
 ) {
+  // DISABLED 2026-08-11 — no mistral-small-2503 on Bedrock; ap-southeast-2 has
+  // no small build at all (and no surveyed region has 2503). See
+  // Production Grade/ADR-002-aws-region-ap-southeast-2.md. Kept registered so the
+  // exhaustive `satisfies Record<StreamEndpointId, …>` guard + this class's
+  // tests stay intact. `filterDisabledEndpoints` (sort_endpoints.ts) skips it in
+  // selection, so mistral-small is served by its NATIVE Mistral endpoint even
+  // when PREFERRED_LLM_HOST=litellm. Remove this flag to re-enable if Bedrock
+  // ships it in-region.
+  static readonly disabled = true;
+
   // Bedrock on-demand rates for Mistral Small (USD per 1M tokens).
   // !! TODO(verify): confirm against the target AWS account/region.
   static readonly tokenPricing = {

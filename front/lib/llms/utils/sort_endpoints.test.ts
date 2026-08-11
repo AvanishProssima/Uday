@@ -1,4 +1,7 @@
-import { sortEndpointsByPreferredRegion } from "@app/lib/llms/utils/sort_endpoints";
+import {
+  filterDisabledEndpoints,
+  sortEndpointsByPreferredRegion,
+} from "@app/lib/llms/utils/sort_endpoints";
 import {
   ANTHROPIC_HOST,
   LITELLM_HOST,
@@ -10,6 +13,7 @@ type TestEndpoint = {
   id: string;
   region: typeof EUROPE | typeof US | typeof GLOBAL;
   host: typeof ANTHROPIC_HOST | typeof LITELLM_HOST;
+  disabled?: boolean;
 };
 
 describe("sortEndpointsByPreferredRegion", () => {
@@ -163,5 +167,91 @@ describe("sortEndpointsByPreferredRegion", () => {
 
       expect(sorted.map((e) => e.id)).toEqual(["native-1", "native-2"]);
     });
+  });
+});
+
+describe("filterDisabledEndpoints", () => {
+  it("drops endpoints flagged disabled", () => {
+    const endpoints: TestEndpoint[] = [
+      { id: "native", region: GLOBAL, host: ANTHROPIC_HOST },
+      { id: "litellm", region: GLOBAL, host: LITELLM_HOST, disabled: true },
+    ];
+
+    const filtered = filterDisabledEndpoints(endpoints);
+
+    expect(filtered.map((e) => e.id)).toEqual(["native"]);
+  });
+
+  it("keeps endpoints with disabled: false", () => {
+    const endpoints: TestEndpoint[] = [
+      { id: "a", region: GLOBAL, host: ANTHROPIC_HOST, disabled: false },
+      { id: "b", region: GLOBAL, host: LITELLM_HOST, disabled: false },
+    ];
+
+    expect(filterDisabledEndpoints(endpoints).map((e) => e.id)).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("keeps endpoints that don't set the flag (undefined — the default)", () => {
+    const endpoints: TestEndpoint[] = [
+      { id: "a", region: GLOBAL, host: ANTHROPIC_HOST },
+      { id: "b", region: GLOBAL, host: LITELLM_HOST },
+    ];
+
+    expect(filterDisabledEndpoints(endpoints).map((e) => e.id)).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("returns all when none are disabled", () => {
+    const endpoints: TestEndpoint[] = [
+      { id: "a", region: US, host: ANTHROPIC_HOST },
+      { id: "b", region: GLOBAL, host: LITELLM_HOST, disabled: false },
+    ];
+
+    expect(filterDisabledEndpoints(endpoints)).toHaveLength(2);
+  });
+
+  it("returns [] for []", () => {
+    expect(filterDisabledEndpoints([])).toEqual([]);
+  });
+
+  it("does not mutate the input array", () => {
+    const endpoints: TestEndpoint[] = [
+      { id: "a", region: GLOBAL, host: ANTHROPIC_HOST },
+      { id: "b", region: GLOBAL, host: LITELLM_HOST, disabled: true },
+    ];
+    const snapshot = [...endpoints];
+
+    filterDisabledEndpoints(endpoints);
+
+    expect(endpoints).toEqual(snapshot);
+  });
+
+  it("ensures a disabled Bedrock alternate never wins host preference", () => {
+    // The real-world case this helper exists for: a native endpoint + a
+    // DISABLED litellm alternate for the same model. Even with
+    // preferredHost=litellm, the disabled one is filtered out BEFORE sort, so
+    // native wins and no request is routed to a dead proxy alias.
+    const endpoints: TestEndpoint[] = [
+      { id: "native", region: GLOBAL, host: ANTHROPIC_HOST },
+      {
+        id: "litellm-disabled",
+        region: GLOBAL,
+        host: LITELLM_HOST,
+        disabled: true,
+      },
+    ];
+
+    const pick = sortEndpointsByPreferredRegion(
+      filterDisabledEndpoints(endpoints),
+      GLOBAL,
+      LITELLM_HOST
+    )[0];
+
+    expect(pick?.id).toEqual("native");
   });
 });
