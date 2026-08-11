@@ -26,7 +26,6 @@ import { DeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/model_constru
 import { DeepSeekDeepSeekChatGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_litellm";
 import { DeepSeekDeepSeekV3P2GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_v3p2_global_litellm";
 import { DeepSeekDeepSeekV4ProGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_v4_pro_global_fireworks";
-import { DeepSeekDeepSeekV4ProGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_v4_pro_global_litellm";
 import { GoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/google_gemini_3_1_flash_lite_global_agent_platform";
 import { GoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream } from "@app/lib/model_constructors/stream/endpoints/google_gemini_3_1_flash_lite_global_google_ai_studio";
 import { GoogleGeminiThreeDotOneProGlobalAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/google_gemini_3_1_pro_global_agent_platform";
@@ -38,13 +37,10 @@ import { GoogleGeminiThreeDotFiveFlashLiteGlobalGoogleAiStudioStream } from "@ap
 import { GoogleGeminiThreeDotSixFlashGlobalAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/google_gemini_3_6_flash_global_agent_platform";
 import { GoogleGeminiThreeDotSixFlashGlobalGoogleAiStudioStream } from "@app/lib/model_constructors/stream/endpoints/google_gemini_3_6_flash_global_google_ai_studio";
 import { MistralCodestralEuropeMistralStream } from "@app/lib/model_constructors/stream/endpoints/mistral_codestral_eu_mistral";
-import { MistralCodestralGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/mistral_codestral_global_litellm";
 import { MistralMistralLargeEuropeMistralStream } from "@app/lib/model_constructors/stream/endpoints/mistral_mistral_large_eu_mistral";
 import { MistralMistralLargeGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/mistral_mistral_large_global_litellm";
 import { MistralMistralMedium35EuropeMistralStream } from "@app/lib/model_constructors/stream/endpoints/mistral_mistral_medium_3_5_eu_mistral";
-import { MistralMistralMedium35GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/mistral_mistral_medium_3_5_global_litellm";
 import { MistralMistralSmallEuropeMistralStream } from "@app/lib/model_constructors/stream/endpoints/mistral_mistral_small_eu_mistral";
-import { MistralMistralSmallGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/mistral_mistral_small_global_litellm";
 import { MoonshotAiKimiK2Dot5GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k2_dot_five_global_fireworks";
 import { MoonshotAiKimiK2Dot6GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k2_dot_six_global_fireworks";
 import { MoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
@@ -141,8 +137,6 @@ export const STREAM_ENDPOINTS = {
     DeepSeekDeepSeekChatGlobalLiteLLMStream,
   [DeepSeekDeepSeekV3P2GlobalLiteLLMStream.id]:
     DeepSeekDeepSeekV3P2GlobalLiteLLMStream,
-  [DeepSeekDeepSeekV4ProGlobalLiteLLMStream.id]:
-    DeepSeekDeepSeekV4ProGlobalLiteLLMStream,
   [ZAiGlmFiveDotTwoGlobalFireworksStream.id]:
     ZAiGlmFiveDotTwoGlobalFireworksStream,
   [MoonshotAiKimiK2Dot5GlobalFireworksStream.id]:
@@ -162,19 +156,14 @@ export const STREAM_ENDPOINTS = {
   [GoogleGeminiThreeDotSixFlashGlobalGoogleAiStudioStream.id]:
     GoogleGeminiThreeDotSixFlashGlobalGoogleAiStudioStream,
   [MistralCodestralEuropeMistralStream.id]: MistralCodestralEuropeMistralStream,
-  [MistralCodestralGlobalLiteLLMStream.id]: MistralCodestralGlobalLiteLLMStream,
   [MistralMistralLargeEuropeMistralStream.id]:
     MistralMistralLargeEuropeMistralStream,
   [MistralMistralLargeGlobalLiteLLMStream.id]:
     MistralMistralLargeGlobalLiteLLMStream,
   [MistralMistralMedium35EuropeMistralStream.id]:
     MistralMistralMedium35EuropeMistralStream,
-  [MistralMistralMedium35GlobalLiteLLMStream.id]:
-    MistralMistralMedium35GlobalLiteLLMStream,
   [MistralMistralSmallEuropeMistralStream.id]:
     MistralMistralSmallEuropeMistralStream,
-  [MistralMistralSmallGlobalLiteLLMStream.id]:
-    MistralMistralSmallGlobalLiteLLMStream,
   [NoopNoopGlobalNoopStream.id]: NoopNoopGlobalNoopStream,
   [OpenAIGptFiveDotFiveEuropeOpenAIResponsesStream.id]:
     OpenAIGptFiveDotFiveEuropeOpenAIResponsesStream,

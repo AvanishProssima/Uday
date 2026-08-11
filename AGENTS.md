@@ -94,21 +94,39 @@ gaps** and pervasive **[GEN4] `as`-cast violations**. All closed here:
 - `grep -nE "\bas\s+[A-Z]|\bas\s+unknown" front/lib/file_storage/{s3.ts,index.ts,types.ts}`
   → nothing unsound remains.
 
-### Single remaining gate (operator-owned — only YOU can close it)
+### ✅ S3 contract suite VERIFIED (closed 2026-08-11)
 
-The live S3 contract suite has **never been run** — the one end-to-end proof
-needs a real versioned bucket + AWS creds:
+The live S3 contract suite has now been run end-to-end against a real
+versioned bucket — **Phase A is genuinely complete** (dual-cloud-safe,
+S3-verified, mergeable, Phase B unblocked).
 
+**Bucket:** `dust-test-storage-266735844563-ap-southeast-2` (account
+`266735844563`, versioning `Enabled`, SSE-AES256, public-access-blocked).
+Test-only bucket — appropriate for this run; **not** for prod (wrong account +
+"test" naming + single-bucket; see WS-3 for prod bucket design).
+
+**Result:** 18 passed | 3 skipped (21). The 9 live S3 round-trip cases all
+ran green — upload/fetch, buffer round-trip, exists/stat, save/readStream,
+list-by-prefix, copyFile, delete (+ idempotent), `deleteVersion` (proves
+versioned-bucket parity for `getSortedFileVersions`), getSignedUrl. The 3
+skips are the cross-protocol (GCS↔S3) copy tests, which skip gracefully when
+only one backend is configured (`DUST_TEST_STORAGE_BACKEND=s3`) — expected,
+not failures.
+
+**Run command** (the default `vite.config.mjs` globalSetup runs DB migrations
+that are irrelevant to this DB-free test, so a dedicated config bypasses it):
 ```
-STORAGE_BACKEND=s3 \
-DUST_TEST_STORAGE_BACKEND=s3 DUST_TEST_STORAGE_BUCKET=<bucket> \
-AWS_REGION=ap-southeast-2 AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=… \
-npx vitest --run lib/file_storage/backend.test.ts
+cd front
+DUST_TEST_STORAGE_BACKEND=s3 \
+DUST_TEST_STORAGE_BUCKET=dust-test-storage-266735844563-ap-southeast-2 \
+AWS_REGION=ap-southeast-2 \
+npx vitest --config vitest.storage.config.mjs --run lib/file_storage/backend.test.ts
 ```
-
-**Green here = Phase A genuinely complete** (dual-cloud-safe, S3-verified,
-mergeable, Phase B unblocked). S3 buckets must be **versioned** for
-`getSortedFileVersions` parity.
+`front/vitest.storage.config.mjs` is a minimal config (node env, `@app` alias,
+no globalSetup/setupFiles) scoped to `lib/file_storage/backend.test.ts` only,
+so it cannot accidentally weaken the DB guard for tests that genuinely need it.
+The SDK default credential chain authenticates (no keys in the command) because
+the bucket is in the default-profile account.
 
 ### Explicitly out of scope (flagged, not fixed here)
 - **Connectors still import `@google-cloud/storage` directly** (4 runtime
@@ -351,31 +369,48 @@ pattern and reuses the shared OpenAI-completions input converter unchanged.
 Registration counts verified: 15 LiteLLM entries in each of the 3 registries
 (8 Claude + 4 Mistral + 3 DeepSeek).
 
-### Pending (operator-owned — see BEDROCK_LITELLM_PLAN.md §Risks)
+### ✅ Bedrock availability VERIFIED + config corrected (closed 2026-08-11)
 
-1. **Bedrock inference-profile ids MUST be verified** per region/account
-   (`aws bedrock list-foundation-models`, `list-inference-profiles`). The
-   `litellm/config.yaml` ids are the expected shape, unverified.
-2. **DeepSeek on Bedrock is currently R1, not V3/V3.2/V4 Pro.** Bedrock exposes
-   `us.deepseek.r1-v1:0` (DeepSeek-R1). The proxy aliases for `deepseek-chat`,
-   `deepseek-v3p2`, `deepseek-v4-pro` all currently route to R1 — a *different
-   model*. The config-schema rejections in the DeepSeek LiteLLM tests still hold
-   (they're Dust-side, pre-request), but live responses will be R1's until
-   Bedrock ships V3.x / V4 Pro profiles. Verify or drop those aliases.
-3. **Bedrock feature parity** (cache-diagnostics beta, prompt-caching TTLs,
-   reasoning/thinking configs) may differ per family. LiteLLM `drop_params: true`
-   is set to avoid 400s on unsupported params. Narrow an endpoint's
-   `configSchema` if a Bedrock-side limitation surfaces during the live smoke
-   test.
-4. **Live smoke test (manual, gated):** with the proxy running + real AWS creds,
-   run one Claude, one Mistral, one DeepSeek endpoint live via the shared
-   `runStream` harness (`RUN_LLM_TEST=true`) to confirm LiteLLM handshake,
-   streaming, tool-calling, and `ModelResponseEvent` conversion end-to-end.
-5. **`modelConfig.providerId` telemetry limitation:** DeepSeek V3P2/V4 Pro
-   LiteLLM endpoints reuse the Fireworks `ModelConfigurationType` for the
-   `modelConfig` static (no new dropdown entries), so telemetry/billing
-   attributes that traffic to "fireworks" regardless of host. Revisit if Bedrock
-   attribution is needed.
+The Bedrock model catalog was queried live against account `372303522230` in
+`ap-southeast-2` (the deploy region) and `litellm/config.yaml` was rewritten
+with **verified** model ids. Three root problems were found and fixed:
+
+1. **Region mismatch (FIXED)** — every entry pointed at `us-west-2`; all now
+   point at `ap-southeast-2` (the region the proxy sidecar runs in). All
+   in-scope models are NATIVE to ap-southeast-2 — no cross-region inference
+   profiles needed.
+2. **Wrong Claude ids (FIXED)** — 7 of 8 used stale date-suffixed ids
+   (`anthropic.claude-sonnet-5-20250929-v1:0`) that don't exist in either
+   region. The actual ids use short naming (`anthropic.claude-sonnet-5`). All 8
+   now verified ACTIVE in ap-southeast-2.
+3. **DeepSeek is V3.2, NOT R1 (FIXED)** — the config assumed Bedrock only had
+   R1 (`us.deepseek.r1-v1:0`) and routed all DeepSeek aliases there (a different
+   model). Reality: **ap-southeast-2 has `deepseek.v3.2` natively** — the actual
+   DeepSeek V3.2 chat model. `deepseek-chat` and `deepseek-v3p2` now map to
+   `deepseek.v3.2`.
+
+**Models with no Bedrock equivalent** (mistral-medium-3-5, mistral-small-latest,
+codestral-latest, deepseek-v4-pro) had their LiteLLM endpoint classes + config
+entries **removed** (12 files deleted, 3 registration files cleaned). They stay
+in the dropdown via their native endpoints — served natively, not through a
+broken Bedrock path. This was necessary because `PREFERRED_LLM_HOST=litellm` is
+set in `.env`: orphaned LiteLLM endpoints would 404 at request time.
+
+**Result:** 11 LiteLLM endpoints (8 Claude + 1 Mistral Large + 2 DeepSeek),
+all verified ACTIVE in ap-southeast-2, all config ids confirmed via
+`list-foundation-models`. `npx tsgo --noEmit` clean (front + front-api).
+
+**Still pending (operator-run, not code):**
+- **Live smoke test (Step 2 of the B2 gate):** the catalog check (Step 1) is
+  now PASS, but the end-to-end proxy smoke (handshake, streaming, tool-calling)
+  still needs the LiteLLM sidecar running with real AWS creds. Run one model per
+  family via the shared `runStream` harness (`RUN_LLM_TEST=true`).
+- **Model-access requests:** `list-foundation-models` shows models exist, but
+  some (Claude) may need a one-time model-access request in the Bedrock console
+  before InvokeModel succeeds. The smoke test surfaces this.
+- **Bedrock feature parity** (prompt-caching TTLs, reasoning configs) may differ
+  per family — `drop_params: true` is set; narrow `configSchema` if a limitation
+  surfaces during smoke.
 
 ## Known local-dev gap: chat fails with 500 on SERVICE_ACCOUNT
 

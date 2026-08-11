@@ -26,7 +26,6 @@ import { DustDeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/llms/stre
 import { DustDeepSeekDeepSeekChatGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_litellm";
 import { DustDeepSeekDeepSeekV3P2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v3p2_global_litellm";
 import { DustDeepSeekDeepSeekV4ProGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v4_pro_global_fireworks";
-import { DustDeepSeekDeepSeekV4ProGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v4_pro_global_litellm";
 import { DustGoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_flash_lite_global_agent_platform";
 import { DustGoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_flash_lite_global_google_ai_studio";
 import { DustGoogleGeminiThreeDotOneProGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_pro_global_agent_platform";
@@ -38,13 +37,10 @@ import { DustGoogleGeminiThreeDotFiveFlashLiteGlobalGoogleAiStudioStream } from 
 import { DustGoogleGeminiThreeDotSixFlashGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_6_flash_global_agent_platform";
 import { DustGoogleGeminiThreeDotSixFlashGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_6_flash_global_google_ai_studio";
 import { DustMistralCodestralEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_codestral_eu_mistral";
-import { DustMistralCodestralGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/mistral_codestral_global_litellm";
 import { DustMistralMistralLargeEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_large_eu_mistral";
 import { DustMistralMistralLargeGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_large_global_litellm";
 import { DustMistralMistralMedium35EuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_medium_3_5_eu_mistral";
-import { DustMistralMistralMedium35GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_medium_3_5_global_litellm";
 import { DustMistralMistralSmallEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_small_eu_mistral";
-import { DustMistralMistralSmallGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_small_global_litellm";
 import { DustMoonshotAiKimiK2Dot5GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k2_dot_five_global_fireworks";
 import { DustMoonshotAiKimiK2Dot6GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k2_dot_six_global_fireworks";
 import { DustMoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
@@ -150,8 +146,6 @@ export const DUST_STREAM_ENDPOINTS = {
     DustDeepSeekDeepSeekChatGlobalLiteLLMStream,
   [DustDeepSeekDeepSeekV3P2GlobalLiteLLMStream.id]:
     DustDeepSeekDeepSeekV3P2GlobalLiteLLMStream,
-  [DustDeepSeekDeepSeekV4ProGlobalLiteLLMStream.id]:
-    DustDeepSeekDeepSeekV4ProGlobalLiteLLMStream,
 
   [DustZAiGlmFiveDotTwoGlobalFireworksStream.id]:
     DustZAiGlmFiveDotTwoGlobalFireworksStream,
@@ -176,20 +170,14 @@ export const DUST_STREAM_ENDPOINTS = {
 
   [DustMistralCodestralEuropeMistralStream.id]:
     DustMistralCodestralEuropeMistralStream,
-  [DustMistralCodestralGlobalLiteLLMStream.id]:
-    DustMistralCodestralGlobalLiteLLMStream,
   [DustMistralMistralLargeEuropeMistralStream.id]:
     DustMistralMistralLargeEuropeMistralStream,
   [DustMistralMistralLargeGlobalLiteLLMStream.id]:
     DustMistralMistralLargeGlobalLiteLLMStream,
   [DustMistralMistralMedium35EuropeMistralStream.id]:
     DustMistralMistralMedium35EuropeMistralStream,
-  [DustMistralMistralMedium35GlobalLiteLLMStream.id]:
-    DustMistralMistralMedium35GlobalLiteLLMStream,
   [DustMistralMistralSmallEuropeMistralStream.id]:
     DustMistralMistralSmallEuropeMistralStream,
-  [DustMistralMistralSmallGlobalLiteLLMStream.id]:
-    DustMistralMistralSmallGlobalLiteLLMStream,
 
   [DustNoopNoopGlobalNoopStream.id]: DustNoopNoopGlobalNoopStream,
 

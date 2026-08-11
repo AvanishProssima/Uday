@@ -9,93 +9,88 @@
 # `model_name` (the alias) MUST match the Dust model id exactly, so the
 # LiteLLMStream `modelToHostModel` can stay identity. The Dust client sends the
 # bare model id (e.g. "claude-sonnet-5"); LiteLLM resolves the alias here to the
-# Bedrock inference profile id below.
+# Bedrock model id below.
 #
 # AWS credentials are NOT in this file: they come from the environment
 # (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_REGION) and are injected into
 # the sidecar process (see tools/process-compose.yaml).
 #
-# !! VERIFICATION REQUIRED !!
-# The Bedrock inference-profile `model:` ids below are the expected shape but
-# MUST be verified against the target AWS account before relying on them, via
-# the Bedrock console or:
-#   aws bedrock list-foundation-models --region us-west-2
-#   aws bedrock list-inference-profiles --region us-west-2
-# Profile availability is account+region gated (some need model-access requests).
-# Incorrect ids surface as Bedrock 404/ValidationException at request time.
+# -----------------------------------------------------------------------------
+# VERIFIED 2026-08-11 against the live account (372303522230) via:
+#   aws bedrock list-foundation-models  --region ap-southeast-2
+#   aws bedrock list-inference-profiles --region ap-southeast-2
+# Every model id below was confirmed ACTIVE in ap-southeast-2 (the deploy
+# region). Region = ap-southeast-2 for all entries — the proxy sidecar runs in
+# the same region as the ECS tasks (Phase D) and should call Bedrock in-region
+# for latency + data-residency. NO cross-region inference profiles are needed:
+# all in-scope models are NATIVE to ap-southeast-2.
+#
+# Models NOT listed here (mistral-medium-3-5, mistral-small-latest,
+# codestral-latest, deepseek-v4-pro) have no Bedrock equivalent in this region.
+# They stay on their native host via the fallback mechanism (when no LiteLLM
+# endpoint is registered, the native endpoint is already first in the sort).
+# Do NOT add entries with unverified ids — they 404/ValidationException at
+# request time.
+# -----------------------------------------------------------------------------
 
 model_list:
-  # ---- Anthropic (Claude) -------------------------------------------------
+  # ---- Anthropic (Claude) — 8 models, all native to ap-southeast-2 ----------
   - model_name: claude-sonnet-5
     litellm_params:
-      model: bedrock/anthropic.claude-sonnet-5-20250929-v1:0
-      aws_region_name: us-west-2
+      model: bedrock/anthropic.claude-sonnet-5
+      aws_region_name: ap-southeast-2
   - model_name: claude-fable-5
     litellm_params:
-      model: bedrock/anthropic.claude-fable-5-20250929-v1:0
-      aws_region_name: us-west-2
+      model: bedrock/anthropic.claude-fable-5
+      aws_region_name: ap-southeast-2
   - model_name: claude-opus-5
     litellm_params:
-      model: bedrock/anthropic.claude-opus-5-20250929-v1:0
-      aws_region_name: us-west-2
+      model: bedrock/anthropic.claude-opus-5
+      aws_region_name: ap-southeast-2
   - model_name: claude-opus-4-8
     litellm_params:
-      model: bedrock/anthropic.claude-opus-4-8-20250805-v1:0
-      aws_region_name: us-west-2
+      model: bedrock/anthropic.claude-opus-4-8
+      aws_region_name: ap-southeast-2
   - model_name: claude-opus-4-7
     litellm_params:
-      model: bedrock/anthropic.claude-opus-4-7-20250805-v1:0
-      aws_region_name: us-west-2
+      model: bedrock/anthropic.claude-opus-4-7
+      aws_region_name: ap-southeast-2
   - model_name: claude-opus-4-6
     litellm_params:
-      model: bedrock/anthropic.claude-opus-4-6-20250514-v1:0
-      aws_region_name: us-west-2
+      model: bedrock/anthropic.claude-opus-4-6-v1
+      aws_region_name: ap-southeast-2
   - model_name: claude-sonnet-4-6
     litellm_params:
-      model: bedrock/anthropic.claude-sonnet-4-6-20250514-v1:0
-      aws_region_name: us-west-2
-  # NOTE: CLAUDE_HAIKU_4_5 id includes the dated suffix "claude-haiku-4-5-20251001".
+      model: bedrock/anthropic.claude-sonnet-4-6
+      aws_region_name: ap-southeast-2
   - model_name: claude-haiku-4-5-20251001
     litellm_params:
       model: bedrock/anthropic.claude-haiku-4-5-20251001-v1:0
-      aws_region_name: us-west-2
+      aws_region_name: ap-southeast-2
 
-  # ---- Mistral ------------------------------------------------------------
+  # ---- Mistral — 1 of 4 available on Bedrock in ap-southeast-2 --------------
+  # Only mistral-large-latest maps to a Bedrock model (Large 3, the current
+  # generation). mistral-medium-3-5, mistral-small-latest, and codestral-latest
+  # have NO Bedrock equivalent — they stay on their native host (no LiteLLM
+  # endpoint registered → native wins the sort). Revisit if Bedrock adds them.
   - model_name: mistral-large-latest
     litellm_params:
-      model: bedrock/mistral.mistral-large-2407-v1:0
-      aws_region_name: us-west-2
-  - model_name: mistral-medium-3-5
-    litellm_params:
-      model: bedrock/mistral.mistral-medium-3-5-v1:0
-      aws_region_name: us-west-2
-  - model_name: mistral-small-latest
-    litellm_params:
-      model: bedrock/mistral.mistral-small-2503-v1:0
-      aws_region_name: us-west-2
-  - model_name: codestral-latest
-    litellm_params:
-      model: bedrock/mistral.codestral-2505-v1:0
-      aws_region_name: us-west-2
+      model: bedrock/mistral.mistral-large-3-675b-instruct
+      aws_region_name: ap-southeast-2
 
-  # ---- DeepSeek -----------------------------------------------------------
-  # !! The Bedrock DeepSeek-R1 inference id is us.deepseek.r1-v1:0; there is
-  # currently NO Bedrock inference profile for deepseek-chat/V3. Until DeepSeek
-  # adds a chat/V3 profile, the alias below routes deepseek-chat traffic to R1
-  # on Bedrock — a different model. Verify/replace once a deepseek-chat profile
-  # exists, or drop this entry to keep deepseek-chat on the native host.
+  # ---- DeepSeek — 2 of 3 available on Bedrock in ap-southeast-2 -------------
+  # deepseek.v3.2 is native to ap-southeast-2 — this is the actual DeepSeek V3.2
+  # chat model (NOT R1, which is a reasoning model). deepseek-chat and
+  # deepseek-v3p2 both map to V3.2. deepseek-v4-pro has no Bedrock equivalent —
+  # it stays on the native host.
   - model_name: deepseek-chat
     litellm_params:
-      model: bedrock/us.deepseek.r1-v1:0
-      aws_region_name: us-west-2
+      model: bedrock/deepseek.v3.2
+      aws_region_name: ap-southeast-2
   - model_name: deepseek-v3p2
     litellm_params:
-      model: bedrock/us.deepseek.r1-v1:0
-      aws_region_name: us-west-2
-  - model_name: deepseek-v4-pro
-    litellm_params:
-      model: bedrock/us.deepseek.r1-v1:0
-      aws_region_name: us-west-2
+      model: bedrock/deepseek.v3.2
+      aws_region_name: ap-southeast-2
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
