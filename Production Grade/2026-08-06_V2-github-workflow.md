@@ -12,7 +12,7 @@ It defines the branch convention, the issue → PR → close loop, and how the t
 
 ## 1. The unit of work = one GitHub issue
 
-Every ticket in `TICKETS.md` maps 1:1 to a GitHub issue. There is one root
+Every ticket in `2026-08-06_V2-aws-tickets.md` maps 1:1 to a GitHub issue. There is one root
 **epic** issue that lists them all in dependency order. Each issue carries:
 
 - A **label** per phase (`phase-B` … `phase-F`) and per type (`code` / `iac` /

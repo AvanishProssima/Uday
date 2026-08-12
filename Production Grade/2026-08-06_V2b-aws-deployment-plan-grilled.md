@@ -12,7 +12,7 @@
 >
 > **Honest timeline:** 6–10 weeks, one engineer. WS-3 first because it's the only dual-cloud-safe work and the prerequisite for WS-5.
 >
-> **Companion file:** `TICKETS.md` (next to this doc) breaks this into subagent-assignable tickets.
+> **Companion file:** `2026-08-06_V2-aws-tickets.md` (next to this doc) breaks this into subagent-assignable tickets.
 
 ---
 

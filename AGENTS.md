@@ -24,7 +24,7 @@ re-deriving the plan.
   issue that depends on an open premise gate.
 
 **Resume protocol for a new session:** open issue #1 → pick the next unblocked
-issue in dependency order → follow `WORKFLOW.md` → on PR merge, the issue
+issue in dependency order → follow `Production Grade/2026-08-06_V2-github-workflow.md` → on PR merge, the issue
 auto-closes via `closes #<issue>` in the PR body → add an `AGENTS.md` work-
 history entry for what landed.
 
