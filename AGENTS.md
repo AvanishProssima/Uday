@@ -2,6 +2,32 @@
 
 # Work history
 
+## AWS cutover — GitHub issue tracker (added 2026-08-06)
+
+The AWS production cutover (Phases B–F; Phase A is done) is tracked as one
+**GitHub issue per ticket**. Resume work by reading the issue tracker, not by
+re-deriving the plan.
+
+- **Root epic:** [issue #1](https://github.com/prossima-ai/Beta-App-ProssimaAI/issues/1) —
+  lists every issue by number in dependency order, the two premise gates, the
+  dependency graph, the critical path, and the GO/NO-GO gate. Read it first.
+- **How to work an issue:** `Production Grade/2026-08-06_V2-github-workflow.md` — branch naming
+  (`ws-<N>/<ticket-id>-<slug>` off `main`), the issue→branch→PR→close loop,
+  the typecheck gate every `code` PR must paste, and premise-gate handling.
+- **Labels:** `phase-A`…`phase-F` (one per phase), `code` / `iac` / `ops` /
+  `premise-gate` / `epic` / `blocked`. Every issue carries its phase + type.
+- **Milestones:** one per phase (Phase B, C, D, E, F). Issues are assigned to
+  their phase's milestone for board tracking.
+- **Premise gates (blocking):** #3 (B2 — Bedrock availability in
+  ap-southeast-2; reopens the region decision) and #20 (E0 — Mountpoint
+  survives `betaPause`; reopens the FUSE/durability design). Do not start any
+  issue that depends on an open premise gate.
+
+**Resume protocol for a new session:** open issue #1 → pick the next unblocked
+issue in dependency order → follow `WORKFLOW.md` → on PR merge, the issue
+auto-closes via `closes #<issue>` in the PR body → add an `AGENTS.md` work-
+history entry for what landed.
+
 ## Storage abstraction — Phase A (WS-3) complete + gap-closure (added 2026-08-07)
 
 Object storage is now behind a swappable provider-neutral interface, so the
