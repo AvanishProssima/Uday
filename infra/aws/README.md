@@ -16,8 +16,10 @@ infra/aws/
 ├── cloudtrail.tf     # org trail → S3
 ├── account.tf        # root MFA detection (Config) + account password policy
 ├── ecr.tf            # 7 ECR repos + lifecycle + registry scanning + GitHub OIDC build role
-├── outputs.tf        # exported ids (vpc, subnets, kms, etc.)
-└── terraform.tfvars  # per-env values (gitignored in prod; committed here for v1)
+├── rds.tf            # Phase C1: prod RDS fresh-create (primary + replica + force_ssl)
+├── outputs.tf        # exported ids (vpc, subnets, kms, rds endpoints, etc.)
+├── terraform.tfvars  # per-env values (gitignored in prod; committed here for v1)
+└── scripts/          # operator helpers (init-app-databases.sql — create the 5 app DBs + role post-apply)
 ```
 
 ## Why in-repo
@@ -148,3 +150,138 @@ noisy. The full estimate is also summarized in the PR description.
 
 `ap-southeast-2` (Sydney). Single-region for v1 (Phase D TICKET-D6 makes
 `isMainRegion()` true for this region).
+
+## Phase C1 — Production RDS (fresh-create, Path A)
+
+`rds.tf` provisions a **brand-new, empty** production Postgres in the foundation
+VPC (Path A). It does **not** snapshot/restore the throwaway — the earlier plan
+(Path B) broke on a cross-account gap (the throwaway lives in a different
+account, encrypted with AWS's un-shareable default key) and carried no data
+worth preserving. Fresh-create sidesteps both problems and yields a clean
+migration ledger.
+
+The primary is Multi-AZ (synchronous standby), encrypted to the foundation CMK,
+with the `rds.force_ssl = 1` parameter group. A read replica in a second AZ
+feeds the 4 `*_READ_REPLICA_URI`. Engine version / allocated storage / storage
+type are declared (Path A creates, so nothing is inherited). The master password
+is RDS/Secrets-Manager-managed (`manage_master_user_password`), so no secret is
+ever written to Terraform state.
+
+### Pre-apply (operator — apply is gated on the B2 verdict, issue #3)
+
+1. **Engine version:** pin a Postgres **16.x** in `db_engine_version` (required —
+   no default). List the available 16.x minors:
+   ```bash
+   aws rds describe-db-engine-versions --engine postgres \
+     --query 'DBEngineVersions[].DBEngineVersion' --output text | tr '\t' '\n' | grep '^16'
+   ```
+2. **`terraform plan`** must be clean (no unexpected diff) before apply.
+
+### Operator steps (after `terraform apply`)
+
+The TF runner (laptop) cannot reach a private RDS — the instance sits in private
+subnets with no internet-gateway route, so flipping `publicly_accessible` is no
+help (RDS cannot get a public IP without an IGW route in the subnet). Reach it
+instead via an **SSM Session Manager bastion**: a throwaway EC2 in a **public**
+subnet that talks to SSM over the internet (outbound, via the IGW) and to the
+RDS over the VPC-internal 5432 (allowed by `aws_security_group.rds`). No new VPC
+endpoints and no inbound port are needed; terminate the EC2 when done. (If you
+prefer the bastion in a private subnet, add `ssm` + `ssmmessages` +
+`ec2messages` interface endpoints to `vpc.tf` instead.)
+
+**One-off bastion** (run once, delete after init):
+```bash
+# 0. Prereq: a dedicated EC2 instance profile for SSM. EC2 requires an instance
+#    profile whose role is trusted by `ec2.amazonaws.com` — an ECS task role
+#    (trusted by `ecs-tasks.amazonaws.com`) CANNOT be passed to
+#    `--iam-instance-profile`, so do NOT reuse the Phase-D2 ECS task role here.
+#    Create one once (no key pair or inbound rule is needed — Session Manager
+#    uses an outbound connection to the SSM service):
+aws iam create-role --role-name prossima-ssm-bastion \
+  --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}'
+aws iam attach-role-policy --role-name prossima-ssm-bastion \
+  --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+aws iam create-instance-profile --instance-profile-name prossima-ssm-bastion
+aws iam add-role-to-instance-profile --instance-profile-name prossima-ssm-bastion --role-name prossima-ssm-bastion
+
+# 1. Launch a small Amazon Linux 2023 instance in a PUBLIC subnet, enrolled in
+#    SSM (~1-2 min to come online):
+BASTION_ID=$(aws ec2 run-instances \
+  --image-id $(aws ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-x86_64-minimal --query 'Parameter.Value' --output text) \
+  --instance-type t3.micro \
+  --subnet-id <a_public_subnet_id> \
+  --iam-instance-profile Name=prossima-ssm-bastion \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=prossima-c1-init-bastion}]' \
+  --query 'Instances[0].InstanceId' --output text)
+
+# 2. Port-forward the RDS endpoint to localhost:5432 through SSM:
+aws ssm start-session --target "$BASTION_ID" \
+  --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters '{"host":["<rds_primary_address>"],"portNumber":["5432"],"localPortNumber":["5432"]}'
+
+# 3. In another shell, fetch the RDS-managed master password and init the DBs:
+MASTER_PW=$(aws secretsmanager get-secret-value \
+  --secret-id <rds_master_password_secret_arn> \
+  --query 'SecretString' --output text | jq -r .password)
+REMINDER_AGENT_PASSWORD="<generate a strong password>"
+PGPASSWORD="$MASTER_PW" psql -X -v ON_ERROR_STOP=1 \
+  -h localhost -p 5432 -U postgres -d postgres \
+  -v app_password="$REMINDER_AGENT_PASSWORD" \
+  -f infra/aws/scripts/init-app-databases.sql
+
+# 4. Run migrations THROUGH THE TUNNEL. The session in step 2 forwards the
+#    private RDS to localhost:5432, but the migration tools read *_DATABASE_URI
+#    from .env (the PRIVATE endpoint) — those DSNs cannot connect from the
+#    laptop. Override each to localhost for the run, using the reminder_agent
+#    role created in step 3 (it owns the DBs). sslmode=require stays — the RDS
+#    enforces TLS, and `require` does not check the hostname, so localhost works:
+PW="$REMINDER_AGENT_PASSWORD"   # set in step 3
+FRONT_DATABASE_URI="postgresql://reminder_agent:${PW}@localhost:5432/dust_front?sslmode=require" \
+  npm -w front run migration:apply
+CONNECTORS_DATABASE_URI="postgresql://reminder_agent:${PW}@localhost:5432/dust_connectors?sslmode=require" \
+  npm -w connectors run migration:apply
+CORE_DATABASE_URI="postgresql://reminder_agent:${PW}@localhost:5432/dust_api?sslmode=require" \
+OAUTH_DATABASE_URI="postgresql://reminder_agent:${PW}@localhost:5432/dust_oauth?sslmode=require" \
+  ( cd core && cargo run --bin init_db )
+# then verify: SHOW ssl = on; pg_stat_replication shows the replica.
+
+# 5. Tear the bastion down (it is not managed by Terraform):
+aws ec2 terminate-instances --instance-ids "$BASTION_ID"
+```
+
+> The `reminder_agent` role password (`REMINDER_AGENT_PASSWORD` above) is set
+> out-of-band here; wire it into Secrets Manager as part of Phase D7. The
+> **master** password is already RDS-managed (`rds_master_password_secret_arn`).
+
+Then:
+
+1. **Swap `.env`** — point the 5 `*_DATABASE_URI` at `rds_primary_endpoint` and
+   the 4 `*_READ_REPLICA_URI` at `rds_replica_endpoints[0]` (same DB names; only
+   the host changes). Keep `DB_SSL` / `CORE_DB_TLS` at their default (`require`);
+   do **not** set `=disable` for RDS.
+2. **Replica URIs** — the 4 `*_READ_REPLICA_URI` are set in `.env` by the
+   operator for now. Wiring them through Secrets Manager / ECS config is tracked
+   as a follow-up; **issue #7 stays open** until the deployed values and replica
+   connectivity are verified end-to-end.
+
+### Teardown (break-glass — greenfield pre-traffic only)
+
+The primary is fail-closed by default (issue #7: the prod instance must never be
+destroyed once it holds real data): `db_deletion_protection = true`,
+`skip_final_snapshot = false`, and `lifecycle.prevent_destroy = true`. To destroy
+for a clean greenfield re-create:
+
+1. Edit `rds.tf` and flip `lifecycle.prevent_destroy` to `false` (the explicit
+   break-glass code change — Terraform forbids a variable here).
+2. In tfvars set `db_deletion_protection = false` and `db_skip_final_snapshot = true`.
+3. `terraform apply` (to pick up the lifecycle + var changes), then `terraform destroy`.
+4. Revert the `prevent_destroy` edit before re-applying.
+
+The read replica needs no break-glass: it hardcodes `skip_final_snapshot = true`
+and is removed by setting `db_create_read_replica = false`.
+
+### Cost (ap-southeast-2, ballpark)
+
+`db.t4g.small` Multi-AZ primary + single-AZ replica ≈ **3× one instance**
+(~$55–65/mo). Set `db_create_read_replica = false` for a cheaper first apply
+(the replica env vars then alias the primary until it is toggled back on).
