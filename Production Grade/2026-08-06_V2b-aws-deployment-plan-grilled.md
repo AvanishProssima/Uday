@@ -171,7 +171,7 @@ Decision point: **Mountpoint-for-S3 vs goofys** (recommend Mountpoint). **UNVERI
 ---
 
 ## GO/NO-GO gate (unchanged from doc §8)
-TLS everywhere · secrets in Secrets Manager (no plaintext) · IAM least-priv per task role + scoped sandbox STS role · WAF · GuardDuty · RDS Multi-AZ+PITR · S3 versioning+CRR · health checks every service · CloudWatch alarms · tested rollback per service · `STORAGE_BACKEND=s3` verified end-to-end · sandbox cold-start/wake/refreshCredential/pod-state-restore verified · Bedrock serving every dropdown model · `tsgo --noEmit` + `cargo check` clean · migrations automated as pre-deploy gate · 48h soak clean.
+TLS everywhere · secrets in Secrets Manager (no plaintext) · IAM least-priv per task role + scoped sandbox STS role · WAF · GuardDuty · RDS Multi-AZ+PITR · S3 versioning+CRR · health checks every service · CloudWatch alarms · tested rollback per service · `STORAGE_BACKEND=s3` verified end-to-end · sandbox cold-start/wake/refreshCredential/pod-state-restore verified · **Bedrock serving every dropdown model that has a Bedrock equivalent** (the 4 with none — mistral-medium-3-5, mistral-small-latest, codestral-latest, deepseek-v4-pro — stay native by design and are exempt from the Bedrock matrix) · `tsgo --noEmit` + `cargo check` clean · migrations automated as pre-deploy gate · 48h soak clean.
 
 ## Sequencing & critical path
 ```

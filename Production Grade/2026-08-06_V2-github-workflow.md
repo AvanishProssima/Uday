@@ -52,10 +52,16 @@ Rules:
 > As of V2 (2026-08-06), `origin/main` holds only the initial commit. All real
 > work (Bedrock/DeepSeek providers, RDS cutover, V1 plan, Phase A) lives on
 > `feat/bedrock-litellm-and-deepseek-providers` and has not been merged to main.
-> **Branch new work off `feat/bedrock-litellm-and-deepseek-providers` until that
-> branch is merged to main** — branching off bare main would not compile (the
-> code depends on feat-branch changes). Once the feat branch merges to main,
-> delete this exception and return to the "off main" rule above.
+>
+> **Active base (use for EVERY workflow command):**
+> ```
+> ACTIVE_BASE=feat/bedrock-litellm-and-deepseek-providers
+> ```
+> Branch off it, fetch it, rebase onto it, and **target it when opening PRs** —
+> not `main`. Branching off bare `main` would not compile (the code depends on
+> feat-branch changes); opening a PR against `main` sends it to the wrong base.
+> Once `feat/…` merges to `main`, set `ACTIVE_BASE=main` and delete this
+> exception.
 - If an issue needs multiple PRs (rare), suffix: `…-part2`.
 
 ---
@@ -65,22 +71,33 @@ Rules:
 ```
 1. Pick an issue whose deps are all closed.
 2. Assign it to yourself; move the issue to "In Progress".
-3. git checkout main && git pull
+3. git checkout "$ACTIVE_BASE" && git pull   # = feat/bedrock-litellm-and-deepseek-providers (see §2)
 4. git checkout -b ws-<N>/<ticket-id>-<slug>
 5. Implement. Commit with messages like:
-      feat(ws-4): add TEMPORAL_ADDRESS override (closes #<issue>)
+      feat(ws-4): add TEMPORAL_ADDRESS override (refs #<issue>)
    or fix(ws-2): … / chore(ws-1): … — start with the conventional-commit type,
-   scope = ws-<N>, and reference the issue.
+   scope = ws-<N>, and reference the issue. Use `refs #<issue>` by default
+   (see "Closing keyword" below for when `closes` is appropriate).
 6. Push: git push -u origin ws-<N>/<ticket-id>-<slug>
-7. Open a PR targeting main. PR body references the issue and lists the DoD
-   checkboxes. Link any verification output (tsgo/cargo output, smoke results).
-8. On PR merge, the issue auto-closes (via "closes #<issue>" in the PR body or
-   a commit message). Move the issue to "Done".
+7. Open a PR targeting "$ACTIVE_BASE" (NOT main). PR body references the issue
+   and lists the DoD checkboxes. Link any verification output (tsgo/cargo
+   output, smoke results).
+8. On PR merge, close the issue per the "Closing keyword" rule below and move
+   it to "Done".
 ```
 
-**Closing keyword:** use `closes #<issue>` (or `fixes`/`resolves`) in the PR
-description so GitHub closes the issue on merge. One issue per PR keeps the
-history reviewable and rollback-safe.
+**Closing keyword — `closes` vs `refs`:** the default is **`refs #<issue>`**
+(reference only). Many tickets here mix code/IaC with **live operator
+acceptance** (applied infra, a reachable DB, replica verification, smoke tests)
+that a merged diff cannot demonstrate — `closes #<issue>` would mark those
+complete prematurely. So:
+- Use **`refs #<issue>`** for any ticket whose DoD includes operator-gated or
+  live-evidence conditions; close the issue manually only after that evidence
+  is attached to it.
+- Reserve **`closes #<issue>`** (auto-close on merge) for tickets whose
+  **entire** DoD is satisfied by the merged diff.
+
+One issue per PR keeps the history reviewable and rollback-safe.
 
 ---
 

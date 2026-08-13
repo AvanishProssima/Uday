@@ -59,23 +59,26 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 - **DoD:** test file exists and runs (skips gracefully without creds); `tsgo` exit 0.
 - **Gate:** this ticket closes Phase A. No Phase B+ work until it's green.
 
-## TICKET-A9 · Fold audit corrections into the AWS plan doc  [CODE/DOC] [SEQ: none]  [P]
+## TICKET-A9 · Fold audit corrections into the V1 AWS plan doc  [CODE/DOC] [SEQ: none]  [P]  🔶 OPEN (remaining work)
 **Prompt seed:** "Edit `Production Grade/2026-08-04_V1-aws-migration-plan.md`: (1) delete WS-1 step 2 (connectors migrate.js patch — already exists at `connectors/esbuild.config.ts:28-29`); (2) replace '37 non-test consumers' with '~26–32'; (3) fix `types.ts:127-128` → `types.ts:126-127` (Appendix B item 15 + security checklist); (4) add a VERIFIED GOTCHA box listing: Temporal `.tmprl.cloud:7233` hardcode (`front/lib/temporal.ts:79`, `connectors/src/lib/temporal.ts:74`), `init_db.rs:12` silent no-op, `psql`-on-PATH requirement, DeepSeek R1 placeholder (`litellm/config.yaml:82-98`)."
-- **DoD:** doc edited; no contradiction with `2026-08-06_V2b-aws-deployment-plan-grilled.md`.
+- **Status:** 🔶 **OPEN.** The V1 plan is **superseded by V2** (`2026-08-06_V2b-…grilled.md` + this tickets file), so these corrections are low-priority — but A9 is not "done" until they land. Remaining deltas in `2026-08-04_V1-aws-migration-plan.md`: the "37 consumers" count (→ ~26–32), the connectors-storage "migration gap" (no gap — A7 is done), and the `types.ts:127-128` → `:126-127` line refs. Either apply them, or close A9 as superseded-by-V2 with the deltas noted.
+- **DoD:** V1 plan corrected (or A9 closed as superseded-by-V2 with deltas noted); no contradiction with V2b.
 
 ---
 
 # Phase B — AWS Foundation + Images (WS-0, WS-1)
 
-## TICKET-B1 · Terraform bootstrap + VPC + KMS + account baseline  [IaC] [SEQ: none]  [P]
-**Scope:** new repo `dust-aws-infra`. S3 tfstate + DynamoDB lock; VPC (3 AZ pub/private, IGW, NAT); VPC endpoints (S3, ecr.api, ecr.dkr, sts, secretsmanager, logs); KMS key; CloudTrail; root MFA + account password policy.
-- **DoD:** `terraform init && plan` clean; `apply` in a scratch account succeeds; no changes on re-plan.
-- **Note:** this is operator-run (`[OPS]`); subagent writes the `.tf` files.
+## TICKET-B1 · Terraform foundation — VPC + KMS + CloudTrail + account baseline  [IaC] [SEQ: none]  [P]  ✅ MERGED (#37)
+**Scope (as-built, in-monorepo per ADR-001 — NOT a separate `dust-aws-infra` repo):** `infra/aws/` — S3 tfstate + DynamoDB lock; VPC (3 AZ pub/private, IGW, NAT); VPC endpoints (S3, ecr.api, ecr.dkr, sts, secretsmanager, logs); KMS key; CloudTrail; root MFA + account password policy.
+- **Status:** code merged via #37. Issue #2 stays OPEN until the operator DoD is evidenced (tfstate bootstrap, a real `terraform apply`, an idempotent re-plan, root-MFA enabled) — a merge is not operational acceptance.
+- **DoD (operational, gates closing #2):** `terraform init && plan` clean; `apply` succeeds; no changes on re-plan; `aws iam get-account-summary --query SummaryMap.AccountMFAEnabled` → `1`.
+- **Note:** `[OPS]` — operator runs `terraform apply`; the `.tf` is already in-tree.
 
-## TICKET-B2 · Validate Bedrock model availability (PREMISE GATE)  [OPS] [SEQ: B1]
-**Scope:** `aws bedrock list-foundation-models --region ap-southeast-2` + `list-inference-profiles`. Diff all 15 `litellm/config.yaml` aliases against the listing. **Known-wrong:** 3 DeepSeek aliases route to R1 — drop or keep on native. Rewrite `config.yaml` with verified ids. Smoke 1 Claude + 1 Mistral + 1 DeepSeek via `RUN_LLM_TEST=true`.
-- **DoD:** all aliases resolve to a real Bedrock model id; smoke test streams a response (not 404/ValidationException).
-- **Why gate first:** if required models aren't in ap-southeast-2 even cross-region, the region decision reopens.
+## TICKET-B2 · Validate Bedrock model availability (PREMISE GATE)  [OPS] [SEQ: B1]  ✅ PASS (#3 closed 2026-08-12)
+**Scope:** `aws bedrock list-foundation-models --region ap-southeast-2` + `list-inference-profiles`. Diff the **11** `litellm/config.yaml` aliases against the listing. The corrected config has **11** aliases, all `ap-southeast-2`, DeepSeek → `deepseek.v3.2` (**not R1** — R1 was the known-wrong mapping, now fixed); the 4 models with no Bedrock equivalent (mistral-medium-3-5, mistral-small-latest, codestral-latest, deepseek-v4-pro) stay native by design. Smoke 1 Claude + 1 Mistral + 1 DeepSeek via `RUN_LLM_TEST=true`.
+- **Status:** ✅ VERDICT: PASS (2026-08-12, #3 closed). Catalog confirmed; DeepSeek + Mistral proven live end-to-end; Claude account-access request is a non-blocking operational follow-up, not an apply gate. **Phase C `terraform apply` is unblocked.**
+- **DoD:** all aliases resolve to a real Bedrock model id (or stay native by design); smoke streams a response.
+- **Why it was a gate:** had a required family been absent even cross-region, the region decision would have reopened.
 
 ## TICKET-B3 · ECR repos + lifecycle + OIDC GHA role  [IaC] [SEQ: B1]  [P]
 **Scope:** 7 ECR repos (`dust/front-api`, `dust/front-workers`, `dust/core`, `dust/connectors`, `dust/oauth`, `dust/egress-proxy`, `dust/litellm`); lifecycle (keep last N, expire untagged); GitHub OIDC provider + one IAM role per workflow (no long-lived keys).
@@ -95,29 +98,37 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 
 > Each ticket is `[OPS]` + `[IaC]`. Data-loss risk — never `terraform destroy` on imported RDS.
 
-## TICKET-C1 · Adopt RDS into Terraform + Multi-AZ + replica + PITR  [SEQ: B1]
-**Scope:** `terraform import aws_db_instance.primary <id>`; reconcile config; enable Multi-AZ; add read replica; enable PITR / 30-day backups. Wire real `*_READ_REPLICA_URI` (currently = primary, `.env:206-209`).
-- **DoD:** `terraform plan` clean post-import; replica reachable; `SHOW ssl` on RDS = `on`.
+## TICKET-C1 · Production RDS — fresh-create (Path A) in the foundation VPC + Multi-AZ + replica + PITR  [SEQ: B1]  ✅ MERGED (#45)
+> **Strategy: fresh-create (Path A).** A brand-new, empty RDS is created in the B1 foundation VPC — NOT a `terraform import` and NOT a snapshot-restore. The operator then creates the 5 app DBs + the `reminder_agent` role (`infra/aws/scripts/init-app-databases.sql`) and runs migrations for a clean `schema_migrations` ledger. The snapshot-restore (Path B, decided then reverted 2026-08-13) was blocked: the throwaway `reminder-agent-prod` is in a different AWS account, encrypted with AWS's un-shareable default key (`alias/aws/rds`), and carried no data worth preserving.
+**Scope (as-built, `infra/aws/rds.tf`):** `aws_db_subnet_group` (B1 private subnets) + `aws_db_parameter_group` (postgres16, `rds.force_ssl=1`, `name_prefix`) + `aws_security_group` (5432 from `var.vpc_cidr` → ECS task SG in D2) + `aws_db_instance.primary` (PostgreSQL 16.x **declared**, Multi-AZ, storage-encrypted w/ foundation CMK, `manage_master_user_password=true`, `publicly_accessible=false`, `lifecycle.prevent_destroy=true`) + `aws_db_instance.replica` (different AZ, `replicate_source_db=primary.arn`). Wire the 4 `*_READ_REPLICA_URI` to the replica (Secrets-Manager wiring is D7; #7 stays open).
+- **Operator steps (after apply):** reach the private RDS via an SSM Session Manager bastion → fetch the RDS-managed master password from Secrets Manager → run `init-app-databases.sql` (5 DBs + `reminder_agent` role) → `migration:apply` + `init_db` (fresh ledger) → swap `.env` DSNs to the new endpoint (**don't** set `DB_SSL=disable`/`CORE_DB_TLS=disable` for RDS) → retire `reminder-agent-prod` after soak.
+- **DoD (gates closing #7):** `terraform plan` clean post-apply; 5 DBs present; replica reachable (`pg_stat_replication`); `SHOW ssl=on`; `migration:status` 0 pending (fresh ledger, migrated not carried).
 
 ## TICKET-C2 · ElastiCache Redis (Multi-AZ)  [SEQ: B1]  [P]
 **Scope:** `aws_elasticache_replication_group` for cache + queues. Wire `REDIS_URI`/`REDIS_CACHE_URI`.
 - **DoD:** app pings both; `redis-cli` from a private-subnet ECS task connects.
 
-## TICKET-C3 · OpenSearch Service domain  [SEQ: B1]  [P]  ⚠ UNVERIFIED
-**Scope:** first verify the exact ES version/features the app uses (grep `front/` for ES API surface), then create `aws_opensearch_domain` matching. Wire `ELASTICSEARCH_URL`/`USERNAME`/`PASSWORD`.
-- **DoD:** version parity verified; app indexing works against the new domain.
+## TICKET-C3 · OpenSearch Service domain + ES→OpenSearch client swap  [SEQ: B1]  [P]  [CODE+IaC]
+**Scope:** create `aws_opensearch_domain` (engine OpenSearch 2.x, B1 private subnets, foundation KMS, master-user auth) **AND swap the app's client to `@opensearch-project/opensearch`.** Investigation: front uses `@elastic/elasticsearch ^8.15.0` as a **plain v8 client** (`front/lib/api/elasticsearch.ts:107-111`, no `compatibility:7` mode) — its product-check can reject a non-Elastic server, so a client swap is required. The query DSL itself is 7.x-compatible (no kNN/dense_vector/runtime-fields in use). The `user_search` index uses the **`analysis-icu`** plugin (`front/lib/user_search/indices/user_search_1.settings.*.json`) — present on OpenSearch 2.x, but the domain must ship it. Wire `ELASTICSEARCH_URL`/`USERNAME`/`PASSWORD`.
+- **Operator step (after apply + code swap):** create the 3 live indices — `tsx front/scripts/create_elasticsearch_index.ts --index-name agent_message_analytics --index-version 1` (repeat for `user_search`, `agent_document_outputs`).
+- **DoD:** client swapped (`tsgo` clean); domain engine OpenSearch 2.x; `analysis-icu` present; live `client.ping()` + index + search works against the new domain.
 
-## TICKET-C4 · Qdrant on EC2 (primary + secondary)  [SEQ: B1]  [P]
-**Scope:** 2 × `aws_instance` + EBS + `aws_backup_plan`. Ports 6333/6334. Snapshot schedule.
-- **DoD:** both nodes reachable; collection migration from docker qdrant succeeds; snapshots scheduled.
+## TICKET-C4 · Qdrant on EC2 (primary + secondary, authenticated)  [SEQ: B1]  [P]  [IaC+OPS]
+**Scope:** 2 × `aws_instance` in B1 private subnets replicating the `docker-compose.yml` Qdrant topology: image `qdrant/qdrant:v1.18.3`, ports **6333 (REST) / 6334 (gRPC) / 6335 (gossip)**; secondary joins the primary via `--bootstrap`; EBS for `/qdrant/storage`; `aws_backup_plan` for snapshots; SG scoped to the ECS task SG (D2). **Auth is mandatory at boot:** core reads `QDRANT_CLUSTER_0_URL` **AND** `QDRANT_CLUSTER_0_API_KEY` (`core/src/data_sources/qdrant.rs:83-96`) and **fails to start** if the API key is absent (`core/bin/core_api.rs:92`) — provision Qdrant API-key auth and inject the key via D2/D7. Point `QDRANT_CLUSTER_0_URL` at the primary's 6334.
+- **Operator step:** migrate collections from docker Qdrant (snapshot/restore or re-embed). Dimensions are **embedder-dependent** (`core/bin/qdrant/create_collection.rs:137` → `embedder.embedding_size()`: OpenAI=1536, **Mistral=1024**), distance Cosine; quantization is scalar int8 with **`always_ram: true`** (the quantized vectors stay in RAM; the original vectors and payloads are `on_disk`).
+- **DoD:** both nodes reachable + cluster healthy; **authenticated** connectivity (key injected); collection migration succeeds; snapshots scheduled.
 
 ## TICKET-C5 · Temporal self-hosted on ECS (CODE + IaC)  [SEQ: C1, C3]  ⚠ needs code change
-**Scope:** ECS deployment of `temporalio/auto-setup` + its own RDS + OpenSearch. **Code change (plan missed):** add `TEMPORAL_ADDRESS` env override to `front/lib/temporal.ts:79` and `connectors/src/lib/temporal.ts:74` so the address isn't derived from the `.tmprl.cloud` namespace suffix. Post-boot, register search attributes: `temporal operator search-attribute create --name connectorId --type Int --name conversationId --type Text --name workspaceId --type Text`.
-- **DoD:** workers connect; workflows execute; `temporal operator search-attribute list` shows all 3.
+**Scope:** ECS deployment of `temporalio/auto-setup` + its own RDS + OpenSearch (reuse C1/C3 patterns, separate DB from the app RDS).
+- **Code — `TEMPORAL_ADDRESS` (PR #42, OPEN):** add a `TEMPORAL_ADDRESS` env override to `front/lib/temporal.ts` and `connectors/src/lib/temporal.ts` so the address isn't derived from the `.tmprl.cloud` namespace suffix. Merge #42.
+- **⚠ TLS/mTLS contract (review finding — PR #42 does NOT cover this):** both Temporal clients **require** `TEMPORAL_CERT_PATH` + `TEMPORAL_CERT_KEY_PATH` in production/staging and **always send `tls.clientCertPair`** (`front/lib/temporal.ts:66-86`, `connectors/src/lib/temporal.ts:61-81`). A plain `temporalio/auto-setup` frontend (no mTLS) will fail to connect. Two resolution paths — **decide at implementation**: **(a)** deploy Temporal **with mTLS** (IaC provisions TLS termination, server-name/trust, client-cert/key + secret delivery via D7; no client code change beyond #42); or **(b)** make the client's mTLS **conditional** (code change: only build `clientCertPair` when a `TEMPORAL_MTLS`-style flag is set). Specify the chosen contract in the IaC scope either way.
+- **Post-boot (operator):** register search attributes — `temporal operator search-attribute create --name connectorId --type Int --name conversationId --type Text --name workspaceId --type Text` — then set `TEMPORAL_ADDRESS` to the self-hosted endpoint (private DNS from D5).
+- **DoD (3 of 3 to close #11):** `tsgo` clean (✅ via #42); the TLS/mTLS contract is chosen and wired; workers connect + a real workflow reaches `Running` in the UI; `temporal operator search-attribute list` shows all 3.
 
-## TICKET-C6 · 9 S3 buckets (versioned, SSE-KMS, TLS-only)  [SEQ: B1]  [P]
-**Scope:** `aws_s3_bucket` × 9 + versioning + public-access-block + TLS-only bucket policy. Buckets: data-sources, upsert-queue, webhook-requests, llm-traces, poke-user-config, tables, private-uploads, public-uploads, egress-policy. IAM policy granting front task role access scoped to the 9.
-- **DoD:** `aws s3api` confirms versioning + policy; app writes/reads with `STORAGE_BACKEND=s3`.
+## TICKET-C6 · 9 S3 buckets (versioned, SSE-KMS, TLS-only)  [SEQ: B1]  [P]  [IaC]
+**Scope:** `aws_s3_bucket` × 9 + versioning + public-access-block + SSE-KMS (foundation CMK) + TLS-only (`aws:SecureTransport`) bucket policy. The 9, by consumer: **8 consumed by `front/lib/file_storage/config.ts`** — `DUST_UPLOAD_BUCKET` (public), `DUST_PRIVATE_UPLOADS_BUCKET`, `DUST_UPSERT_QUEUE_BUCKET`, `DUST_DATA_SOURCES_BUCKET`, `DUST_WEBHOOK_REQUESTS_BUCKET`, `DUST_LLM_TRACES_BUCKET`, `DUST_POKE_USER_CONFIG_BUCKET`, `DUST_TABLES_BUCKET`; **1 consumed by egress-proxy** — `EGRESS_PROXY_POLICY_BUCKET` (not exercised until E6, create now for parity). IAM: policy granting the front task role access scoped to the 9 (task role lands in D2 — create the policy now, attach then).
+- **Operator step (after apply):** set the 8 `DUST_*_BUCKET` env vars + flip `STORAGE_BACKEND=s3`; smoke via `lib/file_storage/backend.test.ts`. Buckets MUST be versioned for `getSortedFileVersions` parity.
+- **DoD:** versioning + public-access-block + TLS-only policy confirmed (`aws s3api`); app writes/reads with `STORAGE_BACKEND=s3`. The all-8-bucket smoke matrix is the strong gate but **depends on PR #49** (`DUST_TEST_STORAGE_BUCKETS`, plural) — until #49 merges, the contract suite accepts a single `DUST_TEST_STORAGE_BUCKET`, so mark the matrix contingent on #49 (or merge #49 first and update issue #12 to the expanded acceptance).
 
 ---
 
@@ -127,9 +138,10 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 **Scope:** public ALB, ACM cert, target groups per service, 443 TLS listener. (WAF in F3.)
 - **DoD:** `curl https://<alb>/api/healthz` → 200 (after D4).
 
-## TICKET-D2 · ECS cluster + 6 task definitions  [SEQ: C1, C2, C3, C4, C5, C6, B4]
-**Scope:** Fargate cluster; task defs for front-api, front-workers, core-api, oauth, connectors, litellm in private subnets. Secret refs via Secrets Manager `valueFrom`. Health probes: front-api `/api/healthz/ready` + `/startup`; others `GET /` (liveness only).
-- **DoD:** each task boots and reaches healthy on the ALB target group.
+## TICKET-D2 · ECS cluster + 6 task definitions  [SEQ: D1, B4, C1, C2, C3, C4, C5, C6]
+**Scope:** Fargate cluster; task defs for front-api, front-workers, core-api, oauth, connectors, litellm in private subnets. Secret refs via Secrets Manager `valueFrom`. Depends on **D1** (ALB + target groups) and **B4** (images in ECR) — both land before D2.
+- **Health checks (corrected):** `front-api` exposes HTTP → `/api/healthz/ready` + `/startup` on its ALB target group. **`front-workers` is worker-only** — it runs `start_worker.js` (`dockerfiles/front.Dockerfile:165`) with **no HTTP listener**, so an ALB health check cannot pass; gate it on **ECS task/container health or Temporal worker registration**, not an ALB probe. Same for any other worker-only service.
+- **DoD:** each task boots; HTTP services reach healthy on the ALB target group; worker-only services register with Temporal (or pass container health) — not an ALB 200.
 
 ## TICKET-D3 · Add substantive readiness probes to core-api / oauth / connectors / egress-proxy  [CODE] [SEQ: none]  [P]
 **Scope:** each currently has only a trivial `GET /` → 200. Add a `/ready` that pings its DB/cache with a 2s timeout (mirror front-api's `routes/healthz/ready.ts` pattern). Sites: `core/bin/core_api.rs:329`, `core/src/oauth/app.rs:652`, `connectors/src/api_server.ts:56`, `egress-proxy/src/health.rs:38`.
@@ -176,11 +188,11 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 - **DoD:** scripts present; static review against the GCS originals for parity of isolation guarantees.
 
 ## TICKET-E4 · Rebuild `dust-sbx-bedrock` image (Mountpoint + ECR)  [OPS] [SEQ: E3]
-**Scope:** in the separate sandbox-image repo: replace `gcsfuse` apt with Mountpoint-for-S3; bake `dust-s3-*` scripts; push to ECR. Update `front/lib/api/sandbox/image/e2b_template.ts:34,46` from `fromGCPRegistry` → E2B's ECR factory. New E2B template version.
+**Scope:** in the separate sandbox-image repo: replace `gcsfuse` apt with Mountpoint-for-S3; bake `dust-s3-*` scripts; push to ECR. Update `front/lib/api/sandbox/providers/e2b_template.ts:34,46` (**correct path** — there is no `front/lib/sandbox/e2b.ts` and no `image/e2b_template.ts`) from `fromGCPRegistry` → a new E2B **ECR** factory (none exists today — mirror `createGCPRegistryFactory` at `e2b_template.ts:34-49`, wired at `front/scripts/sandbox_image_build.ts:148-155`). New E2B template version.
 - **DoD:** sandbox cold-start works; wake (post-`betaPause`) mount survives; `refreshCredential` re-mints; subsequent read works.
 
 ## TICKET-E5 · Pod-state durability → litestream native S3  [CODE] [SEQ: E4]  ⚠ deepest coupling
-**Scope:** switch litestream to native S3 replica (`front/lib/api/sandbox/image/litestream/litestream.yml`). Update `db.ts` restore to read via S3 SDK / `aws s3 cp` (not through FUSE). `deletePodStatePrefix` (`db.ts:708`) → S3 `DeleteObjects` by prefix.
+**Scope:** switch litestream to native S3 replica (`front/lib/api/sandbox/image/litestream/litestream.yml`). Update `db.ts` restore to read via the **S3 SDK inside the trusted process** (`GetObject` → restore) — **not** through FUSE, and **not** via a bare `aws s3 cp` (SEC3: a PATH-resolved `aws` inside the sandboxed root-command path could be swapped for an attacker-controlled binary). `deletePodStatePrefix` (`db.ts:708`) → S3 `DeleteObjects` by prefix. If a CLI is ever unavoidable, resolve and validate an absolute executable path **outside** the sandbox before constructing the root command.
 - **DoD:** create a pod session, force cold restart, SQLite restored from S3. Test exhaustively — this is load-bearing for pod sessions.
 
 ## TICKET-E6 · Egress-proxy policy store GCS → S3 + new egress IPs  [CODE+IaC] [SEQ: E2]  [P]
@@ -222,10 +234,11 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 **Wave 1 (now, all parallel, no deps):** A1, A6, A5, B1, B5, A9, D3, D6, F4, F6.
 **Wave 2 (after A1):** A2, A4.
 **Wave 3 (after A2/A4/A6):** A3, then A7a–d (parallel), then A8. **← Phase A gate.**
-**Wave 4 (after B1):** B2 (premise gate), B3, C1–C6 (parallel), D1.
-**Wave 5 (after Phase A + B4 + C*):** D2, then D4, D5, D7, B4, F1, F2, F3.
-**Wave 6 (after WS-3 done):** E0 (premise gate) → E1 → E2 → E3 → E4 → E5; E6 parallel with E2.
-**Wave 7:** F5 (cutover) — last.
+**Wave 4 (after B1):** B2 (premise gate ✅ PASS), B3, **B4 (build → ECR)**, and **C1, C2, C3, C4, C6** (parallel — all depend only on B1). **C5 IaC is deferred** — it depends on C1 + C3.
+**Wave 5 (after B4 + C1/C3):** D1 (ALB + target groups), then **D2** (needs D1 + B4 + all of C). **C5 IaC** starts here once C1 + C3 are applied (its own RDS + OpenSearch reuse).
+**Wave 6 (after D2):** D4, D5, D7, F1, F2, F3.
+**Wave 7 (after WS-3 done):** E0 (premise gate) → E1 → E2 → E3 → E4 → E5; E6 parallel with E2.
+**Wave 8:** F5 (cutover) — last.
 
 **Critical path:** A1 → A2 → A3 → A8 → E0 → E1 → E2 → E4 → E5 → F5.
 **Two premise gates that can change everything:** B2 (Bedrock availability) and E0 (Mountpoint + betaPause). Run both early.
