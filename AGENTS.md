@@ -34,6 +34,12 @@ provisioned ✅ but **empty**; no RDS/Redis/OpenSearch/EC2/app-buckets yet.
 - **B2 DoD caveat** — the Claude live smoke never ran (Bedrock model-access
   request pending); DeepSeek + Mistral proven. Run it before
   `PREFERRED_LLM_HOST=litellm` serves Claude in prod.
+- **Org-state findings (→ TICKET-F1)** — live check of org `o-tq9ny6o1b8`
+  (mgmt acct `372303522230`, member `266735844563`) found: (a) a **stray
+  second org trail** `prossima-workspace-trail` not in Terraform state —
+  every org event logged twice, drift-invisible; (b) the prod trail's
+  `kms_key_id` temporarily removed (in-file debugging note) → logs are
+  SSE-S3, not SSE-KMS. Both recorded in TICKET-F1; decide/fix before Phase F.
 
 **Verification:** `npx tsgo --noEmit` exit 0 (front + front-api);
 `sort_endpoints.test.ts` 12/12 (DB-free config); env-check change is

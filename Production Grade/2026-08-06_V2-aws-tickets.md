@@ -233,7 +233,10 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 
 ## TICKET-F1 · WAF + GuardDuty + Security Hub + CloudTrail  [IaC] [SEQ: D1]  [P]
 **Scope:** `aws_wafv2_web_acl` on ALB (OWASP managed rules + rate-based); `aws_guardduty_detector`; Security Hub; CloudTrail org trail (from B1).
-- **DoD:** WAF blocks a test SQLi; GuardDuty detector active.
+- **⚠ Open CloudTrail findings (live-checked 2026-08-14, org `o-tq9ny6o1b8`, mgmt acct `372303522230`):**
+  1. **Stray second org trail** — `prossima-workspace-trail` (org + multi-region) exists live but is **not in Terraform state** (state has exactly one `aws_cloudtrail`). Every org API event is logged twice into two buckets; Insights anomalies would double-bill; and it's invisible to `terraform plan` (drift by omission). **Decide: import into Terraform or delete.** Lean: delete — one canonical org trail.
+  2. **Trail KMS encryption disabled** — `infra/aws/cloudtrail.tf` has `kms_key_id` *temporarily removed* (debugging note in-file: isolating `InsufficientEncryptionPolicyException`). Logs are currently SSE-S3, not SSE-KMS with the foundation CMK. Root cause is usually a missing `kms:GenerateDataKey` grant for `cloudtrail.amazonaws.com` in the key policy — fix and re-add before F1 closes.
+- **DoD:** WAF blocks a test SQLi; GuardDuty detector active; exactly ONE org trail in Terraform state, KMS-encrypted with the foundation CMK.
 
 ## TICKET-F2 · CodeDeploy blue/green + CI/CD pipeline  [IaC+CODE] [SEQ: D2, B4]  [P]
 **Scope:** push → build to ECR → CodeDeploy blue/green to ECS; migration task as pre-deploy gate; auto-rollback on alarm.
