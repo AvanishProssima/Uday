@@ -205,19 +205,25 @@ aws iam create-instance-profile --instance-profile-name prossima-ssm-bastion
 aws iam add-role-to-instance-profile --instance-profile-name prossima-ssm-bastion --role-name prossima-ssm-bastion
 
 # 1. Launch a small Amazon Linux 2023 instance in a PUBLIC subnet, enrolled in
-#    SSM (~1-2 min to come online):
+#    SSM (~2-4 min to come online). Use the STANDARD al2023-ami-kernel-default
+#    AMI, NOT the *minimal* variant — minimal does NOT ship amazon-ssm-agent
+#    (verified live 2026-08-15: boots in 8s, cloud-init clean, SSM never
+#    registers). The earlier al2023-ami-x86_64-minimal parameter path also
+#    does not exist.
 BASTION_ID=$(aws ec2 run-instances \
-  --image-id $(aws ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-x86_64-minimal --query 'Parameter.Value' --output text) \
+  --image-id $(aws ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 --query 'Parameter.Value' --output text) \
   --instance-type t3.micro \
   --subnet-id <a_public_subnet_id> \
   --iam-instance-profile Name=prossima-ssm-bastion \
   --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=prossima-c1-init-bastion}]' \
   --query 'Instances[0].InstanceId' --output text)
 
-# 2. Port-forward the RDS endpoint to localhost:5432 through SSM:
+# 2. Port-forward the RDS endpoint to a local port through SSM (15432, NOT
+#    5432 — the local Docker postgres binds 0.0.0.0:5432 and would swallow
+#    the connections):
 aws ssm start-session --target "$BASTION_ID" \
   --document-name AWS-StartPortForwardingSessionToRemoteHost \
-  --parameters '{"host":["<rds_primary_address>"],"portNumber":["5432"],"localPortNumber":["5432"]}'
+  --parameters '{"host":["<rds_primary_address>"],"portNumber":["5432"],"localPortNumber":["15432"]}'
 
 # 3. In another shell, fetch the RDS-managed master password and init the DBs:
 MASTER_PW=$(aws secretsmanager get-secret-value \
@@ -230,20 +236,31 @@ PGPASSWORD="$MASTER_PW" psql -X -v ON_ERROR_STOP=1 \
   -f infra/aws/scripts/init-app-databases.sql
 
 # 4. Run migrations THROUGH THE TUNNEL. The session in step 2 forwards the
-#    private RDS to localhost:5432, but the migration tools read *_DATABASE_URI
-#    from .env (the PRIVATE endpoint) — those DSNs cannot connect from the
-#    laptop. Override each to localhost for the run, using the prossima_app
-#    role created in step 3 (it owns the DBs). sslmode=require stays — the RDS
-#    enforces TLS, and `require` does not check the hostname, so localhost works:
+#    private RDS to a LOCAL port — use a port OTHER than 5432 if the local
+#    Docker postgres runs (it binds 0.0.0.0:5432 and silently swallows the
+#    tunnel's connections; verified live 2026-08-15). Override each DSN to the
+#    local port for the run, using the prossima_app role created in step 3.
+#
+#    ⚠ DO NOT put sslmode= in the DSN (verified live 2026-08-15): the runner
+#    feeds ONE DSN to TWO consumers. Node pg-connection-string maps
+#    sslmode=require → verify-full (fails: no RDS CA + hostname mismatch
+#    through the tunnel), while libpq psql rejects Node-only params like
+#    uselibpqcompat. With NO sslmode param, both layers do the right thing:
+#    the app's Sequelize layer adds dialectOptions.ssl itself (DB_SSL default
+#    = encrypt/no-verify), and libpq defaults to `prefer` (negotiates SSL
+#    because RDS has force_ssl=1). This mirrors prod .env, which carries no
+#    sslmode either:
 PW="$PROSSIMA_APP_PASSWORD"   # set in step 3
-FRONT_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:5432/dust_front?sslmode=require" \
+FRONT_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:15432/dust_front" \
   npm -w front run migration:apply
-CONNECTORS_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:5432/dust_connectors?sslmode=require" \
+CONNECTORS_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:15432/dust_connectors" \
   npm -w connectors run migration:apply
-CORE_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:5432/dust_api?sslmode=require" \
-OAUTH_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:5432/dust_oauth?sslmode=require" \
+CORE_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:15432/dust_api" \
+OAUTH_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:15432/dust_oauth" \
   ( cd core && cargo run --bin init_db )
-# then verify: SHOW ssl = on; pg_stat_replication shows the replica.
+# then verify: SHOW ssl = on; tables present in each DB.
+# NOTE: the runner prints failed psql command lines INCLUDING the password —
+# rotate PROSSIMA_APP_PASSWORD after the init run if any migration errored.
 
 # 5. Tear the bastion down (it is not managed by Terraform):
 aws ec2 terminate-instances --instance-ids "$BASTION_ID"

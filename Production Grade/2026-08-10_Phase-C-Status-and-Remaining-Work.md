@@ -28,7 +28,7 @@
 | **B5** `core.Dockerfile` builds `init_db`; `psql` in connectors image | #6 | #36 | Migration runner images now have what they need. |
 | **B2** Bedrock availability gate | #3 | #40 | ✅ **PASS** (2026-08-12, #3 closed). Region locked ap-southeast-2; DeepSeek + Mistral proven live. Claude account-access is a non-blocking follow-up. |
 | **C5 code half** — `TEMPORAL_ADDRESS` env override | #11 | #42 ✅ merged | Dual-cloud-safe. One of **two** Phase C code changes (the C3 ES→OpenSearch client swap is the other). |
-| **C1 RDS** — fresh-create (Path A) Terraform | #7 | **#45 ✅ merged** | `infra/aws/rds.tf` as-built; apply gated on tfstate (B2 ✅). #7 open until apply + `init-app-databases.sql` + migrate. |
+| **C1 RDS** — fresh-create (Path A) | #7 | #45 ✅ merged + **APPLIED 2026-08-15** | Primary live (Multi-AZ, 130/63/16/2 tables migrated, fresh ledger, ssl=on). Replica deferred (AWS PG+MMUP limitation); `.env` swap held until D2; creds in `.env.aws-prod-rds.local` (gitignored). |
 | TLS-for-Postgres code (`DB_SSL` / `CORE_DB_TLS`) | — | (2026-08-01) | Already verified live; no new DB code in Phase C. |
 
 ### ✅ PR queue — CLEAR (synced 2026-08-14, after the #52 workstream merge)
@@ -105,26 +105,28 @@ Checked live in the deploy account (`372303522230`, via
 > C1/C2/C3/C4/C6 depend only on B1 (✅ merged). **C5 IaC depends on C1 + C3.**
 
 ### C1 · Production RDS — fresh-create (Path A) in the foundation VPC · #7 · [IaC+OPS]
-**Status: ✅ Terraform MERGED (PR #45); apply gated on tfstate (P-2). Issue #7 open until apply + DB init + migrate.**
+**Status: ✅ APPLIED + INITIALIZED + MIGRATED (executed 2026-08-15). #7 stays open for: replica re-enable + D2 DSN wiring + D7 secrets.**
 
-- **What (fresh-create, Path A — revised 2026-08-13):** `infra/aws/rds.tf` —
-  `aws_db_subnet_group` (B1 private subnets) + `aws_db_instance.primary`
-  (PostgreSQL **16.x** declared, Multi-AZ, storage-encrypted w/ foundation CMK,
-  `manage_master_user_password=true`, `publicly_accessible=false`,
-  `lifecycle.prevent_destroy=true`) + `aws_db_instance.replica` (different AZ,
-  `replicate_source_db=primary.arn`) + SG (5432 from `var.vpc_cidr` → ECS task
-  SG in D2). **Canonical scope/DoD: see TICKET-C1.**
-- **Why fresh-create (not snapshot-restore, not import):** the snapshot-restore
-  (Path B) was blocked — the throwaway `reminder-agent-prod` is in a different
-  account, encrypted with AWS's un-shareable default key, and carried no data
-  worth preserving. Fresh-create sidesteps the cross-account dance and starts a
-  clean `schema_migrations` ledger. RDS can't move VPCs in-place (not an import).
-- **Operator steps (after apply):** SSM Session Manager bastion → fetch the
-  RDS-managed master password from Secrets Manager → run
-  `infra/aws/scripts/init-app-databases.sql` (5 DBs + `prossima_app` role) →
-  `migration:apply` + `init_db` (fresh ledger) → swap `.env` DSNs (**don't** set
-  `DB_SSL=disable`/`CORE_DB_TLS=disable` for RDS) → retire `reminder-agent-prod`.
-- **Est: ~1 day** (Terraform — done) + init/migrate/swap.
+- **Executed:** `./tf.sh apply` (Multi-AZ primary live in 15m17s) → SSM bastion
+  (standard AL2023 AMI — the *minimal* AMI lacks `amazon-ssm-agent`) → tunnel on
+  local port **15432** (local Docker postgres owns 5432) → `init-app-databases.sql`
+  (5 DBs + `prossima_app` CREATEDB role, `SHOW ssl=on` ✅) → `migration:apply`
+  (front + connectors) + `init_db` (core) through the tunnel → re-plan
+  **"No changes"** ✅. **Fresh ledger converged to 130/63/16/2 tables — identical
+  to the old instance** (`dust_front`/`dust_connectors`/`dust_api`/`dust_oauth`).
+- **Replica DEFERRED (AWS limitation):** PG read replicas are unsupported from a
+  source with `manage_master_user_password=true` (`InvalidParameterValue`, hit
+  live). `db_create_read_replica=false` in tfvars; `*_READ_REPLICA_URI` alias the
+  primary. Re-enable path: TF-managed master-password secret + `password_wo`.
+- **`.env` swap HELD until D2 (decision 2026-08-15):** new endpoint is private;
+  local dev stays on `reminder-agent-prod` until the D2 task defs carry the DSNs.
+  **Credentials: `.env.aws-prod-rds.local`** (repo root, **gitignored**, 0600) —
+  `prossima_app` password there is the ROTATED one (original leaked in a
+  migration error log). Rotate again before D7.
+- **DSN rule learned live:** never put `sslmode=` in a DSN — Node pg maps
+  `require`→verify-full and psql rejects Node-only params. TLS comes from the
+  app's `dialectOptions.ssl` and libpq `prefer`. Folded into README.
+- **Est:** done in one session (~2h incl. debugging); bastion terminated after.
 
 ### C2 · ElastiCache Redis (Multi-AZ) · #8 · [IaC]
 **Status: NOT started.**
@@ -345,16 +347,18 @@ expected — Phase C and the IAM/SG wiring in D2 are designed to converge.
 
 1. **(✅ done + verified 2026-08-14)** tfstate bootstrap + root MFA + B1
    foundation apply — all confirmed live in the deploy account (see P-2).
-   One gap fixed: tfstate-bucket versioning. **Apply is unblocked — the next
-   step is the C1 `terraform apply` itself.**
+   One gap fixed: tfstate-bucket versioning.
 2. **(done 2026-08-14)** Doc chain #46 → #47, plus #42 (C5 code), #49 (C6
    multi-bucket test), #51 (C3 region settings) and the #52 workstream merge —
    all ✅ merged; the plan of record now matches the code. (#41/#43/#48 closed
    superseded; #48's content is folded into `MANUAL_STEPS.md`.)
-3. **(you)** Author C2/C3/C4/C6 Terraform in `infra/aws/` + the C3 ES→OpenSearch
-   client swap (one branch each off the active base, `ws-2/c<N>-<slug>`). No spend.
-4. **(operator, after tfstate green)** `terraform apply` C1 → C2/C3/C4/C6 in
-   parallel → operator `.env`/Secrets swaps + migrations + smoke per ticket.
-5. **(you)** Author C5 IaC (needs C1+C3 outputs) → decide the mTLS contract →
+3. **(✅ done 2026-08-15)** **C1 APPLIED + INITIALIZED + MIGRATED** — primary
+   live, 130/63/16/2 tables, ssl=on, re-plan clean. Replica deferred (AWS
+   PG+MMUP limitation); `.env` swap held until D2; creds in
+   `.env.aws-prod-rds.local` (gitignored local file).
+4. **(next)** Author C2/C3/C4/C6 Terraform in `infra/aws/` + the C3 ES→OpenSearch
+   client swap (one branch each off the active base, `ws-2/c<N>-<slug>`), then
+   apply each + per-ticket smoke. No spend until apply.
+5. **(you)** Author C5 IaC (needs C1 ✅ + C3 outputs) → `TEMPORAL_MTLS` code →
    apply → register search attributes → set `TEMPORAL_ADDRESS`.
 6. **Phase C done →** Phase D (D1–D7), carrying the §5 runtime-wiring checklist.

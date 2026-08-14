@@ -2,6 +2,56 @@
 
 # Work history
 
+## C1 RDS — applied, initialized, migrated (added 2026-08-15)
+
+The production Postgres now exists in the deploy account. One guided session,
+end to end: apply → SSM bastion → DB init → migrations → verification → teardown.
+
+**Result:** `prossima-prod-db-primary` (db.t4g.small, **Multi-AZ**, PG 16.14,
+CMK-encrypted, `force_ssl=1`, `prevent_destroy`) — endpoint
+`prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com:5432`
+(private). 5 DBs + `prossima_app` role (CREATEDB, owns the DBs) created via
+`init-app-databases.sql`; **fresh-ledger migrations converged to exactly
+130/63/16/2 tables** (front/connectors/api/oauth — identical to the old
+`reminder-agent-prod`); re-plan → "No changes". #7 stays open (replica + D2
+wiring + D7 secrets).
+
+**Operator decisions:** start clean (no data carried from the old instance);
+role renamed `reminder_agent` → `prossima_app`; `.env` swap **held until D2**
+(the new endpoint is private — a laptop `.env` would need a permanent tunnel;
+local dev stays on `reminder-agent-prod` as rollback until D2). **Credentials
+in `.env.aws-prod-rds.local` (repo root, gitignored, 0600)** — the
+`prossima_app` password there is ROTATED (see gotcha 5).
+
+**Gotchas learned live (all folded into `infra/aws/README.md`):**
+1. **PG read replica × `manage_master_user_password` = unsupported** —
+   `CreateDBInstanceReadReplica` → `InvalidParameterValue`. Replica disabled
+   (`db_create_read_replica=false` in tfvars); `*_READ_REPLICA_URI` alias the
+   primary. Re-enable = TF-managed master-password secret + `password_wo`.
+2. **AL2023 *minimal* AMI has no `amazon-ssm-agent`** — instance boots fine,
+   SSM never registers (diagnosed via `get-console-output`: cloud-init done in
+   8s, zero agent lines). Use `al2023-ami-kernel-default-x86_64`. (The README's
+   old `al2023-ami-x86_64-minimal` parameter path also didn't exist.)
+3. **Local Docker postgres owns `0.0.0.0:5432`** and silently swallows tunnel
+   connections — tunnel on **15432**. Telling sign: RDS `force_ssl` refuses
+   plaintext; a plaintext connection that *prompts for a password* is Docker.
+4. **Never put `sslmode=` in a DSN.** The migration runner feeds one DSN to two
+   consumers: Node `pg-connection-string` maps `require` → `verify-full`
+   (fails: no RDS CA + hostname mismatch through the tunnel), while libpq
+   `psql` rejects Node-only params (`uselibpqcompat`). With no sslmode param,
+   both do the right thing (app adds `dialectOptions.ssl` via `DB_SSL`; libpq
+   `prefer` negotiates SSL). Production `.env` carries no sslmode for this reason.
+5. **The migration runner echoes failed psql command lines INCLUDING the
+   password** — the first `prossima_app` password leaked into logs; rotated
+   immediately after migrations. Rotate again before D7 wires secrets.
+6. The front `.ts` fixup `20260710_deduplicate_user_tool_approvals.ts` (a
+   `makeScript`, not part of the psql ledger) is **vacuous on 0 rows** —
+   verified rather than assumed before skipping it.
+
+**Artifacts:** bastion terminated; SSM role `prossima-ssm-bastion` + instance
+profile retained for reuse; `terraform.tfvars` replica note; README bastion
+section rewritten (AMI + port + DSN rules).
+
 ## Pre-production audit + fixes (added 2026-08-14)
 
 A three-axis audit (Standards / Spec / plan-vs-reality, over the whole cutover
