@@ -204,3 +204,25 @@ replica env vars then alias the primary until this is toggled back on.
 EOF
   default     = true
 }
+
+# ---------------------------------------------------------------------------
+# Phase C2 — ElastiCache Redis.
+# ---------------------------------------------------------------------------
+
+variable "redis_engine_version" {
+  type        = string
+  description = "Redis engine version. ap-southeast-2 tops out at 7.1 (describe-cache-engine-versions, checked 2026-08-15); parameter group family must match the major (default.redis7)."
+  default     = "7.1"
+}
+
+variable "redis_main_node_type" {
+  type        = string
+  description = "Node type for the REDIS_URI group (sessions/rate limits/queue coordination). 2 nodes (Multi-AZ) ≈ 2× ~$16/mo."
+  default     = "cache.t4g.small"
+}
+
+variable "redis_cache_node_type" {
+  type        = string
+  description = "Node type for the REDIS_CACHE_URI group (rebuildable cache). 2 nodes (Multi-AZ) ≈ 2× ~$8/mo."
+  default     = "cache.t4g.micro"
+}

@@ -90,3 +90,15 @@ output "rds_master_password_secret_arn" {
   description = "Secrets Manager ARN of the RDS-managed master password (fetch with `aws secretsmanager get-secret-value`)."
   value       = aws_db_instance.primary.master_user_secret[0].secret_arn
 }
+
+# Phase C2 — ElastiCache Redis endpoints (D2 task defs consume these).
+# Use rediss:// URIs: transit_encryption_enabled=true makes TLS mandatory.
+output "redis_main_endpoint" {
+  description = "REDIS_URI host:port (primary endpoint of the main replication group; use rediss:// scheme)."
+  value       = try("${aws_elasticache_replication_group.main.primary_endpoint_address}:${aws_elasticache_replication_group.main.port}", null)
+}
+
+output "redis_cache_endpoint" {
+  description = "REDIS_CACHE_URI host:port (primary endpoint of the cache replication group; use rediss:// scheme)."
+  value       = try("${aws_elasticache_replication_group.cache.primary_endpoint_address}:${aws_elasticache_replication_group.cache.port}", null)
+}
