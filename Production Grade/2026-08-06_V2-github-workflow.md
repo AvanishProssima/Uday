@@ -24,7 +24,19 @@ Every ticket in `2026-08-06_V2-aws-tickets.md` maps 1:1 to a GitHub issue. There
   done), **Dependencies** (other issue numbers), and **Risk callouts**.
 
 You work issues in dependency order (see the epic's dependency graph). Do not
-start an issue whose dependencies are not closed.
+start an issue whose dependencies are not **implementation-complete**.
+
+> **Two dependency states — never conflate them:**
+> - **Implementation merged** (the code/IaC is in the active base) — this is
+>   what lets you *start* dependent work.
+> - **Operator acceptance complete** (apply/evidence/smoke attached; the issue
+>   is closed) — required to *close* dependents, never to start them.
+>
+> B1 is the canonical example: its Terraform merged in #37, so Phase C work
+> could start; issue #2 stays **open** until the operator DoD (tfstate, a real
+> apply, an idempotent re-plan, root-MFA evidence) is attached. A rule demanding
+> "dependencies closed" would deadlock the entire plan on intentionally-open
+> operator gates.
 
 ---
 
@@ -45,8 +57,8 @@ ws-<phase-number>/<ticket-id>-<short-kebab-description>
 
 Rules:
 
-- **Always branch off `origin/main`** (not off another feature branch). One
-  issue = one branch = one PR.
+- **Always branch off the active base** (`origin/$ACTIVE_BASE` — defined just
+  below), never off another ticket's branch. One issue = one branch = one PR.
 - Lowercase, kebab-case, no issue title in the branch — just the ticket id and
   a 2–4 word slug.
 
@@ -55,15 +67,22 @@ Rules:
 > work (Bedrock/DeepSeek providers, RDS cutover, V1 plan, Phase A) lives on
 > `feat/bedrock-litellm-and-deepseek-providers` and has not been merged to main.
 >
-> **Active base (use for EVERY workflow command):**
-> ```
+> **Active base (use for EVERY workflow command — exactly these):**
+> ```bash
 > ACTIVE_BASE=feat/bedrock-litellm-and-deepseek-providers
+>
+> git fetch origin "$ACTIVE_BASE"                                  # refresh first
+> git checkout -b ws-<N>/<ticket-id>-<slug> "origin/$ACTIVE_BASE" # branch FROM the remote tip
+> # …implement…
+> git rebase "origin/$ACTIVE_BASE"                                 # if the base moved
+> git push -u origin ws-<N>/<ticket-id>-<slug>
+> gh pr create --base "$ACTIVE_BASE" …                            # PR base = active base, NOT main
+> # worktree variant:
+> git worktree add ../<slug> -b ws-<N>/<ticket-id>-<slug> "origin/$ACTIVE_BASE"
 > ```
-> Branch off it, fetch it, rebase onto it, and **target it when opening PRs** —
-> not `main`. Branching off bare `main` would not compile (the code depends on
-> feat-branch changes); opening a PR against `main` sends it to the wrong base.
-> Once `feat/…` merges to `main`, set `ACTIVE_BASE=main` and delete this
-> exception.
+> Branching off bare `main` would not compile (the code depends on feat-branch
+> changes); a PR against `main` lands on the wrong base. Once `feat/…` merges
+> to `main`, set `ACTIVE_BASE=main` and delete this exception.
 - If an issue needs multiple PRs (rare), suffix: `…-part2`.
 
 ---
@@ -78,8 +97,8 @@ Rules:
 5. Implement. Commit with messages like:
       feat(ws-4): add TEMPORAL_ADDRESS override (refs #<issue>)
    or fix(ws-2): … / chore(ws-1): … — start with the conventional-commit type,
-   scope = ws-<N>, and reference the issue. Use `refs #<issue>` by default
-   (see "Closing keyword" below for when `closes` is appropriate).
+   scope = ws-<N>, and reference the issue. Always `refs #<issue>` — never a
+   closing keyword (see "Closing keyword" below for why).
 6. Push: git push -u origin ws-<N>/<ticket-id>-<slug>
 7. Open a PR targeting "$ACTIVE_BASE" (NOT main). PR body references the issue
    and lists the DoD checkboxes. Link any verification output (tsgo/cargo
@@ -88,16 +107,18 @@ Rules:
    it to "Done".
 ```
 
-**Closing keyword — `closes` vs `refs`:** the default is **`refs #<issue>`**
-(reference only). Many tickets here mix code/IaC with **live operator
-acceptance** (applied infra, a reachable DB, replica verification, smoke tests)
-that a merged diff cannot demonstrate — `closes #<issue>` would mark those
-complete prematurely. So:
-- Use **`refs #<issue>`** for any ticket whose DoD includes operator-gated or
-  live-evidence conditions; close the issue manually only after that evidence
-  is attached to it.
-- Reserve **`closes #<issue>`** (auto-close on merge) for tickets whose
-  **entire** DoD is satisfied by the merged diff.
+**Closing keyword — `refs` only, while the base isn't the default branch:** use
+**`refs #<issue>`**; do **not** use `closes`/`fixes`/`resolves`. Two reasons:
+
+1. **GitHub ignores closing keywords on PRs whose base is not the repository's
+   default branch.** While `ACTIVE_BASE` is `feat/…` (not `main`), a `closes #N`
+   in the PR body silently does nothing — the issue never auto-closes, so the
+   keyword is a false promise. Close issues manually (and link the merged PR)
+   until PRs target `main`.
+2. Most tickets here mix code/IaC with **live operator acceptance** (applied
+   infra, a reachable DB, replica verification, smoke tests) that a merged diff
+   cannot demonstrate. Manual closure after the evidence is attached to the
+   issue is the correct control regardless of the base branch.
 
 One issue per PR keeps the history reviewable and rollback-safe.
 
@@ -160,8 +181,12 @@ Phase A (DONE) ─────────────────────�
 Phase B ──► Phase C ──► Phase D ──────────► Phase F (cutover)
    │           │           │
    │           └─ C5 needs C1+C3
-   └─ B2 (premise gate) runs first
+   └─ B2 (premise gate) ✅ PASS — closed
 ```
+
+> Dependencies in this graph mean **implementation merged** (§1's two-state
+> rule) — not "issue closed". B1's issue stays open on operator acceptance
+> while its merged Terraform unblocks Phase C.
 
 **Critical path:** B2 → C1 → C5 → D2 → D4 → (D milestone) → E0 → E1 → E4 → E5
 → F5.

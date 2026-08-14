@@ -248,14 +248,15 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 
 # Suggested subagent assignment order
 
-**Wave 1 (now, all parallel, no deps):** A1, A6, A5, B1, B5, A9, D3, D6, F4, F6.
-**Wave 2 (after A1):** A2, A4.
-**Wave 3 (after A2/A4/A6):** A3, then A7a–d (parallel), then A8. **← Phase A gate.**
-**Wave 4 (after B1):** B2 (premise gate ✅ PASS), B3, **B4 (build → ECR)**, and **C1, C2, C3, C4, C6** (parallel — all depend only on B1). **C5 IaC is deferred** — it depends on C1 + C3.
-**Wave 5 (after B4 + C1/C3):** D1 (ALB + target groups), then **D2** (needs D1 + B4 + all of C). **C5 IaC** starts here once C1 + C3 are applied (its own RDS + OpenSearch reuse).
-**Wave 6 (after D2):** D4, D5, D7, F1, F2, F3.
-**Wave 7 (after WS-3 done):** E0 (premise gate) → E1 → E2 → E3 → E4 → E5; E6 parallel with E2.
-**Wave 8:** F5 (cutover) — last.
+**Wave 1 (now, all parallel, no deps):** A1, A6, A5, B1, B5, A9, D3, D6, F4, F6. *(DONE.)*
+**Wave 2 (after A1):** A2, A4. *(DONE.)*
+**Wave 3 (after A2/A4/A6):** A3, then A7a–d (parallel), then A8. **← Phase A gate.** *(DONE.)*
+**Wave 4 (after B1):** B2 (premise gate ✅ PASS), **B3** (ECR repos), **D1** (ALB — depends only on B1), and **C1, C2, C3, C4, C6** authoring (parallel — B1-only deps). **C5 IaC deferred** (needs C1 + C3). *(B-tickets + C1 merged; C2–C6 IaC authoring open.)*
+**Wave 5 (after B3):** **B4** — the build workflow needs B3's ECR repos first (adds the LiteLLM 7th component).
+**Wave 6 (after C1 + C3 applied):** **C5 IaC** — self-contained DoD (own secrets, direct-endpoint CLI smoke; needs no D5/D7 machinery).
+**Wave 7 (after D1 + B4 + ALL of C1–C6 including C5):** **D2** (D1's target groups + B4's images + every C endpoint), then D4, D5, D7, F1, F2, F3.
+**Wave 8 (after WS-3 done):** E0 (premise gate) → E1 → E2 → E3 → E4 → E5; E6 parallel with E2.
+**Wave 9:** F5 (cutover) — last.
 
-**Critical path:** A1 → A2 → A3 → A8 → E0 → E1 → E2 → E4 → E5 → F5.
-**Two premise gates that can change everything:** B2 (Bedrock availability) and E0 (Mountpoint + betaPause). Run both early.
+**Critical path:** A1 → A2 → A3 → A8 → E0 → E1 → E2 → E4 → E5 → F5. **For Phase C specifically:** C1 → C5 (the long pole) → D2 — B2 is ✅ PASS (off the path); the remaining apply gate is tfstate (P-2).
+**Premise gates:** B2 ✅ PASS (2026-08-12). **E0 remains open — run it early** (it gates all of E1–E6).
