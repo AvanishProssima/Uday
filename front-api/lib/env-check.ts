@@ -14,7 +14,8 @@
 //
 // Failure policy:
 // - `MISSING`/`PLACEHOLDER` on an always-required ("critical") var is fatal in
-//   every environment (the app cannot function without it).
+//   production (`process.exit(1)` at boot) and warn-only in dev (so local dev
+//   can boot with a partial `.env`).
 // - The same defects on an *optional / feature-gated* var only warn in dev and
 //   are non-fatal in prod (a rarely-used key must not take prod down).
 //
@@ -468,9 +469,10 @@ export function runAndReportEnvChecks(): void {
     "[env-check] environment variable check found problems"
   );
 
-  // Critical failures are fatal in every environment: the app cannot serve any
+  // Critical failures are fatal in production: the app cannot serve any
   // request without these. Exit so the orchestrator surfaces the failure
-  // instead of serving 500s on every request.
+  // instead of serving 500s on every request. In dev, log loudly but boot
+  // (see the `!dev` guard below and the failure-policy note up top).
   if (report.criticalFailed.length > 0 && !dev) {
     logger.error(
       {

@@ -1,3 +1,7 @@
+import {
+  LITELLM_HOST,
+  type Host,
+} from "@app/lib/model_constructors/types/hosts";
 import { isDevelopment } from "@app/types/shared/env";
 import { EnvironmentConfig } from "@app/types/shared/utils/config";
 
@@ -705,10 +709,12 @@ const config = {
   // for the in-scope model families (Claude / Mistral / DeepSeek). Unset → null
   // → current behavior (native first). Set PREFERRED_LLM_HOST=litellm to flip
   // the default; native endpoints stay registered as automatic fallback.
-  getPreferredLlmHost: (): string | null => {
-    return (
-      EnvironmentConfig.getOptionalEnvVariable("PREFERRED_LLM_HOST") ?? null
-    );
+  // Any other value is ignored (→ null): the raw env string must never be
+  // mistyped into the Host union at the call site.
+  getPreferredLlmHost: (): Host | null => {
+    const value =
+      EnvironmentConfig.getOptionalEnvVariable("PREFERRED_LLM_HOST") ?? null;
+    return value === LITELLM_HOST ? value : null;
   },
   getDustWebhooksPublicUrl: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("DUST_WEBHOOKS_PUBLIC_URL");

@@ -77,6 +77,7 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 ## TICKET-B2 · Validate Bedrock model availability (PREMISE GATE)  [OPS] [SEQ: B1]  ✅ PASS (#3 closed 2026-08-12)
 **Scope:** `aws bedrock list-foundation-models --region ap-southeast-2` + `list-inference-profiles`. Diff the **11** `litellm/config.yaml` aliases against the listing. The corrected config has **11** aliases, all `ap-southeast-2`, DeepSeek → `deepseek.v3.2` (**not R1** — R1 was the known-wrong mapping, now fixed); the 4 models with no Bedrock equivalent (mistral-medium-3-5, mistral-small-latest, codestral-latest, deepseek-v4-pro) stay native by design. Smoke 1 Claude + 1 Mistral + 1 DeepSeek via `RUN_LLM_TEST=true`.
 - **Status:** ✅ VERDICT: PASS (2026-08-12, #3 closed). Catalog confirmed; DeepSeek + Mistral proven live end-to-end; Claude account-access request is a non-blocking operational follow-up, not an apply gate. **Phase C `terraform apply` is unblocked.**
+- **DoD caveat (2026-08-14 audit):** the DoD line "smoke 1 Claude + 1 Mistral + 1 DeepSeek" is only **two-thirds met** — the Claude live smoke was never run (blocked on the Bedrock console model-access request). #3 was closed on the strength of the catalog + 2 live families. **Before `PREFERRED_LLM_HOST=litellm` serves Claude traffic in prod, run the Claude smoke** (`scripts/bedrock/run-b2-smoke.sh`) once access is granted.
 - **DoD:** all aliases resolve to a real Bedrock model id (or stay native by design); smoke streams a response.
 - **Why it was a gate:** had a required family been absent even cross-region, the region decision would have reopened.
 
@@ -142,14 +143,15 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 
 # Phase D — Stateless Services on ECS (WS-4)  · chat goes live
 
-## TICKET-D0 · Connectors runtime storage: GCS → neutral backend  [CODE] [SEQ: Phase A]  ⚠ blocks D2, F5
-> **Why:** Phase A (WS-3) only ported `front/` to the neutral `StorageBackend`. The `connectors/` runtime still imports `@google-cloud/storage` directly in **4 places**, so an AWS-only deployment would either keep GCP credentials/buckets alive or lose webhook / Notion / Microsoft / GitHub functionality. The Phase A "runtime GCS gone" claim is scoped to `front/` only.
-**Scope:** port these 4 runtime sites to the neutral backend + scoped IAM, with connector integration tests:
+## TICKET-D0 · Runtime storage: GCS → neutral backend (connectors ×4 + front relocation ×1) · #53  [CODE] [SEQ: Phase A]  ⚠ blocks D2, F5
+> **Why:** Phase A (WS-3) only ported `front/` to the neutral `StorageBackend`. The `connectors/` runtime still imports `@google-cloud/storage` directly in **4 places**, and a 2026-08-14 audit found a **5th site in `front/` itself** (the relocation workflow, untouched by Phase A) — so an AWS-only deployment would either keep GCP credentials/buckets alive or lose webhook / Notion / Microsoft / GitHub-code / **storage-relocation** functionality. The Phase A "runtime GCS gone" claim is scoped to the 4 bypass sites only.
+**Scope:** port these 5 runtime sites to the neutral backend + scoped IAM, with integration tests:
 - `connectors/src/lib/webhook_router_config.ts:4` (instantiation :55)
 - `connectors/src/connectors/notion/temporal/activities.ts:88` (:3672)
 - `connectors/src/connectors/microsoft/temporal/activities.ts:86` (:107)
 - `connectors/src/connectors/github/lib/code/gcs_repository.ts:11` (:77)
-- **DoD:** no runtime `@google-cloud/storage` import remains in `connectors/src/` (type-only imports allowed); `tsgo` clean; each affected connector writes/reads through `STORAGE_BACKEND=s3` in an integration test.
+- `front/temporal/relocation/lib/file_storage/transfer.ts:9` — imports **`@google-cloud/storage-transfer`** (a different GCS SDK package, not covered by the Phase A bypass-site audit). Options: port to S3-native transfer (e.g. S3 Batch / copyFile loop) or gate the relocation workflow off for AWS v1 — decide in-ticket.
+- **DoD:** no runtime `@google-cloud/storage` OR `@google-cloud/storage-transfer` import remains in `connectors/src/` or `front/temporal/relocation/` (type-only imports allowed); `tsgo` clean; each affected path writes/reads through `STORAGE_BACKEND=s3` in an integration test.
 
 ## TICKET-D1 · ALB + ACM cert + target groups + TLS listener  [SEQ: B1]
 **Scope:** public ALB, ACM cert, target groups per service, 443 TLS listener. (WAF in F3.)

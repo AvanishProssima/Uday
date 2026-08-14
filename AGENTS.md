@@ -2,6 +2,43 @@
 
 # Work history
 
+## Pre-production audit + fixes (added 2026-08-14)
+
+A three-axis audit (Standards / Spec / plan-vs-reality, over the whole cutover
+diff `a0d3aba..HEAD`) before the production go-live. **Headline: the plan docs
+are accurate about code state — the risk is unexecuted work (zero ECR images,
+zero applied Phase C infra), not stale claims.** Live AWS state (deploy account
+`372303522230`): tfstate backend ✅ + B1 foundation applied ✅ + all 7 ECR repos
+provisioned ✅ but **empty**; no RDS/Redis/OpenSearch/EC2/app-buckets yet.
+
+**Fixes landed (this change):**
+
+- **[GEN4] `as`-cast fixes** — `getPreferredLlmHost()` now validates in the
+  getter (`front/lib/api/config.ts`): returns `Host | null`, ignores any env
+  value ≠ `litellm`; caller cast removed
+  (`front/lib/api/llm/selectPreferredEndpointForWorkspace.ts`). Note: the
+  earlier "nothing unsound remains" claim in the Phase A entry below was scoped
+  to `file_storage/{s3,index,types}.ts` and still holds there, but the audit
+  found casts elsewhere (fixed) and deliberate test-only double-casts in
+  `backend.test.ts` (kept — test scaffolding poking `EnvironmentConfig.cache`).
+- **Dead code removed** — `filterDisabledEndpoints`
+  (`front/lib/llms/utils/sort_endpoints.ts`): added to guard 5 Bedrock-absent
+  LiteLLM endpoints, orphaned when those endpoint classes were deleted; nothing
+  sets `disabled` anymore. Helper + call site + 7 tests removed.
+- **Stale comments** — `front-api/lib/env-check.ts` headers said critical
+  failures are "fatal in every environment"; code is prod-fatal/dev-warn.
+- **TICKET-D0 expanded + tracked** — audit found a **5th runtime GCP dep**:
+  `front/temporal/relocation/lib/file_storage/transfer.ts:9` imports
+  `@google-cloud/storage-transfer` (not covered by Phase A's 4-bypass-site
+  claim). D0 now covers 5 sites and has tracker issue **#53** (was untracked).
+- **B2 DoD caveat** — the Claude live smoke never ran (Bedrock model-access
+  request pending); DeepSeek + Mistral proven. Run it before
+  `PREFERRED_LLM_HOST=litellm` serves Claude in prod.
+
+**Verification:** `npx tsgo --noEmit` exit 0 (front + front-api);
+`sort_endpoints.test.ts` 12/12 (DB-free config); env-check change is
+comment-only (suite needs the local DB, which was down — not run).
+
 ## Storage abstraction — Phase A (WS-3) complete + gap-closure (added 2026-08-07)
 
 Object storage is now behind a swappable provider-neutral interface, so the
