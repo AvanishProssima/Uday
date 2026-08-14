@@ -9,6 +9,40 @@ are kept for history (they show *why* later decisions changed).
 
 ---
 
+## V2.2 — 2026-08-14 · Round-2 review resolution (correction set)
+
+The V2.1 entry below claimed a "no content change" rename — inaccurate twice
+over: the rename left **live links to removed filenames**, and this round's
+corrections are substantive. What changed (round-2 review of PRs #46/#47):
+
+- **V2b grilled plan → HISTORICAL.** Stamped with a known-stale-facts delta
+  list; operative truth is now the tickets file + epic #1 + the Phase-C status
+  doc. (Chosen over an in-place overhaul: the citation surface for V2b as
+  source-of-truth was 3 lines in 3 docs — not ~30 as first claimed — so a
+  stamp is strictly cheaper than maintaining a 5th copy of operative truth.)
+- **Tickets rewritten to the 2026-08-14 grilling decisions:** B4 = LiteLLM
+  thin build (7th component + digest-bump ops cadence); C3 = code+IaC (client
+  swap + ap-southeast-2 settings files + analytics v2 + retire dead
+  `conversation_search`); **new C7 (#50)** owns public S3 delivery
+  (CloudFront/OAC + `S3_PUBLIC_BASE_URL` + avatar signed-URL fallback); C5 =
+  self-contained infra DoD + explicit `TEMPORAL_MTLS=off` mTLS contract;
+  E3/E4/E5 rewritten as contract-level acceptance criteria; E6 = GCS→S3 port
+  **+ AWS deployment** (one deliverable); D2 note (egress-proxy excluded).
+- **Workflow rules fixed:** two-state dependencies (implementation merged vs
+  operator acceptance — the old "deps closed" rule deadlocked on open operator
+  gates); executable `ACTIVE_BASE` command set; **refs-only closing keywords**
+  (GitHub ignores `closes`/`fixes`/`resolves` on PRs targeting a non-default
+  base — they were a silent no-op).
+- **Waves reordered:** B4 after B3 (needs its ECR repos); D2 only after D1 +
+  B4 + all of C1–C6 including C5.
+- **Link repairs:** `AWS-Production-Migration-Plan.md` references in
+  `AWS_MIGRATION_MANUAL_STEPS.md` + the B2 runbook re-pointed to
+  `2026-08-04_V1-aws-migration-plan.md`; phase-A…F label descriptions updated
+  off the removed plan filename.
+- **Tracker:** C7 created as #50; B4/C3/C5/E6 issue bodies updated; C5's
+  Phase-D acceptance criteria written into D5 (#17) and D7 (#19); epic #1
+  re-pointed off V2b.
+
 ## V2.1 — 2026-08-06 · Document rename
 
 **No content change.** All planning artifacts renamed to a consistent

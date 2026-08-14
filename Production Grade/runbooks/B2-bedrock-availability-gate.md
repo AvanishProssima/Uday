@@ -7,8 +7,8 @@ This gate answers one question: **are all the Bedrock model aliases in
 (`ap-southeast-2`) for this AWS account, from the region LiteLLM will actually
 call?** If any required model (Claude / Mistral / DeepSeek) is unavailable even
 cross-region, the locked decision to host in `ap-southeast-2`
-([§2 Architecture Target](../AWS-Production-Migration-Plan.md#2-architecture-target);
-[§6 Open Decision Points](../AWS-Production-Migration-Plan.md#6-open-decision-points))
+([§2 Architecture Target](../2026-08-04_V1-aws-migration-plan.md#2-architecture-target);
+[§6 Open Decision Points](../2026-08-04_V1-aws-migration-plan.md#6-open-decision-points))
 **reopens**.
 
 This runbook is the **how**. The gate verdict (PASS / FAIL) is recorded by
@@ -24,7 +24,7 @@ the operator in [issue #3](https://github.com/prossima-ai/Beta-App-ProssimaAI/is
 ## Why this is a gate, not a check
 
 The plan
-([§2 Architecture Target](../AWS-Production-Migration-Plan.md#2-architecture-target))
+([§2 Architecture Target](../2026-08-04_V1-aws-migration-plan.md#2-architecture-target))
 locks `ap-southeast-2` as the production region. Every Bedrock-served model in
 the dropdown depends on a Bedrock inference profile existing in (or reachable
 from) that region **and on the proxy calling from that same region**. Bedrock
@@ -149,12 +149,12 @@ The verdict distinguishes two FAIL kinds — follow the matching path.
      ids in `config.yaml` to the cross-region profile id and re-run the gate.
    - **Different primary region** — if even cross-region is unavailable, the
      region decision **reopens**. Update
-     [§6 Open Decision Points](../AWS-Production-Migration-Plan.md#6-open-decision-points)
+     [§6 Open Decision Points](../2026-08-04_V1-aws-migration-plan.md#6-open-decision-points)
      and every `ap-southeast-2` literal before proceeding. The in-repo targets
      today are `.env`, `bucket-policy.json`, `regions/config.ts`, and
      `scripts/bedrock/check-bedrock-availability.sh`; `infra/aws/*.tf` and a
      `build-aws.yml` will also need updating once
-     [WS-0](../AWS-Production-Migration-Plan.md#ws-0-foundation--week-1--4-days)
+     [WS-0](../2026-08-04_V1-aws-migration-plan.md#ws-0-foundation--week-1--4-days)
      creates them (neither exists in this repo yet).
 4. Re-run the gate until it passes (Step 1), then run the smoke (Step 2), then
    close [issue #3](https://github.com/prossima-ai/Beta-App-ProssimaAI/issues/3).
