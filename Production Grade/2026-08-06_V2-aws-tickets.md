@@ -142,6 +142,15 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 
 # Phase D — Stateless Services on ECS (WS-4)  · chat goes live
 
+## TICKET-D0 · Connectors runtime storage: GCS → neutral backend  [CODE] [SEQ: Phase A]  ⚠ blocks D2, F5
+> **Why:** Phase A (WS-3) only ported `front/` to the neutral `StorageBackend`. The `connectors/` runtime still imports `@google-cloud/storage` directly in **4 places**, so an AWS-only deployment would either keep GCP credentials/buckets alive or lose webhook / Notion / Microsoft / GitHub functionality. The Phase A "runtime GCS gone" claim is scoped to `front/` only.
+**Scope:** port these 4 runtime sites to the neutral backend + scoped IAM, with connector integration tests:
+- `connectors/src/lib/webhook_router_config.ts:4` (instantiation :55)
+- `connectors/src/connectors/notion/temporal/activities.ts:88` (:3672)
+- `connectors/src/connectors/microsoft/temporal/activities.ts:86` (:107)
+- `connectors/src/connectors/github/lib/code/gcs_repository.ts:11` (:77)
+- **DoD:** no runtime `@google-cloud/storage` import remains in `connectors/src/` (type-only imports allowed); `tsgo` clean; each affected connector writes/reads through `STORAGE_BACKEND=s3` in an integration test.
+
 ## TICKET-D1 · ALB + ACM cert + target groups + TLS listener  [SEQ: B1]
 **Scope:** public ALB, ACM cert, target groups per service, 443 TLS listener. (WAF in F3.)
 - **DoD:** `curl https://<alb>/api/healthz` → 200 (after D4).
@@ -228,8 +237,8 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 **Scope:** push → build to ECR → CodeDeploy blue/green to ECS; migration task as pre-deploy gate; auto-rollback on alarm.
 - **DoD:** a bad task def auto-rolls back; a clean push deploys with zero downtime.
 
-## TICKET-F3 · Datadog APG + backups + cost alarms + tagging  [IaC] [SEQ: D2]  [P]
-**Scope:** Datadog APG for Node + Rust (dd-trace already in images); RDS 30d PITR; Qdrant EBS snapshots; S3 versioning + CRR; cost alarms; tagging policy (`Environment`/`Service`/`Owner`).
+## TICKET-F3 · Datadog APM + backups + cost alarms + tagging  [IaC] [SEQ: D2]  [P]
+**Scope:** Datadog APM for Node + Rust (dd-trace already in images); RDS 30d PITR; Qdrant EBS snapshots; S3 versioning + CRR; cost alarms; tagging policy (`Environment`/`Service`/`Owner`).
 - **DoD:** APM traces appear in Datadog; backups verified restorable.
 
 ## TICKET-F4 · Runbooks per failure mode  [DOC] [SEQ: none]  [P]
