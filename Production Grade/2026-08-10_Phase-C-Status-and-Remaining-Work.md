@@ -27,22 +27,24 @@
 | **B4** `build-aws.yml` GHA (build → ECR) | #5 | #39 | Depot engine, front dual-target. |
 | **B5** `core.Dockerfile` builds `init_db`; `psql` in connectors image | #6 | #36 | Migration runner images now have what they need. |
 | **B2** Bedrock availability gate | #3 | #40 | ✅ **PASS** (2026-08-12, #3 closed). Region locked ap-southeast-2; DeepSeek + Mistral proven live. Claude account-access is a non-blocking follow-up. |
-| **C5 code half** — `TEMPORAL_ADDRESS` env override | #11 | #42 *(open)* | Dual-cloud-safe. One of **two** Phase C code changes (the C3 ES→OpenSearch client swap is the other). |
+| **C5 code half** — `TEMPORAL_ADDRESS` env override | #11 | #42 ✅ merged | Dual-cloud-safe. One of **two** Phase C code changes (the C3 ES→OpenSearch client swap is the other). |
 | **C1 RDS** — fresh-create (Path A) Terraform | #7 | **#45 ✅ merged** | `infra/aws/rds.tf` as-built; apply gated on tfstate (B2 ✅). #7 open until apply + `init-app-databases.sql` + migrate. |
 | TLS-for-Postgres code (`DB_SSL` / `CORE_DB_TLS`) | — | (2026-08-01) | Already verified live; no new DB code in Phase C. |
 
-### 🔶 OPEN PRs (awaiting your review/merge)
+### ✅ PR queue — CLEAR (synced 2026-08-14, after the #52 workstream merge)
 
-| PR | Branch | Merges what | Close behavior |
-|---|---|---|---|
-| #41 | `docs/phase-b-work-history` | Phase B AGENTS.md work-history entry | docs only |
-| **#42** | `ws-2/c5-temporal-address-override` | C5 code half (`TEMPORAL_ADDRESS`) | `Refs #11` — issue stays open (IaC half + mTLS remain) |
-| **#46** | `ws-3/plan-v2-landing` | Plan V2 docs (plan + tickets + workflow) | docs only |
-| **#47** | `ws-2/phase-c-status-sync` | This status doc (stacked on #46) | docs only |
-| **#49** | `ws-3/c6-multi-bucket-test` | C6 all-8-bucket smoke matrix | code (test) |
-| **#51** | `ws-2/c3-index-settings-ap-southeast-2` | C3 enabling code (region settings + retire dead index entry) | code |
+Everything previously listed as "open" is now landed on `main`:
 
-*(#48 was closed unmerged as superseded — its C1 Path-A runbook content is folded into this PR's `MANUAL_STEPS.md`.)*
+| PR | What | State |
+|---|---|---|
+| **#42** | C5 code half (`TEMPORAL_ADDRESS`) | ✅ merged — issue #11 stays open (IaC half + `TEMPORAL_MTLS` remain) |
+| **#46** | Plan V2 docs (tickets + workflow + V2b HISTORICAL stamp) | ✅ merged |
+| **#47** | This status doc (stacked on #46) | ✅ merged |
+| **#49** | C6 all-8-bucket smoke matrix (`DUST_TEST_STORAGE_BUCKETS`) | ✅ merged |
+| **#51** | C3 enabling code (`*.settings.ap-southeast-2.json` × 3 + dead-entry retire) | ✅ merged |
+| **#52** | Workstream landing merge (Phases A–C onto `main`) | ✅ merged |
+
+*Closed **unmerged**: #41 (superseded by #46 — its unique TICKET-D0 content was ported into the tickets doc), #43 and #48 (Path-B → Path-A supersession; #48's runbook content is folded into `MANUAL_STEPS.md`).*
 
 ### 🔶 Phase C infrastructure — 1 of 6 authored
 
@@ -141,7 +143,7 @@ begins.
   DSL itself is 7.x-compatible). The `user_search` index uses **`analysis-icu`**
   (bundled on OpenSearch 2.x, but the domain must ship it). **Canonical scope/DoD:
   see TICKET-C3.** (C3 is now a code change, not "no code change".)
-- **After apply + code swap:** create the 3 live indices — `tsx front/scripts/create_elasticsearch_index.ts --index-name agent_message_analytics --index-version 2` (**v2 is the live analytics version** — v1 files also exist on disk and the script has no safe default), then `--index-name user_search --index-version 1` and `--index-name agent_document_outputs --index-version 1`. **Contingent on PR #51**, which adds the `*.settings.ap-southeast-2.json` files the script loads (none existed — until #51 merges this step cannot run at all). Then set `ELASTICSEARCH_URL`/`USERNAME`/`PASSWORD`.
+- **After apply + code swap:** create the 3 live indices — `tsx front/scripts/create_elasticsearch_index.ts --index-name agent_message_analytics --index-version 2` (**v2 is the live analytics version** — v1 files also exist on disk and the script has no safe default), then `--index-name user_search --index-version 1` and `--index-name agent_document_outputs --index-version 1`. **#51 ✅ merged** — the `*.settings.ap-southeast-2.json` files exist in-tree, so this step is runnable once the domain is up. Then set `ELASTICSEARCH_URL`/`USERNAME`/`PASSWORD`.
 - **Est: ~0.5–1 day.**
 - **DoD:** client swapped (`tsgo` clean); live `ping()` + index + search works.
 
@@ -168,11 +170,12 @@ begins.
 - **DoD:** both nodes reachable + cluster healthy; **authenticated**; migration succeeds; snapshots scheduled.
 
 ### C5 · Temporal self-hosted on ECS · #11 · [CODE+IaC]
-**Status: CODE half ⏳ in review (PR #42); IaC half NOT started (blocked on C1+C3).**
+**Status: CODE half ✅ merged (PR #42, landed via #52 — `TEMPORAL_MTLS` flag + env-check still open); IaC half NOT started (blocked on C1+C3).**
 
-- **Code (`TEMPORAL_ADDRESS`, PR #42 ⏳ open):** env override in
+- **Code (`TEMPORAL_ADDRESS`, ✅ merged #42):** env override in
   `front/lib/temporal.ts` + `connectors/src/lib/temporal.ts`. Unset = current
-  `.tmprl.cloud` behavior.
+  `.tmprl.cloud` behavior. *(The `TEMPORAL_MTLS=off` opt-out and its env-check
+  boot-warn are **not yet landed** — they remain part of #11's DoD.)*
 - **⚠ TLS/mTLS contract (DECIDED 2026-08-14):** conditional client mTLS via an
   **explicit `TEMPORAL_MTLS=off` opt-out** — not silent inference from absent
   cert vars (both clients currently *require* `TEMPORAL_CERT_PATH`+`_KEY_PATH`
@@ -211,9 +214,10 @@ begins.
   itself lands in D2 — create the policy now, attach then).
 - **After apply:** set the 8 `DUST_*_BUCKET` env vars + flip `STORAGE_BACKEND=s3`.
   Smoke via `lib/file_storage/backend.test.ts` with `DUST_TEST_STORAGE_BACKEND=s3`
-  — **single-bucket validation today** (the suite reads one
-  `DUST_TEST_STORAGE_BUCKET`); the all-8-bucket matrix is **contingent on #49**
-  (`DUST_TEST_STORAGE_BUCKETS`, plural).
+  — **single-bucket validation today**
+  (the suite reads one `DUST_TEST_STORAGE_BUCKET`); the all-8-bucket matrix is
+  **supported since #49 ✅ merged** (`DUST_TEST_STORAGE_BUCKETS`, plural) — use
+  the matrix as the acceptance.
 - **Est: ~0.5 day.**
 - **DoD:** versioning + policy confirmed; app writes/reads with `STORAGE_BACKEND=s3`.
 
@@ -249,8 +253,9 @@ begins.
   PASS — not a gate). Apply the Phase B foundation if not yet applied (C1–C6
   consume its outputs).
 - **Wave 1 (code/author, parallel, no spend):** C1 ✅ done (merged #45). Author
-  C2, C3, C4, C6 Terraform + the C3 ES→OpenSearch client-swap code. Merge #42
-  (C5 code) and the doc chain (#46/#47) so the plan of record matches the code.
+  C2, C3, C4, C6 Terraform + the C3 ES→OpenSearch client-swap code. The doc
+  chain (#46/#47), #42 (C5 code), #49 and #51 are ✅ all merged — the plan of
+  record matches the code.
 - **Wave 2 (apply, after tfstate green):** `terraform apply` C1 → (C2, C3, C4, C6
   in parallel) → C5 IaC last (needs C1+C3 outputs).
 - **Wave 3 (operator, after each apply):** `.env` / Secrets Manager swaps +
@@ -336,9 +341,10 @@ expected — Phase C and the IAM/SG wiring in D2 are designed to converge.
 
 1. **(operator)** Bootstrap tfstate (S3 + DynamoDB) + verify the Phase B
    foundation is applied. (B2 is ✅ PASS — #3 closed — no action.)
-2. **(you)** Merge the doc chain #46 → #47, plus #42 (C5 code), #49 (C6
-   multi-bucket test) and #51 (C3 region settings) — so the plan of record
-   matches the merged code. (#48 closed superseded; its content is folded in.)
+2. **(done 2026-08-14)** Doc chain #46 → #47, plus #42 (C5 code), #49 (C6
+   multi-bucket test), #51 (C3 region settings) and the #52 workstream merge —
+   all ✅ merged; the plan of record now matches the code. (#41/#43/#48 closed
+   superseded; #48's content is folded into `MANUAL_STEPS.md`.)
 3. **(you)** Author C2/C3/C4/C6 Terraform in `infra/aws/` + the C3 ES→OpenSearch
    client swap (one branch each off the active base, `ws-2/c<N>-<slug>`). No spend.
 4. **(operator, after tfstate green)** `terraform apply` C1 → C2/C3/C4/C6 in
