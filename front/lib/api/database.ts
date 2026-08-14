@@ -1,5 +1,6 @@
 import { queryTracker } from "@app/lib/api/query_tracker";
 import logger from "@app/logger/logger";
+import { EnvironmentConfig } from "@app/types/shared/utils/config";
 import { isString } from "@app/types/shared/utils/general";
 import { context as otelContext, trace } from "@opentelemetry/api";
 import type { ReadableSpan } from "@opentelemetry/sdk-trace-base";
@@ -119,9 +120,48 @@ function trackTx(
 // For this reason, new parameters must be reviewed carefully and peer-reviewed by a tenured engineer
 // (ping @flvdvd)
 // TODO(unknown time): Remove this once we move away from Sequelize
-type StrictDialectOptions<T extends { appName?: string }> = T & {
-  [K in keyof T as K extends "appName" ? never : K]?: never;
+//
+// `ssl` is an intentional, reviewed addition: connecting to Amazon RDS requires
+// encryption. We require SSL (encrypted transport) without verifying the server
+// certificate (`rejectUnauthorized: false`) — equivalent to `sslmode=require`.
+// Use `sslmode=verify-full` semantics (rejectUnauthorized: true + a CA bundle)
+// only if you also pin the RDS CA cert here.
+type StrictDialectOptions<T extends { appName?: string; ssl?: object }> = T & {
+  [K in keyof T as K extends "appName" | "ssl" ? never : K]?: never;
 };
+
+// Shared Sequelize SSL options: encrypt the connection to the DB without
+// verifying the server certificate (sslmode=require equivalent).
+//
+// Env-gated via `DB_SSL` so local dev still works: the local Docker postgres
+// has `ssl = off` and Node's `pg` **fails hard** (`The server does not support
+// SSL connections`) when `ssl.require` is set, so we must omit the `ssl` key
+// entirely against it. Default is enabled (safe for RDS / production); set
+// `DB_SSL=disable` for local Docker dev (see `tools/process-compose.yaml`).
+const FRONT_DB_SSL_OPTIONS: {
+  require: true;
+  rejectUnauthorized: boolean;
+} = {
+  require: true,
+  rejectUnauthorized: false,
+};
+
+/**
+ * Sequelize `dialectOptions.ssl` value for front's DB pools.
+ *
+ * Returns the SSL options when `DB_SSL` is unset or `require`; returns
+ * `undefined` when `DB_SSL=disable`, which causes Sequelize/pg to omit the `ssl`
+ * key and connect without TLS (required for the local no-SSL Docker postgres).
+ */
+export const FRONT_DB_SSL:
+  | { require: true; rejectUnauthorized: boolean }
+  | undefined = (() => {
+  const mode = EnvironmentConfig.getOptionalEnvVariable("DB_SSL");
+  if (mode?.toLowerCase() === "disable") {
+    return undefined;
+  }
+  return FRONT_DB_SSL_OPTIONS;
+})();
 
 /**
  * Wrapper around Sequelize that adds sqlcommenter-style tags to queries.

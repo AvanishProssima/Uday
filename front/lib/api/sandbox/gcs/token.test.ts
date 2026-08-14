@@ -28,7 +28,7 @@ describe.skipIf(!runManual)("GCS downscoped token CAB", () => {
   let bucket: string;
 
   it("mints a downscoped token", async () => {
-    bucket = fileStorageConfig.getGcsPrivateUploadsBucket();
+    bucket = fileStorageConfig.getPrivateUploadsBucket();
     const result = await mintDownscopedGcsToken({
       bucket,
       prefixes: [{ prefix: PREFIX, readOnly: false }],

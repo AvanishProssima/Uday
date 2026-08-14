@@ -1,5 +1,14 @@
+import { FRONT_DB_SSL } from "@app/lib/api/database";
 import config from "@app/lib/production_checks/config";
 import { Sequelize } from "sequelize";
+
+// Shared Sequelize options for the production_checks pools. SSL is env-gated
+// via `FRONT_DB_SSL` (default = encrypt, no CA verify = sslmode=require, for
+// Amazon RDS; `DB_SSL=disable` omits the ssl key for local Docker dev).
+const POOL_OPTIONS = {
+  logging: false as const,
+  dialectOptions: { ssl: FRONT_DB_SSL },
+};
 
 // Variables to hold the singleton instances.
 let connectorsReplicaDbInstance: Sequelize | null = null;
@@ -14,9 +23,7 @@ export function getConnectorsReplicaDbConnection() {
   if (!connectorsReplicaDbInstance) {
     connectorsReplicaDbInstance = new Sequelize(
       config.getConnectorsDatabaseReadReplicaUri(),
-      {
-        logging: false,
-      }
+      POOL_OPTIONS
     );
   }
 
@@ -28,9 +35,7 @@ export function getCoreReplicaDbConnection() {
   if (!coreReplicaDbInstance) {
     coreReplicaDbInstance = new Sequelize(
       config.getCoreDatabaseReadReplicaUri(),
-      {
-        logging: false,
-      }
+      POOL_OPTIONS
     );
   }
 
@@ -42,9 +47,7 @@ export function getFrontReplicaDbConnection() {
   if (!frontReplicaDbInstance) {
     frontReplicaDbInstance = new Sequelize(
       config.getFrontDatabaseReadReplicaUri(),
-      {
-        logging: false,
-      }
+      POOL_OPTIONS
     );
   }
 
@@ -56,9 +59,7 @@ export function getConnectorsPrimaryDbConnection() {
   if (!connectorsPrimaryDbInstance) {
     connectorsPrimaryDbInstance = new Sequelize(
       config.getConnectorsDatabasePrimaryUri(),
-      {
-        logging: false,
-      }
+      POOL_OPTIONS
     );
   }
 
@@ -68,9 +69,10 @@ export function getConnectorsPrimaryDbConnection() {
 export function getCorePrimaryDbConnection() {
   // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   if (!corePrimaryDbInstance) {
-    corePrimaryDbInstance = new Sequelize(config.getCoreDatabasePrimaryUri(), {
-      logging: false,
-    });
+    corePrimaryDbInstance = new Sequelize(
+      config.getCoreDatabasePrimaryUri(),
+      POOL_OPTIONS
+    );
   }
 
   return corePrimaryDbInstance;
@@ -81,9 +83,7 @@ export function getFrontPrimaryDbConnection() {
   if (!frontPrimaryDbInstance) {
     frontPrimaryDbInstance = new Sequelize(
       config.getFrontDatabasePrimaryUri(),
-      {
-        logging: false,
-      }
+      POOL_OPTIONS
     );
   }
 

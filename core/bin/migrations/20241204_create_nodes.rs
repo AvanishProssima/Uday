@@ -2,7 +2,7 @@ use anyhow::{anyhow, Result};
 use base64::prelude::BASE64_STANDARD_NO_PAD;
 use base64::Engine;
 use clap::Parser;
-use dust::stores::{postgres, store};
+use dust::stores::{db::DbPool, postgres, store};
 use dust::utils;
 use futures::future::try_join_all;
 use lazy_static::lazy_static;
@@ -125,7 +125,7 @@ fn guess_mime_type(node_string_id: &str, node_type: NodeType) -> String {
 }
 
 async fn create_nodes(
-    pool: &bb8::Pool<bb8_postgres::PostgresConnectionManager<tokio_postgres::NoTls>>,
+    pool: &DbPool,
     created: i64,
     data_source: i64,
     timestamp: i64,
@@ -173,7 +173,7 @@ async fn create_nodes(
 async fn process_batch(
     data: Vec<(i64, i64, String, i64, String, String, Vec<String>)>,
     execute: bool,
-    pool: &bb8::Pool<bb8_postgres::PostgresConnectionManager<tokio_postgres::NoTls>>,
+    pool: &DbPool,
     node_type: NodeType,
 ) -> Result<bool> {
     if !execute {
@@ -237,7 +237,7 @@ async fn main() -> Result<()> {
                 next_id, batch_size
             );
 
-            let pool: &bb8::Pool<bb8_postgres::PostgresConnectionManager<tokio_postgres::NoTls>> =
+            let pool: &DbPool =
                 store.raw_pool();
 
             let c = pool.get().await?;
@@ -322,7 +322,7 @@ async fn main() -> Result<()> {
         NodeType::Table => loop {
             println!("Getting tables batch : {} / {}", next_id, batch_size);
 
-            let pool: &bb8::Pool<bb8_postgres::PostgresConnectionManager<tokio_postgres::NoTls>> =
+            let pool: &DbPool =
                 store.raw_pool();
 
             let c = pool.get().await?;

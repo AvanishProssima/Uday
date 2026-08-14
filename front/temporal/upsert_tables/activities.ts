@@ -1,24 +1,27 @@
 import { upsertTableFromCsv } from "@app/lib/api/tables";
 import { Authenticator } from "@app/lib/auth";
+import { getUpsertQueueBucket } from "@app/lib/file_storage";
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
 import type { WorkflowError } from "@app/lib/temporal_monitoring";
 import { EnqueueUpsertTable } from "@app/lib/upsert_queue";
 import { getStatsDClient } from "@app/lib/utils/statsd";
 import mainLogger from "@app/logger/logger";
 
-import config from "@app/temporal/config";
-import { Storage } from "@google-cloud/storage";
 import { fromError } from "zod-validation-error";
 
 export async function upsertTableActivity(
   upsertQueueId: string,
   enqueueTimestamp: number
 ) {
-  const storage = new Storage({ keyFilename: config.getServiceAccount() });
-  const bucket = storage.bucket(config.getUpsertQueueBucket());
-  const content = await bucket.file(`${upsertQueueId}.json`).download();
+  // Read the queued table payload through the storage abstraction (respects
+  // STORAGE_BACKEND, credentials handled by the backend) instead of
+  // constructing a native GCS Storage() client. The payload lives in the
+  // upsert queue bucket (where it was enqueued), not the tables bucket.
+  const fileBuffer = await getUpsertQueueBucket().fetchFileBuffer(
+    `${upsertQueueId}.json`
+  );
 
-  const upsertDocument = JSON.parse(content.toString());
+  const upsertDocument = JSON.parse(fileBuffer.toString());
 
   const tableItemValidation = EnqueueUpsertTable.safeParse(upsertDocument);
 

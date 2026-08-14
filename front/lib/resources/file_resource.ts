@@ -46,6 +46,7 @@ import {
   getPublicUploadBucket,
   getUpsertQueueBucket,
 } from "@app/lib/file_storage";
+import type { StorageFile } from "@app/lib/file_storage/backend";
 import { BaseResource } from "@app/lib/resources/base_resource";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
@@ -98,7 +99,6 @@ import type {
   UserType,
   WorkspaceSharingPolicy,
 } from "@app/types/user";
-import type { File } from "@google-cloud/storage";
 import assert from "assert";
 import type {
   Attributes,
@@ -827,7 +827,7 @@ export class FileResource extends BaseResource<FileModel> {
   private async getSortedFileVersions(
     auth: Authenticator,
     maxResults?: number
-  ): Promise<Result<File[], Error>> {
+  ): Promise<Result<StorageFile[], Error>> {
     const filePath = this.getCloudStoragePath(auth, "original");
     const fileStorage = getPrivateUploadBucket();
     return fileStorage.getSortedFileVersions({ filePath, maxResults });
@@ -867,10 +867,11 @@ export class FileResource extends BaseResource<FileModel> {
     // Use GCS copy function to make a copy of the previous version the current version
     const filePath = this.getCloudStoragePath(auth, "original");
     const bucket = this.getBucketForVersion("original");
-    const destinationFile = bucket.file(filePath);
 
     try {
-      await previousVersion.copy(destinationFile);
+      await bucket.copyFile(previousVersion.name, filePath, undefined, {
+        sourceGeneration: previousVersion.generation,
+      });
     } catch (error) {
       return new Err(
         `Revert unsuccessful. Failed to copy previous version: ${normalizeError(error)}`
@@ -895,11 +896,31 @@ export class FileResource extends BaseResource<FileModel> {
       );
     }
 
-    // Delete old versions to prevent accumulation and infinite loops
+    // Delete old versions to prevent accumulation and infinite loops.
+    //
+    // We delete by generation/version ID, NOT by path: the copy above just
+    // restored `previousVersion`'s content to the current path, so several
+    // historical versions now share the same filename. A path-only delete
+    // here would also remove the just-restored current version — and on S3
+    // (versioned bucket) it inserts a delete marker that hides every version,
+    // making the file appear gone. `deleteVersion` targets exactly one version
+    // and leaves the restored current version intact.
+    //
+    // The version identifier is required to delete a specific version safely;
+    // without it we cannot target one version and must skip pruning (the restore
+    // copy above already succeeded, so the file is correct — only version
+    // accumulation cleanup is skipped, same as the catch path below).
+    const currentGeneration = currentVersion.generation;
+    const previousGeneration = previousVersion.generation;
     try {
+      if (currentGeneration === undefined || previousGeneration === undefined) {
+        throw new Error(
+          "Cannot prune versions after revert: a version's generation is missing"
+        );
+      }
       // Decrement version after deletion to ensure version counter only changes on success
-      await currentVersion.delete();
-      await previousVersion.delete();
+      await bucket.deleteVersion(currentVersion.name, currentGeneration);
+      await bucket.deleteVersion(previousVersion.name, previousGeneration);
       await this.decrementVersion();
     } catch (error) {
       logger.error(

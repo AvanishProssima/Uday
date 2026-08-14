@@ -54,6 +54,20 @@ else
   nvm install
 fi
 
+# Export the app and infra env so every process-compose child inherits it.
+# docker-compose auto-loads only ./.env, and process-compose loads NEITHER —
+# so without this, front-api/connectors/core crash at boot (missing
+# FRONT_DATABASE_URI etc.) and the elasticsearch/kibana containers fail to
+# validate (their ${ES_LOCAL_*}/${KIBANA_LOCAL_*} substitutions resolve to
+# empty, producing e.g. "container_name '' does not match pattern").
+# .env.infra holds the docker-compose-only vars; .env holds the app vars.
+set -a
+# shellcheck disable=SC1091
+. "$DUST_DEV_ROOT/.env.infra"
+# shellcheck disable=SC1091
+. "$DUST_DEV_ROOT/.env"
+set +a
+
 # Clear the sdks-js dist so dependents wait for a fresh build instead of
 # starting against a stale SDK. The sdks-js readiness probe checks for a dist
 # file, so a leftover dist would let front-api/connectors start immediately.

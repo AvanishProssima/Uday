@@ -345,8 +345,8 @@ export async function copyConversationGCSMount(
         const destPath = `${destPrefix}${relativePath}`;
 
         const isUnchanged =
-          isString(gcsFile.metadata.updated) &&
-          new Date(gcsFile.metadata.updated).getTime() <= forkTimestampMs;
+          isString(gcsFile.updated) &&
+          new Date(gcsFile.updated).getTime() <= forkTimestampMs;
 
         if (isUnchanged) {
           await bucket.copyFile(gcsFile.name, destPath);
@@ -361,10 +361,7 @@ export async function copyConversationGCSMount(
           throw versionsResult.error;
         }
         const preFork = versionsResult.value.find((v) => {
-          if (
-            !isString(v.metadata.updated) ||
-            !isString(v.metadata.generation)
-          ) {
+          if (!isString(v.updated) || !isString(v.generation)) {
             logger.warn(
               {
                 workspaceId: owner.sId,
@@ -375,13 +372,13 @@ export async function copyConversationGCSMount(
             );
             return false;
           }
-          return new Date(v.metadata.updated).getTime() <= forkTimestampMs;
+          return new Date(v.updated).getTime() <= forkTimestampMs;
         });
         if (!preFork) {
           return; // file didn't exist before the fork point
         }
         await bucket.copyFile(gcsFile.name, destPath, undefined, {
-          sourceGeneration: String(preFork.metadata.generation),
+          sourceGeneration: String(preFork.generation),
         });
         copiedCount++;
       },

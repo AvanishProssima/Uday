@@ -57,3 +57,11 @@ thoughts/*
 # Sandbox provider build scratch dirs
 /front/lib/api/sandbox/providers/sandbox-build-*/
 
+# ZCode session-internal artifacts (plans, transcripts) — not project code
+.zcode/
+
+# LLM session prompts used during plan review — not project artifacts
+Production Grade/GLM5.2-*-Prompt.md
+
+# B2 Bedrock availability gate — raw AWS evidence bundles (operator-run output)
+/.bedrock-gate-evidence/

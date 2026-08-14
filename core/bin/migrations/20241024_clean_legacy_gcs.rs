@@ -6,18 +6,15 @@ use dust::{
         data_source::make_document_id_hash, file_storage_document::FileStorageDocument,
     },
     providers::provider::{with_retryable_back_off, ModelError, ModelErrorRetryOptions},
-    stores::{postgres, store},
+    stores::{db::DbPool, postgres, store},
 };
 use tokio_postgres::Row;
 
-use bb8::Pool;
-use bb8_postgres::PostgresConnectionManager;
 use futures::{StreamExt, TryStreamExt};
-use tokio_postgres::NoTls;
 use tokio_stream::{self as stream};
 
 async fn fetch_data_sources_batch(
-    pool: &Pool<PostgresConnectionManager<NoTls>>,
+    pool: &DbPool,
     last_id: u64,
     limit: usize,
 ) -> Result<Vec<Row>, anyhow::Error> {
@@ -32,7 +29,7 @@ async fn fetch_data_sources_batch(
 }
 
 async fn fetch_data_sources_documents_versions(
-    pool: &Pool<PostgresConnectionManager<NoTls>>,
+    pool: &DbPool,
     data_source_id: i64,
     last_id: u64,
     limit: usize,

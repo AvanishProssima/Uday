@@ -1,0 +1,92 @@
+# Outputs consumed by later phases (C2 ElastiCache, C4 Qdrant, D1 ALB, D2 ECS,
+# D5 Cloud Map, F1 WAF all reference these). Kept explicit so a downstream
+# `terraform_remote_state` read is unambiguous.
+
+output "vpc_id" {
+  description = "ID of the foundation VPC."
+  value       = aws_vpc.main.id
+}
+
+output "vpc_cidr" {
+  description = "CIDR block of the foundation VPC."
+  value       = aws_vpc.main.cidr_block
+}
+
+output "public_subnet_ids" {
+  description = "Public subnet IDs (ALB lives here in Phase D1)."
+  value       = aws_subnet.public[*].id
+}
+
+output "private_subnet_ids" {
+  description = "Private subnet IDs (ECS tasks, RDS, Qdrant live here)."
+  value       = aws_subnet.private[*].id
+}
+
+output "az_names" {
+  description = "Concrete AZ names in use (capped at az_count)."
+  value       = local.az_names
+}
+
+output "foundation_kms_key_arn" {
+  description = "ARN of the foundation CMK — reused by RDS/ElastiCache/ECR/S3 in later phases."
+  value       = aws_kms_key.foundation.arn
+}
+
+output "foundation_kms_key_id" {
+  description = "ID of the foundation CMK."
+  value       = aws_kms_key.foundation.id
+}
+
+output "cloudtrail_bucket" {
+  description = "CloudTrail S3 bucket name."
+  value       = aws_s3_bucket.cloudtrail.id
+}
+
+output "vpc_endpoints_security_group_id" {
+  description = "SG ID attached to interface VPC endpoints (reusable by app SGs that must reach endpoints)."
+  value       = aws_security_group.vpc_endpoints.id
+}
+
+# ---------------------------------------------------------------------------
+# Phase C1 — Production RDS outputs (consumed by D2 task defs + D7 Secrets).
+# ---------------------------------------------------------------------------
+
+output "rds_primary_endpoint" {
+  description = "host:port of the primary — populate the 5 *_DATABASE_URI."
+  value       = aws_db_instance.primary.endpoint
+}
+
+output "rds_primary_address" {
+  description = "host (no port) of the primary."
+  value       = aws_db_instance.primary.address
+}
+
+output "rds_primary_arn" {
+  description = "ARN of the primary."
+  value       = aws_db_instance.primary.arn
+}
+
+output "rds_replica_endpoints" {
+  description = "List of host:port for read replicas (empty if var.db_create_read_replica=false) — populate the 4 *_READ_REPLICA_URI."
+  value       = aws_db_instance.replica[*].endpoint
+}
+
+output "rds_security_group_id" {
+  description = "SG in front of the RDS instances — reference as a source in D2's ECS task SG."
+  value       = aws_security_group.rds.id
+}
+
+output "rds_subnet_group_name" {
+  description = "DB subnet group name (foundation private subnets)."
+  value       = aws_db_subnet_group.app.name
+}
+
+output "rds_parameter_group_name" {
+  description = "Parameter group name (postgres16, rds.force_ssl=1)."
+  value       = aws_db_parameter_group.app.name
+}
+
+output "rds_master_password_secret_arn" {
+  description = "Secrets Manager ARN of the RDS-managed master password (fetch with `aws secretsmanager get-secret-value`)."
+  value       = aws_db_instance.primary.master_user_secret[0].secret_arn
+}

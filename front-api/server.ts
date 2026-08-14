@@ -4,6 +4,14 @@ import "./lib/startup-log";
 import "./lib/tracer-config";
 import "./lib/instrumentation-config";
 
+// Eager env probe: the env layer is lazy (throws on first access, not at boot),
+// so a missing/placeholder required var would otherwise pass startup and fail
+// mid-request. Runs after the sign-of-life log so a hang here still leaves a
+// trace. Fatal in prod on critical failures; warn-only in dev.
+import { runAndReportEnvChecks } from "./lib/env-check";
+
+runAndReportEnvChecks();
+
 import { Server } from "node:http";
 import { performance } from "node:perf_hooks";
 import logger from "@app/logger/logger";

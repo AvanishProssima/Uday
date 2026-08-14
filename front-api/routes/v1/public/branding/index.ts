@@ -99,7 +99,7 @@ app.get("/:wId/:asset", validate("param", ParamsSchema), async (ctx) => {
   const content = await bucket.fetchFileBuffer(storagePath);
   const contentType = contentTypeResult.value ?? "application/octet-stream";
 
-  return ctx.body(content, 200, {
+  return ctx.body(Buffer.from(content), 200, {
     "Content-Type": contentType,
     "Cache-Control": BRANDING_CACHE_CONTROL,
     "X-Robots-Tag": "noindex",

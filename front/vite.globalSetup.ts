@@ -27,6 +27,11 @@ export default async function setup() {
 
     // Add any other essential vars you need to keep
     FRONT_DATABASE_URI: process.env.FRONT_DATABASE_URI,
+    // The front Sequelize pool defaults to ssl=require (for Amazon RDS); the
+    // CI/local test postgres has ssl off, so DB_SSL=disable must survive this
+    // env reset or the schema-sync child process and every test connection fail
+    // with "The server does not support SSL connections". See AGENTS.md (RDS).
+    DB_SSL: process.env.DB_SSL,
     NOVU_SECRET_KEY: "test-secret-key",
     DUST_PRIVATE_UPLOADS_BUCKET: "test-private-bucket",
     DUST_UPLOAD_BUCKET: "test-public-bucket",

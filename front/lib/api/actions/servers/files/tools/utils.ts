@@ -18,6 +18,7 @@ import {
 } from "@app/lib/api/files/mount_path";
 import type { Authenticator } from "@app/lib/auth";
 import { getPrivateUploadBucket } from "@app/lib/file_storage";
+import type { StorageFileHandle } from "@app/lib/file_storage/backend";
 import { SpaceResource } from "@app/lib/resources/space_resource";
 import type { ConversationWithoutContentType } from "@app/types/assistant/conversation";
 import { isPodConversation } from "@app/types/assistant/conversation";
@@ -30,10 +31,9 @@ import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { isString } from "@app/types/shared/utils/general";
-import type { File as GCSFile } from "@google-cloud/storage";
 
 interface ResolvedFile {
-  file: GCSFile;
+  file: StorageFileHandle;
   mimeType: string;
   sizeBytes: number;
 }

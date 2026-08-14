@@ -7,6 +7,11 @@ export const FIREWORKS_HOST = "fireworks" as const;
 export const XAI_HOST = "xai" as const;
 export const NOOP_HOST = "noop" as const;
 export const DEEPSEEK_HOST = "deepseek" as const;
+// Self-hosted LiteLLM proxy sidecar that fronts Amazon Bedrock (and other
+// Bedrock-family providers) behind an OpenAI-compatible chat-completions API.
+// Bedrock is an alternate *host* for existing labs (Anthropic/Mistral/DeepSeek),
+// not a lab of its own — same pattern as Fireworks hosting DeepSeek-lab models.
+export const LITELLM_HOST = "litellm" as const;
 
 const HOSTS = [
   OPENAI_RESPONSES_HOST,
@@ -18,5 +23,6 @@ const HOSTS = [
   XAI_HOST,
   NOOP_HOST,
   DEEPSEEK_HOST,
+  LITELLM_HOST,
 ] as const;
 export type Host = (typeof HOSTS)[number];

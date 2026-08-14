@@ -159,6 +159,11 @@ export const SUPPORTED_MODEL_CONFIGS: ReadonlyArray<ModelConfig> = [
     providerId: "google_ai_studio",
   },
   {
+    modelId: "deepseek-chat",
+    displayName: "DeepSeek (V3)",
+    providerId: "deepseek",
+  },
+  {
     modelId: "accounts/fireworks/models/deepseek-v4-pro",
     displayName: "DeepSeek V4 Pro (Fireworks)",
     providerId: "fireworks",

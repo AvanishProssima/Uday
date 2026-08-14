@@ -6,7 +6,18 @@ import logger from "@app/logger/logger";
 // request has no registered OTEL SDK / span processor, so the root spans are
 // dropped and Langfuse traces only "begin" once they reach the agent-loop
 // worker (which initializes its own instrumentation).
-initializeOpenTelemetryInstrumentation({ serviceName: "dust-front" });
+//
+// The init function early-returns (synchronously, no await needed) when
+// Langfuse is disabled — the common dev path. When Langfuse IS enabled it
+// lazily imports the OTel/Langfuse modules and starts the SDK; we fire that
+// off without blocking boot and log any failure.
+initializeOpenTelemetryInstrumentation({ serviceName: "dust-front" }).catch(
+  (err) =>
+    logger.warn(
+      { err },
+      "Failed to initialize Langfuse instrumentation (async)"
+    )
+);
 
 // Startup checkpoint: reaching this line means instrumentation setup completed
 // and the app module graph is about to be imported (see server.ts).

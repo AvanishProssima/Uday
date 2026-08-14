@@ -1,20 +1,30 @@
 import type { DustStreamEndpointConstructor } from "@app/lib/llms/stream/dust_stream_endpoint";
 import { DustAnthropicClaudeFableFiveEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_fable_five_eu_agent_platform";
 import { DustAnthropicClaudeFableFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_fable_five_global_anthropic";
+import { DustAnthropicClaudeFableFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_fable_five_global_litellm";
 import { DustAnthropicClaudeHaikuFourDotFiveEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_haiku_four_dot_five_eu_agent_platform";
 import { DustAnthropicClaudeHaikuFourDotFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_haiku_four_dot_five_global_anthropic";
+import { DustAnthropicClaudeHaikuFourDotFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_haiku_four_dot_five_global_litellm";
 import { DustAnthropicClaudeOpusFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_five_global_anthropic";
+import { DustAnthropicClaudeOpusFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_five_global_litellm";
 import { DustAnthropicClaudeOpusFourDotEightEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_eight_eu_agent_platform";
 import { DustAnthropicClaudeOpusFourDotEightGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_eight_global_anthropic";
+import { DustAnthropicClaudeOpusFourDotEightGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_eight_global_litellm";
 import { DustAnthropicClaudeOpusFourDotSevenEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_seven_eu_agent_platform";
 import { DustAnthropicClaudeOpusFourDotSevenGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_seven_global_anthropic";
+import { DustAnthropicClaudeOpusFourDotSevenGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_seven_global_litellm";
 import { DustAnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_six_eu_agent_platform";
 import { DustAnthropicClaudeOpusFourDotSixGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_six_global_anthropic";
+import { DustAnthropicClaudeOpusFourDotSixGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_six_global_litellm";
 import { DustAnthropicClaudeSonnetFiveEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_eu_agent_platform";
 import { DustAnthropicClaudeSonnetFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_global_anthropic";
+import { DustAnthropicClaudeSonnetFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_global_litellm";
 import { DustAnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_eu_agent_platform";
 import { DustAnthropicClaudeSonnetFourDotSixGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_anthropic";
+import { DustAnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_litellm";
 import { DustDeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_deepseek";
+import { DustDeepSeekDeepSeekChatGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_litellm";
+import { DustDeepSeekDeepSeekV3P2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v3p2_global_litellm";
 import { DustDeepSeekDeepSeekV4ProGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v4_pro_global_fireworks";
 import { DustGoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_flash_lite_global_agent_platform";
 import { DustGoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_flash_lite_global_google_ai_studio";
@@ -28,6 +38,7 @@ import { DustGoogleGeminiThreeDotSixFlashGlobalAgentPlatformStream } from "@app/
 import { DustGoogleGeminiThreeDotSixFlashGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_6_flash_global_google_ai_studio";
 import { DustMistralCodestralEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_codestral_eu_mistral";
 import { DustMistralMistralLargeEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_large_eu_mistral";
+import { DustMistralMistralLargeGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_large_global_litellm";
 import { DustMistralMistralMedium35EuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_medium_3_5_eu_mistral";
 import { DustMistralMistralSmallEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_small_eu_mistral";
 import { DustMoonshotAiKimiK2Dot5GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k2_dot_five_global_fireworks";
@@ -95,26 +106,46 @@ export const DUST_STREAM_ENDPOINTS = {
     DustGoogleGeminiThreeDotOneProGlobalAgentPlatformStream,
   [DustAnthropicClaudeFableFiveGlobalAnthropicStream.id]:
     DustAnthropicClaudeFableFiveGlobalAnthropicStream,
+  [DustAnthropicClaudeFableFiveGlobalLiteLLMStream.id]:
+    DustAnthropicClaudeFableFiveGlobalLiteLLMStream,
   [DustAnthropicClaudeHaikuFourDotFiveGlobalAnthropicStream.id]:
     DustAnthropicClaudeHaikuFourDotFiveGlobalAnthropicStream,
+  [DustAnthropicClaudeHaikuFourDotFiveGlobalLiteLLMStream.id]:
+    DustAnthropicClaudeHaikuFourDotFiveGlobalLiteLLMStream,
   [DustAnthropicClaudeOpusFiveGlobalAnthropicStream.id]:
     DustAnthropicClaudeOpusFiveGlobalAnthropicStream,
+  [DustAnthropicClaudeOpusFiveGlobalLiteLLMStream.id]:
+    DustAnthropicClaudeOpusFiveGlobalLiteLLMStream,
   [DustAnthropicClaudeOpusFourDotEightGlobalAnthropicStream.id]:
     DustAnthropicClaudeOpusFourDotEightGlobalAnthropicStream,
+  [DustAnthropicClaudeOpusFourDotEightGlobalLiteLLMStream.id]:
+    DustAnthropicClaudeOpusFourDotEightGlobalLiteLLMStream,
   [DustAnthropicClaudeOpusFourDotSevenGlobalAnthropicStream.id]:
     DustAnthropicClaudeOpusFourDotSevenGlobalAnthropicStream,
+  [DustAnthropicClaudeOpusFourDotSevenGlobalLiteLLMStream.id]:
+    DustAnthropicClaudeOpusFourDotSevenGlobalLiteLLMStream,
   [DustAnthropicClaudeOpusFourDotSixGlobalAnthropicStream.id]:
     DustAnthropicClaudeOpusFourDotSixGlobalAnthropicStream,
+  [DustAnthropicClaudeOpusFourDotSixGlobalLiteLLMStream.id]:
+    DustAnthropicClaudeOpusFourDotSixGlobalLiteLLMStream,
   [DustAnthropicClaudeSonnetFiveGlobalAnthropicStream.id]:
     DustAnthropicClaudeSonnetFiveGlobalAnthropicStream,
+  [DustAnthropicClaudeSonnetFiveGlobalLiteLLMStream.id]:
+    DustAnthropicClaudeSonnetFiveGlobalLiteLLMStream,
   [DustAnthropicClaudeSonnetFourDotSixGlobalAnthropicStream.id]:
     DustAnthropicClaudeSonnetFourDotSixGlobalAnthropicStream,
+  [DustAnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream.id]:
+    DustAnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream,
 
   [DustDeepSeekDeepSeekV4ProGlobalFireworksStream.id]:
     DustDeepSeekDeepSeekV4ProGlobalFireworksStream,
 
   [DustDeepSeekDeepSeekChatGlobalDeepseekStream.id]:
     DustDeepSeekDeepSeekChatGlobalDeepseekStream,
+  [DustDeepSeekDeepSeekChatGlobalLiteLLMStream.id]:
+    DustDeepSeekDeepSeekChatGlobalLiteLLMStream,
+  [DustDeepSeekDeepSeekV3P2GlobalLiteLLMStream.id]:
+    DustDeepSeekDeepSeekV3P2GlobalLiteLLMStream,
 
   [DustZAiGlmFiveDotTwoGlobalFireworksStream.id]:
     DustZAiGlmFiveDotTwoGlobalFireworksStream,
@@ -141,6 +172,8 @@ export const DUST_STREAM_ENDPOINTS = {
     DustMistralCodestralEuropeMistralStream,
   [DustMistralMistralLargeEuropeMistralStream.id]:
     DustMistralMistralLargeEuropeMistralStream,
+  [DustMistralMistralLargeGlobalLiteLLMStream.id]:
+    DustMistralMistralLargeGlobalLiteLLMStream,
   [DustMistralMistralMedium35EuropeMistralStream.id]:
     DustMistralMistralMedium35EuropeMistralStream,
   [DustMistralMistralSmallEuropeMistralStream.id]:

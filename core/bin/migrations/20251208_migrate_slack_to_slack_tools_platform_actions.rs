@@ -1,9 +1,7 @@
 use anyhow::{anyhow, Result};
-use bb8::Pool;
-use bb8_postgres::PostgresConnectionManager;
 use dust::oauth::connection::{Connection, ConnectionProvider, ConnectionStatus};
+use dust::stores::db::{tls_mode_from_env, DbPool, DbTlsMode};
 use std::env;
-use tokio_postgres::NoTls;
 
 /// Migration to move slack connections with platform_actions use_case to the new slack_tools
 /// provider, based on the token type.
@@ -31,8 +29,9 @@ async fn main() -> Result<()> {
         println!("🟡 DRY RUN MODE - No changes will be made (set LIVE=true to apply changes)");
     }
 
-    let manager = PostgresConnectionManager::new_from_stringlike(&db_uri, NoTls)?;
-    let pool = Pool::builder().max_size(4).build(manager).await?;
+    // Standalone pool for this one-off migration. DbPool defaults to MAX_SIZE=16
+    // (lazy, grows on demand); this tool uses a single connection, so the cap is moot.
+    let pool = DbPool::with_tls(&db_uri, tls_mode_from_env()).await?;
 
     let conn = pool.get().await?;
 

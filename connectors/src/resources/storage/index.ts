@@ -1,5 +1,5 @@
 import { dbConfig } from "@connectors/resources/storage/config";
-import { isDevelopment } from "@connectors/types";
+import { EnvironmentConfig, isDevelopment } from "@connectors/types";
 import { getStatsDClient } from "@connectors/types/shared/statsd";
 import assert from "assert";
 import { Sequelize } from "sequelize";
@@ -13,6 +13,22 @@ const types = require("pg").types;
 const acquireAttempts = new WeakMap();
 
 const { DB_LOGGING_ENABLED = false } = process.env;
+
+// Sequelize SSL options for the connectors DB pool. Env-gated via `DB_SSL`:
+// enabled by default (sslmode=require, no CA verify — for Amazon RDS), but set
+// to `disable` for local Docker dev, whose postgres has `ssl = off`. Node's `pg`
+// fails hard ("The server does not support SSL connections") when `ssl.require`
+// is set against a no-SSL server, so we must omit the key entirely there.
+// Mirrors front's `FRONT_DB_SSL` gate and core's `CORE_DB_TLS`.
+const CONNECTORS_DB_SSL:
+  | { require: true; rejectUnauthorized: boolean }
+  | undefined = (() => {
+  const mode = EnvironmentConfig.getOptionalEnvVariable("DB_SSL");
+  if (mode?.toLowerCase() === "disable") {
+    return undefined;
+  }
+  return { require: true, rejectUnauthorized: false };
+})();
 
 function sequelizeLogger(message: string) {
   console.log(message.replace("Executing (default): ", ""));
@@ -40,6 +56,13 @@ export const connectorsSequelize = new Sequelize(
     pool: {
       // Default is 5.
       max: isDevelopment() ? 5 : 8,
+    },
+    // Require SSL (encrypted transport, no CA verify — sslmode=require
+    // equivalent) so this connects to Amazon RDS. Env-gated via `DB_SSL=disable`
+    // for local Docker dev (no-SSL postgres); see `CONNECTORS_DB_SSL` above.
+    // Pair with ?sslmode=require in the DSN so psql-based migrations also encrypt.
+    dialectOptions: {
+      ssl: CONNECTORS_DB_SSL,
     },
     logging: isDevelopment() && DB_LOGGING_ENABLED ? sequelizeLogger : false,
     hooks: {
