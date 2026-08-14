@@ -16,11 +16,15 @@ export const CONVERSATION_SEARCH_ALIAS_NAME = "front.conversation_search";
 /**
  * Mapping of index names to their directory locations.
  * This allows different features to organize their indices in feature-specific directories.
+ *
+ * `conversation_search` is intentionally absent: its app read/write paths were
+ * removed (see front/scripts/delete_conversation_search_es.ts) and it has no
+ * index-definition files. The CONVERSATION_SEARCH_ALIAS_NAME constant is kept
+ * for the deletion/cleanup script only.
  */
 export const INDEX_DIRECTORIES: Record<string, string> = {
   agent_document_outputs: "lib/analytics/indices",
   agent_message_analytics: "lib/analytics/indices",
-  conversation_search: "lib/conversation_search/indices",
   user_search: "lib/user_search/indices",
 };
 

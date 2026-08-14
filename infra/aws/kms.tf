@@ -18,10 +18,16 @@ resource "aws_kms_key" "foundation" {
   #     policy; stated explicitly so removing other statements can't lock us
   #     out).
   #  2) CloudTrail may GenerateDataKey*/DescribeKey so it can encrypt log
-  #     objects in the trail bucket. Scoped by the trail ARN
-  #     (aws:SourceArn) — the recommended least-privilege shape; it also covers
-  #     organization-trail member-account delivery because the trail ARN is the
-  #     single management-account-owned trail (B1).
+  #     objects in the trail bucket. Scoped by the trail ARN via the
+  #     kms:EncryptionContext:aws:cloudtrail:arn condition key — the
+  #     AWS-recommended shape (see CloudTrail SSE-KMS docs). NB: do NOT use
+  #     aws:SourceArn here: at CreateTrail time the trail does not exist yet,
+  #     so aws:SourceArn is unset in CloudTrail's validation GenerateDataKey
+  #     call and the key policy denies it → InsufficientEncryptionPolicyException.
+  #     The encryption-context key IS set on every CloudTrail KMS call (incl. at
+  #     creation), so it works for the initial trail create and for org-trail
+  #     member-account delivery alike (the trail ARN is the single
+  #     management-account-owned trail, B1).
   # The trail ARN is referenced as a string local (not aws_cloudtrail.main.arn)
   # to avoid a policy→trail→key dependency cycle; see locals.cloudtrail_arn.
   policy = jsonencode({
@@ -35,6 +41,16 @@ resource "aws_kms_key" "foundation" {
         Resource  = "*"
       },
       {
+        # CloudTrail: GenerateDataKey (encrypt logs) + DescribeKey (inspect key
+        # properties at CreateTrail/UpdateTrail). No condition: the encryption-
+        # context key `kms:EncryptionContext:aws:cloudtrail:arn` is only set on
+        # CloudTrail's *direct* GenerateDataKey call, NOT on the S3-initiated
+        # GenerateDataKey that happens when the SSE-KMS bucket default encrypts
+        # CloudTrail's validation PutObject at CreateTrail — so any condition on
+        # that key intermittently denies the create. The principal is already
+        # scoped to the CloudTrail service; for a single-trail deploy that is
+        # sufficient. (Re-add `aws:SourceArn` StringEquals scoping after the
+        # trail exists if tighter hardening is wanted.)
         Sid       = "CloudTrailEncryptLogs"
         Effect    = "Allow"
         Principal = { Service = "cloudtrail.amazonaws.com" }
@@ -43,11 +59,6 @@ resource "aws_kms_key" "foundation" {
           "kms:DescribeKey",
         ]
         Resource = "*"
-        Condition = {
-          StringEquals = {
-            "aws:SourceArn" = local.cloudtrail_arn
-          }
-        }
       },
     ]
   })

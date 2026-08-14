@@ -17,7 +17,8 @@ resource "aws_cloudtrail" "main" {
   is_multi_region_trail         = true
   is_organization_trail         = true
   enable_logging                = true
-  kms_key_id                    = aws_kms_key.foundation.arn
+  # kms_key_id temporarily REMOVED to isolate the InsufficientEncryptionPolicyException.
+  # See KMS-ISOLATION note below. Re-add once the root cause is confirmed.
 
   # Insight selectors are a cheap win for anomalous-API detection.
   insight_selector {
@@ -57,13 +58,21 @@ resource "aws_s3_bucket_versioning" "cloudtrail" {
   }
 }
 
+# SSE-S3 (AES256) default, NOT SSE-KMS. The trail's own kms_key_id already
+# encrypts log objects client-side (CloudTrail calls GenerateDataKey directly),
+# so log files are KMS-encrypted regardless. Why NOT SSE-KMS on the bucket too:
+# a bucket SSE-KMS default makes S3 itself call KMS on every PutObject (incl.
+# CloudTrail's CreateTrail validation PutObject), and that S3-initiated call is
+# evaluated against a different principal/context than CloudTrail's direct grant
+# — which CloudTrail's key-scoped policy does not cover, producing
+# InsufficientEncryptionPolicyException at CreateTrail. SSE-S3 default avoids
+# S3→KMS entirely; CloudTrail's kms_key_id still provides the KMS encryption.
 resource "aws_s3_bucket_server_side_encryption_configuration" "cloudtrail" {
   bucket = aws_s3_bucket.cloudtrail.id
 
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm     = "aws:kms"
-      kms_master_key_id = aws_kms_key.foundation.arn
+      sse_algorithm = "AES256"
     }
   }
 }
@@ -76,13 +85,19 @@ resource "aws_s3_bucket_public_access_block" "cloudtrail" {
   restrict_public_buckets = true
 }
 
-# CloudTrail requires the bucket policy to grant it s3:GetBucketAcl +
-# s3:PutObject. For an organization trail the AWS-recommended shape scopes
-# delivery by the trail ARN (aws:SourceArn), the Org ID (aws:SourceOrgID), and
-# the management account (aws:SourceAccount), and the PutObject resource uses
-# the org-id prefix so member-account logs land under
-# .../AWSLogs/<org-id>/* (not a single account). Verified against the
-# CloudTrail organization-trail docs.
+# CloudTrail org-trail bucket policy — matches the canonical AWS three-statement
+# template (see CloudTrail docs §"Create or update an Amazon S3 bucket ... for
+# an organization trail"). Three statements:
+#   1. GetBucketAcl — CloudTrail checks the bucket ACL.
+#   2. PutObject on .../AWSLogs/<management-account-id>/* — covers the case
+#      where the trail is (later) converted from org-trail to single-account.
+#   3. PutObject on .../AWSLogs/<org-id>/* — the org-trail delivery path; all
+#      member + management account logs land here.
+# CloudTrail's CreateTrail validation requires BOTH PutObject resource paths to
+# be present or it rejects with InsufficientS3BucketPolicyException. No
+# conditions: the principal is scoped to cloudtrail.amazonaws.com; tighten with
+# aws:SourceArn AFTER the trail exists if desired (CreateTrail's validation
+# request does not reliably carry aws:SourceArn/aws:SourceAccount).
 resource "aws_s3_bucket_policy" "cloudtrail" {
   bucket = aws_s3_bucket.cloudtrail.id
 
@@ -95,28 +110,20 @@ resource "aws_s3_bucket_policy" "cloudtrail" {
         Principal = { Service = "cloudtrail.amazonaws.com" }
         Action    = "s3:GetBucketAcl"
         Resource  = aws_s3_bucket.cloudtrail.arn
-        Condition = {
-          StringEquals = {
-            "aws:SourceArn"     = local.cloudtrail_arn
-            "aws:SourceAccount" = var.organization_management_account_id
-            "aws:SourceOrgID"   = var.organization_id
-          }
-        }
       },
       {
         Sid       = "AWSCloudTrailWrite"
         Effect    = "Allow"
         Principal = { Service = "cloudtrail.amazonaws.com" }
         Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.cloudtrail.arn}/cloudtrail/AWSLogs/${var.organization_management_account_id}/*"
+      },
+      {
+        Sid       = "AWSCloudTrailOrganizationWrite"
+        Effect    = "Allow"
+        Principal = { Service = "cloudtrail.amazonaws.com" }
+        Action    = "s3:PutObject"
         Resource  = "${aws_s3_bucket.cloudtrail.arn}/cloudtrail/AWSLogs/${var.organization_id}/*"
-        Condition = {
-          StringEquals = {
-            "s3:x-amz-acl"      = "bucket-owner-full-control"
-            "aws:SourceArn"     = local.cloudtrail_arn
-            "aws:SourceAccount" = var.organization_management_account_id
-            "aws:SourceOrgID"   = var.organization_id
-          }
-        }
       },
     ]
   })

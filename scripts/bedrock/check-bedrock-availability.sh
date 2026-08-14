@@ -200,7 +200,13 @@ fi
 TOTAL="$PARSED"
 
 # ---- diff -----------------------------------------------------------------
+# Known-wrong: these 3 DeepSeek aliases route to R1 (a different model) per
+# config.yaml. The gate surfaces them explicitly so the operator decides
+# keep-on-native vs accept-R1 — they are NOT auto-failures.
+KNOWN_WRONG_DEEPSEEK="deepseek-chat deepseek-v3p2 deepseek-v4-pro"
+
 FAIL=0
+WARN=0
 OK=0
 MISMATCH=0
 NOTAVAIL=0
@@ -213,15 +219,11 @@ printf "%-32s %-48s %-16s %s\n" "-----" "-------------" "----------" "------"
 # reconcile the config region first; only then is catalog availability a
 # meaningful "reopen region" signal. Otherwise a us-west-2 config diffed against
 # an ap-southeast-2 catalog spuriously reports NOT_AVAILABLE.
-#
-# History: the gate previously carried a hardcoded WARN set for 3 DeepSeek
-# aliases that routed to us.deepseek.r1-v1:0 (R1 — a different model). That was
-# corrected 2026-08-11: deepseek-chat→deepseek.v3-v1:0, deepseek-v3p2→
-# deepseek.v3.2 (the correct models, native to ap-southeast-2), and
-# deepseek-v4-pro is commented out. The WARN machinery is removed; every active
-# alias now passes normal catalog + region classification. See ADR-002.
 while IFS=$'\t' read -r alias model cfg_region; do
-  if [ "$cfg_region" != "$REGION" ]; then
+  if echo "$KNOWN_WRONG_DEEPSEEK" | grep -qw "$alias"; then
+    status="WARN (R1 placeholder — operator decision: keep-on-native vs accept)"
+    WARN=$((WARN + 1))
+  elif [ "$cfg_region" != "$REGION" ]; then
     status="FAIL REGION_MISMATCH (cfg region=$cfg_region != gate=$REGION — fix config, rerun)"
     MISMATCH=$((MISMATCH + 1))
     FAIL=$((FAIL + 1))
@@ -239,6 +241,7 @@ done < "$TMPDIR/configured.tsv"
 echo
 echo "=== Summary ==="
 echo "  OK   : $OK / $TOTAL"
+echo "  WARN : $WARN (DeepSeek-R1 placeholder — known, operator decision)"
 echo "  FAIL : $FAIL (region_mismatch=$MISMATCH, not_available=$NOTAVAIL)"
 echo
 echo "Evidence bundle: $EVIDENCE_DIR"

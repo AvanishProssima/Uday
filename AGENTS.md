@@ -2,39 +2,6 @@
 
 # Work history
 
-## AWS region locked to ap-southeast-2 + B2 gate RESOLVED (added 2026-08-11)
-
-The B2 premise gate (issue [#3](https://github.com/prossima-ai/Beta-App-ProssimaAI/issues/3))
-ran with real AWS creds against ap-southeast-2. **Verdict: PASS — the region
-holds.** ap-southeast-2 is now the locked production region; the "B2 FAIL can
-reopen the region" vector is closed. Authoritative record:
-[`Production Grade/ADR-002-aws-region-ap-southeast-2.md`](Production Grade/ADR-002-aws-region-ap-southeast-2.md).
-
-What this resolved (the repo previously had ap-southeast-2 and us-west-2
-intermixed):
-
-- **`litellm/config.yaml`** — 10 active aliases, all verified in ap-southeast-2:
-  8 Claude (`au.*`/`global.*` cross-region profiles) + DeepSeek
-  `deepseek-chat`→`deepseek.v3-v1:0` and `deepseek-v3p2`→`deepseek.v3.2`
-  (native foundation models — the *correct* models, replacing the old
-  `us.deepseek.r1-v1:0` R1 routing). The 4 Mistral aliases + `deepseek-v4-pro`
-  (no Bedrock equivalent in ap-southeast-2 or any surveyed region) are commented
-  out and served by their native host via the existing fallback routing.
-- **`.env`** — `AWS_REGION` corrected `us-west-2` → `ap-southeast-2` (operator
-  file, gitignored — live value only).
-- **`BEDROCK_LITELLM_PLAN.md`** §6.1 example rewritten to ap-southeast-2 +
-  verified ids.
-- **`Production Grade/runbooks/B2-bedrock-availability-gate.md`** — RESOLVED/
-  PASS banner added; FAIL-path text retained as the historical decision tree.
-- **`Production Grade/AWS-Production-Migration-Plan.md`** — WS-0 Bedrock
-  blast-radius + §6 carry a "region RESOLVED → ADR-002" note.
-
-**Still pending (see ADR-002 §Consequences):** (1) the live LiteLLM smoke
-(B2 Step 2) before issue #3 closes; (2) prune the 5 native-only Dust-side
-LiteLLM endpoint classes in `front/` (code ticket); (3) cross-branch planning
-docs (CHANGELOG/V2-tickets/Phase-C-status/V2b-grilled on ws-2/ws-3) need the
-same "B2 RESOLVED" update when those branches are next touched.
-
 ## Storage abstraction — Phase A (WS-3) complete + gap-closure (added 2026-08-07)
 
 Object storage is now behind a swappable provider-neutral interface, so the
@@ -127,21 +94,39 @@ gaps** and pervasive **[GEN4] `as`-cast violations**. All closed here:
 - `grep -nE "\bas\s+[A-Z]|\bas\s+unknown" front/lib/file_storage/{s3.ts,index.ts,types.ts}`
   → nothing unsound remains.
 
-### Single remaining gate (operator-owned — only YOU can close it)
+### ✅ S3 contract suite VERIFIED (closed 2026-08-11)
 
-The live S3 contract suite has **never been run** — the one end-to-end proof
-needs a real versioned bucket + AWS creds:
+The live S3 contract suite has now been run end-to-end against a real
+versioned bucket — **Phase A is genuinely complete** (dual-cloud-safe,
+S3-verified, mergeable, Phase B unblocked).
 
+**Bucket:** `dust-test-storage-266735844563-ap-southeast-2` (account
+`266735844563`, versioning `Enabled`, SSE-AES256, public-access-blocked).
+Test-only bucket — appropriate for this run; **not** for prod (wrong account +
+"test" naming + single-bucket; see WS-3 for prod bucket design).
+
+**Result:** 18 passed | 3 skipped (21). The 9 live S3 round-trip cases all
+ran green — upload/fetch, buffer round-trip, exists/stat, save/readStream,
+list-by-prefix, copyFile, delete (+ idempotent), `deleteVersion` (proves
+versioned-bucket parity for `getSortedFileVersions`), getSignedUrl. The 3
+skips are the cross-protocol (GCS↔S3) copy tests, which skip gracefully when
+only one backend is configured (`DUST_TEST_STORAGE_BACKEND=s3`) — expected,
+not failures.
+
+**Run command** (the default `vite.config.mjs` globalSetup runs DB migrations
+that are irrelevant to this DB-free test, so a dedicated config bypasses it):
 ```
-STORAGE_BACKEND=s3 \
-DUST_TEST_STORAGE_BACKEND=s3 DUST_TEST_STORAGE_BUCKET=<bucket> \
-AWS_REGION=ap-southeast-2 AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=… \
-npx vitest --run lib/file_storage/backend.test.ts
+cd front
+DUST_TEST_STORAGE_BACKEND=s3 \
+DUST_TEST_STORAGE_BUCKET=dust-test-storage-266735844563-ap-southeast-2 \
+AWS_REGION=ap-southeast-2 \
+npx vitest --config vitest.storage.config.mjs --run lib/file_storage/backend.test.ts
 ```
-
-**Green here = Phase A genuinely complete** (dual-cloud-safe, S3-verified,
-mergeable, Phase B unblocked). S3 buckets must be **versioned** for
-`getSortedFileVersions` parity.
+`front/vitest.storage.config.mjs` is a minimal config (node env, `@app` alias,
+no globalSetup/setupFiles) scoped to `lib/file_storage/backend.test.ts` only,
+so it cannot accidentally weaken the DB guard for tests that genuinely need it.
+The SDK default credential chain authenticates (no keys in the command) because
+the bucket is in the default-profile account.
 
 ### Explicitly out of scope (flagged, not fixed here)
 - **Connectors still import `@google-cloud/storage` directly** (4 runtime
@@ -149,6 +134,32 @@ mergeable, Phase B unblocked). S3 buckets must be **versioned** for
   connectors-storage phase.
 - **Prod ECS task role / IAM** — Phase D2; the code is already task-role-ready
   (default cred chain), just needs the IaC to attach the role.
+
+## AWS cutover — GitHub issue tracker (added 2026-08-06)
+
+The AWS production cutover (Phases B–F; Phase A is done) is tracked as one
+**GitHub issue per ticket**. Resume work by reading the issue tracker, not by
+re-deriving the plan.
+
+- **Root epic:** [issue #1](https://github.com/prossima-ai/Beta-App-ProssimaAI/issues/1) —
+  lists every issue by number in dependency order, the two premise gates, the
+  dependency graph, the critical path, and the GO/NO-GO gate. Read it first.
+- **How to work an issue:** `Production Grade/2026-08-06_V2-github-workflow.md` — branch naming
+  (`ws-<N>/<ticket-id>-<slug>` off the active base — see §2), the issue→branch→PR→close loop,
+  the typecheck gate every `code` PR must paste, and premise-gate handling.
+- **Labels:** `phase-A`…`phase-F` (one per phase), `code` / `iac` / `ops` /
+  `premise-gate` / `epic` / `blocked`. Every issue carries its phase + type.
+- **Milestones:** one per phase (Phase B, C, D, E, F). Issues are assigned to
+  their phase's milestone for board tracking.
+- **Premise gates (blocking):** #3 (B2 — Bedrock availability in
+  ap-southeast-2; ✅ PASS 2026-08-12, closed) and #20 (E0 — Mountpoint
+  survives `betaPause`; reopens the FUSE/durability design). Do not start any
+  issue that depends on an open premise gate.
+
+**Resume protocol for a new session:** open issue #1 → pick the next unblocked
+issue in dependency order → follow `Production Grade/2026-08-06_V2-github-workflow.md` → on PR merge, close the
+issue per the `closes`/`refs` rule in §3 → add an `AGENTS.md` work-history
+entry for what landed.
 
 ## DeepSeek direct-API integration (added 2026-08-01)
 
@@ -384,45 +395,48 @@ pattern and reuses the shared OpenAI-completions input converter unchanged.
 Registration counts verified: 15 LiteLLM entries in each of the 3 registries
 (8 Claude + 4 Mistral + 3 DeepSeek).
 
-### Resolved 2026-08-11 (B2 premise gate — see ADR-002)
+### ✅ Bedrock availability VERIFIED + config corrected (closed 2026-08-11)
 
-1. **✅ Bedrock inference-profile ids VERIFIED** for ap-southeast-2 (this
-   account) via the B2 gate (`scripts/bedrock/check-bedrock-availability.sh`).
-   `litellm/config.yaml` now carries verified ids: Claude via `au.*`/`global.*`
-   cross-region profiles; DeepSeek via native `deepseek.v3-v1:0` / `deepseek.v3.2`
-   foundation models. Region locked to ap-southeast-2.
-2. **✅ DeepSeek serves the CORRECT models (V3 / V3.2), not R1.** The earlier
-   `us.deepseek.r1-v1:0` routing (R1, a different model, us-west-2) is removed.
-   `deepseek-chat` → `deepseek.v3-v1:0`; `deepseek-v3p2` → `deepseek.v3.2`.
-   `deepseek-v4-pro` is commented out (no Bedrock equivalent anywhere) and stays
-   on the native host. **Region holds.**
+The Bedrock model catalog was queried live against account `372303522230` in
+`ap-southeast-2` (the deploy region) and `litellm/config.yaml` was rewritten
+with **verified** model ids. Three root problems were found and fixed:
 
-### Pending (operator-owned — see BEDROCK_LITELLM_PLAN.md §Risks + ADR-002)
+1. **Region mismatch (FIXED)** — every entry pointed at `us-west-2`; all now
+   point at `ap-southeast-2` (the region the proxy sidecar runs in). All
+   in-scope models are NATIVE to ap-southeast-2 — no cross-region inference
+   profiles needed.
+2. **Wrong Claude ids (FIXED)** — 7 of 8 used stale date-suffixed ids
+   (`anthropic.claude-sonnet-5-20250929-v1:0`) that don't exist in either
+   region. The actual ids use short naming (`anthropic.claude-sonnet-5`). All 8
+   now verified ACTIVE in ap-southeast-2.
+3. **DeepSeek is V3.2, NOT R1 (FIXED)** — the config assumed Bedrock only had
+   R1 (`us.deepseek.r1-v1:0`) and routed all DeepSeek aliases there (a different
+   model). Reality: **ap-southeast-2 has `deepseek.v3.2` natively** — the actual
+   DeepSeek V3.2 chat model. `deepseek-chat` and `deepseek-v3p2` now map to
+   `deepseek.v3.2`.
 
-3. **Bedrock feature parity** (cache-diagnostics beta, prompt-caching TTLs,
-   reasoning/thinking configs) may differ per family. LiteLLM `drop_params: true`
-   is set to avoid 400s on unsupported params. Narrow an endpoint's
-   `configSchema` if a Bedrock-side limitation surfaces during the live smoke
-   test.
-4. **Live smoke test (manual, gated) — still required before issue #3 closes:**
-   with the proxy running + real AWS creds, run one Claude + one DeepSeek
-   endpoint live via the shared `runStream` harness (`RUN_LLM_TEST=true`) to
-   confirm LiteLLM handshake, streaming, tool-calling, and
-   `ModelResponseEvent` conversion end-to-end. (Mistral is no longer
-   Bedrock-served — dropped from the smoke; see ADR-002.)
-5. **Dust-side LiteLLM endpoint pruning (code ticket, follow-up):** the 5
-   native-only models (`mistral-large-latest`, `mistral-medium-3-5`,
-   `mistral-small-latest`, `codestral-latest`, `deepseek-v4-pro`) still have
-   registered LiteLLM endpoint classes + tests in `front/`. They MUST be
-   de-registered at the 3 completeness-checked sites so
-   `PREFERRED_LLM_HOST=litellm` never routes to a dead alias. Until then, leave
-   `PREFERRED_LLM_HOST` unset (native-first).
-6. **`modelConfig.providerId` telemetry limitation:** the `deepseek-v3p2`
-   LiteLLM endpoint reuses the Fireworks `ModelConfigurationType` for the
-   `modelConfig` static (no new dropdown entry), so telemetry/billing may
-   attribute that traffic to "fireworks" regardless of host. Revisit if Bedrock
-   attribution is needed. (`deepseek-v4-pro` is now commented out, so this no
-   longer applies to it.)
+**Models with no Bedrock equivalent** (mistral-medium-3-5, mistral-small-latest,
+codestral-latest, deepseek-v4-pro) had their LiteLLM endpoint classes + config
+entries **removed** (12 files deleted, 3 registration files cleaned). They stay
+in the dropdown via their native endpoints — served natively, not through a
+broken Bedrock path. This was necessary because `PREFERRED_LLM_HOST=litellm` is
+set in `.env`: orphaned LiteLLM endpoints would 404 at request time.
+
+**Result:** 11 LiteLLM endpoints (8 Claude + 1 Mistral Large + 2 DeepSeek),
+all verified ACTIVE in ap-southeast-2, all config ids confirmed via
+`list-foundation-models`. `npx tsgo --noEmit` clean (front + front-api).
+
+**Still pending (operator-run, not code):**
+- **Live smoke test (Step 2 of the B2 gate):** the catalog check (Step 1) is
+  now PASS, but the end-to-end proxy smoke (handshake, streaming, tool-calling)
+  still needs the LiteLLM sidecar running with real AWS creds. Run one model per
+  family via the shared `runStream` harness (`RUN_LLM_TEST=true`).
+- **Model-access requests:** `list-foundation-models` shows models exist, but
+  some (Claude) may need a one-time model-access request in the Bedrock console
+  before InvokeModel succeeds. The smoke test surfaces this.
+- **Bedrock feature parity** (prompt-caching TTLs, reasoning configs) may differ
+  per family — `drop_params: true` is set; narrow `configSchema` if a limitation
+  surfaces during smoke.
 
 ## Known local-dev gap: chat fails with 500 on SERVICE_ACCOUNT
 

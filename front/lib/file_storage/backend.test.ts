@@ -1,8 +1,10 @@
-import { GCSStorageBackend } from "@app/lib/file_storage";
+import { GCSStorageBackend, getBucketInstance } from "@app/lib/file_storage";
 import type { StorageBackend } from "@app/lib/file_storage/backend";
+import storageConfig from "@app/lib/file_storage/config";
 import { S3StorageBackend } from "@app/lib/file_storage/s3";
 import { isStorageNotFound } from "@app/lib/file_storage/types";
 import { EnvironmentConfig } from "@app/types/shared/utils/config";
+import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { randomUUID } from "crypto";
 import {
   afterAll,
@@ -22,17 +24,28 @@ import {
  * plus the backend's bucket + creds env. Without it, the suite skips except for
  * the always-on structural / type-conformance checks.
  *
- * GCS:
- *   DUST_TEST_STORAGE_BACKEND=gcs DUST_TEST_STORAGE_BUCKET=<bucket> \
- *   SERVICE_ACCOUNT=<path-or-json> npx vitest --run lib/file_storage/backend.test.ts
+ * IMPORTANT — every live command below MUST pass
+ * `--config vitest.storage.config.mjs`. The default vite.config.mjs runs
+ * vite.globalSetup.ts, which requires a test database, runs migrations, and
+ * REPLACES process.env — dropping the DUST_TEST_* / AWS_* inputs and stubbing
+ * DUST_UPLOAD_BUCKET / DUST_PRIVATE_UPLOADS_BUCKET to fake names — so a live
+ * run under the default config either fails to boot or validates nothing.
  *
- * S3:
+ * Single bucket, GCS:
+ *   DUST_TEST_STORAGE_BACKEND=gcs DUST_TEST_STORAGE_BUCKET=<bucket> \
+ *   SERVICE_ACCOUNT=<path-or-json> \
+ *   npx vitest --config vitest.storage.config.mjs --run lib/file_storage/backend.test.ts
+ *
+ * Single bucket, S3:
  *   DUST_TEST_STORAGE_BACKEND=s3 DUST_TEST_STORAGE_BUCKET=<bucket> \
  *   AWS_REGION=<region> AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... \
- *   npx vitest --run lib/file_storage/backend.test.ts
+ *   npx vitest --config vitest.storage.config.mjs --run lib/file_storage/backend.test.ts
  *
- * TODO(smoke): S3 has not been exercised against a real bucket in this phase.
- * Run the S3 path above before flipping STORAGE_BACKEND=s3 in any env.
+ * C6 multi-bucket reachability smoke (S3-only — see the block below):
+ *   STORAGE_BACKEND=s3 \
+ *   DUST_TEST_STORAGE_BUCKETS=<the 8 configured front buckets, comma-separated> \
+ *   AWS_REGION=<region> AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... \
+ *   npx vitest --config vitest.storage.config.mjs --run lib/file_storage/backend.test.ts
  */
 
 // Centralized test-configuration resolver. Routes the optional test env vars
@@ -55,15 +68,27 @@ function getStorageContractTestConfig(): {
 }
 
 const { backend: BACKEND, bucket: BUCKET } = getStorageContractTestConfig();
-const CAN_RUN_LIVE = BACKEND === "gcs" || BACKEND === "s3";
-const itLive = CAN_RUN_LIVE ? it : it.skip;
+// Single-bucket live gate: requires BOTH the backend AND the singular bucket.
+// The explicit BUCKET check matters when only the multi-bucket smoke is opted
+// in: the backend var alone must not activate this suite with an undefined
+// bucket. This suite intentionally keeps GCS support — its purpose (with the
+// cross-protocol block below) is GCS↔S3 parity; the S3-only rule applies to
+// the multi-bucket smoke alone.
+const CAN_RUN_SINGLE =
+  (BACKEND === "gcs" || BACKEND === "s3") && BUCKET !== undefined;
+const itLive = CAN_RUN_SINGLE ? it : it.skip;
 
 function makeBackend(): StorageBackend {
+  if (BUCKET === undefined) {
+    throw new Error(
+      "DUST_TEST_STORAGE_BUCKET is required for the single-bucket live suite"
+    );
+  }
   if (BACKEND === "gcs") {
-    return new GCSStorageBackend(BUCKET as string);
+    return new GCSStorageBackend(BUCKET);
   }
   if (BACKEND === "s3") {
-    return new S3StorageBackend(BUCKET as string);
+    return new S3StorageBackend(BUCKET);
   }
   throw new Error(
     `DUST_TEST_STORAGE_BACKEND=${BACKEND ?? "<unset>"} (expected gcs|s3)`
@@ -244,7 +269,7 @@ describe("StorageBackend conformance (static)", () => {
 });
 
 // Live round-trip: skipped unless a real bucket is configured.
-describe.skipIf(!CAN_RUN_LIVE)(
+describe.skipIf(!CAN_RUN_SINGLE)(
   `StorageBackend live round-trip (${BACKEND ?? "none"})`,
   () => {
     let backend: StorageBackend;
@@ -468,6 +493,346 @@ describe.skipIf(!CAN_RUN_LIVE)(
   }
 );
 
+// C6 multi-bucket REACHABILITY-ONLY smoke.
+//
+// Scope boundary — C6 (issue #12) provisions NINE buckets. This block covers
+// ONLY the eight front `StorageBackend` buckets; the ninth (egress-policy) is
+// validated separately by E6/Rust egress evidence. It proves each front bucket
+// accepts a write, serves the read back, and can be fully cleaned up. It does
+// NOT validate versioning, SSE-KMS, TLS-only policies, public-access blocking,
+// or IAM — those are infrastructure controls verified elsewhere in C6.
+//
+// Fail-closed design:
+// - S3-only: asserts `config.getStorageBackend() === "s3"` explicitly, because
+//   getBucketInstance silently returns a GCS backend when STORAGE_BACKEND is
+//   unset — without this check the "real factory path" could smoke-test GCS
+//   while everyone believes C6 (S3) was proven.
+// - The buckets under test are DERIVED from the eight canonical front bucket
+//   getters (source of truth) and built through getBucketInstance (the real
+//   factory), so a green run covers exactly the application's configured
+//   buckets — never arbitrary or unrelated ones.
+// - DUST_TEST_STORAGE_BUCKETS is purely an explicit opt-in plus a
+//   set-equality cross-check (exactly eight, non-blank, no duplicates, diff on
+//   mismatch). Keeping it as an opt-in matters: the bucket getters alone would
+//   fire live AWS calls on any machine that happens to have the DUST_*_BUCKET
+//   vars set. Any opted-in misconfiguration FAILS the suite — never skips —
+//   so a run cannot silently under-cover C6.
+const FRONT_BUCKET_SOURCES: readonly {
+  envVar: string;
+  get: () => string;
+}[] = [
+  { envVar: "DUST_UPLOAD_BUCKET", get: storageConfig.getPublicUploadBucket },
+  {
+    envVar: "DUST_PRIVATE_UPLOADS_BUCKET",
+    get: storageConfig.getPrivateUploadsBucket,
+  },
+  {
+    envVar: "DUST_UPSERT_QUEUE_BUCKET",
+    get: storageConfig.getUpsertQueueBucket,
+  },
+  {
+    envVar: "DUST_DATA_SOURCES_BUCKET",
+    get: storageConfig.getDustDataSourcesBucket,
+  },
+  {
+    envVar: "DUST_WEBHOOK_REQUESTS_BUCKET",
+    get: storageConfig.getWebhookRequestsBucket,
+  },
+  { envVar: "DUST_LLM_TRACES_BUCKET", get: storageConfig.getLLMTracesBucket },
+  {
+    envVar: "DUST_POKE_USER_CONFIG_BUCKET",
+    get: storageConfig.getPokeUserConfigBucket,
+  },
+  { envVar: "DUST_TABLES_BUCKET", get: storageConfig.getDustTablesBucket },
+];
+
+type MultiBucketSmokeConfig =
+  | { kind: "off" }
+  | { kind: "error"; reason: string }
+  | { kind: "ok"; buckets: string[] };
+
+// Pure validator for the opted-in smoke configuration. Takes its inputs as
+// arguments (not env reads) so the credential-free tests below can cover every
+// branch — blank input, wrong count, duplicates, wrong backend, valid
+// exact-eight — proving a static CI run cannot silently under-cover C6.
+function parseMultiBucketSmokeConfig(args: {
+  rawRequested: string | undefined;
+  appBackend: "gcs" | "s3";
+  frontBuckets: readonly string[];
+}): MultiBucketSmokeConfig {
+  const { rawRequested, appBackend, frontBuckets } = args;
+  if (rawRequested === undefined) {
+    return { kind: "off" };
+  }
+
+  const requested = rawRequested.split(",").map((s) => s.trim());
+  if (requested.some((s) => s.length === 0)) {
+    return {
+      kind: "error",
+      reason: `DUST_TEST_STORAGE_BUCKETS has blank entries: "${rawRequested}"`,
+    };
+  }
+  const requestedDups = findDuplicates(requested);
+  if (requestedDups.length > 0) {
+    return {
+      kind: "error",
+      reason: `DUST_TEST_STORAGE_BUCKETS has duplicate entries: ${requestedDups.join(", ")}`,
+    };
+  }
+  if (appBackend !== "s3") {
+    return {
+      kind: "error",
+      reason: `STORAGE_BACKEND=${appBackend} — the C6 multi-bucket smoke is S3-only (set STORAGE_BACKEND=s3)`,
+    };
+  }
+  const frontDups = findDuplicates(frontBuckets);
+  if (frontBuckets.length !== 8 || frontDups.length > 0) {
+    return {
+      kind: "error",
+      reason: `the front bucket getters resolved to ${frontBuckets.length} bucket(s)${frontDups.length > 0 ? ` with duplicates (${frontDups.join(", ")})` : ""} — exactly 8 distinct buckets are required`,
+    };
+  }
+  const requestedSet = new Set(requested);
+  const frontSet = new Set(frontBuckets);
+  const missing = frontBuckets.filter((b) => !requestedSet.has(b));
+  const unexpected = requested.filter((b) => !frontSet.has(b));
+  if (missing.length > 0 || unexpected.length > 0) {
+    return {
+      kind: "error",
+      reason: `DUST_TEST_STORAGE_BUCKETS does not match the 8 configured front buckets — missing: [${missing.join(", ")}] unexpected: [${unexpected.join(", ")}]`,
+    };
+  }
+  // Sets are equal (8 unique on both sides): return the getter order so the
+  // smoke iterates the canonical front order, not the env list's order.
+  return { kind: "ok", buckets: [...frontBuckets] };
+}
+
+function findDuplicates(values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const dups = new Set<string>();
+  for (const v of values) {
+    if (seen.has(v)) {
+      dups.add(v);
+    }
+    seen.add(v);
+  }
+  return [...dups];
+}
+
+// Resolves the smoke configuration at module scope. The front-bucket getters
+// are only touched when the smoke is opted in: they throw when a bucket env
+// var is unset, and a machine that never opted in must not crash this file.
+function resolveMultiBucketSmokeConfig(): MultiBucketSmokeConfig {
+  const rawRequested = EnvironmentConfig.getOptionalEnvVariable(
+    "DUST_TEST_STORAGE_BUCKETS"
+  );
+  if (rawRequested === undefined) {
+    return { kind: "off" };
+  }
+  const frontBuckets: string[] = [];
+  for (const source of FRONT_BUCKET_SOURCES) {
+    try {
+      frontBuckets.push(source.get());
+    } catch (err) {
+      return {
+        kind: "error",
+        reason: `DUST_TEST_STORAGE_BUCKETS is set (opted in) but ${source.envVar} is not configured: ${normalizeError(err).message}`,
+      };
+    }
+  }
+  return parseMultiBucketSmokeConfig({
+    rawRequested,
+    appBackend: storageConfig.getStorageBackend(),
+    frontBuckets,
+  });
+}
+
+const MULTI_SMOKE = resolveMultiBucketSmokeConfig();
+
+// Credential-free coverage of the smoke gate itself (see the P2 review
+// finding): with no live configuration these prove the validator is fail-closed
+// for every malformed shape, so the gate cannot silently skip its away around
+// C6 coverage.
+describe("multi-bucket smoke config validator (credential-free)", () => {
+  const FRONT8 = [
+    "front-uploads",
+    "front-private-uploads",
+    "front-upsert-queue",
+    "front-data-sources",
+    "front-webhook-requests",
+    "front-llm-traces",
+    "front-poke-user-config",
+    "front-tables",
+  ];
+
+  const parse = (
+    rawRequested: string | undefined,
+    appBackend: "gcs" | "s3" = "s3",
+    frontBuckets: readonly string[] = FRONT8
+  ): MultiBucketSmokeConfig =>
+    parseMultiBucketSmokeConfig({ rawRequested, appBackend, frontBuckets });
+
+  // Asserts an error result whose reason matches; collapses the narrowing
+  // dance every rejection test would otherwise repeat.
+  const expectError = (res: MultiBucketSmokeConfig, pattern: RegExp): void => {
+    expect(res.kind).toBe("error");
+    if (res.kind === "error") {
+      expect(res.reason).toMatch(pattern);
+    }
+  };
+
+  it("is off when DUST_TEST_STORAGE_BUCKETS is unset", () => {
+    expect(parse(undefined)).toEqual({ kind: "off" });
+  });
+
+  it("rejects a blank list", () => {
+    expectError(parse("  "), /blank entries/);
+  });
+
+  it("rejects blank entries among valid ones", () => {
+    expectError(parse(`${FRONT8[0]},,${FRONT8[2]}`), /blank entries/);
+  });
+
+  it("rejects a single bucket (count mismatch surfaces as set diff)", () => {
+    expectError(parse(FRONT8[0]), /missing:/);
+  });
+
+  it("rejects seven buckets", () => {
+    expectError(parse(FRONT8.slice(0, 7).join(",")), /missing:/);
+  });
+
+  it("rejects nine buckets", () => {
+    expectError(
+      parse([...FRONT8, "ninth-bucket"].join(",")),
+      /unexpected: \[ninth-bucket\]/
+    );
+  });
+
+  it("rejects duplicates", () => {
+    expectError(
+      parse([...FRONT8.slice(0, 7), FRONT8[0]].join(",")),
+      /duplicate/
+    );
+  });
+
+  it("rejects the gcs backend", () => {
+    expectError(parse(FRONT8.join(","), "gcs"), /S3-only/);
+  });
+
+  it("rejects eight unrelated bucket names (cross-check, not passthrough)", () => {
+    const others = Array.from({ length: 8 }, (_, i) => `other-${i}`);
+    expectError(parse(others.join(",")), /missing:/);
+    expectError(parse(others.join(",")), /unexpected:/);
+  });
+
+  it("rejects a mis-derived front set (fewer than 8 getters resolved)", () => {
+    expectError(
+      parse(FRONT8.slice(0, 7).join(","), "s3", FRONT8.slice(0, 7)),
+      /exactly 8 distinct buckets/
+    );
+  });
+
+  it("accepts the valid exact-eight list, in canonical getter order", () => {
+    const res = parse(FRONT8.join(","));
+    expect(res).toEqual({ kind: "ok", buckets: FRONT8 });
+  });
+
+  it("accepts a reordered list but normalizes to getter order", () => {
+    const res = parse([...FRONT8].reverse().join(","));
+    expect(res).toEqual({ kind: "ok", buckets: FRONT8 });
+  });
+});
+
+// Version-aware teardown. getSortedFileVersions maps only res.Versions, so S3
+// delete markers are invisible through the StorageBackend interface — a
+// leading path-delete() would insert a marker this loop cannot even see. Hence
+// the ordering: enumerate versions → deleteVersion each by id → only if the
+// key still exists (a marker hides it) a conditional path delete() clears it.
+async function deleteAllVersionsAndMarkers(
+  backend: StorageBackend,
+  filePath: string
+): Promise<void> {
+  const versionsResult = await backend.getSortedFileVersions({ filePath });
+  if (versionsResult.isErr()) {
+    throw new Error(
+      `cleanup cannot list versions of ${filePath}: ${versionsResult.error.message}`
+    );
+  }
+  for (const version of versionsResult.value) {
+    if (version.generation !== undefined) {
+      await backend.deleteVersion(version.name, version.generation);
+    }
+  }
+  if (await backend.exists(filePath)) {
+    await backend.delete(filePath, { ignoreNotFound: true });
+  }
+}
+
+describe.skipIf(MULTI_SMOKE.kind === "off")(
+  `C6 multi-bucket reachability smoke (S3, ${MULTI_SMOKE.kind === "ok" ? MULTI_SMOKE.buckets.length : "configuration error"})`,
+  () => {
+    if (MULTI_SMOKE.kind !== "ok") {
+      // Fail-closed gate: an opted-in but misconfigured run fails loudly
+      // instead of skipping, so C6 coverage can never silently shrink. (The
+      // statically-unreachable "off" case is excluded at runtime by skipIf.)
+      it("fail-closed: the opted-in smoke configuration is valid", () => {
+        throw new Error(
+          MULTI_SMOKE.kind === "error"
+            ? MULTI_SMOKE.reason
+            : "smoke not opted in"
+        );
+      });
+      return;
+    }
+    for (const bucket of MULTI_SMOKE.buckets) {
+      it(`front bucket "${bucket}" is reachable (write/read/cleanup)`, async () => {
+        // The real application factory — honors STORAGE_BACKEND (asserted to
+        // be "s3" by the validator) and the canonical S3 client wiring.
+        const backend = getBucketInstance(bucket);
+        const filePath = `multi-bucket-smoke/${randomUUID()}/ping.txt`;
+        let testError: unknown;
+        let cleanupError: Error | undefined;
+        try {
+          try {
+            await backend.uploadRawContentToBucket({
+              content: "ok",
+              contentType: "text/plain",
+              filePath,
+            });
+            expect(await backend.fetchFileContent(filePath)).toBe("ok");
+            expect(await backend.exists(filePath)).toBe(true);
+          } catch (err) {
+            testError = err;
+          }
+        } finally {
+          // Teardown runs even when the upload/assertions above failed. On a
+          // versioned S3 bucket a bare delete() would only add a delete
+          // marker and retain the uploaded version, so every version is
+          // removed by id instead. Cleanup failures are collected and
+          // surfaced below, never swallowed.
+          try {
+            await deleteAllVersionsAndMarkers(backend, filePath);
+          } catch (err) {
+            cleanupError = normalizeError(err);
+          }
+        }
+        if (cleanupError) {
+          throw new Error(
+            `cleanup failed for s3://${bucket}/${filePath}: ${cleanupError.message}`
+          );
+        }
+        if (testError) {
+          throw testError;
+        }
+        // Cleanup proof: nothing may remain — neither a version nor a delete
+        // marker. This is the assertion a bare path-delete() used to pass
+        // while leaking the uploaded version behind a marker.
+        expect(await backend.exists(filePath)).toBe(false);
+      });
+    }
+  }
+);
+
 // Cross-backend copy: the portable fetch+save fallback is what makes the storage
 // layer work across the GCS→S3 migration. These run only when BOTH a GCS and an
 // S3 bucket are configured (DUST_TEST_GCS_BUCKET + DUST_TEST_S3_BUCKET plus the
@@ -477,7 +842,7 @@ describe.skipIf(!CAN_RUN_LIVE)(
 //   DUST_TEST_GCS_BUCKET=<gcs-bucket> SERVICE_ACCOUNT=<gcs-key> \
 //   DUST_TEST_S3_BUCKET=<s3-bucket> AWS_REGION=<region> \
 //   AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... \
-//   npx vitest --run lib/file_storage/backend.test.ts
+//   npx vitest --config vitest.storage.config.mjs --run lib/file_storage/backend.test.ts
 const GCS_LIVE_BUCKET = EnvironmentConfig.getOptionalEnvVariable(
   "DUST_TEST_GCS_BUCKET"
 );

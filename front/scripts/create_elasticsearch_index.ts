@@ -65,17 +65,10 @@ makeScript(
       logger.info(`  Previous index: ${indexPreviousFullname}`);
     }
 
-    const client = await getClient();
-
-    const indexExists = await client.indices.exists({
-      index: indexFullname,
-    });
-
-    if (indexExists) {
-      throw new Error(`Index ${indexFullname} already exists`);
-    }
-
-    // Get the directory for this index from the mapping
+    // Validate all local inputs (registry entry, settings/mappings files,
+    // JSON parse) BEFORE contacting the cluster: a missing or malformed file
+    // for this region fails fast, without needing reachable OpenSearch or
+    // credentials.
     const indexDirectory = INDEX_DIRECTORIES[indexName];
     if (!indexDirectory) {
       throw new Error(
@@ -129,6 +122,16 @@ makeScript(
       throw new Error(
         `Failed to parse mappings file at ${mappingsPath}: ${err}`
       );
+    }
+
+    const client = await getClient();
+
+    const indexExists = await client.indices.exists({
+      index: indexFullname,
+    });
+
+    if (indexExists) {
+      throw new Error(`Index ${indexFullname} already exists`);
     }
 
     if (!skipConfirmation) {

@@ -65,4 +65,12 @@ export const apiConfig = {
   getDiscordApplicationId: (): string => {
     return EnvironmentConfig.getEnvVariable("DISCORD_APP_ID");
   },
+  // Self-hosted Temporal (e.g. on ECS, TICKET-C5) overrides the server address;
+  // unset → getConnectionOptions derives it from the namespace (Temporal Cloud,
+  // `.tmprl.cloud`). Honored only in production/staging — the non-deployed path
+  // returns `{}` before reading this. Mirrored in front/lib/api/config.ts; the
+  // two packages have no shared config module, so the duplication is intentional.
+  getTemporalAddress: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_ADDRESS");
+  },
 };

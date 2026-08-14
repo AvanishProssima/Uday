@@ -284,11 +284,39 @@ expect_exit 2 "duplicate alias exits 2"
 expect_grep "duplicate aliases" "duplicate alias reports fail-closed"
 
 # ===========================================================================
-# Scenario 8 (former WARN classification for the 3 DeepSeek-R1 placeholders)
-# removed 2026-08-11: that hardcoded WARN set is obsolete — deepseek-chat and
-# deepseek-v3p2 now serve the correct V3 / V3.2 models in ap-southeast-2 and
-# deepseek-v4-pro is commented out, so all active aliases pass normal OK
-# classification. See ADR-002 + check-bedrock-availability.sh §diff.
+echo "Scenario 8: WARN classification + scope invariant (OK+WARN == TOTAL, exit 0)"
+# The 3 known DeepSeek aliases hit WARN (operator decision) regardless of the
+# R1 id's catalog membership; the other entries are OK.
+MOCK_FIXTURE_DIR="$SELF_TEST_ROOT/mock"; mkdir -p "$MOCK_FIXTURE_DIR"
+make_foundation_json \
+  "anthropic.claude-sonnet-5-20250929-v1:0" \
+  "us.deepseek.r1-v1:0" \
+  > "$MOCK_FIXTURE_DIR/foundation-models.json"
+make_profiles_json > "$MOCK_FIXTURE_DIR/inference-profiles.json"
+cat > "$FIX_CONFIG" <<'YML'
+model_list:
+  - model_name: claude-sonnet-5
+    litellm_params:
+      model: bedrock/anthropic.claude-sonnet-5-20250929-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: deepseek-chat
+    litellm_params:
+      model: bedrock/us.deepseek.r1-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: deepseek-v3p2
+    litellm_params:
+      model: bedrock/us.deepseek.r1-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: deepseek-v4-pro
+    litellm_params:
+      model: bedrock/us.deepseek.r1-v1:0
+      aws_region_name: ap-southeast-2
+YML
+run_gate
+expect_exit 0 "WARN scenario exits 0 (WARN is not a failure)"
+expect_grep "WARN : 3" "WARN scenario reports 3 DeepSeek placeholders"
+expect_grep "OK   : 1 / 4" "WARN scenario derives OK 1/4 (scope invariant)"
+expect_grep "operator decision" "WARN scenario flags operator decision"
 
 # ---------------------------------------------------------------------------
 echo

@@ -119,3 +119,88 @@ variable "github_repo_id" {
   type        = string
   description = "Numeric, immutable GitHub repo ID (used in the OIDC subject claim). Find via: gh api repos/prossima-ai/Beta-App-ProssimaAI --jq .id"
 }
+
+# ---------------------------------------------------------------------------
+# Phase C1 — Production RDS (fresh-create, Path A)
+# ---------------------------------------------------------------------------
+# These scope the fresh primary + read replica. Path A creates the instance (it
+# does not restore from a snapshot), so engine version, allocated storage, and
+# storage type ARE declared here.
+
+variable "db_engine_version" {
+  type        = string
+  description = <<EOF
+Postgres 16.x engine version for the primary (the parameter-group family is
+postgres16). REQUIRED — no default, so a plan cannot silently pick a version;
+the operator pins one explicitly. List what is available in the region with:
+  aws rds describe-db-engine-versions --engine postgres \\
+    --query 'DBEngineVersions[].DBEngineVersion' --output text | tr '\t' '\n' | grep '^16'
+EOF
+}
+
+variable "db_instance_class" {
+  type        = string
+  description = "Instance class for the primary + replica. db.t4g.small for the greenfield window; bump to medium/large for prod traffic once front's 130 tables are loaded."
+  default     = "db.t4g.small"
+}
+
+variable "db_allocated_storage_gb" {
+  type        = number
+  description = "Allocated storage (GB) on gp3 for the primary. The schema + the migration ledger are small; resize (modify, not recreate) post-apply if a larger volume is wanted."
+  default     = 50
+  validation {
+    condition     = var.db_allocated_storage_gb >= 20 && var.db_allocated_storage_gb <= 65536
+    error_message = "db_allocated_storage_gb must be 20–65536 GB (RDS gp3 limits)."
+  }
+}
+
+variable "db_multi_az" {
+  type        = bool
+  description = "Multi-AZ for the primary (synchronous standby in a second AZ). Doubles primary cost; required for the prod HA target."
+  default     = true
+}
+
+variable "db_backup_retention_days" {
+  type        = number
+  description = "Automated-backup retention in days (the PITR window). 30 is the plan target; >0 on the replica makes it promotable."
+  default     = 30
+  validation {
+    condition     = var.db_backup_retention_days >= 0 && var.db_backup_retention_days <= 35
+    error_message = "db_backup_retention_days must be 0–35 days (RDS limit)."
+  }
+}
+
+variable "db_deletion_protection" {
+  type        = bool
+  description = <<EOF
+RDS deletion protection on the PRIMARY. Defaults to TRUE — the prod instance
+must never be destroyed once it holds real data (issue #7). For a greenfield
+pre-traffic teardown, set this to false in tfvars AND flip
+lifecycle.prevent_destroy to false in rds.tf (the break-glass code change) —
+see README "Teardown".
+EOF
+  default     = true
+}
+
+variable "db_skip_final_snapshot" {
+  type        = bool
+  description = <<EOF
+Skip the final snapshot on PRIMARY destroy. Defaults to FALSE so a final
+snapshot is always captured on any destroy. (The read replica hardcodes
+skip_final_snapshot = true — RDS requires it for replica deletion — and does
+not read this variable.) For a greenfield teardown, set this to true in tfvars
+alongside db_deletion_protection=false + the prevent_destroy break-glass.
+EOF
+  default     = false
+}
+
+variable "db_create_read_replica" {
+  type        = bool
+  description = <<EOF
+Provision a read replica in a second AZ. true by default — the app's 4
+*_READ_REPLICA_URI env vars (front runtime + production_checks + core backfill
+tools) expect a reachable replica. Set false for a cheaper first apply; the
+replica env vars then alias the primary until this is toggled back on.
+EOF
+  default     = true
+}

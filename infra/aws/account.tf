@@ -182,8 +182,11 @@ resource "aws_config_config_rule" "root_mfa" {
   name = "${local.name_prefix}-root-mfa-enabled"
 
   source {
-    owner             = "AWS"
-    source_identifier = "IAM_ROOT_MFA_ENABLED"
+    owner = "AWS"
+    # Verified identifier per AWS Config managed-rules docs (root-account-mfa-enabled).
+    # The old `IAM_ROOT_MFA_ENABLED` value is not a valid sourceIdentifier and the
+    # apply rejects it with InvalidParameterValueException.
+    source_identifier = "ROOT_ACCOUNT_MFA_ENABLED"
   }
 
   depends_on = [aws_config_configuration_recorder.main]
