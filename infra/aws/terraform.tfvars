@@ -38,3 +38,12 @@ enable_nat_gateway = false
 #   aws rds describe-db-engine-versions --engine postgres \
 #     --query 'DBEngineVersions[].DBEngineVersion' --output text | tr '\t' '\n' | grep '^16'
 db_engine_version = "16.14"
+
+# Read replica OFF for v1 (2026-08-15): AWS does not support creating a PG read
+# replica from a source with manage_master_user_password=true (CreateDBInstanceReadReplica
+# → InvalidParameterValue, hit live during the C1 apply). The primary is Multi-AZ
+# (HA covered); the 4 *_READ_REPLICA_URI env vars keep aliasing the primary until
+# the replica lands. To add it later: switch the master password to a
+# Terraform-managed Secrets Manager secret (random_password + password_wo), then
+# flip this to true. Tracked on issue #7.
+db_create_read_replica = false
