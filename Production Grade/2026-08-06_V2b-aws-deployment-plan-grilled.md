@@ -1,5 +1,26 @@
 # AWS Deployment Plan — V2b (grilled, 2026-08-06)
 
+> ⛔ **HISTORICAL (stamped 2026-08-14) — not operative truth.** This grilled plan is retained
+> as the audit trail of the 2026-08-06 grilling decisions. Operative scope lives in
+> `2026-08-06_V2-aws-tickets.md` (canonical per-ticket scope/DoD) + the GitHub tracker (epic
+> #1) + `2026-08-10_Phase-C-Status-and-Remaining-Work.md` (current state). Do **not** follow
+> this doc for implementation; read the delta below before citing anything from it.
+>
+> **Known-stale facts in this document (delta vs merged reality):**
+> 1. **Phase B** says "new repo `dust-aws-infra`" → superseded by ADR-001: infra is in-monorepo
+>    at `infra/aws/` (merged #37).
+> 2. **Phase B** premise says "15 LiteLLM aliases / 3 DeepSeek aliases route to R1" → the
+>    corrected config has **11 aliases**, all ap-southeast-2, DeepSeek = `deepseek.v3.2`
+>    (not R1); **B2 verdict: PASS** (issue #3 closed 2026-08-12).
+> 3. **Phase C RDS** describes a `terraform import`/snapshot lineage → **C1 = fresh-create
+>    (Path A)**, merged in PR #45 (`infra/aws/rds.tf`).
+> 4. **E5** offers a bare `aws s3 cp` restore alternative → **banned (SEC3)**; restore is a
+>    direct-S3 design; a CLI is acceptable only with a validated absolute path resolved
+>    outside the sandbox.
+> 5. **Phase A** says the S3 contract suite is "deferred to operator" → **verified 2026-08-11**:
+>    18 passed / 3 expected skips against a live versioned bucket (limitation: a test bucket —
+>    see WS-3 for the prod bucket design).
+
 > **Source:** Built from the audited `2026-08-04_V1-aws-migration-plan.md` (audit corrections folded in) + a live-code investigation of the storage layer, migration runner, Temporal wiring, CI build shape, LiteLLM config, and region config.
 >
 > **Decisions locked in:**

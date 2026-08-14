@@ -4,9 +4,11 @@ This is the operating manual for working the AWS cutover one issue at a time.
 It defines the branch convention, the issue → PR → close loop, and how the two
 **premise gates** (B2, E0) are handled. Read this before starting any ticket.
 
-> **Source of truth:** `Production Grade/2026-08-06_V2b-aws-deployment-plan-grilled.md` (the
-> plan) and `Production Grade/2026-08-06_V2-aws-tickets.md` (per-ticket detail). This doc only
-> covers *how to work* an issue; the *what and why* live in those two files.
+> **Source of truth:** `Production Grade/2026-08-06_V2-aws-tickets.md` (the operative,
+> canonical per-ticket scope/DoD) and the GitHub tracker (epic #1). The older
+> `2026-08-06_V2b-…grilled.md` plan is **historical** — kept as the grilled-decision audit
+> trail, not operative truth. This doc only covers *how to work* an issue; the *what and why*
+> live in the operative docs.
 
 ---
 
@@ -173,8 +175,9 @@ epic.
 
 | Artifact | Location |
 |---|---|
-| The plan (what/why) | `Production Grade/2026-08-06_V2b-aws-deployment-plan-grilled.md` |
-| Per-ticket detail | `Production Grade/2026-08-06_V2-aws-tickets.md` |
+| The plan (what/why) | `Production Grade/2026-08-06_V2-aws-tickets.md` (operative scope) — the V2b grilled plan (`2026-08-06_V2b-…grilled.md`) is **historical**, kept as the decision audit trail |
+| Per-ticket detail | `Production Grade/2026-08-06_V2-aws-tickets.md` (canonical) |
+| Phase-C current state | `Production Grade/2026-08-10_Phase-C-Status-and-Remaining-Work.md` |
 | This workflow (how) | `Production Grade/2026-08-06_V2-github-workflow.md` |
 | Work history (what's been done) | `AGENTS.md` (top section, newest first) |
 | Root tracking issue | the `epic`-labeled issue (see AGENTS.md for its number) |
