@@ -177,17 +177,17 @@ now support TLS and are **env-gated** so local Docker dev is unaffected:
 2. Security group: inbound TCP 5432 only from the app VPC/subnets.
 3. Create the role + the **5 logical DBs** with the **versioned script** — do NOT
    hand-run inline SQL (the old inline sequence ran `ALTER DATABASE … OWNER TO
-   reminder_agent` before ever creating that role and omitted
+   prossima_app` before ever creating that role and omitted
    `dust_databases_store` from the ownership pass — it failed on the first
-   statement). The script creates `reminder_agent` **first** (with `CREATEDB`,
-   password via psql `-v`), then creates all 5 DBs and makes `reminder_agent`
+   statement). The script creates `prossima_app` **first** (with `CREATEDB`,
+   password via psql `-v`), then creates all 5 DBs and makes `prossima_app`
    the **owner of each** — ownership is required because PostgreSQL 15+ `PUBLIC`
    no longer has `CREATE` on schema `public` (migrations would fail with
    `permission denied for schema public`), and pg-schema-diff requires the
    migrating role to own the objects it diffs:
    ```bash
    psql "postgresql://<master-user>:<pw>@<rds-host>:5432/postgres?sslmode=require" \
-     -v app_password='<reminder_agent_pw>' \
+     -v app_password='<prossima_app_pw>' \
      -f infra/aws/scripts/init-app-databases.sql   # ON_ERROR_STOP=1 — fail-closed
    ```
 
@@ -198,15 +198,15 @@ getter throws at runtime if a replica code-path runs). Keep a backup of the
 current local-Docker values as `.env.local-docker`.
 
 ```bash
-FRONT_DATABASE_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_front?sslmode=require
-FRONT_DATABASE_READ_REPLICA_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_front?sslmode=require
-CONNECTORS_DATABASE_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_connectors?sslmode=require
-CONNECTORS_DATABASE_READ_REPLICA_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_connectors?sslmode=require
-CORE_DATABASE_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_api?sslmode=require
-CORE_DATABASE_READ_REPLICA_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_api?sslmode=require
-OAUTH_DATABASE_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_oauth?sslmode=require
-OAUTH_DATABASE_READ_REPLICA_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_oauth?sslmode=require
-DATABASES_STORE_DATABASE_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_databases_store?sslmode=require
+FRONT_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_front?sslmode=require
+FRONT_DATABASE_READ_REPLICA_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_front?sslmode=require
+CONNECTORS_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_connectors?sslmode=require
+CONNECTORS_DATABASE_READ_REPLICA_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_connectors?sslmode=require
+CORE_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_api?sslmode=require
+CORE_DATABASE_READ_REPLICA_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_api?sslmode=require
+OAUTH_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_oauth?sslmode=require
+OAUTH_DATABASE_READ_REPLICA_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_oauth?sslmode=require
+DATABASES_STORE_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_databases_store?sslmode=require
 ```
 > front/connectors get SSL **both** ways: `?sslmode=require` in the URI (covers
 > `psql` migrations) **and** the Sequelize `dialectOptions.ssl` (now the default
@@ -295,13 +295,13 @@ The foundation VPC + private subnets + KMS CMK already exist in `infra/aws/`
 3. **`aws_db_instance.replica`** — read replica, same subnet group, different AZ.
    This becomes the **real** `*_READ_REPLICA_URI` (the `.env` replicas currently
    all point at the primary).
-4. **5 logical DBs + make `reminder_agent` the owner of each** (same DBs as R1 step 3:
+4. **5 logical DBs + make `prossima_app` the owner of each** (same DBs as R1 step 3:
    `dust_front`, `dust_connectors`, `dust_api`, `dust_oauth`,
    `dust_databases_store`). **Owner, not just `GRANT … ON DATABASE`** —
    PostgreSQL 16 revoked `CREATE` on `public` from `PUBLIC`, so a non-owner role
    cannot run migrations (`CREATE TABLE` → `permission denied for schema
    public`), and pg-schema-diff requires the migrating role to own the objects it
-   diffs. Same `ALTER DATABASE … OWNER TO reminder_agent;` per DB as R1 step 4.
+   diffs. Same `ALTER DATABASE … OWNER TO prossima_app;` per DB as R1 step 4.
 
 ### C1-ENV. Point `.env` at the new RDS  (when the app is ready to use it)
 

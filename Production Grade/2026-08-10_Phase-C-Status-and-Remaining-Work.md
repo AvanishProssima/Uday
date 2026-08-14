@@ -121,7 +121,7 @@ Checked live in the deploy account (`372303522230`, via
   clean `schema_migrations` ledger. RDS can't move VPCs in-place (not an import).
 - **Operator steps (after apply):** SSM Session Manager bastion → fetch the
   RDS-managed master password from Secrets Manager → run
-  `infra/aws/scripts/init-app-databases.sql` (5 DBs + `reminder_agent` role) →
+  `infra/aws/scripts/init-app-databases.sql` (5 DBs + `prossima_app` role) →
   `migration:apply` + `init_db` (fresh ledger) → swap `.env` DSNs (**don't** set
   `DB_SSL=disable`/`CORE_DB_TLS=disable` for RDS) → retire `reminder-agent-prod`.
 - **Est: ~1 day** (Terraform — done) + init/migrate/swap.

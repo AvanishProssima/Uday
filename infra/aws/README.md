@@ -223,25 +223,25 @@ aws ssm start-session --target "$BASTION_ID" \
 MASTER_PW=$(aws secretsmanager get-secret-value \
   --secret-id <rds_master_password_secret_arn> \
   --query 'SecretString' --output text | jq -r .password)
-REMINDER_AGENT_PASSWORD="<generate a strong password>"
+PROSSIMA_APP_PASSWORD="<generate a strong password>"
 PGPASSWORD="$MASTER_PW" psql -X -v ON_ERROR_STOP=1 \
   -h localhost -p 5432 -U postgres -d postgres \
-  -v app_password="$REMINDER_AGENT_PASSWORD" \
+  -v app_password="$PROSSIMA_APP_PASSWORD" \
   -f infra/aws/scripts/init-app-databases.sql
 
 # 4. Run migrations THROUGH THE TUNNEL. The session in step 2 forwards the
 #    private RDS to localhost:5432, but the migration tools read *_DATABASE_URI
 #    from .env (the PRIVATE endpoint) — those DSNs cannot connect from the
-#    laptop. Override each to localhost for the run, using the reminder_agent
+#    laptop. Override each to localhost for the run, using the prossima_app
 #    role created in step 3 (it owns the DBs). sslmode=require stays — the RDS
 #    enforces TLS, and `require` does not check the hostname, so localhost works:
-PW="$REMINDER_AGENT_PASSWORD"   # set in step 3
-FRONT_DATABASE_URI="postgresql://reminder_agent:${PW}@localhost:5432/dust_front?sslmode=require" \
+PW="$PROSSIMA_APP_PASSWORD"   # set in step 3
+FRONT_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:5432/dust_front?sslmode=require" \
   npm -w front run migration:apply
-CONNECTORS_DATABASE_URI="postgresql://reminder_agent:${PW}@localhost:5432/dust_connectors?sslmode=require" \
+CONNECTORS_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:5432/dust_connectors?sslmode=require" \
   npm -w connectors run migration:apply
-CORE_DATABASE_URI="postgresql://reminder_agent:${PW}@localhost:5432/dust_api?sslmode=require" \
-OAUTH_DATABASE_URI="postgresql://reminder_agent:${PW}@localhost:5432/dust_oauth?sslmode=require" \
+CORE_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:5432/dust_api?sslmode=require" \
+OAUTH_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:5432/dust_oauth?sslmode=require" \
   ( cd core && cargo run --bin init_db )
 # then verify: SHOW ssl = on; pg_stat_replication shows the replica.
 
@@ -249,7 +249,7 @@ OAUTH_DATABASE_URI="postgresql://reminder_agent:${PW}@localhost:5432/dust_oauth?
 aws ec2 terminate-instances --instance-ids "$BASTION_ID"
 ```
 
-> The `reminder_agent` role password (`REMINDER_AGENT_PASSWORD` above) is set
+> The `prossima_app` role password (`PROSSIMA_APP_PASSWORD` above) is set
 > out-of-band here; wire it into Secrets Manager as part of Phase D7. The
 > **master** password is already RDS-managed (`rds_master_password_secret_arn`).
 

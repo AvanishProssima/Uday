@@ -3,7 +3,7 @@
 #
 # Strategy (revised 2026-08-13): provision a BRAND-NEW, empty RDS instance in
 # the prod account + foundation VPC, then create the 5 app databases + the
-# reminder_agent app role post-apply (scripts/init-app-databases.sql) and run
+# prossima_app app role post-apply (scripts/init-app-databases.sql) and run
 # migrations (AWS_MIGRATION_MANUAL_STEPS.md §R3). This replaces the earlier
 # snapshot-restore (Path B).
 #
@@ -114,7 +114,7 @@ resource "aws_security_group" "rds" {
 # standby's AZ itself (only set it for the single-AZ case).
 #
 # No initial app DB is declared: RDS creates the default `postgres` database;
-# the 5 app DBs + the reminder_agent role are created post-apply
+# the 5 app DBs + the prossima_app role are created post-apply
 # (scripts/init-app-databases.sql) by an operator who can reach the private
 # instance (README "Operator steps").
 #
@@ -136,7 +136,7 @@ resource "aws_db_instance" "primary" {
   availability_zone = var.db_multi_az ? null : local.az_names[0]
 
   # Master user: `postgres` is the RDS default and is valid. The app never logs
-  # in as the master — it uses the reminder_agent role created post-apply. The
+  # in as the master — it uses the prossima_app role created post-apply. The
   # password is RDS-managed in Secrets Manager, so it is never in TF state.
   username                    = "postgres"
   manage_master_user_password = true
