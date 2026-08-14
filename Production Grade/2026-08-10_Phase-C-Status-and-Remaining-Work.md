@@ -69,27 +69,31 @@ follow-up**, not an apply gate. **Phase C `terraform apply` is unblocked by B2.*
 (The gate is retained in the plan because a *future* "required model absent"
 finding would reopen the region; it does not block the current cutover.)
 
-### P-2. Terraform state backend bootstrap — operator-owned, UNVERIFIED
+### P-2. Terraform state backend — ✅ VERIFIED BOOTSTRAPPED + foundation APPLIED (live-checked 2026-08-14)
 
-`infra/aws/README.md` documents the one-time out-of-band creation (these
-resources can't manage themselves):
-- **S3 bucket** `prossima-aws-tfstate` (versioning, AES256) — `ap-southeast-2`
-- **DynamoDB lock table** `prossima-aws-tfstate-lock` (`LockID` HASH, PAY_PER_REQUEST)
+Checked live in the deploy account (`372303522230`, via
+`ProssimaWorkspacesAdminRole` — `infra/aws/tf.sh` assumes it and auto-bootstraps):
 
-Also: **root MFA** must be enabled on the root account (AWS Config detects it;
-hard gate before prod — `aws iam get-account-summary --query SummaryMap.AccountMFAEnabled` must return `1`).
+- ✅ **S3 bucket** `prossima-aws-tfstate` (ap-southeast-2) exists, holds
+  `terraform.tfstate` (serial 11, 2026-08-11). Versioning was missing; **fixed
+  2026-08-14** (`put-bucket-versioning Status=Enabled`).
+- ✅ **DynamoDB lock table** `prossima-aws-tfstate-lock` — ACTIVE,
+  PAY_PER_REQUEST.
+- ✅ **Root MFA** on the deploy account — `AccountMFAEnabled = 1`.
+- ✅ **B1 foundation is APPLIED:** `prossima-prod-vpc` (10.42.0.0/16) + IGW +
+  subnets + route tables + KMS + CloudTrail + Config rules + VPC endpoints,
+  and all **7 ECR repos** (B3) — confirmed both in the state file and live.
+- ✅ **C1 pre-apply pin set:** `db_engine_version = "16.14"` in
+  `terraform.tfvars`.
+- ❌ **C1 RDS NOT applied yet** — no `aws_db_instance` in state, no live DB
+  instances. `rds.tf` is merged but never applied.
 
-**Action (operator):** run the `aws s3api create-bucket …` / `put-bucket-versioning …`
-/ `put-bucket-encryption …` / `aws dynamodb create-table …` commands in the README.
-Verify `terraform init` succeeds against the remote backend before Phase C
-begins.
-
-> **Why this matters:** every Phase C ticket is `[IaC]` and verifies with
-> `terraform plan/apply` — neither runs without the state backend. The Phase B
-> foundation itself can't have been *applied* yet without it, so the foundation
-> outputs C1–C6 reference (`vpc_id`, etc.) may not exist in AWS yet either.
-> **Confirm the foundation is applied before authoring C Terraform that consumes
-> its outputs**, or author against the output *names* and apply B+C together.
+> **Note:** `tf.sh` (repo) is the canonical runner — it assumes the deploy
+> role, auto-bootstraps the backend idempotently, then runs
+> init → plan → apply. **Phase C `terraform apply` is fully unblocked** (P-1 ✅
+> + P-2 ✅). The README's manual bootstrap commands are superseded by `tf.sh`.
+> The backend block lives in `versions.tf` (the README's `backend.tf` layout
+> line is stale).
 
 ---
 
@@ -249,9 +253,9 @@ begins.
 
 ### Waves
 
-- **Wave 0 (operator, blocks apply only):** P-2 tfstate bootstrap (P-1 B2 is ✅
-  PASS — not a gate). Apply the Phase B foundation if not yet applied (C1–C6
-  consume its outputs).
+- **Wave 0 (operator, blocks apply only):** ✅ **DONE, verified 2026-08-14** —
+  tfstate backend bootstrapped, root MFA on, B1 foundation applied (P-2 above).
+  No operator action remains before apply.
 - **Wave 1 (code/author, parallel, no spend):** C1 ✅ done (merged #45). Author
   C2, C3, C4, C6 Terraform + the C3 ES→OpenSearch client-swap code. The doc
   chain (#46/#47), #42 (C5 code), #49 and #51 are ✅ all merged — the plan of
@@ -261,7 +265,7 @@ begins.
 - **Wave 3 (operator, after each apply):** `.env` / Secrets Manager swaps +
   migration runs + smoke per ticket (§3 "operator steps").
 
-**Critical path:** P-2 (tfstate) → C1 → C5 (B2 ✅ PASS — no longer on the path). **Longest pole:** C5 (sits on C1+C3).
+**Critical path:** C1 apply → C5 (P-1 B2 ✅ PASS and P-2 tfstate ✅ verified — both off the path). **Longest pole:** C5 (sits on C1+C3).
 **Phase C total: ~4–5 engineer-days** (matches the plan's "~4 days"), assuming
 Wave 0 is clear and one engineer works sequentially after the parallel applies.
 
@@ -339,8 +343,10 @@ expected — Phase C and the IAM/SG wiring in D2 are designed to converge.
 
 ## 7. Quick reference — what to do next (in order)
 
-1. **(operator)** Bootstrap tfstate (S3 + DynamoDB) + verify the Phase B
-   foundation is applied. (B2 is ✅ PASS — #3 closed — no action.)
+1. **(✅ done + verified 2026-08-14)** tfstate bootstrap + root MFA + B1
+   foundation apply — all confirmed live in the deploy account (see P-2).
+   One gap fixed: tfstate-bucket versioning. **Apply is unblocked — the next
+   step is the C1 `terraform apply` itself.**
 2. **(done 2026-08-14)** Doc chain #46 → #47, plus #42 (C5 code), #49 (C6
    multi-bucket test), #51 (C3 region settings) and the #52 workstream merge —
    all ✅ merged; the plan of record now matches the code. (#41/#43/#48 closed
