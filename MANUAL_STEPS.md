@@ -169,20 +169,26 @@ now support TLS and are **env-gated** so local Docker dev is unaffected:
 > globally would disable encryption to RDS.
 
 ### R1. Provision RDS  (you, AWS — before editing `.env`)
-1. RDS PostgreSQL **14.x** (match local `postgres:14.1`), `db.t4g.small`
+1. RDS PostgreSQL **16.x** (match the live instance's `16.14` — the local-Docker
+   `14.1` is dev-only; do **not** provision 14), `db.t4g.small`
    (~1,500 max_connections headroom; `micro` is too tight for ~64 app conns),
-   20 GB gp3, single-AZ, **private subnets only**, Publicly accessible = No.
+   20 GB gp3, **private subnets only**, Publicly accessible = No. Single-AZ is
+   the throwaway/dev instance shape; production is Multi-AZ — see **C1-RDS**.
 2. Security group: inbound TCP 5432 only from the app VPC/subnets.
-3. Create the **5 logical DBs**:
-   ```sql
-   CREATE DATABASE dust_front; CREATE DATABASE dust_connectors;
-   CREATE DATABASE dust_api; CREATE DATABASE dust_oauth;
-   CREATE DATABASE dust_databases_store;  -- orphaned; parity only
-   ```
-4. App user with full DDL+data on the 4 live DBs **and `CREATEDB`** (migration
-   `:generate` builds a shadow DB):
-   ```sql
-   GRANT ALL ON DATABASE dust_front TO dust_app;  -- repeat per DB
+3. Create the role + the **5 logical DBs** with the **versioned script** — do NOT
+   hand-run inline SQL (the old inline sequence ran `ALTER DATABASE … OWNER TO
+   reminder_agent` before ever creating that role and omitted
+   `dust_databases_store` from the ownership pass — it failed on the first
+   statement). The script creates `reminder_agent` **first** (with `CREATEDB`,
+   password via psql `-v`), then creates all 5 DBs and makes `reminder_agent`
+   the **owner of each** — ownership is required because PostgreSQL 15+ `PUBLIC`
+   no longer has `CREATE` on schema `public` (migrations would fail with
+   `permission denied for schema public`), and pg-schema-diff requires the
+   migrating role to own the objects it diffs:
+   ```bash
+   psql "postgresql://<master-user>:<pw>@<rds-host>:5432/postgres?sslmode=require" \
+     -v app_password='<reminder_agent_pw>' \
+     -f infra/aws/scripts/init-app-databases.sql   # ON_ERROR_STOP=1 — fail-closed
    ```
 
 ### R2. Point `.env` at RDS  (you — has your password)
@@ -192,15 +198,15 @@ getter throws at runtime if a replica code-path runs). Keep a backup of the
 current local-Docker values as `.env.local-docker`.
 
 ```bash
-FRONT_DATABASE_URI=postgresql://dust_app:<pw>@<rds-host>:5432/dust_front?sslmode=require
-FRONT_DATABASE_READ_REPLICA_URI=postgresql://dust_app:<pw>@<rds-host>:5432/dust_front?sslmode=require
-CONNECTORS_DATABASE_URI=postgresql://dust_app:<pw>@<rds-host>:5432/dust_connectors?sslmode=require
-CONNECTORS_DATABASE_READ_REPLICA_URI=postgresql://dust_app:<pw>@<rds-host>:5432/dust_connectors?sslmode=require
-CORE_DATABASE_URI=postgresql://dust_app:<pw>@<rds-host>:5432/dust_api?sslmode=require
-CORE_DATABASE_READ_REPLICA_URI=postgresql://dust_app:<pw>@<rds-host>:5432/dust_api?sslmode=require
-OAUTH_DATABASE_URI=postgresql://dust_app:<pw>@<rds-host>:5432/dust_oauth?sslmode=require
-OAUTH_DATABASE_READ_REPLICA_URI=postgresql://dust_app:<pw>@<rds-host>:5432/dust_oauth?sslmode=require
-DATABASES_STORE_DATABASE_URI=postgresql://dust_app:<pw>@<rds-host>:5432/dust_databases_store?sslmode=require
+FRONT_DATABASE_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_front?sslmode=require
+FRONT_DATABASE_READ_REPLICA_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_front?sslmode=require
+CONNECTORS_DATABASE_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_connectors?sslmode=require
+CONNECTORS_DATABASE_READ_REPLICA_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_connectors?sslmode=require
+CORE_DATABASE_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_api?sslmode=require
+CORE_DATABASE_READ_REPLICA_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_api?sslmode=require
+OAUTH_DATABASE_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_oauth?sslmode=require
+OAUTH_DATABASE_READ_REPLICA_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_oauth?sslmode=require
+DATABASES_STORE_DATABASE_URI=postgresql://reminder_agent:<pw>@<rds-host>:5432/dust_databases_store?sslmode=require
 ```
 > front/connectors get SSL **both** ways: `?sslmode=require` in the URI (covers
 > `psql` migrations) **and** the Sequelize `dialectOptions.ssl` (now the default
@@ -233,6 +239,125 @@ front-api / core-api / connectors. The SSL code is backward-compatible: local
 Docker uses the `=disable` flags in `process-compose.yaml`. Delete the RDS
 instance/DBs if the cutover failed before traffic (or take a snapshot first if
 the DB will hold data).
+
+---
+
+## 🟦 Phase C — Greenfield production RDS in the foundation VPC (TICKET-C1 / GitHub #7)
+
+> **Decision (2026-08-10):** `reminder-agent-prod` (the current ap-southeast-2
+> instance) is a **throwaway test DB**. The production RDS is a **greenfield
+> create in the B1 foundation VPC**, NOT a `terraform import` of the existing
+> instance. *(2026-08-14: the contradictions this section originally flagged are
+> resolved — `TICKET-C1` now specifies fresh-create Path A (merged #45), and the
+> V2b plan is stamped **HISTORICAL** with a known-stale delta list. This runbook
+> and the tickets file are the operative sources; issue #7 is retitled to
+> Path A.)*
+>
+> **Why greenfield is lower risk than the import the plan originally assumed:**
+> the test DB lives in the **default** VPC and is `PubliclyAccessible=true`; RDS
+> cannot change VPCs in-place, so an import would have forced a
+> snapshot/restore maintenance window anyway. Greenfield sidesteps that, carries
+> no live data to corrupt, has no drift to reconcile, and starts a clean
+> `schema_migrations` ledger. `terraform destroy` is safe until the DB holds
+> real data — so the Phase C "blast radius HIGH / never destroy" warning does
+> **not** apply to this C1 (it does apply once data lands).
+>
+> **The TLS code is already done** (`DB_SSL` / `CORE_DB_TLS` env-gating landed
+> 2026-08-01) — no new DB code in Phase C. This section is IaC + `.env` + a
+> migration re-run.
+
+### C1-RDS. Provision greenfield RDS  (Terraform — create, not import)
+
+The foundation VPC + private subnets + KMS CMK already exist in `infra/aws/`
+(B1). Create inside that stack:
+
+1. **`aws_db_subnet_group`** across ≥2 of the B1 **private** subnets (Multi-AZ
+   requires ≥2 AZs; the foundation has 3). **Never** the public subnets.
+2. **`aws_db_instance.primary`** — greenfield create:
+   - Engine **PostgreSQL 16.x** (match the live test DB's `16.14` — the app has
+     been running on 16; do **not** downgrade to the local-Docker `14.1`).
+   - `multi_az = true`, `storage_encrypted = true`,
+     `kms_key_id = aws_kms_key.foundation.arn`
+     (**reuse the B1 CMK**). C1-RDS lives in the same `infra/aws` stack that
+     defines `resource "aws_kms_key" "foundation"`, so reference it directly;
+     the key policy grants the account, so RDS can use it. Do not create a
+     per-service key. **If C1-RDS is moved to a separate Terraform root**,
+     define a `data "terraform_remote_state" "foundation" {}` there and use
+     `data.terraform_remote_state.foundation.outputs.foundation_kms_key_arn`
+     (the output exists in `infra/aws/outputs.tf`).
+   - `backup_retention_period = 30` (PITR), `publicly_accessible = false`,
+     `deletion_protection = true` (once it holds data; `false` until then so a
+     pre-traffic destroy is possible).
+   - Instance class: `db.t4g.small` for dev, or `db.m7g.large` to match the test
+     instance.
+   - SG: inbound TCP 5432 **only from the app** — the ECS task SG (lands in D2);
+     until then allow from `var.vpc_cidr`. **Never `0.0.0.0/0`.**
+3. **`aws_db_instance.replica`** — read replica, same subnet group, different AZ.
+   This becomes the **real** `*_READ_REPLICA_URI` (the `.env` replicas currently
+   all point at the primary).
+4. **5 logical DBs + make `reminder_agent` the owner of each** (same DBs as R1 step 3:
+   `dust_front`, `dust_connectors`, `dust_api`, `dust_oauth`,
+   `dust_databases_store`). **Owner, not just `GRANT … ON DATABASE`** —
+   PostgreSQL 16 revoked `CREATE` on `public` from `PUBLIC`, so a non-owner role
+   cannot run migrations (`CREATE TABLE` → `permission denied for schema
+   public`), and pg-schema-diff requires the migrating role to own the objects it
+   diffs. Same `ALTER DATABASE … OWNER TO reminder_agent;` per DB as R1 step 4.
+
+### C1-ENV. Point `.env` at the new RDS  (when the app is ready to use it)
+
+Same DSN swap as **R2**, new endpoint, `?sslmode=require` on every DSN, and the
+4 read-replica URIs → the **replica** host. **Do NOT set** `DB_SSL=disable` or
+`CORE_DB_TLS=disable` in `.env` for RDS — those are local-Docker-only (they live
+in `tools/process-compose.yaml`); RDS keeps the default (TLS).
+
+### C1-MIGRATE. Fresh schema on the new RDS  (clean ledger)
+
+Same as **R3** — fresh empty DBs so the `schema_migrations` ledger is clean.
+front migrations are mostly **not** idempotent, so only run against the empty
+new RDS:
+```bash
+npm -w front run migration:apply
+npm -w connectors run migration:apply
+( cd core && cargo run --bin init_db )   # assert CORE + OAUTH URIs non-empty — init_db.rs:12 silently no-ops if missing
+```
+
+### C1-VERIFY
+- `terraform plan` after apply → **no changes** (no import drift to reconcile).
+- `psql "<FRONT_DATABASE_URI>" -c 'show ssl'` → `on`.
+- Replica reachable: `SELECT * FROM pg_stat_replication;` on primary lists it.
+- `npm -w front run migration:status` → 0 pending; same for connectors.
+- `process-compose process restart front-api` → `[env-check]` clean → `GET :3000/api/healthz` 200.
+
+### C1-ROLLBACK (pre-traffic only) — the real break-glass sequence
+A plain `terraform destroy` **cannot run as-is**: the merged `infra/aws/rds.tf`
+sets `lifecycle.prevent_destroy = true` on the primary, deletion protection is
+on by default, and a final snapshot is retained by default — deliberately
+fail-closed. The actual pre-traffic teardown:
+1. **In code**, temporarily remove the `prevent_destroy` lifecycle block on
+   `aws_db_instance.primary` (Terraform forbids a variable there — it must be a
+   literal flip).
+2. Set the teardown variables: `db_deletion_protection = false` and
+   `db_skip_final_snapshot = true` (the replica always skips).
+3. `terraform apply` (accepts the guard removal) → `terraform destroy`.
+4. **Restore the guardrails in code** (revert 1–2) in the same change — never
+   leave the module destroyable.
+
+Once the DB holds real data: keep the guards ON and use point-in-time recovery
+(not destroy) for rollback.
+
+### Residual risk (read before apply)
+Greenfield is **materially lower risk than the import** the plan assumed — but
+not zero:
+- **Postgres 16 vs the plan's 14:** local Docker is `postgres:14.1`; this RDS is
+  `16.x` (a major-version jump from local dev). SQL migrations are
+  version-tolerant, but run the full migration set against the **empty 16.x DB
+  first** and confirm 0 pending before flipping traffic.
+- **Test-DB data:** if `reminder-agent-prod` holds anything you want to keep,
+  `pg_dump | psql` it across **before** the `.env` flip — after the flip it
+  stops receiving writes.
+- **SG / KMS on first apply:** a too-open SG (`0.0.0.0/0` on 5432) or a CMK the
+  RDS service can't use will block the create. The foundation CMK grants the
+  account so RDS can use it; scope the SG to the app, not the world.
 
 ---
 

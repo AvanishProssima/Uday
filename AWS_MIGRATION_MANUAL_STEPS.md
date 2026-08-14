@@ -409,12 +409,20 @@ operator-run procedure for re-pointing, migrating, and verifying — keep them
 for re-runs / new environments. The TLS code is env-gated so local Docker dev
 is unaffected.
 
+> **Superseded for PRODUCTION (2026-08-14):** the production RDS is
+> **fresh-create (Path A)** in the foundation VPC — follow `MANUAL_STEPS.md` →
+> "Phase C — Greenfield production RDS" (Terraform `infra/aws/rds.tf`, merged
+> PR #45; PG 16, **Multi-AZ**, `init-app-databases.sql` for role+DBs). This
+> Phase R is the manual/ad-hoc-instance procedure only.
+
 > ⚠️ **Do NOT set `DB_SSL=disable` or `CORE_DB_TLS=disable` in `.env` for RDS.**
 > Those are local-Docker-only and already live in `tools/process-compose.yaml`.
 > RDS keeps the default (TLS). Setting them globally disables RDS encryption.
 
 ### R1. Provision RDS (if not already)
-RDS PostgreSQL 14.x, `db.t4g.small`, 20 GB gp3, single-AZ, **private subnets
+RDS PostgreSQL 16.x, `db.t4g.small`, 20 GB gp3, **Multi-AZ for production**
+(single-AZ is only the throwaway/dev shape — production shape is defined by
+`infra/aws/rds.tf`, merged #45), **private subnets
 only**, Publicly accessible = No. SG inbound TCP 5432 only from app VPC
 subnets. Create the 5 logical DBs (`dust_front`, `dust_connectors`, `dust_api`,
 `dust_oauth`, `dust_databases_store`) and an app user with full DDL+data **and
