@@ -129,14 +129,16 @@ Checked live in the deploy account (`372303522230`, via
 - **Est:** done in one session (~2h incl. debugging); bastion terminated after.
 
 ### C2 · ElastiCache Redis (Multi-AZ) · #8 · [IaC]
-**Status: NOT started.**
+**Status: ✅ AUTHORED — PR #54 open (2026-08-15). Apply + env swap + app-ping remain.**
 
-- **What:** `aws_elasticache_replication_group` in B1 private subnets, Multi-AZ,
-  automatic failover, reuse foundation KMS. The app uses **two** Redis URIs
-  (`REDIS_URI`, `REDIS_CACHE_URI`) — likely two replication groups.
-- **After apply:** set `REDIS_URI` / `REDIS_CACHE_URI` to the new endpoints.
-- **Est: ~0.5 day.**
-- **DoD:** `redis-cli` from a private-subnet task connects to both; app pings.
+- **What (as-authored, `infra/aws/elasticache.tf`):** two replication groups —
+  `prossima-prod-redis` (REDIS_URI, cache.t4g.small ×2, 1-day snapshots) +
+  `prossima-prod-redis-cache` (REDIS_CACHE_URI, cache.t4g.micro ×2), Multi-AZ +
+  automatic failover, TLS-in-transit **required** (`rediss://` URIs — node-redis
+  is URI-scheme-driven, zero code change), KMS at-rest, private subnets, SG 6379
+  from `vpc_cidr` (D2 tightens). Engine 7.1 (region max, verified live). No auth
+  token v1 (SG-scoped; ACL/token = D2/D7 option). ~$48/mo.
+- **DoD:** app pings both; `redis-cli --tls` from a private-subnet task connects.
 
 ### C3 · OpenSearch Service domain + ES→OpenSearch client swap · #9 · [CODE+IaC]
 **Status: NOT started. ⚠ reopened — a client swap IS required (was "de-risked / no code change").**
