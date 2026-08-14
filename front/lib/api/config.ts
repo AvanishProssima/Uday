@@ -568,6 +568,13 @@ const config = {
   getTemporalFrontNamespace: () => {
     return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_NAMESPACE");
   },
+  // Self-hosted Temporal (e.g. on ECS, TICKET-C5) overrides the server address;
+  // unset → getConnectionOptions derives it from the namespace (Temporal Cloud,
+  // `.tmprl.cloud`). Honored only in production/staging — the non-deployed path
+  // returns `{}` before reading this.
+  getTemporalAddress: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_ADDRESS");
+  },
   // Deployment component name. Set via DD_SERVICE in helm values per deployment.
   getServiceName: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("DD_SERVICE");
