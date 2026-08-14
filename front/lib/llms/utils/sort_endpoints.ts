@@ -27,3 +27,15 @@ export function sortEndpointsByPreferredRegion<
     (endpoint) => (preferredHost && endpoint.host !== preferredHost ? 1 : 0)
   );
 }
+
+// Drops endpoints flagged `disabled` (e.g. a LiteLLM/Bedrock endpoint whose
+// alias has no in-region Bedrock equivalent — see ADR-002). Endpoints that
+// don't set the flag (`undefined`) are kept. Apply BEFORE
+// `sortEndpointsByPreferredRegion` so a disabled Bedrock alternate can never
+// win the host-preference tiebreaker and route a request to a dead proxy
+// alias; the model then falls back to its native endpoint. The cast keeps the
+// helper generic — `disabled` is an opt-in static on the endpoint class, not a
+// property every endpoint type declares.
+export function filterDisabledEndpoints<T>(endpoints: T[]): T[] {
+  return endpoints.filter((e) => !(e as { disabled?: boolean }).disabled);
+}

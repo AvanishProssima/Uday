@@ -213,7 +213,7 @@ terraform init && terraform plan && terraform apply
 
 #### Blast radius if wrong
 - WS-0 infra: low — foundational, nothing depends on it yet.
-- **Bedrock availability:** if required models aren't in ap-southeast-2 even via cross-region inference → entire premise changes (region decision revisited). This is why WS-0 validates it first.
+- **Bedrock availability:** if required models aren't in ap-southeast-2 even via cross-region inference → entire premise changes (region decision revisited). This is why WS-0 validates it first. **✅ Validated 2026-08-11 — B2 gate PASS; region holds.** Claude (8/8) + DeepSeek V3/V3.2 serve in-region; 5 models (Mistral subset + `deepseek-v4-pro`) have no in-region Bedrock equivalent and stay on native host. See [ADR-002](ADR-002-aws-region-ap-southeast-2.md).
 
 **Estimate: ~4 days.**
 
@@ -563,6 +563,11 @@ npx tsx scripts/sandbox_exec.ts   # run code in a sandbox mounting S3
 ---
 
 ## 6. Open Decision Points
+
+> **Region (RESOLVED):** `ap-southeast-2` is locked — see
+> [ADR-002](ADR-002-aws-region-ap-southeast-2.md) (B2 gate PASS, 2026-08-11).
+> It is not listed as an open row because the B2 premise gate that could have
+> reopened it has passed. The rows below are the remaining open decisions.
 
 | # | Decision | Options | Recommendation |
 |---|----------|---------|----------------|
