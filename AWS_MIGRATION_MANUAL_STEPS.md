@@ -16,7 +16,7 @@
 > **Related files:** `MANUAL_STEPS.md` (the GCP/local-dev action list — still
 > valid for the non-AWS parts), `BEDROCK_LITELLM_PLAN.md` (the LiteLLM design),
 > `infra/aws/README.md` (Terraform specifics), `Production Grade/runbooks/B2-bedrock-availability-gate.md`
-> (the Bedrock premise gate), and `Production Grade/AWS-Production-Migration-Plan.md`
+> (the Bedrock premise gate), and `Production Grade/2026-08-04_V1-aws-migration-plan.md`
 > (the full multi-week plan + GO/NO-GO checklist).
 
 ## How to use this file
@@ -55,7 +55,7 @@ The sections are ordered by dependency, not by priority. Each block states:
 
 ### 0.2 Confirm the AWS account + region  (GATE)
 - **Why:** the entire plan locks **`ap-southeast-2` (Sydney)** as the single
-  production region (see `AWS-Production-Migration-Plan.md` §2, §6). Every
+  production region (see `Production Grade/2026-08-04_V1-aws-migration-plan.md` §2, §6). Every
   Terraform default, the Bedrock gate, and `infra/aws/variables.tf:16` assume it.
   The region decision **reopens** only if the B2 gate FAILS with a
   `NOT_AVAILABLE` (see B2 runbook §On FAIL).
