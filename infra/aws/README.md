@@ -19,6 +19,7 @@ infra/aws/
 ├── rds.tf            # Phase C1: prod RDS fresh-create (primary + replica + force_ssl)
 ├── elasticache.tf    # Phase C2: two Multi-AZ Redis replication groups (REDIS_URI + REDIS_CACHE_URI)
 ├── s3.tf             # Phase C6: 9 app S3 buckets (versioned, SSE-KMS+bucket keys, TLS-only) + front task policy
+├── opensearch.tf     # Phase C3: OpenSearch domain (FGAC master user, CMK, VPC-only, Multi-AZ)
 ├── outputs.tf        # exported ids (vpc, subnets, kms, rds endpoints, etc.)
 ├── terraform.tfvars  # per-env values (gitignored in prod; committed here for v1)
 └── scripts/          # operator helpers (init-app-databases.sql — create the 5 app DBs + role post-apply)
@@ -433,3 +434,90 @@ Storage is usage-based (~$0.025/GB standard) — effectively **$0 + requests
 for v1** (bucket keys keep the KMS per-request cost negligible); lifecycle
 rules prevent the silent unbounded-version growth that would otherwise
 dominate.
+
+## Phase C3 — OpenSearch Service domain
+
+`opensearch.tf` provisions the app's search/analytics cluster as a VPC-only
+OpenSearch Service domain: **engine OpenSearch_2.19** (newest 2.x in-region,
+`list-versions` checked live 2026-08-16), **t3.small.search ×2 across 2 AZs**
+(zone-aware, Multi-AZ parity with C1/C2/C4 — operator decision 2026-08-16),
+20 GB gp3/node, **foundation CMK at rest**, node-to-node TLS, HTTPS enforced
+(TLS 1.2 minimum), private subnets, SG 443 from `vpc_cidr` (D2 tightens to
+the ECS task SG).
+
+**Auth**: fine-grained access control with the **internal user database** and
+a master user — the app's `ELASTICSEARCH_USERNAME`/`ELASTICSEARCH_PASSWORD`
+basic auth (the client swap is PR #67; the query DSL in use is
+7.x-compatible, and `analysis-icu` ships bundled in the OpenSearch
+distribution). The domain access policy is the AWS basic-auth pattern
+(allow `es:ESHttp*` broadly — FGAC still rejects every request without valid
+credentials, and the SG keeps the endpoint VPC-internal).
+
+### Pre-apply (operator)
+
+```bash
+# once, ever — base64, NOT hex: OpenSearch's master-user policy needs
+# upper+lower+digit+special (plain hex fails it, unlike the redis/qdrant tokens)
+PW=$(openssl rand -base64 24)
+umask 177 && printf 'TF_VAR_opensearch_master_password=%s\nELASTICSEARCH_USERNAME=prossima_master\nELASTICSEARCH_PASSWORD=%s\n' "$PW" "$PW" \
+  > .env.aws-prod-opensearch.local
+
+# every plan/apply session:
+set -a; source .env.aws-prod-opensearch.local; set +a
+export TF_VAR_redis_auth_token="$(grep -oE '[0-9a-f]{48}' .env.aws-prod-redis.local)"
+./tf.sh plan    # expect additions only (SG + domain), 0 destroy — ~15-45 min apply
+```
+
+⚠ **Disclosure** (same class as the C2 redis token + C4 qdrant key): the
+master password is TF-injected, so it **lands in Terraform state**.
+
+### After `terraform apply` — DoD verification (issue #9)
+
+Via an SSM bastion (C1 pattern; or `aws ssm start-session` onto a Qdrant node
+post-C4) + port-forward 443, with basic auth:
+
+```bash
+curl -su prossima_master:"$ELASTICSEARCH_PASSWORD" \
+  https://<opensearch_endpoint minus https://>/_cat/plugins | grep analysis-icu   # bundled — DoD
+curl -su prossima_master:"$ELASTICSEARCH_PASSWORD" \
+  https://<...>/_cluster/health                                                  # green
+# no/incorrect password -> 401 (auth verified); then re-plan -> "No changes"
+```
+
+Then create the 3 live indices (the `*.settings.ap-southeast-2.json` files
+are in-tree from #51):
+
+```bash
+ELASTICSEARCH_URL=https://<endpoint> ELASTICSEARCH_USERNAME=... ELASTICSEARCH_PASSWORD=... \
+  npx tsx front/scripts/create_elasticsearch_index.ts --index-name agent_message_analytics --index-version 2
+# then --index-name user_search --index-version 1, and
+#     --index-name agent_document_outputs --index-version 1
+```
+
+D2 wires `ELASTICSEARCH_URL`/`USERNAME`/`PASSWORD` from the
+`opensearch_env_vars` output (+ the password as a task secret, D7).
+
+### Password rotation (v1) + the D7 path
+
+The master-user password updates **in place** (`terraform apply` with a new
+`TF_VAR_opensearch_master_password`) — but the app keeps serving with the OLD
+password until its env flips, and FGAC allows one password per user, so
+rotate in a quiet window: update `.env`/task env first is NOT possible
+(single password) — instead: apply the new password, immediately update the
+task-def secret + `.env.aws-prod-opensearch.local`, redeploy. D7 moves the
+password to Secrets Manager with the same in-place semantics.
+
+### Teardown (break-glass)
+
+1. Edit `opensearch.tf` and flip the `aws_opensearch_domain.app`
+   `lifecycle.prevent_destroy` block to `false` (the explicit break-glass
+   code change — Terraform forbids a variable here; mirrors the other Phase C
+   files).
+2. `./tf.sh destroy` — the indices go with the domain; analytics history is
+   not reproducible from the DBs alone.
+3. Revert the `prevent_destroy` edit before re-applying.
+
+### Cost (ap-southeast-2, ballpark)
+
+2 × `t3.small.search` ≈ **$53/mo** + 2 × 20 GB gp3 ≈ **$4/mo** + negligible
+CMK/data-transfer ≈ **~$57/mo**.

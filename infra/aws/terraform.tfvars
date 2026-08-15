@@ -57,3 +57,18 @@ db_create_read_replica = false
 # abort cleans up failed large uploads. Operator decision 2026-08-15 (#64).
 app_s3_noncurrent_version_retention_days = 30
 app_s3_multipart_abort_days              = 7
+
+# ---------------------------------------------------------------------------
+# Phase C3 — OpenSearch Service domain
+# ---------------------------------------------------------------------------
+# Newest 2.x in ap-southeast-2 (list-versions, checked live 2026-08-16). The
+# 2.x line matches the client swap (PR #67, opensearch-js 2.13). 3.x exists
+# in-region; moving later = a reviewed engine+client pair bump.
+opensearch_engine_version = "OpenSearch_2.19"
+
+# t3.small.search x2 Multi-AZ per operator decision 2026-08-16; 20GB gp3
+# per node (resize up in place). opensearch_master_password is REQUIRED and
+# sensitive — TF_VAR only, see .env.aws-prod-opensearch.local (README C3).
+opensearch_instance_type  = "t3.small.search"
+opensearch_instance_count = 2
+opensearch_ebs_size_gb    = 20

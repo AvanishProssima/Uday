@@ -123,3 +123,42 @@ output "app_bucket_env_vars" {
   description = "purpose → env var name (DUST_UPLOAD_BUCKET, ..., EGRESS_PROXY_POLICY_BUCKET). Same keys as app_bucket_names."
   value       = local.app_buckets
 }
+
+# ---------------------------------------------------------------------------
+# Phase C3 — OpenSearch outputs (consumed by D2 task defs + D7 Secrets).
+# ---------------------------------------------------------------------------
+
+# The app keeps its env NAMES (ELASTICSEARCH_URL/USERNAME/PASSWORD — D2 wires
+# the values). Endpoint is https + VPC-internal; basic auth against the FGAC
+# master user.
+output "opensearch_endpoint" {
+  description = "ELASTICSEARCH_URL value for D2: https endpoint of the domain (VPC-internal, basic-auth via the FGAC master user)."
+  value       = "https://${aws_opensearch_domain.app.endpoint}"
+}
+
+output "opensearch_dashboard_endpoint" {
+  description = "OpenSearch Dashboards URL (ops/debug; same auth)."
+  value       = "https://${aws_opensearch_domain.app.dashboard_endpoint}"
+}
+
+output "opensearch_master_username" {
+  description = "ELASTICSEARCH_USERNAME value for D2 (the FGAC master user; not secret — the password is)."
+  value       = var.opensearch_master_username
+}
+
+output "opensearch_security_group_id" {
+  description = "SG in front of the domain (443 from vpc_cidr) — reference as a source in D2's ECS task SG to tighten ingress."
+  value       = aws_security_group.opensearch.id
+}
+
+# Mixed semantics, stated honestly (same pattern as qdrant_env_vars): URL +
+# username are real values; the password entry is an explicit PLACEHOLDER
+# STRING pointing at the secret's source — never emitted by Terraform.
+output "opensearch_env_vars" {
+  description = "Env vars front-api needs for search/analytics: ELASTICSEARCH_URL + USERNAME (real values) + PASSWORD (PLACEHOLDER STRING — secret never emitted; see .env.aws-prod-opensearch.local)."
+  value = {
+    ELASTICSEARCH_URL      = "https://${aws_opensearch_domain.app.endpoint}"
+    ELASTICSEARCH_USERNAME = var.opensearch_master_username
+    ELASTICSEARCH_PASSWORD = "(sensitive — operator-held in .env.aws-prod-opensearch.local; D2 task secret, D7 Secrets Manager)"
+  }
+}

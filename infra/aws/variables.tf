@@ -265,3 +265,86 @@ variable "app_s3_multipart_abort_days" {
     error_message = "app_s3_multipart_abort_days must be >= 1."
   }
 }
+
+# ---------------------------------------------------------------------------
+# Phase C3 — OpenSearch Service domain.
+# ---------------------------------------------------------------------------
+
+variable "opensearch_engine_version" {
+  type        = string
+  description = <<EOF
+OpenSearch engine version for the C3 domain. REQUIRED — no default, so a plan
+cannot silently pick a version; the operator pins one explicitly. The newest
+2.x in ap-southeast-2 is OpenSearch_2.19 (`aws opensearch list-versions`,
+checked live 2026-08-16). Pinned to the 2.x line deliberately: the app's
+client swap (PR #67) uses @opensearch-project/opensearch 2.13, the 2.x
+server-line client; moving to 3.x later is a reviewed pair of bumps (engine +
+client).
+EOF
+  validation {
+    condition     = can(regex("^OpenSearch_[0-9]+\\.[0-9]+$", var.opensearch_engine_version))
+    error_message = "opensearch_engine_version must look like \"OpenSearch_2.19\" (the aws opensearch list-versions form)."
+  }
+}
+
+variable "opensearch_instance_type" {
+  type        = string
+  description = "Instance type for the OpenSearch data nodes. t3.small.search x2 per operator decision 2026-08-16 (Multi-AZ parity with C1/C2/C4)."
+  default     = "t3.small.search"
+}
+
+variable "opensearch_instance_count" {
+  type        = number
+  description = "Number of OpenSearch data nodes. 2 (one per AZ across the first two private subnets, zone-aware). Keep >= 2 while zone_awareness_enabled is true in opensearch.tf."
+  default     = 2
+
+  validation {
+    condition     = var.opensearch_instance_count >= 1 && var.opensearch_instance_count <= 6
+    error_message = "opensearch_instance_count must be 1-6 nodes."
+  }
+}
+
+variable "opensearch_ebs_size_gb" {
+  type        = number
+  description = "EBS storage (gp3) per data node. 20 GB to start for the 3 live index families; resize up in place (no downtime) as analytics volumes grow."
+  default     = 20
+
+  validation {
+    condition     = var.opensearch_ebs_size_gb >= 10 && var.opensearch_ebs_size_gb <= 1024
+    error_message = "opensearch_ebs_size_gb must be 10-1024 GB per node."
+  }
+}
+
+variable "opensearch_master_username" {
+  type        = string
+  description = "Master user for fine-grained access control (internal user database) — becomes the app's ELASTICSEARCH_USERNAME at D2. Not secret (basic-auth username); the password is the secret half."
+  default     = "prossima_master"
+}
+
+variable "opensearch_master_password" {
+  type        = string
+  description = <<EOF
+Password for the OpenSearch master user (advanced_security_options). REQUIRED
+and sensitive — supply via TF_VAR_opensearch_master_password, never in
+committed tfvars; persisted in the gitignored .env.aws-prod-opensearch.local.
+OpenSearch's master-user password policy needs 8+ chars with upper+lower
++digit+special — use `openssl rand -base64 24` (plain hex FAILS the policy,
+unlike the redis/qdrant tokens). DISCLOSURE: the value is in Terraform state
+(same class as the C2 redis token + C4 qdrant key). Rotation + the D7
+Secrets-Manager move: README C3.
+EOF
+  sensitive   = true
+
+  validation {
+    # RE2 has no lookaheads — spell the charset classes out instead.
+    condition = (
+      length(var.opensearch_master_password) >= 8 &&
+      length(var.opensearch_master_password) <= 256 &&
+      can(regex("[a-z]", var.opensearch_master_password)) &&
+      can(regex("[A-Z]", var.opensearch_master_password)) &&
+      can(regex("[0-9]", var.opensearch_master_password)) &&
+      can(regex("[^A-Za-z0-9]", var.opensearch_master_password))
+    )
+    error_message = "opensearch_master_password must be 8-256 chars with upper+lower case, a digit, and a special character (OpenSearch master-user policy; e.g. openssl rand -base64 24)."
+  }
+}
