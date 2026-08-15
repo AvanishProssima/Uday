@@ -47,3 +47,13 @@ db_engine_version = "16.14"
 # Terraform-managed Secrets Manager secret (random_password + password_wo), then
 # flip this to true. Tracked on issue #7.
 db_create_read_replica = false
+
+# ---------------------------------------------------------------------------
+# Phase C6 — app S3 buckets
+# ---------------------------------------------------------------------------
+# Noncurrent-version expiry bounds the unbounded growth of required
+# versioning on the write-heavy buckets (llm-traces, webhook-requests,
+# upsert-queue); current objects are never expired (app-managed). Multipart
+# abort cleans up failed large uploads. Operator decision 2026-08-15 (#64).
+app_s3_noncurrent_version_retention_days = 30
+app_s3_multipart_abort_days              = 7

@@ -208,26 +208,24 @@ Checked live in the deploy account (`372303522230`, via
   CLI workflow reaches `Running`; `search-attribute list` shows all 3.
 
 ### C6 · 9 S3 buckets (versioned, SSE-KMS, TLS-only) · #12 · [IaC]
-**Status: NOT started.**
+**Status: ✅ AUTHORED + REVIEW-HARDENED (#64 fixes in f750456) — PR #63 ready to merge (2026-08-15). Apply + env wiring + multi-bucket smoke remain.**
 
-- **What:** `aws_s3_bucket` × 9 + versioning + public-access-block + SSE-KMS
-  (reuse foundation KMS) + TLS-only bucket policy. The 9:
-  - 8 consumed by `front/lib/file_storage/config.ts`: `DUST_UPLOAD_BUCKET`
-    (public), `DUST_PRIVATE_UPLOADS_BUCKET`, `DUST_UPSERT_QUEUE_BUCKET`,
-    `DUST_DATA_SOURCES_BUCKET`, `DUST_WEBHOOK_REQUESTS_BUCKET`,
-    `DUST_LLM_TRACES_BUCKET`, `DUST_POKE_USER_CONFIG_BUCKET`, `DUST_TABLES_BUCKET`.
-  - 1 consumed by egress-proxy (Rust): `EGRESS_PROXY_POLICY_BUCKET` — **not
-    exercised until E6**, but create now for parity.
-- **IAM:** policy granting the front task role access scoped to the 9 (task role
-  itself lands in D2 — create the policy now, attach then).
-- **After apply:** set the 8 `DUST_*_BUCKET` env vars + flip `STORAGE_BACKEND=s3`.
-  Smoke via `lib/file_storage/backend.test.ts` with `DUST_TEST_STORAGE_BACKEND=s3`
-  — **single-bucket validation today**
-  (the suite reads one `DUST_TEST_STORAGE_BUCKET`); the all-8-bucket matrix is
-  **supported since #49 ✅ merged** (`DUST_TEST_STORAGE_BUCKETS`, plural) — use
-  the matrix as the acceptance.
-- **Est: ~0.5 day.**
-- **DoD:** versioning + policy confirmed; app writes/reads with `STORAGE_BACKEND=s3`.
+- **What (as-authored, `infra/aws/s3.tf`):** 9 buckets via `for_each`
+  (`prossima-prod-<purpose>-<account_id>` — the 8 `DUST_*` from
+  `front/lib/file_storage/config.ts` + `egress-policy`, read-only in the task
+  policy since front only reads it / E6 owns writes), each versioned
+  (getSortedFileVersions parity), SSE-KMS (foundation CMK, **bucket keys on**),
+  public-access-block (**all 9, incl. `uploads`** — public delivery is C7's
+  CloudFront+OAC), TLS-only deny policy, `prevent_destroy`, lifecycle bounds
+  (noncurrent versions 30d — current objects never expired; multipart abort
+  7d; #64). `aws_iam_policy.front_task_s3` attached in D2. Outputs
+  `app_bucket_names` + `app_bucket_env_vars` (load-bearing for D2 wiring) +
+  `front_task_s3_policy_arn`. Plan: **55 to add / 0 / 0**.
+- **After apply:** wire the 8 `DUST_*_BUCKET` vars from the outputs; smoke via
+  the #49 matrix (`DUST_TEST_STORAGE_BUCKETS`) against the real buckets.
+  **`STORAGE_BACKEND=s3` flip stays D2-gated** (C7 avatar fallback must land
+  first — `publicUrl()` throws without `S3_PUBLIC_BASE_URL`).
+- **DoD:** versioning + policy confirmed; app writes/reads with `STORAGE_BACKEND=s3` (D2).
 
 ---
 

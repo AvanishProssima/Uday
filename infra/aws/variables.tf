@@ -239,3 +239,29 @@ variable "redis_cache_node_type" {
   description = "Node type for the REDIS_CACHE_URI group (rebuildable cache). 2 nodes (Multi-AZ) ≈ 2× ~$8/mo."
   default     = "cache.t4g.micro"
 }
+
+# ---------------------------------------------------------------------------
+# Phase C6 — app S3 buckets.
+# ---------------------------------------------------------------------------
+
+variable "app_s3_noncurrent_version_retention_days" {
+  type        = number
+  description = "Days to keep NONCURRENT object versions in the 9 app buckets before lifecycle expiry. Required versioning would otherwise keep every superseded version forever (unbounded growth on write-heavy buckets). Current objects are never expired here — apps manage their own object lifetimes. 30d default (operator decision 2026-08-15, #64)."
+  default     = 30
+
+  validation {
+    condition     = var.app_s3_noncurrent_version_retention_days >= 1
+    error_message = "app_s3_noncurrent_version_retention_days must be >= 1 (0/absent would mean unbounded version growth)."
+  }
+}
+
+variable "app_s3_multipart_abort_days" {
+  type        = number
+  description = "Days after initiation to abort incomplete multipart uploads in the 9 app buckets, so failed large uploads (data-sources) don't linger as invisible storage. 7d default (#64)."
+  default     = 7
+
+  validation {
+    condition     = var.app_s3_multipart_abort_days >= 1
+    error_message = "app_s3_multipart_abort_days must be >= 1."
+  }
+}
