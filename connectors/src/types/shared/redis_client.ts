@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import logger from "@connectors/logger/logger";
 import { statsDClient } from "@connectors/logger/withlogging";
 import type { RedisClientType } from "redis";
@@ -20,6 +22,37 @@ const REDIS_CACHE_USAGE_TAG = "cache_with_redis";
 
 type RedisCacheUsageTagsType = typeof REDIS_CACHE_USAGE_TAG;
 
+// TLS trust options for rediss:// endpoints (ElastiCache). node-redis v4
+// enables TLS from the URI scheme but defaults to rejectUnauthorized=true,
+// and ElastiCache certs chain to the Amazon ElastiCache CA (not in Node's
+// trust store) — without one of these, every command fails at handshake.
+// Mirrors front/lib/api/redis_tls.ts (the two runtimes cannot share code;
+// this one resolves redis 4.7.x, whose socket type REQUIRES the explicit
+// `tls: true` flag alongside the trust options — front's 4.6.x takes them
+// directly). REDIS_TLS_CA: path-or-inline-PEM CA bundle;
+// REDIS_REJECT_UNAUTHORIZED: "false" disables verification (escape hatch).
+// Both optional and unset for local dev (bare redis://) → undefined, socket
+// options untouched. NOTE: when set, TLS is forced on — only use these with
+// rediss:// (TLS) endpoints.
+function redisTlsSocketOptions():
+  | { tls: true; ca?: string; rejectUnauthorized?: false }
+  | undefined {
+  if (!process.env.REDIS_TLS_CA && process.env.REDIS_REJECT_UNAUTHORIZED !== "false") {
+    return undefined;
+  }
+  const options: { tls: true; ca?: string; rejectUnauthorized?: false } = {
+    tls: true,
+  };
+  const ca = process.env.REDIS_TLS_CA;
+  if (ca) {
+    options.ca = ca.includes("-----BEGIN") ? ca : readFileSync(ca, "utf8");
+  }
+  if (process.env.REDIS_REJECT_UNAUTHORIZED === "false") {
+    options.rejectUnauthorized = false;
+  }
+  return options;
+}
+
 async function createRedisClient({
   origin,
   redisUri,
@@ -29,6 +62,7 @@ async function createRedisClient({
 }): Promise<RedisClientType> {
   const client: RedisClientType = createClient({
     url: redisUri,
+    socket: redisTlsSocketOptions(),
     isolationPoolOptions: {
       acquireTimeoutMillis: 10000, // Max time to wait for a connection: 10 seconds.
       max: 500, // Maximum number of concurrent connections for streaming.
