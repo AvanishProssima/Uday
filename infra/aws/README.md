@@ -17,6 +17,7 @@ infra/aws/
 ├── account.tf        # root MFA detection (Config) + account password policy
 ├── ecr.tf            # 7 ECR repos + lifecycle + registry scanning + GitHub OIDC build role
 ├── rds.tf            # Phase C1: prod RDS fresh-create (primary + replica + force_ssl)
+├── elasticache.tf    # Phase C2: two Multi-AZ Redis replication groups (REDIS_URI + REDIS_CACHE_URI)
 ├── outputs.tf        # exported ids (vpc, subnets, kms, rds endpoints, etc.)
 ├── terraform.tfvars  # per-env values (gitignored in prod; committed here for v1)
 └── scripts/          # operator helpers (init-app-databases.sql — create the 5 app DBs + role post-apply)
@@ -302,3 +303,63 @@ and is removed by setting `db_create_read_replica = false`.
 `db.t4g.small` Multi-AZ primary + single-AZ replica ≈ **3× one instance**
 (~$55–65/mo). Set `db_create_read_replica = false` for a cheaper first apply
 (the replica env vars then alias the primary until it is toggled back on).
+
+## Phase C2 — ElastiCache Redis (two Multi-AZ replication groups)
+
+`elasticache.tf` provisions two Redis replication groups in the foundation
+VPC's private subnets, one per app URI:
+
+- **`prossima-prod-redis`** — backs `REDIS_URI` (sessions / rate limits /
+  queue coordination): `cache.t4g.small` ×2, Multi-AZ + automatic failover,
+  **1-day snapshots** (coordination state worth a rollback window).
+- **`prossima-prod-redis-cache`** — backs `REDIS_CACHE_URI` (rebuildable
+  cache): `cache.t4g.micro` ×2, Multi-AZ, no snapshots.
+
+Both: engine **7.1** (region max — `describe-cache-engine-versions`, checked
+2026-08-15; validated to the `default.redis7` parameter-group family), **TLS
+in transit required**, CMK at rest, **AUTH token set at creation**, and
+`lifecycle.prevent_destroy = true` (ElastiCache has no
+`deletion_protection`/final-snapshot lever, so this is the only fail-closed
+control).
+
+### Pre-apply (operator)
+
+Export the AUTH token — the variable is **required and sensitive**; without
+it `plan`/`apply` refuse to run (deliberate fail-closed; terraform.tfvars is
+committed, so the token never goes there):
+
+```bash
+export TF_VAR_redis_auth_token="$(openssl rand -base64 32)"   # keep it — D2 needs the same value
+./tf.sh plan    # expect: 4 to add (subnet group + SG + 2 replication groups), 0 to change/destroy
+```
+
+### After `terraform apply` (~10–15 min)
+
+Connectivity check from a host inside the VPC (a C1-style SSM bastion in a
+public subnet works — the groups are private-subnet only). Note `--tls` is
+mandatory and the token is required — the plain `redis-cli -h … ping` from
+issue #8's original text fails by design:
+
+```bash
+redis-cli --tls -a "$TF_VAR_redis_auth_token" -h <redis_main_endpoint-host> ping   # PONG
+```
+
+Then D2 wires `REDIS_URI` / `REDIS_CACHE_URI` to
+`rediss://default:<token>@<host>:6379`. **D2 dependency:** node-redis
+defaults to `rejectUnauthorized=true` and ElastiCache certs chain to the
+Amazon ElastiCache CA (not in Node's trust store) — the CA-trust config
+change is tracked in issue #57 and must land before the URIs flip.
+
+### Teardown (break-glass)
+
+1. Edit `elasticache.tf` and flip both `lifecycle.prevent_destroy` blocks to
+   `false` (the explicit break-glass code change — Terraform forbids a
+   variable here; mirrors `rds.tf`).
+2. `./tf.sh destroy` — ElastiCache takes **no final snapshot** on delete;
+   the main group's last nightly snapshot (retention 1) is all you get.
+3. Revert the `prevent_destroy` edits before re-applying.
+
+### Cost (ap-southeast-2, ballpark)
+
+~2× $16 (main, `cache.t4g.small`) + 2× $8 (cache, `cache.t4g.micro`) ≈
+**$48/mo**.

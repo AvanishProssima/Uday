@@ -92,7 +92,9 @@ output "rds_master_password_secret_arn" {
 }
 
 # Phase C2 — ElastiCache Redis endpoints (D2 task defs consume these).
-# Use rediss:// URIs: transit_encryption_enabled=true makes TLS mandatory.
+# Use rediss://default:<redis_auth_token>@<host>:<port> URIs: TLS is mandatory
+# (transit_encryption_enabled=true) and the AUTH token is set at creation (#56).
+# node-redis CA trust for these URIs is tracked in #57.
 output "redis_main_endpoint" {
   description = "REDIS_URI host:port (primary endpoint of the main replication group; use rediss:// scheme)."
   value       = try("${aws_elasticache_replication_group.main.primary_endpoint_address}:${aws_elasticache_replication_group.main.port}", null)
