@@ -6,17 +6,23 @@
 #   DUST_PRIVATE_UPLOADS_BUCKET, DUST_UPSERT_QUEUE_BUCKET,
 #   DUST_DATA_SOURCES_BUCKET, DUST_WEBHOOK_REQUESTS_BUCKET,
 #   DUST_LLM_TRACES_BUCKET, DUST_POKE_USER_CONFIG_BUCKET, DUST_TABLES_BUCKET.
-# 1 is consumed by egress-proxy (Rust): EGRESS_PROXY_POLICY_BUCKET (not
+# 1 is consumed by BOTH egress-proxy (Rust, E6 — writes) AND front
+#   (getEgressPolicyBucket — reads): EGRESS_PROXY_POLICY_BUCKET (not
 #   exercised until E6 — created now for parity).
 #
 # Versioning is REQUIRED for getSortedFileVersions parity (the Phase A S3
-# handle lists object versions; GCS generations map 1:1). Encryption uses the
-# foundation CMK (one key to rotate/audit). TLS-only via a deny-unsecure
-# transport bucket policy. The IAM policy scoping the future front task role
-# (D2) to the 9 is created here; attachment happens in D2 when the role exists.
+# handle lists object versions; GCS generations map 1:1) — but unbounded
+# versioning keeps every superseded version forever, so the lifecycle rules
+# below expire NONCURRENT versions only (current objects are app-managed).
+# Encryption uses the foundation CMK (one key to rotate/audit) with bucket
+# keys enabled (write-heavy buckets would otherwise pay per-object KMS
+# request cost). TLS-only via a deny-unsecure transport bucket policy. The
+# IAM policy scoping the future front task role (D2) to the 9 is created
+# here; attachment happens in D2 when the role exists.
 
 locals {
-  # purpose → env var (D2 wires the env values to these bucket names).
+  # purpose → env var (D2 wires the env values to these bucket names; the
+  # app_bucket_names / app_bucket_env_vars outputs carry this map to D2).
   app_buckets = {
     uploads          = "DUST_UPLOAD_BUCKET"
     private-uploads  = "DUST_PRIVATE_UPLOADS_BUCKET"
@@ -28,6 +34,13 @@ locals {
     tables           = "DUST_TABLES_BUCKET"
     egress-policy    = "EGRESS_PROXY_POLICY_BUCKET"
   }
+
+  # Buckets the front task may WRITE to. egress-policy is excluded: front
+  # only reads it (getEgressPolicyBucket); egress-proxy (E6) owns the
+  # writes. See the read-only statement in aws_iam_policy.front_task_s3.
+  front_crud_bucket_keys = [
+    for k in keys(local.app_buckets) : k if k != "egress-policy"
+  ]
 }
 
 resource "aws_s3_bucket" "app" {
@@ -39,6 +52,17 @@ resource "aws_s3_bucket" "app" {
     Name  = "${local.name_prefix}-${each.key}"
     Phase = "C"
   })
+
+  # prevent_destroy must be a literal bool (Terraform forbids a variable
+  # here; applies to every for_each instance). These buckets hold
+  # irreplaceable app data (private-uploads, data-sources, tables, ...) and
+  # a renamed app_buckets key would otherwise be a SILENT destroy+recreate
+  # of that bucket and every versioned object in it. To destroy for a
+  # greenfield teardown, flip this to false IN CODE (the break-glass) — see
+  # README "Teardown". Mirrors rds.tf / elasticache.tf.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_s3_bucket_public_access_block" "app" {
@@ -74,7 +98,43 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "app" {
       sse_algorithm     = "aws:kms"
       kms_master_key_id = aws_kms_key.foundation.arn
     }
+
+    # Bucket keys cut the per-object KMS request cost of SSE-KMS on these
+    # write-heavy buckets (the tradeoff — a plaintext bucket key wrapped by
+    # the CMK — is the documented AWS recommendation and acceptable here).
+    bucket_key_enabled = true
   }
+}
+
+# Version growth bound (#64): required versioning keeps every superseded
+# version forever, which grows unbounded on write-heavy buckets
+# (llm-traces, webhook-requests, upsert-queue). NONCURRENT versions expire
+# after var.app_s3_noncurrent_version_retention_days (30 default); current
+# objects are NEVER expired here — the apps manage their own object
+# lifetimes. Same pattern as the CloudTrail bucket's lifecycle bound.
+# Incomplete multipart uploads are aborted so failed large uploads
+# (data-sources) don't linger as invisible storage.
+resource "aws_s3_bucket_lifecycle_configuration" "app" {
+  for_each = local.app_buckets
+
+  bucket = aws_s3_bucket.app[each.key].id
+
+  rule {
+    id     = "expire-noncurrent-versions"
+    status = "Enabled"
+
+    filter {}
+
+    noncurrent_version_expiration {
+      noncurrent_days = var.app_s3_noncurrent_version_retention_days
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = var.app_s3_multipart_abort_days
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.app]
 }
 
 # TLS-only: refuse any non-https request. Principal "*" + explicit Deny —
@@ -110,14 +170,15 @@ resource "aws_s3_bucket_policy" "app" {
 
 # Task-role access policy, scoped to the 9 (TICKET-C6). The role itself lands
 # in D2 — attach this policy then; created now so the scoping is reviewed with
-# the buckets. Full object CRUD + versioning ops (the storage backend uses
-# versioned put/delete/list). KMS actions on the foundation key are required
-# for SSE-KMS objects; the key is shared (same posture as every other
-# foundation consumer). Egress-policy is included per the ticket's "scoped to
-# the 9"; tighten to read-only for the front role in E6 if desired.
+# the buckets. Full object CRUD + versioning ops on the 8 app buckets (the
+# storage backend uses versioned put/delete/list); EGRESS-POLICY IS READ-ONLY
+# (#64): front only reads it (getEgressPolicyBucket) — egress-proxy (E6) owns
+# the writes. KMS actions on the foundation key are required for SSE-KMS
+# objects; the key is shared (same posture as every other foundation
+# consumer). E6 can widen the egress statement if its design changes.
 resource "aws_iam_policy" "front_task_s3" {
   name        = "${local.name_prefix}-front-task-s3"
-  description = "front task role access to the 9 C6 app buckets (+ foundation CMK for SSE-KMS)."
+  description = "front task role access to the 9 C6 app buckets (read-only on egress-policy) + foundation CMK for SSE-KMS."
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -136,9 +197,23 @@ resource "aws_iam_policy" "front_task_s3" {
           "s3:ListBucketVersions",
         ]
         Resource = concat(
-          [for b in aws_s3_bucket.app : b.arn],
-          [for b in aws_s3_bucket.app : "${b.arn}/*"],
+          [for k in local.front_crud_bucket_keys : aws_s3_bucket.app[k].arn],
+          [for k in local.front_crud_bucket_keys : "${aws_s3_bucket.app[k].arn}/*"],
         )
+      },
+      {
+        Sid    = "EgressPolicyReadOnly"
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:GetObjectVersion",
+          "s3:ListBucket",
+          "s3:GetBucketLocation",
+        ]
+        Resource = [
+          aws_s3_bucket.app["egress-policy"].arn,
+          "${aws_s3_bucket.app["egress-policy"].arn}/*",
+        ]
       },
       {
         Sid      = "FoundationKmsForSseS3"

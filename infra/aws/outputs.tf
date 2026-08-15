@@ -107,11 +107,19 @@ output "redis_cache_endpoint" {
 
 # Phase C6 — app bucket names (D2 wires the env values) + the task policy.
 output "app_bucket_names" {
-  description = "purpose → bucket name (map to the DUST_*/EGRESS env vars — see locals.app_buckets in s3.tf)."
+  description = "purpose → bucket name. Pair with app_bucket_env_vars (same keys) to build the DUST_*/EGRESS env wiring."
   value       = { for k, b in aws_s3_bucket.app : k => b.id }
 }
 
 output "front_task_s3_policy_arn" {
-  description = "IAM policy granting the future front task role (D2) access scoped to the 9 app buckets."
+  description = "IAM policy granting the future front task role (D2) access scoped to the 9 app buckets (read-only on egress-policy, #64)."
   value       = aws_iam_policy.front_task_s3.arn
+}
+
+# Makes the app_buckets map values load-bearing (#64): the env-var name each
+# bucket feeds. zipmap with app_bucket_names gives D2 its authoritative
+# env-var → bucket-name wiring in one output.
+output "app_bucket_env_vars" {
+  description = "purpose → env var name (DUST_UPLOAD_BUCKET, ..., EGRESS_PROXY_POLICY_BUCKET). Same keys as app_bucket_names."
+  value       = local.app_buckets
 }

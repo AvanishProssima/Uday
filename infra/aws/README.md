@@ -18,6 +18,7 @@ infra/aws/
 ├── ecr.tf            # 7 ECR repos + lifecycle + registry scanning + GitHub OIDC build role
 ├── rds.tf            # Phase C1: prod RDS fresh-create (primary + replica + force_ssl)
 ├── elasticache.tf    # Phase C2: two Multi-AZ Redis replication groups (REDIS_URI + REDIS_CACHE_URI)
+├── s3.tf             # Phase C6: 9 app S3 buckets (versioned, SSE-KMS+bucket keys, TLS-only) + front task policy
 ├── outputs.tf        # exported ids (vpc, subnets, kms, rds endpoints, etc.)
 ├── terraform.tfvars  # per-env values (gitignored in prod; committed here for v1)
 └── scripts/          # operator helpers (init-app-databases.sql — create the 5 app DBs + role post-apply)
@@ -365,3 +366,70 @@ change is tracked in issue #57 and must land before the URIs flip.
 
 ~2× $16 (main, `cache.t4g.small`) + 2× $8 (cache, `cache.t4g.micro`) ≈
 **$48/mo**.
+
+## Phase C6 — the 9 application S3 buckets
+
+`s3.tf` provisions the app's object storage via one `for_each` map
+(`locals.app_buckets`), so every bucket gets the identical posture:
+**versioning Enabled** (hard requirement — `S3StorageBackend.getSortedFileVersions`
+uses `ListObjectVersions`; the Phase A live contract proved the shape),
+**SSE-KMS with the foundation CMK + bucket keys**, **public-access-block
+all-on**, and a **TLS-only deny policy** (`aws:SecureTransport=false → Deny`).
+`uploads` keeps PAB on — public delivery is C7's CloudFront+OAC path; nothing
+is served directly from the bucket.
+
+| Purpose | Env var | Front access |
+|---|---|---|
+| uploads | `DUST_UPLOAD_BUCKET` | CRUD |
+| private-uploads | `DUST_PRIVATE_UPLOADS_BUCKET` | CRUD |
+| upsert-queue | `DUST_UPSERT_QUEUE_BUCKET` | CRUD |
+| data-sources | `DUST_DATA_SOURCES_BUCKET` | CRUD |
+| webhook-requests | `DUST_WEBHOOK_REQUESTS_BUCKET` | CRUD |
+| llm-traces | `DUST_LLM_TRACES_BUCKET` | CRUD |
+| poke-user-config | `DUST_POKE_USER_CONFIG_BUCKET` | CRUD |
+| tables | `DUST_TABLES_BUCKET` | CRUD |
+| egress-policy | `EGRESS_PROXY_POLICY_BUCKET` | **read-only** (front only reads it — `getEgressPolicyBucket`; egress-proxy/E6 owns writes) |
+
+Version growth is bounded (#64): **noncurrent versions expire after 30 days**
+(`app_s3_noncurrent_version_retention_days`) and incomplete multipart uploads
+abort after 7 days (`app_s3_multipart_abort_days`). Current objects are never
+expired by Terraform — the apps manage their own object lifetimes. The
+`front_task_s3` IAM policy grants the future front task role (attached in D2)
+CRUD on the 8 app buckets + read-only on egress-policy + the KMS actions
+SSE-KMS requires.
+
+### Pre-apply (operator)
+
+None beyond the standard — both lifecycle knobs are defaulted and validated
+(≥1 day). `./tf.sh plan` should show only additions.
+
+### After `terraform apply` — DoD verification (issue #12)
+
+```bash
+for b in $(terraform output -json app_bucket_names | jq -r '.[]'); do
+  aws s3api get-bucket-versioning --bucket "$b" | grep Enabled     # all 9
+  aws s3api get-bucket-encryption --bucket "$b" | grep aws:kms     # all 9
+  aws s3api get-public-access-block --bucket "$b" | grep true      # 4x true
+done
+```
+
+Then set the 8 `DUST_*_BUCKET` env vars from `app_bucket_names` (paired with
+`app_bucket_env_vars` for the names), flip `STORAGE_BACKEND=s3`, and run the
+multi-bucket smoke (`DUST_TEST_STORAGE_BUCKETS=...`, the #49 matrix) — the
+issue #12 DoD.
+
+### Teardown (break-glass)
+
+1. Edit `s3.tf` and flip the `aws_s3_bucket.app` `lifecycle.prevent_destroy`
+   block to `false` (the explicit break-glass code change — Terraform forbids
+   a variable here; mirrors `rds.tf`/`elasticache.tf`).
+2. `./tf.sh destroy` — S3 delete is destructive and versioned objects go with
+   the bucket; there is no final-snapshot equivalent.
+3. Revert the `prevent_destroy` edit before re-applying.
+
+### Cost (ap-southeast-2, ballpark)
+
+Storage is usage-based (~$0.025/GB standard) — effectively **$0 + requests
+for v1** (bucket keys keep the KMS per-request cost negligible); lifecycle
+rules prevent the silent unbounded-version growth that would otherwise
+dominate.
