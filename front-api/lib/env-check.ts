@@ -187,6 +187,36 @@ function buildChecks(): Check[] {
       rejectPlaceholderValue: true,
       probe: () => void config.getRedisCacheUri(),
     },
+    {
+      // TLS trust for rediss:// endpoints (ElastiCache). Only needed once
+      // the URIs flip to rediss:// (Phase D2): node-redis defaults to
+      // rejectUnauthorized=true against the Amazon ElastiCache CA, so the
+      // connection fails at handshake without a CA bundle. Optional and
+      // warn-only until then — a missing value does not break local dev
+      // (bare redis://). See lib/api/redis_tls.ts.
+      envVar: "REDIS_TLS_CA",
+      critical: false,
+      probe: () => {
+        if (config.getOptionalRedisTlsCa() === undefined) {
+          throw new Error("REDIS_TLS_CA is not set");
+        }
+      },
+    },
+    {
+      // Escape hatch: "false" disables Redis TLS cert verification (must
+      // be exactly "false" when set — anything else is a typo that would
+      // silently keep verification on and mask the intended config).
+      envVar: "REDIS_REJECT_UNAUTHORIZED",
+      critical: false,
+      probe: () => {
+        const value = config.getOptionalRedisRejectUnauthorized();
+        if (value !== undefined && value !== "false") {
+          throw new Error(
+            `REDIS_REJECT_UNAUTHORIZED must be "false" when set (got "${value}")`
+          );
+        }
+      },
+    },
 
     // --- Search (Elasticsearch) ---
     {

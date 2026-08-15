@@ -490,6 +490,19 @@ const config = {
   getRedisCacheUri: (): string => {
     return EnvironmentConfig.getEnvVariable("REDIS_CACHE_URI");
   },
+  // TLS trust for rediss:// endpoints (ElastiCache): node-redis v4 defaults
+  // to rejectUnauthorized=true but ElastiCache certs chain to the Amazon
+  // ElastiCache CA (not in Node's trust store), so a rediss:// connection
+  // needs one of these before it can verify. Both optional and unset for
+  // local dev (bare redis://). See lib/api/redis_tls.ts.
+  getOptionalRedisTlsCa: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("REDIS_TLS_CA");
+  },
+  getOptionalRedisRejectUnauthorized: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable(
+      "REDIS_REJECT_UNAUTHORIZED"
+    );
+  },
   getContentfulSpaceId: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("CONTENTFUL_SPACE_ID");
   },

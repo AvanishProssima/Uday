@@ -1,6 +1,7 @@
 import { performance } from "node:perf_hooks";
 
 import config from "@app/lib/api/config";
+import { resolveRedisTlsSocketOptions } from "@app/lib/api/redis_tls";
 import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 
@@ -98,9 +99,21 @@ async function createRedisClient({
   const callStartedAt = performance.now();
   const elapsed = () => Math.round(performance.now() - callStartedAt);
 
+  // TLS trust options for rediss:// endpoints (ElastiCache CA — see
+  // lib/api/redis_tls.ts). Undefined for local dev (bare redis://, vars
+  // unset) so the socket options are untouched there. Spread after the
+  // caller's socket options so TLS trust cannot be silently overridden.
+  const tlsOptions = resolveRedisTlsSocketOptions({
+    ca: config.getOptionalRedisTlsCa(),
+    rejectUnauthorized: config.getOptionalRedisRejectUnauthorized(),
+  });
+
   const newClient: RedisClientType = createClient({
     url: redisUri,
-    socket: options?.socket,
+    socket: {
+      ...options?.socket,
+      ...tlsOptions,
+    },
     isolationPoolOptions:
       options?.isolationPoolOptions ?? DEFAULT_ISOLATION_POOL_OPTIONS,
     disableClientInfo: true,
