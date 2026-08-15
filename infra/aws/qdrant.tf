@@ -1,0 +1,411 @@
+# ---------------------------------------------------------------------------
+# Phase C4 — Qdrant on EC2 (primary + secondary, authenticated).
+#
+# Replicates the docker-compose.yml Qdrant topology onto dedicated EC2 nodes
+# in the B1 private subnets: image qdrant/qdrant:v1.18.3 (pin in tfvars),
+# ports 6333 (REST) / 6334 (gRPC) / 6335 (gossip), the secondary joining the
+# primary via --bootstrap, storage on dedicated gp3 EBS volumes, and daily
+# AWS Backup snapshots.
+#
+# AUTH IS MANDATORY (not an option): core reads QDRANT_CLUSTER_0_URL AND
+# QDRANT_CLUSTER_0_API_KEY (core/src/data_sources/qdrant.rs:82-101) and
+# refuses to boot when the API key is absent (core_api.rs:92 -> build() ->
+# Err "QDRANT_CLUSTER_0_API_KEY is not set"). The key is therefore provisioned
+# AT CREATION via the required sensitive var qdrant_api_key (TF_VAR_, stored
+# in the gitignored .env.aws-prod-qdrant.local) and injected through
+# user_data -> /etc/qdrant/qdrant.env (0600 root-only) -> docker --env-file.
+#
+# ⚠ SECRET-IN-STATE DISCLOSURE (same class as the C2 redis auth token): any
+# Terraform-injected secret is part of user_data and lands in the tfstate.
+# The state bucket is private + encrypted, but treat state read access as
+# key read access. Rotation path + D7 (Secrets Manager) move: README C4.
+#
+# Key design points:
+#   - PINNED PRIVATE IPs (cidrhost ... .10 in private subnets 0/1): a Qdrant
+#     Raft cluster stores peer URIs, so an instance replacement that changed
+#     the IP could leave the peers stale. user_data_replace_on_change=true
+#     (any user_data/key/image change replaces BOTH instances) is safe BECAUSE
+#     the IPs are pinned and the data volumes (separate aws_ebs_volume
+#     resources, delete_on_termination N/A) re-attach with their filesystems:
+#     the cluster re-forms from disk at the same addresses.
+#   - STANDARD AL2023 AMI (not *minimal* — minimal has no amazon-ssm-agent,
+#     AGENTS.md C1 gotcha 2), arm64 variant to match the t4g house pattern
+#     (qdrant/qdrant:v1.18.3 ships linux/arm64 — manifest verified live
+#     2026-08-16). The SSM agent on the nodes gives runbook-F4 operator
+#     access (aws ssm start-session) with no SSH keys.
+#   - host networking for the container (not docker-bridge + -p): on a
+#     dedicated one-container node the advertised gossip URI is then the host
+#     IP with no DNAT in the path; the SG (not docker) gates every port.
+#   - /qdrant/storage: XFS, mounted by LABEL (nofail), discovered as "the
+#     NVMe disk with no partition table" so a re-attached volume (post
+#     replacement) is recognised by filesystem, not re-formatted.
+#
+# D2 hand-off: QDRANT_CLUSTER_0_URL = http://<primary private ip>:6334 (the
+# qdrant_grpc_url output; qdrant-client 1.18 builds an insecure channel from
+# the http:// URL and sends the API key header) + QDRANT_CLUSTER_0_API_KEY as
+# an ECS task secret. The SG ingress is var.vpc_cidr for now — D2 tightens it
+# to the ECS task SG (comment at the ingress rules).
+# ---------------------------------------------------------------------------
+
+# STANDARD AL2023 kernel-default AMI, arm64 build (t4g instances). The
+# al2023-ami-kernel-default-arm64 SSM parameter is maintained by AWS and
+# rolls with security updates; user_data is idempotent so an AMI bump is a
+# normal instance replacement (data volumes re-attach, IPs are pinned).
+data "aws_ssm_parameter" "al2023_arm64" {
+  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
+}
+
+locals {
+  # Stable private IPs for the two nodes (see header: Raft peer URIs must
+  # survive instance replacement). Host .10 of each node's private subnet —
+  # derived from the subnet CIDRs, not hardcoded, so a vpc_cidr change flows
+  # through. Terraform fails loudly at apply time if the address were taken.
+  qdrant_private_ips = {
+    primary   = cidrhost(local.private_subnet_cidrs[0], 10)
+    secondary = cidrhost(local.private_subnet_cidrs[1], 10)
+  }
+}
+
+# (1) SG — Qdrant 6333 (REST) / 6334 (gRPC) / 6335 (gossip) from inside the
+# foundation VPC. vpc_cidr covers both the inter-node gossip (the peers are
+# in this VPC) and the future ECS callers. IAM/SG-convergence: the source is
+# var.vpc_cidr now (no ECS task SG exists yet); Phase D2 tightens all three
+# rules to the ECS task security group.
+resource "aws_security_group" "qdrant" {
+  name        = "${local.name_prefix}-qdrant"
+  description = "Inbound Qdrant (6333 REST / 6334 gRPC / 6335 gossip) from the VPC for the ${local.name_prefix} Qdrant cluster."
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description = "Qdrant REST 6333 from VPC (tighten to the ECS task SG in Phase D2)"
+    from_port   = 6333
+    to_port     = 6333
+    protocol    = "tcp"
+    cidr_blocks = [var.vpc_cidr]
+  }
+
+  ingress {
+    description = "Qdrant gRPC 6334 from VPC (core-api via QDRANT_CLUSTER_0_URL; tighten in D2)"
+    from_port   = 6334
+    to_port     = 6334
+    protocol    = "tcp"
+    cidr_blocks = [var.vpc_cidr]
+  }
+
+  ingress {
+    description = "Qdrant gossip 6335 from VPC (inter-node Raft; tighten in D2)"
+    from_port   = 6335
+    to_port     = 6335
+    protocol    = "tcp"
+    cidr_blocks = [var.vpc_cidr]
+  }
+
+  egress {
+    description = "All egress (docker pulls the image; peers reach each other on 6333/6334/6335)"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-qdrant-sg"
+    Phase = "C"
+  })
+}
+
+# (2) Instance role — Session Manager access ONLY (runbook F4 node access,
+# no SSH keys/ports). AmazonSSMManagedInstanceCore is the minimal managed
+# policy for SSM registration + sessions; the nodes run Docker from Docker
+# Hub and need no AWS data-plane permissions at all. Requires NAT (or
+# ssm/ssmmessages/ec2messages interface endpoints) — NAT is on in tfvars.
+resource "aws_iam_role" "qdrant_ssm" {
+  name        = "${local.name_prefix}-qdrant-ssm"
+  description = "Session Manager access for the ${local.name_prefix} Qdrant nodes (C4). No AWS data-plane permissions."
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect    = "Allow"
+        Principal = { Service = "ec2.amazonaws.com" }
+        Action    = "sts:AssumeRole"
+      },
+    ]
+  })
+
+  tags = merge(local.common_tags, {
+    Phase = "C"
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "qdrant_ssm" {
+  role       = aws_iam_role.qdrant_ssm.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_instance_profile" "qdrant_ssm" {
+  name = "${local.name_prefix}-qdrant-ssm"
+  role = aws_iam_role.qdrant_ssm.name
+
+  tags = merge(local.common_tags, {
+    Phase = "C"
+  })
+}
+
+# (3) Data volumes — one gp3 EBS per node for /qdrant/storage, encrypted to
+# the foundation CMK. SEPARATE aws_ebs_volume resources (not inline
+# ebs_block_device) so each volume carries its own prevent_destroy, its own
+# tags, its own ARN for the AWS Backup selection, and OUTLIVES instance
+# replacement (user_data_replace_on_change / instance-type bumps) — the
+# collections survive with their filesystems intact.
+resource "aws_ebs_volume" "qdrant_storage" {
+  for_each = toset(["primary", "secondary"])
+
+  availability_zone = each.key == "primary" ? local.az_names[0] : local.az_names[1]
+  type              = "gp3"
+  size              = var.qdrant_storage_gb
+
+  encrypted  = true
+  kms_key_id = aws_kms_key.foundation.arn
+
+  tags = merge(local.common_tags, {
+    Name    = "${local.name_prefix}-qdrant-${each.key}-storage"
+    Phase   = "C"
+    Service = "qdrant"
+  })
+
+  # prevent_destroy must be a literal bool (Terraform forbids a variable
+  # here; applies to every for_each instance). These volumes hold the vector
+  # collections — the ONLY copy (Qdrant replication protects against node
+  # loss, not against volume deletion). To destroy for a greenfield
+  # teardown, flip this to false IN CODE (the break-glass) — see README
+  # "Teardown". Mirrors rds.tf / elasticache.tf / s3.tf.
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# (4) Primary node — private subnet 0, pinned IP. Runs qdrant with
+# --uri http://<own ip>:6335 (the advertised gossip address, mirroring the
+# compose primary's --uri http://qdrant_primary:6335).
+resource "aws_instance" "qdrant_primary" {
+  ami                         = data.aws_ssm_parameter.al2023_arm64.value
+  instance_type               = var.qdrant_instance_type
+  availability_zone           = local.az_names[0]
+  subnet_id                   = aws_subnet.private[0].id
+  private_ip                  = local.qdrant_private_ips.primary
+  associate_public_ip_address = false
+  vpc_security_group_ids      = [aws_security_group.qdrant.id]
+  iam_instance_profile        = aws_iam_instance_profile.qdrant_ssm.name
+
+  # IMDSv2 only (token-required metadata).
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
+  # Root = OS only (ephemeral, dies with the instance); the collections live
+  # on the separate aws_ebs_volume. Encrypted to the foundation CMK.
+  root_block_device {
+    volume_type           = "gp3"
+    volume_size           = 8
+    encrypted             = true
+    kms_key_id            = aws_kms_key.foundation.arn
+    delete_on_termination = true
+
+    tags = merge(local.common_tags, {
+      Name    = "${local.name_prefix}-qdrant-primary-root"
+      Phase   = "C"
+      Service = "qdrant"
+    })
+  }
+
+  user_data = templatefile("${path.module}/scripts/qdrant-user-data.sh.tftpl", {
+    role         = "primary"
+    api_key      = var.qdrant_api_key
+    qdrant_image = var.qdrant_image
+    # Primary advertises ITS OWN gossip address (compose parity:
+    # --uri http://qdrant_primary:6335).
+    qdrant_uri       = "http://${local.qdrant_private_ips.primary}:6335"
+    qdrant_bootstrap = ""
+  })
+
+  # Any user_data change (API-key rotation, image bump) replaces BOTH nodes;
+  # safe by design — pinned IPs + retained volumes re-form the cluster.
+  user_data_replace_on_change = true
+
+  # EC2's own termination guard, mirroring db_deletion_protection (C1): the
+  # console/API Terminate action fails until this is explicitly flipped.
+  disable_api_termination = true
+
+  tags = merge(local.common_tags, {
+    Name    = "${local.name_prefix}-qdrant-primary"
+    Phase   = "C"
+    Service = "qdrant"
+  })
+
+  # prevent_destroy must be a literal bool (Terraform forbids a variable
+  # here). Break-glass: flip to false IN CODE (plus disable_api_termination
+  # via the var) — see README "Teardown". Mirrors rds.tf / elasticache.tf.
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [aws_iam_role_policy_attachment.qdrant_ssm]
+}
+
+# (5) Secondary node — private subnet 1 (other AZ), pinned IP. Joins the
+# primary via --bootstrap (compose parity: --bootstrap
+# http://qdrant_primary:6335 --uri http://qdrant_secondary:6335). With
+# replication_factor=2 in create_collection every shard has a copy per node.
+resource "aws_instance" "qdrant_secondary" {
+  ami                         = data.aws_ssm_parameter.al2023_arm64.value
+  instance_type               = var.qdrant_instance_type
+  availability_zone           = local.az_names[1]
+  subnet_id                   = aws_subnet.private[1].id
+  private_ip                  = local.qdrant_private_ips.secondary
+  associate_public_ip_address = false
+  vpc_security_group_ids      = [aws_security_group.qdrant.id]
+  iam_instance_profile        = aws_iam_instance_profile.qdrant_ssm.name
+
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
+  root_block_device {
+    volume_type           = "gp3"
+    volume_size           = 8
+    encrypted             = true
+    kms_key_id            = aws_kms_key.foundation.arn
+    delete_on_termination = true
+
+    tags = merge(local.common_tags, {
+      Name    = "${local.name_prefix}-qdrant-secondary-root"
+      Phase   = "C"
+      Service = "qdrant"
+    })
+  }
+
+  user_data = templatefile("${path.module}/scripts/qdrant-user-data.sh.tftpl", {
+    role         = "secondary"
+    api_key      = var.qdrant_api_key
+    qdrant_image = var.qdrant_image
+    qdrant_uri   = "http://${local.qdrant_private_ips.secondary}:6335"
+    # The bootstrap peer is the PRIMARY (must be up first — hence the
+    # depends_on below; cloud-init retries the pull but --bootstrap needs
+    # the primary answering on 6335, which systemd Restart=always covers).
+    qdrant_bootstrap = "--bootstrap http://${local.qdrant_private_ips.primary}:6335"
+  })
+
+  user_data_replace_on_change = true
+
+  disable_api_termination = true
+
+  tags = merge(local.common_tags, {
+    Name    = "${local.name_prefix}-qdrant-secondary"
+    Phase   = "C"
+    Service = "qdrant"
+  })
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.qdrant_ssm,
+    aws_instance.qdrant_primary,
+  ]
+}
+
+# (6) Attach the data volumes. /dev/sdf lands as an NVMe device on AL2023
+# (usually /dev/nvme1n1); user_data discovers it structurally (the NVMe disk
+# with no partition table), so the device name is advisory. stop_instance_
+# before_detaching keeps the sequence clean on instance replacement.
+resource "aws_volume_attachment" "qdrant_storage" {
+  for_each = toset(["primary", "secondary"])
+
+  device_name = "/dev/sdf"
+  volume_id   = aws_ebs_volume.qdrant_storage[each.key].id
+  instance_id = each.key == "primary" ? aws_instance.qdrant_primary.id : aws_instance.qdrant_secondary.id
+
+  stop_instance_before_detaching = true
+}
+
+# (7) AWS Backup — daily snapshots of the two data volumes into a dedicated
+# vault (foundation CMK), 30-day retention (validated var). Restores are the
+# F4 Qdrant-failover runbook's path (snapshot -> new volume -> attach ->
+# remount by LABEL -> node re-joins). The selection needs an explicit
+# service role (required argument in provider v6): the AWS-managed
+# AWSBackupServiceRolePolicyForBackup on a backup.amazonaws.com-trusted role
+# is the documented backup-service shape.
+resource "aws_iam_role" "qdrant_backup" {
+  name        = "${local.name_prefix}-qdrant-backup"
+  description = "AWS Backup service role for the ${local.name_prefix} Qdrant data-volume snapshots (C4)."
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect    = "Allow"
+        Principal = { Service = "backup.amazonaws.com" }
+        Action    = "sts:AssumeRole"
+      },
+    ]
+  })
+
+  tags = merge(local.common_tags, {
+    Phase = "C"
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "qdrant_backup" {
+  role       = aws_iam_role.qdrant_backup.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup"
+}
+
+resource "aws_backup_vault" "qdrant" {
+  name        = "${local.name_prefix}-qdrant-backup-vault"
+  kms_key_arn = aws_kms_key.foundation.arn
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-qdrant-backup-vault"
+    Phase = "C"
+  })
+}
+
+resource "aws_backup_plan" "qdrant" {
+  name = "${local.name_prefix}-qdrant-backup-plan"
+
+  rule {
+    rule_name         = "daily"
+    target_vault_name = aws_backup_vault.qdrant.name
+    schedule          = "cron(0 16 * * ? *)" # daily 16:00 UTC (~02:00/03:00 AEST) — same window family as the C2 snapshot_window
+    start_window      = 60                   # minutes; must be < completion_window
+    completion_window = 120
+
+    lifecycle {
+      delete_after = var.qdrant_backup_retention_days
+    }
+  }
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-qdrant-backup-plan"
+    Phase = "C"
+  })
+}
+
+resource "aws_backup_selection" "qdrant_storage" {
+  name = "${local.name_prefix}-qdrant-storage-volumes"
+
+  plan_id      = aws_backup_plan.qdrant.id
+  iam_role_arn = aws_iam_role.qdrant_backup.arn
+  # Explicit ARNs (not tag-based): the reviewed diff IS the selection — no
+  # other resource can drift into the plan by acquiring a tag.
+  resources = [aws_ebs_volume.qdrant_storage["primary"].arn, aws_ebs_volume.qdrant_storage["secondary"].arn]
+
+  depends_on = [aws_iam_role_policy_attachment.qdrant_backup]
+}

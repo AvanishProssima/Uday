@@ -19,9 +19,10 @@ infra/aws/
 ├── rds.tf            # Phase C1: prod RDS fresh-create (primary + replica + force_ssl)
 ├── elasticache.tf    # Phase C2: two Multi-AZ Redis replication groups (REDIS_URI + REDIS_CACHE_URI)
 ├── s3.tf             # Phase C6: 9 app S3 buckets (versioned, SSE-KMS+bucket keys, TLS-only) + front task policy
+├── qdrant.tf         # Phase C4: Qdrant 2-node cluster on EC2 (authenticated, pinned IPs, EBS + AWS Backup)
 ├── outputs.tf        # exported ids (vpc, subnets, kms, rds endpoints, etc.)
 ├── terraform.tfvars  # per-env values (gitignored in prod; committed here for v1)
-└── scripts/          # operator helpers (init-app-databases.sql — create the 5 app DBs + role post-apply)
+└── scripts/          # operator helpers (init-app-databases.sql, qdrant-user-data.sh.tftpl)
 ```
 
 ## Why in-repo
@@ -433,3 +434,128 @@ Storage is usage-based (~$0.025/GB standard) — effectively **$0 + requests
 for v1** (bucket keys keep the KMS per-request cost negligible); lifecycle
 rules prevent the silent unbounded-version growth that would otherwise
 dominate.
+
+## Phase C4 — Qdrant on EC2 (primary + secondary, authenticated)
+
+`qdrant.tf` replicates the `docker-compose.yml` Qdrant topology onto two
+dedicated EC2 nodes in the B1 private subnets (one per AZ):
+
+- **`qdrant/qdrant:v1.18.3`** (exact-tag pinned, tfvars; linux/arm64 verified)
+  run via Docker from a systemd unit — secondary joins the primary with
+  `--bootstrap`, both advertise their gossip address on **6335**; REST
+  **6333** / gRPC **6334**. Host networking on a one-container node: the
+  advertised URI is the host IP with no docker-bridge DNAT in the Raft path;
+  the **SG** gates every port (6333/6334/6335 from `vpc_cidr` — D2 tightens
+  to the ECS task SG).
+- **PINNED private IPs** (`cidrhost .10` of private subnets 0/1): a Raft
+  cluster stores peer URIs, so IPs must survive instance replacement — which
+  they do, by construction. Any `user_data` change (API-key rotation, image
+  bump) replaces both nodes *safely*: the data volumes are separate
+  `aws_ebs_volume` resources that re-attach, and the cluster re-forms from
+  disk at the same addresses.
+- **Storage**: gp3 (50 GB default) per node for `/qdrant/storage`, XFS,
+  mounted by LABEL, encrypted to the foundation CMK, `prevent_destroy`.
+- **Backups**: `aws_backup_plan` — daily 16:00 UTC snapshots of both data
+  volumes into a dedicated CMK-encrypted vault, 30-day retention. Restores
+  are the F4 Qdrant-failover path.
+- **Node access**: `AmazonSSMManagedInstanceCore`-only instance role (no SSH
+  keys/ports; `aws ssm start-session` — needs the NAT, which this PR turns
+  on: the private subnets must reach docker.io + AL2023 dnf + SSM, and
+  Phase D connectors need SaaS HTTPS egress regardless).
+- **Auth is mandatory, not optional**: core reads `QDRANT_CLUSTER_0_URL`
+  **and** `QDRANT_CLUSTER_0_API_KEY` (`core/src/data_sources/qdrant.rs:82-101`)
+  and **refuses to boot** without the key (`core/bin/core_api.rs:92`).
+
+### Collections — verified verdict (no blind migration, 2026-08-16)
+
+`core/bin/qdrant/create_collection.rs` is a **manually-run CLI bin** (clap
+`--provider/--model/--cluster` args + an interactive `utils::confirm`
+prompt) — there is **no automatic collection bootstrap** anywhere in `core/`
+(grep: it is the only `create_collection` call site). The prod DBs started
+clean, so there are **zero collections to migrate**. When the first data
+sources are embedded (post-D2, with the `QDRANT_CLUSTER_0_*` env set), the
+operator creates the collections for the live embedders — OpenAI 1536d and
+Mistral 1024d, distance Cosine, scalar int8 `always_ram` quantization:
+
+```bash
+cd core && cargo run --bin qdrant_create_collection -- \
+  --provider openai --model text-embedding-3-large-1536 --cluster cluster-0
+cd core && cargo run --bin qdrant_create_collection -- \
+  --provider mistral --model mistral-embed --cluster cluster-0
+```
+
+(`replication_factor=2` + custom sharding with 24 shard keys come from the
+bin itself; both nodes are peers — the "secondary" is a Qdrant-native
+replica, not an app read-replica.)
+
+### Pre-apply (operator)
+
+Export the API key — the variable is **required and sensitive**; without it
+`plan`/`apply` refuse to run (fail-closed, same as the C2 redis token):
+
+```bash
+# once, ever: generate + persist to the gitignored 0600 file at the repo root
+KEY=$(openssl rand -hex 24)
+umask 177 && printf 'TF_VAR_qdrant_api_key=%s\nQDRANT_CLUSTER_0_API_KEY=%s\n' "$KEY" "$KEY" \
+  > .env.aws-prod-qdrant.local
+
+# every plan/apply session:
+set -a; source .env.aws-prod-qdrant.local; set +a
+export TF_VAR_redis_auth_token="$(grep -oE '[0-9a-f]{48}' .env.aws-prod-redis.local)"
+./tf.sh plan   # expect additions only (C4 resources + the NAT flip), 0 destroy
+```
+
+⚠ **Disclosure (same class as the C2 redis token):** the key is injected via
+`user_data`, so it **lands in Terraform state**. Treat state read access as
+key read access.
+
+### After `terraform apply` — DoD verification (issue #10)
+
+Both nodes boot in ~3-5 min (image pull through the NAT, then the cluster
+forms). Smoke from an SSM bastion (the C1 pattern — STANDARD
+`al2023-ami-kernel-default-x86_64` AMI, instance profile `prossima-ssm-bastion`,
+public subnet; or `aws ssm start-session` directly onto a node):
+
+```bash
+# port-forward the PRIMARY's 6333 to a local port (host egress is flaky —
+# expect ETIMEDOUT retries; read the actual error text before theorizing):
+aws ssm start-session --target "$BASTION_ID" \
+  --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters '{"host":["<qdrant_private_ips.primary>"],"portNumber":["6333"],"localPortNumber":["16333"]}'
+
+curl -s -H "api-key: $QDRANT_CLUSTER_0_API_KEY" http://localhost:16333/readyz    # {"title":200,...} — all shards ready
+curl -s -H "api-key: $QDRANT_CLUSTER_0_API_KEY" http://localhost:16333/clusterz  # peers: both nodes, raft: ok
+# no/incorrect key -> 401 (auth verified); then re-plan -> "No changes"
+```
+
+Then D2 wires `QDRANT_CLUSTER_0_URL` from the `qdrant_grpc_url` output +
+`QDRANT_CLUSTER_0_API_KEY` as a task secret (D7 → Secrets Manager).
+
+### Key rotation (v1) + the D7 path
+
+- **Zero-downtime (SSM):** `aws ssm start-session` onto each node → edit
+  `/etc/qdrant/qdrant.env` (root, 0600) → `systemctl restart qdrant`. IPs and
+  data are untouched; clients reconnect with the new key. Update
+  `.env.aws-prod-qdrant.local`, then sync Terraform (`user_data` change
+  replaces both nodes — safe, but a brief full-cluster restart; the pinned
+  IPs + retained volumes re-form it).
+- **D7:** move the key into Secrets Manager, delivered as an ECS task
+  secret, and stop injecting via `user_data` (state no longer carries it).
+
+### Teardown (break-glass)
+
+1. Edit `qdrant.tf` and flip the THREE `lifecycle.prevent_destroy` blocks
+   (both `aws_instance` + `aws_ebs_volume.qdrant_storage`) to `false` (the
+   explicit break-glass code change — Terraform forbids a variable here;
+   mirrors `rds.tf`/`elasticache.tf`/`s3.tf`).
+2. `./tf.sh destroy` (or targeted destroy) — set `disable_api_termination`
+   aside: termination API calls also fail while it is on, so either flip it
+   via the console/API first or rely on the destroy flow's explicitness.
+3. Revert the `prevent_destroy` edits before re-applying.
+
+### Cost (ap-southeast-2, ballpark)
+
+2 × `t4g.medium` ≈ **$53/mo** + 2 × 50 GB gp3 ≈ **$8/mo** + AWS Backup
+snapshots (~$0.05/GB-mo, ~$5/mo at 30d × 2 volumes) ≈ **~$66/mo** — plus
+the NAT flip this PR carries (~$96/mo + $0.045/GB, see the foundation cost
+table; it is load-bearing for Phase D regardless).

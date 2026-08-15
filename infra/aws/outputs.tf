@@ -123,3 +123,57 @@ output "app_bucket_env_vars" {
   description = "purpose → env var name (DUST_UPLOAD_BUCKET, ..., EGRESS_PROXY_POLICY_BUCKET). Same keys as app_bucket_names."
   value       = local.app_buckets
 }
+
+# ---------------------------------------------------------------------------
+# Phase C4 — Qdrant outputs (consumed by D2 task defs + D7 Secrets).
+# ---------------------------------------------------------------------------
+
+# THE app-facing endpoint: core reads exactly QDRANT_CLUSTER_0_URL and
+# QDRANT_CLUSTER_0_API_KEY (qdrant.rs:82-101; without the key core refuses to
+# boot). http:// scheme on 6334 is what qdrant-client 1.18 builds an insecure
+# (VPC-internal) channel from — identical shape to the local-dev
+# http://localhost:6334. The IP is PINNED (cidrhost .10 of private subnet 0),
+# so this URL is stable across instance replacements; it only moves if
+# vpc_cidr itself changes (a reviewed replace-everything event).
+output "qdrant_grpc_url" {
+  description = "QDRANT_CLUSTER_0_URL value for D2: http://<primary private ip>:6334 (gRPC, API-key authenticated, VPC-internal)."
+  value       = "http://${aws_instance.qdrant_primary.private_ip}:6334"
+}
+
+output "qdrant_rest_endpoints" {
+  description = "REST endpoints (6333) per node for smokes/runbooks — curl /readyz and /clusterz with the api-key header (see README C4)."
+  value = {
+    primary   = "http://${aws_instance.qdrant_primary.private_ip}:6333"
+    secondary = "http://${aws_instance.qdrant_secondary.private_ip}:6333"
+  }
+}
+
+output "qdrant_private_ips" {
+  description = "Pinned private IPs per node (gossip 6335 URIs derive from these; stable across instance replacement by design)."
+  value = {
+    primary   = aws_instance.qdrant_primary.private_ip
+    secondary = aws_instance.qdrant_secondary.private_ip
+  }
+}
+
+output "qdrant_security_group_id" {
+  description = "SG in front of the Qdrant nodes (6333/6334/6335 from vpc_cidr) — reference as a source in D2's ECS task SG to tighten ingress."
+  value       = aws_security_group.qdrant.id
+}
+
+output "qdrant_storage_volume_arns" {
+  description = "ARNs of the two /qdrant/storage gp3 volumes (AWS Backup selection + F4 failover runbook restore path)."
+  value       = { for k, v in aws_ebs_volume.qdrant_storage : k => v.arn }
+}
+
+# Load-bearing for D2 (same pattern as app_bucket_env_vars): the env-var
+# names the Qdrant cluster feeds. The URL is a real value; the API key is
+# operator-held (gitignored .env.aws-prod-qdrant.local) and only its NAME is
+# emitted — D7 wires it as an ECS task secret from Secrets Manager.
+output "qdrant_env_vars" {
+  description = "Env vars core-api needs for Qdrant: QDRANT_CLUSTER_0_URL (value here) + QDRANT_CLUSTER_0_API_KEY (secret — see .env.aws-prod-qdrant.local; core refuses to boot without it)."
+  value = {
+    QDRANT_CLUSTER_0_URL     = "http://${aws_instance.qdrant_primary.private_ip}:6334"
+    QDRANT_CLUSTER_0_API_KEY = "(sensitive — operator-held in .env.aws-prod-qdrant.local; D2 task secret, D7 Secrets Manager)"
+  }
+}

@@ -1,0 +1,112 @@
+#!/bin/bash
+# Phase C4 — Qdrant node bootstrap (${role}). Rendered per-node by
+# qdrant.tf (templatefile); replaces the instance on change
+# (user_data_replace_on_change) — pinned IPs + retained EBS volumes keep the
+# cluster re-formable. Idempotent: safe across reboots and re-attachments.
+#
+# Plain $VAR and $(...) stay literal (HCL templates only touch the
+# dollar-brace form); the placeholders in that form are Terraform-injected:
+# role, api_key, qdrant_image, qdrant_uri, qdrant_bootstrap.
+set -euxo pipefail
+
+# ---------------------------------------------------------------------------
+# (1) Data volume: discover, format once, mount by LABEL.
+#
+# The attached gp3 volume surfaces as an NVMe disk with NO partition table
+# (the AL2023 root disk always carries partitions, and is nvme0n1 — both
+# guards). Discovery is structural so a RE-ATTACHED volume (post instance
+# replacement) is recognised by its existing filesystem and never
+# re-formatted. Retries briefly: cloud-init can beat the volume attach.
+# ---------------------------------------------------------------------------
+find_data_disk() {
+  for d in /dev/nvme*n1; do
+    [ -b "$d" ] || continue
+    case "$d" in /dev/nvme0n1) continue ;; esac
+    if [ -z "$(lsblk -nrpo PARTTYPE "$d" | tr -d '[:space:]')" ]; then
+      echo "$d"
+      return 0
+    fi
+  done
+  return 1
+}
+
+DATA_DEV=""
+for _try in $(seq 1 30); do
+  if DATA_DEV="$(find_data_disk)"; then break; fi
+  sleep 2
+done
+
+if [ -n "$DATA_DEV" ]; then
+  if ! blkid "$DATA_DEV" | grep -q TYPE=; then
+    mkfs.xfs -L qdrant-storage "$DATA_DEV"
+  fi
+  mkdir -p /qdrant/storage
+  if ! grep -q '^LABEL=qdrant-storage' /etc/fstab; then
+    echo 'LABEL=qdrant-storage /qdrant/storage xfs defaults,nofail 0 2' >> /etc/fstab
+  fi
+  mount -L qdrant-storage /qdrant/storage || mount -a
+else
+  # nofail above means the node still boots; qdrant would then run on the
+  # root disk — surface the condition loudly instead of failing silently.
+  echo "C4-BOOTSTRAP-WARN: no data disk found after 60s; /qdrant/storage not mounted" >&2
+fi
+
+# ---------------------------------------------------------------------------
+# (2) Docker engine from the AL2023 repos.
+# ---------------------------------------------------------------------------
+dnf install -y docker
+systemctl enable --now docker
+
+# ---------------------------------------------------------------------------
+# (3) API key (0600, root-only) — consumed via docker --env-file. The key is
+# TF-injected (TF_VAR_qdrant_api_key) and therefore also present in user_data
+# / tfstate; see the qdrant.tf header disclosure + README C4 rotation path.
+# ---------------------------------------------------------------------------
+install -d -m 0750 -o root -g root /etc/qdrant
+cat > /etc/qdrant/qdrant.env <<'ENVEOF'
+QDRANT__SERVICE__API_KEY=${api_key}
+ENVEOF
+chown root:root /etc/qdrant/qdrant.env
+chmod 0600 /etc/qdrant/qdrant.env
+
+# ---------------------------------------------------------------------------
+# (4) systemd unit running the container in the FOREGROUND (Restart=always
+# recovers from image-pull failures through the NAT and from crashes).
+# Host networking: dedicated one-container node, advertised gossip URI = the
+# pinned host IP, no docker-bridge DNAT in the Raft path; the SG gates the
+# ports. --ulimit mirrors the compose nofile 64000; ./qdrant --uri/--bootstrap
+# mirror the compose cluster flags.
+# ---------------------------------------------------------------------------
+cat > /etc/systemd/system/qdrant.service <<UNITEOF
+[Unit]
+Description=Qdrant vector database node (${role}, Phase C4)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Restart=always
+RestartSec=5
+ExecStartPre=-/usr/bin/docker rm -f qdrant
+ExecStart=/usr/bin/docker run --name qdrant \
+  --network host \
+  --ulimit nofile=64000:64000 \
+  --env-file /etc/qdrant/qdrant.env \
+  -e QDRANT__CLUSTER__ENABLED=true \
+  -v /qdrant/storage:/qdrant/storage \
+  ${qdrant_image} \
+  ./qdrant ${qdrant_bootstrap} --uri ${qdrant_uri}
+ExecStop=/usr/bin/docker stop -t 30 qdrant
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target
+UNITEOF
+
+systemctl daemon-reload
+systemctl enable qdrant
+# start (not --now) then tolerate an initial pull failure: the unit's
+# Restart=always keeps retrying, so a flaky first pull self-heals.
+systemctl restart qdrant || true
+
+echo "C4-BOOTSTRAP-DONE (${role})" >&2
