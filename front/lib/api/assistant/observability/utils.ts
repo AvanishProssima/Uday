@@ -2,7 +2,7 @@ import { contextOriginFilter } from "@app/lib/api/assistant/observability/contex
 import type { Authenticator } from "@app/lib/auth";
 import { FREE_ORIGINS } from "@app/lib/metronome/events";
 import { AGENT_MESSAGE_STATUSES_TO_TRACK } from "@app/types/assistant/conversation";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 import moment from "moment-timezone";
 
 export function daysToDateRange(

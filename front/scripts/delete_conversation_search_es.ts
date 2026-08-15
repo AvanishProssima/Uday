@@ -3,7 +3,7 @@ import {
   getClient,
 } from "@app/lib/api/elasticsearch";
 import { makeScript } from "@app/scripts/helpers";
-import { errors as esErrors } from "@elastic/elasticsearch";
+import { errors as esErrors } from "@opensearch-project/opensearch";
 import * as readline from "readline";
 
 const INDEX_PATTERN = `${CONVERSATION_SEARCH_ALIAS_NAME}*`;
@@ -13,10 +13,11 @@ async function listConversationSearchIndices(): Promise<string[]> {
   const indices = new Set<string>();
 
   try {
+    // OpenSearch client: responses come in an ApiResponse envelope — `.body`.
     const aliasResponse = await client.indices.getAlias({
       name: CONVERSATION_SEARCH_ALIAS_NAME,
     });
-    for (const index of Object.keys(aliasResponse)) {
+    for (const index of Object.keys(aliasResponse.body)) {
       indices.add(index);
     }
   } catch (err) {
@@ -30,7 +31,7 @@ async function listConversationSearchIndices(): Promise<string[]> {
       index: INDEX_PATTERN,
       ignore_unavailable: true,
     });
-    for (const index of Object.keys(indicesResponse)) {
+    for (const index of Object.keys(indicesResponse.body)) {
       indices.add(index);
     }
   } catch (err) {
@@ -82,7 +83,7 @@ makeScript(
 
     const documentCounts = indices.map((index) => ({
       index,
-      documentCount: stats.indices?.[index]?.total?.docs?.count ?? 0,
+      documentCount: stats.body.indices?.[index]?.total?.docs?.count ?? 0,
     }));
 
     logger.info(

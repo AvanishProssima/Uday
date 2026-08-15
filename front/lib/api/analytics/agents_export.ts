@@ -6,21 +6,21 @@ import { isGlobalAgentId } from "@app/types/assistant/assistant";
 import { AGENT_MESSAGE_STATUSES_TO_TRACK } from "@app/types/assistant/conversation";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 import { QueryTypes } from "sequelize";
 
 type TopAgentExportBucket = {
   key: string;
   doc_count: number;
-  unique_users?: estypes.AggregationsCardinalityAggregate;
-  unique_conversations?: estypes.AggregationsCardinalityAggregate;
-  credits?: estypes.AggregationsFilterAggregate & {
-    total?: estypes.AggregationsSumAggregate;
+  unique_users?: estypes.AggregationsValueAggregate;
+  unique_conversations?: estypes.AggregationsValueAggregate;
+  credits?: estypes.AggregationsSingleBucketAggregate & {
+    total?: estypes.AggregationsValueAggregate;
   };
 };
 
 type TopAgentsExportAggs = {
-  by_agent?: estypes.AggregationsMultiBucketAggregateBase<TopAgentExportBucket>;
+  by_agent?: estypes.AggregationsMultiBucketAggregate<TopAgentExportBucket>;
 };
 
 interface AgentMetadataRow {

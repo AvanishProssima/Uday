@@ -1,7 +1,7 @@
 import { bucketsToArray, searchAnalytics } from "@app/lib/api/elasticsearch";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 export type SkillExecutionByVersion = {
   version: string;
@@ -19,20 +19,20 @@ type TermBucket = {
 };
 
 type SkillNameBucket = TermBucket & {
-  sources?: estypes.AggregationsMultiBucketAggregateBase<TermBucket>;
+  sources?: estypes.AggregationsMultiBucketAggregate<TermBucket>;
 };
 
 type VersionBucket = TermBucket & {
   skills?: {
-    skill_names?: estypes.AggregationsMultiBucketAggregateBase<TermBucket>;
+    skill_names?: estypes.AggregationsMultiBucketAggregate<TermBucket>;
   };
-  first_seen?: estypes.AggregationsMinAggregate;
+  first_seen?: estypes.AggregationsValueAggregate;
 };
 
 type SkillExecutionAggs = {
-  by_version?: estypes.AggregationsMultiBucketAggregateBase<VersionBucket>;
+  by_version?: estypes.AggregationsMultiBucketAggregate<VersionBucket>;
   by_skill_source?: {
-    skill_names?: estypes.AggregationsMultiBucketAggregateBase<SkillNameBucket>;
+    skill_names?: estypes.AggregationsMultiBucketAggregate<SkillNameBucket>;
   };
 };
 

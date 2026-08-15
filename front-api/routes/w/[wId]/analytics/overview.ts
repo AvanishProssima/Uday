@@ -3,7 +3,7 @@ import { buildAgentAnalyticsBaseQuery } from "@app/lib/api/assistant/observabili
 import { searchAnalytics } from "@app/lib/api/elasticsearch";
 import type { GetWorkspaceAnalyticsOverviewResponse } from "@app/lib/api/workspace/analytics";
 import { MembershipResource } from "@app/lib/resources/membership_resource";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 import { workspaceApp } from "@front-api/middlewares/ctx";
 import { ensureIsManager } from "@front-api/middlewares/ensure_role";
 import { apiError } from "@front-api/middlewares/utils";
@@ -16,7 +16,7 @@ const QuerySchema = z.object({
 });
 
 type OverviewAggs = {
-  unique_users?: estypes.AggregationsCardinalityAggregate;
+  unique_users?: estypes.AggregationsValueAggregate;
 };
 
 // Mounted at /api/w/:wId/analytics/overview.

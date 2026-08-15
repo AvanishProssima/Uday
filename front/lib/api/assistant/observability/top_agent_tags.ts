@@ -5,7 +5,7 @@ import type { Authenticator } from "@app/lib/auth";
 import { TagResource } from "@app/lib/resources/tags_resource";
 import type { Result } from "@app/types/shared/result";
 import { Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 export type TopAgentTagRow = {
   tagId: string;
@@ -17,11 +17,11 @@ export type TopAgentTagRow = {
 type TopAgentTagBucket = {
   key: string;
   doc_count: number;
-  unique_agents?: estypes.AggregationsCardinalityAggregate;
+  unique_agents?: estypes.AggregationsValueAggregate;
 };
 
 type TopAgentTagsAggs = {
-  by_agent_tag?: estypes.AggregationsMultiBucketAggregateBase<TopAgentTagBucket>;
+  by_agent_tag?: estypes.AggregationsMultiBucketAggregate<TopAgentTagBucket>;
 };
 
 // Ranks agent tags by message count over a time window, with the count of

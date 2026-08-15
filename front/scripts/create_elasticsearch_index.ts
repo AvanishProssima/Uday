@@ -126,11 +126,12 @@ makeScript(
 
     const client = await getClient();
 
+    // OpenSearch client: responses come in an ApiResponse envelope — `.body`.
     const indexExists = await client.indices.exists({
       index: indexFullname,
     });
 
-    if (indexExists) {
+    if (indexExists.body) {
       throw new Error(`Index ${indexFullname} already exists`);
     }
 
@@ -160,13 +161,12 @@ makeScript(
 
     const indexCreationResponse = await client.indices.create({
       index: indexFullname,
-      settings,
-      mappings,
+      body: { settings, mappings },
     });
 
-    if (!indexCreationResponse.acknowledged) {
+    if (!indexCreationResponse.body.acknowledged) {
       throw new Error(
-        `Failed to create index: ${JSON.stringify(indexCreationResponse)}`
+        `Failed to create index: ${JSON.stringify(indexCreationResponse.body)}`
       );
     }
 
@@ -197,12 +197,12 @@ makeScript(
     logger.info(`Creating alias ${indexAlias}...`);
 
     const aliasCreationResponse = await client.indices.updateAliases({
-      actions: aliasActions,
+      body: { actions: aliasActions },
     });
 
-    if (!aliasCreationResponse.acknowledged) {
+    if (!aliasCreationResponse.body.acknowledged) {
       throw new Error(
-        `Failed to create alias: ${JSON.stringify(aliasCreationResponse)}`
+        `Failed to create alias: ${JSON.stringify(aliasCreationResponse.body)}`
       );
     }
 

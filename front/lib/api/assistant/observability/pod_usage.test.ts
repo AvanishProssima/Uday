@@ -3,7 +3,7 @@ import { searchAnalytics } from "@app/lib/api/elasticsearch";
 import { createResourceTest } from "@app/tests/utils/generic_resource_tests";
 import { SpaceFactory } from "@app/tests/utils/SpaceFactory";
 import { Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Keep the DB and resources real; only stub the Elasticsearch boundary.
@@ -18,7 +18,7 @@ function stubEsBuckets(buckets: { key: string; doc_count: number }[]) {
     took: 1,
     timed_out: false,
     _shards: { total: 1, successful: 1, failed: 0, skipped: 0 },
-    hits: { hits: [] },
+    hits: { total: { value: 0, relation: "eq" }, hits: [] },
     aggregations: { by_space: { buckets } },
   };
   vi.mocked(searchAnalytics).mockResolvedValue(new Ok(response));

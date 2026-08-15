@@ -156,7 +156,7 @@ async function backfillMcpServerConfigurationSidForWorkspace(
       actionsByAgentMessageId.set(action.agentMessageId, list);
     }
 
-    const body: unknown[] = [];
+    const body: Record<string, unknown>[] = [];
 
     for (const msg of agentMessagesBatch) {
       const agentMessage = msg.agentMessage;
@@ -263,8 +263,9 @@ async function backfillMcpServerConfigurationSidForWorkspace(
       refresh: false,
     });
 
-    if (resp.errors) {
-      for (const item of resp.items ?? []) {
+    // OpenSearch client: bulk responses come in an ApiResponse envelope.
+    if (resp.body.errors) {
+      for (const item of resp.body.items ?? []) {
         const update = item.update;
         if (!update || !update.error) {
           continue;

@@ -2,7 +2,7 @@ import { bucketsToArray, searchAnalytics } from "@app/lib/api/elasticsearch";
 import type { Authenticator } from "@app/lib/auth";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 import { buildConfigBreakdown, MISSING_CONFIG_NAME } from "./tool_breakdown";
 import { resolveServerDisplayNames } from "./tool_usage";
@@ -28,17 +28,17 @@ type TermBucket<T = string | number> = {
 type ConfigBucket = TermBucket<string>;
 
 type ServerBucket = TermBucket<string> & {
-  configs?: estypes.AggregationsMultiBucketAggregateBase<ConfigBucket>;
+  configs?: estypes.AggregationsMultiBucketAggregate<ConfigBucket>;
 };
 
 type StepBucket = TermBucket<number> & {
-  servers?: estypes.AggregationsMultiBucketAggregateBase<ServerBucket>;
+  servers?: estypes.AggregationsMultiBucketAggregate<ServerBucket>;
 };
 
 type ToolStepIndexAggs = {
   steps?: {
-    by_step?: estypes.AggregationsMultiBucketAggregateBase<StepBucket>;
-    top_tools?: estypes.AggregationsMultiBucketAggregateBase<ServerBucket>;
+    by_step?: estypes.AggregationsMultiBucketAggregate<StepBucket>;
+    top_tools?: estypes.AggregationsMultiBucketAggregate<ServerBucket>;
   };
 };
 

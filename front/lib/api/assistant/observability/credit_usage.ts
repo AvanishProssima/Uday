@@ -19,7 +19,7 @@ import type { TopConversationCreditsRow } from "@app/types/api/credits/my_top_co
 import type { Result } from "@app/types/shared/result";
 import { Ok } from "@app/types/shared/result";
 import { assertNever } from "@app/types/shared/utils/assert_never";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 export type CreditBreakdownBy = "agent" | "user" | "origin" | "api_key";
 
@@ -43,7 +43,7 @@ export type CreditTimeseriesPoint = {
 };
 
 type CreditSlice = {
-  total_cost?: estypes.AggregationsSumAggregate;
+  total_cost?: estypes.AggregationsValueAggregate;
 };
 
 type GroupBucket = CreditSlice & { key: string };
@@ -51,22 +51,22 @@ type GroupBucket = CreditSlice & { key: string };
 type DateCreditBucket = CreditSlice & { key: number };
 
 type CreditUsageAggs = CreditSlice & {
-  by_group?: estypes.AggregationsMultiBucketAggregateBase<GroupBucket>;
+  by_group?: estypes.AggregationsMultiBucketAggregate<GroupBucket>;
 };
 
 type CreditTimeseriesAggs = {
-  by_date?: estypes.AggregationsMultiBucketAggregateBase<DateCreditBucket>;
+  by_date?: estypes.AggregationsMultiBucketAggregate<DateCreditBucket>;
 };
 
 type BreakdownGroupBucket = CreditSlice & { key: string };
 
 type BreakdownDateBucket = CreditSlice & {
   key: number;
-  by_group?: estypes.AggregationsMultiBucketAggregateBase<BreakdownGroupBucket>;
+  by_group?: estypes.AggregationsMultiBucketAggregate<BreakdownGroupBucket>;
 };
 
 type CreditTimeseriesBreakdownAggs = {
-  by_date?: estypes.AggregationsMultiBucketAggregateBase<BreakdownDateBucket>;
+  by_date?: estypes.AggregationsMultiBucketAggregate<BreakdownDateBucket>;
 };
 
 export type CreditTimeseriesBreakdownPoint = {
@@ -96,7 +96,7 @@ type UsageTypeDateBucket = {
 };
 
 type CreditUsageTypeAggs = {
-  by_date?: estypes.AggregationsMultiBucketAggregateBase<UsageTypeDateBucket>;
+  by_date?: estypes.AggregationsMultiBucketAggregate<UsageTypeDateBucket>;
 };
 
 const creditSubAggs = {
@@ -329,7 +329,7 @@ export async function fetchCreditUsage(
 }
 
 type TopConversationsAggs = {
-  by_conversation?: estypes.AggregationsMultiBucketAggregateBase<GroupBucket>;
+  by_conversation?: estypes.AggregationsMultiBucketAggregate<GroupBucket>;
 };
 
 // Conversations ranked by summed per-message AWU credits (cost.full_awu) over

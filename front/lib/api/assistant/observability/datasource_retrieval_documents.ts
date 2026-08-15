@@ -6,6 +6,7 @@ import {
   bucketsToArray,
   withEs,
 } from "@app/lib/api/elasticsearch";
+import type { EsSearchResponse } from "@app/lib/api/elasticsearch";
 import type { Authenticator } from "@app/lib/auth";
 import { AgentMCPServerConfigurationResource } from "@app/lib/resources/agent_mcp_server_configuration_resource";
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
@@ -14,7 +15,7 @@ import type { CoreAPIContentNode } from "@app/types/core/content_node";
 import { CoreAPI } from "@app/types/core/core_api";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 type DatasourceRetrievalParentGroupData = {
   parentId: string | null;
@@ -43,8 +44,8 @@ type DocumentBucket = {
 };
 
 type DatasourceRetrievalDocumentsAggs = {
-  by_document?: estypes.AggregationsMultiBucketAggregateBase<DocumentBucket>;
-  total?: estypes.AggregationsValueCountAggregate;
+  by_document?: estypes.AggregationsMultiBucketAggregate<DocumentBucket>;
+  total?: estypes.AggregationsValueAggregate;
 };
 
 const CORE_SEARCH_NODES_BATCH_SIZE = 200;
@@ -217,12 +218,16 @@ export async function fetchDatasourceRetrievalDocumentsMetrics(
   };
 
   const result = await withEs((client) =>
-    client.search({
-      index: AGENT_DOCUMENT_OUTPUTS_ALIAS_NAME,
-      query,
-      aggs,
-      size: 0,
-    })
+    client
+      .search<EsSearchResponse<never, DatasourceRetrievalDocumentsAggs>>({
+        index: AGENT_DOCUMENT_OUTPUTS_ALIAS_NAME,
+        body: {
+          query,
+          aggs,
+          size: 0,
+        },
+      })
+      .then((r) => r.body)
   );
 
   if (result.isErr()) {
@@ -233,10 +238,7 @@ export async function fetchDatasourceRetrievalDocumentsMetrics(
     );
   }
 
-  const response = result.value as estypes.SearchResponse<
-    never,
-    DatasourceRetrievalDocumentsAggs
-  >;
+  const response = result.value;
 
   const documentBuckets = bucketsToArray<DocumentBucket>(
     response.aggregations?.by_document?.buckets

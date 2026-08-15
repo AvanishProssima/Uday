@@ -12,7 +12,7 @@ import type { AgentMessageAnalyticsCost } from "@app/types/assistant/analytics";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import type { WorkspaceType } from "@app/types/user";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 import moment from "moment-timezone";
 
 const PAGE_SIZE = 10000;
@@ -80,7 +80,7 @@ async function fetchAllMessageDocuments(
   query: estypes.QueryDslQueryContainer
 ): Promise<Result<AgentMessageDocument[], Error>> {
   const allDocs: AgentMessageDocument[] = [];
-  let searchAfter: estypes.SortResults | undefined;
+  let searchAfter: estypes.SearchSortResults | undefined;
 
   while (true) {
     const result = await searchAnalytics<AgentMessageDocument>(query, {

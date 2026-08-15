@@ -7,7 +7,7 @@ import { MembershipResource } from "@app/lib/resources/membership_resource";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import type { LightWorkspaceType } from "@app/types/user";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 import moment from "moment-timezone";
 
 export interface ActiveUsersMetricsPoint {
@@ -32,11 +32,11 @@ interface DayBucket {
   key: number;
   key_as_string: string;
   doc_count: number;
-  users?: estypes.AggregationsMultiBucketAggregateBase<UserBucket>;
+  users?: estypes.AggregationsMultiBucketAggregate<UserBucket>;
 }
 
 interface ActiveUsersAggs {
-  by_day?: estypes.AggregationsMultiBucketAggregateBase<DayBucket>;
+  by_day?: estypes.AggregationsMultiBucketAggregate<DayBucket>;
 }
 
 const WAU_WINDOW_DAYS = 7;

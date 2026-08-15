@@ -6,7 +6,7 @@ import type { AgentCostStats } from "@app/types/api/assistant/observability/over
 import { AGENT_MESSAGE_STATUSES_TO_TRACK } from "@app/types/assistant/conversation";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 export type AgentOverview = {
   activeUsers: number;
@@ -93,13 +93,13 @@ type KeyedTDigestPercentiles = Omit<
 
 type CostAgentBucket = {
   key: string;
-  total_cost?: estypes.AggregationsSumAggregate;
-  avg_cost?: estypes.AggregationsAvgAggregate;
+  total_cost?: estypes.AggregationsValueAggregate;
+  avg_cost?: estypes.AggregationsValueAggregate;
   median_cost?: KeyedTDigestPercentiles;
 };
 
 type AgentCostStatsAggs = {
-  by_agent?: estypes.AggregationsMultiBucketAggregateBase<CostAgentBucket>;
+  by_agent?: estypes.AggregationsMultiBucketAggregate<CostAgentBucket>;
 };
 
 export async function fetchAgentCostStats(

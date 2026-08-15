@@ -12,7 +12,7 @@ import type { Authenticator } from "@app/lib/auth";
 import { UserResource } from "@app/lib/resources/user_resource";
 import type { Result } from "@app/types/shared/result";
 import { Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 export type UserCreditAgent = {
   agentId: string;
@@ -38,12 +38,12 @@ type AgentBucket = { key: string; doc_count: number };
 type UserBucket = {
   key: string;
   doc_count: number;
-  credits?: estypes.AggregationsSumAggregate;
-  top_agents?: estypes.AggregationsMultiBucketAggregateBase<AgentBucket>;
+  credits?: estypes.AggregationsValueAggregate;
+  top_agents?: estypes.AggregationsMultiBucketAggregate<AgentBucket>;
 };
 
 type UserCreditAggs = {
-  by_user?: estypes.AggregationsMultiBucketAggregateBase<UserBucket>;
+  by_user?: estypes.AggregationsMultiBucketAggregate<UserBucket>;
 };
 
 // Per-user AWU credits (cost.full_awu) over the last `days`: message count,

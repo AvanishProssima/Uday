@@ -13,7 +13,7 @@ import { AgentConfigurationModel } from "@app/lib/models/agent/agent";
 import type { APIError } from "@app/types/error";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
 
@@ -36,11 +36,11 @@ type CompositeKey = {
 type CompositeBucket = {
   key: CompositeKey;
   doc_count: number;
-  total_cost: estypes.AggregationsSumAggregate;
+  total_cost: estypes.AggregationsValueAggregate;
 };
 
 type CompositeAggs = {
-  export_data: estypes.AggregationsCompositeAggregate & {
+  export_data: estypes.AggregationsCompositeBucketAggregate & {
     buckets: CompositeBucket[];
   };
 };

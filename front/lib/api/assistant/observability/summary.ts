@@ -9,7 +9,7 @@ import type { Authenticator } from "@app/lib/auth";
 import { GPT_5_4_MINI_MODEL_ID } from "@app/types/assistant/models/openai";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 export type AgentObservabilitySummaryInput = {
   auth: Authenticator;

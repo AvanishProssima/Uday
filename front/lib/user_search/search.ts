@@ -1,9 +1,12 @@
-import type { ElasticsearchError } from "@app/lib/api/elasticsearch";
+import type {
+  ElasticsearchError,
+  EsSearchResponse,
+} from "@app/lib/api/elasticsearch";
 import { USER_SEARCH_ALIAS_NAME, withEs } from "@app/lib/api/elasticsearch";
 import type { Result } from "@app/types/shared/result";
 import type { LightWorkspaceType } from "@app/types/user";
 import type { UserSearchDocument } from "@app/types/user_search/user_search";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 const USER_SEARCH_SCAN_PAGE_SIZE = 1000;
 
@@ -61,7 +64,7 @@ function buildUserSearchQuery({
   };
 }
 
-function buildUserSearchSort(orderBy?: SearchUsersOrderBy): estypes.Sort {
+function buildUserSearchSort(orderBy?: SearchUsersOrderBy): estypes.SearchSort {
   // When an explicit order is requested, sort on the keyword sub-field (with
   // `user_id` as a stable tiebreaker for consistent pagination); otherwise
   // rank by relevance. `full_name.keyword` / `email.keyword` exist in the
@@ -111,18 +114,24 @@ export async function searchUsers({
   userIds?: string[];
 }): Promise<Result<SearchUsersResult, ElasticsearchError>> {
   return withEs(async (client) => {
-    const response = await client.search<UserSearchDocument>({
+    // OpenSearch client: search params nest under `body` and the response is
+    // an ApiResponse envelope — type the body via TResponse and read `.body`.
+    const response = await client.search<
+      EsSearchResponse<UserSearchDocument>
+    >({
       index: USER_SEARCH_ALIAS_NAME,
-      query: buildUserSearchQuery({ owner, searchTerm, userIds }),
-      size: limit,
-      from: offset,
-      sort: buildUserSearchSort(orderBy),
-      track_total_hits: true,
+      body: {
+        query: buildUserSearchQuery({ owner, searchTerm, userIds }),
+        size: limit,
+        from: offset,
+        sort: buildUserSearchSort(orderBy),
+        track_total_hits: true,
+      },
     });
 
     return {
-      users: getUserSearchHitSources(response.hits.hits),
-      total: getTotalHits(response.hits.total),
+      users: getUserSearchHitSources(response.body.hits.hits),
+      total: getTotalHits(response.body.hits.total),
     };
   });
 }
@@ -138,28 +147,32 @@ export async function searchAllUsers({
 }): Promise<Result<SearchUsersResult, ElasticsearchError>> {
   return withEs(async (client) => {
     const query = buildUserSearchQuery({ owner, searchTerm, userIds });
-    const sort: estypes.Sort = [
+    const sort: estypes.SearchSort = [
       { "full_name.keyword": { order: "asc" } },
       { user_id: { order: "asc" } },
     ];
 
     let total = 0;
     let fetchedHitCount = 0;
-    let searchAfter: estypes.SortResults | undefined;
+    let searchAfter: estypes.SearchSortResults | undefined;
     const users: UserSearchDocument[] = [];
 
     while (true) {
-      const response = await client.search<UserSearchDocument>({
+      const response = await client.search<
+        EsSearchResponse<UserSearchDocument>
+      >({
         index: USER_SEARCH_ALIAS_NAME,
-        query,
-        size: USER_SEARCH_SCAN_PAGE_SIZE,
-        sort,
-        track_total_hits: true,
-        ...(searchAfter ? { search_after: searchAfter } : {}),
+        body: {
+          query,
+          size: USER_SEARCH_SCAN_PAGE_SIZE,
+          sort,
+          track_total_hits: true,
+          ...(searchAfter ? { search_after: searchAfter } : {}),
+        },
       });
 
-      const hits = response.hits.hits;
-      total = getTotalHits(response.hits.total);
+      const hits = response.body.hits.hits;
+      total = getTotalHits(response.body.hits.total);
       fetchedHitCount += hits.length;
       users.push(...getUserSearchHitSources(hits));
 

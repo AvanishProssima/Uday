@@ -10,7 +10,7 @@ import type { LightAgentConfigurationType } from "@app/types/assistant/agent";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 import keyBy from "lodash/keyBy";
 import type { RedisClientType } from "redis";
 
@@ -138,11 +138,11 @@ export async function getAgentUsage(
 }
 
 type MentionsCountAggs = {
-  by_agent: estypes.AggregationsTermsAggregateBase<{
+  by_agent: estypes.AggregationsMultiBucketAggregate<{
     key: string;
     doc_count: number;
-    conversation_count: estypes.AggregationsCardinalityAggregate;
-    user_count: estypes.AggregationsCardinalityAggregate;
+    conversation_count: estypes.AggregationsValueAggregate;
+    user_count: estypes.AggregationsValueAggregate;
   }>;
 };
 

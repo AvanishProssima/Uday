@@ -1,7 +1,7 @@
 import { bucketsToArray, searchAnalytics } from "@app/lib/api/elasticsearch";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 const MAX_VERSIONS_TO_FETCH = 100;
 const DEFAULT_TIMESTAMP_MS = 0;
@@ -14,11 +14,11 @@ export type AgentVersionMarker = {
 type VersionBucket = {
   key: string;
   doc_count: number;
-  first_seen?: estypes.AggregationsMinAggregate;
+  first_seen?: estypes.AggregationsValueAggregate;
 };
 
 type VersionMarkersAggs = {
-  by_version?: estypes.AggregationsMultiBucketAggregateBase<VersionBucket>;
+  by_version?: estypes.AggregationsMultiBucketAggregate<VersionBucket>;
 };
 
 export async function fetchVersionMarkers(

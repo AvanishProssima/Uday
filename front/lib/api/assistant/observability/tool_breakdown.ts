@@ -1,4 +1,4 @@
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 const DEFAULT_METRIC_VALUE = 0;
 export const MISSING_CONFIG_NAME = "__no_config__";
@@ -11,7 +11,7 @@ type TermBucket = {
 export type ConfigBucket = TermBucket;
 
 export function buildConfigBreakdown(
-  buckets?: estypes.AggregationsMultiBucketAggregateBase<ConfigBucket>
+  buckets?: estypes.AggregationsMultiBucketAggregate<ConfigBucket>
 ): Record<string, number> {
   const configBuckets = (buckets?.buckets ?? []) as ConfigBucket[];
 
