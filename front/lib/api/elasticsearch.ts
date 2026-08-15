@@ -124,6 +124,9 @@ export async function getClient(): Promise<Client> {
   // OpenSearch client (7.10 lineage): the TLS options live under `ssl`
   // (the ES 8 client's `tls` key does not exist here), and there is no
   // ES-8-style product header check, so it talks to OpenSearch domains.
+  // rejectUnauthorized:false is pre-existing parity with the ES client (the
+  // old code did the same) — D2 hardening: verify the domain's cert once a
+  // CA bundle (or the AWS-managed cert chain) is wired into the task env.
   esClient = new Client({
     node: url,
     auth: { username, password },
