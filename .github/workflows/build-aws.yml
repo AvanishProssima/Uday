@@ -8,6 +8,8 @@
 # Trigger: workflow_dispatch (one component at a time) or push to main (all).
 # Front is special-cased to build TWO targets (workers + front-api) from a
 # single Dockerfile, mirroring action.yml:187-240 — same image, two ECR tags.
+# litellm is a THIN build: pinned upstream digest + baked litellm/config.yaml
+# (dockerfiles/litellm.Dockerfile) — the 7th component, pushes to dust/litellm.
 
 name: Build & Push to ECR (AWS)
 
@@ -25,6 +27,7 @@ on:
           - connectors
           - oauth
           - egress-proxy
+          - litellm
   push:
     branches: [main]
 
@@ -50,7 +53,7 @@ jobs:
       - id: set
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            echo 'matrix=["front-api","front-workers","core","connectors","oauth","egress-proxy"]' >> "$GITHUB_OUTPUT"
+            echo 'matrix=["front-api","front-workers","core","connectors","oauth","egress-proxy","litellm"]' >> "$GITHUB_OUTPUT"
           else
             # Single dispatched component → one-element matrix.
             echo "matrix=[\"${{ inputs.component }}\"]" >> "$GITHUB_OUTPUT"
@@ -228,6 +231,10 @@ jobs:
             connectors)    DOCKERFILE="connectors.Dockerfile" ;;
             oauth)         DOCKERFILE="oauth.Dockerfile" ;;
             egress-proxy)  DOCKERFILE="egress-proxy.Dockerfile" ;;
+            # Thin build: pinned upstream digest + baked config — declares no
+            # ARGs, so the generic BUILD_ARGS/COMMIT_HASH flags below are
+            # harmlessly ignored (Docker warns, does not fail).
+            litellm)       DOCKERFILE="litellm.Dockerfile" ;;
             *) echo "::error::Unknown component ${{ matrix.component }}"; exit 1 ;;
           esac
 
@@ -282,3 +289,26 @@ jobs:
             --image-tag latest \
             --image-manifest "$IMAGE_MANIFEST"
           echo "Tagged ${IMAGE}:latest → ${SHORT_SHA}"
+
+      # ---- Deploy verification (litellm; TICKET-B4) ------------------------
+      # The first component to get an in-workflow post-push verification: the
+      # image must be DESCRIBABLE in ECR under the just-pushed sha tag (proves
+      # the manifest landed and is addressable for D5's task def). Extend to
+      # the other components when they gain the same need — kept litellm-only
+      # for now to match the ticket's scope and avoid asserting untested steps
+      # for builds that have never run (GHA billing gate).
+      - name: Verify image in ECR (litellm)
+        if: matrix.component == 'litellm'
+        env:
+          SHORT_SHA: ${{ steps.meta.outputs.short_sha }}
+        run: |
+          DIGEST="$(aws ecr describe-images \
+            --repository-name "${ECR_NAMESPACE}/litellm" \
+            --image-ids imageTag="${SHORT_SHA}" \
+            --query 'imageDetails[0].imageDigest' \
+            --output text)"
+          if [[ -z "$DIGEST" || "$DIGEST" == "None" ]]; then
+            echo "::error::litellm image ${SHORT_SHA} not describable in ECR — push verification failed"
+            exit 1
+          fi
+          echo "Verified dust/litellm:${SHORT_SHA} → ${DIGEST}"
