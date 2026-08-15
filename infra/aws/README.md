@@ -488,8 +488,11 @@ Then create the 3 live indices (the `*.settings.ap-southeast-2.json` files
 are in-tree from #51):
 
 ```bash
+# NOTE: run from front/ — tsx resolves the @app alias from front/tsconfig.json
+# (verified live 2026-08-16: the root-cwd form fails with Cannot find module).
+cd front
 ELASTICSEARCH_URL=https://<endpoint> ELASTICSEARCH_USERNAME=... ELASTICSEARCH_PASSWORD=... \
-  npx tsx front/scripts/create_elasticsearch_index.ts --index-name agent_message_analytics --index-version 2
+  npx tsx scripts/create_elasticsearch_index.ts --index-name agent_message_analytics --index-version 2
 # then --index-name user_search --index-version 1, and
 #     --index-name agent_document_outputs --index-version 1
 ```
