@@ -2,6 +2,36 @@
 
 # Work history
 
+## B4 LiteLLM thin build — merged after deep review (added 2026-08-15)
+
+The 7th ECR component. **Process note:** first merged unreviewed (#61) —
+reverted (`52df1fc`) when the operator flagged it, re-proposed (#62), then
+deep-reviewed via two-axis sub-agents (Standards clean / Spec: 2 gaps, both
+closed in-branch) and merged (`d52e28d`). Review verdict on the PR.
+
+**Landed:** `dockerfiles/litellm.Dockerfile` (multi-arch index digest pin
+`sha256:1f16117e…`, re-verified against the registry at merge; baked
+`litellm/config.yaml`; CMD `--config/--port 4000`) + three `build-aws.yml`
+list additions (dispatch, push matrix, case map) + a litellm-gated
+post-push ECR verify step + `Production Grade/runbooks/litellm-digest-bump.md`
+(monthly digest-rot cadence). Local DoD proven: config baked 4705 B,
+`/health/liveliness` → 200 "I'm alive!".
+
+**Diagnosis of the empty-ECR mystery (operator action needed):** every
+`build-aws.yml` run since #39 fails **before any step** — GHA billing
+(*"recent account payments have failed or your spending limit needs to be
+increased"*), and the repo had **zero secrets**. `AWS_GHA_BUILD_ROLE_ARN`
+now set (= `arn:aws:iam::372303522230:role/prossima-prod-gha-build-aws`);
+still missing: `DEPOT_PROJECT_TOKEN`, `DEPOT_PROJECT_ID` (+ optional `DD_*`;
+front builds need the `MODEL_CONFIG_BUCKET` repo var). After billing+secrets:
+`gh workflow run "Build & Push to ECR (AWS)" -f component=litellm`. Issue #5
+stays open until the 7-image DoD.
+
+**Gotchas:** ghcr.io digest pulls hang from this WSL2 docker daemon (tag
+pulls fine) — local evidence built via the local RepoDigest; CI/Depot
+unaffected. A merged PR cannot be reopened — revert + fresh branch
+(cherry-pick) is the re-propose pattern.
+
 ## C2 ElastiCache Redis — applied + smoked (added 2026-08-15; merged #54/#59/#60)
 
 `infra/aws/elasticache.tf` merged (PR #54 + review-fix commit; PR #60 hotfix)
