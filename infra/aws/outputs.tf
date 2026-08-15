@@ -104,3 +104,14 @@ output "redis_cache_endpoint" {
   description = "REDIS_CACHE_URI host:port (primary endpoint of the cache replication group; use rediss:// scheme)."
   value       = try("${aws_elasticache_replication_group.cache.primary_endpoint_address}:${aws_elasticache_replication_group.cache.port}", null)
 }
+
+# Phase C6 — app bucket names (D2 wires the env values) + the task policy.
+output "app_bucket_names" {
+  description = "purpose → bucket name (map to the DUST_*/EGRESS env vars — see locals.app_buckets in s3.tf)."
+  value       = { for k, b in aws_s3_bucket.app : k => b.id }
+}
+
+output "front_task_s3_policy_arn" {
+  description = "IAM policy granting the future front task role (D2) access scoped to the 9 app buckets."
+  value       = aws_iam_policy.front_task_s3.arn
+}
