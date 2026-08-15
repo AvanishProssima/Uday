@@ -57,13 +57,20 @@ data "aws_ssm_parameter" "al2023_arm64" {
 
 locals {
   # Stable private IPs for the two nodes (see header: Raft peer URIs must
-  # survive instance replacement). Host .10 of each node's private subnet —
-  # derived from the subnet CIDRs, not hardcoded, so a vpc_cidr change flows
-  # through. Terraform fails loudly at apply time if the address were taken.
+  # survive instance replacement). Host offset 100 of each node's private
+  # subnet — HIGH on purpose: AWS assigns the interface-VPC-endpoint ENIs
+  # (vpc.tf, 6 of them across these subnets) from the LOW end of the subnet,
+  # so a low offset risks an apply-time collision. Derived from the subnet
+  # CIDRs, not hardcoded, so a vpc_cidr change flows through. Terraform
+  # fails loudly at apply time if the address were somehow taken.
   qdrant_private_ips = {
-    primary   = cidrhost(local.private_subnet_cidrs[0], 10)
-    secondary = cidrhost(local.private_subnet_cidrs[1], 10)
+    primary   = cidrhost(local.private_subnet_cidrs[0], 100)
+    secondary = cidrhost(local.private_subnet_cidrs[1], 100)
   }
+
+  # THE app-facing endpoint (see the qdrant_grpc_url output): built once so
+  # outputs and D2 consumers cannot drift apart.
+  qdrant_grpc_url = "http://${local.qdrant_private_ips.primary}:6334"
 }
 
 # (1) SG — Qdrant 6333 (REST) / 6334 (gRPC) / 6335 (gossip) from inside the
@@ -237,8 +244,8 @@ resource "aws_instance" "qdrant_primary" {
   user_data_replace_on_change = true
 
   # EC2's own termination guard, mirroring db_deletion_protection (C1): the
-  # console/API Terminate action fails until this is explicitly flipped.
-  disable_api_termination = true
+  # console/API Terminate action fails until the var is explicitly flipped.
+  disable_api_termination = var.qdrant_deletion_protection
 
   tags = merge(local.common_tags, {
     Name    = "${local.name_prefix}-qdrant-primary"
@@ -247,8 +254,9 @@ resource "aws_instance" "qdrant_primary" {
   })
 
   # prevent_destroy must be a literal bool (Terraform forbids a variable
-  # here). Break-glass: flip to false IN CODE (plus disable_api_termination
-  # via the var) — see README "Teardown". Mirrors rds.tf / elasticache.tf.
+  # here). Break-glass: flip to false IN CODE and set
+  # qdrant_deletion_protection=false in tfvars — see README "Teardown".
+  # Mirrors rds.tf / elasticache.tf.
   lifecycle {
     prevent_destroy = true
   }
@@ -303,7 +311,9 @@ resource "aws_instance" "qdrant_secondary" {
 
   user_data_replace_on_change = true
 
-  disable_api_termination = true
+  # EC2's own termination guard, mirroring db_deletion_protection (C1) —
+  # same var as the primary.
+  disable_api_termination = var.qdrant_deletion_protection
 
   tags = merge(local.common_tags, {
     Name    = "${local.name_prefix}-qdrant-secondary"
@@ -311,6 +321,8 @@ resource "aws_instance" "qdrant_secondary" {
     Service = "qdrant"
   })
 
+  # Same break-glass as the primary: flip to false IN CODE and set
+  # qdrant_deletion_protection=false in tfvars — see README "Teardown".
   lifecycle {
     prevent_destroy = true
   }

@@ -132,12 +132,13 @@ output "app_bucket_env_vars" {
 # QDRANT_CLUSTER_0_API_KEY (qdrant.rs:82-101; without the key core refuses to
 # boot). http:// scheme on 6334 is what qdrant-client 1.18 builds an insecure
 # (VPC-internal) channel from — identical shape to the local-dev
-# http://localhost:6334. The IP is PINNED (cidrhost .10 of private subnet 0),
-# so this URL is stable across instance replacements; it only moves if
-# vpc_cidr itself changes (a reviewed replace-everything event).
+# http://localhost:6334. The IP is PINNED (high host offset of private
+# subnet 0 — see the qdrant.tf locals), so this URL is stable across
+# instance replacements; it only moves if vpc_cidr itself changes (a
+# reviewed replace-everything event).
 output "qdrant_grpc_url" {
   description = "QDRANT_CLUSTER_0_URL value for D2: http://<primary private ip>:6334 (gRPC, API-key authenticated, VPC-internal)."
-  value       = "http://${aws_instance.qdrant_primary.private_ip}:6334"
+  value       = local.qdrant_grpc_url
 }
 
 output "qdrant_rest_endpoints" {
@@ -166,14 +167,17 @@ output "qdrant_storage_volume_arns" {
   value       = { for k, v in aws_ebs_volume.qdrant_storage : k => v.arn }
 }
 
-# Load-bearing for D2 (same pattern as app_bucket_env_vars): the env-var
-# names the Qdrant cluster feeds. The URL is a real value; the API key is
-# operator-held (gitignored .env.aws-prod-qdrant.local) and only its NAME is
-# emitted — D7 wires it as an ECS task secret from Secrets Manager.
+# Load-bearing for D2 (companion to app_bucket_env_vars): the env vars the
+# Qdrant cluster feeds core-api. Deliberately MIXED semantics, stated here
+# honestly: the URL is a REAL value (same local as qdrant_grpc_url); the API
+# key entry is an explicit PLACEHOLDER STRING pointing at the secret's
+# source — the value itself is operator-held (gitignored
+# .env.aws-prod-qdrant.local), never emitted by Terraform. D2 wires the key
+# as a task secret; D7 moves it to Secrets Manager.
 output "qdrant_env_vars" {
-  description = "Env vars core-api needs for Qdrant: QDRANT_CLUSTER_0_URL (value here) + QDRANT_CLUSTER_0_API_KEY (secret — see .env.aws-prod-qdrant.local; core refuses to boot without it)."
+  description = "Env vars core-api needs for Qdrant: QDRANT_CLUSTER_0_URL (real value here) + QDRANT_CLUSTER_0_API_KEY (PLACEHOLDER STRING — secret never emitted; see .env.aws-prod-qdrant.local; core refuses to boot without it)."
   value = {
-    QDRANT_CLUSTER_0_URL     = "http://${aws_instance.qdrant_primary.private_ip}:6334"
+    QDRANT_CLUSTER_0_URL     = local.qdrant_grpc_url
     QDRANT_CLUSTER_0_API_KEY = "(sensitive — operator-held in .env.aws-prod-qdrant.local; D2 task secret, D7 Secrets Manager)"
   }
 }

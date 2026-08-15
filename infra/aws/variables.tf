@@ -309,6 +309,19 @@ variable "qdrant_instance_type" {
   default     = "t4g.medium"
 }
 
+variable "qdrant_deletion_protection" {
+  type        = bool
+  description = <<EOF
+EC2 termination protection (disable_api_termination) on both nodes — the EC2
+analog of db_deletion_protection (C1). Defaults to TRUE: the prod nodes must
+survive a stray Terminate call once they hold collections. For a greenfield
+pre-traffic teardown, set this to false in tfvars AND flip the three
+lifecycle.prevent_destroy blocks in qdrant.tf to false (the break-glass code
+change) — see README "Teardown".
+EOF
+  default     = true
+}
+
 variable "qdrant_storage_gb" {
   type        = number
   description = "gp3 EBS size (GB) per node for /qdrant/storage. 50 to start (matches the C1 RDS posture); resize (modify, not recreate — the volume is a separate aws_ebs_volume) as collections grow."

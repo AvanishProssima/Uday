@@ -548,10 +548,11 @@ Then D2 wires `QDRANT_CLUSTER_0_URL` from the `qdrant_grpc_url` output +
    (both `aws_instance` + `aws_ebs_volume.qdrant_storage`) to `false` (the
    explicit break-glass code change — Terraform forbids a variable here;
    mirrors `rds.tf`/`elasticache.tf`/`s3.tf`).
-2. `./tf.sh destroy` (or targeted destroy) — set `disable_api_termination`
-   aside: termination API calls also fail while it is on, so either flip it
-   via the console/API first or rely on the destroy flow's explicitness.
-3. Revert the `prevent_destroy` edits before re-applying.
+2. In tfvars set `qdrant_deletion_protection = false` (clears
+   `disable_api_termination`, the EC2 termination guard).
+3. `./tf.sh destroy` (or targeted destroy).
+4. Revert the `prevent_destroy` edits and re-raise
+   `qdrant_deletion_protection` before re-applying.
 
 ### Cost (ap-southeast-2, ballpark)
 

@@ -72,6 +72,9 @@ qdrant_image = "qdrant/qdrant:v1.18.3"
 
 # t4g.medium (Graviton, 4GB) x 2 per operator decision 2026-08-16; 50GB gp3
 # per node; 30d daily snapshot retention (mirrors the C1 backup posture).
+# Termination protection stays ON (break-glass = flip here + the tf edits,
+# README "Teardown").
 qdrant_instance_type         = "t4g.medium"
 qdrant_storage_gb            = 50
 qdrant_backup_retention_days = 30
+qdrant_deletion_protection   = true
