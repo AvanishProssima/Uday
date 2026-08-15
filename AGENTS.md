@@ -2,6 +2,36 @@
 
 # Work history
 
+## C6 S3 buckets — applied + DoD-verified (added 2026-08-15; merged #63+#64)
+
+`infra/aws/s3.tf` merged (PR #63 + the operator's #64 review fixes: prevent_destroy,
+lifecycle bounds 30d/7d, bucket keys, egress read-only split, README, the
+load-bearing `app_bucket_env_vars` output) and **applied live**: 55 added / 0 / 0
+(real token, zero redis drift — the dummy-token drift in review was an artifact).
+**DoD loop green on all 9** (versioning Enabled, PAB all-true, TLS-deny policy).
+Outputs ready for D2. The #49 multi-bucket smoke: every bucket passed a live
+write/read/cleanup at least once across 3 runs, but no single 8/8 run —
+failures are `connect ETIMEDOUT <s3-ip>:443` TCP timeouts from this WSL2 host
+(same degradation as the ghcr.io digest-pull hangs; NOT infra/policy — CLI
+loop 9/9 clean, zero AccessDenied). One clean 8/8 run remains (retry when the
+host network stabilizes or in-VPC at D2); #12 stays open for it + the D2 flip
+(`STORAGE_BACKEND=s3` is D2/C7-gated — C7 avatar fallback first).
+
+**Gotchas learned live:**
+1. **The #49 matrix derives buckets from the APP's `DUST_*_BUCKET` getters** —
+   setting only `DUST_TEST_STORAGE_BUCKETS` fails closed (by design); you need
+   `STORAGE_BACKEND=s3` + the 8 app env vars + the opt-in var, and the default
+   5s testTimeout is too tight for SSE-KMS round-trips (use ≥30s).
+2. **This WSL2 host's egress degrades intermittently** — S3 TCP connect
+   ETIMEDOUTs that move between buckets run-to-run + ghcr.io digest hangs.
+   Symptom signature: ~12.8s uniform failures = SDK retry-exhaust, not vitest
+   timeouts. `--dns-result-order=ipv4first` does NOT fix it. Read the actual
+   error text (Failed Tests block) before theorizing — I burned three runs not
+   doing so.
+3. `terraform output -json <map>` in this setup prints the bare map (no
+   `value` wrapper) — parse accordingly; and `terraform output` needs real AWS
+   creds (remote state), unlike `terraform validate`.
+
 ## B4 LiteLLM thin build — merged after deep review (added 2026-08-15)
 
 The 7th ECR component. **Process note:** first merged unreviewed (#61) —
