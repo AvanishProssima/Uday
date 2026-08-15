@@ -289,3 +289,26 @@ jobs:
             --image-tag latest \
             --image-manifest "$IMAGE_MANIFEST"
           echo "Tagged ${IMAGE}:latest → ${SHORT_SHA}"
+
+      # ---- Deploy verification (litellm; TICKET-B4) ------------------------
+      # The first component to get an in-workflow post-push verification: the
+      # image must be DESCRIBABLE in ECR under the just-pushed sha tag (proves
+      # the manifest landed and is addressable for D5's task def). Extend to
+      # the other components when they gain the same need — kept litellm-only
+      # for now to match the ticket's scope and avoid asserting untested steps
+      # for builds that have never run (GHA billing gate).
+      - name: Verify image in ECR (litellm)
+        if: matrix.component == 'litellm'
+        env:
+          SHORT_SHA: ${{ steps.meta.outputs.short_sha }}
+        run: |
+          DIGEST="$(aws ecr describe-images \
+            --repository-name "${ECR_NAMESPACE}/litellm" \
+            --image-ids imageTag="${SHORT_SHA}" \
+            --query 'imageDetails[0].imageDigest' \
+            --output text)"
+          if [[ -z "$DIGEST" || "$DIGEST" == "None" ]]; then
+            echo "::error::litellm image ${SHORT_SHA} not describable in ECR — push verification failed"
+            exit 1
+          fi
+          echo "Verified dust/litellm:${SHORT_SHA} → ${DIGEST}"
