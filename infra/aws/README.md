@@ -329,7 +329,9 @@ it `plan`/`apply` refuse to run (deliberate fail-closed; terraform.tfvars is
 committed, so the token never goes there):
 
 ```bash
-export TF_VAR_redis_auth_token="$(openssl rand -base64 32)"   # keep it — D2 needs the same value
+# hex, NOT base64: `openssl rand -base64 32` can emit `/` (and `+`), which
+# ElastiCache auth tokens reject — the variable description says the same.
+export TF_VAR_redis_auth_token="$(openssl rand -hex 24)"        # 48 hex chars; keep it — D2 needs the same value
 ./tf.sh plan    # expect: 4 to add (subnet group + SG + 2 replication groups), 0 to change/destroy
 ```
 

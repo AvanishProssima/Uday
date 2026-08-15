@@ -2,6 +2,36 @@
 
 # Work history
 
+## C2 ElastiCache Redis — authored, review-hardened, merged (added 2026-08-15)
+
+`infra/aws/elasticache.tf` merged to main (PR #54 + review-fix commit): two
+Multi-AZ replication groups — `prossima-prod-redis` (REDIS_URI,
+cache.t4g.small ×2, 1-day snapshots) + `prossima-prod-redis-cache`
+(REDIS_CACHE_URI, cache.t4g.micro ×2). TLS-in-transit required, CMK at-rest,
+private subnets, SG 6379 from vpc_cidr (D2 tightens), engine 7.1 (region max,
+validated in-variable), `prevent_destroy` on both. **AUTH token at creation**
+(#56 — adding later forces disruptive rotation): required sensitive
+`var.redis_auth_token` via `TF_VAR_redis_auth_token`, never in committed
+tfvars. ~$48/mo.
+
+**PR #59 (merged): node-redis CA trust for `rediss://`.** ElastiCache certs
+chain to the ElastiCache CA, not Node's trust store — corrects #54's original
+"zero code change" claim (same class as the C1 sslmode/CA gotcha). New
+`front/lib/api/redis_tls.ts` (`REDIS_TLS_CA` path-or-inline-PEM + fail-closed
+`REDIS_REJECT_UNAUTHORIZED=false` opt-out), wired into
+front/connectors clients, env-check guards, 6/6 tests, tsgo ×3 exit 0.
+**TLS trust itself is supplied at D2** via the CA bundle env var.
+
+**NOT yet done (next session):** `TF_VAR_redis_auth_token` generation — use
+`openssl rand -hex 24` (48 hex chars; `openssl rand -base64 32` can emit `/`,
+which ElastiCache rejects — variable description says so too), stored to
+gitignored `.env.aws-prod-redis.local` → `./tf.sh apply` (~10–15 min) →
+SSM-bastion tunnel on a non-6379 local port + `redis-cli --tls -a "$TOKEN"
+ping` → PONG (endpoints are private; laptop can't reach them directly).
+`redis-cli --tls` doesn't verify certs by default, so no CA needed for that
+probe; #57's app-level CA smoke stays D2-gated. Issues #55/#56 closed on
+merge; #57 + #8 open until apply + smoke.
+
 ## C1 RDS — applied, initialized, migrated (added 2026-08-15)
 
 The production Postgres now exists in the deploy account. One guided session,

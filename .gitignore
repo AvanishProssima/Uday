@@ -66,3 +66,4 @@ Production Grade/GLM5.2-*-Prompt.md
 # B2 Bedrock availability gate — raw AWS evidence bundles (operator-run output)
 /.bedrock-gate-evidence/
 .env.aws-prod-rds.local
+.env.aws-prod-redis.local
