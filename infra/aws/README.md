@@ -468,7 +468,8 @@ export TF_VAR_redis_auth_token="$(grep -oE '[0-9a-f]{48}' .env.aws-prod-redis.lo
 ./tf.sh plan    # expect additions only (SG + domain), 0 destroy — ~15-45 min apply
 ```
 
-⚠ **Disclosure** (same class as the C2 redis token + C4 qdrant key): the
+⚠ **Disclosure** (same class as the C2 redis token; the C4 qdrant key follows the same
+pattern): the
 master password is TF-injected, so it **lands in Terraform state**.
 
 ### After `terraform apply` — DoD verification (issue #9)
@@ -495,6 +496,11 @@ ELASTICSEARCH_URL=https://<endpoint> ELASTICSEARCH_USERNAME=... ELASTICSEARCH_PA
   npx tsx scripts/create_elasticsearch_index.ts --index-name agent_message_analytics --index-version 2
 # then --index-name user_search --index-version 1, and
 #     --index-name agent_document_outputs --index-version 1
+
+# DoD "search works": an explicit search round-trip through the domain
+curl -su prossima_master:"$ELASTICSEARCH_PASSWORD" \
+  https://<...>/front.user_search/_search -H 'Content-Type: application/json' \
+  -d '{"query":{"match":{"full_name":"smoke"}},"size":1}'   # 200 + hits.total (0 is fine)
 ```
 
 D2 wires `ELASTICSEARCH_URL`/`USERNAME`/`PASSWORD` from the

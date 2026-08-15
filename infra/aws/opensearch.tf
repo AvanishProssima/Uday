@@ -18,8 +18,8 @@
 # present valid basic-auth credentials (FGAC) and comes only from inside
 # the VPC (SG 443 from var.vpc_cidr; D2 tightens to the ECS task SG).
 #
-# ⚠ SECRET-IN-STATE DISCLOSURE (same class as the C2 redis token + C4 qdrant
-# key): master_user_password is injected via the required sensitive var
+# ⚠ SECRET-IN-STATE DISCLOSURE (same class as the C2 redis token; the C4
+# qdrant key follows the same pattern): master_user_password is injected via the required sensitive var
 # opensearch_master_password and lands in Terraform state. Rotation path +
 # the D7 (Secrets Manager) move: README C3.
 #

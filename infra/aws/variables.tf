@@ -295,12 +295,12 @@ variable "opensearch_instance_type" {
 
 variable "opensearch_instance_count" {
   type        = number
-  description = "Number of OpenSearch data nodes. 2 (one per AZ across the first two private subnets, zone-aware). Keep >= 2 while zone_awareness_enabled is true in opensearch.tf."
+  description = "Number of OpenSearch data nodes. 2 (one per AZ across the first two private subnets, zone-aware). The floor is enforced at 2 because zone_awareness_enabled is true in opensearch.tf — a single node fails at the AWS API."
   default     = 2
 
   validation {
-    condition     = var.opensearch_instance_count >= 1 && var.opensearch_instance_count <= 6
-    error_message = "opensearch_instance_count must be 1-6 nodes."
+    condition     = var.opensearch_instance_count >= 2 && var.opensearch_instance_count <= 6
+    error_message = "opensearch_instance_count must be 2-6 nodes (zone_awareness_enabled=true requires >= 2)."
   }
 }
 
@@ -330,8 +330,8 @@ committed tfvars; persisted in the gitignored .env.aws-prod-opensearch.local.
 OpenSearch's master-user password policy needs 8+ chars with upper+lower
 +digit+special — use `openssl rand -base64 24` (plain hex FAILS the policy,
 unlike the redis/qdrant tokens). DISCLOSURE: the value is in Terraform state
-(same class as the C2 redis token + C4 qdrant key). Rotation + the D7
-Secrets-Manager move: README C3.
+(same class as the C2 redis token; the C4 qdrant key follows the same
+pattern). Rotation + the D7 Secrets-Manager move: README C3.
 EOF
   sensitive   = true
 

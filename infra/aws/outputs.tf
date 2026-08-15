@@ -151,7 +151,8 @@ output "opensearch_security_group_id" {
   value       = aws_security_group.opensearch.id
 }
 
-# Mixed semantics, stated honestly (same pattern as qdrant_env_vars): URL +
+# Mixed semantics, stated honestly (mirrors the pattern the C4 qdrant
+# env-vars output uses): URL +
 # username are real values; the password entry is an explicit PLACEHOLDER
 # STRING pointing at the secret's source — never emitted by Terraform.
 output "opensearch_env_vars" {
