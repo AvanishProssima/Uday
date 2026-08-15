@@ -63,7 +63,7 @@ resource "aws_security_group" "redis" {
 # REDIS_URI — sessions / rate limits / queue coordination.
 resource "aws_elasticache_replication_group" "main" {
   replication_group_id = "${local.name_prefix}-redis"
-  description          = "prossima-prod main Redis (REDIS_URI) — sessions, rate limits, queue coordination."
+  description          = "prossima-prod main Redis (REDIS_URI) - sessions, rate limits, queue coordination."
 
   engine               = "redis"
   engine_version       = var.redis_engine_version
@@ -113,7 +113,7 @@ resource "aws_elasticache_replication_group" "main" {
 # REDIS_CACHE_URI — pure cache, rebuildable, no snapshots, smaller nodes.
 resource "aws_elasticache_replication_group" "cache" {
   replication_group_id = "${local.name_prefix}-redis-cache"
-  description          = "prossima-prod cache Redis (REDIS_CACHE_URI) — rebuildable cache."
+  description          = "prossima-prod cache Redis (REDIS_CACHE_URI) - rebuildable cache."
 
   engine               = "redis"
   engine_version       = var.redis_engine_version
