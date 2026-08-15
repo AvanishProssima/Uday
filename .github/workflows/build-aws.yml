@@ -8,6 +8,8 @@
 # Trigger: workflow_dispatch (one component at a time) or push to main (all).
 # Front is special-cased to build TWO targets (workers + front-api) from a
 # single Dockerfile, mirroring action.yml:187-240 — same image, two ECR tags.
+# litellm is a THIN build: pinned upstream digest + baked litellm/config.yaml
+# (dockerfiles/litellm.Dockerfile) — the 7th component, pushes to dust/litellm.
 
 name: Build & Push to ECR (AWS)
 
@@ -25,6 +27,7 @@ on:
           - connectors
           - oauth
           - egress-proxy
+          - litellm
   push:
     branches: [main]
 
@@ -50,7 +53,7 @@ jobs:
       - id: set
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            echo 'matrix=["front-api","front-workers","core","connectors","oauth","egress-proxy"]' >> "$GITHUB_OUTPUT"
+            echo 'matrix=["front-api","front-workers","core","connectors","oauth","egress-proxy","litellm"]' >> "$GITHUB_OUTPUT"
           else
             # Single dispatched component → one-element matrix.
             echo "matrix=[\"${{ inputs.component }}\"]" >> "$GITHUB_OUTPUT"
@@ -228,6 +231,10 @@ jobs:
             connectors)    DOCKERFILE="connectors.Dockerfile" ;;
             oauth)         DOCKERFILE="oauth.Dockerfile" ;;
             egress-proxy)  DOCKERFILE="egress-proxy.Dockerfile" ;;
+            # Thin build: pinned upstream digest + baked config — declares no
+            # ARGs, so the generic BUILD_ARGS/COMMIT_HASH flags below are
+            # harmlessly ignored (Docker warns, does not fail).
+            litellm)       DOCKERFILE="litellm.Dockerfile" ;;
             *) echo "::error::Unknown component ${{ matrix.component }}"; exit 1 ;;
           esac
 
