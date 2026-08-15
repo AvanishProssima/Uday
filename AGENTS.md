@@ -2,35 +2,30 @@
 
 # Work history
 
-## C2 ElastiCache Redis — authored, review-hardened, merged (added 2026-08-15)
+## C2 ElastiCache Redis — applied + smoked (added 2026-08-15; merged #54/#59/#60)
 
-`infra/aws/elasticache.tf` merged to main (PR #54 + review-fix commit): two
-Multi-AZ replication groups — `prossima-prod-redis` (REDIS_URI,
-cache.t4g.small ×2, 1-day snapshots) + `prossima-prod-redis-cache`
-(REDIS_CACHE_URI, cache.t4g.micro ×2). TLS-in-transit required, CMK at-rest,
-private subnets, SG 6379 from vpc_cidr (D2 tightens), engine 7.1 (region max,
-validated in-variable), `prevent_destroy` on both. **AUTH token at creation**
-(#56 — adding later forces disruptive rotation): required sensitive
-`var.redis_auth_token` via `TF_VAR_redis_auth_token`, never in committed
-tfvars. ~$48/mo.
+`infra/aws/elasticache.tf` merged (PR #54 + review-fix commit; PR #60 hotfix)
+and **applied live**: `prossima-prod-redis` (REDIS_URI, t4g.small ×2) +
+`prossima-prod-redis-cache` (REDIS_CACHE_URI, t4g.micro ×2), Multi-AZ, TLS
+required, CMK at-rest, AUTH token at creation. Endpoints:
+`master.prossima-prod-redis{,-cache}.jkq6kz.apse2.cache.amazonaws.com:6379`.
+**Smoke green** (SSM bastion + tunnels 16379/16380, repo node-redis):
+both groups `PING=PONG` + SET/GET/DEL round-trip over TLS+AUTH. Re-plan →
+"No changes"; bastion terminated. **Token:** hex, gitignored
+`.env.aws-prod-redis.local`; D2 wires `rediss://default:<token>@…` URIs +
+`REDIS_TLS_CA` (#59/#57 — app-level CA smoke stays D2-gated). #8 stays open
+for D2 wiring only.
 
-**PR #59 (merged): node-redis CA trust for `rediss://`.** ElastiCache certs
-chain to the ElastiCache CA, not Node's trust store — corrects #54's original
-"zero code change" claim (same class as the C1 sslmode/CA gotcha). New
-`front/lib/api/redis_tls.ts` (`REDIS_TLS_CA` path-or-inline-PEM + fail-closed
-`REDIS_REJECT_UNAUTHORIZED=false` opt-out), wired into
-front/connectors clients, env-check guards, 6/6 tests, tsgo ×3 exit 0.
-**TLS trust itself is supplied at D2** via the CA bundle env var.
-
-**NOT yet done (next session):** `TF_VAR_redis_auth_token` generation — use
-`openssl rand -hex 24` (48 hex chars; `openssl rand -base64 32` can emit `/`,
-which ElastiCache rejects — variable description says so too), stored to
-gitignored `.env.aws-prod-redis.local` → `./tf.sh apply` (~10–15 min) →
-SSM-bastion tunnel on a non-6379 local port + `redis-cli --tls -a "$TOKEN"
-ping` → PONG (endpoints are private; laptop can't reach them directly).
-`redis-cli --tls` doesn't verify certs by default, so no CA needed for that
-probe; #57's app-level CA smoke stays D2-gated. Issues #55/#56 closed on
-merge; #57 + #8 open until apply + smoke.
+**Gotchas learned live (folded into PRs #60 + issue comments):**
+1. **ElastiCache rejects non-ASCII in `description`** — em-dash U+2014 →
+   `InvalidParameterValue: … non-printable control characters`. ASCII-only.
+2. **redis 4.7.x socket options are FLAT** — `{ tls: true, rejectUnauthorized:
+   false }`; nesting them under `tls: {...}` is silently ignored (handshake
+   then fails on hostname mismatch through a tunnel). Connectors' merged code
+   documents this; the front 4.6.x shape differs.
+3. **`node -e '…' VAR=x` does not set env** — the assignment must precede
+   `node`. A WRONGPASS from a probe usually means the env never arrived, not
+   a bad secret.
 
 ## C1 RDS — applied, initialized, migrated (added 2026-08-15)
 
