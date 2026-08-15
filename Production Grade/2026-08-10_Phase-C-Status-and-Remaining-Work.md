@@ -340,20 +340,28 @@ expected — Phase C and the IAM/SG wiring in D2 are designed to converge.
 
 ## 7. Quick reference — what to do next (in order)
 
-1. **(✅ done + verified 2026-08-14)** tfstate bootstrap + root MFA + B1
-   foundation apply — all confirmed live in the deploy account (see P-2).
-   One gap fixed: tfstate-bucket versioning.
-2. **(done 2026-08-14)** Doc chain #46 → #47, plus #42 (C5 code), #49 (C6
-   multi-bucket test), #51 (C3 region settings) and the #52 workstream merge —
-   all ✅ merged; the plan of record now matches the code. (#41/#43/#48 closed
-   superseded; #48's content is folded into `MANUAL_STEPS.md`.)
-3. **(✅ done 2026-08-15)** **C1 APPLIED + INITIALIZED + MIGRATED** — primary
-   live, 130/63/16/2 tables, ssl=on, re-plan clean. Replica deferred (AWS
-   PG+MMUP limitation); `.env` swap held until D2; creds in
-   `.env.aws-prod-rds.local` (gitignored local file).
-4. **(next)** Author C2/C3/C4/C6 Terraform in `infra/aws/` + the C3 ES→OpenSearch
-   client swap (one branch each off the active base, `ws-2/c<N>-<slug>`), then
-   apply each + per-ticket smoke. No spend until apply.
-5. **(you)** Author C5 IaC (needs C1 ✅ + C3 outputs) → `TEMPORAL_MTLS` code →
-   apply → register search attributes → set `TEMPORAL_ADDRESS`.
-6. **Phase C done →** Phase D (D1–D7), carrying the §5 runtime-wiring checklist.
+1. **(✅ done)** tfstate bootstrap + root MFA + B1 foundation (verified 2026-08-14).
+2. **(✅ done 2026-08-14)** Doc chain #46/#47 + #42/#49/#51 + #52 workstream merge.
+3. **(✅ done 2026-08-15)** **C1 APPLIED + INITIALIZED + MIGRATED** (130/63/16/2
+   tables, ssl=on; replica deferred — AWS PG+MMUP limitation; `.env` swap held
+   to D2; creds in `.env.aws-prod-rds.local`).
+4. **(✅ done 2026-08-15)** **C2 APPLIED + SMOKED** (PONG + round-trip on both
+   groups over TLS+AUTH; token in `.env.aws-prod-redis.local`; #8 open for D2
+   wiring only). **C6 APPLIED + DoD 9/9** (55 adds; smoke partial — host
+   ETIMEDOUT, every bucket passed ≥1 run; #12 open for one clean 8/8 + the
+   D2/C7-gated flip). **B4 code merged** (#62, deep-reviewed; first image
+   operator-gated on GHA billing + `DEPOT_*` secrets — see issue #5).
+5. **(⬅ NEXT)** **C4 Qdrant on EC2 (#10)** — author on `ws-2/c4-qdrant-ec2`,
+   PR `Refs #10`, operator review before merge, then apply + authenticated
+   smoke. Carry the C1/C2/C6 conventions (see TICKET-C4 + AGENTS.md gotchas:
+   ASCII-only AWS descriptions, prevent_destroy + break-glass, foundation CMK,
+   validated vars pinned in tfvars, Phase=C tags, real `TF_VAR_redis_auth_token`
+   for plans from `.env.aws-prod-redis.local`). **API-key auth is mandatory**
+   (core refuses to boot without `QDRANT_CLUSTER_0_API_KEY` —
+   `core/src/data_sources/qdrant.rs:83-96`).
+6. **Then C3 OpenSearch (#9)** — domain IaC + the ES→OpenSearch client swap
+   (two PRs; `*.settings.ap-southeast-2.json` already in-tree from #51).
+7. **Then C5 Temporal (#11)** — `TEMPORAL_MTLS` code + the self-contained IaC
+   (own RDS + OpenSearch; register search attributes; set `TEMPORAL_ADDRESS`).
+8. **Phase C done →** Phase D (D1–D7), carrying the §5 runtime-wiring checklist
+   (C7 avatar fallback MUST land before any `STORAGE_BACKEND=s3` flip).
