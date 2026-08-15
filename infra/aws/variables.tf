@@ -204,3 +204,38 @@ replica env vars then alias the primary until this is toggled back on.
 EOF
   default     = true
 }
+
+# ---------------------------------------------------------------------------
+# Phase C2 — ElastiCache Redis.
+# ---------------------------------------------------------------------------
+
+variable "redis_engine_version" {
+  type        = string
+  description = "Redis engine version. ap-southeast-2 tops out at 7.1 (describe-cache-engine-versions, checked 2026-08-15); parameter group family must match the major (default.redis7)."
+  default     = "7.1"
+
+  # parameter_group_name in elasticache.tf is hardcoded to the redis7 family;
+  # a 6.x value here would silently mismatch it at apply time (#55).
+  validation {
+    condition     = can(regex("^7\\.[0-9]+$", var.redis_engine_version))
+    error_message = "redis_engine_version must be 7.x (e.g. \"7.1\") — the parameter group family is hardcoded to default.redis7 in elasticache.tf. Bump the family there when moving to a new major."
+  }
+}
+
+variable "redis_auth_token" {
+  type        = string
+  description = "AUTH token for both ElastiCache replication groups (#56 — set at creation; adding one later forces a disruptive rotation). REQUIRED and sensitive: supply via TF_VAR_redis_auth_token (never in committed tfvars). Generate e.g. `openssl rand -base64 32` (16-128 chars, no / \" @ control chars). D2 wires it into rediss://default:<token>@<host>:6379 URIs — node-redis parses it from the URL, zero code change."
+  sensitive   = true
+}
+
+variable "redis_main_node_type" {
+  type        = string
+  description = "Node type for the REDIS_URI group (sessions/rate limits/queue coordination). 2 nodes (Multi-AZ) ≈ 2× ~$16/mo."
+  default     = "cache.t4g.small"
+}
+
+variable "redis_cache_node_type" {
+  type        = string
+  description = "Node type for the REDIS_CACHE_URI group (rebuildable cache). 2 nodes (Multi-AZ) ≈ 2× ~$8/mo."
+  default     = "cache.t4g.micro"
+}
