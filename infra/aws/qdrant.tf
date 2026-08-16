@@ -36,9 +36,12 @@
 #   - host networking for the container (not docker-bridge + -p): on a
 #     dedicated one-container node the advertised gossip URI is then the host
 #     IP with no DNAT in the path; the SG (not docker) gates every port.
-#   - /qdrant/storage: XFS, mounted by LABEL (nofail), discovered as "the
-#     NVMe disk with no partition table" so a re-attached volume (post
-#     replacement) is recognised by filesystem, not re-formatted.
+#   - /qdrant/storage: XFS, mounted by LABEL (nofail), identified by the
+#     EXACT EBS volume ID via its NVMe serial (volume ID with the hyphen
+#     dropped — AWS-documented) so a re-attached volume (post replacement)
+#     is recognised by identity, never re-formatted, and a missing
+#     attachment leaves Qdrant INACTIVE (fail-closed gate in the template +
+#     RequiresMountsFor/ExecStartPre guards in the unit).
 #
 # D2 hand-off: QDRANT_CLUSTER_0_URL = http://<primary private ip>:6334 (the
 # qdrant_grpc_url output; qdrant-client 1.18 builds an insecure channel from
@@ -237,6 +240,10 @@ resource "aws_instance" "qdrant_primary" {
     # --uri http://qdrant_primary:6335).
     qdrant_uri       = "http://${local.qdrant_private_ips.primary}:6335"
     qdrant_bootstrap = ""
+    # The EXACT data volume this node must boot from — the bootstrap script
+    # matches it by NVMe serial (volume ID, hyphen dropped) and refuses to
+    # start Qdrant until it is mounted (fail-closed; see .tftpl header).
+    volume_id = aws_ebs_volume.qdrant_storage["primary"].id
   })
 
   # Any user_data change (API-key rotation, image bump) replaces BOTH nodes;
@@ -307,6 +314,8 @@ resource "aws_instance" "qdrant_secondary" {
     # depends_on below; cloud-init retries the pull but --bootstrap needs
     # the primary answering on 6335, which systemd Restart=always covers).
     qdrant_bootstrap = "--bootstrap http://${local.qdrant_private_ips.primary}:6335"
+    # Fail-closed volume identity for this node (see the primary's comment).
+    volume_id = aws_ebs_volume.qdrant_storage["secondary"].id
   })
 
   user_data_replace_on_change = true
@@ -334,9 +343,11 @@ resource "aws_instance" "qdrant_secondary" {
 }
 
 # (6) Attach the data volumes. /dev/sdf lands as an NVMe device on AL2023
-# (usually /dev/nvme1n1); user_data discovers it structurally (the NVMe disk
-# with no partition table), so the device name is advisory. stop_instance_
-# before_detaching keeps the sequence clean on instance replacement.
+# (name not guaranteed — Nitro enumeration is unstable); user_data identifies
+# the EXACT volume by its NVMe serial (volume ID, hyphen dropped — the
+# AWS-documented mapping) and refuses to start Qdrant until it is mounted,
+# so the device name is advisory. stop_instance_before_detaching keeps the
+# sequence clean on instance replacement.
 resource "aws_volume_attachment" "qdrant_storage" {
   for_each = toset(["primary", "secondary"])
 

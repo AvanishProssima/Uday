@@ -4,58 +4,89 @@
 # (user_data_replace_on_change) — pinned IPs + retained EBS volumes keep the
 # cluster re-formable. Idempotent: safe across reboots and re-attachments.
 #
+# FAIL-CLOSED ON THE DATA VOLUME: the aws_volume_attachment is a separate
+# post-instance resource, so this script can run BEFORE the gp3 volume is
+# attached. Qdrant must never start on the disposable 8-GB root disk — the
+# script refuses to install/start anything Qdrant-related until findmnt proves
+# the EXPECTED volume (matched by EBS volume ID -> NVMe serial) is mounted at
+# /qdrant/storage, and the systemd unit re-checks the mount before every
+# start (RequiresMountsFor + ExecStartPre findmnt).
+#
 # Plain $VAR and $(...) stay literal (HCL templates only touch the
 # dollar-brace form); the placeholders in that form are Terraform-injected:
-# role, api_key, qdrant_image, qdrant_uri, qdrant_bootstrap.
+# role, api_key, qdrant_image, qdrant_uri, qdrant_bootstrap, volume_id.
 set -euxo pipefail
 
 # ---------------------------------------------------------------------------
-# (1) Data volume: discover, format once, mount by LABEL.
-#
-# The attached gp3 volume surfaces as an NVMe disk with NO partition table
-# (the AL2023 root disk always carries partitions, and is nvme0n1 — both
-# guards). Discovery is structural so a RE-ATTACHED volume (post instance
-# replacement) is recognised by its existing filesystem and never
-# re-formatted. Retries briefly: cloud-init can beat the volume attach.
-# ---------------------------------------------------------------------------
-find_data_disk() {
-  for d in /dev/nvme*n1; do
-    [ -b "$d" ] || continue
-    case "$d" in /dev/nvme0n1) continue ;; esac
-    if [ -z "$(lsblk -nrpo PARTTYPE "$d" | tr -d '[:space:]')" ]; then
-      echo "$d"
-      return 0
-    fi
-  done
-  return 1
-}
-
-DATA_DEV=""
-for _try in $(seq 1 30); do
-  if DATA_DEV="$(find_data_disk)"; then break; fi
-  sleep 2
-done
-
-if [ -n "$DATA_DEV" ]; then
-  if ! blkid "$DATA_DEV" | grep -q TYPE=; then
-    mkfs.xfs -L qdrant-storage "$DATA_DEV"
-  fi
-  mkdir -p /qdrant/storage
-  if ! grep -q '^LABEL=qdrant-storage' /etc/fstab; then
-    echo 'LABEL=qdrant-storage /qdrant/storage xfs defaults,nofail 0 2' >> /etc/fstab
-  fi
-  mount -L qdrant-storage /qdrant/storage || mount -a
-else
-  # nofail above means the node still boots; qdrant would then run on the
-  # root disk — surface the condition loudly instead of failing silently.
-  echo "C4-BOOTSTRAP-WARN: no data disk found after 60s; /qdrant/storage not mounted" >&2
-fi
-
-# ---------------------------------------------------------------------------
-# (2) Docker engine from the AL2023 repos.
+# (1) Docker engine from the AL2023 repos — installed FIRST so that a failed
+# volume gate (below) still leaves a debuggable node (SSM in, rerun this
+# script after fixing the attachment) without redoing the dnf work.
 # ---------------------------------------------------------------------------
 dnf install -y docker
 systemctl enable --now docker
+
+# ---------------------------------------------------------------------------
+# (2) Data volume: find the EXACT expected EBS volume, format once, mount by
+# LABEL, then hard-gate on findmnt.
+#
+# Identity, not structure: Nitro NVMe device names are not stable
+# (docs.aws.amazon.com/ebs/latest/userguide/identify-nvme-ebs-device.html),
+# so the disk is identified by its NVMe serial number, which AWS sets to the
+# EBS volume ID with the hyphen removed ("vol-0abc..." -> serial "vol0abc...").
+# A RE-ATTACHED volume (post instance replacement) is therefore recognised by
+# its volume ID, and a volume that belongs to a different resource can never
+# be picked up. Waits up to ~7.5 min: the attachment resource is created
+# after the instance and can race cloud-init.
+# ---------------------------------------------------------------------------
+expected_serial="$(printf '%s' '${volume_id}' | tr -d '[:space:]-' | tr '[:upper:]' '[:lower:]')"
+
+nvme_serial() {
+  # lsblk SERIAL is the AWS-documented read; /sys fallback covers odd udev states.
+  # ($$-prefixed braces below are HCL-escaped bash parameter expansion.)
+  local s
+  s="$(lsblk -nrpo SERIAL "$1" 2>/dev/null || true)"
+  if [ -z "$s" ] && [ -r "/sys/block/$${1##*/}/serial" ]; then
+    s="$(cat "/sys/block/$${1##*/}/serial")"
+  fi
+  printf '%s' "$s" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]'
+}
+
+DATA_DEV=""
+for _try in $(seq 1 90); do
+  for d in /dev/nvme*n1; do
+    [ -b "$d" ] || continue
+    if [ "$(nvme_serial "$d")" = "$expected_serial" ]; then
+      DATA_DEV="$d"
+      break
+    fi
+  done
+  [ -n "$DATA_DEV" ] && break
+  sleep 5
+done
+
+if [ -z "$DATA_DEV" ]; then
+  echo "C4-BOOTSTRAP-FATAL: expected EBS volume ${volume_id} (serial $${expected_serial}) not attached after ~450s; refusing to configure or start Qdrant on the root disk. Fix the attachment and rerun: sudo bash /var/lib/cloud/instance/user-data.txt" >&2
+  exit 1
+fi
+
+# Format ONCE: only when the device carries no filesystem (blkid empty). A
+# re-attached volume keeps its XFS and its LABEL — never re-formatted.
+if ! blkid "$DATA_DEV" | grep -q TYPE=; then
+  mkfs.xfs -L qdrant-storage "$DATA_DEV"
+fi
+
+mkdir -p /qdrant/storage
+if ! grep -q '^LABEL=qdrant-storage' /etc/fstab; then
+  echo 'LABEL=qdrant-storage /qdrant/storage xfs defaults,nofail 0 2' >> /etc/fstab
+fi
+mount -L qdrant-storage /qdrant/storage || true
+if ! findmnt /qdrant/storage >/dev/null 2>&1; then
+  mount -a || true
+fi
+if ! findmnt /qdrant/storage >/dev/null 2>&1; then
+  echo "C4-BOOTSTRAP-FATAL: /qdrant/storage (volume ${volume_id} on $${DATA_DEV}) did not mount; refusing to start Qdrant. Inspect: lsblk, blkid $${DATA_DEV}, findmnt /qdrant/storage" >&2
+  exit 1
+fi
 
 # ---------------------------------------------------------------------------
 # (3) API key (0600, root-only) — consumed via docker --env-file. The key is
@@ -76,17 +107,26 @@ chmod 0600 /etc/qdrant/qdrant.env
 # pinned host IP, no docker-bridge DNAT in the Raft path; the SG gates the
 # ports. --ulimit mirrors the compose nofile 64000; ./qdrant --uri/--bootstrap
 # mirror the compose cluster flags.
+#
+# MOUNT GUARDS (fail-closed, belt and braces beyond the script gate above):
+#   - RequiresMountsFor=/qdrant/storage orders the unit after the mount unit
+#     (fstab-generated) and fails activation if the mount is down — a reboot
+#     into a missing volume leaves Qdrant inactive, never on the root disk.
+#   - ExecStartPre findmnt is the final check at every (re)start: if
+#     /qdrant/storage is not a mountpoint, the start aborts.
 # ---------------------------------------------------------------------------
 cat > /etc/systemd/system/qdrant.service <<UNITEOF
 [Unit]
 Description=Qdrant vector database node (${role}, Phase C4)
 Requires=docker.service
+RequiresMountsFor=/qdrant/storage
 After=docker.service network-online.target
 Wants=network-online.target
 
 [Service]
 Restart=always
 RestartSec=5
+ExecStartPre=/usr/bin/findmnt /qdrant/storage
 ExecStartPre=-/usr/bin/docker rm -f qdrant
 ExecStart=/usr/bin/docker run --name qdrant \
   --network host \
@@ -106,7 +146,9 @@ UNITEOF
 systemctl daemon-reload
 systemctl enable qdrant
 # start (not --now) then tolerate an initial pull failure: the unit's
-# Restart=always keeps retrying, so a flaky first pull self-heals.
+# Restart=always keeps retrying, so a flaky first pull self-heals. (If the
+# volume vanished between the gate above and this point, the unit's own
+# RequiresMountsFor/ExecStartPre guards keep it inactive instead.)
 systemctl restart qdrant || true
 
-echo "C4-BOOTSTRAP-DONE (${role})" >&2
+echo "C4-BOOTSTRAP-DONE (${role}, volume ${volume_id} on $${DATA_DEV})" >&2
