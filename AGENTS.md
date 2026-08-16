@@ -2,6 +2,47 @@
 
 # Work history
 
+## C3 OpenSearch domain IaC — review-fix pass on PR #68 (added 2026-08-16; NOT merged)
+
+killer-block-coder-95 reviewed PR #68 with 8 inline findings (7× P1 + 1× P2 +
+1× Standards GEN1/GEN2). **All closed in `d48841d`** (+ self-review follow-up
+`c656422`), verified, and replied to per-comment; verdict posted: **mergeable**.
+The matt-pocock flow ran end-to-end: `to-tickets` (6 tickets in
+`.scratch/pr68-c3-review/issues/`) → `implement` → `code-review` (two-axis
+sub-agents).
+
+**Fixes:** (1) sizing decision **recorded on #9** (comment 5309259397:
+workload/capacity/availability, N−1 = 50% capacity, accepted t3.small
+trade-off, upgrade triggers) — opensearch.tf/variables.tf/tfvars/README now
+cite it; "operator decision 2026-08-16"/"Multi-AZ parity" strings grep to 0.
+(2) `opensearch_env_vars` output **removed** (prose under a deployable
+ELASTICSEARCH_PASSWORD key — an iterating D2 consumer would install the
+marker and fail auth; no merged sibling does this). D2 consumes
+`opensearch_endpoint` + `opensearch_master_username`. (3) README password
+generator = **rejection loop** (single `openssl rand -base64 24` fails the
+special-char check ~36% — base64's only specials are `+`/`/`; 2000-iteration
+proof: 0 invalid, avg 1.53 draws). (4) README DoD path executable: exact SSM
+`start-session` (local 9443) + **hosts-entry routing** preserving
+hostname/SNI — works for curl AND the tsx script (no `--resolve`), and
+survives D2's `rejectUnauthorized` hardening flip — + cleanup sed +
+`REGION=ap-southeast-2` on **all three full-form index commands** (env
+prefixes are per-command; shorthand would run bare — the self-review Spec
+axis caught this). (5) version regex pinned `^OpenSearch_2\.[0-9]+$`.
+(6) EBS ceiling 1024→**100** (live `describe-instance-type-limits`,
+t3.small.search @ 2.19; revisit when instance type changes). (7) password
+length 256→**128** (AWS MasterUserPassword cap). (8) `timeouts` block
+removed (provider ~> 6.0 / locked 6.58.0 defaults are create 90m / update
+180m / delete 90m — the block HALVED update while claiming the opposite).
+
+**Verification:** fmt clean, validate Success, real `tf.sh plan` = **2 to
+add / 0 / 0** (password 0 occurrences in plan text), 11-case red-verification
+harness (bad values fail with the NEW messages, valid pass), existing operator
+password still valid, merge-tree vs #66 (C4) conflict surface identical
+pre/post fix (6 markers, same 5 files — documented append-order recipe holds).
+PR body updated (env-vars mention, 90-min-timeouts mention, sizing citation).
+**C4 note:** #66's `qdrant_env_vars` has the same prose-under-env-key shape —
+same fix applies in its review.
+
 ## C6 S3 buckets — applied + DoD-verified (added 2026-08-15; merged #63+#64)
 
 `infra/aws/s3.tf` merged (PR #63 + the operator's #64 review fixes: prevent_destroy,
