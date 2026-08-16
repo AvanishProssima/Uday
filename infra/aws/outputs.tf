@@ -151,15 +151,11 @@ output "opensearch_security_group_id" {
   value       = aws_security_group.opensearch.id
 }
 
-# Mixed semantics, stated honestly (mirrors the pattern the C4 qdrant
-# env-vars output uses): URL +
-# username are real values; the password entry is an explicit PLACEHOLDER
-# STRING pointing at the secret's source — never emitted by Terraform.
-output "opensearch_env_vars" {
-  description = "Env vars front-api needs for search/analytics: ELASTICSEARCH_URL + USERNAME (real values) + PASSWORD (PLACEHOLDER STRING — secret never emitted; see .env.aws-prod-opensearch.local)."
-  value = {
-    ELASTICSEARCH_URL      = "https://${aws_opensearch_domain.app.endpoint}"
-    ELASTICSEARCH_USERNAME = var.opensearch_master_username
-    ELASTICSEARCH_PASSWORD = "(sensitive — operator-held in .env.aws-prod-opensearch.local; D2 task secret, D7 Secrets Manager)"
-  }
-}
+# No aggregate env-vars map here on purpose: a map an automation path might
+# iterate key→env-var cannot carry the password (Terraform never emits it), so
+# a mixed map would put prose under ELASTICSEARCH_PASSWORD and auth would fail
+# if installed verbatim (review finding, PR #68). D2 consumes
+# opensearch_endpoint + opensearch_master_username directly; the password is a
+# task secret from the operator-held .env.aws-prod-opensearch.local (D7: a
+# Secrets Manager ARN — to be exposed as its own output when that secret
+# exists). Mirrors the merged-sibling pattern (names/real values only).

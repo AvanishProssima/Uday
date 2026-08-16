@@ -440,7 +440,11 @@ dominate.
 `opensearch.tf` provisions the app's search/analytics cluster as a VPC-only
 OpenSearch Service domain: **engine OpenSearch_2.19** (newest 2.x in-region,
 `list-versions` checked live 2026-08-16), **t3.small.search ×2 across 2 AZs**
-(zone-aware, Multi-AZ parity with C1/C2/C4 — operator decision 2026-08-16),
+(zone-aware; the workload/capacity/availability decision — including the
+accepted AWS "avoid t3.small in production" trade-off, the N−1 capacity
+property, and upgrade triggers — is recorded on
+[issue #9](https://github.com/prossima-ai/Beta-App-ProssimaAI/issues/9),
+2026-08-16),
 20 GB gp3/node, **foundation CMK at rest**, node-to-node TLS, HTTPS enforced
 (TLS 1.2 minimum), private subnets, SG 443 from `vpc_cidr` (D2 tightens to
 the ECS task SG).
@@ -457,8 +461,19 @@ credentials, and the SG keeps the endpoint VPC-internal).
 
 ```bash
 # once, ever — base64, NOT hex: OpenSearch's master-user policy needs
-# upper+lower+digit+special (plain hex fails it, unlike the redis/qdrant tokens)
+# upper+lower+digit+special, 8-128 chars (plain hex fails it, unlike the
+# redis/qdrant tokens; AWS caps MasterUserPassword at 128).
+# REJECTION LOOP (required): base64's only special characters are + and / —
+# a single `openssl rand -base64 24` draw has NONE of them ~36% of the time
+# and would fail the Terraform validation. Regenerate until all four
+# classes are present (typically 1-2 draws).
 PW=$(openssl rand -base64 24)
+until printf '%s' "$PW" | grep -q '[[:lower:]]' \
+   && printf '%s' "$PW" | grep -q '[[:upper:]]' \
+   && printf '%s' "$PW" | grep -q '[[:digit:]]' \
+   && printf '%s' "$PW" | grep -q '[^[:alnum:]]'; do
+  PW=$(openssl rand -base64 24)
+done
 umask 177 && printf 'TF_VAR_opensearch_master_password=%s\nELASTICSEARCH_USERNAME=prossima_master\nELASTICSEARCH_PASSWORD=%s\n' "$PW" "$PW" \
   > .env.aws-prod-opensearch.local
 
@@ -474,14 +489,39 @@ master password is TF-injected, so it **lands in Terraform state**.
 
 ### After `terraform apply` — DoD verification (issue #9)
 
-Via an SSM bastion (C1 pattern; or `aws ssm start-session` onto a Qdrant node
-post-C4) + port-forward 443, with basic auth:
+The domain endpoint is VPC-private — reach it from the laptop in three steps:
+
+1. **Bastion**: launch the C1 SSM bastion (Phase C1 "Operator steps", steps
+   0-1 — the `prossima-ssm-bastion` instance profile is retained for reuse;
+   they yield `$BASTION_ID`). Post-C4, any SSM-managed in-VPC host (e.g. a
+   Qdrant node) works identically — the command below is host-agnostic.
+2. **Tunnel**: port-forward a local port to the domain's 443 through SSM.
+3. **Routing**: map the domain hostname to the local port so TLS SNI and
+   certificate validation see the REAL hostname (the connection goes to the
+   tunnel, not to the unroutable VPC address). curl could do this per-call
+   with `--resolve`, but the tsx index script has no equivalent — a hosts
+   entry works for BOTH.
+
+```bash
+# (2) Port-forward local 9443 -> domain 443. Run in its own shell; stays open.
+#     9443 to avoid clashing with the C1 (15432) / C2 (16379/16380) tunnels.
+aws ssm start-session --target "$BASTION_ID" \
+  --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters '{"host":["<opensearch_endpoint minus https://>"],"portNumber":["443"],"localPortNumber":["9443"]}'
+
+# (3) Route the domain hostname to the tunnel (sudo; removed again in the
+#     cleanup step at the end).
+ENDPOINT_HOST=<opensearch_endpoint minus https://>
+echo "127.0.0.1 $ENDPOINT_HOST" | sudo tee -a /etc/hosts
+```
+
+With basic auth, through the tunnel (note the `:9443` port everywhere):
 
 ```bash
 curl -su prossima_master:"$ELASTICSEARCH_PASSWORD" \
-  https://<opensearch_endpoint minus https://>/_cat/plugins | grep analysis-icu   # bundled — DoD
+  "https://$ENDPOINT_HOST:9443/_cat/plugins" | grep analysis-icu   # bundled — DoD
 curl -su prossima_master:"$ELASTICSEARCH_PASSWORD" \
-  https://<...>/_cluster/health                                                  # green
+  "https://$ENDPOINT_HOST:9443/_cluster/health"                    # green
 # no/incorrect password -> 401 (auth verified); then re-plan -> "No changes"
 ```
 
@@ -491,20 +531,30 @@ are in-tree from #51):
 ```bash
 # NOTE: run from front/ — tsx resolves the @app alias from front/tsconfig.json
 # (verified live 2026-08-16: the root-cwd form fails with Cannot find module).
+# REGION is REQUIRED outside development: create_elasticsearch_index.ts reads
+# it via EnvironmentConfig.getEnvVariable("REGION") when NODE_ENV != development.
 cd front
-ELASTICSEARCH_URL=https://<endpoint> ELASTICSEARCH_USERNAME=... ELASTICSEARCH_PASSWORD=... \
+REGION=ap-southeast-2 \
+ELASTICSEARCH_URL="https://$ENDPOINT_HOST:9443" \
+ELASTICSEARCH_USERNAME=prossima_master ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
   npx tsx scripts/create_elasticsearch_index.ts --index-name agent_message_analytics --index-version 2
 # then --index-name user_search --index-version 1, and
 #     --index-name agent_document_outputs --index-version 1
 
 # DoD "search works": an explicit search round-trip through the domain
 curl -su prossima_master:"$ELASTICSEARCH_PASSWORD" \
-  https://<...>/front.user_search/_search -H 'Content-Type: application/json' \
+  "https://$ENDPOINT_HOST:9443/front.user_search/_search" \
+  -H 'Content-Type: application/json' \
   -d '{"query":{"match":{"full_name":"smoke"}},"size":1}'   # 200 + hits.total (0 is fine)
+
+# Cleanup: drop the hosts entry (and terminate the bastion if you launched one).
+sudo sed -i "/ $ENDPOINT_HOST\$/d" /etc/hosts
 ```
 
-D2 wires `ELASTICSEARCH_URL`/`USERNAME`/`PASSWORD` from the
-`opensearch_env_vars` output (+ the password as a task secret, D7).
+D2 wires `ELASTICSEARCH_URL` from the `opensearch_endpoint` output and
+`ELASTICSEARCH_USERNAME` from `opensearch_master_username`; the password
+never transits Terraform outputs (operator-held `.env.aws-prod-opensearch.local`
+→ D2 task secret; D7: Secrets Manager, exposed as its own ARN output then).
 
 ### Password rotation (v1) + the D7 path
 

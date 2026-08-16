@@ -23,8 +23,10 @@
 # opensearch_master_password and lands in Terraform state. Rotation path +
 # the D7 (Secrets Manager) move: README C3.
 #
-# Sizing (operator decision 2026-08-16): t3.small.search x2 across 2 AZs
-# (Multi-AZ parity with C1/C2/C4). Engine OpenSearch_2.19 — the newest 2.x
+# Sizing: t3.small.search x2 across 2 AZs — the workload/capacity/availability
+# decision (incl. the accepted AWS "avoid t3.small in production" trade-off
+# and the upgrade triggers) is RECORDED on issue #9 (comment 2026-08-16).
+# Engine OpenSearch_2.19 — the newest 2.x
 # in ap-southeast-2 (list-versions, checked live 2026-08-16); 3.x exists but
 # the ticket scopes 2.x and the client pin (opensearch-js 2.13) targets the
 # 2.x server line.
@@ -60,8 +62,11 @@ resource "aws_security_group" "opensearch" {
   })
 }
 
-# (2) The domain. Creation takes ~15-45 min (FGAC + VPC + Multi-AZ), so the
-# timeouts are raised well past the provider default.
+# (2) The domain. Creation takes ~15-45 min (FGAC + VPC + Multi-AZ), and a
+# blue/green update can run longer. The provider defaults (create 90m /
+# update 180m / delete 90m at the pinned v6.58.0) are already sized for
+# that — no timeouts override (an override that lowers update below 180m
+# would kill legitimate blue/green deploys).
 #
 # prevent_destroy must be a literal bool (Terraform forbids a variable
 # here). The domain holds the search + analytics indices (user_search,
@@ -137,12 +142,6 @@ resource "aws_opensearch_domain" "app" {
       },
     ]
   })
-
-  # Domain create/update with FGAC + Multi-AZ is slow (blue/green deploys).
-  timeouts {
-    create = "90m"
-    update = "90m"
-  }
 
   tags = merge(local.common_tags, {
     Name    = "${local.name_prefix}-opensearch"
