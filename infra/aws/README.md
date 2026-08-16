@@ -536,22 +536,56 @@ Then D2 wires `QDRANT_CLUSTER_0_URL` from the `qdrant_grpc_url` output +
 - **Zero-downtime (SSM):** `aws ssm start-session` onto each node → edit
   `/etc/qdrant/qdrant.env` (root, 0600) → `systemctl restart qdrant`. IPs and
   data are untouched; clients reconnect with the new key. Update
-  `.env.aws-prod-qdrant.local`, then sync Terraform (`user_data` change
-  replaces both nodes — safe, but a brief full-cluster restart; the pinned
-  IPs + retained volumes re-form it).
+  `.env.aws-prod-qdrant.local`, then sync Terraform state to the new key via
+  the **staged rollout** below (the `user_data` sync replaces nodes one at a
+  time — never both at once).
 - **D7:** move the key into Secrets Manager, delivered as an ECS task
   secret, and stop injecting via `user_data` (state no longer carries it).
 
+### Staged rollout — key / cert / image / AMI changes (one node at a time)
+
+`user_data_replace_on_change = true` means a key, cert, image, or user-data
+change marks BOTH instances for replacement. The instances deliberately carry
+**no Terraform `prevent_destroy`** (only the state-bearing EBS volumes do), and
+the EC2 termination guard is var-driven — so the replacement path is
+executable, staged secondary-first (Qdrant replication keeps every shard
+served by the other node while one side replaces):
+
+1. **Preliminary apply (guards down):** in tfvars set
+   `qdrant_deletion_protection = false`, then `./tf.sh apply` — an in-place
+   `disable_api_termination` attribute update; nothing is replaced yet.
+2. **Replace the secondary only:**
+   `./tf.sh apply -target='aws_instance.qdrant_secondary' -target='aws_volume_attachment.qdrant_storage["secondary"]'`
+   — the old secondary stops (`stop_instance_before_detaching`), the volume
+   survives (its own `prevent_destroy`), the new secondary re-attaches the
+   SAME volume by ID, boots at the SAME pinned IP, and re-joins the primary.
+3. **Verify re-join:** run the C4 smoke (below) — `/cluster` must show BOTH
+   peer URIs and `raft_info.pending_operations == 0` again.
+4. **Replace the primary:** same targeted apply for
+   `qdrant_primary` + its attachment. The secondary is already on the new
+   key/image, so the cluster keeps quorum through the swap.
+5. **Verify** (smoke) + **marker check:** a file written to
+   `/qdrant/storage/` before step 2 must still exist after step 4 — proof the
+   retained volumes carried the data through both replacements.
+6. **Guards back up:** restore `qdrant_deletion_protection = true` and apply.
+
+An AMI roll (the SSM parameter is AWS-maintained and advances with security
+updates) shows up as a normal replacement plan — run the same flow. A
+plain `terraform apply` (both nodes at once) is *possible* after step 1 but
+briefly drops single-node redundancy; the staged flow is the reviewed path.
+
 ### Teardown (break-glass)
 
-1. Edit `qdrant.tf` and flip the THREE `lifecycle.prevent_destroy` blocks
-   (both `aws_instance` + `aws_ebs_volume.qdrant_storage`) to `false` (the
-   explicit break-glass code change — Terraform forbids a variable here;
-   mirrors `rds.tf`/`elasticache.tf`/`s3.tf`).
-2. In tfvars set `qdrant_deletion_protection = false` (clears
-   `disable_api_termination`, the EC2 termination guard).
+1. In tfvars set `qdrant_deletion_protection = false` and run `./tf.sh apply`
+   FIRST (the preliminary apply — clears `disable_api_termination` in place;
+   the destroy cannot terminate the instances while the guard is up).
+2. Edit `qdrant.tf` and flip the `aws_ebs_volume.qdrant_storage`
+   `lifecycle.prevent_destroy` block to `false` (the explicit break-glass code
+   change — Terraform forbids a variable here; mirrors `rds.tf` /
+   `elasticache.tf` / `s3.tf`. The instances carry no `prevent_destroy` by
+   design — see "Staged rollout").
 3. `./tf.sh destroy` (or targeted destroy).
-4. Revert the `prevent_destroy` edits and re-raise
+4. Revert the `prevent_destroy` edit and re-raise
    `qdrant_deletion_protection` before re-applying.
 
 ### Cost (ap-southeast-2, ballpark)

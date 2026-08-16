@@ -314,10 +314,13 @@ variable "qdrant_deletion_protection" {
   description = <<EOF
 EC2 termination protection (disable_api_termination) on both nodes — the EC2
 analog of db_deletion_protection (C1). Defaults to TRUE: the prod nodes must
-survive a stray Terminate call once they hold collections. For a greenfield
-pre-traffic teardown, set this to false in tfvars AND flip the three
-lifecycle.prevent_destroy blocks in qdrant.tf to false (the break-glass code
-change) — see README "Teardown".
+survive a stray Terminate call once they hold collections. Flipping this to
+false and APPLYING is also the preliminary step of every guarded flow that
+replaces an instance (key/cert/image/AMI roll, README "Staged rollout") and
+of teardown: set false in tfvars, run ./tf.sh apply (in-place attribute
+update only), do the replacement/destroy, then restore true and apply again.
+The instances deliberately carry NO Terraform prevent_destroy — only the
+state-bearing aws_ebs_volume does.
 EOF
   default     = true
 }

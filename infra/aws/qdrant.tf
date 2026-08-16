@@ -21,13 +21,16 @@
 # key read access. Rotation path + D7 (Secrets Manager) move: README C4.
 #
 # Key design points:
-#   - PINNED PRIVATE IPs (cidrhost ... .10 in private subnets 0/1): a Qdrant
+#   - PINNED PRIVATE IPs (cidrhost ... .100 in private subnets 0/1): a Qdrant
 #     Raft cluster stores peer URIs, so an instance replacement that changed
 #     the IP could leave the peers stale. user_data_replace_on_change=true
-#     (any user_data/key/image change replaces BOTH instances) is safe BECAUSE
-#     the IPs are pinned and the data volumes (separate aws_ebs_volume
-#     resources, delete_on_termination N/A) re-attach with their filesystems:
-#     the cluster re-forms from disk at the same addresses.
+#     (any user_data/key/cert/image change replaces BOTH instances) is safe
+#     BECAUSE the IPs are pinned and the data volumes (separate
+#     aws_ebs_volume resources) re-attach with their filesystems: the
+#     cluster re-forms from disk at the same addresses. Instances carry NO
+#     Terraform prevent_destroy (only disable_api_termination via the var),
+#     so that replacement path is actually executable — README "Staged
+#     rollout" applies one node at a time; the volumes keep prevent_destroy.
 #   - STANDARD AL2023 AMI (not *minimal* — minimal has no amazon-ssm-agent,
 #     AGENTS.md C1 gotcha 2), arm64 variant to match the t4g house pattern
 #     (qdrant/qdrant:v1.18.3 ships linux/arm64 — manifest verified live
@@ -188,9 +191,11 @@ resource "aws_ebs_volume" "qdrant_storage" {
   # prevent_destroy must be a literal bool (Terraform forbids a variable
   # here; applies to every for_each instance). These volumes hold the vector
   # collections — the ONLY copy (Qdrant replication protects against node
-  # loss, not against volume deletion). To destroy for a greenfield
-  # teardown, flip this to false IN CODE (the break-glass) — see README
-  # "Teardown". Mirrors rds.tf / elasticache.tf / s3.tf.
+  # loss, not against volume deletion) — so prevent_destroy lives HERE, on
+  # the state-bearing resource, and NOT on the replaceable instances. To
+  # destroy for a greenfield teardown, flip this to false IN CODE (the
+  # break-glass) — see README "Teardown". Mirrors rds.tf / elasticache.tf /
+  # s3.tf.
   lifecycle {
     prevent_destroy = true
   }
@@ -246,12 +251,19 @@ resource "aws_instance" "qdrant_primary" {
     volume_id = aws_ebs_volume.qdrant_storage["primary"].id
   })
 
-  # Any user_data change (API-key rotation, image bump) replaces BOTH nodes;
-  # safe by design — pinned IPs + retained volumes re-form the cluster.
+  # Any user_data change (API-key/cert rotation, image bump) replaces BOTH
+  # nodes' instances in a full plan; the README "Staged rollout" runbook does
+  # it one node at a time via targeted applies. Safe by design — pinned IPs +
+  # retained volumes re-form the cluster.
   user_data_replace_on_change = true
 
   # EC2's own termination guard, mirroring db_deletion_protection (C1): the
   # console/API Terminate action fails until the var is explicitly flipped.
+  # This is the ONLY instance-level deletion guard ON PURPOSE: instances are
+  # replaceable compute, so no Terraform prevent_destroy here — otherwise the
+  # documented replacement path (key/image/AMI roll, README "Staged rollout")
+  # would be unplannable. The DATA lives on aws_ebs_volume, which keeps its
+  # own prevent_destroy and re-attaches to replacements.
   disable_api_termination = var.qdrant_deletion_protection
 
   tags = merge(local.common_tags, {
@@ -259,14 +271,6 @@ resource "aws_instance" "qdrant_primary" {
     Phase   = "C"
     Service = "qdrant"
   })
-
-  # prevent_destroy must be a literal bool (Terraform forbids a variable
-  # here). Break-glass: flip to false IN CODE and set
-  # qdrant_deletion_protection=false in tfvars — see README "Teardown".
-  # Mirrors rds.tf / elasticache.tf.
-  lifecycle {
-    prevent_destroy = true
-  }
 
   depends_on = [aws_iam_role_policy_attachment.qdrant_ssm]
 }
@@ -321,7 +325,8 @@ resource "aws_instance" "qdrant_secondary" {
   user_data_replace_on_change = true
 
   # EC2's own termination guard, mirroring db_deletion_protection (C1) —
-  # same var as the primary.
+  # same var as the primary, and likewise the ONLY instance-level guard:
+  # replaceable compute gets no prevent_destroy (see the primary's comment).
   disable_api_termination = var.qdrant_deletion_protection
 
   tags = merge(local.common_tags, {
@@ -329,12 +334,6 @@ resource "aws_instance" "qdrant_secondary" {
     Phase   = "C"
     Service = "qdrant"
   })
-
-  # Same break-glass as the primary: flip to false IN CODE and set
-  # qdrant_deletion_protection=false in tfvars — see README "Teardown".
-  lifecycle {
-    prevent_destroy = true
-  }
 
   depends_on = [
     aws_iam_role_policy_attachment.qdrant_ssm,
