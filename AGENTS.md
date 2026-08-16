@@ -2,6 +2,35 @@
 
 # Work history
 
+## C3 OpenSearch client swap — review-fix pass on PR #67 (added 2026-08-16; NOT merged)
+
+The operator's reviewer (killer-block-coder-95) CHANGES_REQUESTED PR #67 with
+one P1: production user-search moved to the opensearch-js v2 envelope
+(`response.body.*` reads, request params nested under `body`), but **4 test
+files still mocked the flat ES-8 shape** — deterministic failures (red-verified
+before fixing): 2× `TypeError: Cannot read properties of undefined (reading
+'hits')` in `front/lib/user_search/search.test.ts`, and 9× route-500
+(`expected 500 to be 200`) across the 3 mention suites. Closed as `ddc6c7e`
+(same branch): responses wrapped in `body`, request assertions moved under
+`body` (`index` stays top-level), hits given v2-required `_id` (the
+`messages_export` pattern). Sweeps: the 9 ES-mocking test files were all
+audited — the other 5 are envelope-safe (3 mock `searchAnalytics`, which
+returns the unwrapped body; `activities` stubs only write paths, body-nested
+in both clients; `messages_export` was fixed in-PR). Also ran the 5
+ES-mocking suites the PR itself had never run (pod_usage, messages_export,
+agents_export, agent_usage, activities — the "not run here" gap): **22/22
+green**. `tsgo --noEmit` 0 both workspaces.
+
+**C3↔C4 fit (operator asked):** PR #67 (C3) and PR #66 (C4) share **zero
+files** (only `.terraform.lock.hcl` on C4's side vs `package.json`s on C3's);
+`git merge-tree` = conflict-free; a scratch **union branch** (eaad9dd +
+e65e43c + the fix) typechecks 0/0 and passes all C3+C4 app-side suites
+(8/8 front incl. `redis_tls`; 33/33 front-api incl. both file-route suites).
+No semantic interaction: C4's one app-side shared-dir file
+(`front/lib/api/config.ts`, redis TLS) is orthogonal to C3's
+`getElasticsearchConfig()` reads; env var namespaces disjoint
+(ELASTICSEARCH_* vs QDRANT_*).
+
 ## C6 S3 buckets — applied + DoD-verified (added 2026-08-15; merged #63+#64)
 
 `infra/aws/s3.tf` merged (PR #63 + the operator's #64 review fixes: prevent_destroy,
