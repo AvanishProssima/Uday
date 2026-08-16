@@ -158,9 +158,12 @@ resource "tls_cert_request" "qdrant_node" {
 
   # Clients (core via QDRANT_CLUSTER_0_URL, the other peer, the smoke) all
   # dial the PINNED private IP — it must be in the SAN for verification.
+  # 127.0.0.1 is ALSO included (benign loopback SAN) so the operator-host
+  # DoD smoke can verify TLS through SSM port-forwards, which bind 127.0.0.1.
   # (tls_locally_signed_cert signs the CSR verbatim: SANs are requested HERE.)
   ip_addresses = [
     each.key == "primary" ? local.qdrant_private_ips.primary : local.qdrant_private_ips.secondary,
+    "127.0.0.1",
   ]
 }
 

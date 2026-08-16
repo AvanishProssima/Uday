@@ -569,22 +569,65 @@ key read access.
 
 ### After `terraform apply` — DoD verification (issue #10)
 
-Both nodes boot in ~3-5 min (image pull through the NAT, then the cluster
-forms). Smoke from an SSM bastion (the C1 pattern — STANDARD
-`al2023-ami-kernel-default-x86_64` AMI, instance profile `prossima-ssm-bastion`,
-public subnet; or `aws ssm start-session` directly onto a node):
+Both nodes boot in ~5-10 min (image pull through the NAT, then the cluster
+forms). The DoD is proven by **`scripts/qdrant-smoke.sh`** — an executable
+check that exits non-zero on any failure. Per node it verifies:
+
+1. `GET /readyz` (no auth — plain-text liveness ONLY; in v1.18.x this route
+   **bypasses** api-key auth, so it proves shard readiness and nothing else),
+2. the auth matrix on the **protected** `GET /cluster` route: no key → 401,
+   wrong key → 401, correct key → 200,
+3. `/cluster` structure: exactly **2 peers** (both pinned gossip URIs when
+   `QDRANT_EXPECTED_PEER_IPS` is set), raft role in
+   {Leader, Follower, Candidate}, term > 0, `pending_operations == 0`,
+4. **TLS proof**: a plaintext `http://` request must NOT succeed while the
+   `https://` endpoint does,
+5. a **real authenticated gRPC round-trip** — `cargo run --bin
+   qdrant_list_collections` through the same `QdrantClients` core-api uses
+   (a NEW read-only bin; unlike `QdrantClients::build()`'s warn-only health
+   check, it hard-fails).
+
+Run it (from the operator host, through SSM port-forwards — the C1 bastion
+pattern; host egress is flaky, expect ETIMEDOUT retries and read the actual
+error text before theorizing):
 
 ```bash
-# port-forward the PRIMARY's 6333 to a local port (host egress is flaky —
-# expect ETIMEDOUT retries; read the actual error text before theorizing):
-aws ssm start-session --target "$BASTION_ID" \
-  --document-name AWS-StartPortForwardingSessionToRemoteHost \
-  --parameters '{"host":["<qdrant_private_ips.primary>"],"portNumber":["6333"],"localPortNumber":["16333"]}'
+# 1) CA: export it once and install into the OS trust store (the Rust client
+#    verifies https:// against the system store — see "TLS on the wire";
+#    node certs carry BOTH the pinned IP and 127.0.0.1 in their SANs, so
+#    tunnel URLs verify cleanly):
+cd infra/aws && terraform output -raw qdrant_ca_cert > /tmp/qdrant-ca.pem
+sudo cp /tmp/qdrant-ca.pem /usr/local/share/ca-certificates/prossima-qdrant-ca.crt
+sudo update-ca-certificates
 
-curl -s -H "api-key: $QDRANT_CLUSTER_0_API_KEY" http://localhost:16333/readyz    # {"title":200,...} — all shards ready
-curl -s -H "api-key: $QDRANT_CLUSTER_0_API_KEY" http://localhost:16333/clusterz  # peers: both nodes, raft: ok
-# no/incorrect key -> 401 (auth verified); then re-plan -> "No changes"
+# 2) three tunnels (each in its own terminal / tmux pane):
+#    primary REST 6333->16333, secondary REST 6333->16336, primary gRPC 6334->16344
+aws ssm start-session --target "$PRIMARY_ID" --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters '{"host":["10.42.32.100"],"portNumber":["6333"],"localPortNumber":["16333"]}'
+aws ssm start-session --target "$SECONDARY_ID" --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters '{"host":["10.42.96.100"],"portNumber":["6333"],"localPortNumber":["16336"]}'
+aws ssm start-session --target "$PRIMARY_ID" --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters '{"host":["10.42.32.100"],"portNumber":["6334"],"localPortNumber":["16344"]}'
+
+# 3) the smoke (expects: PASS, exit 0):
+set -a; source .env.aws-prod-qdrant.local; set +a
+QDRANT_PRIMARY_REST=https://127.0.0.1:16333 \
+QDRANT_SECONDARY_REST=https://127.0.0.1:16336 \
+QDRANT_GRPC_URL=https://127.0.0.1:16344 \
+QDRANT_CA_CERT=/tmp/qdrant-ca.pem \
+QDRANT_EXPECTED_PEER_IPS=10.42.32.100,10.42.96.100 \
+infra/aws/scripts/qdrant-smoke.sh
 ```
+
+(The pinned IPs in the tunnels are the `qdrant_private_ips` output values;
+the tunneled URLs use 127.0.0.1 — in the node certs' SANs — so both curl
+`--cacert` and the Rust system-store verification pass through the forward.)
+
+Post-smoke DoD items: **fail-closed bootstrap proof** (SSM: stop the qdrant
+unit, `umount /qdrant/storage`, `systemctl start qdrant` → it must refuse to
+start until the mount returns), **staged-rollout marker proof** (write a
+marker to `/qdrant/storage/`, roll one node, verify the marker survived),
+then `./tf.sh plan` → **"No changes"**.
 
 Then D2 wires `QDRANT_CLUSTER_0_URL` from the `qdrant_grpc_url` output +
 `QDRANT_CLUSTER_0_API_KEY` as a task secret (D7 → Secrets Manager).
