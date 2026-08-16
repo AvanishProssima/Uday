@@ -9,9 +9,10 @@ vi.mock("@app/lib/api/elasticsearch", async (importOriginal) => {
     ...actual,
     withEs: vi.fn(async (fn: any) => {
       const mockClient = {
-        search: vi
-          .fn()
-          .mockResolvedValue({ hits: { hits: [], total: { value: 0 } } }),
+        search: vi.fn().mockResolvedValue({
+          // OpenSearch ApiResponse envelope: the search body lives under `body`.
+          body: { hits: { hits: [], total: { value: 0 } } },
+        }),
       };
       return {
         isOk: () => true,
