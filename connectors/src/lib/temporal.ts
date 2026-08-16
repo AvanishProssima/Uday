@@ -1,3 +1,4 @@
+import { apiConfig } from "@connectors/lib/api/config";
 import logger from "@connectors/logger/logger";
 import type { ModelId } from "@connectors/types";
 import { Context } from "@temporalio/activity";
@@ -11,8 +12,6 @@ import {
 import { defineSearchAttributeKey } from "@temporalio/common";
 import { NativeConnection } from "@temporalio/worker";
 import fs from "fs-extra";
-
-import { apiConfig } from "@connectors/lib/api/config";
 
 // Define the connectorId search attribute key for typed access.
 export const connectorIdSearchAttribute = defineSearchAttributeKey<"INT">(
