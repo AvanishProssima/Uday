@@ -215,7 +215,7 @@ resource "aws_security_group" "qdrant" {
 
   # --- peer rules: self-referencing, PERMANENT (never replaced by D2) ---
   ingress {
-    description = "Qdrant peer REST 6333 (inter-node; self rule — keep through D2)"
+    description = "Qdrant peer REST 6333 (inter-node; self rule - keep through D2)"
     from_port   = 6333
     to_port     = 6333
     protocol    = "tcp"
@@ -223,7 +223,7 @@ resource "aws_security_group" "qdrant" {
   }
 
   ingress {
-    description = "Qdrant peer gRPC 6334 (inter-node; self rule — keep through D2)"
+    description = "Qdrant peer gRPC 6334 (inter-node; self rule - keep through D2)"
     from_port   = 6334
     to_port     = 6334
     protocol    = "tcp"
@@ -231,7 +231,7 @@ resource "aws_security_group" "qdrant" {
   }
 
   ingress {
-    description = "Qdrant gossip 6335 — PEERS ONLY (Raft consensus; self rule; no client access by design)"
+    description = "Qdrant gossip 6335 - PEERS ONLY (Raft consensus; self rule; no client access by design)"
     from_port   = 6335
     to_port     = 6335
     protocol    = "tcp"
