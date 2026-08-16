@@ -64,9 +64,9 @@ resource "aws_security_group" "opensearch" {
 
 # (2) The domain. Creation takes ~15-45 min (FGAC + VPC + Multi-AZ), and a
 # blue/green update can run longer. The provider defaults (create 90m /
-# update 180m / delete 90m at the pinned v6.58.0) are already sized for
-# that — no timeouts override (an override that lowers update below 180m
-# would kill legitimate blue/green deploys).
+# update 180m / delete 90m; aws provider ~> 6.0, locked 6.58.0) are already
+# sized for that — no timeouts override (an override that lowers update
+# below 180m would kill legitimate blue/green deploys).
 #
 # prevent_destroy must be a literal bool (Terraform forbids a variable
 # here). The domain holds the search + analytics indices (user_search,

@@ -533,13 +533,22 @@ are in-tree from #51):
 # (verified live 2026-08-16: the root-cwd form fails with Cannot find module).
 # REGION is REQUIRED outside development: create_elasticsearch_index.ts reads
 # it via EnvironmentConfig.getEnvVariable("REGION") when NODE_ENV != development.
+# The env prefix is PER-COMMAND (not exported) — each of the three invocations
+# below carries it in full. The :9443 port is tunnel-only: D2's real value is
+# the opensearch_endpoint output (443, no port suffix).
 cd front
 REGION=ap-southeast-2 \
 ELASTICSEARCH_URL="https://$ENDPOINT_HOST:9443" \
 ELASTICSEARCH_USERNAME=prossima_master ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
   npx tsx scripts/create_elasticsearch_index.ts --index-name agent_message_analytics --index-version 2
-# then --index-name user_search --index-version 1, and
-#     --index-name agent_document_outputs --index-version 1
+REGION=ap-southeast-2 \
+ELASTICSEARCH_URL="https://$ENDPOINT_HOST:9443" \
+ELASTICSEARCH_USERNAME=prossima_master ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
+  npx tsx scripts/create_elasticsearch_index.ts --index-name user_search --index-version 1
+REGION=ap-southeast-2 \
+ELASTICSEARCH_URL="https://$ENDPOINT_HOST:9443" \
+ELASTICSEARCH_USERNAME=prossima_master ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
+  npx tsx scripts/create_elasticsearch_index.ts --index-name agent_document_outputs --index-version 1
 
 # DoD "search works": an explicit search round-trip through the domain
 curl -su prossima_master:"$ELASTICSEARCH_PASSWORD" \
