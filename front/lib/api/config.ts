@@ -1,6 +1,6 @@
 import {
-  LITELLM_HOST,
   type Host,
+  LITELLM_HOST,
 } from "@app/lib/model_constructors/types/hosts";
 import { isDevelopment } from "@app/types/shared/env";
 import { EnvironmentConfig } from "@app/types/shared/utils/config";
