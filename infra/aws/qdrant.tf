@@ -178,18 +178,24 @@ resource "tls_locally_signed_cert" "qdrant_node" {
   ]
 }
 
-# (1) SG — Qdrant 6333 (REST) / 6334 (gRPC) / 6335 (gossip) from inside the
-# foundation VPC. vpc_cidr covers both the inter-node gossip (the peers are
-# in this VPC) and the future ECS callers. IAM/SG-convergence: the source is
-# var.vpc_cidr now (no ECS task SG exists yet); Phase D2 tightens all three
-# rules to the ECS task security group.
+# (1) SG — Qdrant ports, with PEER traffic separated from CLIENT traffic:
+#   - Inter-node (peer) rules are SELF-referencing (source = this SG) and
+#     PERMANENT: Qdrant peers talk 6335 (Raft consensus) AND 6333/6334 (the
+#     docs require all three between nodes — qdrant.tech/documentation/
+#     security/ "Multi-node clusters need 6333/6334/6335 between nodes").
+#     They must never be tightened away, or the cluster partitions.
+#   - Client rules (6333 REST / 6334 gRPC) are var.vpc_cidr until D2, when
+#     their source becomes the ECS task SG (D2 ADDS ingress to THIS SG with
+#     the ECS task SG as source — the peers keep serving each other via the
+#     self rules regardless). 6335 has NO client rule at all: gossip is
+#     peers-only, and Qdrant's docs say to keep the peer port non-public.
 resource "aws_security_group" "qdrant" {
   name        = "${local.name_prefix}-qdrant"
-  description = "Inbound Qdrant (6333 REST / 6334 gRPC / 6335 gossip) from the VPC for the ${local.name_prefix} Qdrant cluster."
+  description = "Inbound Qdrant for the ${local.name_prefix} cluster: client 6333/6334 (VPC-wide until D2 tightens to the ECS task SG) + peer-only self rules on 6333/6334/6335."
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "Qdrant REST 6333 from VPC (tighten to the ECS task SG in Phase D2)"
+    description = "Qdrant REST 6333 from VPC clients (D2: source becomes the ECS task SG)"
     from_port   = 6333
     to_port     = 6333
     protocol    = "tcp"
@@ -197,19 +203,36 @@ resource "aws_security_group" "qdrant" {
   }
 
   ingress {
-    description = "Qdrant gRPC 6334 from VPC (core-api via QDRANT_CLUSTER_0_URL; tighten in D2)"
+    description = "Qdrant gRPC 6334 from VPC clients (core-api via QDRANT_CLUSTER_0_URL; D2: source becomes the ECS task SG)"
     from_port   = 6334
     to_port     = 6334
     protocol    = "tcp"
     cidr_blocks = [var.vpc_cidr]
   }
 
+  # --- peer rules: self-referencing, PERMANENT (never replaced by D2) ---
   ingress {
-    description = "Qdrant gossip 6335 from VPC (inter-node Raft; tighten in D2)"
+    description = "Qdrant peer REST 6333 (inter-node; self rule — keep through D2)"
+    from_port   = 6333
+    to_port     = 6333
+    protocol    = "tcp"
+    self        = true
+  }
+
+  ingress {
+    description = "Qdrant peer gRPC 6334 (inter-node; self rule — keep through D2)"
+    from_port   = 6334
+    to_port     = 6334
+    protocol    = "tcp"
+    self        = true
+  }
+
+  ingress {
+    description = "Qdrant gossip 6335 — PEERS ONLY (Raft consensus; self rule; no client access by design)"
     from_port   = 6335
     to_port     = 6335
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    self        = true
   }
 
   egress {

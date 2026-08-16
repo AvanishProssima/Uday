@@ -509,16 +509,31 @@ Qdrant runs with `QDRANT__SERVICE__ENABLE_TLS=true`,
   REST side only — gRPC and peer channels need the restart the rollout
   already performs.
 
-### Collections — verified verdict (no blind migration, 2026-08-16)
+### Collections — live-inventory verdict + disposition (2026-08-16)
 
-`core/bin/qdrant/create_collection.rs` is a **manually-run CLI bin** (clap
-`--provider/--model/--cluster` args + an interactive `utils::confirm`
-prompt) — there is **no automatic collection bootstrap** anywhere in `core/`
-(grep: it is the only `create_collection` call site). The prod DBs started
-clean, so there are **zero collections to migrate**. When the first data
-sources are embedded (post-D2, with the `QDRANT_CLUSTER_0_*` env set), the
-operator creates the collections for the live embedders — OpenAI 1536d and
-Mistral 1024d, distance Cosine, scalar int8 `always_ram` quantization:
+The migration decision is based on a **live inventory of the authoritative
+source** (the docker-compose Qdrant pair this cluster replaces), not on DB
+state: on 2026-08-16 the two source containers were started (volumes intact),
+queried, and stopped again. Findings (raw outputs preserved in the PR/issue
+#10 evidence):
+
+- **Exactly ONE collection exists**: `c_openai_text-embedding-3-large-1536`
+  — the shell `qdrant_create_collection` made during the 2026-08-01
+  SETUP_VERIFICATION run (config matches the bin's output exactly: 1536d
+  Cosine, custom sharding × 24 keys, replication_factor 2, scalar int8
+  `always_ram`).
+- **It holds ZERO vectors**: `POST /points/count {"exact":true}` → `0`;
+  all 48 shards report `points_count: 0`; `indexed_vectors_count: 0`;
+  empty update queue. It has never held data.
+
+**Disposition (owner-approved, the C1 RDS "start clean" precedent): nothing
+to migrate.** The EC2 cluster starts empty and the operator creates the
+collection shells ONCE per cluster via the same manually-run CLI bin (no
+automatic bootstrap exists anywhere in `core/` — `create_collection` is the
+only call site, with an interactive confirm). The bin is checked against an
+existing collection: it refuses rather than duplicates, so a re-run cannot
+create a second copy. Issue #10 stays open until the shells exist on the EC2
+cluster and serve a round-trip:
 
 ```bash
 cd core && cargo run --bin qdrant_create_collection -- \
