@@ -445,12 +445,21 @@ dedicated EC2 nodes in the B1 private subnets (one per AZ):
   `--bootstrap`, both advertise their gossip address on **6335**; REST
   **6333** / gRPC **6334**. Host networking on a one-container node: the
   advertised URI is the host IP with no docker-bridge DNAT in the Raft path;
-  the **SG** gates every port (6333/6334/6335 from `vpc_cidr` — D2 tightens
-  to the ECS task SG).
-- **PINNED private IPs** (`cidrhost .10` of private subnets 0/1): a Raft
-  cluster stores peer URIs, so IPs must survive instance replacement — which
-  they do, by construction. Any `user_data` change (API-key rotation, image
-  bump) replaces both nodes *safely*: the data volumes are separate
+  the **SG** gates every port (client rules 6333/6334 from `vpc_cidr` until
+  D2 replaces them with the ECS task SG as source; inter-node peer rules
+  6333/6334/6335 are SG-self-referenced and stay through D2).
+- **TLS everywhere, from boot** (epic #1 GO/NO-GO gate): service TLS on REST
+  + gRPC, peer TLS + verified identity on 6335, and internal (p2p) api-key
+  verification. One internal CA (Terraform `hashicorp/tls`, 10y) signs a
+  per-node server cert (2y, SAN = the pinned IP). The API key and the
+  vectors never cross plaintext. Cert/key material is delivered via
+  `user_data` → `/etc/qdrant/tls/` (0600 key) → read-only container mount.
+  See "TLS on the wire" below for the client-trust story.
+- **PINNED private IPs** (`cidrhost ... .100` of private subnets 0/1 — see
+  the `qdrant_private_ips` output): a Raft cluster stores peer URIs, so IPs
+  must survive instance replacement — which they do, by construction. Any
+  `user_data` change (key/cert rotation, image bump) replaces the nodes via
+  the **staged rollout** runbook: the data volumes are separate
   `aws_ebs_volume` resources that re-attach, and the cluster re-forms from
   disk at the same addresses.
 - **Storage**: gp3 (50 GB default) per node for `/qdrant/storage`, XFS,
@@ -465,6 +474,40 @@ dedicated EC2 nodes in the B1 private subnets (one per AZ):
 - **Auth is mandatory, not optional**: core reads `QDRANT_CLUSTER_0_URL`
   **and** `QDRANT_CLUSTER_0_API_KEY` (`core/src/data_sources/qdrant.rs:82-101`)
   and **refuses to boot** without the key (`core/bin/core_api.rs:92`).
+
+### TLS on the wire (service + peer + internal auth)
+
+Qdrant runs with `QDRANT__SERVICE__ENABLE_TLS=true`,
+`QDRANT__CLUSTER__P2P__ENABLE_TLS=true`, and
+`QDRANT__SERVICE__ENFORCE_INTERNAL_AUTH=true` from first boot — the epic #1
+"TLS everywhere" gate, not a deferral. Consequences and client story:
+
+- **Endpoints are `https://`**: the `qdrant_grpc_url` / `qdrant_rest_endpoints`
+  outputs carry the scheme; a plaintext `http://` request fails (the smoke
+  asserts this).
+- **Internal CA** (`hashicorp/tls` provider): ECDSA P-256, 10y CA, per-node
+  2y server certs with the pinned IP in the SAN. The **`qdrant_ca_cert`
+  output is the client-side PEM** (public material — a CA cert is handed to
+  every client, not a secret).
+- **core (Rust) client trust — D2 step, stated honestly**: qdrant-client
+  1.18 builds a TLS channel from an `https://` URL but verifies against the
+  **OS certificate store only** (no CA-pinning API in 1.18 or 1.19 — checked
+  in the vendored crate source). D2 therefore bakes `qdrant_ca_cert` into
+  the core task image (COPY + update-ca-trust, or an equivalent OS-store
+  mount). Until D2, nothing points core at the cluster (the wiring is
+  D2-gated anyway); after D2 the trust is image-deep and cannot drift.
+- **Local smokes / operators**: install the CA into the host trust store
+  (`sudo cp ca.pem /usr/local/share/ca-certificates/prossima-qdrant-ca.crt
+  && sudo update-ca-certificates`) so curl and the Rust smoke bin verify
+  natively — see the DoD smoke below.
+- **Disclosure**: the CA + node private keys are Terraform-generated and land
+  in `user_data`/tfstate — the SAME class as the API key (header of
+  `qdrant.tf`), same mitigations (private+encrypted state; D7 moves the key;
+  cert re-issue is a staged rollout).
+- **Rotation**: cert/key changes flow through `user_data` → the "Staged
+  rollout" runbook (one node at a time). `tls.cert_ttl` hot-reload covers the
+  REST side only — gRPC and peer channels need the restart the rollout
+  already performs.
 
 ### Collections — verified verdict (no blind migration, 2026-08-16)
 

@@ -130,23 +130,33 @@ output "app_bucket_env_vars" {
 
 # THE app-facing endpoint: core reads exactly QDRANT_CLUSTER_0_URL and
 # QDRANT_CLUSTER_0_API_KEY (qdrant.rs:82-101; without the key core refuses to
-# boot). http:// scheme on 6334 is what qdrant-client 1.18 builds an insecure
-# (VPC-internal) channel from — identical shape to the local-dev
-# http://localhost:6334. The IP is PINNED (high host offset of private
-# subnet 0 — see the qdrant.tf locals), so this URL is stable across
-# instance replacements; it only moves if vpc_cidr itself changes (a
-# reviewed replace-everything event).
+# boot). https:// (service TLS is always on — epic #1 "TLS everywhere"):
+# qdrant-client 1.18 builds a TLS channel from an https:// URL using the OS
+# trust store, so the client host must carry qdrant_ca_cert (D2 bakes it into
+# the core image; the smoke runbook installs it into the operator host). The
+# IP is PINNED (high host offset of private subnet 0 — see the qdrant.tf
+# locals), so this URL is stable across instance replacements; it only moves
+# if vpc_cidr itself changes (a reviewed replace-everything event).
 output "qdrant_grpc_url" {
-  description = "QDRANT_CLUSTER_0_URL value for D2: http://<primary private ip>:6334 (gRPC, API-key authenticated, VPC-internal)."
+  description = "QDRANT_CLUSTER_0_URL value for D2: https://<primary private ip>:6334 (gRPC, TLS + API-key authenticated, VPC-internal; client must trust qdrant_ca_cert)."
   value       = local.qdrant_grpc_url
 }
 
 output "qdrant_rest_endpoints" {
-  description = "REST endpoints (6333) per node for smokes/runbooks — curl /readyz and /clusterz with the api-key header (see README C4)."
+  description = "REST endpoints (6333, TLS) per node for smokes/runbooks — curl --cacert <ca.pem> /readyz and /cluster with the api-key header (see README C4 + scripts/qdrant-smoke.sh)."
   value = {
-    primary   = "http://${aws_instance.qdrant_primary.private_ip}:6333"
-    secondary = "http://${aws_instance.qdrant_secondary.private_ip}:6333"
+    primary   = "https://${aws_instance.qdrant_primary.private_ip}:6333"
+    secondary = "https://${aws_instance.qdrant_secondary.private_ip}:6333"
   }
+}
+
+# PUBLIC material (a CA certificate is not a secret — it is handed to every
+# client): the PEM of the internal CA that signed both node certificates.
+# Clients that verify TLS (core via the OS trust store, the smoke, SSM
+# curl) need this present as a trusted root.
+output "qdrant_ca_cert" {
+  description = "PEM of the Qdrant internal CA. D2: bake into the core task image (qdrant-client 1.18 reads the OS trust store only — no CA-pinning API). Smoke/local: install into the host trust store (README C4)."
+  value       = tls_self_signed_cert.qdrant_ca.cert_pem
 }
 
 output "qdrant_private_ips" {
@@ -158,7 +168,7 @@ output "qdrant_private_ips" {
 }
 
 output "qdrant_security_group_id" {
-  description = "SG in front of the Qdrant nodes (6333/6334/6335 from vpc_cidr) — reference as a source in D2's ECS task SG to tighten ingress."
+  description = "SG in front of the Qdrant nodes. D2 tightens client access by adding ingress rules TO this SG with the ECS task SG as the SOURCE for 6333/6334, while RETAINING the self-referencing peer rules (6333/6334/6335 between the nodes themselves)."
   value       = aws_security_group.qdrant.id
 }
 
@@ -167,17 +177,24 @@ output "qdrant_storage_volume_arns" {
   value       = { for k, v in aws_ebs_volume.qdrant_storage : k => v.arn }
 }
 
-# Load-bearing for D2 (companion to app_bucket_env_vars): the env vars the
-# Qdrant cluster feeds core-api. Deliberately MIXED semantics, stated here
-# honestly: the URL is a REAL value (same local as qdrant_grpc_url); the API
-# key entry is an explicit PLACEHOLDER STRING pointing at the secret's
-# source — the value itself is operator-held (gitignored
-# .env.aws-prod-qdrant.local), never emitted by Terraform. D2 wires the key
-# as a task secret; D7 moves it to Secrets Manager.
+# Load-bearing for D2 (companion to app_bucket_env_vars): env vars the
+# Qdrant cluster feeds core-api, following the app_bucket_names /
+# app_bucket_env_vars separation — this map contains ONLY real, directly
+# deployable values (safe to paste into a task definition as-is).
 output "qdrant_env_vars" {
-  description = "Env vars core-api needs for Qdrant: QDRANT_CLUSTER_0_URL (real value here) + QDRANT_CLUSTER_0_API_KEY (PLACEHOLDER STRING — secret never emitted; see .env.aws-prod-qdrant.local; core refuses to boot without it)."
+  description = "Non-secret env vars core-api needs for Qdrant — directly deployable values only (see qdrant_secret_env_vars for the secret side)."
   value = {
-    QDRANT_CLUSTER_0_URL     = local.qdrant_grpc_url
-    QDRANT_CLUSTER_0_API_KEY = "(sensitive — operator-held in .env.aws-prod-qdrant.local; D2 task secret, D7 Secrets Manager)"
+    QDRANT_CLUSTER_0_URL = local.qdrant_grpc_url
+  }
+}
+
+# The secret side, NAMES + SOURCES only — never values. A D2 consumer
+# iterating this map wires each NAME as an ECS task secret from the stated
+# source; the API-key value itself is operator-held (gitignored
+# .env.aws-prod-qdrant.local) and is never emitted by Terraform.
+output "qdrant_secret_env_vars" {
+  description = "Secret env var NAME -> source-of-truth (value NEVER emitted): QDRANT_CLUSTER_0_API_KEY comes from .env.aws-prod-qdrant.local (TF_VAR_qdrant_api_key); D2 wires it as an ECS task secret; D7 moves it to Secrets Manager. core refuses to boot without it."
+  value = {
+    QDRANT_CLUSTER_0_API_KEY = "operator-held: .env.aws-prod-qdrant.local (gitignored) -> D2 ECS task secret -> D7 Secrets Manager"
   }
 }

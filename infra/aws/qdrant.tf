@@ -15,10 +15,16 @@
 # in the gitignored .env.aws-prod-qdrant.local) and injected through
 # user_data -> /etc/qdrant/qdrant.env (0600 root-only) -> docker --env-file.
 #
-# ⚠ SECRET-IN-STATE DISCLOSURE (same class as the C2 redis auth token): any
-# Terraform-injected secret is part of user_data and lands in the tfstate.
-# The state bucket is private + encrypted, but treat state read access as
-# key read access. Rotation path + D7 (Secrets Manager) move: README C4.
+# ⚠ SECRET-IN-STATE DISCLOSURE (same class as the C2 redis auth token): the
+# API key AND the TLS private keys (CA + both nodes) are Terraform-generated
+# or -injected and land in user_data / tfstate. The state bucket is private
+# + encrypted, but treat state read access as key read access. Rotation
+# path + D7 (Secrets Manager) move: README C4.
+#
+# TLS EVERYWHERE (epic #1 gate), from boot: service TLS on REST 6333 + gRPC
+# 6334, peer TLS + verified identity on 6335, and internal (p2p) api-key
+# verification — see section (0) for the certificate chain. The API key and
+# the vectors never cross plaintext.
 #
 # Key design points:
 #   - PINNED PRIVATE IPs (cidrhost ... .100 in private subnets 0/1): a Qdrant
@@ -46,11 +52,16 @@
 #     attachment leaves Qdrant INACTIVE (fail-closed gate in the template +
 #     RequiresMountsFor/ExecStartPre guards in the unit).
 #
-# D2 hand-off: QDRANT_CLUSTER_0_URL = http://<primary private ip>:6334 (the
-# qdrant_grpc_url output; qdrant-client 1.18 builds an insecure channel from
-# the http:// URL and sends the API key header) + QDRANT_CLUSTER_0_API_KEY as
-# an ECS task secret. The SG ingress is var.vpc_cidr for now — D2 tightens it
-# to the ECS task SG (comment at the ingress rules).
+# D2 hand-off: QDRANT_CLUSTER_0_URL = https://<primary private ip>:6334 (the
+# qdrant_grpc_url output) + QDRANT_CLUSTER_0_API_KEY as an ECS task secret.
+# qdrant-client 1.18 (core) builds a TLS channel from an https:// URL but
+# trusts ONLY the OS certificate store — there is no CA-pinning API (checked
+# in the vendored crate source; unchanged in 1.19). D2 therefore bakes the
+# qdrant_ca_cert output into the core task image (or mounts it into the OS
+# store) — until then core must NOT point at the cluster (it is D2-gated
+# anyway). The SG ingress sources are var.vpc_cidr for 6333/6334 — D2
+# replaces them with the ECS task SG while RETAINING the peer self-rules
+# (comments at the ingress rules).
 # ---------------------------------------------------------------------------
 
 # STANDARD AL2023 kernel-default AMI, arm64 build (t4g instances). The
@@ -75,8 +86,96 @@ locals {
   }
 
   # THE app-facing endpoint (see the qdrant_grpc_url output): built once so
-  # outputs and D2 consumers cannot drift apart.
-  qdrant_grpc_url = "http://${local.qdrant_private_ips.primary}:6334"
+  # outputs and D2 consumers cannot drift apart. https:// — service TLS is
+  # ALWAYS on (epic #1 "TLS everywhere" gate); qdrant-client 1.18 builds a
+  # TLS channel from an https:// URL using the OS trust store (D2 bakes the
+  # qdrant_ca_cert output into the core image; the smoke runbook installs it
+  # into the operator host's store).
+  qdrant_grpc_url = "https://${local.qdrant_private_ips.primary}:6334"
+}
+
+# ---------------------------------------------------------------------------
+# (0) TLS material — one internal CA + one server certificate per node.
+#
+# The epic #1 GO/NO-GO gate leads with "TLS everywhere": the Qdrant API key
+# and the vectors must never cross plaintext. Qdrant v1.18.3 enables, via env
+# (QDRANT__SERVICE__ENABLE_TLS, QDRANT__CLUSTER__P2P__ENABLE_TLS,
+# QDRANT__SERVICE__ENFORCE_INTERNAL_AUTH + the QDRANT__TLS__{CERT,KEY,CA_CERT}
+# files): TLS on REST 6333 + gRPC 6334, TLS + verified identity on the peer
+# 6335 channel, and api-key verification on internal (p2p) requests. All
+# three are set in the bootstrap template — from boot, not deferred.
+#
+# Certificates: ECDSA P-256. The CA (10y) signs each node's server cert
+# (2y, SAN = the node's PINNED private IP — clients connect by that IP, so
+# hostname verification needs it in the SAN). Rotation = change the validity
+# inputs (or force regeneration) and run the README "Staged rollout".
+#
+# DISCLOSURE (extends the header's secret-in-state note): the CA private
+# key and both node private keys are Terraform-generated and live in the
+# tfstate alongside the API key — same exposure class, same mitigation
+# (private+encrypted state bucket; D7 Secrets-Manager migration).
+# ---------------------------------------------------------------------------
+
+resource "tls_private_key" "qdrant_ca" {
+  algorithm   = "ECDSA"
+  ecdsa_curve = "P256"
+}
+
+resource "tls_self_signed_cert" "qdrant_ca" {
+  private_key_pem = tls_private_key.qdrant_ca.private_key_pem
+
+  subject {
+    common_name  = "${local.name_prefix}-qdrant-ca"
+    organization = var.project
+  }
+
+  validity_period_hours = 87600 # 10 years
+
+  # cert_signing makes this a CA (basicConstraints CA:TRUE; the tls provider
+  # has no separate is_ca flag — the key usage IS the CA marker).
+  allowed_uses = [
+    "cert_signing",
+    "crl_signing",
+  ]
+}
+
+resource "tls_private_key" "qdrant_node" {
+  for_each = toset(["primary", "secondary"])
+
+  algorithm   = "ECDSA"
+  ecdsa_curve = "P256"
+}
+
+resource "tls_cert_request" "qdrant_node" {
+  for_each = toset(["primary", "secondary"])
+
+  private_key_pem = tls_private_key.qdrant_node[each.key].private_key_pem
+
+  subject {
+    common_name  = "${local.name_prefix}-qdrant-${each.key}"
+    organization = var.project
+  }
+
+  # Clients (core via QDRANT_CLUSTER_0_URL, the other peer, the smoke) all
+  # dial the PINNED private IP — it must be in the SAN for verification.
+  # (tls_locally_signed_cert signs the CSR verbatim: SANs are requested HERE.)
+  ip_addresses = [
+    each.key == "primary" ? local.qdrant_private_ips.primary : local.qdrant_private_ips.secondary,
+  ]
+}
+
+resource "tls_locally_signed_cert" "qdrant_node" {
+  for_each = toset(["primary", "secondary"])
+
+  cert_request_pem   = tls_cert_request.qdrant_node[each.key].cert_request_pem
+  ca_cert_pem        = tls_self_signed_cert.qdrant_ca.cert_pem
+  ca_private_key_pem = tls_private_key.qdrant_ca.private_key_pem
+
+  validity_period_hours = 17520 # 2 years
+
+  allowed_uses = [
+    "server_auth",
+  ]
 }
 
 # (1) SG — Qdrant 6333 (REST) / 6334 (gRPC) / 6335 (gossip) from inside the
@@ -202,8 +301,8 @@ resource "aws_ebs_volume" "qdrant_storage" {
 }
 
 # (4) Primary node — private subnet 0, pinned IP. Runs qdrant with
-# --uri http://<own ip>:6335 (the advertised gossip address, mirroring the
-# compose primary's --uri http://qdrant_primary:6335).
+# --uri https://<own ip>:6335 (the advertised gossip address over p2p TLS,
+# mirroring the compose primary's --uri http://qdrant_primary:6335 shape).
 resource "aws_instance" "qdrant_primary" {
   ami                         = data.aws_ssm_parameter.al2023_arm64.value
   instance_type               = var.qdrant_instance_type
@@ -241,14 +340,18 @@ resource "aws_instance" "qdrant_primary" {
     role         = "primary"
     api_key      = var.qdrant_api_key
     qdrant_image = var.qdrant_image
-    # Primary advertises ITS OWN gossip address (compose parity:
-    # --uri http://qdrant_primary:6335).
-    qdrant_uri       = "http://${local.qdrant_private_ips.primary}:6335"
+    # Primary advertises ITS OWN gossip address over p2p TLS (compose-shape
+    # parity: --uri https://<own ip>:6335).
+    qdrant_uri       = "https://${local.qdrant_private_ips.primary}:6335"
     qdrant_bootstrap = ""
     # The EXACT data volume this node must boot from — the bootstrap script
     # matches it by NVMe serial (volume ID, hyphen dropped) and refuses to
     # start Qdrant until it is mounted (fail-closed; see .tftpl header).
     volume_id = aws_ebs_volume.qdrant_storage["primary"].id
+    # TLS material (service + peer TLS + internal auth; see section (0)).
+    tls_ca_pem   = tls_self_signed_cert.qdrant_ca.cert_pem
+    tls_cert_pem = tls_locally_signed_cert.qdrant_node["primary"].cert_pem
+    tls_key_pem  = tls_private_key.qdrant_node["primary"].private_key_pem
   })
 
   # Any user_data change (API-key/cert rotation, image bump) replaces BOTH
@@ -313,13 +416,18 @@ resource "aws_instance" "qdrant_secondary" {
     role         = "secondary"
     api_key      = var.qdrant_api_key
     qdrant_image = var.qdrant_image
-    qdrant_uri   = "http://${local.qdrant_private_ips.secondary}:6335"
-    # The bootstrap peer is the PRIMARY (must be up first — hence the
-    # depends_on below; cloud-init retries the pull but --bootstrap needs
-    # the primary answering on 6335, which systemd Restart=always covers).
-    qdrant_bootstrap = "--bootstrap http://${local.qdrant_private_ips.primary}:6335"
+    qdrant_uri   = "https://${local.qdrant_private_ips.secondary}:6335"
+    # The bootstrap peer is the PRIMARY over p2p TLS (must be up first —
+    # hence the depends_on below; cloud-init retries the pull but
+    # --bootstrap needs the primary answering on 6335, which systemd
+    # Restart=always covers).
+    qdrant_bootstrap = "--bootstrap https://${local.qdrant_private_ips.primary}:6335"
     # Fail-closed volume identity for this node (see the primary's comment).
     volume_id = aws_ebs_volume.qdrant_storage["secondary"].id
+    # TLS material (service + peer TLS + internal auth; see section (0)).
+    tls_ca_pem   = tls_self_signed_cert.qdrant_ca.cert_pem
+    tls_cert_pem = tls_locally_signed_cert.qdrant_node["secondary"].cert_pem
+    tls_key_pem  = tls_private_key.qdrant_node["secondary"].private_key_pem
   })
 
   user_data_replace_on_change = true

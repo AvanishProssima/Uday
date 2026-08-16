@@ -14,7 +14,8 @@
 #
 # Plain $VAR and $(...) stay literal (HCL templates only touch the
 # dollar-brace form); the placeholders in that form are Terraform-injected:
-# role, api_key, qdrant_image, qdrant_uri, qdrant_bootstrap, volume_id.
+# role, api_key, qdrant_image, qdrant_uri, qdrant_bootstrap, volume_id,
+# tls_ca_pem, tls_cert_pem, tls_key_pem.
 set -euxo pipefail
 
 # ---------------------------------------------------------------------------
@@ -89,16 +90,46 @@ if ! findmnt /qdrant/storage >/dev/null 2>&1; then
 fi
 
 # ---------------------------------------------------------------------------
-# (3) API key (0600, root-only) — consumed via docker --env-file. The key is
-# TF-injected (TF_VAR_qdrant_api_key) and therefore also present in user_data
-# / tfstate; see the qdrant.tf header disclosure + README C4 rotation path.
+# (3) Secrets: API key + TLS material (0600, root-only) — consumed via
+# docker --env-file and the read-only /qdrant/tls mount. The API key is
+# TF-injected (TF_VAR_qdrant_api_key) and the TLS keys are TF-generated;
+# all of it is therefore also present in user_data / tfstate — see the
+# qdrant.tf header disclosure + README C4 rotation path.
+#
+# TLS EVERYWHERE, from boot (epic #1 gate):
+#   - QDRANT__SERVICE__ENABLE_TLS       -> https on REST 6333 + gRPC 6334
+#   - QDRANT__CLUSTER__P2P__ENABLE_TLS  -> TLS on the 6335 peer channel
+#   - QDRANT__SERVICE__ENFORCE_INTERNAL_AUTH -> api-key verified on p2p too
+#   - QDRANT__TLS__{CERT,KEY,CA_CERT}   -> per-node leaf + internal CA
+# ENFORCE_INTERNAL_AUTH is safe to set at CREATION on a fresh cluster (the
+# "enable after a rolling upgrade" caveat applies to existing clusters only).
 # ---------------------------------------------------------------------------
 install -d -m 0750 -o root -g root /etc/qdrant
+install -d -m 0750 -o root -g root /etc/qdrant/tls
 cat > /etc/qdrant/qdrant.env <<'ENVEOF'
 QDRANT__SERVICE__API_KEY=${api_key}
+QDRANT__SERVICE__ENABLE_TLS=true
+QDRANT__SERVICE__ENFORCE_INTERNAL_AUTH=true
+QDRANT__CLUSTER__P2P__ENABLE_TLS=true
+QDRANT__TLS__CERT=/qdrant/tls/cert.pem
+QDRANT__TLS__KEY=/qdrant/tls/key.pem
+QDRANT__TLS__CA_CERT=/qdrant/tls/ca.pem
 ENVEOF
 chown root:root /etc/qdrant/qdrant.env
 chmod 0600 /etc/qdrant/qdrant.env
+
+cat > /etc/qdrant/tls/ca.pem <<'CAEOF'
+${tls_ca_pem}
+CAEOF
+cat > /etc/qdrant/tls/cert.pem <<'CERTEOF'
+${tls_cert_pem}
+CERTEOF
+cat > /etc/qdrant/tls/key.pem <<'KEYEOF'
+${tls_key_pem}
+KEYEOF
+chown root:root /etc/qdrant/tls/*.pem
+chmod 0644 /etc/qdrant/tls/ca.pem /etc/qdrant/tls/cert.pem
+chmod 0600 /etc/qdrant/tls/key.pem
 
 # ---------------------------------------------------------------------------
 # (4) systemd unit running the container in the FOREGROUND (Restart=always
@@ -134,6 +165,7 @@ ExecStart=/usr/bin/docker run --name qdrant \
   --env-file /etc/qdrant/qdrant.env \
   -e QDRANT__CLUSTER__ENABLED=true \
   -v /qdrant/storage:/qdrant/storage \
+  -v /etc/qdrant/tls:/qdrant/tls:ro \
   ${qdrant_image} \
   ./qdrant ${qdrant_bootstrap} --uri ${qdrant_uri}
 ExecStop=/usr/bin/docker stop -t 30 qdrant
