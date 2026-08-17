@@ -473,6 +473,19 @@ export function _getDustGlobalAgent(
   let preferredModelConfiguration: ModelConfigurationType =
     DEEPSEEK_CHAT_MODEL_CONFIG;
   let preferredReasoningEffort: ReasoningEffort = "none";
+  // Feature-flagged default-model overrides for the base Dust agent. The
+  // plain default is DeepSeek; when the operator flags are set they take
+  // precedence (Sonnet 5 wins over GPT 5.6 Luna when both are set, matching
+  // the global_agents tests). Without this the flags threaded through
+  // getGlobalAgents were dead parameters and the flagged defaults never
+  // applied.
+  if (args.preferSonnet5DefaultModel) {
+    preferredModelConfiguration = CLAUDE_SONNET_5_DEFAULT_MODEL_CONFIG;
+    preferredReasoningEffort = "medium";
+  } else if (args.preferGpt56LunaDefaultModel) {
+    preferredModelConfiguration = GPT_5_6_LUNA_MODEL_CONFIG;
+    preferredReasoningEffort = "high";
+  }
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST,
     name: "dust",
