@@ -37,10 +37,7 @@ type RedisCacheUsageTagsType = typeof REDIS_CACHE_USAGE_TAG;
 function redisTlsSocketOptions():
   | { tls: true; ca?: string; rejectUnauthorized?: false }
   | undefined {
-  if (
-    !process.env.REDIS_TLS_CA &&
-    process.env.REDIS_REJECT_UNAUTHORIZED !== "false"
-  ) {
+  if (!process.env.REDIS_TLS_CA && process.env.REDIS_REJECT_UNAUTHORIZED !== "false") {
     return undefined;
   }
   const options: { tls: true; ca?: string; rejectUnauthorized?: false } = {

@@ -1,4 +1,3 @@
-import config from "@app/lib/api/config";
 import { Context } from "@temporalio/activity";
 import type {
   ConnectionOptions,
@@ -8,6 +7,7 @@ import type {
 import { Client, Connection, WorkflowNotFoundError } from "@temporalio/client";
 import { OpenTelemetryWorkflowClientInterceptor } from "@temporalio/interceptors-opentelemetry";
 import { NativeConnection } from "@temporalio/worker";
+import config from "@app/lib/api/config";
 import fs from "fs-extra";
 
 type TemporalNamespaces = "agent" | "connectors" | "front" | "relocation";
