@@ -99,14 +99,6 @@ jobs:
         working-directory: core
         run: cargo test --all
         env:
-          # The core debug target dir (v8/deno_core + sentencepiece + jemalloc,
-          # all test-bin variants) exceeds the ubuntu-latest runner's free disk
-          # and the final links die with `collect2: ld terminated with signal 7
-          # [Bus error]` (SIGBUS on mmap write = out of space; observed on 3
-          # consecutive runs, each killing a different link target). Debug info
-          # is useless for CI assertions, so build tests without it.
-          # Local/dev/prod builds are unaffected (profile.dev untouched).
-          CARGO_PROFILE_TEST_DEBUG: "0"
           DISABLE_API_KEY_CHECK: "true"
           OAUTH_DATABASE_URI: "postgres://test:test@localhost:5433/oauth"
           REDIS_URI: "redis://localhost:5434"
