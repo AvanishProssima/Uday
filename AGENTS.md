@@ -12,9 +12,13 @@ The matt-pocock flow ran end-to-end: `to-tickets` (6 tickets in
 sub-agents).
 
 **Fixes:** (1) sizing decision **recorded on #9** (comment 5309259397:
-workload/capacity/availability, N−1 = 50% capacity, accepted t3.small
+workload/capacity/availability, accepted t3.small
 trade-off, upgrade triggers) — opensearch.tf/variables.tf/tfvars/README now
 cite it; "operator decision 2026-08-16"/"Multi-AZ parity" strings grep to 0.
+(Round-2 correction: the round-1 "N−1 = 50% capacity" phrasing overstated —
+2 nodes/2 AZ/no dedicated masters LOSES QUORUM on AZ loss = outage until node
+replacement; now stated as accepted outage behavior, #9 sizing amendment
+2026-08-17.)
 (2) `opensearch_env_vars` output **removed** (prose under a deployable
 ELASTICSEARCH_PASSWORD key — an iterating D2 consumer would install the
 marker and fail auth; no merged sibling does this). D2 consumes

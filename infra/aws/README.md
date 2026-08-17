@@ -442,13 +442,22 @@ dominate.
 OpenSearch Service domain: **engine OpenSearch_2.19** (newest 2.x in-region,
 `list-versions` checked live 2026-08-16), **t3.small.search ×2 across 2 AZs**
 (zone-aware; the workload/capacity/availability decision — including the
-accepted AWS "avoid t3.small in production" trade-off, the N−1 capacity
-property, and upgrade triggers — is recorded on
+accepted AWS "avoid t3.small in production" trade-off and the upgrade
+triggers — is recorded on
 [issue #9](https://github.com/prossima-ai/Beta-App-ProssimaAI/issues/9),
 2026-08-16),
 20 GB gp3/node, **foundation CMK at rest**, node-to-node TLS, HTTPS enforced
 (TLS 1.2 minimum), private subnets, SG 443 from `vpc_cidr` (D2 tightens to
 the ECS task SG).
+
+**Availability — read this as an outage-on-AZ-loss design, not N−1.** With 2
+data nodes and no dedicated masters, the cluster needs a majority of
+master-eligible nodes to serve: **an AZ loss takes the domain DOWN until AWS
+replaces the node** (typically minutes, up to tens of minutes) — AWS's
+documented behavior for this topology. This is an explicitly accepted
+beta-scale trade-off (issue #9 sizing amendment, 2026-08-17), with recorded
+upgrade triggers (3× dedicated masters, or 3 data nodes across 3 AZs).
+Zone awareness protects against single-NODE failures only.
 
 **Auth**: fine-grained access control with the **internal user database** and
 a master user — the app's `ELASTICSEARCH_USERNAME`/`ELASTICSEARCH_PASSWORD`
@@ -504,27 +513,46 @@ The domain endpoint is VPC-private — reach it from the laptop in three steps:
    entry works for BOTH.
 
 ```bash
+# (1) Derive the connection values from Terraform outputs — the authoritative
+#     source (the master username is tfvars-overridable; never hard-code it).
+#     Run from infra/aws/ in the same shell you applied from (output reads the
+#     remote state, so it needs the same AWS creds).
+cd infra/aws
+OS_USER="$(terraform output -raw opensearch_master_username)"
+ENDPOINT_HOST="$(terraform output -raw opensearch_endpoint)"
+ENDPOINT_HOST="${ENDPOINT_HOST#https://}"   # strip the scheme — the tunnel,
+                                            # hosts entry, and SNI want the bare host
+cd ../..
+
 # (2) Port-forward local 9443 -> domain 443. Run in its own shell; stays open.
 #     9443 to avoid clashing with the C1 (15432) / C2 (16379/16380) tunnels.
 aws ssm start-session --target "$BASTION_ID" \
   --document-name AWS-StartPortForwardingSessionToRemoteHost \
-  --parameters '{"host":["<opensearch_endpoint minus https://>"],"portNumber":["443"],"localPortNumber":["9443"]}'
+  --parameters "{\"host\":[\"$ENDPOINT_HOST\"],\"portNumber\":[\"443\"],\"localPortNumber\":[\"9443\"]}"
 
 # (3) Route the domain hostname to the tunnel (sudo; removed again in the
 #     cleanup step at the end).
-ENDPOINT_HOST=<opensearch_endpoint minus https://>
 echo "127.0.0.1 $ENDPOINT_HOST" | sudo tee -a /etc/hosts
 ```
 
 With basic auth, through the tunnel (note the `:9443` port everywhere):
 
 ```bash
-curl -su prossima_master:"$ELASTICSEARCH_PASSWORD" \
+curl -su "$OS_USER":"$ELASTICSEARCH_PASSWORD" \
   "https://$ENDPOINT_HOST:9443/_cat/plugins" | grep analysis-icu   # bundled — DoD
-curl -su prossima_master:"$ELASTICSEARCH_PASSWORD" \
+curl -su "$OS_USER":"$ELASTICSEARCH_PASSWORD" \
   "https://$ENDPOINT_HOST:9443/_cluster/health"                    # green
 # no/incorrect password -> 401 (auth verified); then re-plan -> "No changes"
 ```
+
+> **⚠ PREREQUISITE for the block below — client swap (PR #67) merged AND
+> verified.** `create_elasticsearch_index.ts` runs `getClient()`, which on
+> current `main` still resolves to `@elastic/elasticsearch` — and that client
+> REJECTS an OpenSearch domain (product-header verification). Until #67 is
+> merged and the tsx script is verified to connect through
+> `@opensearch-project/opensearch`, these index creations cannot succeed.
+> The curl blocks above are client-independent and safe to run now; the
+> service-level write/search/delete proof at the end is likewise curl-only.
 
 Then create the 3 live indices (the `*.settings.ap-southeast-2.json` files
 are in-tree from #51):
@@ -537,28 +565,58 @@ are in-tree from #51):
 # The env prefix is PER-COMMAND (not exported) — each of the three invocations
 # below carries it in full. The :9443 port is tunnel-only: D2's real value is
 # the opensearch_endpoint output (443, no port suffix).
+# --execute is REQUIRED: makeScript prints "Script was not executed" without
+# it — yet the script's worker runs REGARDLESS (it never reads the flag), so
+# omitting --execute would CREATE the index AND print a warning that invites
+# a doomed retry into "index already exists" (helper-level fix tracked in a
+# follow-up issue).
 cd front
 REGION=ap-southeast-2 \
 ELASTICSEARCH_URL="https://$ENDPOINT_HOST:9443" \
-ELASTICSEARCH_USERNAME=prossima_master ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
-  npx tsx scripts/create_elasticsearch_index.ts --index-name agent_message_analytics --index-version 2
+ELASTICSEARCH_USERNAME="$OS_USER" ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
+  npx tsx scripts/create_elasticsearch_index.ts --execute \
+    --index-name agent_message_analytics --index-version 2
 REGION=ap-southeast-2 \
 ELASTICSEARCH_URL="https://$ENDPOINT_HOST:9443" \
-ELASTICSEARCH_USERNAME=prossima_master ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
-  npx tsx scripts/create_elasticsearch_index.ts --index-name user_search --index-version 1
+ELASTICSEARCH_USERNAME="$OS_USER" ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
+  npx tsx scripts/create_elasticsearch_index.ts --execute \
+    --index-name user_search --index-version 1
 REGION=ap-southeast-2 \
 ELASTICSEARCH_URL="https://$ENDPOINT_HOST:9443" \
-ELASTICSEARCH_USERNAME=prossima_master ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
-  npx tsx scripts/create_elasticsearch_index.ts --index-name agent_document_outputs --index-version 1
+ELASTICSEARCH_USERNAME="$OS_USER" ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
+  npx tsx scripts/create_elasticsearch_index.ts --execute \
+    --index-name agent_document_outputs --index-version 1
 
-# DoD "search works": an explicit search round-trip through the domain
-curl -su prossima_master:"$ELASTICSEARCH_PASSWORD" \
-  "https://$ENDPOINT_HOST:9443/front.user_search/_search" \
+# DoD "indexing + search work": a WRITE->READ round-trip with an exact-hit
+# assertion on a throwaway index (never the live ones), then delete it.
+# Every step fails loudly — no silent-zero-hit pass.
+SMOKE_ID="c3-smoke-$(date +%s)"
+curl -sS -u "$OS_USER":"$ELASTICSEARCH_PASSWORD" -X PUT \
+  "https://$ENDPOINT_HOST:9443/$SMOKE_ID" \
   -H 'Content-Type: application/json' \
-  -d '{"query":{"match":{"full_name":"smoke"}},"size":1}'   # 200 + hits.total (0 is fine)
+  -d '{"mappings":{"properties":{"marker":{"type":"keyword"}}}}' \
+  | grep -q '"acknowledged":true' || { echo "SMOKE FAIL: index create"; exit 1; }
+curl -sS -u "$OS_USER":"$ELASTICSEARCH_PASSWORD" -X POST \
+  "https://$ENDPOINT_HOST:9443/$SMOKE_ID/_doc?refresh=wait_for" \
+  -H 'Content-Type: application/json' \
+  -d '{"marker":"c3-smoke-proof"}' \
+  | grep -q '"result":"created"' || { echo "SMOKE FAIL: doc write"; exit 1; }
+curl -sS -u "$OS_USER":"$ELASTICSEARCH_PASSWORD" \
+  "https://$ENDPOINT_HOST:9443/$SMOKE_ID/_search" \
+  -H 'Content-Type: application/json' \
+  -d '{"query":{"term":{"marker":"c3-smoke-proof"}}}' \
+  | grep -q '"total":{"value":1,"relation":"eq"' \
+  || { echo "SMOKE FAIL: exact-hit search"; exit 1; }
+echo "SMOKE PASS: write + exact-hit search verified on $SMOKE_ID"
+curl -sS -u "$OS_USER":"$ELASTICSEARCH_PASSWORD" -X DELETE \
+  "https://$ENDPOINT_HOST:9443/$SMOKE_ID" \
+  | grep -q '"acknowledged":true' || { echo "SMOKE FAIL: cleanup"; exit 1; }
 
 # Cleanup: drop the hosts entry (and terminate the bastion if you launched one).
-sudo sed -i "/ $ENDPOINT_HOST\$/d" /etc/hosts
+# sed -i.bak (NOT bare -i): portable across GNU and BSD/macOS sed — BSD sed
+# requires a suffix argument, and a failed cleanup would leave the domain
+# hostname pinned to 127.0.0.1 after the tunnel closes.
+sudo sed -i.bak "\|^127.0.0.1 $ENDPOINT_HOST\$|d" /etc/hosts && sudo rm -f /etc/hosts.bak
 ```
 
 D2 wires `ELASTICSEARCH_URL` from the `opensearch_endpoint` output and

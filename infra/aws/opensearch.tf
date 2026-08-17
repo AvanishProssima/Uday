@@ -78,6 +78,16 @@ resource "aws_opensearch_domain" "app" {
   domain_name    = "${local.name_prefix}-opensearch"
   engine_version = var.opensearch_engine_version
 
+  # AVAILABILITY TRUTH (review finding 2026-08-17, AWS Multi-AZ docs): 2 data
+  # nodes across 2 AZs with NO dedicated masters is NOT AZ-failure available.
+  # An OpenSearch cluster needs a majority of master-eligible nodes; losing one
+  # of two nodes (an AZ outage) loses quorum — the domain is DOWN until AWS
+  # replaces the node (typically minutes, up to tens of minutes). Zone
+  # awareness here protects against NODE-level failures and spreads capacity
+  # across AZs; it does not provide N-1 availability. This trade-off is
+  # EXPLICITLY ACCEPTED by the operator for beta scale (issue #9 sizing
+  # amendment, 2026-08-17) — upgrade triggers: dedicated master nodes (3x) or
+  # 3 data nodes across 3 AZs when traffic warrants.
   cluster_config {
     instance_type          = var.opensearch_instance_type
     instance_count         = var.opensearch_instance_count
