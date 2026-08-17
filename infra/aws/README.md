@@ -504,10 +504,13 @@ Qdrant runs with `QDRANT__SERVICE__ENABLE_TLS=true`,
   in `user_data`/tfstate — the SAME class as the API key (header of
   `qdrant.tf`), same mitigations (private+encrypted state; D7 moves the key;
   cert re-issue is a staged rollout).
-- **Rotation**: cert/key changes flow through `user_data` → the "Staged
-  rollout" runbook (one node at a time). `tls.cert_ttl` hot-reload covers the
-  REST side only — gRPC and peer channels need the restart the rollout
-  already performs.
+- **Rotation**: LEAF-cert changes (same CA) flow through `user_data` → the
+  "Staged rollout" runbook (one node at a time; peers verify the new leaf
+  against the unchanged `ca.pem`). API-KEY and CA rotations are
+  full-cluster restarts — see "API-key + CA rotation" above (no dual-key /
+  dual-trust window exists in v1.18.3). `tls.cert_ttl` hot-reload covers the
+  REST side only — gRPC and peer channels need the restart the runbooks
+  already perform.
 
 ### Collections — live-inventory verdict + disposition (2026-08-16)
 
@@ -632,25 +635,47 @@ then `./tf.sh plan` → **"No changes"**.
 Then D2 wires `QDRANT_CLUSTER_0_URL` from the `qdrant_grpc_url` output +
 `QDRANT_CLUSTER_0_API_KEY` as a task secret (D7 → Secrets Manager).
 
-### Key rotation (v1) + the D7 path
+### API-key + CA rotation — FULL-CLUSTER restart (no dual-key window)
 
-- **Zero-downtime (SSM):** `aws ssm start-session` onto each node → edit
-  `/etc/qdrant/qdrant.env` (root, 0600) → `systemctl restart qdrant`. IPs and
-  data are untouched; clients reconnect with the new key. Update
-  `.env.aws-prod-qdrant.local`, then sync Terraform state to the new key via
-  the **staged rollout** below (the `user_data` sync replaces nodes one at a
-  time — never both at once).
+Qdrant v1.18.3 has **no alt/secondary API key** (`config.yaml` exposes only
+`api_key` / `read_only_api_key` / `jwt_rbac` / `enforce_internal_auth`), and
+peers forward the REGULAR api key on internal requests. With
+`ENFORCE_INTERNAL_AUTH=true`, a mixed-key cluster (one node new, one old)
+rejects each other's internal traffic — so a key (or CA) change is **not**
+a one-node-at-a-time operation. The rotation sequence:
+
+1. **Prepare** the new key (`openssl rand -hex 24`) — for a CA change,
+   re-issue the whole chain (the `tls_*` resources regenerate; see below).
+2. **Both nodes, seconds apart** (either via SSM: edit
+   `/etc/qdrant/qdrant.env` + `systemctl restart qdrant` on each; or via
+   Terraform: change the inputs, flip `qdrant_deletion_protection=false`,
+   apply) — expect Raft **writes to stall for the seconds between the two
+   restarts** (a 2-node cluster's quorum is both nodes); reads continue.
+   The cluster re-forms as soon as both nodes run the new material.
+3. **Verify with the C4 smoke** (both nodes, auth matrix + `/cluster`
+   `pending_operations == 0`), update `.env.aws-prod-qdrant.local`, and
+   restore `qdrant_deletion_protection=true` if it was flipped.
+4. **Leaf-cert rotation (same CA) is the exception**: it IS staged-safe —
+   peers verify each other's leaf against the UNCHANGED `ca.pem`, so the
+   "Staged rollout" below applies verbatim.
+5. **CA rotation** has no dual-trust path here (`QDRANT__TLS__CA_CERT` is a
+   single file and nodes trust one CA): treat it as a full-cluster restart
+   (step 2). With a 10-year CA this is a rare maintenance event.
+
 - **D7:** move the key into Secrets Manager, delivered as an ECS task
   secret, and stop injecting via `user_data` (state no longer carries it).
 
-### Staged rollout — key / cert / image / AMI changes (one node at a time)
+### Staged rollout — image / AMI / leaf-cert changes (one node at a time)
 
-`user_data_replace_on_change = true` means a key, cert, image, or user-data
-change marks BOTH instances for replacement. The instances deliberately carry
-**no Terraform `prevent_destroy`** (only the state-bearing EBS volumes do), and
-the EC2 termination guard is var-driven — so the replacement path is
-executable, staged secondary-first (Qdrant replication keeps every shard
-served by the other node while one side replaces):
+`user_data_replace_on_change = true` marks BOTH instances for replacement on
+any user_data change. The instances deliberately carry **no Terraform
+`prevent_destroy`** (only the state-bearing EBS volumes do), and the EC2
+termination guard is var-driven — so the replacement path is executable,
+staged secondary-first (Qdrant replication keeps every shard served by the
+other node while one side replaces). **Scope: changes whose new state is
+peer-compatible with the old state — image bumps, AMI rolls, leaf certs
+(same CA). NOT api-key or CA changes** (see the rotation section above:
+those need both nodes to switch together).
 
 1. **Preliminary apply (guards down):** in tfvars set
    `qdrant_deletion_protection = false`, then `./tf.sh apply` — an in-place
@@ -664,7 +689,7 @@ served by the other node while one side replaces):
    peer URIs and `raft_info.pending_operations == 0` again.
 4. **Replace the primary:** same targeted apply for
    `qdrant_primary` + its attachment. The secondary is already on the new
-   key/image, so the cluster keeps quorum through the swap.
+   image/cert, so the cluster keeps quorum through the swap.
 5. **Verify** (smoke) + **marker check:** a file written to
    `/qdrant/storage/` before step 2 must still exist after step 4 — proof the
    retained volumes carried the data through both replacements.

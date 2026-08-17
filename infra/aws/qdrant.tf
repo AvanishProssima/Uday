@@ -131,8 +131,16 @@ resource "tls_self_signed_cert" "qdrant_ca" {
 
   validity_period_hours = 87600 # 10 years
 
-  # cert_signing makes this a CA (basicConstraints CA:TRUE; the tls provider
-  # has no separate is_ca flag — the key usage IS the CA marker).
+  # X.509 BasicConstraints CA:TRUE. In the tls provider, allowed_uses (Key
+  # Usage / EKU) and the CA basic constraint are SEPARATE — cert_signing
+  # alone does NOT make an issuer a CA, and tls_locally_signed_cert warns
+  # that leaves issued from a non-CA certificate can fail validation.
+  # max_path_length = 0: this CA signs leaves only, never intermediate CAs.
+  # (Verified against the locked provider schema: is_ca_certificate exists
+  # on both cert resources; default false.)
+  is_ca_certificate = true
+  max_path_length   = 0
+
   allowed_uses = [
     "cert_signing",
     "crl_signing",
@@ -176,8 +184,22 @@ resource "tls_locally_signed_cert" "qdrant_node" {
 
   validity_period_hours = 17520 # 2 years
 
+  # PEER mTLS: on the p2p channel every node presents its certificate as a
+  # CLIENT certificate too (mutual TLS), verified by the peer against
+  # tls.ca_cert — a server_auth-only leaf is rejected for the client role.
+  # Dual EKU + digital_signature/key_encipherment mirrors Qdrant's own
+  # cluster-test profile (v1.18.3 tests/e2e_tests/tls_cluster/cert.cfg:
+  # extendedKeyUsage = clientAuth, serverAuth; keyUsage =
+  # digitalSignature, keyEncipherment). NOTE: the tls provider has a
+  # single allowed_uses list mixing KeyUsage names (digital_signature,
+  # key_encipherment) and ExtKeyUsage names (server_auth, client_auth) —
+  # there is no separate key_usage argument on this resource (checked
+  # against the locked v4.3.0 schema).
   allowed_uses = [
     "server_auth",
+    "client_auth",
+    "digital_signature",
+    "key_encipherment",
   ]
 }
 

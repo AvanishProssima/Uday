@@ -103,6 +103,17 @@ fi
 #   - QDRANT__TLS__{CERT,KEY,CA_CERT}   -> per-node leaf + internal CA
 # ENFORCE_INTERNAL_AUTH is safe to set at CREATION on a fresh cluster (the
 # "enable after a rolling upgrade" caveat applies to existing clusters only).
+#
+# ROTATION CONSTRAINT (single key, no dual-key window): Qdrant v1.18.3 has
+# NO alt/secondary api key (config.yaml exposes only api_key /
+# read_only_api_key / jwt_rbac / enforce_internal_auth), and peers forward
+# the REGULAR api key on internal requests. With internal auth enforced, a
+# mixed-key cluster (one node new, one old) REJECTS each other's internal
+# traffic. Therefore api-key and CA rotations are NOT one-node-at-a-time
+# operations: run them as a full-cluster restart (both nodes, seconds
+# apart) and expect Raft writes to stall for that brief window (2-node
+# quorum = both). Leaf-cert rotation signed by the SAME CA stays staged-
+# safe (peers verify against the unchanged ca.pem). See README C4.
 # ---------------------------------------------------------------------------
 install -d -m 0750 -o root -g root /etc/qdrant
 install -d -m 0750 -o root -g root /etc/qdrant/tls

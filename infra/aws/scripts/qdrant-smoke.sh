@@ -13,14 +13,17 @@
 #   QDRANT_CLUSTER_0_API_KEY=<key>                  (required)
 #   QDRANT_CA_CERT=/path/ca.pem                      (https endpoints: the
 #     server cert is signed by the internal CA output qdrant_ca_cert)
-#   QDRANT_GRPC_URL=https://10.42.32.100:6334       (gRPC leg; skipped with
-#     a loud warning when unset — the DoD run MUST set it)
+#   QDRANT_GRPC_URL=https://10.42.32.100:6334       (gRPC leg — REQUIRED:
+#     a missing URL is a FAILURE by default. The authenticated gRPC
+#     round-trip is DoD evidence, so the DoD run cannot pass without it.
+#     Only QDRANT_LOCAL_DEV=1 (keyless local docker-qdrant drills) demotes
+#     a missing URL to a skip.)
 #   QDRANT_CLUSTER=cluster-0                        (default cluster-0)
 #   QDRANT_EXPECTED_PEER_IPS=10.42.32.100,10.42.96.100  (optional strict
 #     peer-URI check against /cluster)
-#   QDRANT_EXPECT_AUTH=0                            (only for local dev
-#     against a keyless docker-qdrant: skips the 401 matrix. The prod run
-#     keeps the default 1.)
+#   QDRANT_LOCAL_DEV=1                              (explicit local-dev drill
+#     mode: skips the 401 matrix against a keyless docker-qdrant and allows
+#     a missing QDRANT_GRPC_URL. Production/DoD runs never set it.)
 #
 # The gRPC leg runs `cargo run --bin qdrant_list_collections` from the repo
 # root, through the same QdrantClients the app uses. For an https:// URL the
@@ -38,7 +41,9 @@ PRIMARY="${QDRANT_PRIMARY_REST:?QDRANT_PRIMARY_REST is required (e.g. https://10
 SECONDARY="${QDRANT_SECONDARY_REST:?QDRANT_SECONDARY_REST is required}"
 KEY="${QDRANT_CLUSTER_0_API_KEY:?QDRANT_CLUSTER_0_API_KEY is required}"
 CLUSTER="${QDRANT_CLUSTER:-cluster-0}"
-EXPECT_AUTH="${QDRANT_EXPECT_AUTH:-1}"
+# Local-dev drill mode (keyless local docker-qdrant): relaxes the 401 matrix
+# and allows a missing QDRANT_GRPC_URL. Default (production/DoD): strict.
+LOCAL_DEV="${QDRANT_LOCAL_DEV:-0}"
 CURL_CA=()
 if [ -n "${QDRANT_CA_CERT:-}" ]; then
   [ -r "$QDRANT_CA_CERT" ] || { echo "FAIL: QDRANT_CA_CERT not readable: $QDRANT_CA_CERT" >&2; exit 1; }
@@ -111,7 +116,7 @@ for node_label in PRIMARY SECONDARY; do
     fail "$node_label /readyz: code=$code rc=$rc body='$body'"
   fi
 
-  if [ "$EXPECT_AUTH" = "1" ]; then
+  if [ "$LOCAL_DEV" != "1" ]; then
     # 2. Auth matrix on the PROTECTED /cluster route (v1.18.x has no
     #    /clusterz; /cluster requires api-key access).
     read -r c_nokey rc_nokey <<<"$(code_of "$URL/cluster")"
@@ -119,7 +124,7 @@ for node_label in PRIMARY SECONDARY; do
     read -r c_wrong rc_wrong <<<"$(code_of -H "api-key: wrong-key-smoke" "$URL/cluster")"
     if [ "$c_wrong" = "401" ]; then pass "$node_label /cluster with WRONG key -> 401"; else fail "$node_label /cluster wrong key: expected 401, got code=$c_wrong rc=$rc_wrong"; fi
   else
-    echo "  -- QDRANT_EXPECT_AUTH=0: skipping the 401 matrix (local keyless dev only)"
+    echo "  -- QDRANT_LOCAL_DEV=1: skipping the 401 matrix (local keyless dev only)"
     SKIPPED=$((SKIPPED + 1))
   fi
 
@@ -167,8 +172,15 @@ if [ -n "${QDRANT_GRPC_URL:-}" ]; then
     fail "gRPC leg: exit=$grpc_rc (URL $QDRANT_GRPC_URL; for https the CA must be in the OS trust store — see header)"
   fi
 else
-  echo "WARNING: gRPC leg SKIPPED — set QDRANT_GRPC_URL (the DoD run must include it)" >&2
-  SKIPPED=$((SKIPPED + 1))
+  # The authenticated gRPC round-trip is REQUIRED DoD evidence: a missing
+  # URL FAILS the smoke in production mode. Only an explicit local-dev
+  # drill (QDRANT_LOCAL_DEV=1, keyless local docker-qdrant) may skip it.
+  if [ "$LOCAL_DEV" = "1" ]; then
+    echo "WARNING: gRPC leg SKIPPED — QDRANT_LOCAL_DEV=1 without QDRANT_GRPC_URL (dev drill only, NOT DoD evidence)" >&2
+    SKIPPED=$((SKIPPED + 1))
+  else
+    fail "gRPC leg: QDRANT_GRPC_URL is not set — the authenticated gRPC round-trip is required DoD evidence (set QDRANT_LOCAL_DEV=1 only for keyless local drills)"
+  fi
 fi
 
 echo "-----------------------------------------------------------------"
