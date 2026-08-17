@@ -2,6 +2,95 @@
 
 # Work history
 
+## C4 Qdrant EC2 — review-fix pass on PR #66 (added 2026-08-16; NOT merged)
+
+The operator's reviewer (killer-block-coder-95) CHANGES_REQUESTED PR #66 with
+8 findings (Standards 4 / Spec 6, worst P1). All closed on the same branch as
+6 commits (`b650da9..b8a55c4`), two-axis verified; **operator reviews before
+merge**. What landed:
+
+1. **Fail-closed exact-volume bootstrap** — the script now receives the
+   per-node `volume_id` and matches the NVMe **serial** (volume ID with the
+   hyphen dropped — AWS-documented) instead of structural discovery; missing
+   volume or unproven mount → `C4-BOOTSTRAP-FATAL` + `exit 1` (Qdrant never
+   starts on the root disk); systemd gets `RequiresMountsFor` +
+   `ExecStartPre=/usr/bin/findmnt`.
+2. **Executable staged replacement** — `prevent_destroy` REMOVED from the
+   instances (kept on the EBS volumes); the var-driven
+   `disable_api_termination` + a preliminary apply is the documented gate;
+   README "Staged rollout" replaces one node at a time via targeted applies.
+3. **TLS everywhere, from boot** (user decision) — `hashicorp/tls ~> 4.0`
+   (internal CA 10y + per-node leaf certs 2y, SANs = pinned IP **+
+   127.0.0.1 for SSM-tunneled smokes**), `QDRANT__SERVICE__ENABLE_TLS` +
+   `QDRANT__CLUSTER__P2P__ENABLE_TLS` + `ENFORCE_INTERNAL_AUTH`, https
+   URIs/outputs + a public `qdrant_ca_cert` output. Honest limitation
+   recorded: qdrant-client 1.18 trusts the OS store only (no CA pinning,
+   1.19 same) → D2 bakes the CA into the core image.
+4. **Outputs split + SG direction** — `qdrant_env_vars` = deployable values
+   only; `qdrant_secret_env_vars` = names/sources; 6335 gossip = SG-self
+   ONLY + permanent peer self-rules on 6333/6334 (Qdrant peers use all
+   three ports); D2 = ECS task SG becomes the SOURCE of client rules.
+5. **Executable DoD smoke** — `infra/aws/scripts/qdrant-smoke.sh` (bash +
+   curl + python3; **no jq** — absent on this host) + NEW read-only core bin
+   `qdrant_list_collections` (hard-failing authenticated gRPC —
+   `QdrantClients::build()`'s health check only warns). Dry-run green
+   against the local docker pair incl. the gRPC leg.
+6. **Collections disposition by LIVE inventory** — source docker-Qdrant has
+   exactly ONE collection shell (`c_openai_text-embedding-3-large-1536`),
+   **ZERO points** (exact count 0, all 48 shards 0). Owner decision
+   recorded (C1 "start clean" precedent): nothing to migrate; shells
+   created once per cluster via the manual bin (which the server rejects
+   on duplicates — no double-create possible). #10 open until the EC2
+   cluster serves them.
+
+**Gotchas learned live:** (a) the AWS SG-description charset strikes again —
+em-dashes rejected at PLAN time (validate is blind to provider validation);
+(b) HCL `templatefile` eats `${...}` — bash parameter expansion in templates
+must be `$${...}`, including inside comments; (c) a heredoc overrides a pipe
+as stdin — `python3 - <<EOF` inside a pipeline starves `json.load`; use
+`python3 -c "$VAR"`; (d) tunnel-friendly TLS needs the loopback IP in the
+cert SANs (SSM port-forwards bind 127.0.0.1). Verification: `./tf.sh plan`
+(real redis token + qdrant key, role-assumed) = **29 add / 3 change / 0
+destroy**, 0 secrets in plan text; `cargo check` + `--bins` exit 0; renders
+`bash -n` clean. `.env` now carries the REAL QDRANT_CLUSTER_0_API_KEY (was
+`dev`); the URL swap to the EC2 endpoint stays D2 (C1 precedent).
+
+## C4 round-2 review + CI-green baseline (added 2026-08-17; #66 + new #69)
+
+Reviewer round 2 on PR #66 (5 findings, 3×P1): all closed in `2cd3e2d` + the
+scope reverts. **(1)** CA cert was NOT a real CA — in hashicorp/tls,
+`allowed_uses` (KU/EKU) and `is_ca_certificate` (BasicConstraints) are
+SEPARATE; `cert_signing` alone doesn't set CA:TRUE → `is_ca_certificate =
+true` + `max_path_length = 0`. **(2)** Peer channel is MUTUAL TLS — each
+node's leaf doubles as a CLIENT cert verified against `tls.ca_cert`, so
+leaves need `client_auth` EKU alongside `server_auth` (+ digital_signature/
+key_encipherment KU via the SAME `allowed_uses` list — there is no separate
+`key_usage` argument on `tls_locally_signed_cert` v4.3.0). Profile mirrors
+qdrant's own `tests/e2e_tests/tls_cluster/cert.cfg`. **Proved locally** by
+scratch-applying the identical tls resources and running `openssl verify
+-purpose sslserver AND -purpose sslclient` → both leaves OK, CA shows
+`BasicConstraints critical CA:TRUE`. **(3)** Rotation honesty: v1.18.3 has
+NO alt api key (config grepped) and peers forward the REGULAR key
+internally, so under `ENFORCE_INTERNAL_AUTH` a mixed-key cluster rejects
+itself — README now splits "API-key + CA rotation = FULL-CLUSTER restart
+(both nodes seconds apart; 2-node quorum = writes stall briefly)" from
+"Staged rollout (image/AMI/LEAF-cert only; leaf rotation is staged-safe
+because peers verify against the unchanged ca.pem)". **(4)** Smoke: missing
+`QDRANT_GRPC_URL` now FAILS by default (gRPC is DoD evidence);
+`QDRANT_LOCAL_DEV=1` is the only opt-out (folds the old EXPECT_AUTH).
+
+**CI went real for the first time** (billing fixed): three repo-wide
+problems surfaced and were fixed, then **split to PR #69 per round-2 review**
+(merge #69 first, then rebase #66): 5-file biome drift, 2 stale
+`StorageFile`-shape test mocks (nested `metadata.contentType` vs the
+abstraction's FLAT fields → octet-stream defaults), and `CARGO_PROFILE_
+TEST_DEBUG=0` (runner linker SIGBUS = disk exhaustion by the core debug
+target). The follow-on `oauth::encryption::tests::test_seal_unseal` failure
+was a **malformed repo secret** (`TEST_OAUTH_ENCRYPTION_KEY` began with `<`
+→ base64 `InvalidByte(0, 60)`); re-set to a valid base64 32-byte value.
+`gh pr edit` is broken on this repo (GraphQL Projects-classic error) — use
+the REST `PATCH /repos/.../pulls/N` endpoint for PR body edits.
+
 ## C6 S3 buckets — applied + DoD-verified (added 2026-08-15; merged #63+#64)
 
 `infra/aws/s3.tf` merged (PR #63 + the operator's #64 review fixes: prevent_destroy,
