@@ -484,7 +484,8 @@ until printf '%s' "$PW" | grep -q '[[:lower:]]' \
    && printf '%s' "$PW" | grep -q '[^[:alnum:]]'; do
   PW=$(openssl rand -base64 24)
 done
-umask 177 && printf 'TF_VAR_opensearch_master_password=%s\nELASTICSEARCH_USERNAME=prossima_master\nELASTICSEARCH_PASSWORD=%s\n' "$PW" "$PW" \
+umask 177 && printf 'TF_VAR_opensearch_master_password=%s\nELASTICSEARCH_USERNAME=%s\nELASTICSEARCH_PASSWORD=%s\n' \
+  "$PW" "$(grep -oP 'opensearch_master_username\s*=\s*"\K[^"]+' terraform.tfvars || echo prossima_master)" "$PW" \
   > .env.aws-prod-opensearch.local
 
 # every plan/apply session:
