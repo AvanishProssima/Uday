@@ -55,6 +55,42 @@ destroy**, 0 secrets in plan text; `cargo check` + `--bins` exit 0; renders
 `bash -n` clean. `.env` now carries the REAL QDRANT_CLUSTER_0_API_KEY (was
 `dev`); the URL swap to the EC2 endpoint stays D2 (C1 precedent).
 
+## C4 round-2 review + CI-green baseline (added 2026-08-17; #66 + new #69)
+
+Reviewer round 2 on PR #66 (5 findings, 3×P1): all closed in `2cd3e2d` + the
+scope reverts. **(1)** CA cert was NOT a real CA — in hashicorp/tls,
+`allowed_uses` (KU/EKU) and `is_ca_certificate` (BasicConstraints) are
+SEPARATE; `cert_signing` alone doesn't set CA:TRUE → `is_ca_certificate =
+true` + `max_path_length = 0`. **(2)** Peer channel is MUTUAL TLS — each
+node's leaf doubles as a CLIENT cert verified against `tls.ca_cert`, so
+leaves need `client_auth` EKU alongside `server_auth` (+ digital_signature/
+key_encipherment KU via the SAME `allowed_uses` list — there is no separate
+`key_usage` argument on `tls_locally_signed_cert` v4.3.0). Profile mirrors
+qdrant's own `tests/e2e_tests/tls_cluster/cert.cfg`. **Proved locally** by
+scratch-applying the identical tls resources and running `openssl verify
+-purpose sslserver AND -purpose sslclient` → both leaves OK, CA shows
+`BasicConstraints critical CA:TRUE`. **(3)** Rotation honesty: v1.18.3 has
+NO alt api key (config grepped) and peers forward the REGULAR key
+internally, so under `ENFORCE_INTERNAL_AUTH` a mixed-key cluster rejects
+itself — README now splits "API-key + CA rotation = FULL-CLUSTER restart
+(both nodes seconds apart; 2-node quorum = writes stall briefly)" from
+"Staged rollout (image/AMI/LEAF-cert only; leaf rotation is staged-safe
+because peers verify against the unchanged ca.pem)". **(4)** Smoke: missing
+`QDRANT_GRPC_URL` now FAILS by default (gRPC is DoD evidence);
+`QDRANT_LOCAL_DEV=1` is the only opt-out (folds the old EXPECT_AUTH).
+
+**CI went real for the first time** (billing fixed): three repo-wide
+problems surfaced and were fixed, then **split to PR #69 per round-2 review**
+(merge #69 first, then rebase #66): 5-file biome drift, 2 stale
+`StorageFile`-shape test mocks (nested `metadata.contentType` vs the
+abstraction's FLAT fields → octet-stream defaults), and `CARGO_PROFILE_
+TEST_DEBUG=0` (runner linker SIGBUS = disk exhaustion by the core debug
+target). The follow-on `oauth::encryption::tests::test_seal_unseal` failure
+was a **malformed repo secret** (`TEST_OAUTH_ENCRYPTION_KEY` began with `<`
+→ base64 `InvalidByte(0, 60)`); re-set to a valid base64 32-byte value.
+`gh pr edit` is broken on this repo (GraphQL Projects-classic error) — use
+the REST `PATCH /repos/.../pulls/N` endpoint for PR body edits.
+
 ## C6 S3 buckets — applied + DoD-verified (added 2026-08-15; merged #63+#64)
 
 `infra/aws/s3.tf` merged (PR #63 + the operator's #64 review fixes: prevent_destroy,
