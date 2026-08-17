@@ -63,16 +63,18 @@ These live outside Terraform and must be done once before `terraform apply`:
    ```bash
    gh api repos/prossima-ai/Beta-App-ProssimaAI --jq '{owner:.owner.id, repo:.id}'
    ```
-2. **Confirm the repo emits the new immutable-ID subject** (default for repos
-   created after 2026-07-15). Add `id-token: write` + `permissions:` to a
-   throwaway workflow, capture a live token from a run, and verify `:sub`
-   matches `repo:<owner_id>@<repo_id>:ref:refs/heads/main`. If the repo still
-   emits the classic `repo:owner/repo:ref` form, switch
-   `local.github_oidc_sub` back to the name form.
-3. **Configure the GitHub OIDC subject template to include
-   `job_workflow_ref`** (org or repo setting). Without it, the
-   `StringLike` condition in the trust policy never matches and the role
-   becomes unassumable. This is the known dependency on B4's workflow existing.
+2. **Verify the emitted subject with a live token before trusting any assumed
+   format.** Add `id-token: write` + `permissions:` to a throwaway workflow,
+   mint a token, and print its claims (never the token). This repo (created
+   after 2026-07-15) emits the **interleaved** immutable-ID form —
+   `repo:<owner_login>@<owner_id>/<repo_name>@<repo_id>:ref:refs/heads/main`
+   — captured live 2026-08-17 (run 32035786079). `local.github_oidc_sub` in
+   `ecr.tf` must byte-match it; the bare `repo:<owner_id>@<repo_id>` form
+   first assumed there made the role unassumable (`sts:AssumeRoleWithWebIdentity`
+   NotAuthorized on every component build).
+3. ~~Configure the GitHub OIDC subject template to include `job_workflow_ref`~~
+   **Not needed** — the claim is present natively in GitHub's OIDC token
+   (verified in the same live capture); the earlier note was wrong.
 
 
 ## Bootstrap (one-time, operator-run)
