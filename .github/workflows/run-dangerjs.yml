@@ -7,6 +7,12 @@ on:
 
 permissions:
   contents: read
+  # `issues: read` is required for Danger's label checks: it resolves
+  # danger.github.issue (GET /repos/.../issues/N) to read the PR's labels.
+  # Without it the request 403s, hasLabel() sees an empty list, and every
+  # ack-label rule fails regardless of the labels actually set (observed on
+  # PR #69, 2026-08-17). `issues: write` lets Danger update its own comment.
+  issues: write
   pull-requests: write
   statuses: write
 
