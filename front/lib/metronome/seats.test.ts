@@ -572,7 +572,11 @@ describe("remapMembershipSeatTypesForContract — scheduled-remap no-op", () => 
     seats: [{ seatType: "pro", awu: 8000 }],
   });
   const workspace = { sId: "ws_1", id: 1 } as unknown as LightWorkspaceType;
-  const startingAt = new Date("2026-08-01T00:00:00.000Z");
+  // Always-future: the implementation schedules ONLY when
+  // startingAt > now (otherwise it applies immediately and never calls
+  // scheduleSeatChange). A hardcoded date time-bombs these tests the day
+  // it passes — which is exactly how they broke on 2026-08-17.
+  const startingAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
   function makeMembership(userId: number, seatType: MembershipSeatType) {
     return {
