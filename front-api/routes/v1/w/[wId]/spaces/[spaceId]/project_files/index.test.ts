@@ -11,11 +11,7 @@ vi.mock("@app/lib/file_storage/config", () => ({
   default: { getPrivateUploadsBucket: vi.fn(() => "test-bucket") },
 }));
 
-// Mirrors the provider-neutral StorageFile shape returned by
-// StorageBackend.getAllFilesByPrefix (front/lib/file_storage/backend.ts):
-// FLAT fields — contentType / size / updated live at the top level, not under
-// a `metadata` object (that was the old raw-GCS shape).
-function makeStorageFile(
+function makeGCSFile(
   name: string,
   contentType = "text/plain",
   size = 1024,
@@ -23,9 +19,11 @@ function makeStorageFile(
 ) {
   return {
     name,
-    contentType,
-    size,
-    updated: new Date(updatedMs).toISOString(),
+    metadata: {
+      contentType,
+      size: String(size),
+      updated: new Date(updatedMs).toISOString(),
+    },
   };
 }
 
@@ -121,7 +119,7 @@ describe("GET /api/v1/w/[wId]/spaces/[spaceId]/project_files", () => {
     const prefix = `w/${workspace.sId}/pods/${space.sId}/files/`;
 
     getAllFilesByPrefixMock.mockResolvedValue({
-      files: [makeStorageFile(`${prefix}a.txt`, "text/plain", 3, 2000)],
+      files: [makeGCSFile(`${prefix}a.txt`, "text/plain", 3, 2000)],
       pageFetchCount: 1,
     });
 
@@ -147,8 +145,8 @@ describe("GET /api/v1/w/[wId]/spaces/[spaceId]/project_files", () => {
 
     getAllFilesByPrefixMock.mockResolvedValue({
       files: [
-        makeStorageFile(`${prefix}a.txt`, "text/plain", 3, 2000),
-        makeStorageFile(`${prefix}old.txt`, "text/plain", 1, 500),
+        makeGCSFile(`${prefix}a.txt`, "text/plain", 3, 2000),
+        makeGCSFile(`${prefix}old.txt`, "text/plain", 1, 500),
       ],
       pageFetchCount: 1,
     });

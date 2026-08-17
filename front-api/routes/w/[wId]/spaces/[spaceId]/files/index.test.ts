@@ -15,25 +15,23 @@ async function setupProject() {
   return { workspace, user, project };
 }
 
-// Mirrors the provider-neutral StorageFile shape returned by
-// StorageBackend.getAllFilesByPrefix (front/lib/file_storage/backend.ts):
-// FLAT fields — contentType / size / updated live at the top level, not under
-// a `metadata` object (that was the old raw-GCS shape).
-function makeStorageFile(
+function makeGCSFile(
   workspaceId: string,
   podId: string,
   relPath: string,
   overrides: Partial<{
     contentType: string;
-    size: number;
+    size: string;
     updated: string;
   }> = {}
 ) {
   return {
     name: `w/${workspaceId}/pods/${podId}/files/${relPath}`,
-    contentType: overrides.contentType ?? "text/plain",
-    size: overrides.size ?? 100,
-    updated: overrides.updated ?? new Date().toISOString(),
+    metadata: {
+      contentType: overrides.contentType ?? "text/plain",
+      size: overrides.size ?? "100",
+      updated: overrides.updated ?? new Date().toISOString(),
+    },
   };
 }
 
@@ -66,13 +64,13 @@ describe("GET /api/w/:wId/spaces/:spaceId/files", () => {
     vi.mocked(getPrivateUploadBucket).mockReturnValueOnce({
       getAllFilesByPrefix: vi.fn().mockResolvedValue({
         files: [
-          makeStorageFile(workspace.sId, project.sId, "report.pdf", {
+          makeGCSFile(workspace.sId, project.sId, "report.pdf", {
             contentType: "application/pdf",
-            size: 2048,
+            size: "2048",
           }),
-          makeStorageFile(workspace.sId, project.sId, "data.csv", {
+          makeGCSFile(workspace.sId, project.sId, "data.csv", {
             contentType: "text/csv",
-            size: 512,
+            size: "512",
           }),
         ],
         pageFetchCount: 1,
@@ -106,9 +104,9 @@ describe("GET /api/w/:wId/spaces/:spaceId/files", () => {
           // GCS folder placeholder (trailing slash)
           {
             name: `w/${workspace.sId}/pods/${project.sId}/files/reports/`,
-            updated: new Date().toISOString(),
+            metadata: { updated: new Date().toISOString() },
           },
-          makeStorageFile(workspace.sId, project.sId, "reports/q1.pdf"),
+          makeGCSFile(workspace.sId, project.sId, "reports/q1.pdf"),
         ],
         pageFetchCount: 1,
       }),
