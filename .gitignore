@@ -68,3 +68,4 @@ Production Grade/GLM5.2-*-Prompt.md
 .env.aws-prod-rds.local
 .env.aws-prod-redis.local
 .env.aws-prod-opensearch.local
+.env.aws-prod-qdrant.local

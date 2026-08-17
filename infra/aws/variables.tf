@@ -353,3 +353,85 @@ EOF
     error_message = "opensearch_master_password must be 8-128 chars (AWS MasterUserPassword cap: 128) with upper+lower case, a digit, and a special character (OpenSearch master-user policy; see the README C3 generator loop)."
   }
 }
+
+
+# ---------------------------------------------------------------------------
+# Phase C4 — Qdrant on EC2 (primary + secondary, authenticated).
+# ---------------------------------------------------------------------------
+
+variable "qdrant_api_key" {
+  type        = string
+  description = <<EOF
+API key for both Qdrant nodes (QDRANT__SERVICE__API_KEY at boot). REQUIRED and
+sensitive — supply via TF_VAR_qdrant_api_key, never in committed tfvars.
+AUTH IS MANDATORY: core reads QDRANT_CLUSTER_0_API_KEY alongside
+QDRANT_CLUSTER_0_URL (core/src/data_sources/qdrant.rs:82-101) and REFUSES TO
+BOOT without the key (core/bin/core_api.rs:92). Generate once and keep it in
+the gitignored .env.aws-prod-qdrant.local (0600, repo root):
+  openssl rand -hex 24        # 48 hex chars
+DISCLOSURE: the key is injected through user_data, so it IS in Terraform state
+(same class as the C2 redis auth token). Rotation + the D7 Secrets-Manager
+move: README Phase C4.
+EOF
+  sensitive   = true
+
+  validation {
+    condition     = can(regex("^\\S{16,128}$", var.qdrant_api_key))
+    error_message = "qdrant_api_key must be 16-128 chars with no whitespace (recommended: openssl rand -hex 24)."
+  }
+}
+
+variable "qdrant_image" {
+  type        = string
+  description = "Qdrant container image (docker-compose topology parity). Pinned by exact tag in tfvars — never :latest (the runbook bump is a reviewed tfvars change; with pinned private IPs + retained volumes it is a safe instance replacement)."
+  default     = "qdrant/qdrant:v1.18.3"
+
+  validation {
+    condition     = can(regex("^qdrant/qdrant:v[0-9]+\\.[0-9]+\\.[0-9]+$", var.qdrant_image))
+    error_message = "qdrant_image must be an exact version tag, e.g. \"qdrant/qdrant:v1.18.3\" (floating tags/:latest are rejected)."
+  }
+}
+
+variable "qdrant_instance_type" {
+  type        = string
+  description = "Instance class for both Qdrant nodes. t4g.medium (Graviton, 4GB) per operator decision 2026-08-16: collections run scalar-int8 quantization with always_ram=true + memmap, which is RAM-hungry. linux/arm64 image verified for v1.18.3."
+  default     = "t4g.medium"
+}
+
+variable "qdrant_deletion_protection" {
+  type        = bool
+  description = <<EOF
+EC2 termination protection (disable_api_termination) on both nodes — the EC2
+analog of db_deletion_protection (C1). Defaults to TRUE: the prod nodes must
+survive a stray Terminate call once they hold collections. Flipping this to
+false and APPLYING is also the preliminary step of every guarded flow that
+replaces an instance (key/cert/image/AMI roll, README "Staged rollout") and
+of teardown: set false in tfvars, run ./tf.sh apply (in-place attribute
+update only), do the replacement/destroy, then restore true and apply again.
+The instances deliberately carry NO Terraform prevent_destroy — only the
+state-bearing aws_ebs_volume does.
+EOF
+  default     = true
+}
+
+variable "qdrant_storage_gb" {
+  type        = number
+  description = "gp3 EBS size (GB) per node for /qdrant/storage. 50 to start (matches the C1 RDS posture); resize (modify, not recreate — the volume is a separate aws_ebs_volume) as collections grow."
+  default     = 50
+
+  validation {
+    condition     = var.qdrant_storage_gb >= 10 && var.qdrant_storage_gb <= 16384
+    error_message = "qdrant_storage_gb must be 10-16384 GB (gp3 limits)."
+  }
+}
+
+variable "qdrant_backup_retention_days" {
+  type        = number
+  description = "AWS Backup retention (days) for the daily Qdrant data-volume snapshots — the F4 failover runbook's restore window. 30 default, mirroring the C1 RDS PITR posture."
+  default     = 30
+
+  validation {
+    condition     = var.qdrant_backup_retention_days >= 7 && var.qdrant_backup_retention_days <= 365
+    error_message = "qdrant_backup_retention_days must be 7-365 days (>= 7 keeps at least a week of dailies)."
+  }
+}

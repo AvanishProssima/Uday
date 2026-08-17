@@ -20,9 +20,10 @@ infra/aws/
 ├── elasticache.tf    # Phase C2: two Multi-AZ Redis replication groups (REDIS_URI + REDIS_CACHE_URI)
 ├── s3.tf             # Phase C6: 9 app S3 buckets (versioned, SSE-KMS+bucket keys, TLS-only) + front task policy
 ├── opensearch.tf     # Phase C3: OpenSearch domain (FGAC master user, CMK, VPC-only, Multi-AZ)
+├── qdrant.tf         # Phase C4: Qdrant 2-node cluster on EC2 (authenticated, pinned IPs, EBS + AWS Backup)
 ├── outputs.tf        # exported ids (vpc, subnets, kms, rds endpoints, etc.)
 ├── terraform.tfvars  # per-env values (gitignored in prod; committed here for v1)
-└── scripts/          # operator helpers (init-app-databases.sql — create the 5 app DBs + role post-apply)
+└── scripts/          # operator helpers (init-app-databases.sql, qdrant-user-data.sh.tftpl)
 ```
 
 ## Why in-repo
@@ -589,3 +590,288 @@ password to Secrets Manager with the same in-place semantics.
 
 2 × `t3.small.search` ≈ **$53/mo** + 2 × 20 GB gp3 ≈ **$4/mo** + negligible
 CMK/data-transfer ≈ **~$57/mo**.
+## Phase C4 — Qdrant on EC2 (primary + secondary, authenticated)
+
+`qdrant.tf` replicates the `docker-compose.yml` Qdrant topology onto two
+dedicated EC2 nodes in the B1 private subnets (one per AZ):
+
+- **`qdrant/qdrant:v1.18.3`** (exact-tag pinned, tfvars; linux/arm64 verified)
+  run via Docker from a systemd unit — secondary joins the primary with
+  `--bootstrap`, both advertise their gossip address on **6335**; REST
+  **6333** / gRPC **6334**. Host networking on a one-container node: the
+  advertised URI is the host IP with no docker-bridge DNAT in the Raft path;
+  the **SG** gates every port (client rules 6333/6334 from `vpc_cidr` until
+  D2 replaces them with the ECS task SG as source; inter-node peer rules
+  6333/6334/6335 are SG-self-referenced and stay through D2).
+- **TLS everywhere, from boot** (epic #1 GO/NO-GO gate): service TLS on REST
+  + gRPC, peer TLS + verified identity on 6335, and internal (p2p) api-key
+  verification. One internal CA (Terraform `hashicorp/tls`, 10y) signs a
+  per-node server cert (2y, SAN = the pinned IP). The API key and the
+  vectors never cross plaintext. Cert/key material is delivered via
+  `user_data` → `/etc/qdrant/tls/` (0600 key) → read-only container mount.
+  See "TLS on the wire" below for the client-trust story.
+- **PINNED private IPs** (`cidrhost ... .100` of private subnets 0/1 — see
+  the `qdrant_private_ips` output): a Raft cluster stores peer URIs, so IPs
+  must survive instance replacement — which they do, by construction. Any
+  `user_data` change (key/cert rotation, image bump) replaces the nodes via
+  the **staged rollout** runbook: the data volumes are separate
+  `aws_ebs_volume` resources that re-attach, and the cluster re-forms from
+  disk at the same addresses.
+- **Storage**: gp3 (50 GB default) per node for `/qdrant/storage`, XFS,
+  mounted by LABEL, encrypted to the foundation CMK, `prevent_destroy`.
+- **Backups**: `aws_backup_plan` — daily 16:00 UTC snapshots of both data
+  volumes into a dedicated CMK-encrypted vault, 30-day retention. Restores
+  are the F4 Qdrant-failover path.
+- **Node access**: `AmazonSSMManagedInstanceCore`-only instance role (no SSH
+  keys/ports; `aws ssm start-session` — needs the NAT, which this PR turns
+  on: the private subnets must reach docker.io + AL2023 dnf + SSM, and
+  Phase D connectors need SaaS HTTPS egress regardless).
+- **Auth is mandatory, not optional**: core reads `QDRANT_CLUSTER_0_URL`
+  **and** `QDRANT_CLUSTER_0_API_KEY` (`core/src/data_sources/qdrant.rs:82-101`)
+  and **refuses to boot** without the key (`core/bin/core_api.rs:92`).
+
+### TLS on the wire (service + peer + internal auth)
+
+Qdrant runs with `QDRANT__SERVICE__ENABLE_TLS=true`,
+`QDRANT__CLUSTER__P2P__ENABLE_TLS=true`, and
+`QDRANT__SERVICE__ENFORCE_INTERNAL_AUTH=true` from first boot — the epic #1
+"TLS everywhere" gate, not a deferral. Consequences and client story:
+
+- **Endpoints are `https://`**: the `qdrant_grpc_url` / `qdrant_rest_endpoints`
+  outputs carry the scheme; a plaintext `http://` request fails (the smoke
+  asserts this).
+- **Internal CA** (`hashicorp/tls` provider): ECDSA P-256, 10y CA, per-node
+  2y server certs with the pinned IP in the SAN. The **`qdrant_ca_cert`
+  output is the client-side PEM** (public material — a CA cert is handed to
+  every client, not a secret).
+- **core (Rust) client trust — D2 step, stated honestly**: qdrant-client
+  1.18 builds a TLS channel from an `https://` URL but verifies against the
+  **OS certificate store only** (no CA-pinning API in 1.18 or 1.19 — checked
+  in the vendored crate source). D2 therefore bakes `qdrant_ca_cert` into
+  the core task image (COPY + update-ca-trust, or an equivalent OS-store
+  mount). Until D2, nothing points core at the cluster (the wiring is
+  D2-gated anyway); after D2 the trust is image-deep and cannot drift.
+- **Local smokes / operators**: install the CA into the host trust store
+  (`sudo cp ca.pem /usr/local/share/ca-certificates/prossima-qdrant-ca.crt
+  && sudo update-ca-certificates`) so curl and the Rust smoke bin verify
+  natively — see the DoD smoke below.
+- **Disclosure**: the CA + node private keys are Terraform-generated and land
+  in `user_data`/tfstate — the SAME class as the API key (header of
+  `qdrant.tf`), same mitigations (private+encrypted state; D7 moves the key;
+  cert re-issue is a staged rollout).
+- **Rotation**: LEAF-cert changes (same CA) flow through `user_data` → the
+  "Staged rollout" runbook (one node at a time; peers verify the new leaf
+  against the unchanged `ca.pem`). API-KEY and CA rotations are
+  full-cluster restarts — see "API-key + CA rotation" above (no dual-key /
+  dual-trust window exists in v1.18.3). `tls.cert_ttl` hot-reload covers the
+  REST side only — gRPC and peer channels need the restart the runbooks
+  already perform.
+
+### Collections — live-inventory verdict + disposition (2026-08-16)
+
+The migration decision is based on a **live inventory of the authoritative
+source** (the docker-compose Qdrant pair this cluster replaces), not on DB
+state: on 2026-08-16 the two source containers were started (volumes intact),
+queried, and stopped again. Findings (raw outputs preserved in the PR/issue
+#10 evidence):
+
+- **Exactly ONE collection exists**: `c_openai_text-embedding-3-large-1536`
+  — the shell `qdrant_create_collection` made during the 2026-08-01
+  SETUP_VERIFICATION run (config matches the bin's output exactly: 1536d
+  Cosine, custom sharding × 24 keys, replication_factor 2, scalar int8
+  `always_ram`).
+- **It holds ZERO vectors**: `POST /points/count {"exact":true}` → `0`;
+  all 48 shards report `points_count: 0`; `indexed_vectors_count: 0`;
+  empty update queue. It has never held data.
+
+**Disposition (owner-approved, the C1 RDS "start clean" precedent): nothing
+to migrate.** The EC2 cluster starts empty and the operator creates the
+collection shells ONCE per cluster via the same manually-run CLI bin (no
+automatic bootstrap exists anywhere in `core/` — `create_collection` is the
+only call site, with an interactive confirm). The bin is checked against an
+existing collection: it refuses rather than duplicates, so a re-run cannot
+create a second copy. Issue #10 stays open until the shells exist on the EC2
+cluster and serve a round-trip:
+
+```bash
+cd core && cargo run --bin qdrant_create_collection -- \
+  --provider openai --model text-embedding-3-large-1536 --cluster cluster-0
+cd core && cargo run --bin qdrant_create_collection -- \
+  --provider mistral --model mistral-embed --cluster cluster-0
+```
+
+(`replication_factor=2` + custom sharding with 24 shard keys come from the
+bin itself; both nodes are peers — the "secondary" is a Qdrant-native
+replica, not an app read-replica.)
+
+### Pre-apply (operator)
+
+Export the API key — the variable is **required and sensitive**; without it
+`plan`/`apply` refuse to run (fail-closed, same as the C2 redis token):
+
+```bash
+# once, ever: generate + persist to the gitignored 0600 file at the repo root
+KEY=$(openssl rand -hex 24)
+umask 177 && printf 'TF_VAR_qdrant_api_key=%s\nQDRANT_CLUSTER_0_API_KEY=%s\n' "$KEY" "$KEY" \
+  > .env.aws-prod-qdrant.local
+
+# every plan/apply session:
+set -a; source .env.aws-prod-qdrant.local; set +a
+export TF_VAR_redis_auth_token="$(grep -oE '[0-9a-f]{48}' .env.aws-prod-redis.local)"
+./tf.sh plan   # expect additions only (C4 resources + the NAT flip), 0 destroy
+```
+
+⚠ **Disclosure (same class as the C2 redis token):** the key is injected via
+`user_data`, so it **lands in Terraform state**. Treat state read access as
+key read access.
+
+### After `terraform apply` — DoD verification (issue #10)
+
+Both nodes boot in ~5-10 min (image pull through the NAT, then the cluster
+forms). The DoD is proven by **`scripts/qdrant-smoke.sh`** — an executable
+check that exits non-zero on any failure. Per node it verifies:
+
+1. `GET /readyz` (no auth — plain-text liveness ONLY; in v1.18.x this route
+   **bypasses** api-key auth, so it proves shard readiness and nothing else),
+2. the auth matrix on the **protected** `GET /cluster` route: no key → 401,
+   wrong key → 401, correct key → 200,
+3. `/cluster` structure: exactly **2 peers** (both pinned gossip URIs when
+   `QDRANT_EXPECTED_PEER_IPS` is set), raft role in
+   {Leader, Follower, Candidate}, term > 0, `pending_operations == 0`,
+4. **TLS proof**: a plaintext `http://` request must NOT succeed while the
+   `https://` endpoint does,
+5. a **real authenticated gRPC round-trip** — `cargo run --bin
+   qdrant_list_collections` through the same `QdrantClients` core-api uses
+   (a NEW read-only bin; unlike `QdrantClients::build()`'s warn-only health
+   check, it hard-fails).
+
+Run it (from the operator host, through SSM port-forwards — the C1 bastion
+pattern; host egress is flaky, expect ETIMEDOUT retries and read the actual
+error text before theorizing):
+
+```bash
+# 1) CA: export it once and install into the OS trust store (the Rust client
+#    verifies https:// against the system store — see "TLS on the wire";
+#    node certs carry BOTH the pinned IP and 127.0.0.1 in their SANs, so
+#    tunnel URLs verify cleanly):
+cd infra/aws && terraform output -raw qdrant_ca_cert > /tmp/qdrant-ca.pem
+sudo cp /tmp/qdrant-ca.pem /usr/local/share/ca-certificates/prossima-qdrant-ca.crt
+sudo update-ca-certificates
+
+# 2) three tunnels (each in its own terminal / tmux pane):
+#    primary REST 6333->16333, secondary REST 6333->16336, primary gRPC 6334->16344
+aws ssm start-session --target "$PRIMARY_ID" --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters '{"host":["10.42.32.100"],"portNumber":["6333"],"localPortNumber":["16333"]}'
+aws ssm start-session --target "$SECONDARY_ID" --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters '{"host":["10.42.96.100"],"portNumber":["6333"],"localPortNumber":["16336"]}'
+aws ssm start-session --target "$PRIMARY_ID" --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters '{"host":["10.42.32.100"],"portNumber":["6334"],"localPortNumber":["16344"]}'
+
+# 3) the smoke (expects: PASS, exit 0):
+set -a; source .env.aws-prod-qdrant.local; set +a
+QDRANT_PRIMARY_REST=https://127.0.0.1:16333 \
+QDRANT_SECONDARY_REST=https://127.0.0.1:16336 \
+QDRANT_GRPC_URL=https://127.0.0.1:16344 \
+QDRANT_CA_CERT=/tmp/qdrant-ca.pem \
+QDRANT_EXPECTED_PEER_IPS=10.42.32.100,10.42.96.100 \
+infra/aws/scripts/qdrant-smoke.sh
+```
+
+(The pinned IPs in the tunnels are the `qdrant_private_ips` output values;
+the tunneled URLs use 127.0.0.1 — in the node certs' SANs — so both curl
+`--cacert` and the Rust system-store verification pass through the forward.)
+
+Post-smoke DoD items: **fail-closed bootstrap proof** (SSM: stop the qdrant
+unit, `umount /qdrant/storage`, `systemctl start qdrant` → it must refuse to
+start until the mount returns), **staged-rollout marker proof** (write a
+marker to `/qdrant/storage/`, roll one node, verify the marker survived),
+then `./tf.sh plan` → **"No changes"**.
+
+Then D2 wires `QDRANT_CLUSTER_0_URL` from the `qdrant_grpc_url` output +
+`QDRANT_CLUSTER_0_API_KEY` as a task secret (D7 → Secrets Manager).
+
+### API-key + CA rotation — FULL-CLUSTER restart (no dual-key window)
+
+Qdrant v1.18.3 has **no alt/secondary API key** (`config.yaml` exposes only
+`api_key` / `read_only_api_key` / `jwt_rbac` / `enforce_internal_auth`), and
+peers forward the REGULAR api key on internal requests. With
+`ENFORCE_INTERNAL_AUTH=true`, a mixed-key cluster (one node new, one old)
+rejects each other's internal traffic — so a key (or CA) change is **not**
+a one-node-at-a-time operation. The rotation sequence:
+
+1. **Prepare** the new key (`openssl rand -hex 24`) — for a CA change,
+   re-issue the whole chain (the `tls_*` resources regenerate; see below).
+2. **Both nodes, seconds apart** (either via SSM: edit
+   `/etc/qdrant/qdrant.env` + `systemctl restart qdrant` on each; or via
+   Terraform: change the inputs, flip `qdrant_deletion_protection=false`,
+   apply) — expect Raft **writes to stall for the seconds between the two
+   restarts** (a 2-node cluster's quorum is both nodes); reads continue.
+   The cluster re-forms as soon as both nodes run the new material.
+3. **Verify with the C4 smoke** (both nodes, auth matrix + `/cluster`
+   `pending_operations == 0`), update `.env.aws-prod-qdrant.local`, and
+   restore `qdrant_deletion_protection=true` if it was flipped.
+4. **Leaf-cert rotation (same CA) is the exception**: it IS staged-safe —
+   peers verify each other's leaf against the UNCHANGED `ca.pem`, so the
+   "Staged rollout" below applies verbatim.
+5. **CA rotation** has no dual-trust path here (`QDRANT__TLS__CA_CERT` is a
+   single file and nodes trust one CA): treat it as a full-cluster restart
+   (step 2). With a 10-year CA this is a rare maintenance event.
+
+- **D7:** move the key into Secrets Manager, delivered as an ECS task
+  secret, and stop injecting via `user_data` (state no longer carries it).
+
+### Staged rollout — image / AMI / leaf-cert changes (one node at a time)
+
+`user_data_replace_on_change = true` marks BOTH instances for replacement on
+any user_data change. The instances deliberately carry **no Terraform
+`prevent_destroy`** (only the state-bearing EBS volumes do), and the EC2
+termination guard is var-driven — so the replacement path is executable,
+staged secondary-first (Qdrant replication keeps every shard served by the
+other node while one side replaces). **Scope: changes whose new state is
+peer-compatible with the old state — image bumps, AMI rolls, leaf certs
+(same CA). NOT api-key or CA changes** (see the rotation section above:
+those need both nodes to switch together).
+
+1. **Preliminary apply (guards down):** in tfvars set
+   `qdrant_deletion_protection = false`, then `./tf.sh apply` — an in-place
+   `disable_api_termination` attribute update; nothing is replaced yet.
+2. **Replace the secondary only:**
+   `./tf.sh apply -target='aws_instance.qdrant_secondary' -target='aws_volume_attachment.qdrant_storage["secondary"]'`
+   — the old secondary stops (`stop_instance_before_detaching`), the volume
+   survives (its own `prevent_destroy`), the new secondary re-attaches the
+   SAME volume by ID, boots at the SAME pinned IP, and re-joins the primary.
+3. **Verify re-join:** run the C4 smoke (below) — `/cluster` must show BOTH
+   peer URIs and `raft_info.pending_operations == 0` again.
+4. **Replace the primary:** same targeted apply for
+   `qdrant_primary` + its attachment. The secondary is already on the new
+   image/cert, so the cluster keeps quorum through the swap.
+5. **Verify** (smoke) + **marker check:** a file written to
+   `/qdrant/storage/` before step 2 must still exist after step 4 — proof the
+   retained volumes carried the data through both replacements.
+6. **Guards back up:** restore `qdrant_deletion_protection = true` and apply.
+
+An AMI roll (the SSM parameter is AWS-maintained and advances with security
+updates) shows up as a normal replacement plan — run the same flow. A
+plain `terraform apply` (both nodes at once) is *possible* after step 1 but
+briefly drops single-node redundancy; the staged flow is the reviewed path.
+
+### Teardown (break-glass)
+
+1. In tfvars set `qdrant_deletion_protection = false` and run `./tf.sh apply`
+   FIRST (the preliminary apply — clears `disable_api_termination` in place;
+   the destroy cannot terminate the instances while the guard is up).
+2. Edit `qdrant.tf` and flip the `aws_ebs_volume.qdrant_storage`
+   `lifecycle.prevent_destroy` block to `false` (the explicit break-glass code
+   change — Terraform forbids a variable here; mirrors `rds.tf` /
+   `elasticache.tf` / `s3.tf`. The instances carry no `prevent_destroy` by
+   design — see "Staged rollout").
+3. `./tf.sh destroy` (or targeted destroy).
+4. Revert the `prevent_destroy` edit and re-raise
+   `qdrant_deletion_protection` before re-applying.
+
+### Cost (ap-southeast-2, ballpark)
+
+2 × `t4g.medium` ≈ **$53/mo** + 2 × 50 GB gp3 ≈ **$8/mo** + AWS Backup
+snapshots (~$0.05/GB-mo, ~$5/mo at 30d × 2 volumes) ≈ **~$66/mo** — plus
+the NAT flip this PR carries (~$96/mo + $0.045/GB, see the foundation cost
+table; it is load-bearing for Phase D regardless).

@@ -865,15 +865,16 @@ describe("DustFileSystem.list thumbnail URLs", () => {
     const workspaceId = auth.getNonNullableWorkspace().sId;
     const prefix = `w/${workspaceId}/conversations/${conversation.sId}/files/`;
     const updatedAt = new Date("2025-01-01T00:00:00.000Z");
+    // Flat StorageFile shape (front/lib/file_storage/backend.ts): contentType
+    // / size / updated are top-level — the old raw-GCS `metadata` nesting
+    // made the backend default to octet-stream and drop the thumbnail URL.
     getAllFilesByPrefixMock.mockResolvedValue({
       files: [
         {
           name: `${prefix}photo.png`,
-          metadata: {
-            contentType: "image/png",
-            size: "1024",
-            updated: updatedAt.toISOString(),
-          },
+          contentType: "image/png",
+          size: 1024,
+          updated: updatedAt.toISOString(),
         },
       ],
       pageFetchCount: 1,
@@ -907,15 +908,14 @@ describe("DustFileSystem.list thumbnail URLs", () => {
 
     const workspaceId = auth.getNonNullableWorkspace().sId;
     const prefix = `w/${workspaceId}/conversations/${conversation.sId}/files/`;
+    // Flat StorageFile shape (see the image-entry test above).
     getAllFilesByPrefixMock.mockResolvedValue({
       files: [
         {
           name: `${prefix}report.pdf`,
-          metadata: {
-            contentType: "application/pdf",
-            size: "2048",
-            updated: new Date().toISOString(),
-          },
+          contentType: "application/pdf",
+          size: 2048,
+          updated: new Date().toISOString(),
         },
       ],
       pageFetchCount: 1,
