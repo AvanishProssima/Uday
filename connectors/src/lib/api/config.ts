@@ -70,6 +70,13 @@ export const apiConfig = {
   // `.tmprl.cloud`). Honored only in production/staging — the non-deployed path
   // returns `{}` before reading this. Mirrored in front/lib/api/config.ts; the
   // two packages have no shared config module, so the duplication is intentional.
+  // STORAGE_BACKEND=gcs (default) | s3 — mirrors front's Phase A getter; the
+  // connectors-local file_storage facade switches on it (D0).
+  getStorageBackend: (): "gcs" | "s3" => {
+    return EnvironmentConfig.getOptionalEnvVariable("STORAGE_BACKEND") === "s3"
+      ? "s3"
+      : "gcs";
+  },
   getTemporalAddress: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_ADDRESS");
   },

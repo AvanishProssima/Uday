@@ -1,0 +1,214 @@
+import { Storage } from "@google-cloud/storage";
+
+import { connectorsConfig } from "@connectors/connectors/shared/config";
+import { apiConfig } from "@connectors/lib/api/config";
+import logger from "@connectors/logger/logger";
+import { EnvironmentConfig } from "@connectors/types";
+import { isDevelopment } from "@connectors/types";
+
+/**
+ * Connectors-local storage facade (D0, issue #53).
+ *
+ * connectors is deliberately self-contained (no @app/* imports — same rule as
+ * its own api/config module), so this mirrors the front-side Phase A
+ * StorageBackend switch at the NARROW surface connectors actually uses:
+ * exists / download / save(with optimistic-lock precondition) / generation.
+ *
+ * STORAGE_BACKEND=gcs (default) keeps today's behavior byte-for-byte — the
+ * @google-cloud/storage paths move behind this module unchanged. s3 maps the
+ * same semantics onto @aws-sdk/client-s3: generation -> ETag,
+ * ifGenerationMatch=0 -> create-only (IfNoneMatch "*"), anything else ->
+ * If-Match; S3 PreconditionFailed is normalized to a GCS-shaped code=412
+ * error so callers keep their existing conflict handling.
+ *
+ * The @google-cloud/storage import above stays behind the gcs branch and is
+ * exercised only when STORAGE_BACKEND=gcs — the D0 DoD targets RUNTIME GCS
+ * usage being switchable, per TICKET-D0.
+ */
+
+// Narrow file-handle surface the four D0 call sites need.
+export interface StorageFileHandle {
+  exists(): Promise<boolean>;
+  download(): Promise<Buffer>;
+  getMetadata(): Promise<{ generation: string | null }>;
+  save(
+    content: string,
+    options: {
+      contentType: string;
+      // null-ish/0 = create-only (object must NOT exist); otherwise the exact
+      // generation/ETag the writer observed.
+      ifGenerationMatch?: number | string;
+    }
+  ): Promise<void>;
+}
+
+export interface ConnectorsStorage {
+  file(bucketName: string, path: string): StorageFileHandle;
+}
+
+// GCS implementation — the original code paths, moved behind the facade.
+class GcsStorage implements ConnectorsStorage {
+  private storage: Storage;
+
+  constructor() {
+    this.storage = new Storage({
+      // Use local firebase emulator in development mode. The port matches what
+      // we have in firebase.json.
+      apiEndpoint: isDevelopment() ? "http://localhost:9199" : undefined,
+      keyFilename: isDevelopment()
+        ? connectorsConfig.getServiceAccount()
+        : undefined,
+    });
+  }
+
+  file(bucketName: string, path: string): StorageFileHandle {
+    const file = this.storage.bucket(bucketName).file(path);
+
+    return {
+      exists: async () => {
+        const [exists] = await file.exists();
+        return exists;
+      },
+      download: async () => {
+        const [contents] = await file.download();
+        return contents;
+      },
+      getMetadata: async () => {
+        const [metadata] = await file.getMetadata();
+        return { generation: metadata.generation?.toString() ?? null };
+      },
+      save: async (content, options) => {
+        await file.save(content, {
+          metadata: { contentType: options.contentType },
+          ...(options.ifGenerationMatch !== undefined
+            ? { preconditionOpts: { ifGenerationMatch: options.ifGenerationMatch } }
+            : {}),
+        });
+      },
+    };
+  }
+}
+
+// Normalized precondition-conflict error: GCS uses code=412, the S3 SDK uses
+// name=PreconditionFailed (http 412). One shape, both backends.
+export class StoragePreconditionFailedError extends Error {
+  readonly code = 412;
+}
+
+// Injectable for tests: the S3 branch builds its client through this so unit
+// tests can supply a fake without AWS.
+type S3ClientLike = {
+  send: (command: unknown) => Promise<unknown>;
+};
+
+let s3ClientFactory: () => S3ClientLike | null = () => null;
+
+export function setS3ClientFactoryForTests(factory: () => S3ClientLike | null): void {
+  s3ClientFactory = factory;
+}
+
+// Lazy S3 client: only constructed when STORAGE_BACKEND=s3 is actually used —
+// a gcs deployment never loads the AWS SDK.
+async function getS3Client(): Promise<S3ClientLike> {
+  const injected = s3ClientFactory();
+  if (injected) {
+    return injected;
+  }
+  const { S3Client } = await import("@aws-sdk/client-s3");
+  return new S3Client({
+    region: EnvironmentConfig.getEnvVariable("AWS_REGION"),
+  }) as unknown as S3ClientLike;
+}
+
+class S3Storage implements ConnectorsStorage {
+  file(bucketName: string, path: string): StorageFileHandle {
+    // Commands are imported dynamically per call so the gcs path never loads
+    // the AWS SDK (bundle-size + cold-start parity with today).
+    const headObject = async () => {
+      const { HeadObjectCommand } = await import("@aws-sdk/client-s3");
+      const client = await getS3Client();
+      return client.send(new HeadObjectCommand({ Bucket: bucketName, Key: path }));
+    };
+
+    return {
+      exists: async () => {
+        try {
+          await headObject();
+          return true;
+        } catch (error) {
+          if (
+            typeof error === "object" &&
+            error !== null &&
+            "$metadata" in error &&
+            (error as { $metadata?: { httpStatusCode?: number } }).$metadata
+              ?.httpStatusCode === 404
+          ) {
+            return false;
+          }
+          throw error;
+        }
+      },
+      download: async () => {
+        const { GetObjectCommand } = await import("@aws-sdk/client-s3");
+        const client = await getS3Client();
+        const response = (await client.send(
+          new GetObjectCommand({ Bucket: bucketName, Key: path })
+        )) as { Body?: { transformToByteArray(): Promise<Uint8Array> } };
+        if (!response.Body) {
+          throw new Error(`S3 object ${bucketName}/${path} has no body`);
+        }
+        return Buffer.from(await response.Body.transformToByteArray());
+      },
+      getMetadata: async () => {
+        const head = (await headObject()) as {
+          ETag?: string;
+        };
+        // S3 ETags come quoted; the facade's generation is the unquoted value
+        // and save() re-quotes for If-Match.
+        return { generation: head.ETag?.replace(/^"|"$/g, "") ?? null };
+      },
+      save: async (content, options) => {
+        const { PutObjectCommand } = await import("@aws-sdk/client-s3");
+        const client = await getS3Client();
+        try {
+          await client.send(
+            new PutObjectCommand({
+              Bucket: bucketName,
+              Key: path,
+              Body: content,
+              ContentType: options.contentType,
+              ...(options.ifGenerationMatch === 0 ||
+              options.ifGenerationMatch === "0"
+                ? { IfNoneMatch: "*" } // create-only
+                : options.ifGenerationMatch !== undefined
+                  ? { IfMatch: `"${options.ifGenerationMatch}"` }
+                  : {}),
+            })
+          );
+        } catch (error) {
+          if (
+            typeof error === "object" &&
+            error !== null &&
+            "name" in error &&
+            (error as { name?: string }).name === "PreconditionFailed"
+          ) {
+            // Normalize to the GCS code=412 shape the callers already handle.
+            throw new StoragePreconditionFailedError("S3 precondition failed");
+          }
+          throw error;
+        }
+      },
+    };
+  }
+}
+
+let cached: ConnectorsStorage | null = null;
+
+export function getConnectorsStorage(): ConnectorsStorage {
+  if (!cached) {
+    const backend = apiConfig.getStorageBackend();
+    logger.info({ backend }, "Connectors storage backend selected");
+    cached = backend === "s3" ? new S3Storage() : new GcsStorage();
+  }
+  return cached;
+}
