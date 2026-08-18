@@ -2,6 +2,15 @@ name: Lint & Build & Test (front-api)
 
 on:
   push:
+    branches: [main]
+    paths:
+      - package-lock.json
+      - sdks/js/**
+      - front/**
+      - front-api/**
+      - sparkle/**
+      - .github/workflows/build-and-test-front-api.yml
+  pull_request:
     paths:
       - package-lock.json
       - sdks/js/**
@@ -15,14 +24,20 @@ permissions:
   actions: read
   checks: write
 
+# A new push to the same branch/PR supersedes the in-flight run — billing
+# stops at cancellation instead of running both to completion.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     name: Test Shard ${{ matrix.shardIndex }} of ${{ matrix.shardTotal }}
     strategy:
       fail-fast: false
       matrix:
-        shardIndex: [ 1, 2, 3 ]
-        shardTotal: [ 3 ]
+        shardIndex: [ 1, 2 ]
+        shardTotal: [ 2 ]
     runs-on: ubuntu-latest
     services:
       redis:

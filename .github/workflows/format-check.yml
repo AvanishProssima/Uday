@@ -2,6 +2,7 @@ name: Format/lint checks (Biome)
 
 on:
   push:
+    branches: [main]
     paths:
       - "**/*.js"
       - "**/*.jsx"
@@ -20,22 +21,62 @@ on:
       - package.json
       - package-lock.json
       - .github/workflows/format-check.yml
+  pull_request:
+    paths:
+      - "**/*.js"
+      - "**/*.jsx"
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "**/*.json"
+      - "**/*.css"
+      - "**/*.scss"
+      - "**/*.md"
+      - "**/*.yml"
+      - "**/*.yaml"
+      - biome.json
+      - "**/biome.json"
+      - "biome-plugins/**"
+      - ".grit/**"
+      - package.json
+      - package-lock.json
+      - .github/workflows/format-check.yml
+  schedule:
+    # Weekly full-repo drift backstop. The changed-files gate below only
+    # checks files a PR/push touches; this pass catches anything that slips
+    # through (e.g. a commit merged while CI was skipped).
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+# A new push to the same branch/PR supersedes the in-flight run — billing
+# stops at cancellation instead of running both to completion.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   format-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          # `biome ci --changed` diffs against origin/main, which requires
+          # the ref (and its history) to be present.
+          fetch-depth: 0
       - name: Setup Node Dependencies
         uses: ./.github/actions/setup-node-deps
-      - name: Install Biome
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Install Grit CLI
-        run: npm install --location=global @getgrit/cli
-      - name: Format Check
+      - name: Format Check (changed files only)
+        if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+        # A full-repo `biome ci .` costs ~10 min (~61 CPU-min over ~10k
+        # files); `--changed` limits the check to files changed vs
+        # origin/main — the same gate for everything a PR can land, in
+        # seconds. The weekly schedule below re-checks the full repo as a
+        # drift backstop.
+        run: npx biome ci --error-on-warnings --changed --since=origin/main .
+      - name: Format Check (full repo)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: npm run format:ci
       - name: GritQL Plugin Tests
         run: npm run test:grit
