@@ -27,7 +27,7 @@
 | **B4** `build-aws.yml` GHA (build → ECR) | #5 | #39 | Depot engine, front dual-target. |
 | **B5** `core.Dockerfile` builds `init_db`; `psql` in connectors image | #6 | #36 | Migration runner images now have what they need. |
 | **B2** Bedrock availability gate | #3 | #40 | ✅ **PASS** (2026-08-12, #3 closed). Region locked ap-southeast-2; DeepSeek + Mistral proven live. Claude account-access is a non-blocking follow-up. |
-| **C5 code half** — `TEMPORAL_ADDRESS` env override | #11 | #42 ✅ merged | Dual-cloud-safe. One of **two** Phase C code changes (the C3 ES→OpenSearch client swap is the other). |
+| **C5 code half** — `TEMPORAL_ADDRESS` env override | #11 | #42 ✅ merged | Dual-cloud-safe. Both Phase C code changes now landed (the C3 client swap merged #67, 2026-08-18). |
 | **C1 RDS** — fresh-create (Path A) | #7 | #45 ✅ merged + **APPLIED 2026-08-15** | Primary live (Multi-AZ, 130/63/16/2 tables migrated, fresh ledger, ssl=on). Replica deferred (AWS PG+MMUP limitation); `.env` swap held until D2; creds in `.env.aws-prod-rds.local` (gitignored). |
 | TLS-for-Postgres code (`DB_SSL` / `CORE_DB_TLS`) | — | (2026-08-01) | Already verified live; no new DB code in Phase C. |
 
@@ -46,10 +46,13 @@ Everything previously listed as "open" is now landed on `main`:
 
 *Closed **unmerged**: #41 (superseded by #46 — its unique TICKET-D0 content was ported into the tickets doc), #43 and #48 (Path-B → Path-A supersession; #48's runbook content is folded into `MANUAL_STEPS.md`).*
 
-### 🔶 Phase C infrastructure — 1 of 6 authored
+### 🔶 Phase C infrastructure — 5 of 6 authored (synced 2026-08-18)
 
-**C1 RDS Terraform is merged** (`infra/aws/rds.tf`, PR #45); **C2 / C3 / C4 /
-C5-IaC / C6 are unbuilt.** The work breakdown is in §3.
+**C5-IaC is the only unbuilt half.** C1 ✅ merged #45 + APPLIED. C2 ✅ merged
+#54/#59/#60 + APPLIED + smoked. C3 ✅ merged #67 (client swap) + #68 (domain
+IaC) — **apply still pending**. C4 ✅ merged #66 — apply/smoke close-out
+pending (unrecorded — verify before relying). C6 ✅ merged #63/#64 + APPLIED
++ DoD 9/9. The work breakdown is in §3.
 
 ---
 
@@ -351,17 +354,28 @@ expected — Phase C and the IAM/SG wiring in D2 are designed to converge.
    ETIMEDOUT, every bucket passed ≥1 run; #12 open for one clean 8/8 + the
    D2/C7-gated flip). **B4 code merged** (#62, deep-reviewed; first image
    operator-gated on GHA billing + `DEPOT_*` secrets — see issue #5).
-5. **(⬅ NEXT)** **C4 Qdrant on EC2 (#10)** — author on `ws-2/c4-qdrant-ec2`,
-   PR `Refs #10`, operator review before merge, then apply + authenticated
-   smoke. Carry the C1/C2/C6 conventions (see TICKET-C4 + AGENTS.md gotchas:
-   ASCII-only AWS descriptions, prevent_destroy + break-glass, foundation CMK,
-   validated vars pinned in tfvars, Phase=C tags, real `TF_VAR_redis_auth_token`
-   for plans from `.env.aws-prod-redis.local`). **API-key auth is mandatory**
-   (core refuses to boot without `QDRANT_CLUSTER_0_API_KEY` —
-   `core/src/data_sources/qdrant.rs:83-96`).
-6. **Then C3 OpenSearch (#9)** — domain IaC + the ES→OpenSearch client swap
-   (two PRs; `*.settings.ap-southeast-2.json` already in-tree from #51).
-7. **Then C5 Temporal (#11)** — `TEMPORAL_MTLS` code + the self-contained IaC
-   (own RDS + OpenSearch; register search attributes; set `TEMPORAL_ADDRESS`).
+5. **(✅ merged 2026-08-15..17)** **C4 Qdrant (#10)** — merged #66 + review
+   fixes; **apply + authenticated smoke close-out still pending/unrecorded —
+   verify before relying on the nodes.**
+6. **(✅ merged 2026-08-18)** **C3 OpenSearch (#9)** — both halves merged
+   (#67 client swap, #68 domain IaC + round-2 review fixes). **Domain apply
+   STILL PENDING** (~15-45 min; then the README C3 DoD — curl proofs now,
+   index creations gated on #67's client being deployed). #9 stays open
+   until apply + DoD.
+7. **(⬅ NEXT)** **C5 Temporal (#11)** — remaining scope: **(a) code:**
+   `TEMPORAL_MTLS=off` explicit opt-out (NOT silent inference — a forgotten
+   cert secret must not quietly yield plaintext) + the `env-check.ts`
+   prod-plaintext boot warning; **(b) IaC in `infra/aws/` (ADR-001 — the
+   issue body's old `dust-aws-infra` reference is corrected):**
+   `temporalio/auto-setup` on ECS with its **OWN RDS + OWN OpenSearch**
+   (pattern-deps on C1/C3 — NOT shared resources; C3's un-applied state does
+   NOT block C5), own cert/secret material (created in C5, not D7),
+   self-proving DoD via direct VPC endpoint + `temporal` CLI; then register
+   the 3 search attributes + set `TEMPORAL_ADDRESS`. **Sizing note:** the
+   3 custom search attributes REQUIRE the OpenSearch visibility store
+   (SQL-only visibility won't do) — budget a second small domain (~t3.small
+   ×2 class) unless the operator explicitly chooses to share the C3 domain
+   (which would need a #9 sizing amendment — the recorded sizing covers the
+   3 app index families only).
 8. **Phase C done →** Phase D (D1–D7), carrying the §5 runtime-wiring checklist
    (C7 avatar fallback MUST land before any `STORAGE_BACKEND=s3` flip).
