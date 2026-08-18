@@ -7,8 +7,7 @@ Tracks Phase B (WS-0 foundation) onward of the AWS cutover.
 
 ```
 infra/aws/
-├── backend.tf        # S3 backend + DynamoDB lock (bootstrap separately — see below)
-├── versions.tf       # provider pins + terraform version
+├── versions.tf       # provider pins + terraform version + S3 backend (native use_lockfile — bootstrap separately, see below)
 ├── variables.tf      # all inputs (region, project, az count, cidr, org ids, github ids, ...)
 ├── locals.tf         # derived names/tags
 ├── kms.tf            # CMK used for S3, CloudTrail, ECR, logs
@@ -19,6 +18,7 @@ infra/aws/
 ├── rds.tf            # Phase C1: prod RDS fresh-create (primary + replica + force_ssl)
 ├── elasticache.tf    # Phase C2: two Multi-AZ Redis replication groups (REDIS_URI + REDIS_CACHE_URI)
 ├── s3.tf             # Phase C6: 9 app S3 buckets (versioned, SSE-KMS+bucket keys, TLS-only) + front task policy
+├── opensearch.tf     # Phase C3: OpenSearch domain (FGAC master user, CMK, VPC-only, Multi-AZ)
 ├── qdrant.tf         # Phase C4: Qdrant 2-node cluster on EC2 (authenticated, pinned IPs, EBS + AWS Backup)
 ├── outputs.tf        # exported ids (vpc, subnets, kms, rds endpoints, etc.)
 ├── terraform.tfvars  # per-env values (gitignored in prod; committed here for v1)
@@ -79,11 +79,16 @@ These live outside Terraform and must be done once before `terraform apply`:
 
 ## Bootstrap (one-time, operator-run)
 
-The S3 backend + DynamoDB lock must exist *before* `terraform init` can use them.
-They cannot manage themselves. Create them with the bootstrap bucket module:
+The S3 backend must exist *before* `terraform init` can use it — it cannot
+manage itself. **State locking is S3-native** (`use_lockfile = true` in
+`versions.tf`, Terraform ≥ 1.10): Terraform writes lock objects into the
+state bucket; there is no lock table to create. (The B1-era
+`prossima-aws-tfstate-lock` DynamoDB table is orphaned since the switch —
+safe to delete: `aws dynamodb delete-table --table-name
+prossima-aws-tfstate-lock --region ap-southeast-2`.)
 
 ```bash
-# 1. One-time: create the tfstate bucket + lock table.
+# 1. One-time: create the tfstate bucket.
 aws s3api create-bucket \
   --bucket prossima-aws-tfstate \
   --region ap-southeast-2 \
@@ -93,19 +98,13 @@ aws s3api put-bucket-versioning --bucket prossima-aws-tfstate \
 aws s3api put-bucket-encryption --bucket prossima-aws-tfstate \
   --server-side-encryption-configuration \
     '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
-aws dynamodb create-table \
-  --table-name prossima-aws-tfstate-lock \
-  --attribute-definitions AttributeName=LockID,AttributeType=S \
-  --key-schema AttributeName=LockID,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST \
-  --region ap-southeast-2
 ```
 
 Then:
 
 ```bash
 cd infra/aws
-terraform init      # uses backend.tf (S3 + DynamoDB)
+terraform init      # uses the S3 backend in versions.tf (native locking)
 terraform plan      # must be clean before any apply
 terraform apply
 ```
@@ -436,6 +435,225 @@ Storage is usage-based (~$0.025/GB standard) — effectively **$0 + requests
 for v1** (bucket keys keep the KMS per-request cost negligible); lifecycle
 rules prevent the silent unbounded-version growth that would otherwise
 dominate.
+
+## Phase C3 — OpenSearch Service domain
+
+`opensearch.tf` provisions the app's search/analytics cluster as a VPC-only
+OpenSearch Service domain: **engine OpenSearch_2.19** (newest 2.x in-region,
+`list-versions` checked live 2026-08-16), **t3.small.search ×2 across 2 AZs**
+(zone-aware; the workload/capacity/availability decision — including the
+accepted AWS "avoid t3.small in production" trade-off and the upgrade
+triggers — is recorded on
+[issue #9](https://github.com/prossima-ai/Beta-App-ProssimaAI/issues/9),
+2026-08-16),
+20 GB gp3/node, **foundation CMK at rest**, node-to-node TLS, HTTPS enforced
+(TLS 1.2 minimum), private subnets, SG 443 from `vpc_cidr` (D2 tightens to
+the ECS task SG).
+
+**Availability — read this as an outage-on-AZ-loss design, not N−1.** With 2
+data nodes and no dedicated masters, the cluster needs a majority of
+master-eligible nodes to serve: **an AZ loss takes the domain DOWN until AWS
+replaces the node** (typically minutes, up to tens of minutes) — AWS's
+documented behavior for this topology. This is an explicitly accepted
+beta-scale trade-off (issue #9 sizing amendment, 2026-08-17), with recorded
+upgrade triggers (3× dedicated masters, or 3 data nodes across 3 AZs).
+Zone awareness protects against single-NODE failures only.
+
+**Auth**: fine-grained access control with the **internal user database** and
+a master user — the app's `ELASTICSEARCH_USERNAME`/`ELASTICSEARCH_PASSWORD`
+basic auth (the client swap is PR #67; the query DSL in use is
+7.x-compatible, and `analysis-icu` ships bundled in the OpenSearch
+distribution). The domain access policy is the AWS basic-auth pattern
+(allow `es:ESHttp*` broadly — FGAC still rejects every request without valid
+credentials, and the SG keeps the endpoint VPC-internal).
+
+### Pre-apply (operator)
+
+```bash
+# once, ever — base64, NOT hex: OpenSearch's master-user policy needs
+# upper+lower+digit+special, 8-128 chars (plain hex fails it, unlike the
+# redis/qdrant tokens; AWS caps MasterUserPassword at 128).
+# REJECTION LOOP (required): base64's only special characters are + and / —
+# a single `openssl rand -base64 24` draw has NONE of them ~36% of the time
+# and would fail the Terraform validation. Regenerate until all four
+# classes are present (typically 1-2 draws).
+PW=$(openssl rand -base64 24)
+until printf '%s' "$PW" | grep -q '[[:lower:]]' \
+   && printf '%s' "$PW" | grep -q '[[:upper:]]' \
+   && printf '%s' "$PW" | grep -q '[[:digit:]]' \
+   && printf '%s' "$PW" | grep -q '[^[:alnum:]]'; do
+  PW=$(openssl rand -base64 24)
+done
+# Extract the pinned master username PORTABLY (sed, not grep -P — GNU-only)
+# and FAIL LOUDLY if tfvars lost the pin (a silent fallback would re-introduce
+# the hard-code this replaced).
+OS_USER_GENERATED="$(sed -n 's/^opensearch_master_username[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' terraform.tfvars)"
+[ -n "$OS_USER_GENERATED" ] || { echo "FATAL: pin opensearch_master_username in terraform.tfvars first"; exit 1; }
+umask 177 && printf 'TF_VAR_opensearch_master_password=%s\nELASTICSEARCH_USERNAME=%s\nELASTICSEARCH_PASSWORD=%s\n' \
+  "$PW" "$OS_USER_GENERATED" "$PW" \
+  > .env.aws-prod-opensearch.local
+
+# every plan/apply session:
+set -a; source .env.aws-prod-opensearch.local; set +a
+export TF_VAR_redis_auth_token="$(grep -oE '[0-9a-f]{48}' .env.aws-prod-redis.local)"
+./tf.sh plan    # expect additions only (SG + domain), 0 destroy — ~15-45 min apply
+```
+
+⚠ **Disclosure** (same class as the C2 redis token; the C4 qdrant key follows the same
+pattern): the
+master password is TF-injected, so it **lands in Terraform state**.
+
+### After `terraform apply` — DoD verification (issue #9)
+
+The domain endpoint is VPC-private — reach it from the laptop in three steps:
+
+1. **Bastion**: launch the C1 SSM bastion (Phase C1 "Operator steps", steps
+   0-1 — the `prossima-ssm-bastion` instance profile is retained for reuse;
+   they yield `$BASTION_ID`). Post-C4, any SSM-managed in-VPC host (e.g. a
+   Qdrant node) works identically — the command below is host-agnostic.
+2. **Tunnel**: port-forward a local port to the domain's 443 through SSM.
+3. **Routing**: map the domain hostname to the local port so TLS SNI and
+   certificate validation see the REAL hostname (the connection goes to the
+   tunnel, not to the unroutable VPC address). curl could do this per-call
+   with `--resolve`, but the tsx index script has no equivalent — a hosts
+   entry works for BOTH.
+
+```bash
+# (1) Derive the connection values from Terraform outputs — the authoritative
+#     source (the master username is tfvars-overridable; never hard-code it).
+#     Run from infra/aws/ in the same shell you applied from (output reads the
+#     remote state, so it needs the same AWS creds).
+cd infra/aws
+OS_USER="$(terraform output -raw opensearch_master_username)"
+ENDPOINT_HOST="$(terraform output -raw opensearch_endpoint)"
+ENDPOINT_HOST="${ENDPOINT_HOST#https://}"   # strip the scheme — the tunnel,
+                                            # hosts entry, and SNI want the bare host
+cd ../..
+
+# (2) Port-forward local 9443 -> domain 443. Run in its own shell; stays open.
+#     9443 to avoid clashing with the C1 (15432) / C2 (16379/16380) tunnels.
+aws ssm start-session --target "$BASTION_ID" \
+  --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters "{\"host\":[\"$ENDPOINT_HOST\"],\"portNumber\":[\"443\"],\"localPortNumber\":[\"9443\"]}"
+
+# (3) Route the domain hostname to the tunnel (sudo; removed again in the
+#     cleanup step at the end).
+echo "127.0.0.1 $ENDPOINT_HOST" | sudo tee -a /etc/hosts
+```
+
+With basic auth, through the tunnel (note the `:9443` port everywhere):
+
+```bash
+curl -su "$OS_USER":"$ELASTICSEARCH_PASSWORD" \
+  "https://$ENDPOINT_HOST:9443/_cat/plugins" | grep analysis-icu   # bundled — DoD
+curl -su "$OS_USER":"$ELASTICSEARCH_PASSWORD" \
+  "https://$ENDPOINT_HOST:9443/_cluster/health"                    # green
+# no/incorrect password -> 401 (auth verified); then re-plan -> "No changes"
+```
+
+> **⚠ PREREQUISITE for the block below — client swap (PR #67) merged AND
+> verified.** `create_elasticsearch_index.ts` runs `getClient()`, which on
+> current `main` still resolves to `@elastic/elasticsearch` — and that client
+> REJECTS an OpenSearch domain (product-header verification). Until #67 is
+> merged and the tsx script is verified to connect through
+> `@opensearch-project/opensearch`, these index creations cannot succeed.
+> The curl blocks above are client-independent and safe to run now; the
+> service-level write/search/delete proof at the end is likewise curl-only.
+
+Then create the 3 live indices (the `*.settings.ap-southeast-2.json` files
+are in-tree from #51):
+
+```bash
+# NOTE: run from front/ — tsx resolves the @app alias from front/tsconfig.json
+# (verified live 2026-08-16: the root-cwd form fails with Cannot find module).
+# REGION is REQUIRED outside development: create_elasticsearch_index.ts reads
+# it via EnvironmentConfig.getEnvVariable("REGION") when NODE_ENV != development.
+# The env prefix is PER-COMMAND (not exported) — each of the three invocations
+# below carries it in full. The :9443 port is tunnel-only: D2's real value is
+# the opensearch_endpoint output (443, no port suffix).
+# --execute is REQUIRED: makeScript prints "Script was not executed" without
+# it — yet the script's worker runs REGARDLESS (it never reads the flag), so
+# omitting --execute would CREATE the index AND print a warning that invites
+# a doomed retry into "index already exists" (helper-level fix tracked in a
+# follow-up issue).
+cd front
+REGION=ap-southeast-2 \
+ELASTICSEARCH_URL="https://$ENDPOINT_HOST:9443" \
+ELASTICSEARCH_USERNAME="$OS_USER" ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
+  npx tsx scripts/create_elasticsearch_index.ts --execute \
+    --index-name agent_message_analytics --index-version 2
+REGION=ap-southeast-2 \
+ELASTICSEARCH_URL="https://$ENDPOINT_HOST:9443" \
+ELASTICSEARCH_USERNAME="$OS_USER" ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
+  npx tsx scripts/create_elasticsearch_index.ts --execute \
+    --index-name user_search --index-version 1
+REGION=ap-southeast-2 \
+ELASTICSEARCH_URL="https://$ENDPOINT_HOST:9443" \
+ELASTICSEARCH_USERNAME="$OS_USER" ELASTICSEARCH_PASSWORD="$ELASTICSEARCH_PASSWORD" \
+  npx tsx scripts/create_elasticsearch_index.ts --execute \
+    --index-name agent_document_outputs --index-version 1
+
+# DoD "indexing + search work": a WRITE->READ round-trip with an exact-hit
+# assertion on a throwaway index (never the live ones), then delete it.
+# Every step fails loudly — no silent-zero-hit pass.
+SMOKE_ID="c3-smoke-$(date +%s)"
+curl -sS -u "$OS_USER":"$ELASTICSEARCH_PASSWORD" -X PUT \
+  "https://$ENDPOINT_HOST:9443/$SMOKE_ID" \
+  -H 'Content-Type: application/json' \
+  -d '{"mappings":{"properties":{"marker":{"type":"keyword"}}}}' \
+  | grep -q '"acknowledged":true' || { echo "SMOKE FAIL: index create"; exit 1; }
+curl -sS -u "$OS_USER":"$ELASTICSEARCH_PASSWORD" -X POST \
+  "https://$ENDPOINT_HOST:9443/$SMOKE_ID/_doc?refresh=wait_for" \
+  -H 'Content-Type: application/json' \
+  -d '{"marker":"c3-smoke-proof"}' \
+  | grep -q '"result":"created"' || { echo "SMOKE FAIL: doc write"; exit 1; }
+curl -sS -u "$OS_USER":"$ELASTICSEARCH_PASSWORD" \
+  "https://$ENDPOINT_HOST:9443/$SMOKE_ID/_search" \
+  -H 'Content-Type: application/json' \
+  -d '{"query":{"term":{"marker":"c3-smoke-proof"}}}' \
+  | grep -q '"total":{"value":1,"relation":"eq"' \
+  || { echo "SMOKE FAIL: exact-hit search"; exit 1; }
+echo "SMOKE PASS: write + exact-hit search verified on $SMOKE_ID"
+curl -sS -u "$OS_USER":"$ELASTICSEARCH_PASSWORD" -X DELETE \
+  "https://$ENDPOINT_HOST:9443/$SMOKE_ID" \
+  | grep -q '"acknowledged":true' || { echo "SMOKE FAIL: cleanup"; exit 1; }
+
+# Cleanup: drop the hosts entry (and terminate the bastion if you launched one).
+# sed -i.bak (NOT bare -i): portable across GNU and BSD/macOS sed — BSD sed
+# requires a suffix argument, and a failed cleanup would leave the domain
+# hostname pinned to 127.0.0.1 after the tunnel closes.
+sudo sed -i.bak "\|^127.0.0.1 $ENDPOINT_HOST\$|d" /etc/hosts && sudo rm -f /etc/hosts.bak
+```
+
+D2 wires `ELASTICSEARCH_URL` from the `opensearch_endpoint` output and
+`ELASTICSEARCH_USERNAME` from `opensearch_master_username`; the password
+never transits Terraform outputs (operator-held `.env.aws-prod-opensearch.local`
+→ D2 task secret; D7: Secrets Manager, exposed as its own ARN output then).
+
+### Password rotation (v1) + the D7 path
+
+The master-user password updates **in place** (`terraform apply` with a new
+`TF_VAR_opensearch_master_password`) — but the app keeps serving with the OLD
+password until its env flips, and FGAC allows one password per user, so
+rotate in a quiet window: update `.env`/task env first is NOT possible
+(single password) — instead: apply the new password, immediately update the
+task-def secret + `.env.aws-prod-opensearch.local`, redeploy. D7 moves the
+password to Secrets Manager with the same in-place semantics.
+
+### Teardown (break-glass)
+
+1. Edit `opensearch.tf` and flip the `aws_opensearch_domain.app`
+   `lifecycle.prevent_destroy` block to `false` (the explicit break-glass
+   code change — Terraform forbids a variable here; mirrors the other Phase C
+   files).
+2. `./tf.sh destroy` — the indices go with the domain; analytics history is
+   not reproducible from the DBs alone.
+3. Revert the `prevent_destroy` edit before re-applying.
+
+### Cost (ap-southeast-2, ballpark)
+
+2 × `t3.small.search` ≈ **$53/mo** + 2 × 20 GB gp3 ≈ **$4/mo** + negligible
+CMK/data-transfer ≈ **~$57/mo**.
 
 ## Phase C4 — Qdrant on EC2 (primary + secondary, authenticated)
 

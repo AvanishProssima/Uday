@@ -125,6 +125,43 @@ output "app_bucket_env_vars" {
 }
 
 # ---------------------------------------------------------------------------
+# Phase C3 — OpenSearch outputs (consumed by D2 task defs + D7 Secrets).
+# ---------------------------------------------------------------------------
+
+# The app keeps its env NAMES (ELASTICSEARCH_URL/USERNAME/PASSWORD — D2 wires
+# the values). Endpoint is https + VPC-internal; basic auth against the FGAC
+# master user.
+output "opensearch_endpoint" {
+  description = "ELASTICSEARCH_URL value for D2: https endpoint of the domain (VPC-internal, basic-auth via the FGAC master user)."
+  value       = "https://${aws_opensearch_domain.app.endpoint}"
+}
+
+output "opensearch_dashboard_endpoint" {
+  description = "OpenSearch Dashboards URL (ops/debug; same auth)."
+  value       = "https://${aws_opensearch_domain.app.dashboard_endpoint}"
+}
+
+output "opensearch_master_username" {
+  description = "ELASTICSEARCH_USERNAME value for D2 (the FGAC master user; not secret — the password is)."
+  value       = var.opensearch_master_username
+}
+
+output "opensearch_security_group_id" {
+  description = "SG in front of the domain (443 from vpc_cidr) — reference as a source in D2's ECS task SG to tighten ingress."
+  value       = aws_security_group.opensearch.id
+}
+
+# No aggregate env-vars map here on purpose: a map an automation path might
+# iterate key→env-var cannot carry the password (Terraform never emits it), so
+# a mixed map would put prose under ELASTICSEARCH_PASSWORD and auth would fail
+# if installed verbatim (review finding, PR #68). D2 consumes
+# opensearch_endpoint + opensearch_master_username directly; the password is a
+# task secret from the operator-held .env.aws-prod-opensearch.local (D7: a
+# Secrets Manager ARN — to be exposed as its own output when that secret
+# exists). Mirrors the merged-sibling pattern (names/real values only).
+
+
+# ---------------------------------------------------------------------------
 # Phase C4 — Qdrant outputs (consumed by D2 task defs + D7 Secrets).
 # ---------------------------------------------------------------------------
 
