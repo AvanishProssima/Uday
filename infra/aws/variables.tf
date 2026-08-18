@@ -531,8 +531,7 @@ variable "temporal_opensearch_ebs_size_gb" {
 
 variable "temporal_image" {
   type        = string
-  description = "temporalio/auto-setup image (all-in-one server). Exact-tag pinned in tfvars - never :latest. Multi-arch (amd64/arm64) verified against Docker Hub 2026-08-18; arm64 matches the Graviton Fargate runtime."
-  default     = "temporalio/auto-setup:1.25.2"
+  description = "temporalio/auto-setup image (all-in-one server). REQUIRED (no default - pinned in tfvars, never :latest). Multi-arch (amd64/arm64) verified against Docker Hub 2026-08-18; arm64 matches the Graviton Fargate runtime."
 
   validation {
     condition     = can(regex("^temporalio/auto-setup:[0-9]+\\.[0-9]+\\.[0-9]+$", var.temporal_image))

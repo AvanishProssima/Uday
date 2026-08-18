@@ -109,10 +109,12 @@ qdrant_deletion_protection   = true
 temporal_db_engine_version = "16.14"
 temporal_db_engine_major   = "16"
 
-# t3.small.search x2 zone-aware (D3) - visibility is derived/degradable data;
-# same accepted AZ-loss posture as the app domain (issue #9 amendment).
+# 2.x line (REQUIRED pin): auto-setup talks the ES-v7 lineage and OpenSearch
+# 2.x is the ES-7.10-compatible server for it (ES_VERSION=v7 in temporal.tf).
 temporal_opensearch_engine_version = "OpenSearch_2.19"
 
 # Exact-tag pinned (multi-arch verified 2026-08-18); bumps are a reviewed
 # tfvars change + apply (the service redeploys the task definition).
+# (Sizing, per D3: t3.small.search x2 zone-aware - visibility is derived/
+# degradable data, same accepted AZ-loss posture as the app domain.)
 temporal_image = "temporalio/auto-setup:1.25.2"

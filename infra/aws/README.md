@@ -1014,7 +1014,8 @@ temporal operator namespace describe default --address 127.0.0.1:7233 --tls-disa
 temporal workflow start --workflow-id c5-smoke \
   --task-queue c5-smoke --type c5smoke \
   --address 127.0.0.1:7233 --tls-disable
-temporal workflow show --workflow-id c5-smoke --address 127.0.0.1:7233 --tls-disable \
+# describe (NOT show — show prints event history, describe prints the status)
+temporal workflow describe --workflow-id c5-smoke --address 127.0.0.1:7233 --tls-disable \
   | grep -i "running" || { echo "SMOKE FAIL: not Running"; exit 1; }
 temporal workflow terminate --workflow-id c5-smoke --address 127.0.0.1:7233 --tls-disable
 
@@ -1031,10 +1032,13 @@ temporal operator search-attribute list --address 127.0.0.1:7233 --tls-disable \
 ### D2 wiring handoff
 
 `TEMPORAL_ADDRESS=<task-ip>:7233` (task ENI IP from the DoD block above; it
-moves on redeploys until **D5 Cloud Map** gives it a stable name),
-`TEMPORAL_MTLS=off`, `TEMPORAL_NAMESPACE=default`,
-`TEMPORAL_AGENT_NAMESPACE=default`. The app task SGs are granted 7233
-ingress against the `temporal_task_security_group_id` output.
+moves on redeploys until **D5 Cloud Map** gives it a stable name) and
+`TEMPORAL_MTLS=off`. ALL FOUR namespace vars map to the self-hosted
+`default` namespace — `TEMPORAL_NAMESPACE`, `TEMPORAL_AGENT_NAMESPACE`,
+`TEMPORAL_CONNECTORS_NAMESPACE`, `TEMPORAL_RELOCATION_NAMESPACE` (the full
+`temporalWorkspaceToEnvVar` map; missing any of them throws in prod for that
+codepath). The app task SGs are granted 7233 ingress against the
+`temporal_task_security_group_id` output.
 
 ### Teardown (break-glass)
 

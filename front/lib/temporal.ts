@@ -85,7 +85,7 @@ export async function getConnectionOptions(
   // cert paths below and fails loudly (a forgotten secret must not quietly
   // yield plaintext). `tls: false` must be explicit: the Node SDK treats an
   // absent `tls` as TLS-ON, which would handshake-fail against a plaintext
-  // server.
+  // server. Mirrors connectors/src/lib/temporal.ts.
   if (config.getTemporalMtlsDisabled()) {
     return {
       address,

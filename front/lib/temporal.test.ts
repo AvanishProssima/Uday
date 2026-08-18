@@ -24,31 +24,6 @@ function resetCache(): void {
   }
 }
 
-function withEnv(vars: Record<string, string | undefined>, fn: () => void) {
-  const snapshot: Record<string, string | undefined> = {};
-  for (const [k, v] of Object.entries(vars)) {
-    snapshot[k] = process.env[k];
-    if (v === undefined) {
-      delete process.env[k];
-    } else {
-      process.env[k] = v;
-    }
-  }
-  resetCache();
-  try {
-    fn();
-  } finally {
-    for (const [k, v] of Object.entries(snapshot)) {
-      if (v === undefined) {
-        delete process.env[k];
-      } else {
-        process.env[k] = v;
-      }
-    }
-    resetCache();
-  }
-}
-
 describe("getConnectionOptions (TEMPORAL_MTLS opt-out — C5)", () => {
   it("non-deployed environments return {} regardless of mTLS config", async () => {
     await withEnvAsync(
