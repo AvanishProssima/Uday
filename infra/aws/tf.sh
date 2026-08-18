@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # Prossima AWS foundation — Terraform runner.
-# Assumes the deploy role, bootstraps the S3+DDB backend if missing, then runs
+# Assumes the deploy role, bootstraps the S3 backend if missing, then runs
 # init -> plan -> apply. Idempotent: safe to re-run.
+#
+# State locking is S3-NATIVE (backend use_lockfile=true, Terraform >= 1.10) —
+# no DynamoDB lock table. The legacy prossima-aws-tfstate-lock table (created
+# by the B1 bootstrap, deprecated 2026-08-18) is ORPHANED and safe to delete:
+#   aws dynamodb delete-table --table-name prossima-aws-tfstate-lock --region ap-southeast-2
 #
 # Usage:
 #   ./tf.sh plan      # plan only (review before applying)
@@ -14,7 +19,6 @@ set -euo pipefail
 
 ROLE_ARN="arn:aws:iam::372303522230:role/ProssimaWorkspacesAdminRole"
 BACKEND_BUCKET="prossima-aws-tfstate"
-BACKEND_TABLE="prossima-aws-tfstate-lock"
 REGION="ap-southeast-2"
 
 cd "$(dirname "$0")"
@@ -40,7 +44,8 @@ fi
 echo "✓ Landed in account $ACCT as $(aws sts get-caller-identity --query Arn --output text)"
 
 # --- Bootstrap the backend if it doesn't exist (idempotent) -----------------
-echo "→ Checking backend bucket + lock table ..."
+# Bucket only: locking is S3-native (use_lockfile) — nothing else to create.
+echo "→ Checking backend bucket ..."
 if ! aws s3api head-bucket --bucket "$BACKEND_BUCKET" 2>/dev/null; then
   echo "  bucket missing — creating $BACKEND_BUCKET"
   aws s3api create-bucket \
@@ -55,19 +60,6 @@ if ! aws s3api head-bucket --bucket "$BACKEND_BUCKET" 2>/dev/null; then
   echo "  ✓ bucket created (versioned, SSE-AES256)"
 else
   echo "  ✓ bucket exists"
-fi
-
-if ! aws dynamodb describe-table --table-name "$BACKEND_TABLE" >/dev/null 2>&1; then
-  echo "  lock table missing — creating $BACKEND_TABLE"
-  aws dynamodb create-table \
-    --table-name "$BACKEND_TABLE" \
-    --attribute-definitions AttributeName=LockID,AttributeType=S \
-    --key-schema AttributeName=LockID,KeyType=HASH \
-    --billing-mode PAY_PER_REQUEST \
-    --region "$REGION" >/dev/null
-  echo "  ✓ table created"
-else
-  echo "  ✓ lock table exists"
 fi
 
 # --- Terraform init --------------------------------------------------------

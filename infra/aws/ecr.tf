@@ -142,15 +142,21 @@ locals {
   # job_workflow_ref uses owner/repo names (classic format), not IDs.
   github_repo = var.github_repo
 
-  # Trust subject uses the new immutable-ID format (default for repos created
-  # after 2026-07-15). Robust against repo rename/transfer — the numeric IDs
-  # never change, whereas owner/name would silently break trust on a move.
-  # Verified by capturing a live token — see README "ECR & GitHub OIDC".
-  github_oidc_sub = "repo:${var.github_owner_id}@${var.github_repo_id}:ref:refs/heads/main"
+  # Trust subject must byte-match the LIVE token this repo emits (captured
+  # 2026-08-17 via the throwaway claims-diagnostic workflow, run 32035786079):
+  #   repo:prossima-ai@218339806/Beta-App-ProssimaAI@1318210564:ref:refs/heads/main
+  # GitHub's immutable-ID format interleaves login@id for BOTH owner and repo —
+  # not the bare repo:<owner_id>@<repo_id> form first assumed here, which made
+  # the role unassumable (sts NotAuthorized on every component build). The
+  # slugs are part of the emitted subject, so an owner/repo rename still breaks
+  # trust — unavoidable; GitHub includes both and AWS StringEquals the whole.
+  github_repo_parts = split("/", var.github_repo)
+  github_oidc_sub   = "repo:${local.github_repo_parts[0]}@${var.github_owner_id}/${local.github_repo_parts[1]}@${var.github_repo_id}:ref:refs/heads/main"
 
   # job_workflow_ref is the reusable-workflow path; pinning it means only
   # build-aws.yml can assume this role, not any other workflow on main. The
-  # repo's OIDC subject template must include the claim (operator step).
+  # claim is present natively in GitHub's OIDC token (verified in the same
+  # live capture) — no subject-template configuration required.
   github_job_workflow_ref = "${var.github_repo}/.github/workflows/build-aws.yml@refs/heads/main"
 
   # Map workflow filename → {repos, job_workflow_ref}. One role per workflow

@@ -7,8 +7,7 @@ Tracks Phase B (WS-0 foundation) onward of the AWS cutover.
 
 ```
 infra/aws/
-├── backend.tf        # S3 backend + DynamoDB lock (bootstrap separately — see below)
-├── versions.tf       # provider pins + terraform version
+├── versions.tf       # provider pins + terraform version + S3 backend (native use_lockfile — bootstrap separately, see below)
 ├── variables.tf      # all inputs (region, project, az count, cidr, org ids, github ids, ...)
 ├── locals.tf         # derived names/tags
 ├── kms.tf            # CMK used for S3, CloudTrail, ECR, logs
@@ -64,25 +63,32 @@ These live outside Terraform and must be done once before `terraform apply`:
    ```bash
    gh api repos/prossima-ai/Beta-App-ProssimaAI --jq '{owner:.owner.id, repo:.id}'
    ```
-2. **Confirm the repo emits the new immutable-ID subject** (default for repos
-   created after 2026-07-15). Add `id-token: write` + `permissions:` to a
-   throwaway workflow, capture a live token from a run, and verify `:sub`
-   matches `repo:<owner_id>@<repo_id>:ref:refs/heads/main`. If the repo still
-   emits the classic `repo:owner/repo:ref` form, switch
-   `local.github_oidc_sub` back to the name form.
-3. **Configure the GitHub OIDC subject template to include
-   `job_workflow_ref`** (org or repo setting). Without it, the
-   `StringLike` condition in the trust policy never matches and the role
-   becomes unassumable. This is the known dependency on B4's workflow existing.
+2. **Verify the emitted subject with a live token before trusting any assumed
+   format.** Add `id-token: write` + `permissions:` to a throwaway workflow,
+   mint a token, and print its claims (never the token). This repo (created
+   after 2026-07-15) emits the **interleaved** immutable-ID form —
+   `repo:<owner_login>@<owner_id>/<repo_name>@<repo_id>:ref:refs/heads/main`
+   — captured live 2026-08-17 (run 32035786079). `local.github_oidc_sub` in
+   `ecr.tf` must byte-match it; the bare `repo:<owner_id>@<repo_id>` form
+   first assumed there made the role unassumable (`sts:AssumeRoleWithWebIdentity`
+   NotAuthorized on every component build).
+3. ~~Configure the GitHub OIDC subject template to include `job_workflow_ref`~~
+   **Not needed** — the claim is present natively in GitHub's OIDC token
+   (verified in the same live capture); the earlier note was wrong.
 
 
 ## Bootstrap (one-time, operator-run)
 
-The S3 backend + DynamoDB lock must exist *before* `terraform init` can use them.
-They cannot manage themselves. Create them with the bootstrap bucket module:
+The S3 backend must exist *before* `terraform init` can use it — it cannot
+manage itself. **State locking is S3-native** (`use_lockfile = true` in
+`versions.tf`, Terraform ≥ 1.10): Terraform writes lock objects into the
+state bucket; there is no lock table to create. (The B1-era
+`prossima-aws-tfstate-lock` DynamoDB table is orphaned since the switch —
+safe to delete: `aws dynamodb delete-table --table-name
+prossima-aws-tfstate-lock --region ap-southeast-2`.)
 
 ```bash
-# 1. One-time: create the tfstate bucket + lock table.
+# 1. One-time: create the tfstate bucket.
 aws s3api create-bucket \
   --bucket prossima-aws-tfstate \
   --region ap-southeast-2 \
@@ -92,19 +98,13 @@ aws s3api put-bucket-versioning --bucket prossima-aws-tfstate \
 aws s3api put-bucket-encryption --bucket prossima-aws-tfstate \
   --server-side-encryption-configuration \
     '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
-aws dynamodb create-table \
-  --table-name prossima-aws-tfstate-lock \
-  --attribute-definitions AttributeName=LockID,AttributeType=S \
-  --key-schema AttributeName=LockID,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST \
-  --region ap-southeast-2
 ```
 
 Then:
 
 ```bash
 cd infra/aws
-terraform init      # uses backend.tf (S3 + DynamoDB)
+terraform init      # uses the S3 backend in versions.tf (native locking)
 terraform plan      # must be clean before any apply
 terraform apply
 ```
