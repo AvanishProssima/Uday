@@ -249,3 +249,105 @@ resource "aws_iam_role_policy" "gha_build_push" {
     ]
   })
 }
+
+# ---------------------------------------------------------------------------
+# Build-config bucket (B4 follow-up, 2026-08-18) — MODEL_CONFIG_BUCKET.
+#
+# build-aws.yml's front-api/front-workers jobs fetch the custom-model config
+# at build time (fail-closed: `aws s3 cp s3://$MODEL_CONFIG_BUCKET/model-configs/
+# custom.json` + `test -s`). The repo variable carries this bucket's name.
+#
+# Deliberately NOT one of the C6 app buckets (GCP parity would point at
+# private-uploads): those are SSE-KMS under the foundation CMK, and granting
+# the GHA build role kms:Decrypt on that key was explicitly declined (it also
+# protects CloudTrail — see the comment above). This bucket is SSE-S3 (AES256)
+# so the read grant below is complete on its own.
+#
+# Recreatable (the object is a trivially re-uploadable config), so no
+# prevent_destroy; versioning stays ON as cheap config history once real
+# custom models land (today the object is {"version":1,"models":[]} — the
+# fetch script's empty-array path = zero custom models, by design).
+resource "aws_s3_bucket" "model_config" {
+  bucket = "${local.name_prefix}-model-config-${data.aws_caller_identity.current.account_id}"
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-model-config"
+    Phase = "B"
+  })
+}
+
+resource "aws_s3_bucket_public_access_block" "model_config" {
+  bucket = aws_s3_bucket.model_config.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_versioning" "model_config" {
+  bucket = aws_s3_bucket.model_config.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "model_config" {
+  bucket = aws_s3_bucket.model_config.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+# TLS-only, mirroring the C6 bucket-policy convention.
+resource "aws_s3_bucket_policy" "model_config_tls_only" {
+  bucket = aws_s3_bucket.model_config.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource = [
+          aws_s3_bucket.model_config.arn,
+          "${aws_s3_bucket.model_config.arn}/*",
+        ]
+        Condition = {
+          Bool = {
+            "aws:SecureTransport" = "false"
+          }
+        }
+      },
+    ]
+  })
+}
+
+# The one grant the build needs: read the config prefix, nothing else. The
+# role itself (aws_iam_role.gha_build["build-aws.yml"]) stays ECR-only apart
+# from this. GetObject also covers HeadObject (aws s3 cp probes with HEAD);
+# a missing object fails the fail-closed step either way (403/404 — both red).
+resource "aws_iam_role_policy" "gha_model_config_read" {
+  name = "${local.name_prefix}-gha-build-aws-model-config-read"
+  role = aws_iam_role.gha_build["build-aws.yml"].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ReadModelConfigPrefix"
+        Effect = "Allow"
+        Action = ["s3:GetObject"]
+        Resource = [
+          "${aws_s3_bucket.model_config.arn}/model-configs/*",
+        ]
+      },
+    ]
+  })
+}
