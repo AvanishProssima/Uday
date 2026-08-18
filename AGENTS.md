@@ -47,6 +47,29 @@ PR body updated (env-vars mention, 90-min-timeouts mention, sizing citation).
 **C4 note:** #66's `qdrant_env_vars` has the same prose-under-env-key shape —
 same fix applies in its review.
 
+**Round 2 (2026-08-17, re-review CHANGES_REQUESTED: 2×P1 + 4×P2 + rebase) —
+all closed in `e0bfa9d..010ce0d`, replied per-thread:** (1) **Availability
+truth** — 2 data nodes / 2 AZ / no dedicated masters LOSES QUORUM on AZ loss
+(outage until node replacement, AWS Multi-AZ docs); the round-1 "N−1 = 50%
+capacity" phrasing overstated — now an accepted-outage design everywhere
+(opensearch.tf AVAILABILITY TRUTH comment, README Availability paragraph,
+#9 sizing amendment 2026-08-17; upgrade triggers kept). (2) **#67 gate** —
+the index-creation DoD block carries an explicit PREREQUISITE (client swap
+merged + verified; `elasticsearch.ts` still `@elastic/elasticsearch` on
+main, which rejects OpenSearch domains). (3) **DoD mechanics** — `OS_USER` +
+`ENDPOINT_HOST` derived from `terraform output -raw` (prose placeholder and
+6 hard-coded `prossima_master` gone; env-file generator derives username
+from tfvars), `sed -i.bak` portable hosts cleanup, `--execute` on all 3
+index commands, and the empty-search "proof" replaced by a throwaway-index
+write → `refresh=wait_for` → exact-hit assert → delete, every step
+fail-loud. (4) **Rebase**: merged main (C4/C6/CI-baseline) — the 6-file
+append-order recipe held (C3 block before C4 everywhere). **Follow-up
+issue #71**: `makeScript` `execute:false` does not prevent mutation (the
+index script never reads the flag — mutates AND warns "not executed").
+**Gotcha:** the WSL2 DNS degradation killed a plan re-run mid-S3-listing
+(`10.255.255.254:53` i/o timeout) — first plan + probe-then-retry pattern
+avoids burning 10-min runs.
+
 ## C4 Qdrant EC2 — review-fix pass on PR #66 (added 2026-08-16; NOT merged)
 
 The operator's reviewer (killer-block-coder-95) CHANGES_REQUESTED PR #66 with
