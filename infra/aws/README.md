@@ -940,3 +940,113 @@ briefly drops single-node redundancy; the staged flow is the reviewed path.
 snapshots (~$0.05/GB-mo, ~$5/mo at 30d × 2 volumes) ≈ **~$66/mo** — plus
 the NAT flip this PR carries (~$96/mo + $0.045/GB, see the foundation cost
 table; it is load-bearing for Phase D regardless).
+
+## Phase C5 — Self-hosted Temporal on ECS
+
+`temporal.tf` provisions the platform's workflow engine as self-hosted
+`temporalio/auto-setup` (exact-tag pinned, arm64/Graviton) — with **its own
+RDS** (`temporal` + `temporal_visibility` DBs, auto-created at boot) and
+**its own OpenSearch domain** (advanced visibility; the 3 custom search
+attributes REQUIRE it — SQL-only visibility does not carry them). No shared
+resources with C1/C3 — pattern reuse only.
+
+**Decisions (operator, 2026-08-18):** D1 — this file creates the **ECS
+cluster** (`prossima-prod-ecs`); **D2 reuses it** for the app tasks. D2
+sizing — `db.t4g.small` **Multi-AZ** + 7d backups (PITR). D3 — visibility
+domain `t3.small.search ×2` zone-aware (derived/degradable data; same
+accepted AZ-loss posture as the app domain). D4 — **plaintext in the VPC**:
+the server serves 7233 plaintext; app clients opt in via
+`TEMPORAL_MTLS=off` (explicit only — never inferred; env-check warns at
+boot). "TLS everywhere" in the GO gate is scoped to internet-facing
+endpoints; this is the documented exception.
+
+**D4-adjacent posture (do not "fix" drive-by):** the Temporal OpenSearch
+domain has **no FGAC** and the Temporal RDS pins **`rds.force_ssl=0`** —
+auto-setup's ES/Postgres clients don't authenticate/negotiate TLS. Isolation
+= VPC-private subnets + task-SG-scoped security groups + CMK at rest. Server
+mTLS + PG TLS are the recorded post-cutover hardening items.
+
+**Secrets — simpler than C2/C3/C4:** the RDS master password is
+**RDS-managed** (`manage_master_user_password`) — never in TF state, no
+`TF_VAR_*`, no `.env.aws-prod-temporal.local`. ECS injects it from the
+RDS-managed secret (`:password::` field extract) via the execution-role grant.
+
+### Pre-apply (operator)
+
+Nothing secret to generate — the RDS-managed password covers it. The
+required tfvars pins are committed. Then the usual:
+
+```bash
+./tf.sh plan    # expect adds only (SGs, RDS, OpenSearch, ECS cluster/task/service) — 0 destroy
+```
+
+### After `terraform apply` — DoD verification (issue #11)
+
+The Temporal frontend is VPC-private; there is no LB (by design). The
+"endpoint" is the task ENI's private IP. Self-proving via the temporal CLI
+through an SSM bastion (no Cloud Map/ECS machinery — that is D5's
+acceptance):
+
+```bash
+# (1) Task IP. The task must be RUNNING first (first boot pulls the image and
+#     runs DB/ES schema setup — give it ~2-5 min).
+TASK_ARN=$(aws ecs list-tasks --cluster prossima-prod-ecs \
+  --service-name prossima-prod-temporal --query 'taskArns[0]' --output text)
+TEMPORAL_TASK_IP=$(aws ecs describe-tasks --cluster prossima-prod-ecs \
+  --tasks "$TASK_ARN" \
+  --query 'tasks[0].attachments[0].details[?name==`privateIpv4Address`].value' \
+  --output text)
+
+# (2) Reach it from the laptop: launch the C1 SSM bastion (Phase C1 "Operator
+#     steps"), then port-forward local 7233 -> $TEMPORAL_TASK_IP:7233. Run in
+#     its own shell; stays open.
+aws ssm start-session --target "$BASTION_ID" \
+  --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters "{\"host\":[\"$TEMPORAL_TASK_IP\"],\"portNumber\":[\"7233\"],\"localPortNumber\":[\"7233\"]}"
+
+# (3) CLI proofs (install once on the bastion: `curl -sSf https://temporal.io/cli | sh`).
+#     Plaintext per D4 — TLS is explicitly disabled for the smoke.
+temporal operator cluster health --address 127.0.0.1:7233 --tls-disable    # serving: true
+temporal operator namespace describe default --address 127.0.0.1:7233 --tls-disable
+
+# DoD "a CLI-executed workflow reaches Running": start one (no worker → it
+# stays Running, which is the point), observe it, then clean up.
+temporal workflow start --workflow-id c5-smoke \
+  --task-queue c5-smoke --type c5smoke \
+  --address 127.0.0.1:7233 --tls-disable
+temporal workflow show --workflow-id c5-smoke --address 127.0.0.1:7233 --tls-disable \
+  | grep -i "running" || { echo "SMOKE FAIL: not Running"; exit 1; }
+temporal workflow terminate --workflow-id c5-smoke --address 127.0.0.1:7233 --tls-disable
+
+# DoD "search-attribute list shows all 3" (register first — one-time, ever):
+temporal operator search-attribute create \
+  --address 127.0.0.1:7233 --tls-disable \
+  --name connectorId --type Int \
+  --name conversationId --type Text \
+  --name workspaceId --type Text
+temporal operator search-attribute list --address 127.0.0.1:7233 --tls-disable \
+  | grep -E "connectorId|conversationId|workspaceId" | wc -l   # 3
+```
+
+### D2 wiring handoff
+
+`TEMPORAL_ADDRESS=<task-ip>:7233` (task ENI IP from the DoD block above; it
+moves on redeploys until **D5 Cloud Map** gives it a stable name),
+`TEMPORAL_MTLS=off`, `TEMPORAL_NAMESPACE=default`,
+`TEMPORAL_AGENT_NAMESPACE=default`. The app task SGs are granted 7233
+ingress against the `temporal_task_security_group_id` output.
+
+### Teardown (break-glass)
+
+The Temporal RDS carries `prevent_destroy` (workflow history is not
+reproducible from any other store). Teardown = flip it to false IN CODE and
+set `temporal_db_deletion_protection=false` + `temporal_db_skip_final_snapshot=true`
+in tfvars, apply, then destroy. The OpenSearch visibility domain has NO
+prevent_destroy deliberately (derived data — re-create + re-register the
+search attributes + Temporal's reindex tool rebuilds it).
+
+### Cost (ap-southeast-2, ballpark)
+
+`db.t4g.small` Multi-AZ ≈ **$50/mo** + 20 GB gp3 ≈ **$2/mo** +
+`t3.small.search ×2` ≈ **$53/mo** + 2 × 20 GB gp3 ≈ **$4/mo** + Fargate
+1 vCPU/2 GB arm64 (1 task, ~730 h) ≈ **$22/mo** ≈ **~$131/mo**.

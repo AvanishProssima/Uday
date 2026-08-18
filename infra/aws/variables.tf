@@ -435,3 +435,107 @@ variable "qdrant_backup_retention_days" {
     error_message = "qdrant_backup_retention_days must be 7-365 days (>= 7 keeps at least a week of dailies)."
   }
 }
+
+# ---------------------------------------------------------------------------
+# Phase C5 - Self-hosted Temporal on ECS (temporal.tf).
+# ---------------------------------------------------------------------------
+
+variable "temporal_db_engine_version" {
+  type        = string
+  description = "PostgreSQL engine version for the Temporal RDS instance. Pinned in tfvars (same line as the app RDS pin; bump both deliberately, reviewed)."
+}
+
+variable "temporal_db_engine_major" {
+  type        = string
+  description = "Major version for the parameter-group family (e.g. \"16\" -> postgres16). Derived from the same pin in tfvars."
+}
+
+variable "temporal_db_instance_class" {
+  type        = string
+  description = "Instance class for the Temporal RDS. t4g.small Multi-AZ per operator decision 2026-08-18 (D2): matches the C1 app posture."
+  default     = "db.t4g.small"
+}
+
+variable "temporal_db_allocated_storage_gb" {
+  type        = number
+  description = "gp3 allocation for the Temporal RDS. 20 to start (workflow/event history grows slowly at beta scale); resize in place as needed."
+  default     = 20
+
+  validation {
+    condition     = var.temporal_db_allocated_storage_gb >= 20 && var.temporal_db_allocated_storage_gb <= 16384
+    error_message = "temporal_db_allocated_storage_gb must be 20-16384 GB (gp3 limits)."
+  }
+}
+
+variable "temporal_db_multi_az" {
+  type        = bool
+  description = "Multi-AZ for the Temporal RDS (operator decision D2, 2026-08-18: TRUE - matches the C1 posture; a Temporal DB outage stalls all workflows)."
+  default     = true
+}
+
+variable "temporal_db_backup_retention_days" {
+  type        = number
+  description = "Automated-backup retention (enables PITR) for the Temporal RDS. 7 mirrors the app posture."
+  default     = 7
+
+  validation {
+    condition     = var.temporal_db_backup_retention_days >= 1 && var.temporal_db_backup_retention_days <= 35
+    error_message = "temporal_db_backup_retention_days must be 1-35 days."
+  }
+}
+
+variable "temporal_db_deletion_protection" {
+  type        = bool
+  description = "RDS deletion protection on the Temporal instance (same break-glass flow as C1: flip to false here AND prevent_destroy in temporal.tf, then apply)."
+  default     = true
+}
+
+variable "temporal_db_skip_final_snapshot" {
+  type        = bool
+  description = "Skip the final snapshot on destroy (teardown convenience; default false = keep a final snapshot)."
+  default     = false
+}
+
+variable "temporal_opensearch_engine_version" {
+  type        = string
+  description = "OpenSearch engine version for the Temporal visibility domain. REQUIRED (no default - the operator pins explicitly, C1/C3 house pattern). Pinned to the 2.x line: auto-setup talks the ES-v7 lineage (ES_VERSION=v7) and OpenSearch 2.x is the ES-7.10-compatible server for it."
+}
+
+variable "temporal_opensearch_instance_type" {
+  type        = string
+  description = "Instance class for the Temporal visibility domain. t3.small.search x2 per operator decision 2026-08-18 (D3) - visibility is derived/degradable data."
+  default     = "t3.small.search"
+}
+
+variable "temporal_opensearch_instance_count" {
+  type        = number
+  description = "Data-node count for the Temporal visibility domain (2 = zone-aware pair; same accepted AZ-loss posture as the app domain)."
+  default     = 2
+
+  validation {
+    condition     = var.temporal_opensearch_instance_count == 2
+    error_message = "temporal_opensearch_instance_count must be 2 (zone-aware pair across 2 AZs; 1 disables zone awareness, >2 changes the recorded D3 sizing decision)."
+  }
+}
+
+variable "temporal_opensearch_ebs_size_gb" {
+  type        = number
+  description = "gp3 per-node volume for the Temporal visibility domain. 20 matches the app domain; visibility indices are small at beta scale."
+  default     = 20
+
+  validation {
+    condition     = var.temporal_opensearch_ebs_size_gb >= 10 && var.temporal_opensearch_ebs_size_gb <= 100
+    error_message = "temporal_opensearch_ebs_size_gb must be 10-100 GB (t3.small.search gp3 ceiling, verified via describe-instance-type-limits at C3)."
+  }
+}
+
+variable "temporal_image" {
+  type        = string
+  description = "temporalio/auto-setup image (all-in-one server). Exact-tag pinned in tfvars - never :latest. Multi-arch (amd64/arm64) verified against Docker Hub 2026-08-18; arm64 matches the Graviton Fargate runtime."
+  default     = "temporalio/auto-setup:1.25.2"
+
+  validation {
+    condition     = can(regex("^temporalio/auto-setup:[0-9]+\\.[0-9]+\\.[0-9]+$", var.temporal_image))
+    error_message = "temporal_image must be an exact 3-part version tag, e.g. \"temporalio/auto-setup:1.25.2\" (floating tags/:latest rejected)."
+  }
+}

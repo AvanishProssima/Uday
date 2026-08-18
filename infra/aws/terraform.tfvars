@@ -99,3 +99,20 @@ qdrant_instance_type         = "t4g.medium"
 qdrant_storage_gb            = 50
 qdrant_backup_retention_days = 30
 qdrant_deletion_protection   = true
+
+# ---------------------------------------------------------------------------
+# Phase C5 - Self-hosted Temporal on ECS
+# ---------------------------------------------------------------------------
+# PG pin mirrors the app RDS (db_engine_version above); bump both together,
+# reviewed. auto-setup creates the temporal + temporal_visibility DBs and
+# schemas at boot (master user carries CREATEDB) - no manual SQL step.
+temporal_db_engine_version = "16.14"
+temporal_db_engine_major   = "16"
+
+# t3.small.search x2 zone-aware (D3) - visibility is derived/degradable data;
+# same accepted AZ-loss posture as the app domain (issue #9 amendment).
+temporal_opensearch_engine_version = "OpenSearch_2.19"
+
+# Exact-tag pinned (multi-arch verified 2026-08-18); bumps are a reviewed
+# tfvars change + apply (the service redeploys the task definition).
+temporal_image = "temporalio/auto-setup:1.25.2"
