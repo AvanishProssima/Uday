@@ -77,6 +77,11 @@ opensearch_instance_type  = "t3.small.search"
 opensearch_instance_count = 2
 opensearch_ebs_size_gb    = 20
 
+# Pinned (not left on the variables.tf default) so the README C3 pre-apply
+# generator can extract it portably and an override is a visible, reviewed
+# tfvars diff rather than a silent default flip.
+opensearch_master_username = "prossima_master"
+
 # ---------------------------------------------------------------------------
 # Phase C4 — Qdrant on EC2
 # ---------------------------------------------------------------------------

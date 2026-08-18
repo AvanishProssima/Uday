@@ -484,8 +484,13 @@ until printf '%s' "$PW" | grep -q '[[:lower:]]' \
    && printf '%s' "$PW" | grep -q '[^[:alnum:]]'; do
   PW=$(openssl rand -base64 24)
 done
+# Extract the pinned master username PORTABLY (sed, not grep -P — GNU-only)
+# and FAIL LOUDLY if tfvars lost the pin (a silent fallback would re-introduce
+# the hard-code this replaced).
+OS_USER_GENERATED="$(sed -n 's/^opensearch_master_username[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' terraform.tfvars)"
+[ -n "$OS_USER_GENERATED" ] || { echo "FATAL: pin opensearch_master_username in terraform.tfvars first"; exit 1; }
 umask 177 && printf 'TF_VAR_opensearch_master_password=%s\nELASTICSEARCH_USERNAME=%s\nELASTICSEARCH_PASSWORD=%s\n' \
-  "$PW" "$(grep -oP 'opensearch_master_username\s*=\s*"\K[^"]+' terraform.tfvars || echo prossima_master)" "$PW" \
+  "$PW" "$OS_USER_GENERATED" "$PW" \
   > .env.aws-prod-opensearch.local
 
 # every plan/apply session:
@@ -649,6 +654,7 @@ password to Secrets Manager with the same in-place semantics.
 
 2 × `t3.small.search` ≈ **$53/mo** + 2 × 20 GB gp3 ≈ **$4/mo** + negligible
 CMK/data-transfer ≈ **~$57/mo**.
+
 ## Phase C4 — Qdrant on EC2 (primary + secondary, authenticated)
 
 `qdrant.tf` replicates the `docker-compose.yml` Qdrant topology onto two
