@@ -1,12 +1,12 @@
 import { buildAgentAnalyticsBaseQuery } from "@app/lib/api/assistant/observability/utils";
 import config from "@app/lib/api/config";
 import { UNTITLED_TITLE } from "@app/lib/api/content_nodes";
+import type { EsSearchResponse } from "@app/lib/api/elasticsearch";
 import {
   AGENT_DOCUMENT_OUTPUTS_ALIAS_NAME,
   bucketsToArray,
   withEs,
 } from "@app/lib/api/elasticsearch";
-import type { EsSearchResponse } from "@app/lib/api/elasticsearch";
 import type { Authenticator } from "@app/lib/auth";
 import { AgentMCPServerConfigurationResource } from "@app/lib/resources/agent_mcp_server_configuration_resource";
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";

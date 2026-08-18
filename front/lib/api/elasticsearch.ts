@@ -2,8 +2,8 @@ import config from "@app/lib/api/config";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
-import { Client, errors as esErrors } from "@opensearch-project/opensearch";
 import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
+import { Client, errors as esErrors } from "@opensearch-project/opensearch";
 import moment from "moment-timezone";
 
 let esClient: Client | null = null;
