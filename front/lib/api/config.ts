@@ -585,6 +585,21 @@ const config = {
   getTemporalFrontNamespace: () => {
     return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_NAMESPACE");
   },
+  // Node env with the same default getConnectionOptions used to inline
+  // (["production","staging"].includes(...) defines "deployed"). Mirrors the
+  // GEN11 example's getNodeEnv() shape; connectors/src/lib/api/config.ts.
+  getNodeEnv: (): string => {
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("NODE_ENV") ?? "development"
+    );
+  },
+  // Cert paths for Temporal Cloud client mTLS (TEMPORAL_MTLS unset/on).
+  getTemporalCertPath: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_CERT_PATH");
+  },
+  getTemporalCertKeyPath: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_CERT_KEY_PATH");
+  },
   // Self-hosted Temporal (e.g. on ECS, TICKET-C5) overrides the server address;
   // unset → getConnectionOptions derives it from the namespace (Temporal Cloud,
   // `.tmprl.cloud`). Honored only in production/staging — the non-deployed path

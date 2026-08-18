@@ -38,7 +38,7 @@ export async function getTemporalClient(): Promise<Client> {
   const connection = await Connection.connect(connectionOptions);
   const client = new Client({
     connection,
-    namespace: process.env.TEMPORAL_NAMESPACE,
+    namespace: apiConfig.getTemporalNamespace(),
   });
   TEMPORAL_CLIENT = client;
 
@@ -52,14 +52,15 @@ async function getConnectionOptions(): Promise<
     }
   | Record<string, never>
 > {
-  const { NODE_ENV = "development" } = process.env;
+  // [GEN11]: all env reads go through the config module.
+  const NODE_ENV = apiConfig.getNodeEnv();
   const isDeployed = ["production", "staging"].includes(NODE_ENV);
 
   if (!isDeployed) {
     return {};
   }
 
-  const { TEMPORAL_NAMESPACE } = process.env;
+  const TEMPORAL_NAMESPACE = apiConfig.getTemporalNamespace();
   if (!TEMPORAL_NAMESPACE) {
     throw new Error(
       `TEMPORAL_NAMESPACE is required when NODE_ENV=${NODE_ENV}, but not found in the environment`
@@ -88,7 +89,8 @@ async function getConnectionOptions(): Promise<
     };
   }
 
-  const { TEMPORAL_CERT_PATH, TEMPORAL_CERT_KEY_PATH } = process.env;
+  const TEMPORAL_CERT_PATH = apiConfig.getTemporalCertPath();
+  const TEMPORAL_CERT_KEY_PATH = apiConfig.getTemporalCertKeyPath();
   if (!TEMPORAL_CERT_PATH || !TEMPORAL_CERT_KEY_PATH) {
     throw new Error(
       "TEMPORAL_CERT_PATH and TEMPORAL_CERT_KEY_PATH are required " +
@@ -122,7 +124,7 @@ async function getTemporalWorkflowArguments({
 
   // Fetch the first event.
   const response = await client.workflowService.getWorkflowExecutionHistory({
-    namespace: process.env.TEMPORAL_NAMESPACE,
+    namespace: apiConfig.getTemporalNamespace(),
     execution: { workflowId },
     maximumPageSize: 1,
   });
@@ -141,7 +143,10 @@ export async function getTemporalWorkerConnection(): Promise<{
 }> {
   const connectionOptions = await getConnectionOptions();
   const connection = await NativeConnection.connect(connectionOptions);
-  return { connection, namespace: process.env.TEMPORAL_NAMESPACE };
+  return {
+    connection,
+    namespace: apiConfig.getTemporalNamespace(),
+  };
 }
 
 export async function getConnectorId(
