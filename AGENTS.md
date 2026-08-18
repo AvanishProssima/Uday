@@ -2,6 +2,74 @@
 
 # Work history
 
+## C3 OpenSearch domain IaC — review-fix pass on PR #68 (added 2026-08-16; NOT merged)
+
+killer-block-coder-95 reviewed PR #68 with 8 inline findings (7× P1 + 1× P2 +
+1× Standards GEN1/GEN2). **All closed in `d48841d`** (+ self-review follow-up
+`c656422`), verified, and replied to per-comment; verdict posted: **mergeable**.
+The matt-pocock flow ran end-to-end: `to-tickets` (6 tickets in
+`.scratch/pr68-c3-review/issues/`) → `implement` → `code-review` (two-axis
+sub-agents).
+
+**Fixes:** (1) sizing decision **recorded on #9** (comment 5309259397:
+workload/capacity/availability, accepted t3.small
+trade-off, upgrade triggers) — opensearch.tf/variables.tf/tfvars/README now
+cite it; "operator decision 2026-08-16"/"Multi-AZ parity" strings grep to 0.
+(Round-2 correction: the round-1 "N−1 = 50% capacity" phrasing overstated —
+2 nodes/2 AZ/no dedicated masters LOSES QUORUM on AZ loss = outage until node
+replacement; now stated as accepted outage behavior, #9 sizing amendment
+2026-08-17.)
+(2) `opensearch_env_vars` output **removed** (prose under a deployable
+ELASTICSEARCH_PASSWORD key — an iterating D2 consumer would install the
+marker and fail auth; no merged sibling does this). D2 consumes
+`opensearch_endpoint` + `opensearch_master_username`. (3) README password
+generator = **rejection loop** (single `openssl rand -base64 24` fails the
+special-char check ~36% — base64's only specials are `+`/`/`; 2000-iteration
+proof: 0 invalid, avg 1.53 draws). (4) README DoD path executable: exact SSM
+`start-session` (local 9443) + **hosts-entry routing** preserving
+hostname/SNI — works for curl AND the tsx script (no `--resolve`), and
+survives D2's `rejectUnauthorized` hardening flip — + cleanup sed +
+`REGION=ap-southeast-2` on **all three full-form index commands** (env
+prefixes are per-command; shorthand would run bare — the self-review Spec
+axis caught this). (5) version regex pinned `^OpenSearch_2\.[0-9]+$`.
+(6) EBS ceiling 1024→**100** (live `describe-instance-type-limits`,
+t3.small.search @ 2.19; revisit when instance type changes). (7) password
+length 256→**128** (AWS MasterUserPassword cap). (8) `timeouts` block
+removed (provider ~> 6.0 / locked 6.58.0 defaults are create 90m / update
+180m / delete 90m — the block HALVED update while claiming the opposite).
+
+**Verification:** fmt clean, validate Success, real `tf.sh plan` = **2 to
+add / 0 / 0** (password 0 occurrences in plan text), 11-case red-verification
+harness (bad values fail with the NEW messages, valid pass), existing operator
+password still valid, merge-tree vs #66 (C4) conflict surface identical
+pre/post fix (6 markers, same 5 files — documented append-order recipe holds).
+PR body updated (env-vars mention, 90-min-timeouts mention, sizing citation).
+**C4 note:** #66's `qdrant_env_vars` has the same prose-under-env-key shape —
+same fix applies in its review.
+
+**Round 2 (2026-08-17, re-review CHANGES_REQUESTED: 2×P1 + 4×P2 + rebase) —
+all closed in `e0bfa9d..010ce0d`, replied per-thread:** (1) **Availability
+truth** — 2 data nodes / 2 AZ / no dedicated masters LOSES QUORUM on AZ loss
+(outage until node replacement, AWS Multi-AZ docs); the round-1 "N−1 = 50%
+capacity" phrasing overstated — now an accepted-outage design everywhere
+(opensearch.tf AVAILABILITY TRUTH comment, README Availability paragraph,
+#9 sizing amendment 2026-08-17; upgrade triggers kept). (2) **#67 gate** —
+the index-creation DoD block carries an explicit PREREQUISITE (client swap
+merged + verified; `elasticsearch.ts` still `@elastic/elasticsearch` on
+main, which rejects OpenSearch domains). (3) **DoD mechanics** — `OS_USER` +
+`ENDPOINT_HOST` derived from `terraform output -raw` (prose placeholder and
+6 hard-coded `prossima_master` gone; env-file generator derives username
+from tfvars), `sed -i.bak` portable hosts cleanup, `--execute` on all 3
+index commands, and the empty-search "proof" replaced by a throwaway-index
+write → `refresh=wait_for` → exact-hit assert → delete, every step
+fail-loud. (4) **Rebase**: merged main (C4/C6/CI-baseline) — the 6-file
+append-order recipe held (C3 block before C4 everywhere). **Follow-up
+issue #71**: `makeScript` `execute:false` does not prevent mutation (the
+index script never reads the flag — mutates AND warns "not executed").
+**Gotcha:** the WSL2 DNS degradation killed a plan re-run mid-S3-listing
+(`10.255.255.254:53` i/o timeout) — first plan + probe-then-retry pattern
+avoids burning 10-min runs.
+
 ## C4 Qdrant EC2 — review-fix pass on PR #66 (added 2026-08-16; NOT merged)
 
 The operator's reviewer (killer-block-coder-95) CHANGES_REQUESTED PR #66 with

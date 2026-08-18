@@ -267,6 +267,95 @@ variable "app_s3_multipart_abort_days" {
 }
 
 # ---------------------------------------------------------------------------
+# Phase C3 — OpenSearch Service domain.
+# ---------------------------------------------------------------------------
+
+variable "opensearch_engine_version" {
+  type        = string
+  description = <<EOF
+OpenSearch engine version for the C3 domain. REQUIRED — no default, so a plan
+cannot silently pick a version; the operator pins one explicitly. The newest
+2.x in ap-southeast-2 is OpenSearch_2.19 (`aws opensearch list-versions`,
+checked live 2026-08-16). Pinned to the 2.x line deliberately: the app's
+client swap (PR #67) uses @opensearch-project/opensearch 2.13, the 2.x
+server-line client; moving to 3.x later is a reviewed pair of bumps (engine +
+client).
+EOF
+  validation {
+    # 2.x line only (TICKET-C3 scope): the client swap (PR #67) pins
+    # opensearch-js 2.13, the 2.x server-line client. A 1.x/3.x value must
+    # fail here, not at the AWS API or — worse — in the app.
+    condition     = can(regex("^OpenSearch_2\\.[0-9]+$", var.opensearch_engine_version))
+    error_message = "opensearch_engine_version must be a 2.x version of the form \"OpenSearch_2.19\" (the aws opensearch list-versions form) — 1.x/3.x are out of C3 scope (client pin is the 2.x line)."
+  }
+}
+
+variable "opensearch_instance_type" {
+  type        = string
+  description = "Instance type for the OpenSearch data nodes. t3.small.search x2 — the sizing/capacity/availability decision (incl. the accepted AWS 'avoid t3.small in production' trade-off and upgrade triggers) is recorded on issue #9 (2026-08-16). Changing the type: re-check the ebs_size ceiling (opensearch_ebs_size_gb) against describe-instance-type-limits for the new type."
+  default     = "t3.small.search"
+}
+
+variable "opensearch_instance_count" {
+  type        = number
+  description = "Number of OpenSearch data nodes. 2 (one per AZ across the first two private subnets, zone-aware). The floor is enforced at 2 because zone_awareness_enabled is true in opensearch.tf — a single node fails at the AWS API."
+  default     = 2
+
+  validation {
+    condition     = var.opensearch_instance_count >= 2 && var.opensearch_instance_count <= 6
+    error_message = "opensearch_instance_count must be 2-6 nodes (zone_awareness_enabled=true requires >= 2)."
+  }
+}
+
+variable "opensearch_ebs_size_gb" {
+  type        = number
+  description = "EBS storage (gp3) per data node. 20 GB to start for the 3 live index families; resize up in place (no downtime) as analytics volumes grow. Ceiling = the gp3 MaximumVolumeSize for the instance type (t3.small.search @ OpenSearch_2.19, ap-southeast-2: 100 GiB, live-checked 2026-08-16 via describe-instance-type-limits) — revisit if opensearch_instance_type changes."
+  default     = 20
+
+  validation {
+    condition     = var.opensearch_ebs_size_gb >= 10 && var.opensearch_ebs_size_gb <= 100
+    error_message = "opensearch_ebs_size_gb must be 10-100 GB per node (t3.small.search gp3 MaximumVolumeSize = 100 GiB — describe-instance-type-limits; revisit if the instance type changes)."
+  }
+}
+
+variable "opensearch_master_username" {
+  type        = string
+  description = "Master user for fine-grained access control (internal user database) — becomes the app's ELASTICSEARCH_USERNAME at D2. Not secret (basic-auth username); the password is the secret half."
+  default     = "prossima_master"
+}
+
+variable "opensearch_master_password" {
+  type        = string
+  description = <<EOF
+Password for the OpenSearch master user (advanced_security_options). REQUIRED
+and sensitive — supply via TF_VAR_opensearch_master_password, never in
+committed tfvars; persisted in the gitignored .env.aws-prod-opensearch.local.
+OpenSearch's master-user password policy needs 8-128 chars (AWS caps
+MasterUserPassword at 128) with upper+lower+digit+special — generate with the
+rejection loop in README C3 (plain hex FAILS the policy, unlike the
+redis/qdrant tokens; a single `openssl rand -base64 24` draw fails ~36% of
+the time — base64's only specials are + and /). DISCLOSURE: the value is in
+Terraform state (same class as the C2 redis token; the C4 qdrant key follows
+the same pattern). Rotation + the D7 Secrets-Manager move: README C3.
+EOF
+  sensitive   = true
+
+  validation {
+    # RE2 has no lookaheads — spell the charset classes out instead.
+    condition = (
+      length(var.opensearch_master_password) >= 8 &&
+      length(var.opensearch_master_password) <= 128 &&
+      can(regex("[a-z]", var.opensearch_master_password)) &&
+      can(regex("[A-Z]", var.opensearch_master_password)) &&
+      can(regex("[0-9]", var.opensearch_master_password)) &&
+      can(regex("[^A-Za-z0-9]", var.opensearch_master_password))
+    )
+    error_message = "opensearch_master_password must be 8-128 chars (AWS MasterUserPassword cap: 128) with upper+lower case, a digit, and a special character (OpenSearch master-user policy; see the README C3 generator loop)."
+  }
+}
+
+
+# ---------------------------------------------------------------------------
 # Phase C4 — Qdrant on EC2 (primary + secondary, authenticated).
 # ---------------------------------------------------------------------------
 

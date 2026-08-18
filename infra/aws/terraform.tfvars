@@ -62,6 +62,27 @@ app_s3_noncurrent_version_retention_days = 30
 app_s3_multipart_abort_days              = 7
 
 # ---------------------------------------------------------------------------
+# Phase C3 — OpenSearch Service domain
+# ---------------------------------------------------------------------------
+# Newest 2.x in ap-southeast-2 (list-versions, checked live 2026-08-16). The
+# 2.x line matches the client swap (PR #67, opensearch-js 2.13). 3.x exists
+# in-region; moving later = a reviewed engine+client pair bump.
+opensearch_engine_version = "OpenSearch_2.19"
+
+# t3.small.search x2 zone-aware — sizing/capacity/availability decision
+# (incl. upgrade triggers) recorded on issue #9 (2026-08-16); 20GB gp3
+# per node (resize up in place). opensearch_master_password is REQUIRED and
+# sensitive — TF_VAR only, see .env.aws-prod-opensearch.local (README C3).
+opensearch_instance_type  = "t3.small.search"
+opensearch_instance_count = 2
+opensearch_ebs_size_gb    = 20
+
+# Pinned (not left on the variables.tf default) so the README C3 pre-apply
+# generator can extract it portably and an override is a visible, reviewed
+# tfvars diff rather than a silent default flip.
+opensearch_master_username = "prossima_master"
+
+# ---------------------------------------------------------------------------
 # Phase C4 — Qdrant on EC2
 # ---------------------------------------------------------------------------
 # Image pinned by exact tag (docker-compose parity; validated against the
