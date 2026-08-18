@@ -592,6 +592,15 @@ const config = {
   getTemporalAddress: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_ADDRESS");
   },
+  // TEMPORAL_MTLS=off is the EXPLICIT opt-out from client mTLS for self-hosted
+  // Temporal running plaintext inside the VPC (C5 round-2 decision, 2026-08-14:
+  // never silent inference — a forgotten cert secret must fail loudly, not
+  // quietly yield plaintext). Only the exact string "off" opts out; anything
+  // else (unset, "on", a typo) keeps mTLS — the fail-safe direction. Mirrored
+  // in connectors/src/lib/api/config.ts.
+  getTemporalMtlsDisabled: (): boolean => {
+    return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_MTLS") === "off";
+  },
   // Deployment component name. Set via DD_SERVICE in helm values per deployment.
   getServiceName: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("DD_SERVICE");

@@ -471,12 +471,41 @@ export function runEnvChecks(): EnvCheckReport {
   };
 }
 
+// C5 (2026-08-14 decision): TEMPORAL_MTLS=off is the documented exception to
+// the "TLS everywhere" GO gate — self-hosted Temporal runs plaintext inside
+// the VPC. The exception must be VISIBLE at every boot, never silent.
+// Warn-only by design: plaintext-in-VPC is an accepted state, not a failure.
+// Exported for unit testing. Returns true when the warning fired.
+export function warnIfTemporalPlaintext(): boolean {
+  if (!config.getTemporalMtlsDisabled()) {
+    return false;
+  }
+  // Warn only in deployed environments — in dev/local, plaintext Temporal is
+  // the normal state and the warning would be noise. [GEN11]: read NODE_ENV
+  // through EnvironmentConfig, matching the skipIfEnvVar idiom above.
+  const nodeEnv = EnvironmentConfig.getOptionalEnvVariable("NODE_ENV");
+  if (nodeEnv !== "production" && nodeEnv !== "staging") {
+    return false;
+  }
+  logger.warn(
+    "[env-check] TEMPORAL_MTLS=off — Temporal client traffic is PLAINTEXT " +
+      "(the accepted VPC-internal exception per C5; the GO gate's " +
+      "'TLS everywhere' is scoped to internet-facing endpoints). " +
+      "Verify this is intended for this deployment."
+  );
+  return true;
+}
+
 // Probe the environment and emit a single aggregated log block. Fatal in prod
 // on any critical failure; always non-fatal in dev (we warn loudly instead so
 // local dev can boot with a partially-populated .env).
 export function runAndReportEnvChecks(): void {
   const report = runEnvChecks();
   const dev = isDevelopment();
+
+  // Fires independently of the check outcomes (and must fire even when every
+  // check passes, hence before the early-return on a clean report).
+  warnIfTemporalPlaintext();
 
   if (report.failed.length === 0) {
     logger.info(

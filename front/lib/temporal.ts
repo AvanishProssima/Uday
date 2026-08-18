@@ -64,17 +64,12 @@ export async function getConnectionOptions(
     return {};
   }
 
-  const { TEMPORAL_CERT_PATH, TEMPORAL_CERT_KEY_PATH } = process.env;
   const TEMPORAL_NAMESPACE = process.env[envVarForTemporalNamespace];
-  if (!TEMPORAL_CERT_PATH || !TEMPORAL_CERT_KEY_PATH || !TEMPORAL_NAMESPACE) {
+  if (!TEMPORAL_NAMESPACE) {
     throw new Error(
-      `TEMPORAL_CERT_PATH, TEMPORAL_CERT_KEY_PATH and ${envVarForTemporalNamespace} are required ` +
-        `when NODE_ENV=${NODE_ENV}, but not found in the environment`
+      `${envVarForTemporalNamespace} is required when NODE_ENV=${NODE_ENV}, but not found in the environment`
     );
   }
-
-  const cert = await fs.readFile(TEMPORAL_CERT_PATH);
-  const key = await fs.readFile(TEMPORAL_CERT_KEY_PATH);
 
   // Self-hosted Temporal (e.g. on ECS, TICKET-C5) sets TEMPORAL_ADDRESS to its
   // own endpoint. When unset, keep deriving the address from the namespace so
@@ -83,6 +78,33 @@ export async function getConnectionOptions(
   // production/staging; the non-deployed path returns {} before reaching here.
   const temporalAddress = config.getTemporalAddress();
   const address = temporalAddress ?? `${TEMPORAL_NAMESPACE}.tmprl.cloud:7233`;
+
+  // TEMPORAL_MTLS=off is the EXPLICIT opt-out (C5 round-2 decision,
+  // 2026-08-14): self-hosted Temporal runs plaintext inside the VPC. Never
+  // inferred from absent cert vars — without the flag, prod still REQUIRES the
+  // cert paths below and fails loudly (a forgotten secret must not quietly
+  // yield plaintext). `tls: false` must be explicit: the Node SDK treats an
+  // absent `tls` as TLS-ON, which would handshake-fail against a plaintext
+  // server.
+  if (config.getTemporalMtlsDisabled()) {
+    return {
+      address,
+      tls: false as const,
+    };
+  }
+
+  const { TEMPORAL_CERT_PATH, TEMPORAL_CERT_KEY_PATH } = process.env;
+  if (!TEMPORAL_CERT_PATH || !TEMPORAL_CERT_KEY_PATH) {
+    throw new Error(
+      `TEMPORAL_CERT_PATH and TEMPORAL_CERT_KEY_PATH are required ` +
+        `when NODE_ENV=${NODE_ENV} (client mTLS to Temporal Cloud; set ` +
+        `TEMPORAL_MTLS=off only for self-hosted Temporal in the VPC), ` +
+        `but not found in the environment`
+    );
+  }
+
+  const cert = await fs.readFile(TEMPORAL_CERT_PATH);
+  const key = await fs.readFile(TEMPORAL_CERT_KEY_PATH);
 
   return {
     address,
