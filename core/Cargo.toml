@@ -44,6 +44,10 @@ name = "qdrant_create_collection"
 path = "bin/qdrant/create_collection.rs"
 
 [[bin]]
+name = "qdrant_list_collections"
+path = "bin/qdrant/list_collections.rs"
+
+[[bin]]
 name = "qdrant_shard_rebalance_suggestions"
 path = "bin/qdrant/qdrant_shard_rebalance_suggestions.rs"
 

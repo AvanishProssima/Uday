@@ -586,8 +586,14 @@ async function checkDiffFiles() {
     await checkWorkspaceAwareModels(modifiedModelFiles);
   }
 
-  // Documented API files (front-api owns OpenAPI generation).
+  // Documented API files (front-api owns OpenAPI generation). Test files
+  // are excluded: they cannot change a documented endpoint's JSDoc,
+  // swagger_schemas, or generated docs, and firing the ack gate on them
+  // produced false-positive red checks (observed on PRs #66/#69).
   const modifiedDocumentedApiFiles = diffFiles.filter((path) => {
+    if (path.endsWith(".test.ts")) {
+      return false;
+    }
     return path.startsWith("front-api/routes/");
   });
 

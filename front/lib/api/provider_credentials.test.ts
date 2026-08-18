@@ -38,6 +38,10 @@ describe("getLlmCredentials", () => {
     });
 
     expect(result).toEqual({
+      // AGENT_PLATFORM_PROJECT_ID (Vertex) is present in the map but unset in
+      // the test env — kept explicit so additions to the Dust-managed key set
+      // surface here instead of silently passing.
+      AGENT_PLATFORM_PROJECT_ID: undefined,
       ANTHROPIC_API_KEY: "",
       AZURE_OPENAI_API_KEY: "",
       AZURE_OPENAI_ENDPOINT: "",
@@ -50,6 +54,7 @@ describe("getLlmCredentials", () => {
       DEEPSEEK_API_KEY: "",
       FIREWORKS_API_KEY: "",
       XAI_API_KEY: "",
+      LITELLM_API_KEY: "",
     });
   });
 

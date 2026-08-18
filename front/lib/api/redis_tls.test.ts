@@ -14,7 +14,10 @@ describe("resolveRedisTlsSocketOptions", () => {
   it("returns undefined when nothing is configured (local redis:// dev)", () => {
     expect(resolveRedisTlsSocketOptions({})).toBeUndefined();
     expect(
-      resolveRedisTlsSocketOptions({ ca: undefined, rejectUnauthorized: undefined })
+      resolveRedisTlsSocketOptions({
+        ca: undefined,
+        rejectUnauthorized: undefined,
+      })
     ).toBeUndefined();
   });
 
@@ -33,13 +36,13 @@ describe("resolveRedisTlsSocketOptions", () => {
     }
   });
 
-  it("maps rejectUnauthorized=\"false\" to the disable-verification option", () => {
+  it('maps rejectUnauthorized="false" to the disable-verification option', () => {
     expect(
       resolveRedisTlsSocketOptions({ rejectUnauthorized: "false" })
     ).toEqual({ rejectUnauthorized: false });
   });
 
-  it("ignores any rejectUnauthorized value other than \"false\" (fail-closed default)", () => {
+  it('ignores any rejectUnauthorized value other than "false" (fail-closed default)', () => {
     expect(
       resolveRedisTlsSocketOptions({ rejectUnauthorized: "no" })
     ).toBeUndefined();

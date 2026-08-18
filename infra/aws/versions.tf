@@ -20,6 +20,14 @@ terraform {
       # behaviour changes between `plan` runs.
       version = "~> 6.0"
     }
+    tls = {
+      source = "hashicorp/tls"
+      # C4: the Qdrant cluster's internal CA + per-node server certificates
+      # (service TLS + peer TLS + internal auth — the "TLS everywhere" epic
+      # gate). Private keys/certs are Terraform-generated and land in state
+      # (same disclosure class as the qdrant API key; see qdrant.tf header).
+      version = "~> 4.0"
+    }
   }
 }
 

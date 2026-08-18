@@ -22,10 +22,13 @@ github_repo_id  = "1318210564"
 # ---------------------------------------------------------------------------
 # Tunables — validated defaults for the first apply.
 # ---------------------------------------------------------------------------
-# NAT gateways OFF for the first apply to validate cheaply (~$0 vs ~$96/mo).
-# Private subnets rely on VPC endpoints only. Flip to `true` in a second apply
-# once the plan is clean and this is confirmed as the real prod deploy.
-enable_nat_gateway = false
+# NAT gateways ON (flipped 2026-08-16 with C4, operator-approved): the private
+# subnets must reach docker.io for the Qdrant image pull + AL2023 dnf + SSM,
+# and Phase D needs outbound HTTPS to SaaS APIs (connectors) and Bedrock
+# regardless — there is no VPC-endpoint path for those. ~$96/mo (3 gateways)
+# + $0.045/GB. This is the flip the first-apply comment anticipated: C1/C2/C6
+# are applied to the real prod account.
+enable_nat_gateway = true
 
 # ---------------------------------------------------------------------------
 # Phase C1 — Production RDS (Path A, fresh-create)
@@ -57,3 +60,21 @@ db_create_read_replica = false
 # abort cleans up failed large uploads. Operator decision 2026-08-15 (#64).
 app_s3_noncurrent_version_retention_days = 30
 app_s3_multipart_abort_days              = 7
+
+# ---------------------------------------------------------------------------
+# Phase C4 — Qdrant on EC2
+# ---------------------------------------------------------------------------
+# Image pinned by exact tag (docker-compose parity; validated against the
+# ^vX.Y.Z$ regex in variables.tf — no floating tags). Version bumps are a
+# reviewed tfvars change + apply; the nodes are replaced with pinned IPs and
+# the retained data volumes, so the cluster re-forms from disk.
+qdrant_image = "qdrant/qdrant:v1.18.3"
+
+# t4g.medium (Graviton, 4GB) x 2 per operator decision 2026-08-16; 50GB gp3
+# per node; 30d daily snapshot retention (mirrors the C1 backup posture).
+# Termination protection stays ON (break-glass = flip here + the tf edits,
+# README "Teardown").
+qdrant_instance_type         = "t4g.medium"
+qdrant_storage_gb            = 50
+qdrant_backup_retention_days = 30
+qdrant_deletion_protection   = true
