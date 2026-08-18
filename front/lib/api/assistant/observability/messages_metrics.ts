@@ -1,7 +1,7 @@
 import { bucketsToArray, searchAnalytics } from "@app/lib/api/elasticsearch";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 const DEFAULT_METRIC_VALUE = 0;
 
@@ -46,18 +46,20 @@ export type KeyedTDigestPercentiles = Omit<
 export type MetricsBucket = {
   key: number;
   doc_count: number;
-  unique_conversations?: estypes.AggregationsCardinalityAggregate;
-  active_users?: estypes.AggregationsCardinalityAggregate;
-  cost_micro_usd?: estypes.AggregationsSumAggregate;
-  avg_cost_micro_usd?: estypes.AggregationsAvgAggregate;
+  unique_conversations?: estypes.AggregationsValueAggregate;
+  active_users?: estypes.AggregationsValueAggregate;
+  cost_micro_usd?: estypes.AggregationsValueAggregate;
+  avg_cost_micro_usd?: estypes.AggregationsValueAggregate;
   percentiles_cost_micro_usd?: KeyedTDigestPercentiles;
-  avg_latency_ms?: estypes.AggregationsCardinalityAggregate;
+  avg_latency_ms?: estypes.AggregationsValueAggregate;
   percentiles_latency_ms?: KeyedTDigestPercentiles;
-  failed_messages?: estypes.AggregationsFilterAggregate;
+  // The OpenSearch client's SingleBucketAggregate is a loose union; the Keys
+  // variant is the fixed-keys view carrying doc_count (the only field read).
+  failed_messages?: estypes.AggregationsSingleBucketAggregateKeys;
 };
 
 type UsageMetricsAggs = {
-  by_interval?: estypes.AggregationsMultiBucketAggregateBase<MetricsBucket>;
+  by_interval?: estypes.AggregationsMultiBucketAggregate<MetricsBucket>;
 };
 
 export type UsageMetricsInterval = "day" | "week";

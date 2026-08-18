@@ -16,7 +16,7 @@ import { SkillResource } from "@app/lib/resources/skill/skill_resource";
 import { UserResource } from "@app/lib/resources/user_resource";
 import type { Result } from "@app/types/shared/result";
 import { Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 export type AgentCreditUser = {
   userId: string;
@@ -49,21 +49,21 @@ type SubBucket = { key: string };
 
 type SkillBucket = {
   key: string;
-  name?: estypes.AggregationsMultiBucketAggregateBase<SubBucket>;
+  name?: estypes.AggregationsMultiBucketAggregate<SubBucket>;
 };
 
 type AgentBucket = {
   key: string;
   doc_count: number;
-  credits?: estypes.AggregationsSumAggregate;
-  top_users?: estypes.AggregationsMultiBucketAggregateBase<SubBucket>;
+  credits?: estypes.AggregationsValueAggregate;
+  top_users?: estypes.AggregationsMultiBucketAggregate<SubBucket>;
   top_skills?: {
-    by_skill?: estypes.AggregationsMultiBucketAggregateBase<SkillBucket>;
+    by_skill?: estypes.AggregationsMultiBucketAggregate<SkillBucket>;
   };
 };
 
 type AgentCreditAggs = {
-  by_agent?: estypes.AggregationsMultiBucketAggregateBase<AgentBucket>;
+  by_agent?: estypes.AggregationsMultiBucketAggregate<AgentBucket>;
 };
 
 // Per-agent AWU credits (cost.full_awu) over the last `days`: the agent's

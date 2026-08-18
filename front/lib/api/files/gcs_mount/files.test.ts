@@ -162,12 +162,9 @@ describe("copyConversationGCSMount", () => {
     const destPrefix = `w/${workspaceId}/conversations/${dest.sId}/files/`;
     const past = "2020-01-01T00:00:00.000Z";
     getFilesMock.mockResolvedValue([
-      { name: `${sourcePrefix}report.pdf`, metadata: { updated: past } },
-      {
-        name: `${sourcePrefix}.tool_outputs/chart.png`,
-        metadata: { updated: past },
-      },
-      { name: `${sourcePrefix}data/foo.csv`, metadata: { updated: past } },
+      { name: `${sourcePrefix}report.pdf`, updated: past },
+      { name: `${sourcePrefix}.tool_outputs/chart.png`, updated: past },
+      { name: `${sourcePrefix}data/foo.csv`, updated: past },
     ]);
 
     const result = await copyConversationGCSMount(auth, { source, dest });
@@ -229,7 +226,7 @@ describe("copyConversationGCSMount", () => {
     getFilesMock.mockResolvedValue([
       {
         name: `${sourcePrefix}report.pdf`,
-        metadata: { updated: "2020-01-01T00:00:00.000Z" },
+        updated: "2020-01-01T00:00:00.000Z",
       },
     ]);
     copyFileMock.mockRejectedValue(new Error("GCS copy unavailable"));
@@ -261,7 +258,7 @@ describe("copyConversationGCSMount", () => {
       const sourcePrefix = `w/${workspaceId}/conversations/${source.sId}/files/`;
       const destPrefix = `w/${workspaceId}/conversations/${dest.sId}/files/`;
       getFilesMock.mockResolvedValue([
-        { name: `${sourcePrefix}old.txt`, metadata: { updated: beforeFork } },
+        { name: `${sourcePrefix}old.txt`, updated: beforeFork },
       ]);
 
       const result = await copyConversationGCSMount(auth, {
@@ -284,18 +281,18 @@ describe("copyConversationGCSMount", () => {
       const sourcePrefix = `w/${workspaceId}/conversations/${source.sId}/files/`;
       const destPrefix = `w/${workspaceId}/conversations/${dest.sId}/files/`;
       const filePath = `${sourcePrefix}modified.txt`;
-      getFilesMock.mockResolvedValue([
-        { name: filePath, metadata: { updated: afterFork } },
-      ]);
+      getFilesMock.mockResolvedValue([{ name: filePath, updated: afterFork }]);
       getSortedFileVersionsMock.mockResolvedValue(
         new Ok([
           {
             name: filePath,
-            metadata: { updated: afterFork, generation: "456" },
+            updated: afterFork,
+            generation: "456",
           },
           {
             name: filePath,
-            metadata: { updated: beforeFork, generation: "123" },
+            updated: beforeFork,
+            generation: "123",
           },
         ])
       );
@@ -321,14 +318,13 @@ describe("copyConversationGCSMount", () => {
     it("skips a file written after the fork when no pre-fork version exists", async () => {
       const sourcePrefix = `w/${workspaceId}/conversations/${source.sId}/files/`;
       const filePath = `${sourcePrefix}new-file.txt`;
-      getFilesMock.mockResolvedValue([
-        { name: filePath, metadata: { updated: afterFork } },
-      ]);
+      getFilesMock.mockResolvedValue([{ name: filePath, updated: afterFork }]);
       getSortedFileVersionsMock.mockResolvedValue(
         new Ok([
           {
             name: filePath,
-            metadata: { updated: afterFork, generation: "456" },
+            updated: afterFork,
+            generation: "456",
           },
         ])
       );
@@ -352,9 +348,9 @@ describe("copyConversationGCSMount", () => {
       const newPath = `${sourcePrefix}new.txt`;
 
       getFilesMock.mockResolvedValue([
-        { name: oldPath, metadata: { updated: beforeFork } },
-        { name: modifiedPath, metadata: { updated: afterFork } },
-        { name: newPath, metadata: { updated: afterFork } },
+        { name: oldPath, updated: beforeFork },
+        { name: modifiedPath, updated: afterFork },
+        { name: newPath, updated: afterFork },
       ]);
       getSortedFileVersionsMock.mockImplementation(
         ({ filePath }: { filePath: string }) => {
@@ -363,11 +359,13 @@ describe("copyConversationGCSMount", () => {
               new Ok([
                 {
                   name: modifiedPath,
-                  metadata: { updated: afterFork, generation: "200" },
+                  updated: afterFork,
+                  generation: "200",
                 },
                 {
                   name: modifiedPath,
-                  metadata: { updated: beforeFork, generation: "100" },
+                  updated: beforeFork,
+                  generation: "100",
                 },
               ])
             );
@@ -376,7 +374,8 @@ describe("copyConversationGCSMount", () => {
             new Ok([
               {
                 name: newPath,
-                metadata: { updated: afterFork, generation: "300" },
+                updated: afterFork,
+                generation: "300",
               },
             ])
           );

@@ -6,16 +6,16 @@ import type { Authenticator } from "@app/lib/auth";
 import { UserResource } from "@app/lib/resources/user_resource";
 import type { Result } from "@app/types/shared/result";
 import { Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 type TopUserBucket = {
   key: string;
   doc_count: number;
-  unique_agents?: estypes.AggregationsCardinalityAggregate;
+  unique_agents?: estypes.AggregationsValueAggregate;
 };
 
 type TopUsersAggs = {
-  by_user?: estypes.AggregationsMultiBucketAggregateBase<TopUserBucket>;
+  by_user?: estypes.AggregationsMultiBucketAggregate<TopUserBucket>;
 };
 
 function getUserDisplayName(user: UserResource | undefined): string {

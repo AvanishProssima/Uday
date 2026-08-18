@@ -6,7 +6,7 @@ import {
 } from "@app/lib/api/elasticsearch";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 // Missing context_origin values are bucketed under this sentinel by the
 // aggregations, and the backfill (20251116_backfill_context_origin_analytics)
@@ -82,7 +82,7 @@ export function toLabeledSources(
 }
 
 type ContextOriginAggs = {
-  by_origin?: estypes.AggregationsMultiBucketAggregateBase<{
+  by_origin?: estypes.AggregationsMultiBucketAggregate<{
     key: string;
     doc_count: number;
   }>;
@@ -138,11 +138,11 @@ type DailyOriginDateBucket = {
   key: number;
   key_as_string: string;
   doc_count: number;
-  by_origin: estypes.AggregationsMultiBucketAggregateBase<OriginSubBucket>;
+  by_origin: estypes.AggregationsMultiBucketAggregate<OriginSubBucket>;
 };
 
 type DailyOriginAggs = {
-  by_date: estypes.AggregationsMultiBucketAggregateBase<DailyOriginDateBucket>;
+  by_date: estypes.AggregationsMultiBucketAggregate<DailyOriginDateBucket>;
 };
 
 export async function fetchContextOriginDailyBreakdown(

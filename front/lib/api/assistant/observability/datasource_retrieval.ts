@@ -1,5 +1,6 @@
 import { CONVERSATION_FILES_AGGREGATE_KEY } from "@app/components/agent_builder/observability/constants";
 import { buildAgentAnalyticsBaseQuery } from "@app/lib/api/assistant/observability/utils";
+import type { EsSearchResponse } from "@app/lib/api/elasticsearch";
 import {
   AGENT_DOCUMENT_OUTPUTS_ALIAS_NAME,
   bucketsToArray,
@@ -13,7 +14,7 @@ import type { ConnectorProvider } from "@app/types/data_source";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { asDisplayName } from "@app/types/shared/utils/string_utils";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 const CONVERSATION_FILES_DISPLAY_NAME = "Conversation Files";
 const CONVERSATION_FILES_SERVER_DISPLAY_NAME = "Search Conversations";
@@ -110,16 +111,16 @@ type DatasourceBucket = StringTermBucket;
 
 // Aggregation bucket for mcp_server_name with nested datasources.
 type ServerNameBucket = StringTermBucket & {
-  by_datasource?: estypes.AggregationsMultiBucketAggregateBase<DatasourceBucket>;
+  by_datasource?: estypes.AggregationsMultiBucketAggregate<DatasourceBucket>;
 };
 
 // Aggregation bucket for mcp_server_configuration_id with nested server name.
 type McpServerConfigBucket = TermBucket & {
-  by_mcp_server_name?: estypes.AggregationsMultiBucketAggregateBase<ServerNameBucket>;
+  by_mcp_server_name?: estypes.AggregationsMultiBucketAggregate<ServerNameBucket>;
 };
 
 type DatasourceRetrievalAggs = {
-  by_mcp_server_config?: estypes.AggregationsMultiBucketAggregateBase<McpServerConfigBucket>;
+  by_mcp_server_config?: estypes.AggregationsMultiBucketAggregate<McpServerConfigBucket>;
 };
 
 export async function fetchDatasourceRetrievalMetrics(
@@ -173,12 +174,16 @@ export async function fetchDatasourceRetrievalMetrics(
   };
 
   const result = await withEs((client) =>
-    client.search({
-      index: AGENT_DOCUMENT_OUTPUTS_ALIAS_NAME,
-      query: baseQuery,
-      aggs,
-      size: 0,
-    })
+    client
+      .search<EsSearchResponse<never, DatasourceRetrievalAggs>>({
+        index: AGENT_DOCUMENT_OUTPUTS_ALIAS_NAME,
+        body: {
+          query: baseQuery,
+          aggs,
+          size: 0,
+        },
+      })
+      .then((r) => r.body)
   );
 
   if (result.isErr()) {
@@ -189,10 +194,7 @@ export async function fetchDatasourceRetrievalMetrics(
     );
   }
 
-  const response = result.value as estypes.SearchResponse<
-    never,
-    DatasourceRetrievalAggs
-  >;
+  const response = result.value;
   const mcpServerConfigBuckets = bucketsToArray<McpServerConfigBucket>(
     response.aggregations?.by_mcp_server_config?.buckets
   );
@@ -362,7 +364,7 @@ export type WorkspaceDatasourceRetrievalData = {
 };
 
 type WorkspaceDatasourceRetrievalAggs = {
-  by_datasource?: estypes.AggregationsMultiBucketAggregateBase<DatasourceBucket>;
+  by_datasource?: estypes.AggregationsMultiBucketAggregate<DatasourceBucket>;
 };
 
 export async function fetchWorkspaceDatasourceRetrievalMetrics(
@@ -386,12 +388,16 @@ export async function fetchWorkspaceDatasourceRetrievalMetrics(
   };
 
   const result = await withEs((client) =>
-    client.search({
-      index: AGENT_DOCUMENT_OUTPUTS_ALIAS_NAME,
-      query: baseQuery,
-      aggs,
-      size: 0,
-    })
+    client
+      .search<EsSearchResponse<never, WorkspaceDatasourceRetrievalAggs>>({
+        index: AGENT_DOCUMENT_OUTPUTS_ALIAS_NAME,
+        body: {
+          query: baseQuery,
+          aggs,
+          size: 0,
+        },
+      })
+      .then((r) => r.body)
   );
 
   if (result.isErr()) {
@@ -402,10 +408,7 @@ export async function fetchWorkspaceDatasourceRetrievalMetrics(
     );
   }
 
-  const response = result.value as estypes.SearchResponse<
-    never,
-    WorkspaceDatasourceRetrievalAggs
-  >;
+  const response = result.value;
   const datasourceBuckets = bucketsToArray<DatasourceBucket>(
     response.aggregations?.by_datasource?.buckets
   );

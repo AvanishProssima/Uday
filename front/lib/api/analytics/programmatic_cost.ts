@@ -20,7 +20,7 @@ import { getBillingCycleFromDay } from "@app/lib/client/subscription";
 import { CreditResource } from "@app/lib/resources/credit_resource";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 import { z } from "zod";
 
 const GROUP_BY_KEYS = ["agent", "origin", "apiKey"] as const;
@@ -91,13 +91,13 @@ type DailyBucket = MetricsBucket;
 type GroupBucket = {
   key: string;
   doc_count: number;
-  total_cost?: estypes.AggregationsSumAggregate;
-  by_hour?: estypes.AggregationsMultiBucketAggregateBase<DailyBucket>;
+  total_cost?: estypes.AggregationsValueAggregate;
+  by_hour?: estypes.AggregationsMultiBucketAggregate<DailyBucket>;
 };
 
 type GroupedAggs = {
-  by_group?: estypes.AggregationsMultiBucketAggregateBase<GroupBucket>;
-  by_hour?: estypes.AggregationsMultiBucketAggregateBase<DailyBucket>;
+  by_group?: estypes.AggregationsMultiBucketAggregate<GroupBucket>;
+  by_hour?: estypes.AggregationsMultiBucketAggregate<DailyBucket>;
 };
 
 /**

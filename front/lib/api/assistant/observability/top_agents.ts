@@ -13,16 +13,16 @@ import type { WorkspaceTopAgentRow } from "@app/lib/api/workspace/analytics";
 import type { Authenticator } from "@app/lib/auth";
 import type { Result } from "@app/types/shared/result";
 import { Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 type TopAgentBucket = {
   key: string;
   doc_count: number;
-  unique_users?: estypes.AggregationsCardinalityAggregate;
+  unique_users?: estypes.AggregationsValueAggregate;
 };
 
 type TopAgentsAggs = {
-  by_agent?: estypes.AggregationsMultiBucketAggregateBase<TopAgentBucket>;
+  by_agent?: estypes.AggregationsMultiBucketAggregate<TopAgentBucket>;
 };
 
 // Ranks agents by message count over a time window, with unique-user counts and

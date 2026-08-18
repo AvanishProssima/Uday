@@ -24,10 +24,14 @@ describe("user_search/search", () => {
   it("requests exact totals for paginated user searches", async () => {
     const workspace = await WorkspaceFactory.basic();
 
+    // OpenSearch client: search params nest under `body` and the response is
+    // an ApiResponse envelope — mirror both in the mock.
     mockClientSearch.mockResolvedValue({
-      hits: {
-        total: { value: 12345, relation: "eq" },
-        hits: [],
+      body: {
+        hits: {
+          total: { value: 12345, relation: "eq" },
+          hits: [],
+        },
       },
     });
 
@@ -41,7 +45,12 @@ describe("user_search/search", () => {
 
     expect(mockClientSearch).toHaveBeenCalledWith(
       expect.objectContaining({
-        track_total_hits: true,
+        index: "front.user_search",
+        body: expect.objectContaining({
+          size: 25,
+          from: 0,
+          track_total_hits: true,
+        }),
       })
     );
     expect(result.isOk()).toBe(true);
@@ -61,6 +70,7 @@ describe("user_search/search", () => {
       const userId = `user-${userNumber}`;
 
       return {
+        _id: userId,
         _source: {
           workspace_id: workspace.sId,
           user_id: userId,
@@ -74,36 +84,42 @@ describe("user_search/search", () => {
 
     mockClientSearch
       .mockResolvedValueOnce({
-        hits: {
-          total: { value: 1002, relation: "eq" },
-          hits: firstPageHits,
+        body: {
+          hits: {
+            total: { value: 1002, relation: "eq" },
+            hits: firstPageHits,
+          },
         },
       })
       .mockResolvedValueOnce({
-        hits: {
-          total: { value: 1002, relation: "eq" },
-          hits: [
-            {
-              _source: {
-                workspace_id: workspace.sId,
-                user_id: "user-1001",
-                email: "user-1001@example.com",
-                full_name: "User 1001",
-                updated_at: updatedAt,
+        body: {
+          hits: {
+            total: { value: 1002, relation: "eq" },
+            hits: [
+              {
+                _id: "user-1001",
+                _source: {
+                  workspace_id: workspace.sId,
+                  user_id: "user-1001",
+                  email: "user-1001@example.com",
+                  full_name: "User 1001",
+                  updated_at: updatedAt,
+                },
+                sort: ["User 1001", "user-1001"],
               },
-              sort: ["User 1001", "user-1001"],
-            },
-            {
-              _source: {
-                workspace_id: workspace.sId,
-                user_id: "user-1002",
-                email: "user-1002@example.com",
-                full_name: "User 1002",
-                updated_at: updatedAt,
+              {
+                _id: "user-1002",
+                _source: {
+                  workspace_id: workspace.sId,
+                  user_id: "user-1002",
+                  email: "user-1002@example.com",
+                  full_name: "User 1002",
+                  updated_at: updatedAt,
+                },
+                sort: ["User 1002", "user-1002"],
               },
-              sort: ["User 1002", "user-1002"],
-            },
-          ],
+            ],
+          },
         },
       });
 
@@ -115,14 +131,16 @@ describe("user_search/search", () => {
     expect(mockClientSearch).toHaveBeenCalledTimes(2);
     expect(mockClientSearch.mock.calls[0][0]).toMatchObject({
       index: "front.user_search",
-      size: 1000,
-      sort: [
-        { "full_name.keyword": { order: "asc" } },
-        { user_id: { order: "asc" } },
-      ],
-      track_total_hits: true,
+      body: {
+        size: 1000,
+        sort: [
+          { "full_name.keyword": { order: "asc" } },
+          { user_id: { order: "asc" } },
+        ],
+        track_total_hits: true,
+      },
     });
-    expect(mockClientSearch.mock.calls[1][0]).toMatchObject({
+    expect(mockClientSearch.mock.calls[1][0].body).toMatchObject({
       search_after: ["User 1000", "user-1000"],
     });
 

@@ -3,7 +3,7 @@ import type { Authenticator } from "@app/lib/auth";
 import { SpaceResource } from "@app/lib/resources/space_resource";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 // Messages whose conversation is not attached to a space are bucketed under
 // this sentinel by the terms aggregation (missing field).
@@ -22,7 +22,7 @@ export type PodUsageBucket = {
 };
 
 type PodUsageAggs = {
-  by_space?: estypes.AggregationsMultiBucketAggregateBase<{
+  by_space?: estypes.AggregationsMultiBucketAggregate<{
     key: string;
     doc_count: number;
   }>;

@@ -67,7 +67,7 @@ import { Ok } from "@app/types/shared/result";
 import { assertNever } from "@app/types/shared/utils/assert_never";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import type { LightWorkspaceType } from "@app/types/user";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 import { z } from "zod";
 
 export type MemberUsageType = {
@@ -190,7 +190,7 @@ export type MembersUsagePaginationInput = z.infer<
 >;
 
 type ConsumedCreditsSplit = {
-  credits?: estypes.AggregationsSumAggregate;
+  credits?: estypes.AggregationsValueAggregate;
 };
 
 type ConsumedCreditsBucket = {
@@ -200,7 +200,7 @@ type ConsumedCreditsBucket = {
 };
 
 type ConsumedCreditsAggs = {
-  by_user?: estypes.AggregationsMultiBucketAggregateBase<ConsumedCreditsBucket>;
+  by_user?: estypes.AggregationsMultiBucketAggregate<ConsumedCreditsBucket>;
 };
 
 // End of the workspace's current billing period — the instant per-seat credits

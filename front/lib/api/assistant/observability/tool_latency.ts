@@ -3,7 +3,7 @@ import { bucketsToArray, searchAnalytics } from "@app/lib/api/elasticsearch";
 import type { Authenticator } from "@app/lib/auth";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 const DEFAULT_METRIC_VALUE = 0;
 
@@ -43,33 +43,33 @@ type KeyedTDigestPercentiles = Omit<
 };
 
 type ToolBucket = TermBucket & {
-  avg_latency?: estypes.AggregationsAvgAggregate;
+  avg_latency?: estypes.AggregationsValueAggregate;
   percentiles?: KeyedTDigestPercentiles;
 };
 
 type VersionBucket = TermBucket & {
   tools?: {
     succeeded?: {
-      tool_names?: estypes.AggregationsMultiBucketAggregateBase<ToolBucket>;
+      tool_names?: estypes.AggregationsMultiBucketAggregate<ToolBucket>;
     };
   };
-  first_seen?: estypes.AggregationsMinAggregate;
+  first_seen?: estypes.AggregationsValueAggregate;
 };
 
 type ToolLatencyAggs = {
-  by_version?: estypes.AggregationsMultiBucketAggregateBase<VersionBucket>;
+  by_version?: estypes.AggregationsMultiBucketAggregate<VersionBucket>;
 };
 
 type ToolLatencyByNameAggs = {
   tools?: {
     succeeded?: {
-      by_name?: estypes.AggregationsMultiBucketAggregateBase<ToolBucket>;
+      by_name?: estypes.AggregationsMultiBucketAggregate<ToolBucket>;
     };
   };
 };
 
 function buildLatencyRows(
-  buckets?: estypes.AggregationsMultiBucketAggregateBase<ToolBucket>
+  buckets?: estypes.AggregationsMultiBucketAggregate<ToolBucket>
 ): ToolLatencyRow[] {
   const toolBuckets = bucketsToArray<ToolBucket>(buckets?.buckets);
 
@@ -111,7 +111,8 @@ export async function fetchToolLatencyMetricsByName(
     bool: {
       filter: [
         { term: { "tools_used.status": "succeeded" } },
-        ...(view === "tool"
+        // serverName is only meaningful (and defined) in the tool view.
+        ...(view === "tool" && serverName
           ? [{ term: { "tools_used.server_name": serverName } }]
           : []),
       ],

@@ -7,7 +7,7 @@ import { bucketsToArray, searchAnalytics } from "@app/lib/api/elasticsearch";
 import type { Authenticator } from "@app/lib/auth";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 const DEFAULT_METRIC_VALUE = 0;
 
@@ -32,19 +32,19 @@ type TermBucket = {
 type ConfigBucket = TermBucket;
 
 type ServerBucket = TermBucket & {
-  statuses?: estypes.AggregationsMultiBucketAggregateBase<TermBucket>;
-  configs?: estypes.AggregationsMultiBucketAggregateBase<ConfigBucket>;
+  statuses?: estypes.AggregationsMultiBucketAggregate<TermBucket>;
+  configs?: estypes.AggregationsMultiBucketAggregate<ConfigBucket>;
 };
 
 type VersionBucket = TermBucket & {
   tools?: {
-    servers?: estypes.AggregationsMultiBucketAggregateBase<ServerBucket>;
+    servers?: estypes.AggregationsMultiBucketAggregate<ServerBucket>;
   };
-  first_seen?: estypes.AggregationsMinAggregate;
+  first_seen?: estypes.AggregationsValueAggregate;
 };
 
 type ToolExecutionAggs = {
-  by_version?: estypes.AggregationsMultiBucketAggregateBase<VersionBucket>;
+  by_version?: estypes.AggregationsMultiBucketAggregate<VersionBucket>;
 };
 
 export async function fetchToolExecutionMetrics(

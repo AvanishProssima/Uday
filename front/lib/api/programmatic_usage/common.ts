@@ -2,7 +2,7 @@ import { DUST_MARKUP_PERCENT } from "@app/lib/api/assistant/token_pricing";
 import type { Authenticator } from "@app/lib/auth";
 import type { UserMessageOrigin } from "@app/types/assistant/conversation";
 import { AGENT_MESSAGE_STATUSES_TO_TRACK } from "@app/types/assistant/conversation";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 /**
  * Classification of user message origins into "programmatic" or "user" categories.
@@ -81,7 +81,7 @@ export function getSecondsUntilMidnightUTC(): number {
  * ES aggregation type for cost queries.
  */
 export type UsageAggregations = {
-  total_cost?: estypes.AggregationsSumAggregate;
+  total_cost?: estypes.AggregationsValueAggregate;
 };
 
 /**

@@ -8,7 +8,7 @@ import { RemoteMCPServerResource } from "@app/lib/resources/remote_mcp_servers_r
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { asDisplayToolName } from "@app/types/shared/utils/string_utils";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 export type ToolUsagePoint = {
   timestamp: number;
@@ -39,13 +39,13 @@ type DateBucket = {
     doc_count: number;
     unique_users: {
       doc_count: number;
-      cardinality: estypes.AggregationsCardinalityAggregate;
+      cardinality: estypes.AggregationsValueAggregate;
     };
   };
 };
 
 type ToolUsageAggs = {
-  by_date: estypes.AggregationsMultiBucketAggregateBase<DateBucket>;
+  by_date: estypes.AggregationsMultiBucketAggregate<DateBucket>;
 };
 
 type FilteredDateBucket = {
@@ -57,14 +57,14 @@ type FilteredDateBucket = {
       doc_count: number;
       unique_users: {
         doc_count: number;
-        cardinality: estypes.AggregationsCardinalityAggregate;
+        cardinality: estypes.AggregationsValueAggregate;
       };
     };
   };
 };
 
 type FilteredToolUsageAggs = {
-  by_date: estypes.AggregationsMultiBucketAggregateBase<FilteredDateBucket>;
+  by_date: estypes.AggregationsMultiBucketAggregate<FilteredDateBucket>;
 };
 
 type ToolBucket = {
@@ -74,7 +74,7 @@ type ToolBucket = {
 
 type ToolListAggs = {
   tools_nested: {
-    by_server: estypes.AggregationsMultiBucketAggregateBase<ToolBucket>;
+    by_server: estypes.AggregationsMultiBucketAggregate<ToolBucket>;
   };
 };
 

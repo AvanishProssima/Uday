@@ -12,7 +12,7 @@ import type { AgentMessageAnalyticsFeedback } from "@app/types/assistant/analyti
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import type { WorkspaceType } from "@app/types/user";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 import moment from "moment-timezone";
 
 const PAGE_SIZE = 10000;
@@ -55,7 +55,7 @@ async function fetchAllFeedbackDocuments(
   query: estypes.QueryDslQueryContainer
 ): Promise<Result<FeedbackAgentMessageDocument[], Error>> {
   const allDocs: FeedbackAgentMessageDocument[] = [];
-  let searchAfter: estypes.SortResults | undefined;
+  let searchAfter: estypes.SearchSortResults | undefined;
 
   while (true) {
     const result = await searchAnalytics<FeedbackAgentMessageDocument>(query, {

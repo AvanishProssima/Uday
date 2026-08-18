@@ -6,22 +6,24 @@ import { AGENT_MESSAGE_STATUSES_TO_TRACK } from "@app/types/assistant/conversati
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import type { WorkspaceType } from "@app/types/user";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 import moment from "moment-timezone";
 import { Op } from "sequelize";
 
 type TopUserExportBucket = {
   key: string;
   doc_count: number;
-  last_message?: estypes.AggregationsMaxAggregate;
-  active_days?: estypes.AggregationsDateHistogramAggregate;
-  credits?: estypes.AggregationsFilterAggregate & {
-    total?: estypes.AggregationsSumAggregate;
+  last_message?: estypes.AggregationsValueAggregate;
+  // Only doc_count is read from these buckets; the OpenSearch client's
+  // DateHistogramBucket is a loose union, so type the consumed shape directly.
+  active_days?: estypes.AggregationsMultiBucketAggregate<{ doc_count: number }>;
+  credits?: estypes.AggregationsSingleBucketAggregate & {
+    total?: estypes.AggregationsValueAggregate;
   };
 };
 
 type TopUsersExportAggs = {
-  by_user?: estypes.AggregationsMultiBucketAggregateBase<TopUserExportBucket>;
+  by_user?: estypes.AggregationsMultiBucketAggregate<TopUserExportBucket>;
 };
 
 export interface UserExportRow {

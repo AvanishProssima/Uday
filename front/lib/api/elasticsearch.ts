@@ -2,8 +2,8 @@ import config from "@app/lib/api/config";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
-import type { estypes } from "@elastic/elasticsearch";
-import { Client, errors as esErrors } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
+import { Client, errors as esErrors } from "@opensearch-project/opensearch";
 import moment from "moment-timezone";
 
 let esClient: Client | null = null;
@@ -55,7 +55,20 @@ export class ElasticsearchError extends Error {
   }
 }
 
-type SearchParams = estypes.SearchRequest;
+// Flat search-params shape (what the ES 8 SearchRequest looked like and what
+// every internal caller builds). The OpenSearch client's generated
+// SearchRequest nests everything under `body` and types `sort` as
+// `string | string[]` (narrower than the sort containers the server accepts),
+// so esSearch owns the flat-to-nested translation below.
+type SearchParams = {
+  index: string;
+  query?: estypes.QueryDslQueryContainer;
+  aggregations?: Record<string, estypes.AggregationsAggregationContainer>;
+  size?: number;
+  from?: number;
+  sort?: estypes.SearchSort;
+  search_after?: estypes.SearchSortResults;
+};
 
 function hasProp<K extends string>(
   obj: unknown,
@@ -108,10 +121,16 @@ export async function getClient(): Promise<Client> {
   }
 
   const { url, username, password } = config.getElasticsearchConfig();
+  // OpenSearch client (7.10 lineage): the TLS options live under `ssl`
+  // (the ES 8 client's `tls` key does not exist here), and there is no
+  // ES-8-style product header check, so it talks to OpenSearch domains.
+  // rejectUnauthorized:false is pre-existing parity with the ES client (the
+  // old code did the same) — D2 hardening: verify the domain's cert once a
+  // CA bundle (or the AWS-managed cert chain) is wired into the task env.
   esClient = new Client({
     node: url,
     auth: { username, password },
-    tls: { rejectUnauthorized: false },
+    ssl: { rejectUnauthorized: false },
   });
 
   // Wait for the client to be ready.
@@ -120,23 +139,44 @@ export async function getClient(): Promise<Client> {
   return esClient;
 }
 
+/**
+ * Search response shape consumed across the app: the OpenSearch client's
+ * SearchResponse only carries one generic (its aggregations field is a fixed
+ * union), while the app types aggregations per-call-site via TAggregations.
+ * This wrapper restores the second generic the ES 8 response type had, so
+ * downstream consumers keep their typed `aggregations` access unchanged.
+ */
+export interface EsSearchResponse<
+  TDocument,
+  TAggregations = Record<string, estypes.AggregationsAggregate>,
+> extends Omit<estypes.SearchResponse<TDocument>, "aggregations"> {
+  aggregations?: TAggregations;
+}
+
 async function esSearch<
   TDocument extends ElasticsearchBaseDocument,
   TAggregations = unknown,
 >(
   params: SearchParams
 ): Promise<
-  Result<estypes.SearchResponse<TDocument, TAggregations>, ElasticsearchError>
+  Result<EsSearchResponse<TDocument, TAggregations>, ElasticsearchError>
 > {
-  return withEs((client) =>
-    client.search<TDocument, TAggregations>({
-      ...params,
-    })
-  );
+  // The OpenSearch client nests the query body (`body:`) rather than
+  // accepting ES-8-style flat search params, and returns an ApiResponse
+  // envelope — unwrap `.body` so consumers keep the ES-8 response shape.
+  // TResponse is the client's own response-shape generic: feeding it our
+  // EsSearchResponse types `body` directly (no cast — GEN4).
+  const { index, ...body } = params;
+  return withEs(async (client) => {
+    const response = await client.search<
+      EsSearchResponse<TDocument, TAggregations>
+    >({ index, body });
+    return response.body;
+  });
 }
 
 export function bucketsToArray<TBucket>(
-  buckets?: estypes.AggregationsMultiBucketAggregateBase<TBucket>["buckets"]
+  buckets?: estypes.AggregationsMultiBucketAggregate<TBucket>["buckets"]
 ): TBucket[] {
   if (!buckets) {
     return [];
@@ -232,16 +272,16 @@ export async function searchAnalytics<
     aggregations?: Record<string, estypes.AggregationsAggregationContainer>;
     size?: number;
     from?: number;
-    sort?: estypes.Sort;
-    search_after?: estypes.SortResults;
+    sort?: estypes.SearchSort;
+    search_after?: estypes.SearchSortResults;
   }
 ): Promise<
-  Result<estypes.SearchResponse<TDocument, TAggregations>, ElasticsearchError>
+  Result<EsSearchResponse<TDocument, TAggregations>, ElasticsearchError>
 > {
   return esSearch<TDocument, TAggregations>({
     index: ANALYTICS_ALIAS_NAME,
     query,
-    aggs: options?.aggregations,
+    aggregations: options?.aggregations,
     size: options?.size,
     from: options?.from,
     sort: options?.sort,

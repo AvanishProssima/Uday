@@ -33,7 +33,11 @@ function mockMessageHits(docs: ElasticsearchBaseDocument[]) {
       _shards: { total: 1, successful: 1, skipped: 0, failed: 0 },
       hits: {
         total: { value: docs.length, relation: "eq" },
-        hits: docs.map((doc) => ({ _index: "test", _source: doc })),
+        hits: docs.map((doc) => ({
+          _id: "test",
+          _index: "test",
+          _source: doc,
+        })),
       },
     })
   );

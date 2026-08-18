@@ -155,7 +155,7 @@ async function backfillSkillsAnalyticsForWorkspace(
       }
     }
 
-    const body: unknown[] = [];
+    const body: Record<string, unknown>[] = [];
 
     for (const [, msgSkillRecords] of skillsByAgentMessageId) {
       const skillsUsed = msgSkillRecords
@@ -203,8 +203,9 @@ async function backfillSkillsAnalyticsForWorkspace(
       refresh: false,
     });
 
-    if (resp.errors) {
-      for (const item of resp.items ?? []) {
+    // OpenSearch client: bulk responses come in an ApiResponse envelope.
+    if (resp.body.errors) {
+      for (const item of resp.body.items ?? []) {
         if (!item.update?.error) {
           continue;
         }

@@ -1,6 +1,6 @@
 import { getClient } from "@app/lib/api/elasticsearch";
 import { makeScript } from "@app/scripts/helpers";
-import type { estypes } from "@elastic/elasticsearch";
+import type { opensearchtypes as estypes } from "@opensearch-project/opensearch";
 
 const INDEX_NAME = "front.agent_message_analytics_2";
 
@@ -19,11 +19,13 @@ const SKILLS_USED_MAPPING: Record<string, estypes.MappingProperty> = {
 makeScript({}, async ({ execute }, logger) => {
   const client = await getClient();
 
+  // OpenSearch client: responses come in an ApiResponse envelope - `.body`.
   const currentMapping = await client.indices.getMapping({
     index: INDEX_NAME,
   });
 
-  const properties = currentMapping[INDEX_NAME]?.mappings?.properties ?? {};
+  const properties =
+    currentMapping.body[INDEX_NAME]?.mappings?.properties ?? {};
 
   if ("skills_used" in properties) {
     logger.info("Field 'skills_used' already exists in mapping, skipping.");
@@ -43,8 +45,10 @@ makeScript({}, async ({ execute }, logger) => {
     body: { properties: SKILLS_USED_MAPPING },
   });
 
-  if (!response.acknowledged) {
-    throw new Error(`Failed to update mapping: ${JSON.stringify(response)}`);
+  if (!response.body.acknowledged) {
+    throw new Error(
+      `Failed to update mapping: ${JSON.stringify(response.body)}`
+    );
   }
 
   logger.info("Successfully added 'skills_used' mapping to index");

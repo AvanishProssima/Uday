@@ -97,9 +97,11 @@ async function executeRequest(
     requestParams.body = body;
   }
 
+  // OpenSearch client: transport.request returns an ApiResponse envelope —
+  // return its body (the ES-8 transport returned the body directly).
   const response = await client.transport.request(requestParams);
 
-  return response;
+  return response.body;
 }
 
 makeScript(
