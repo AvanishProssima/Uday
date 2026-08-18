@@ -23,7 +23,7 @@ re-runs — would add 33% more):
    waste in every case). `@getgrit/cli` pinned as exact root devDep
    (0.1.0-alpha.1743007075) — `npm run test:grit` resolves it from
    node_modules/.bin (40/40 pattern samples pass locally in ~1s).
-3. **Triggers `pull_request` + `push: [main]`** for all 9 touched workflows;
+3. **Triggers `pull_request` + `push: [main]`** for all 8 touched workflows;
    core/egress-proxy/dust-sandbox lost their per-push `dorny/paths-filter`
    `check-changes` jobs (~3 min on EVERY push × 22 runs/window each) —
    workflow-level `paths` now gates them (PR events diff the full PR branch,

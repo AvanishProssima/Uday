@@ -53,7 +53,7 @@ permissions:
 # A new push to the same branch/PR supersedes the in-flight run — billing
 # stops at cancellation instead of running both to completion.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -70,11 +70,18 @@ jobs:
       - name: Format Check (changed files only)
         if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         # A full-repo `biome ci .` costs ~10 min (~61 CPU-min over ~10k
-        # files); `--changed` limits the check to files changed vs
-        # origin/main — the same gate for everything a PR can land, in
-        # seconds. The weekly schedule below re-checks the full repo as a
-        # drift backstop.
-        run: npx biome ci --error-on-warnings --changed --since=origin/main .
+        # files); `--changed` limits the check to files changed vs a base —
+        # the same gate for everything a PR can land, in seconds. The weekly
+        # schedule below re-checks the full repo as a drift backstop.
+        # Base: on PRs, diff vs main; on main pushes (post-merge), HEAD ==
+        # origin/main so that base would yield an empty, vacuous pass — diff
+        # vs HEAD^ (the previous main tip) instead, i.e. the merged changes.
+        run: |
+          BASE="origin/main"
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            BASE="HEAD^"
+          fi
+          npx biome ci --error-on-warnings --changed --since="$BASE" .
       - name: Format Check (full repo)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: npm run format:ci
