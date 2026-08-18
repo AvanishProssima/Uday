@@ -116,9 +116,7 @@ export async function searchUsers({
   return withEs(async (client) => {
     // OpenSearch client: search params nest under `body` and the response is
     // an ApiResponse envelope — type the body via TResponse and read `.body`.
-    const response = await client.search<
-      EsSearchResponse<UserSearchDocument>
-    >({
+    const response = await client.search<EsSearchResponse<UserSearchDocument>>({
       index: USER_SEARCH_ALIAS_NAME,
       body: {
         query: buildUserSearchQuery({ owner, searchTerm, userIds }),
