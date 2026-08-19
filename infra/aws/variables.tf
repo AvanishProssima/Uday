@@ -529,12 +529,23 @@ variable "temporal_opensearch_ebs_size_gb" {
   }
 }
 
+variable "temporal_bootstrap_image" {
+  type        = string
+  description = "One-off bootstrap image (auto-setup). Exact-tag pinned; the bootstrap task strips its broken empty-basic-auth curl args (see temporal.tf)."
+  default     = "temporalio/auto-setup:1.25.2"
+
+  validation {
+    condition     = can(regex("^temporalio/auto-setup:[0-9]+\\.[0-9]+\\.[0-9]+$", var.temporal_bootstrap_image))
+    error_message = "temporal_bootstrap_image must be an exact 3-part version tag of temporalio/auto-setup."
+  }
+}
+
 variable "temporal_image" {
   type        = string
   description = "temporalio/auto-setup image (all-in-one server). REQUIRED (no default - pinned in tfvars, never :latest). Multi-arch (amd64/arm64) verified against Docker Hub 2026-08-18; arm64 matches the Graviton Fargate runtime."
 
   validation {
-    condition     = can(regex("^temporalio/auto-setup:[0-9]+\\.[0-9]+\\.[0-9]+$", var.temporal_image))
-    error_message = "temporal_image must be an exact 3-part version tag, e.g. \"temporalio/auto-setup:1.25.2\" (floating tags/:latest rejected)."
+    condition     = can(regex("^temporalio/server:[0-9]+\\.[0-9]+\\.[0-9]+$", var.temporal_image))
+    error_message = "temporal_image must be an exact 3-part tag of temporalio/server (the long-running service; bootstrap uses temporal_bootstrap_image)."
   }
 }

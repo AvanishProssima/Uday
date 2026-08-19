@@ -118,4 +118,7 @@ temporal_opensearch_engine_version = "OpenSearch_2.19"
 # tfvars change + apply (the service redeploys the task definition).
 # (Sizing, per D3: t3.small.search x2 zone-aware - visibility is derived/
 # degradable data, same accepted AZ-loss posture as the app domain.)
-temporal_image = "temporalio/auto-setup:1.25.2"
+# Long-running service = plain server (no bootstrap entrypoint - the
+# auto-setup curl/auth trap, see temporal.tf); one-off bootstrap task uses
+# temporal_bootstrap_image (auto-setup) with the sed-patched entrypoint.
+temporal_image = "temporalio/server:1.25.2"
