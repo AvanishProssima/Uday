@@ -57,9 +57,7 @@ describe("notion accessibility-check files on STORAGE_BACKEND=s3 (D0)", () => {
       gcsPrefix: "notion-check-accessibility/17/run/1",
     });
 
-    expect(filePath).toBe(
-      "notion-check-accessibility/17/run/1/chunk_0.csv"
-    );
+    expect(filePath).toBe("notion-check-accessibility/17/run/1/chunk_0.csv");
 
     const resources = await getResourcesFromGCSFile({ gcsFilePath: filePath });
     expect(resources).toEqual([
@@ -79,7 +77,9 @@ describe("notion accessibility-check files on STORAGE_BACKEND=s3 (D0)", () => {
     // exact shape the review flagged as silently accepted pre-fix. The
     // reader's marker validation fires and the failure surfaces as the
     // reader's wrapped error.
-    const { getConnectorsStorage } = await import("@connectors/lib/file_storage");
+    const { getConnectorsStorage } = await import(
+      "@connectors/lib/file_storage"
+    );
     await getConnectorsStorage()
       .file("tmp-sync-test", "unmarked/chunk_0.csv")
       .save("notion_id,type\nx,page", { contentType: "text/csv" });
@@ -103,8 +103,8 @@ describe("notion accessibility-check files on STORAGE_BACKEND=s3 (D0)", () => {
     }
     stored.body = Buffer.from("notion_id,type");
 
-    await expect(getResourcesFromGCSFile({ gcsFilePath: filePath })).rejects.toThrow(
-      /failed to read gcs file/i
-    );
+    await expect(
+      getResourcesFromGCSFile({ gcsFilePath: filePath })
+    ).rejects.toThrow(/failed to read gcs file/i);
   });
 });

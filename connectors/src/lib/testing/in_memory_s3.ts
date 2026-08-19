@@ -78,7 +78,8 @@ export class InMemoryS3 {
 
   async send(command: unknown): Promise<unknown> {
     const name = isRecord(command) ? command.constructor?.name : undefined;
-    const input = isRecord(command) && isRecord(command.input) ? command.input : {};
+    const input =
+      isRecord(command) && isRecord(command.input) ? command.input : {};
     switch (name) {
       case "PutObjectCommand":
         return this.putObject(input);
@@ -145,9 +146,11 @@ export class InMemoryS3 {
     );
   }
 
-  private requireObject(
-    input: Record<string, unknown>
-  ): { bucketName: string; key: string; object: StoredObject } {
+  private requireObject(input: Record<string, unknown>): {
+    bucketName: string;
+    key: string;
+    object: StoredObject;
+  } {
     const bucketName = asString(input.Bucket);
     const key = asString(input.Key);
     if (!bucketName || !key) {
@@ -175,7 +178,11 @@ export class InMemoryS3 {
     // A Node Readable carrying the SdkStreamMixin, like the real SDK on Node.
     const body = Object.assign(Readable.from([object.body]), {
       transformToByteArray: async () =>
-        new Uint8Array(object.body.buffer, object.body.byteOffset, object.body.byteLength),
+        new Uint8Array(
+          object.body.buffer,
+          object.body.byteOffset,
+          object.body.byteLength
+        ),
     });
     return {
       Body: body,
@@ -207,7 +214,7 @@ export class InMemoryS3 {
       contentType: source.contentType,
       metadata:
         input.MetadataDirective === "REPLACE"
-          ? asStringRecord(input.Metadata) ?? {}
+          ? (asStringRecord(input.Metadata) ?? {})
           : source.metadata,
       etag,
     });

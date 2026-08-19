@@ -22,10 +22,10 @@ vi.mock("@google-cloud/storage-transfer", () => ({
 // The transfer module is re-imported fresh per test: front's
 // EnvironmentConfig caches env reads, so the backend getter must re-resolve
 // against the env each test sets.
-async function importTransferService(): Promise<
-  new () => { transferClientPromise: Promise<unknown> }
-> {
-  const mod = await import("@app/temporal/relocation/lib/file_storage/transfer");
+async function importTransferService() {
+  const mod = await import(
+    "@app/temporal/relocation/lib/file_storage/transfer"
+  );
   return mod.StorageTransferService;
 }
 

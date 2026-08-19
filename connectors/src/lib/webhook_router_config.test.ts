@@ -1,6 +1,6 @@
-import { WebhookRouterConfigService } from "@connectors/lib/webhook_router_config";
-import { InMemoryS3 } from "@connectors/lib/testing/in_memory_s3";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { InMemoryS3 } from "@connectors/lib/testing/in_memory_s3";
+import { WebhookRouterConfigService } from "@connectors/lib/webhook_router_config";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 // D0 path coverage: the webhook-router config store writes/reads through
@@ -84,7 +84,9 @@ describe("WebhookRouterConfigService on STORAGE_BACKEND=s3 (D0)", () => {
     expect(generation).not.toBeNull();
 
     // Concurrent writer moves the ETag.
-    const { getConnectorsStorage } = await import("@connectors/lib/file_storage");
+    const { getConnectorsStorage } = await import(
+      "@connectors/lib/file_storage"
+    );
     await getConnectorsStorage()
       .file("webhook-router-config-test", "webhook-router-config.json")
       .save("{}", { contentType: "application/json" });

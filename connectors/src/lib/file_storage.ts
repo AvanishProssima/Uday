@@ -90,9 +90,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function isStringRecord(
-  value: unknown
-): value is Record<string, string> {
+function isStringRecord(value: unknown): value is Record<string, string> {
   return (
     isRecord(value) && Object.values(value).every((v) => typeof v === "string")
   );
@@ -507,10 +505,8 @@ class S3Storage implements ConnectorsStorage {
         // destroy callback, so without a listener it would escape to the
         // process as an uncaught exception.
         body.on("error", () => undefined);
-        const builder = s3UploadBuilder ?? makeLibStorageUploadBuilder(
-          bucketName,
-          path
-        );
+        const builder =
+          s3UploadBuilder ?? makeLibStorageUploadBuilder(bucketName, path);
         const uploadPromise = builder({
           bucketName,
           key: path,
@@ -547,7 +543,10 @@ class S3Storage implements ConnectorsStorage {
               (upload) =>
                 upload
                   .abort()
-                  .then(() => undefined, () => undefined)
+                  .then(
+                    () => undefined,
+                    () => undefined
+                  )
                   .then(() => callback(error)),
               () => callback(error)
             );

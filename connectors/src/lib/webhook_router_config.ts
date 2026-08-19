@@ -1,7 +1,9 @@
 import { connectorsConfig } from "@connectors/connectors/shared/config";
+import {
+  getConnectorsStorage,
+  type StorageFileHandle,
+} from "@connectors/lib/file_storage";
 import logger from "@connectors/logger/logger";
-import { isDevelopment } from "@connectors/types";
-import { getConnectorsStorage, type StorageFileHandle } from "@connectors/lib/file_storage";
 
 const WEBHOOK_ROUTER_CONFIG_FILE = "webhook-router-config.json";
 
@@ -57,7 +59,10 @@ export class WebhookRouterConfigService {
   }
 
   private file(): StorageFileHandle {
-    return getConnectorsStorage().file(this.bucketName, WEBHOOK_ROUTER_CONFIG_FILE);
+    return getConnectorsStorage().file(
+      this.bucketName,
+      WEBHOOK_ROUTER_CONFIG_FILE
+    );
   }
 
   /**

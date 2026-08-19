@@ -25,8 +25,8 @@ const DEFAULT_MAX_RESULTS = 1000;
 const STREAM_THRESHOLD_BYTES = 2 * 1024 * 1024; // 2MB - files smaller than this will be buffered.
 const SMALL_FILE_UPLOAD_MAX_RETRIES = 3;
 const SMALL_FILE_UPLOAD_BASE_DELAY_MS = 500;
-const GCS_RESUMABLE_UPLOAD_THRESHOLD_BYTES = 10 * 1024 * 1024; // 10MB
-const GCS_EXTRA_RETRYABLE_ERROR_MESSAGE_REGEX = /socket hang up/i;
+// (The GCS resumable-upload threshold + extra-retry regex this module carried
+// became backend internals when the storage facade took over the client.)
 
 // Files are faster to upsert than directories, so we can afford to have more files per index file.
 const FILES_PER_INDEX = 4000; // Files per index file.

@@ -125,7 +125,9 @@ describe("GCSRepositoryManager on STORAGE_BACKEND=s3 (D0)", () => {
     // The generated index files carry the marker metadata in S3.
     for (const p of indexPaths) {
       const stored = fake.objects("tmp-sync-test").get(p);
-      expect(stored?.metadata?.dustInternalMarker).toBe("DUST_INTERNAL_INDEX_v1");
+      expect(stored?.metadata?.dustInternalMarker).toBe(
+        "DUST_INTERNAL_INDEX_v1"
+      );
       expect(stored?.metadata?.gcsBasePath).toBe(basePath);
       expect(stored?.contentType).toBe("application/json");
     }
@@ -163,9 +165,7 @@ describe("GCSRepositoryManager on STORAGE_BACKEND=s3 (D0)", () => {
         metadata: { kind: "small" },
       }
     );
-    expect(
-      (await manager.downloadFile("repo/small.bin")).toString()
-    ).toBe("s");
+    expect((await manager.downloadFile("repo/small.bin")).toString()).toBe("s");
 
     // Large (>= 2MB threshold): streams through createWriteStream (upload
     // seam) — size flag drives the branch, the body itself can be small.
@@ -178,9 +178,9 @@ describe("GCSRepositoryManager on STORAGE_BACKEND=s3 (D0)", () => {
         metadata: { kind: "large" },
       }
     );
-    expect(
-      (await manager.downloadFile("repo/large.bin")).toString()
-    ).toBe("l1l2");
+    expect((await manager.downloadFile("repo/large.bin")).toString()).toBe(
+      "l1l2"
+    );
     expect(
       fake.objects("tmp-sync-test").get("repo/large.bin")?.metadata
     ).toEqual({ kind: "large" });

@@ -1,11 +1,14 @@
-import { connectorsConfig } from "@connectors/connectors/shared/config";
 import type { DriveItem } from "@connectors/connectors/microsoft/lib/types";
-import { getConnectorsStorage, type StorageFileHandle } from "@connectors/lib/file_storage";
+import { connectorsConfig } from "@connectors/connectors/shared/config";
+import {
+  getConnectorsStorage,
+  type StorageFileHandle,
+} from "@connectors/lib/file_storage";
 import type { ModelId } from "@connectors/types";
-import Assembler from "stream-json/Assembler";
-import { parser } from "stream-json";
 import { Readable } from "stream";
 import { pipeline } from "stream/promises";
+import { parser } from "stream-json";
+import Assembler from "stream-json/Assembler";
 
 /**
  * The Microsoft delta-sync file format (D0, issue #53).
@@ -34,7 +37,6 @@ export function deltaSyncFile(gcsFilePath: string): StorageFileHandle {
     gcsFilePath
   );
 }
-
 
 // Creates a readable stream that yields JSON chunks for DeltaDataInGCS.
 // This avoids calling JSON.stringify on the entire object, which can fail

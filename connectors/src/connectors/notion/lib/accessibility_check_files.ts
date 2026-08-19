@@ -46,7 +46,9 @@ export async function writeAccessibilityCheckChunk({
   gcsPrefix: string;
 }): Promise<string> {
   if (chunk.length === 0) {
-    throw new Error(`Empty chunk at index ${chunkIndex} - this should never happen`);
+    throw new Error(
+      `Empty chunk at index ${chunkIndex} - this should never happen`
+    );
   }
 
   const bucketName = connectorsConfig.getDustTmpSyncBucketName();
@@ -98,7 +100,9 @@ export async function getResourcesFromGCSFile({
 
     // Validate file has content (at least header + 1 data line)
     if (lines.length < 2) {
-      throw new Error(`GCS file ${gcsFilePath} is empty or only contains header`);
+      throw new Error(
+        `GCS file ${gcsFilePath} is empty or only contains header`
+      );
     }
 
     const resources: AccessibilityCheckResource[] = [];

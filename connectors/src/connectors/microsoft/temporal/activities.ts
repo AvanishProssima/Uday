@@ -1,6 +1,11 @@
 // biome-ignore lint/suspicious/noImportCycles: ignored using `--suppress`
 import { getMicrosoftClient } from "@connectors/connectors/microsoft";
 import {
+  deltaSyncFile,
+  readDeltaFromGCSStream,
+  saveDeltaDataToStorage,
+} from "@connectors/connectors/microsoft/lib/delta_storage";
+import {
   clientApiPost,
   DeltaTooLargeError,
   getAllPaginatedEntities,
@@ -53,13 +58,6 @@ import {
   // biome-ignore lint/suspicious/noImportCycles: ignored using `--suppress`
 } from "@connectors/connectors/microsoft/temporal/file";
 import { getMimeTypesToSync } from "@connectors/connectors/microsoft/temporal/mime_types";
-import { connectorsConfig } from "@connectors/connectors/shared/config";
-import {
-  createDeltaJsonStream,
-  deltaSyncFile,
-  readDeltaFromGCSStream,
-  saveDeltaDataToStorage,
-} from "@connectors/connectors/microsoft/lib/delta_storage";
 import { dataSourceConfigFromConnector } from "@connectors/lib/api/data_source_config";
 import {
   concurrentExecutor,

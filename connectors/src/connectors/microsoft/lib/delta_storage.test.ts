@@ -1,12 +1,12 @@
-import type { DriveItem } from "@connectors/connectors/microsoft/lib/types";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
 import {
   deltaSyncFile,
   readDeltaFromGCSStream,
   saveDeltaDataToStorage,
 } from "@connectors/connectors/microsoft/lib/delta_storage";
-import { InMemoryS3 } from "@connectors/lib/testing/in_memory_s3";
+import type { DriveItem } from "@connectors/connectors/microsoft/lib/types";
 import type { StorageFileHandle } from "@connectors/lib/file_storage";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { InMemoryS3 } from "@connectors/lib/testing/in_memory_s3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 // D0 path coverage: the microsoft delta-sync file streams through
@@ -85,8 +85,7 @@ describe("microsoft delta storage on STORAGE_BACKEND=s3 (D0)", () => {
       driveItem("item-2", "Notes.md"),
       driveItem("item-3", "Report.docx"),
     ];
-    const gcsFilePath =
-      "microsoft-delta-sync/5/drive-9/123_delta.json";
+    const gcsFilePath = "microsoft-delta-sync/5/drive-9/123_delta.json";
 
     await saveDeltaDataToStorage({
       connectorId: 5,

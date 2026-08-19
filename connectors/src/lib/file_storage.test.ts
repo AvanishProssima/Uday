@@ -1,5 +1,5 @@
 import { InMemoryS3 } from "@connectors/lib/testing/in_memory_s3";
-import { PassThrough, Readable } from "stream";
+import { type PassThrough, Readable } from "stream";
 import { pipeline } from "stream/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -85,12 +85,10 @@ describe("connectors storage facade (S3 semantics — D0)", () => {
     const fake = new InMemoryS3();
     const { storage } = await s3Facade(fake);
 
-    await storage
-      .file("b", "k")
-      .save("body-1", {
-        contentType: "text/csv",
-        metadata: { dustInternal: "marker", n: "3" },
-      });
+    await storage.file("b", "k").save("body-1", {
+      contentType: "text/csv",
+      metadata: { dustInternal: "marker", n: "3" },
+    });
 
     const stored = fake.objects("b").get("k");
     expect(stored?.body.toString()).toBe("body-1");
@@ -137,9 +135,10 @@ describe("connectors storage facade (S3 semantics — D0)", () => {
 
     const { StoragePreconditionFailedError } = await importFacade();
     await expect(
-      storage
-        .file("b", "k")
-        .save("v3", { contentType: "text/plain", ifGenerationMatch: generation })
+      storage.file("b", "k").save("v3", {
+        contentType: "text/plain",
+        ifGenerationMatch: generation,
+      })
     ).rejects.toBeInstanceOf(StoragePreconditionFailedError);
 
     // Fresh generation writes fine.
@@ -216,18 +215,18 @@ describe("connectors storage facade (S3 semantics — D0)", () => {
 describe("facade write-stream lifecycle (review P1: upload tied to the writable)", () => {
   function manualUploadBuilder(fake: InMemoryS3) {
     return async ({
-        bucketName,
-        key,
-        body,
-        contentType,
-        metadata,
-      }: {
-        bucketName: string;
-        key: string;
-        body: PassThrough;
-        contentType: string;
-        metadata?: Record<string, string>;
-      }) => {
+      bucketName,
+      key,
+      body,
+      contentType,
+      metadata,
+    }: {
+      bucketName: string;
+      key: string;
+      body: PassThrough;
+      contentType: string;
+      metadata?: Record<string, string>;
+    }) => {
       // Mimic lib-storage's Upload: consume the body stream, then store the
       // object through the fake (a real PutObject command).
       const { PutObjectCommand } = await import("@aws-sdk/client-s3");
