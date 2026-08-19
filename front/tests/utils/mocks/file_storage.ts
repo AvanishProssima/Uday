@@ -47,6 +47,8 @@ class FileStorageMock {
     () => null;
   private _copyFileShouldFail: (src: string, dest: string) => boolean = () =>
     false;
+  private _publicUrlForPath: (filePath: string) => string | null = () =>
+    "https://public-url.test";
 
   get writeStreamCalls(): readonly WriteStreamCall[] {
     return this._writeStreamCalls;
@@ -115,6 +117,16 @@ class FileStorageMock {
   }
 
   /**
+   * Controls what `file(path).publicUrl()` returns, keyed by the GCS path.
+   * Return null to simulate the S3-without-S3_PUBLIC_BASE_URL "unconfigured"
+   * outcome (drives the C7 signed-URL fallback, issue #50). Defaults to a
+   * constant URL. Reset between tests via `reset()`.
+   */
+  setFilePublicUrl(fn: (filePath: string) => string | null): void {
+    this._publicUrlForPath = fn;
+  }
+
+  /**
    * Makes `fetchFileContent(path)` throw a GCS-shaped not-found error
    * (`{ code: 404 }`) for matching paths that were not previously written via
    * `uploadRawContentToBucket` and have no `setFileContent` override. Enables
@@ -147,6 +159,7 @@ class FileStorageMock {
     this._contentForPath = () => null;
     this._sortedFileVersions = () => null;
     this._copyFileShouldFail = () => false;
+    this._publicUrlForPath = () => "https://public-url.test";
   }
 
   /**
@@ -211,7 +224,7 @@ class FileStorageMock {
         ])
       ),
       getSignedUrl: vi.fn().mockResolvedValue(["https://signed-url.test"]),
-      publicUrl: vi.fn().mockReturnValue("https://public-url.test"),
+      publicUrl: vi.fn(() => this._publicUrlForPath(filePath ?? "unknown")),
       save: vi
         .fn()
         .mockImplementation(
