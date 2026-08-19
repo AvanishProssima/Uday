@@ -89,6 +89,19 @@ export function createDeltaJsonStream(
 // Reads delta data from storage using streaming JSON parsing.
 // This avoids calling buffer.toString() which can fail with "Invalid string length"
 // for very large files (JavaScript string limit ~512MB).
+// Narrows the assembled stream-json value to DeltaDataInGCS ([GEN4]: no
+// cast — the fields the consumers destructure must be present and typed).
+function isDeltaData(value: unknown): value is DeltaDataInGCS {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "deltaLink" in value &&
+    "rootNodeIds" in value &&
+    "sortedChangedItems" in value &&
+    "totalItems" in value
+  );
+}
+
 // Uses stream-json's Assembler to reconstruct the object from a token stream.
 export async function readDeltaFromGCSStream(
   file: StorageFileHandle
@@ -100,11 +113,11 @@ export async function readDeltaFromGCSStream(
     const assembler = Assembler.connectTo(jsonParser);
     const done = new Promise<DeltaDataInGCS>((resolve, reject) => {
       assembler.on("done", (asm: Assembler) => {
-        if (asm.current !== undefined && asm.current !== null) {
-          resolve(asm.current as DeltaDataInGCS);
+        if (isDeltaData(asm.current)) {
+          resolve(asm.current);
           return;
         }
-        reject(new Error("Delta file stream assembled no value"));
+        reject(new Error("Delta file stream assembled an unexpected shape"));
       });
       jsonParser.on("error", reject);
     });

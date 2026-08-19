@@ -368,14 +368,18 @@ resource "aws_s3_bucket_policy" "connectors" {
 }
 
 # Connectors task-role access policy, scoped to EXACTLY the two connectors
-# buckets (TICKET-D0 "neutral backend + scoped IAM"). Object CRUD +
-# versioning ops (the facade lists versions on versioned buckets via ETag
-# reads; the optimistic-lock writes need Put with preconditions — plain S3
-# actions) + the foundation CMK for SSE-KMS. The role itself lands in D2 —
-# attach this policy then, mirroring aws_iam_policy.front_task_s3.
+# buckets (TICKET-D0 "neutral backend + scoped IAM"). The actions are the
+# ones the connectors facade actually issues: plain object CRUD + listing,
+# plus s3:AbortMultipartUpload for lib-storage's Upload.abort() teardown
+# (leavePartsOnError=false aborts on destroy). Unlike front's policy there
+# are NO versioned-object actions — the connectors facade never issues
+# version-specific commands (generation semantics map onto plain
+# If-Match/If-NoneMatch puts). KMS decrypt/generate-data-key covers the
+# foundation CMK for SSE-KMS. The role itself lands in D2 — attach this
+# policy then, mirroring aws_iam_policy.front_task_s3.
 resource "aws_iam_policy" "connectors_task_s3" {
   name        = "${local.name_prefix}-connectors-task-s3"
-  description = "connectors task role access to the 2 D0 buckets + foundation CMK for SSE-KMS."
+  description = "connectors task role access to the 2 D0 buckets (object CRUD + multipart abort) + foundation CMK for SSE-KMS."
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -387,11 +391,9 @@ resource "aws_iam_policy" "connectors_task_s3" {
           "s3:GetObject",
           "s3:PutObject",
           "s3:DeleteObject",
+          "s3:AbortMultipartUpload",
           "s3:ListBucket",
           "s3:GetBucketLocation",
-          "s3:GetObjectVersion",
-          "s3:DeleteObjectVersion",
-          "s3:ListBucketVersions",
         ]
         Resource = concat(
           [for b in aws_s3_bucket.connectors : b.arn],

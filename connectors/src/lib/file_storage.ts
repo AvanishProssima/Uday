@@ -137,6 +137,54 @@ export class StoragePreconditionFailedError extends Error {
 
 type GcsClient = import("@google-cloud/storage").Storage;
 
+// Shared write-stream lifecycle wrapper: creates the `body` the backend
+// consumes and returns a Writable whose completion is TIED to the backend's
+// upload — final() resolves only after the backend confirms (review P1:
+// finish implies stored), and destroy() tears `body` down, runs `teardown`
+// (abort the in-flight upload where the backend supports it), then
+// propagates. One implementation, both arms — no drift.
+function wrapBodyUploadLifecycle(
+  start: (body: PassThrough) => {
+    completion: Promise<unknown>;
+    teardown: () => Promise<void>;
+  }
+): Writable {
+  const body = new PassThrough();
+  // Error sink: destroy(error) below re-emits the caller's error on `body`;
+  // the error is already propagated through the Writable's destroy
+  // callback, so without a listener it would escape to the process as an
+  // uncaught exception.
+  body.on("error", () => undefined);
+  const { completion, teardown } = start(body);
+  return new Writable({
+    write(chunk, encoding, callback) {
+      // Forward with backpressure: if the PassThrough's buffer is full,
+      // wait for 'drain' before accepting more.
+      if (body.write(chunk, encoding)) {
+        callback();
+      } else {
+        body.once("drain", () => callback());
+      }
+    },
+    final(callback) {
+      // Close the input, then wait for the backend to confirm the upload —
+      // callers only see 'finish' after the object is stored.
+      body.end();
+      void completion.then(
+        () => callback(),
+        (error) => callback(normalizeError(error))
+      );
+    },
+    destroy(error, callback) {
+      body.destroy(error ?? undefined);
+      void teardown().then(
+        () => callback(error),
+        () => callback(error)
+      );
+    },
+  });
+}
+
 class GcsStorage implements ConnectorsStorage {
   private clientPromise: Promise<GcsClient> | null = null;
 
@@ -213,52 +261,29 @@ class GcsStorage implements ConnectorsStorage {
         );
         return out;
       },
-      createWriteStream: (options) => {
-        // Same lazy bridge in the write direction. The caller-facing
-        // Writable completes only after the GCS upload does (final() awaits
-        // the pipeline), preserving the raw GCS stream's lifecycle semantics
-        // from behind the lazy facade.
-        const body = new PassThrough();
-        // Error sink: destroy(error) below re-emits the caller's error on
-        // `body`; the error is already propagated through the Writable's
-        // destroy callback, so without a listener it would escape to the
-        // process as an uncaught exception.
-        body.on("error", () => undefined);
-        const completion = getFile().then((file) =>
-          pipeline(
-            body,
-            file.createWriteStream({
-              metadata: {
-                contentType: options.contentType,
-                metadata: options.metadata,
-              },
-            })
-          )
-        );
-        return new Writable({
-          write(chunk, encoding, callback) {
-            if (body.write(chunk, encoding)) {
-              callback();
-            } else {
-              body.once("drain", () => callback());
-            }
+      createWriteStream: (options) =>
+        // Lazy bridge in the write direction: the GCS upload starts once
+        // the client resolves; the returned Writable completes only after
+        // the GCS upload does, preserving the raw GCS stream's lifecycle
+        // semantics from behind the lazy facade.
+        wrapBodyUploadLifecycle((body) => ({
+          completion: getFile().then((file) =>
+            pipeline(
+              body,
+              file.createWriteStream({
+                metadata: {
+                  contentType: options.contentType,
+                  metadata: options.metadata,
+                },
+              })
+            )
+          ),
+          teardown: async () => {
+            // Nothing extra to abort on the GCS arm — destroying the body
+            // errors the pipeline and the SDK's resumable upload cleans up
+            // through its own stream error handling.
           },
-          final(callback) {
-            body.end();
-            void completion.then(
-              () => callback(),
-              (error) => callback(normalizeError(error))
-            );
-          },
-          destroy(error, callback) {
-            body.destroy(error ?? undefined);
-            void completion.then(
-              () => callback(error),
-              () => callback(error)
-            );
-          },
-        });
-      },
+        })),
       delete: async () => {
         await (await getFile()).delete();
       },
@@ -346,34 +371,36 @@ async function getS3Client(): Promise<S3ClientLike> {
 // (front Phase A precedent, proven by the live S3 contract suite) — bounded
 // memory (queueSize * partSize) and multipart for large streams. Builds its
 // own real S3Client via dynamic import (the injected test seam lives at the
-// upload-builder level, not the client level).
-function makeLibStorageUploadBuilder(
-  bucketName: string,
-  key: string
-): S3UploadBuilder {
-  return async ({ body, contentType, metadata }) => {
-    const [{ Upload }, { S3Client }] = await Promise.all([
-      import("@aws-sdk/lib-storage"),
-      import("@aws-sdk/client-s3"),
-    ]);
-    const client = new S3Client({ region: apiConfig.getAwsRegion() });
-    const upload = new Upload({
-      client,
-      params: {
-        Bucket: bucketName,
-        Key: key,
-        Body: body,
-        ContentType: contentType,
-        Metadata: metadata,
-      },
-      leavePartsOnError: false,
-    });
-    return {
-      done: () => upload.done(),
-      abort: () => upload.abort(),
-    };
+// upload-builder level, not the client level). Single channel: everything
+// it needs arrives through the builder params.
+const defaultS3UploadBuilder: S3UploadBuilder = async ({
+  bucketName,
+  key,
+  body,
+  contentType,
+  metadata,
+}) => {
+  const [{ Upload }, { S3Client }] = await Promise.all([
+    import("@aws-sdk/lib-storage"),
+    import("@aws-sdk/client-s3"),
+  ]);
+  const client = new S3Client({ region: apiConfig.getAwsRegion() });
+  const upload = new Upload({
+    client,
+    params: {
+      Bucket: bucketName,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      Metadata: metadata,
+    },
+    leavePartsOnError: false,
+  });
+  return {
+    done: () => upload.done(),
+    abort: () => upload.abort(),
   };
-}
+};
 
 class S3Storage implements ConnectorsStorage {
   file(bucketName: string, path: string): StorageFileHandle {
@@ -493,66 +520,36 @@ class S3Storage implements ConnectorsStorage {
         })();
         return out;
       },
-      createWriteStream: (options) => {
+      createWriteStream: (options) =>
         // Managed multipart upload with an HONEST lifecycle (review P1):
         // the returned Writable reports "finish" only after S3 confirms
         // (final() awaits the upload), and destroy() aborts the in-flight
         // upload so partial parts are cleaned up. Mirrors front Phase A
         // S3FileHandle.createWriteStream.
-        const body = new PassThrough();
-        // Error sink: destroy(error) below re-emits the caller's error on
-        // `body`; the error is already propagated through the Writable's
-        // destroy callback, so without a listener it would escape to the
-        // process as an uncaught exception.
-        body.on("error", () => undefined);
-        const builder =
-          s3UploadBuilder ?? makeLibStorageUploadBuilder(bucketName, path);
-        const uploadPromise = builder({
-          bucketName,
-          key: path,
-          body,
-          contentType: options.contentType,
-          metadata: options.metadata,
-        });
-        const completion = uploadPromise.then((upload) => upload.done());
-        return new Writable({
-          write(chunk, encoding, callback) {
-            // Forward with backpressure: if the PassThrough's buffer is
-            // full, wait for 'drain' before accepting more.
-            if (body.write(chunk, encoding)) {
-              callback();
-            } else {
-              body.once("drain", () => callback());
-            }
-          },
-          final(callback) {
-            // Close the input, then wait for S3 to confirm the upload —
-            // callers only see 'finish' after the object is stored.
-            body.end();
-            void completion.then(
-              () => callback(),
-              (error) => callback(normalizeError(error))
-            );
-          },
-          destroy(error, callback) {
-            // Tear down the body and abort the in-flight upload (or, if the
-            // builder has not resolved yet, wait for its inevitable
-            // rejection once the destroyed body reaches it).
-            body.destroy(error ?? undefined);
-            void uploadPromise.then(
-              (upload) =>
-                upload
-                  .abort()
-                  .then(
+        wrapBodyUploadLifecycle((body) => {
+          const uploadPromise = (s3UploadBuilder ?? defaultS3UploadBuilder)({
+            bucketName,
+            key: path,
+            body,
+            contentType: options.contentType,
+            metadata: options.metadata,
+          });
+          return {
+            completion: uploadPromise.then((upload) => upload.done()),
+            teardown: () =>
+              // Abort the in-flight upload (or, if the builder has not
+              // resolved yet, swallow its inevitable rejection once the
+              // destroyed body reaches it).
+              uploadPromise.then(
+                (upload) =>
+                  upload.abort().then(
                     () => undefined,
                     () => undefined
-                  )
-                  .then(() => callback(error)),
-              () => callback(error)
-            );
-          },
-        });
-      },
+                  ),
+                () => undefined
+              ),
+          };
+        }),
       delete: async () => {
         const { DeleteObjectCommand } = await import("@aws-sdk/client-s3");
         const client = await getS3Client();

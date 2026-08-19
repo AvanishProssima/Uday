@@ -139,6 +139,10 @@ export async function getResourcesFromGCSFile({
     return resources;
   } catch (error) {
     localLogger.error({ error }, "Failed to read resources from GCS file");
-    throw new Error(`Failed to read GCS file: ${gcsFilePath}`);
+    // Preserve the underlying cause (validation vs storage failure) for
+    // callers while keeping the path-bearing message.
+    throw new Error(`Failed to read GCS file: ${gcsFilePath}`, {
+      cause: error,
+    });
   }
 }
