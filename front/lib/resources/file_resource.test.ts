@@ -1198,7 +1198,7 @@ describe("FileResource", () => {
     });
 
     it("still succeeds when refreshing the mount copy fails", async () => {
-      const { authenticator: auth, workspace } = await createResourceTest({
+      const { authenticator: auth } = await createResourceTest({
         role: "admin",
       });
 
@@ -1211,10 +1211,9 @@ describe("FileResource", () => {
         useCaseMetadata: { conversationId: "conv-revert-fail" },
       });
 
-      const row = await FileModel.findOne({
-        where: { id: frameFile.id, workspaceId: workspace.id },
-      });
-      assert(row?.mountFilePath, "Mount path should be set");
+      // [TEST5] read the mount path off the Resource, not the Sequelize model.
+      const mountFilePath = frameFile.mountFilePath;
+      assert(mountFilePath, "Mount path should be set");
 
       fileStorageMock.setSortedFileVersions(() => [
         mockVersion(),
@@ -1231,7 +1230,7 @@ describe("FileResource", () => {
       // succeed, since revert() does not tolerate it failing).
       let mountCopyCount = 0;
       fileStorageMock.setCopyFileFails((src, dest) => {
-        if (dest !== row.mountFilePath) {
+        if (dest !== mountFilePath) {
           return false;
         }
         mountCopyCount += 1;

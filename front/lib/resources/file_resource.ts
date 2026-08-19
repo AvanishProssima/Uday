@@ -2255,17 +2255,22 @@ export class FileResource extends BaseResource<FileModel> {
     }
 
     if (auth && this.useCase === "avatar") {
-      // Sync fast path only: the typed publicUrl() outcome is non-null (GCS,
-      // or S3 with S3_PUBLIC_BASE_URL configured). When null the field stays
-      // unset here and the async toJSONWithPublicUrl fills the signed-URL
-      // fallback (C7) — a sync serializer must never 500 on missing config.
-      const publicUrl = this.getConfiguredPublicUrl(auth);
-      if (publicUrl !== null) {
-        blob.publicUrl = publicUrl;
-      }
+      this.maybeSetSyncPublicUrl(auth, blob);
     }
 
     return blob;
+  }
+
+  // Sync fast path for the avatar publicUrl: sets the field only when the
+  // typed publicUrl() outcome is non-null (GCS, or S3 with
+  // S3_PUBLIC_BASE_URL configured). When null the field stays unset and the
+  // async toJSONWithPublicUrl fills the signed-URL fallback (C7) — a sync
+  // serializer must never 500 on missing config.
+  private maybeSetSyncPublicUrl(auth: Authenticator, blob: FileType): void {
+    const publicUrl = this.getConfiguredPublicUrl(auth);
+    if (publicUrl !== null) {
+      blob.publicUrl = publicUrl;
+    }
   }
 
   // Full avatar serialization: the sync toJSON plus the C7 signed-URL
@@ -2321,13 +2326,9 @@ export class FileResource extends BaseResource<FileModel> {
     }
 
     if (this.useCase === "avatar") {
-      // Sync fast path, mirroring toJSON: only when the typed publicUrl()
-      // outcome is non-null (v1 routes cannot reach the avatar branch without
-      // a system key; a sync serializer must never 500 on missing config).
-      const publicUrl = this.getConfiguredPublicUrl(auth);
-      if (publicUrl !== null) {
-        blob.publicUrl = publicUrl;
-      }
+      // Mirrors toJSON's sync fast path (v1 routes cannot reach the avatar
+      // branch without a system key).
+      this.maybeSetSyncPublicUrl(auth, blob);
     }
 
     return blob;
