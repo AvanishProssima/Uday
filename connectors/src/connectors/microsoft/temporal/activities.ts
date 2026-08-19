@@ -65,6 +65,10 @@ import {
   upsertDataSourceFolder,
 } from "@connectors/lib/data_sources";
 import { ExternalOAuthTokenError } from "@connectors/lib/error";
+import {
+  getConnectorsStorage,
+  type StorageFileHandle,
+} from "@connectors/lib/file_storage";
 import { getTemporalClient, heartbeat } from "@connectors/lib/temporal";
 import { getActivityLogger } from "@connectors/logger/logger";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
@@ -77,13 +81,10 @@ import type { ModelId } from "@connectors/types";
 import {
   cacheWithRedis,
   INTERNAL_MIME_TYPES,
-  isDevelopment,
   normalizeError,
 } from "@connectors/types";
 import type { LoggerInterface } from "@dust-tt/client";
 import { removeNulls } from "@dust-tt/client";
-import type { Bucket } from "@google-cloud/storage";
-import { Storage } from "@google-cloud/storage";
 import type { Client } from "@microsoft/microsoft-graph-client";
 import { GraphError } from "@microsoft/microsoft-graph-client";
 import { WorkflowNotFoundError } from "@temporalio/client";
@@ -101,19 +102,13 @@ interface DeltaDataInGCS {
   totalItems: number;
 }
 
-let _deltaSyncBucket: Bucket | null = null;
-function getDeltaSyncBucket(): Bucket {
-  if (!_deltaSyncBucket) {
-    const storage = new Storage({
-      keyFilename: isDevelopment()
-        ? connectorsConfig.getServiceAccount()
-        : undefined,
-    });
-    _deltaSyncBucket = storage.bucket(
-      connectorsConfig.getDustTmpSyncBucketName()
-    );
-  }
-  return _deltaSyncBucket;
+// D0: the connectors storage facade (STORAGE_BACKEND switch) replaces the
+// direct GCS bucket singleton.
+function deltaSyncFile(gcsFilePath: string): StorageFileHandle {
+  return getConnectorsStorage().file(
+    connectorsConfig.getDustTmpSyncBucketName(),
+    gcsFilePath
+  );
 }
 
 // Creates a readable stream that yields JSON chunks for DeltaDataInGCS.
@@ -169,7 +164,7 @@ function createDeltaJsonStream(
 // for very large files (JavaScript string limit ~512MB).
 // Uses stream-json's Assembler to reconstruct the object from a token stream.
 async function readDeltaFromGCSStream(
-  file: ReturnType<Bucket["file"]>
+  file: StorageFileHandle
 ): Promise<DeltaDataInGCS> {
   const readStream = file.createReadStream();
   const jsonParser = parser();
@@ -1671,7 +1666,7 @@ export async function fetchDeltaForRootNodesInDrive({
   const gcsFilePath = `microsoft-delta-sync/${connectorId}/${driveId}/${timestamp}_delta.json`;
 
   // Upload the delta data to GCS
-  const file = getDeltaSyncBucket().file(gcsFilePath);
+  const file = deltaSyncFile(gcsFilePath);
 
   // Process changes in batches of 1000.
   // getFullDeltaResults already dedups by id (last write wins), so no extra
@@ -1764,14 +1759,12 @@ export async function fetchDeltaForRootNodesInDrive({
   );
 
   const writeStream = file.createWriteStream({
+    contentType: "application/json",
     metadata: {
-      contentType: "application/json",
-      metadata: {
-        connectorId: connectorId.toString(),
-        driveId,
-        timestamp: timestamp.toString(),
-        type: "microsoft-delta-sync",
-      },
+      connectorId: connectorId.toString(),
+      driveId,
+      timestamp: timestamp.toString(),
+      type: "microsoft-delta-sync",
     },
   });
 
@@ -1808,7 +1801,7 @@ export async function cleanupDeltaGCSFile({
   const logger = getActivityLogger(connector);
 
   try {
-    const file = getDeltaSyncBucket().file(gcsFilePath);
+    const file = deltaSyncFile(gcsFilePath);
 
     await file.delete();
     logger.info(
@@ -2530,7 +2523,7 @@ export async function processDeltaChangesFromGCS({
   const logger = getActivityLogger(connector);
 
   // Read the GCS file to get the list of changed items
-  const file = getDeltaSyncBucket().file(gcsFilePath);
+  const file = deltaSyncFile(gcsFilePath);
 
   // Use streaming JSON parse to avoid "Invalid string length" error
   // when the file is too large to convert to a string.

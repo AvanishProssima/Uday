@@ -58,6 +58,7 @@ import {
   upsertDataSourceDocument,
   upsertDataSourceTableFromCsv,
 } from "@connectors/lib/data_sources";
+import { getConnectorsStorage } from "@connectors/lib/file_storage";
 import {
   NotionConnectorBlockCacheEntryModel,
   NotionConnectorPageCacheEntryModel,
@@ -79,13 +80,11 @@ import type {
 import {
   getNotionDatabaseTableId,
   INTERNAL_MIME_TYPES,
-  isDevelopment,
   slugify,
 } from "@connectors/types";
 import { redisClient } from "@connectors/types/shared/redis_client";
 import { sha256 } from "@connectors/types/shared/utils/hashing";
 import { assertNever } from "@dust-tt/client";
-import { Storage } from "@google-cloud/storage";
 import {
   APIResponseError,
   isFullBlock,
@@ -3669,17 +3668,15 @@ export async function getResourcesFromGCSFile({
 > {
   const logger = mainLogger.child({ gcsFilePath });
 
-  const storage = new Storage({
-    keyFilename: isDevelopment()
-      ? connectorsConfig.getServiceAccount()
-      : undefined,
-  });
-  const bucket = storage.bucket(connectorsConfig.getDustTmpSyncBucketName());
+  // D0: the connectors storage facade (STORAGE_BACKEND switch) replaces the
+  // direct GCS client; no runtime @google-cloud/storage usage on this path.
+  const storage = getConnectorsStorage();
+  const bucketName = connectorsConfig.getDustTmpSyncBucketName();
 
   try {
     // Validate file metadata for security
-    const file = bucket.file(gcsFilePath);
-    const [metadata] = await file.getMetadata();
+    const file = storage.file(bucketName, gcsFilePath);
+    const metadata = await file.getMetadata();
 
     // Check if this is a Dust internal file
     if (metadata.metadata?.dustInternal !== "notion-accessibility-check") {
@@ -3688,7 +3685,7 @@ export async function getResourcesFromGCSFile({
       );
     }
 
-    const [content] = await file.download();
+    const content = (await file.download()) ?? Buffer.from([]);
 
     const lines = content.toString().trim().split("\n");
 

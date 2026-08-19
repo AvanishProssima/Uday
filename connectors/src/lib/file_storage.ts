@@ -1,10 +1,9 @@
-import { Storage } from "@google-cloud/storage";
-
 import { connectorsConfig } from "@connectors/connectors/shared/config";
 import { apiConfig } from "@connectors/lib/api/config";
 import logger from "@connectors/logger/logger";
-import { EnvironmentConfig } from "@connectors/types";
-import { isDevelopment } from "@connectors/types";
+import { EnvironmentConfig, isDevelopment } from "@connectors/types";
+import { Storage } from "@google-cloud/storage";
+import { PassThrough, type Readable, type Writable } from "stream";
 
 /**
  * Connectors-local storage facade (D0, issue #53).
@@ -30,7 +29,11 @@ import { isDevelopment } from "@connectors/types";
 export interface StorageFileHandle {
   exists(): Promise<boolean>;
   download(): Promise<Buffer>;
-  getMetadata(): Promise<{ generation: string | null }>;
+  getMetadata(): Promise<{
+    generation: string | null;
+    // Custom metadata map (GCS file.metadata / S3 object Metadata).
+    metadata?: Record<string, string>;
+  }>;
   save(
     content: string,
     options: {
@@ -40,6 +43,15 @@ export interface StorageFileHandle {
       ifGenerationMatch?: number | string;
     }
   ): Promise<void>;
+  // Stream surfaces (microsoft delta sync): GCS passes through; S3 maps onto
+  // GetObject's body / a chunked PutObject behind a Writable.
+  createReadStream(): Readable;
+  createWriteStream(options: {
+    contentType: string;
+    // Custom metadata map (GCS nested metadata / S3 object Metadata).
+    metadata?: Record<string, string>;
+  }): Writable;
+  delete(): Promise<void>;
 }
 
 export interface ConnectorsStorage {
@@ -75,15 +87,35 @@ class GcsStorage implements ConnectorsStorage {
       },
       getMetadata: async () => {
         const [metadata] = await file.getMetadata();
-        return { generation: metadata.generation?.toString() ?? null };
+        return {
+          generation: metadata.generation?.toString() ?? null,
+          metadata:
+            (metadata.metadata as Record<string, string> | undefined) ??
+            undefined,
+        };
       },
       save: async (content, options) => {
         await file.save(content, {
           metadata: { contentType: options.contentType },
           ...(options.ifGenerationMatch !== undefined
-            ? { preconditionOpts: { ifGenerationMatch: options.ifGenerationMatch } }
+            ? {
+                preconditionOpts: {
+                  ifGenerationMatch: options.ifGenerationMatch,
+                },
+              }
             : {}),
         });
+      },
+      createReadStream: () => file.createReadStream(),
+      createWriteStream: (options) =>
+        file.createWriteStream({
+          metadata: {
+            contentType: options.contentType,
+            metadata: options.metadata,
+          },
+        }),
+      delete: async () => {
+        await file.delete();
       },
     };
   }
@@ -103,7 +135,9 @@ type S3ClientLike = {
 
 let s3ClientFactory: () => S3ClientLike | null = () => null;
 
-export function setS3ClientFactoryForTests(factory: () => S3ClientLike | null): void {
+export function setS3ClientFactoryForTests(
+  factory: () => S3ClientLike | null
+): void {
   s3ClientFactory = factory;
 }
 
@@ -127,7 +161,9 @@ class S3Storage implements ConnectorsStorage {
     const headObject = async () => {
       const { HeadObjectCommand } = await import("@aws-sdk/client-s3");
       const client = await getS3Client();
-      return client.send(new HeadObjectCommand({ Bucket: bucketName, Key: path }));
+      return client.send(
+        new HeadObjectCommand({ Bucket: bucketName, Key: path })
+      );
     };
 
     return {
@@ -162,10 +198,14 @@ class S3Storage implements ConnectorsStorage {
       getMetadata: async () => {
         const head = (await headObject()) as {
           ETag?: string;
+          Metadata?: Record<string, string>;
         };
         // S3 ETags come quoted; the facade's generation is the unquoted value
         // and save() re-quotes for If-Match.
-        return { generation: head.ETag?.replace(/^"|"$/g, "") ?? null };
+        return {
+          generation: head.ETag?.replace(/^"|"$/g, "") ?? null,
+          metadata: head.Metadata,
+        };
       },
       save: async (content, options) => {
         const { PutObjectCommand } = await import("@aws-sdk/client-s3");
@@ -197,6 +237,54 @@ class S3Storage implements ConnectorsStorage {
           }
           throw error;
         }
+      },
+      createReadStream: () => {
+        // Lazy-async bridge: start the GET and expose the body as a Readable.
+        const out = new PassThrough();
+        void (async () => {
+          try {
+            const { GetObjectCommand } = await import("@aws-sdk/client-s3");
+            const client = await getS3Client();
+            const response = (await client.send(
+              new GetObjectCommand({ Bucket: bucketName, Key: path })
+            )) as { Body?: Readable };
+            if (!response.Body) {
+              throw new Error(`S3 object ${bucketName}/${path} has no body`);
+            }
+            response.Body.pipe(out);
+          } catch (error) {
+            out.destroy(error as Error);
+          }
+        })();
+        return out;
+      },
+      createWriteStream: (options) => {
+        const input = new PassThrough();
+        void (async () => {
+          try {
+            const { PutObjectCommand } = await import("@aws-sdk/client-s3");
+            const client = await getS3Client();
+            await client.send(
+              new PutObjectCommand({
+                Bucket: bucketName,
+                Key: path,
+                Body: input,
+                ContentType: options.contentType,
+                Metadata: options.metadata,
+              })
+            );
+          } catch (error) {
+            input.destroy(error as Error);
+          }
+        })();
+        return input;
+      },
+      delete: async () => {
+        const { DeleteObjectCommand } = await import("@aws-sdk/client-s3");
+        const client = await getS3Client();
+        await client.send(
+          new DeleteObjectCommand({ Bucket: bucketName, Key: path })
+        );
       },
     };
   }
