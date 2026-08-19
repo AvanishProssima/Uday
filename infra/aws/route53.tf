@@ -22,7 +22,7 @@ resource "aws_route53_zone" "app" {
 }
 
 output "app_zone_nameservers" {
-  description = "The four NS records to add at HOSTINGER for the `app` subdomain delegation (see README Phase D1)."
+  description = "The zone's four nameservers. INFORMATIONAL ONLY - delegation was abandoned (Hostinger has no NS record type); keep for a future full domain transfer to Route53. The live DNS path is the ONE Hostinger CNAME to the ALB (output alb_dns_name, README Phase D1)."
   value       = aws_route53_zone.app.name_servers
 }
 

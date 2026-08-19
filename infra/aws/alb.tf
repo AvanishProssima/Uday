@@ -240,7 +240,10 @@ resource "aws_lb" "app" {
 # TICKET-D2). Thresholds are generous for first deploy: 5 consecutive
 # failures (150s at a 30s interval) before a target is pulled, and a 10s
 # timeout so a slow first readiness probe (cold connection pools) does not
-# count as a failure. deregistration_delay stays at the 300s default: it is
+# count as a failure. healthy_threshold stays at the default 3 (90s of
+# consecutive OKs) deliberately: raising it only delays admitting a healthy
+# target - the first-deploy protection lives in the two knobs above.
+# deregistration_delay stays at the 300s default: it is
 # the SSE drain window - D2's container stop_timeout must stay <= it.
 resource "aws_lb_target_group" "front_api" {
   name        = "${local.name_prefix}-front-api"
