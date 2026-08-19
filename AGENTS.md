@@ -170,6 +170,14 @@ run_in_background).
 setMetadata - wider surface), relocation storage-transfer gate, facade
 unit tests.
 
+## D1 handoff state (added 2026-08-19, latest)
+
+PR #80 RENAMED to full D1 scope (branch ws-4/d1-route53-zone): zone+cert
+applied live, cert ISSUED. Remaining: ALB + target groups + 443 listener +
+ALB SG + README (Hostinger app→ALB CNAME). D0 #77 ready for review; C7
+code half #81; both gate D2 not D1. Full handoff prompt captured in the
+session; status doc §9 carries it.
+
 ## C5 self-hosted Temporal — review-fix pass on PR #75 (added 2026-08-19; NOT merged)
 
 killer-block-coder-95 CHANGES_REQUESTED PR #75 with 5×P1 + 1×P2. **All six
