@@ -471,6 +471,80 @@ resource "aws_ecs_task_definition" "temporal" {
   })
 }
 
+# (6b) One-off BOOTSTRAP task (run manually once after apply, then never):
+# auto-setup's curl ALWAYS sends -u ":" (empty basic auth); the OpenSearch
+# access-policy front rejects ANY Authorization header that is not SigV4
+# (403 - verified live 2026-08-19), so its ES wait loops forever. This task
+# strips the --user args from the bootstrap script (anonymous requests pass
+# the Allow-* policy), runs the FULL setup (SQL schemas, ES visibility
+# index/template, default namespace, search attributes), and exits. The
+# long-running service runs the plain temporalio/server image instead.
+resource "aws_ecs_task_definition" "temporal_bootstrap" {
+  family                   = "${local.name_prefix}-temporal-bootstrap"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 1024
+  memory                   = 2048
+  execution_role_arn       = aws_iam_role.temporal_task_execution.arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "ARM64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "temporal-bootstrap"
+      image     = var.temporal_bootstrap_image
+      essential = true
+
+      entrypoint = ["bash"]
+      command = [
+        "-c",
+        # Strip the empty --user args auto-setup hardcodes (the 403 trap),
+        # then run the unmodified bootstrap.
+        "cp /etc/temporal/auto-setup.sh /tmp/s.sh && sed -i 's| --user \"$${ES_USER}\":\"$${ES_PWD}\"||g' /tmp/s.sh && exec bash /tmp/s.sh",
+      ]
+
+      environment = [
+        { name = "DB", value = "postgres12" },
+        { name = "DB_PORT", value = "5432" },
+        { name = "POSTGRES_SEEDS", value = aws_db_instance.temporal.address },
+        { name = "POSTGRES_USER", value = "temporal" },
+        { name = "DBNAME", value = "temporal" },
+        { name = "VISIBILITY_DBNAME", value = "temporal_visibility" },
+        { name = "ENABLE_ES", value = "true" },
+        { name = "ES_SEEDS", value = aws_opensearch_domain.temporal.endpoint },
+        { name = "ES_PORT", value = "443" },
+        { name = "ES_SCHEME", value = "https" },
+        { name = "ES_VERSION", value = "v7" },
+        { name = "ES_VIS_TYPE", value = "advanced" },
+      ]
+
+      secrets = [
+        {
+          name      = "POSTGRES_PWD"
+          valueFrom = "${aws_db_instance.temporal.master_user_secret[0].secret_arn}:password::"
+        },
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.temporal.name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "bootstrap"
+        }
+      }
+    },
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-temporal-bootstrap"
+    Phase = "C"
+  })
+}
+
 resource "aws_ecs_service" "temporal" {
   name            = "${local.name_prefix}-temporal"
   cluster         = aws_ecs_cluster.main.id
