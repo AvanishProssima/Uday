@@ -2,6 +2,65 @@
 
 # Work history
 
+## C5 self-hosted Temporal — review-fix pass on PR #75 (added 2026-08-19; NOT merged)
+
+killer-block-coder-95 CHANGES_REQUESTED PR #75 with 5×P1 + 1×P2. **All six
+closed in `933d619`** (same branch), verified, replied per-comment; the
+matt-pocock flow ran end-to-end (`to-tickets` → `implement` → `code-review`
+two-axis: Standards pass / Spec all-6-closed).
+
+**Fixes:** (1) **db_name = "temporal"** on the temporal RDS — auto-setup's
+script skips createdb when DBNAME == POSTGRES_USER (verified against
+docker-builds auto-setup.sh source), and a fresh RDS ships only `postgres`;
+also corrected the "auto-setup creates both SQL DBs" claim in 5 places
+(ENABLE_ES=true skips SQL visibility entirely — OpenSearch is the store).
+(2) **security_group_ids on the domain's vpc_options** — omission = VPC
+default SG on the ENIs and a dead 443-from-task rule. (3) **Rotation
+staleness** (operator chose EventBridge→Lambda): RDS-managed secrets rotate
+every 7 days (default; NOT changeable via TF — provider #33462) but ECS
+resolves secrets only at container start → native `Secret Label Updated` /
+`labelUpdated=AWSCURRENT` rule, **resource-scoped to the temporal secret ARN
+(C1's app-DB RDS secret rotates on the same cadence and must not trigger
+this)** → `temporal_rotation_redeploy.py` Lambda → `ecs:UpdateService
+force_new_deployment`, IAM = logs + UpdateService on ONE service ARN. Added
+`hashicorp/archive ~> 2.6`. README "Password rotation & recovery" documents
+the window, 3 recovery paths, and a manual test recipe. (4) **JMESPath
+`privateIPv4Address`** (capital V — lowercase silently matches nothing).
+(5) **CLI on the laptop** (same host as the SSM tunnel; bastion is only the
+relay). (6) **search-attr assert `-eq 3`** fail-loud.
+
+**Sweep extras:** `depends_on` the execution-role policy on the ECS service
+(first-boot secret-fetch race); **`execution_role_arn` `.id` → `.arn`** —
+`aws_iam_role.id` is the role NAME, not an ARN; task-definition registration
+would fail (a latent P1 the review missed — it surfaced LIVE, see below);
+`.gitignore` Python bytecode.
+
+**⚠️ LIVE mid-flight event:** while this fix pass ran, **another session on
+this host executed `terraform apply` (06:28–06:47 UTC 2026-08-19) of the
+PRE-FIX C5 config** — the substrate now exists live (SGs, RDS **without
+db_name**, OpenSearch on the default SG, ECS cluster, roles) but the apply
+died at task-definition registration (the `.id` role-name bug, hot-fixed
+in-tree at 06:48 by that session). Consequences: (a) the `db_name` fix is
+ForceNew → the plan calls for **replacing the RDS instance**; it is EMPTY
+(no `temporal` DB ever existed, zero workflow history), blocked by
+`prevent_destroy` in the committed config — the operator apply path is the
+documented break-glass (flip `prevent_destroy` in code +
+`temporal_db_deletion_protection=false` + `temporal_db_skip_final_snapshot=true`
+in tfvars → apply → revert). (b) Break-glass-simulated FULL plan (guard
+temporarily disabled, plan-only, restored): **10 add / 2 change / 1
+destroy, exit 0, zero secrets in plan text**. The 2 in-place changes: the
+OS-domain SG attach and the execution-role policy (its secret-ARN resource
+changes with the replacement).
+
+**Verification:** fmt clean; validate Success; `py_compile` OK; `tsgo
+--noEmit` 0×3 workspaces; `front/lib/temporal.test.ts` 5/5 (via a DB-free
+scratch vitest config mirroring `vitest.storage.config.mjs` — the default
+globalSetup demands a live test DB); env-check suite NOT re-run (needs the
+local test postgres, down this session; this pass touches zero app code).
+**Gotcha:** a concurrent `terraform apply` held the state lock ~20 min —
+waited it out (never force-unlock a live apply; check `ps` first). Tickets
+in `.scratch/pr75-c5-review/issues/`.
+
 ## C3 OpenSearch client swap — review-fix pass on PR #67 (added 2026-08-16; NOT merged)
 
 The operator's reviewer (killer-block-coder-95) CHANGES_REQUESTED PR #67 with
