@@ -80,6 +80,64 @@ and zero steps = GHA account billing/spending limit (not your YAML; job logs
 re-enabling billing. Worktree note: another session owns the main checkout —
 this pass ran in a git worktree.
 
+## D0 connectors storage port — review-fix pass on PR #77 (added 2026-08-19; NOT merged)
+
+killer-block-coder-95 CHANGES_REQUESTED PR #77 with 7xP1 + 4x Standards
+findings. **All 11 closed in `f6fcf94..2b0bfb9`**, two-axis re-review run
+(Standards: 1 hard finding + IAM gap, fixed; Spec: all-11-closed verified),
+per-thread replies + mergeable verdict posted.
+
+**Fixes:** (1) **Typed S3 boundary** — seam is method-syntax
+`{ send(command: unknown): Promise<unknown> }` (the bivariant form the real
+S3Client satisfies with NO cast; arrow-property syntax FAILS
+strictFunctionTypes — that was why the original needed `as unknown as`);
+responses narrowed by front-Phase-A guards (awsErrorHttpStatus /
+isSdkReadableBody / isRecord / isStringRecord); `apiConfig.getAwsRegion()`
+[GEN11]. (2) **save() metadata contract** — both arms persist custom
+metadata (the github-index validation bug); ALSO found+ported the
+review-missed notion WRITE side
+(`scripts/notion_check_resources_accessibility.ts` was still raw GCS) via a
+new `notion/lib/accessibility_check_files.ts` (writer+validating reader);
+`microsoft/lib/delta_storage.ts` extracted likewise (streaming save/read).
+(3) **Write-stream lifecycle** — `@aws-sdk/lib-storage` Upload behind a
+shared `wrapBodyUploadLifecycle(body->{completion,teardown})` wrapper (both
+arms): final() awaits upload.done(), destroy() aborts; three lifecycle
+tests (finish-implies-stored, late-failure-rejects-pipeline,
+destroy-aborts); the destroy test exposed a REAL uncaught-error path (inner
+PassThrough error sink added). (4) **Lazy GCS** — no module-level runtime
+GCS import anywhere in connectors/src+scripts; **DoD AMENDED on #53
+(operator-approved, comment 5344609919)**: no module-level runtime imports
++ ZERO GCP modules loaded on s3 (test-proven via construction-counting
+mock). (5) **Relocation gate at the SERVICE BOUNDARY** —
+StorageTransferService ctor throws on s3, covering all 4 entry points incl.
+table files; pinned by test. (6) **Infra** — 2 connectors buckets (C6
+recipe) + `connectors_task_s3` IAM (object CRUD + s3:AbortMultipartUpload
+for Upload.abort; NO version actions — the connectors facade never issues
+them); outputs connectors_bucket_names/env_vars/policy_arn. (7) **Five-path
+s3 coverage** via `InMemoryS3` (real ETag/precondition/metadata/pagination
+semantics) driving REAL call-site code: webhook conflict->retry (racing
+fake rewrites the first IfMatch stale — 2 puts, converges), notion
+round-trip+markerless rejection, microsoft streaming round-trip (500
+items), github index->validate, relocation gate. Committed DB-free
+`connectors/vitest.storage.config.mjs` (front pattern) — the default
+config's DB globalSetup is why the reviewer saw "vitest absent".
+
+**Verification:** tsgo 0 x3; connectors 27/27; front storage 2/2 (+13
+live-S3 skips); biome clean; tf fmt/validate clean; REAL plan = 13
+connectors adds exactly, 0 secrets. **Plan caveat:** same plan shows D1's
+live zone/cert as destroys + C4 qdrant replaces — cross-branch live-state
+(#66/#80 own them); merge order resolves. Tickets in
+`.scratch/pr77-d0-review/issues/`.
+
+**Concurrent-session event (again):** mid-pass, ANOTHER session on this
+host stashed my in-flight tracked-file edits ("ws-4-d0-inflight-preserver")
+and checked out ws-2/c7-avatar-fallback for PR #81. Recovery: verified their
+tree was fully committed -> `git checkout ws-4/d0-connectors-storage` +
+`git stash pop` -> **commit IMMEDIATELY after recovery** (small commits
+thereafter) is the protection. **Also:** my `cut -d= -f1` probe on
+`.env.aws-prod-redis.local` ECHOED the bare redis auth token (the file has
+no KEY= form — it is a raw token). Rotate it if transcripts leave this host.
+
 ## Phase C COMPLETE + Phase D started (added 2026-08-19)
 
 **Phase C is DONE, all DoDs verified live:** C3 (icu x2, green, 401, 3
