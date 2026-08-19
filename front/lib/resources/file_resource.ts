@@ -738,10 +738,23 @@ export class FileResource extends BaseResource<FileModel> {
   }
 
   // Available when the file has been pre-processed with uploadToPublicBucket.
+  // C7 (issue #50): on S3 without S3_PUBLIC_BASE_URL (CloudFront lands with
+  // C7's infra half, after D1) publicUrl() throws - degrade to the PRIVATE
+  // url (sync; the SPA fetches it authenticated) instead of hard-500ing the
+  // user-settings/agent-builder endpoints. Kept SYNC: toJSON is sync and its
+  // call graph is wide.
   getPublicUrlForDownload(auth: Authenticator): string {
-    return getPublicUploadBucket()
-      .file(this.getCloudStoragePath(auth, "public"))
-      .publicUrl();
+    try {
+      return getPublicUploadBucket()
+        .file(this.getCloudStoragePath(auth, "public"))
+        .publicUrl();
+    } catch (error) {
+      logger.info(
+        { error, fileId: this.sId },
+        "[C7] publicUrl unavailable (S3_PUBLIC_BASE_URL unset) - degrading avatar to the private url"
+      );
+      return this.getPrivateUrl(auth);
+    }
   }
 
   private async getSignedUrl(
