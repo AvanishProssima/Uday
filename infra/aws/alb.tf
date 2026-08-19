@@ -1,0 +1,351 @@
+# ---------------------------------------------------------------------------
+# Phase D1 - Public ALB (issue #13): the internet TLS entry point.
+#
+# Topology: client -> ALB (public subnets, TLS 1.2+ on the D1 ACM cert,
+# route53.tf) -> front-api target group -> Fargate ip targets in the private
+# subnets (registered by the D2 ECS service; none exist yet, so the ALB
+# answers 502 until D2/D4 - that IS the D1 DoD).
+#
+# DNS PATH (live): Hostinger owns prossimatech.com and its DNS editor offers
+# no NS record type, so the app.prossimatech.com zone (route53.tf) is DORMANT
+# - delegation proved impossible. The live record is ONE CNAME the operator
+# adds at Hostinger: name "app" -> output alb_dns_name (README Phase D1).
+# The Route53 alias record in section (6) is correct but INERT today; it
+# becomes the live path only if the domain is ever fully transferred.
+#
+# DECISIONS (2026-08-19, PR #80):
+#   D1-1 ACCESS LOGS ON, dedicated small bucket (NOT the C6 egress-policy
+#       bucket): ${prefix}-alb-logs, SSE-S3, lifecycle expiry (90d default).
+#       502/latency forensics are needed the moment D2 puts traffic on the
+#       ALB; gzipped log volume at beta scale is cents.
+#   D1-2 TLS POLICY = ELBSecurityPolicy-TLS13-1-2-2021-06 (TLS 1.3
+#       preferred, TLS 1.2 floor, no legacy ciphers).
+#   D1-3 idle_timeout = 3600s. The 60s default would cut SSE chat streams
+#       during long model pauses - streaming conversations are this ALB's
+#       main workload.
+#   D1-4 ONE target group: front-api is the only ALB-facing HTTP service.
+#       Worker-only services (front-workers, connectors) get NO target
+#       group (TICKET-D2: no HTTP listener to health-check; they gate on
+#       container health / Temporal worker registration instead).
+#   D1-5 The ALB carries NO terraform prevent_destroy: it is stateless
+#       compute; only its DNS name is load-bearing. AWS-level
+#       deletion_protection (var.alb_deletion_protection, default true) is
+#       the single guard - the C4 one-belt posture.
+#
+# NOT HERE (scope gates): ECS services / task definitions (D2), WAF (F1),
+# CloudFront (C7-infra), apex-domain anything (Hostinger owns the apex).
+# ---------------------------------------------------------------------------
+
+locals {
+  # S3 prefix for ALB access logs. Delivery path is
+  # <prefix>/AWSLogs/<account>/elasticloadbalancing/<region>/... and the
+  # bucket policy must match it exactly - one local so they cannot drift.
+  alb_logs_prefix = "alb"
+}
+
+# (1) ALB security group. 443 is the real listener; 80 exists ONLY to serve
+# the 301 redirect to HTTPS (without 80 ingress the redirect listener is
+# unreachable - the connection is refused before it can be redirected).
+# Egress is TCP to the VPC only: targets + health checks live in the private
+# subnets, and responses to internet clients ride established (SG-tracked)
+# flows - the ALB never needs to open a connection to the internet itself.
+resource "aws_security_group" "alb" {
+  name        = "${local.name_prefix}-alb"
+  description = "Inbound HTTPS (443) and redirect-only HTTP (80) from the internet for the ${local.name_prefix} public ALB."
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description = "HTTPS from the internet"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    description = "HTTP from the internet (80-to-443 redirect listener only; never forwarded to targets)"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    description = "TCP to the VPC (target traffic + health checks in the private subnets)"
+    from_port   = 0
+    to_port     = 65535
+    protocol    = "tcp"
+    cidr_blocks = [var.vpc_cidr]
+  }
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-alb"
+    Phase = "D"
+  })
+}
+
+# (2) Access-log bucket (D1-1). Dedicated and small: the C6 buckets are the
+# app data plane and the egress-policy bucket is E6's store - neither is for
+# ALB telemetry. Unversioned (append-only telemetry, bounded by lifecycle
+# expiry) and SSE-S3, NOT the foundation CMK: the S3-side PutObject runs as
+# the logdelivery service principal and would need key-policy grants to it -
+# SSE-S3 is the documented ALB-logs posture (same reasoning as the
+# CloudTrail bucket's SSE-S3 note in cloudtrail.tf). No terraform
+# prevent_destroy: these logs are operational telemetry, not irreplaceable
+# data (CloudTrail is the audit trail) - matches the cloudtrail bucket.
+resource "aws_s3_bucket" "alb_logs" {
+  bucket = "${local.name_prefix}-alb-logs-${data.aws_caller_identity.current.account_id}"
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-alb-logs"
+    Phase = "D"
+  })
+}
+
+resource "aws_s3_bucket_ownership_controls" "alb_logs" {
+  bucket = aws_s3_bucket.alb_logs.id
+
+  rule {
+    object_ownership = "BucketOwnerPreferred"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "alb_logs" {
+  bucket = aws_s3_bucket.alb_logs.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "alb_logs" {
+  bucket                  = aws_s3_bucket.alb_logs.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# Delivery policy - the canonical AWS ALB-access-logs template: the
+# logdelivery.elasticloadbalancing principal may PutObject (with the
+# bucket-owner ACL header) under <prefix>/AWSLogs/<account>/* ONLY, scoped
+# to this account by aws:ResourceAccount. The TLS-deny statement rides
+# along (house posture; the logdelivery writer always uses TLS).
+resource "aws_s3_bucket_policy" "alb_logs" {
+  bucket = aws_s3_bucket.alb_logs.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "ELBAccessLogsWrite"
+        Effect    = "Allow"
+        Principal = { Service = "logdelivery.elasticloadbalancing.amazonaws.com" }
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.alb_logs.arn}/${local.alb_logs_prefix}/AWSLogs/${data.aws_caller_identity.current.account_id}/*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceAccount" = data.aws_caller_identity.current.account_id
+            "s3:x-amz-acl"        = "bucket-owner-full-control"
+          }
+        }
+      },
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource = [
+          aws_s3_bucket.alb_logs.arn,
+          "${aws_s3_bucket.alb_logs.arn}/*",
+        ]
+        Condition = {
+          Bool = {
+            "aws:SecureTransport" = "false"
+          }
+        }
+      },
+    ]
+  })
+
+  depends_on = [aws_s3_bucket_public_access_block.alb_logs]
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "alb_logs" {
+  bucket = aws_s3_bucket.alb_logs.id
+
+  rule {
+    id     = "expire-access-logs"
+    status = "Enabled"
+
+    filter {
+      prefix = local.alb_logs_prefix
+    }
+
+    expiration {
+      days = var.alb_access_log_retention_days
+    }
+  }
+}
+
+# (3) The ALB (internet-facing, one node per public-subnet AZ).
+resource "aws_lb" "app" {
+  name               = "${local.name_prefix}-alb"
+  internal           = false
+  load_balancer_type = "application"
+  security_groups    = [aws_security_group.alb.id]
+  subnets            = aws_subnet.public[*].id
+
+  # D1-5: the DNS name is load-bearing (the Hostinger `app` CNAME targets
+  # it; a destroy+recreate changes it and forces a manual Hostinger edit).
+  # Break-glass = flip var.alb_deletion_protection to false in tfvars and
+  # apply BEFORE any destroy that must remove the ALB.
+  enable_deletion_protection = var.alb_deletion_protection
+
+  # Defense-in-depth against header-abuse clients (AWS recommended on).
+  drop_invalid_header_fields = true
+
+  # D1-3: SSE streams + long model pauses; the 60s default would cut them.
+  idle_timeout = 3600
+
+  # D1-1.
+  access_logs {
+    bucket  = aws_s3_bucket.alb_logs.id
+    prefix  = local.alb_logs_prefix
+    enabled = true
+  }
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-alb"
+    Phase = "D"
+  })
+
+  # Mirrors the cloudtrail depends_on: never create the ALB before the log
+  # bucket's policy + public-access-block exist (log delivery is wired at
+  # enablement time and permission mistakes there fail silently, later).
+  depends_on = [
+    aws_s3_bucket_policy.alb_logs,
+    aws_s3_bucket_public_access_block.alb_logs,
+  ]
+}
+
+# (4) front-api target group (D1-4). Target type ip = awsvpc/Fargate mode:
+# D2's ECS service registers task ENI IPs here. Port 3000 is front-api's
+# PORT default (front-api/server.ts:28) - D2's container port must stay
+# aligned. The health check hits the SUBSTANTIVE readiness route
+# (front-api/routes/healthz/ready.ts pings DB + Redis; the shallow
+# /api/healthz returns 200 even with dependencies down - corrected in
+# TICKET-D2). Thresholds are generous for first deploy: 5 consecutive
+# failures (150s at a 30s interval) before a target is pulled, and a 10s
+# timeout so a slow first readiness probe (cold connection pools) does not
+# count as a failure. healthy_threshold stays at the default 3 (90s of
+# consecutive OKs) deliberately: raising it only delays admitting a healthy
+# target - the first-deploy protection lives in the two knobs above.
+# deregistration_delay stays at the 300s default: it is
+# the SSE drain window - D2's container stop_timeout must stay <= it.
+resource "aws_lb_target_group" "front_api" {
+  name        = "${local.name_prefix}-front-api"
+  port        = 3000
+  protocol    = "HTTP"
+  target_type = "ip"
+  vpc_id      = aws_vpc.main.id
+
+  health_check {
+    path                = "/api/healthz/ready"
+    matcher             = "200"
+    interval            = 30
+    timeout             = 10
+    healthy_threshold   = 3
+    unhealthy_threshold = 5
+  }
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-front-api-tg"
+    Phase = "D"
+  })
+}
+
+# (5) Listeners. 443 serves TLS 1.2+ on the ISSUED D1 cert (D1-2) and
+# forwards EVERYTHING to front-api (the single ALB-facing service - path
+# routing arrives only if a second HTTP service ever does). 80 exists
+# solely to redirect; no target ever sees plaintext HTTP.
+resource "aws_lb_listener" "https" {
+  load_balancer_arn = aws_lb.app.arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+
+  # Taken THROUGH the validation resource (route53.tf) so a future cert
+  # recreation can only reach listener creation AFTER ACM re-issues - the
+  # apply waits for the operator to re-add the Hostinger validation CNAME
+  # instead of failing here with "certificate not yet issued".
+  certificate_arn = aws_acm_certificate_validation.app.certificate_arn
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.front_api.arn
+  }
+}
+
+resource "aws_lb_listener" "http_redirect" {
+  load_balancer_arn = aws_lb.app.arn
+  port              = 80
+  protocol          = "HTTP"
+
+  default_action {
+    type = "redirect"
+
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
+    }
+  }
+}
+
+# (6) Route53 alias for the ALB INSIDE THE DORMANT ZONE: no resolver
+# consults it today (Hostinger never delegated the subdomain); it exists so
+# the zone is correct-by-construction and a future full domain transfer to
+# Route53 needs zero DNS edits. The LIVE path is the Hostinger CNAME.
+resource "aws_route53_record" "app_alias" {
+  zone_id = aws_route53_zone.app.zone_id
+  name    = aws_route53_zone.app.name
+  type    = "A"
+
+  alias {
+    name                   = aws_lb.app.dns_name
+    zone_id                = aws_lb.app.zone_id
+    evaluate_target_health = true
+  }
+}
+
+# ---------------------------------------------------------------------------
+# Phase D1 outputs (the D2 / Hostinger handoff).
+# ---------------------------------------------------------------------------
+
+output "alb_dns_name" {
+  description = "DNS name of the public ALB. THE HOSTINGER HANDOFF: the operator adds ONE record at Hostinger (type CNAME, name `app`, value = this output). D2 wires it into the app URL env."
+  value       = aws_lb.app.dns_name
+}
+
+output "alb_zone_id" {
+  description = "Route53 canonical hosted-zone ID of the ALB (for alias records from any delegated zone; the dormant-zone alias already exists in alb.tf)."
+  value       = aws_lb.app.zone_id
+}
+
+output "alb_security_group_id" {
+  description = "SG of the public ALB. D2 references it as the SOURCE of the front-api task SG ingress (port 3000 from THIS id, not from 0.0.0.0/0)."
+  value       = aws_security_group.alb.id
+}
+
+output "front_api_target_group_arn" {
+  description = "ARN of the front-api target group. D2's ECS service registers its tasks against this."
+  value       = aws_lb_target_group.front_api.arn
+}
+
+output "front_api_target_group_name" {
+  description = "Name of the front-api target group (CLI convenience: aws elbv2 describe-target-health --target-group-name)."
+  value       = aws_lb_target_group.front_api.name
+}

@@ -379,3 +379,17 @@ expected — Phase C and the IAM/SG wiring in D2 are designed to converge.
    3 app index families only).
 8. **Phase C done →** Phase D (D1–D7), carrying the §5 runtime-wiring checklist
    (C7 avatar fallback MUST land before any `STORAGE_BACKEND=s3` flip).
+
+### §9 D1 handoff (2026-08-19, latest state)
+
+D1 = PR #80 (RENAMED to the full D1 scope; branch ws-4/d1-route53-zone):
+zone + cert ALREADY APPLIED LIVE (cert **ISSUED**: app.prossimatech.com +
+wildcard, arn ...certificate/7ef6f5b6-ff9f-46d3-a26f-c553dde9651f). Remaining
+in-PR: ALB (public subnets, deletion protection), target groups, 443 listener
+on the cert, ALB SG, README + Hostinger `app`→ALB CNAME instruction.
+Hostinger path: NO NS records in their editor — CNAME-only. Open code PRs:
+#77 (D0, ready), #81 (C7 code half) — gate D2, NOT D1. Session gotchas:
+awscli arg-parser broken for several commands → use botocore
+(PYTHONPATH=/usr/lib/python3/dist-packages/awscli); source ALL TF_VARs
+(.env.aws-prod-opensearch/qdrant/redis.local) before applies; tunnels only
+survive as run_in_background tasks.
