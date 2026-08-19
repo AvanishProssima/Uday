@@ -73,14 +73,14 @@ fi
 # Format ONCE: only when the device carries no filesystem (blkid empty). A
 # re-attached volume keeps its XFS and its LABEL — never re-formatted.
 if ! blkid "$DATA_DEV" | grep -q TYPE=; then
-  mkfs.xfs -L qdrant-storage "$DATA_DEV"
+  mkfs.xfs -L qdrant-store "$DATA_DEV"
 fi
 
 mkdir -p /qdrant/storage
-if ! grep -q '^LABEL=qdrant-storage' /etc/fstab; then
-  echo 'LABEL=qdrant-storage /qdrant/storage xfs defaults,nofail 0 2' >> /etc/fstab
+if ! grep -q '^LABEL=qdrant-store' /etc/fstab; then
+  echo 'LABEL=qdrant-store /qdrant/storage xfs defaults,nofail 0 2' >> /etc/fstab
 fi
-mount -L qdrant-storage /qdrant/storage || true
+mount -L qdrant-store /qdrant/storage || true
 if ! findmnt /qdrant/storage >/dev/null 2>&1; then
   mount -a || true
 fi
