@@ -424,5 +424,7 @@ The §8 "all six Phase C tickets" line refers to C1-C6; **C7 is the seventh
 phase-C-labelled ticket and is NOT done**: its **infra half** (CloudFront +
 OAC + the shared ACM cert) is D1-gated by design; its **code half — the
 avatar publicUrl degraded fallback, the hard pre-`STORAGE_BACKEND=s3` gate —
-is PR #81** (private-url fallback when S3_PUBLIC_BASE_URL is unset). D0
+is PR #81** (signed-URL fallback on the `public` object when
+S3_PUBLIC_BASE_URL is unset, per the ticket's letter; see the amended
+AGENTS.md work-history entry for the review-fix details). D0
 (#77) is COMPLETE and ready for review. Pre-D2 code gates: merge #77 + #81.

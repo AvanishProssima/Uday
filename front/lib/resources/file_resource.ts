@@ -778,11 +778,7 @@ export class FileResource extends BaseResource<FileModel> {
       },
       "[C7] S3_PUBLIC_BASE_URL unset - degrading the avatar to a signed URL on the public object"
     );
-    return this.getSignedUrl(
-      auth,
-      "public",
-      AVATAR_SIGNED_URL_FALLBACK_MS
-    );
+    return this.getSignedUrl(auth, "public", AVATAR_SIGNED_URL_FALLBACK_MS);
   }
 
   private async getSignedUrl(
@@ -2279,18 +2275,16 @@ export class FileResource extends BaseResource<FileModel> {
   async toJSONWithPublicUrl(auth: Authenticator): Promise<FileType> {
     const blob = this.toJSON(auth);
 
-    if (
-      auth &&
-      this.useCase === "avatar" &&
-      blob.publicUrl === undefined
-    ) {
+    if (auth && this.useCase === "avatar" && blob.publicUrl === undefined) {
       blob.publicUrl = await this.getPublicUrlWithSignedFallback(auth);
     }
 
     return blob;
   }
 
-  async toJSONWithUploadUrl(auth: Authenticator): Promise<FileTypeWithUploadUrl> {
+  async toJSONWithUploadUrl(
+    auth: Authenticator
+  ): Promise<FileTypeWithUploadUrl> {
     const blob = await this.toJSONWithPublicUrl(auth);
 
     return {

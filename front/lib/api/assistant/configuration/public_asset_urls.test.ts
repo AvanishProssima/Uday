@@ -1,6 +1,5 @@
-import { describe, expect, it } from "vitest";
-
 import { extractPublicUploadObjectKey } from "@app/lib/api/assistant/configuration/public_asset_urls";
+import { describe, expect, it } from "vitest";
 
 describe("extractPublicUploadObjectKey", () => {
   // The avatar key shape: files/w/<workspaceId>/<fileId>/public.
@@ -22,9 +21,9 @@ describe("extractPublicUploadObjectKey", () => {
   });
 
   it("resolves CloudFront / custom-domain URLs (slashes preserved)", () => {
-    expect(
-      extractPublicUploadObjectKey(`https://cdn.example.com/${KEY}`)
-    ).toBe(KEY);
+    expect(extractPublicUploadObjectKey(`https://cdn.example.com/${KEY}`)).toBe(
+      KEY
+    );
   });
 
   it("resolves presigned S3 URLs (query string must not leak into the key)", () => {

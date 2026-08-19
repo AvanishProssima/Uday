@@ -1,6 +1,6 @@
 import { fetchMCPServerActionConfigurations } from "@app/lib/actions/configuration/mcp";
-import { getFavoriteStates } from "@app/lib/api/assistant/get_favorite_states";
 import { extractPublicUploadObjectKey } from "@app/lib/api/assistant/configuration/public_asset_urls";
+import { getFavoriteStates } from "@app/lib/api/assistant/get_favorite_states";
 import type { Authenticator } from "@app/lib/auth";
 import { getPublicUploadBucket } from "@app/lib/file_storage";
 import { getSupportedModelConfig } from "@app/lib/llms/model_configurations";
@@ -63,9 +63,8 @@ export async function isSelfHostedImageWithValidContentType(
     return false;
   }
 
-  const contentTypeResult = await getPublicUploadBucket().getFileContentType(
-    key
-  );
+  const contentTypeResult =
+    await getPublicUploadBucket().getFileContentType(key);
   if (contentTypeResult.isErr() || !contentTypeResult.value) {
     return false;
   }

@@ -222,16 +222,47 @@ session; status doc §9 carries it.
 
 ## D0 complete + C7 code half (added 2026-08-19, later)
 
+## D0 complete + C7 code half (added 2026-08-19, later; amended same day after review)
+
 **D0 (#77) ready for review:** all four connectors sites on the facade
 (github included: listFiles/setMetadata/streams), relocation gated +
 storage-transfer SDK lazy-imported, facade tests 4/4 via a DB-free scratch
 vitest config, DoD sweep = 0 runtime GCS imports outside the facade.
-**C7 code half = PR #81:** avatar publicUrl degrades to the PRIVATE url
-(sync — toJSON is sync; SPA fetches authenticated) when
-S3_PUBLIC_BASE_URL is unset, replacing a hard 500 on
-user-settings/agent-builder at the s3 flip. C7's infra half
-(CloudFront/OAC, shared ACM cert) remains D1-gated. Earlier "Phase C
-COMPLETE" entries mean C1-C6; C7 straddles phases by design.
+**C7 code half = PR #81:** killer-block-coder-95 CHANGES_REQUESTED
+(ERR1 broad catch / Spec: ticket wants signed-URL not private-URL /
+TEST1 no functional test). All closed on the same branch: (1)
+`StorageFileHandle.publicUrl()` returns `string | null` — the unconfigured
+case is a typed non-throwing outcome (S3 returns null when
+S3_PUBLIC_BASE_URL unset; GCS always a string); call sites branch, no
+catch. (2) `getPublicUrlWithSignedFallback` (renamed from
+getPublicUrlForDownload, async): configured public URL when non-null, else
+a 7-day signed URL on the **`public` object** — per ticket #50's letter
+(the private URL was wrong: it gets persisted into user.imageUrl /
+agent.pictureUrl and rendered as a plain `<img src>`, so workspace auth
+would 403 cross-workspace). Sync toJSON/toPublicJSON keep the fast path;
+async twins (toJSONWithPublicUrl, async toJSONWithUploadUrl) fill the
+fallback at the two avatar-upload routes. (3) NEW GAP found+fixed while
+verifying: `isSelfHostedImageWithValidContentType` parsed pictureUrls with
+a GCS-only last-segment heuristic — CloudFront (slashes preserved) and
+signed URLs (query strings) would get agent avatars REJECTED at save on
+S3 even with the base URL configured; new pure
+`extractPublicUploadObjectKey` handles GCS-native/custom-domain/signed
+forms (9 unit tests, DB-free config `vitest.urlparser.config.mjs`).
+(4) Endpoint-level regression cases on both upload routes (26/26):
+S3-unset → 200 + signed URL minted for exactly `files/w/<ws>/<file>/public`;
+configured → verbatim passthrough, zero signing. Honest limitations
+recorded: a SET-but-broken base URL is not detectable at serialization
+(acceptance = C7 infra DoD's CloudFront fetch); signed URLs minted with
+ECS task-role session creds live only as long as that session (~hours)
+regardless of the 7-day nominal expiry. ALSO: de-flaked the pre-existing
+red `revert > still succeeds when refreshing the mount copy fails` (red at
+the branch base afe5972, verified in a worktree; keys the copyFile-fails
+predicate on the mount destination). C7's infra half (CloudFront/OAC,
+shared ACM cert) remains D1-gated. Earlier "Phase C COMPLETE" entries mean
+C1-C6; C7 straddles phases by design. **Local test postgres was DOWN this
+session (docker CLI broken on WSL2): installed postgresql-18 natively
+(scratch cluster 18/main on 5432, dust_front_test) to run the DB-backed
+suites.**
 
 ## C5 self-hosted Temporal — review-fix pass on PR #75 (added 2026-08-19; NOT merged)
 

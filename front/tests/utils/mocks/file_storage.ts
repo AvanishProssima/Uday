@@ -269,7 +269,10 @@ class FileStorageMock {
       getSignedUrl: vi
         .fn()
         .mockImplementation(
-          (filePath: string, opts?: { expirationDelayMs?: number }) => {
+          (
+            filePath: string,
+            opts?: { expirationDelayMs?: number; promptSaveAs?: string }
+          ) => {
             this._signedUrlCalls.push({
               filePath,
               expirationDelayMs: opts?.expirationDelayMs,
