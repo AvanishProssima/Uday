@@ -1,4 +1,5 @@
 import config from "@app/lib/api/config";
+import fileStorageConfig from "@app/lib/file_storage/config";
 import type { RegionType } from "@app/types/region";
 import { isDevelopment } from "@app/types/shared/env";
 import type { Result } from "@app/types/shared/result";
@@ -28,10 +29,27 @@ export class StorageTransferService {
   private transferClientPromise: Promise<StorageTransferServiceClientT>;
 
   constructor() {
+    // D0 gate (issue #53, amendment + gate-off decision 2026-08-19): the GCP
+    // Storage Transfer SDK is the ONLY implementation this service has. On
+    // STORAGE_BACKEND=s3 it is explicitly UNSUPPORTED for AWS v1 — fail
+    // loudly HERE, at the service boundary, rather than deep in the SDK with
+    // GCP-shaped auth errors. Every relocation entry point (public files,
+    // private files, table files, transfer-status polling) funnels through
+    // this constructor, so no entry point — current or future — can reach
+    // the GCP SDK on s3. The S3-native port is the recorded post-cutover
+    // follow-up (issue #53).
+    if (fileStorageConfig.getStorageBackend() === "s3") {
+      throw new Error(
+        "Relocation is unsupported on STORAGE_BACKEND=s3 (GCP Storage " +
+          "Transfer Service SDK). Relocation workflows must not be started " +
+          "in AWS v1; the S3-native port is a recorded follow-up (issue #53)."
+      );
+    }
+
     // Only use service account in dev. In prod, we use pod annotations to set the
     // service account. Lazy-loaded: the GCP SDK is only pulled when this
     // service is actually constructed (it never is on STORAGE_BACKEND=s3 —
-    // the activity gate throws first).
+    // the gate above throws first, so no GCP module is ever loaded).
     const serviceAccountPath = isDevelopment()
       ? config.getServiceAccount()
       : undefined;

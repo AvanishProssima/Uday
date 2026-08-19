@@ -77,6 +77,12 @@ export const apiConfig = {
       ? "s3"
       : "gcs";
   },
+  // AWS region for the S3 storage backend (required when STORAGE_BACKEND=s3).
+  // Mirrors front/lib/file_storage/config.ts getAwsRegion — explicit region
+  // is mandatory on Fargate (no AWS_REGION injection, no IMDS there).
+  getAwsRegion: (): string => {
+    return EnvironmentConfig.getEnvVariable("AWS_REGION");
+  },
   getTemporalAddress: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_ADDRESS");
   },

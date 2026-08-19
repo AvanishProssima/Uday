@@ -54,6 +54,12 @@ import {
 } from "@connectors/connectors/microsoft/temporal/file";
 import { getMimeTypesToSync } from "@connectors/connectors/microsoft/temporal/mime_types";
 import { connectorsConfig } from "@connectors/connectors/shared/config";
+import {
+  createDeltaJsonStream,
+  deltaSyncFile,
+  readDeltaFromGCSStream,
+  saveDeltaDataToStorage,
+} from "@connectors/connectors/microsoft/lib/delta_storage";
 import { dataSourceConfigFromConnector } from "@connectors/lib/api/data_source_config";
 import {
   concurrentExecutor,
@@ -65,10 +71,6 @@ import {
   upsertDataSourceFolder,
 } from "@connectors/lib/data_sources";
 import { ExternalOAuthTokenError } from "@connectors/lib/error";
-import {
-  getConnectorsStorage,
-  type StorageFileHandle,
-} from "@connectors/lib/file_storage";
 import { getTemporalClient, heartbeat } from "@connectors/lib/temporal";
 import { getActivityLogger } from "@connectors/logger/logger";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
@@ -89,107 +91,6 @@ import type { Client } from "@microsoft/microsoft-graph-client";
 import { GraphError } from "@microsoft/microsoft-graph-client";
 import { WorkflowNotFoundError } from "@temporalio/client";
 import chunk from "lodash/chunk";
-import { Readable } from "stream";
-import { pipeline } from "stream/promises";
-import { parser } from "stream-json";
-import Assembler from "stream-json/Assembler";
-
-// Delta data stored in GCS for Microsoft incremental sync batch processing
-interface DeltaDataInGCS {
-  deltaLink: string;
-  rootNodeIds: string[];
-  sortedChangedItems: DriveItem[];
-  totalItems: number;
-}
-
-// D0: the connectors storage facade (STORAGE_BACKEND switch) replaces the
-// direct GCS bucket singleton.
-function deltaSyncFile(gcsFilePath: string): StorageFileHandle {
-  return getConnectorsStorage().file(
-    connectorsConfig.getDustTmpSyncBucketName(),
-    gcsFilePath
-  );
-}
-
-// Creates a readable stream that yields JSON chunks for DeltaDataInGCS.
-// This avoids calling JSON.stringify on the entire object, which can fail
-// with "Invalid string length" for large arrays (JavaScript string limit ~512MB).
-function createDeltaJsonStream(
-  deltaLink: string,
-  rootNodeIds: string[],
-  sortedChangedItems: DriveItem[],
-  totalItems: number
-): Readable {
-  let index = 0;
-  let sentHeader = false;
-  let sentFooter = false;
-
-  return new Readable({
-    read() {
-      if (!sentHeader) {
-        // Write the opening of the JSON object and all fields except the array items
-        const header =
-          `{"deltaLink":${JSON.stringify(deltaLink)}` +
-          `,"rootNodeIds":${JSON.stringify(rootNodeIds)}` +
-          `,"totalItems":${totalItems}` +
-          `,"sortedChangedItems":[`;
-        this.push(header);
-        sentHeader = true;
-        return;
-      }
-
-      if (index < sortedChangedItems.length) {
-        // Write each item individually (each item is small enough to stringify)
-        const prefix = index > 0 ? "," : "";
-        this.push(prefix + JSON.stringify(sortedChangedItems[index]));
-        index++;
-        return;
-      }
-
-      if (!sentFooter) {
-        // Close the array and object
-        this.push("]}");
-        sentFooter = true;
-        return;
-      }
-
-      // Signal end of stream
-      this.push(null);
-    },
-  });
-}
-
-// Reads delta data from a GCS file using streaming JSON parsing.
-// This avoids calling buffer.toString() which can fail with "Invalid string length"
-// for very large files (JavaScript string limit ~512MB).
-// Uses stream-json's Assembler to reconstruct the object from a token stream.
-async function readDeltaFromGCSStream(
-  file: StorageFileHandle
-): Promise<DeltaDataInGCS> {
-  const readStream = file.createReadStream();
-  const jsonParser = parser();
-
-  try {
-    const assembler = Assembler.connectTo(jsonParser);
-    const done = new Promise<DeltaDataInGCS>((resolve, reject) => {
-      assembler.on("done", (asm: Assembler) =>
-        resolve(asm.current as DeltaDataInGCS)
-      );
-      jsonParser.on("error", reject);
-    });
-
-    // `pipeline()` ensures both streams are torn down on error or completion, releasing the
-    // underlying TLS socket back to the agent pool.
-    const [, result] = await Promise.all([
-      pipeline(readStream, jsonParser),
-      done,
-    ]);
-    return result;
-  } finally {
-    readStream.destroy();
-    jsonParser.destroy();
-  }
-}
 
 const FILES_SYNC_CONCURRENCY = 10;
 const DELETE_CONCURRENCY = 5;
@@ -1665,9 +1566,6 @@ export async function fetchDeltaForRootNodesInDrive({
   const timestamp = Date.now();
   const gcsFilePath = `microsoft-delta-sync/${connectorId}/${driveId}/${timestamp}_delta.json`;
 
-  // Upload the delta data to GCS
-  const file = deltaSyncFile(gcsFilePath);
-
   // Process changes in batches of 1000.
   // getFullDeltaResults already dedups by id (last write wins), so no extra
   // pass is needed here; avoid an extra full copy of the delta set.
@@ -1751,24 +1649,16 @@ export async function fetchDeltaForRootNodesInDrive({
 
   // Use streaming JSON write to avoid "Invalid string length" error
   // when the delta data is too large to stringify at once.
-  const jsonStream = createDeltaJsonStream(
+  await saveDeltaDataToStorage({
+    connectorId,
     deltaLink,
+    driveId,
+    gcsFilePath,
     rootNodeIds,
     sortedChangedItems,
-    totalItems
-  );
-
-  const writeStream = file.createWriteStream({
-    contentType: "application/json",
-    metadata: {
-      connectorId: connectorId.toString(),
-      driveId,
-      timestamp: timestamp.toString(),
-      type: "microsoft-delta-sync",
-    },
+    timestamp,
+    totalItems,
   });
-
-  await pipeline(jsonStream, writeStream);
 
   logger.info(
     {

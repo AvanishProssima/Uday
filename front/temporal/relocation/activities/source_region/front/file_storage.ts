@@ -22,19 +22,10 @@ export async function startTransferFrontPublicFiles({
   sourceRegion: RegionType;
   workspaceId: string;
 }): Promise<string> {
-  // D0 gate (issue #53, in-ticket decision 2026-08-19): the transfer SDK is
-  // GCP-native (Storage Transfer Service jobs). On STORAGE_BACKEND=s3 it is
-  // explicitly UNSUPPORTED for AWS v1 - fail loudly here rather than deep in
-  // the SDK with GCP-shaped errors. The S3-native port is the recorded
-  // post-cutover follow-up.
-  if (fileStorageConfig.getStorageBackend() === "s3") {
-    throw new Error(
-      "Relocation transfer is unsupported on STORAGE_BACKEND=s3 (GCP " +
-        "Storage Transfer Service SDK). This workflow must not be started " +
-        "in AWS v1; the S3-native port is a recorded follow-up (issue #53)."
-    );
-  }
-
+  // D0 gate (issue #53): lives at the StorageTransferService constructor (the
+  // service boundary) so EVERY relocation entry point — this one, private
+  // files, table files, and status polling — fails loudly and uniformly on
+  // STORAGE_BACKEND=s3 before any GCP SDK module loads.
   const storageTransferService = new StorageTransferService();
 
   const localLogger = logger.child({

@@ -22,14 +22,12 @@
  * 5. Return immediately with a link to the Temporal UI
  */
 
+import { writeAccessibilityCheckChunk } from "@connectors/connectors/notion/lib/accessibility_check_files";
 import { QUEUE_NAME } from "@connectors/connectors/notion/temporal/config";
 import { checkResourcesAccessibilityWorkflow } from "@connectors/connectors/notion/temporal/workflows/check_resources_accessibility";
-import { connectorsConfig } from "@connectors/connectors/shared/config";
 import { getTemporalClient } from "@connectors/lib/temporal";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
 import type { ModelId } from "@connectors/types";
-import { isDevelopment } from "@connectors/types";
-import { Storage } from "@google-cloud/storage";
 import { readFile } from "fs/promises";
 import { makeScript } from "scripts/helpers";
 
@@ -164,17 +162,13 @@ makeScript(
       return;
     }
 
-    // Initialize GCS
-    const storage = new Storage({
-      keyFilename: isDevelopment()
-        ? connectorsConfig.getServiceAccount()
-        : undefined,
-    });
-    const bucket = storage.bucket(connectorsConfig.getDustTmpSyncBucketName());
+    // D0: chunks go through the connectors storage facade (one module owns
+    // the accessibility-check file format — the writer carries the
+    // dustInternal marker the Temporal reader validates).
     const gcsPrefix = `notion-check-accessibility/${connectorId}/${name}/${Date.now()}`;
 
-    // Upload chunks to GCS and collect file paths
-    logger.info({ gcsPrefix }, "Uploading chunks to GCS");
+    // Upload chunks to storage and collect file paths
+    logger.info({ gcsPrefix }, "Uploading chunks to storage");
     const gcsFilePaths: string[] = [];
 
     for (let i = 0; i < chunks.length; i++) {
@@ -182,22 +176,12 @@ makeScript(
       if (!chunk || chunk.length === 0) {
         throw new Error(`Empty chunk at index ${i} - this should never happen`);
       }
-      const csvLines = ["notion_id,type"];
-      for (const resource of chunk) {
-        csvLines.push(`${resource.resourceId},${resource.resourceType}`);
-      }
 
-      const fileName = `${gcsPrefix}/chunk_${i}.csv`;
-      await bucket.file(fileName).save(csvLines.join("\n"), {
-        metadata: {
-          contentType: "text/csv",
-          metadata: {
-            dustInternal: "notion-accessibility-check",
-            connectorId: connectorId.toString(),
-            chunkIndex: i.toString(),
-            resourceCount: chunk.length.toString(),
-          },
-        },
+      const fileName = await writeAccessibilityCheckChunk({
+        chunk,
+        chunkIndex: i,
+        connectorId,
+        gcsPrefix,
       });
 
       // Add the file path to the list
@@ -209,7 +193,7 @@ makeScript(
           fileName,
           resourceCount: chunk.length,
         },
-        "Uploaded chunk to GCS"
+        "Uploaded chunk to storage"
       );
     }
 
