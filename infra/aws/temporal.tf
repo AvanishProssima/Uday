@@ -1,8 +1,9 @@
 # ---------------------------------------------------------------------------
 # Phase C5 - Self-hosted Temporal (issue #11): temporalio/auto-setup on ECS,
-# with its OWN RDS (temporal + temporal_visibility DBs) and its OWN OpenSearch
-# domain (advanced-visibility store). Pattern-deps on C1 (rds.tf) and C3
-# (opensearch.tf); NOT shared resources with either.
+# with its OWN RDS (a single `temporal` database - RDS creates it at provision
+# via db_name; there is NO SQL visibility DB, OpenSearch carries visibility)
+# and its OWN OpenSearch domain (advanced-visibility store). Pattern-deps on
+# C1 (rds.tf) and C3 (opensearch.tf); NOT shared resources with either.
 #
 # DECISIONS (operator-approved 2026-08-18, D1-D4):
 #   D1 - This file creates the ECS CLUSTER (`${local.name_prefix}-ecs`); D2
@@ -34,6 +35,13 @@
 # via the execution role grant below. D7 later migrates nothing here - this
 # secret is already a Secrets Manager object created in C5, per the round-2
 # self-contained decision.
+#
+# ROTATION (PR #75 review): RDS rotates the managed secret every 7 days
+# (default; not changeable via Terraform), but ECS resolves `secrets` only
+# at container start. Section (7) closes the gap: EventBridge rule on the
+# secret's native "Secret Label Updated" (AWSCURRENT) event -> Lambda ->
+# ECS UpdateService force_new_deployment. See README "Password rotation &
+# recovery".
 # ---------------------------------------------------------------------------
 
 # (1) Security groups. The task SG is the hub: 7233 ingress from the VPC (D2
@@ -123,9 +131,14 @@ resource "aws_security_group" "temporal_opensearch" {
 
 # (2) The stateful substrate - RDS. Mirrors rds.tf (C1) minus the app-specific
 # parts: no replica (Temporal's DB is modest and Multi-AZ covers availability),
-# force_ssl pinned 0 (see the D4-ADJACENT note up top). auto-setup creates the
-# two logical databases (temporal, temporal_visibility) and their schemas at
-# boot - the master user carries CREATEDB for exactly that.
+# force_ssl pinned 0 (see the D4-ADJACENT note up top). RDS itself creates the
+# `temporal` database at provision (db_name below): auto-setup's script SKIPS
+# createdb when DBNAME == POSTGRES_USER (temporal == temporal), so the
+# database must already exist before the task boots - schema setup is all
+# auto-setup does on the SQL side. The SQL visibility DB is never created nor
+# needed: ENABLE_ES=true makes OpenSearch the visibility store (auto-setup
+# skips SQL visibility setup entirely when ES is enabled). The RDS master user
+# retains CREATEDB, but nothing in C5 depends on it.
 resource "aws_db_subnet_group" "temporal" {
   name        = "${local.name_prefix}-temporal-db-subnet-group"
   description = "Private subnets for the ${local.name_prefix} Temporal RDS instance (Phase C5)."
@@ -178,6 +191,13 @@ resource "aws_db_instance" "temporal" {
   # execution role + ":password::" field extract - see the task definition).
   username                    = "temporal"
   manage_master_user_password = true
+
+  # BOOTSTRAP-CRITICAL (PR #75 review): auto-setup skips createdb when
+  # DBNAME == POSTGRES_USER (temporal == temporal), and a fresh RDS instance
+  # ships only the `postgres` database - without this, schema setup hits a
+  # nonexistent `temporal` database and the task crash-loops. RDS creates it
+  # here at provision instead.
+  db_name = "temporal"
 
   storage_encrypted = true
   kms_key_id        = aws_kms_key.foundation.arn
@@ -261,6 +281,12 @@ resource "aws_opensearch_domain" "temporal" {
 
   vpc_options {
     subnet_ids = [aws_subnet.private[0].id, aws_subnet.private[1].id]
+
+    # PR #75 review: without security_group_ids AWS attaches the VPC DEFAULT
+    # security group to the domain ENIs - the 443-from-task-SG ingress rule
+    # above would never be enforced and ES_SEEDS could not reach the domain.
+    # Mirrors the C3 app-domain pattern (opensearch.tf).
+    security_group_ids = [aws_security_group.temporal_opensearch.id]
   }
 
   # No FGAC (file header): the SG is the auth boundary - 443 from the Temporal
@@ -372,7 +398,7 @@ resource "aws_ecs_task_definition" "temporal" {
   network_mode             = "awsvpc"
   cpu                      = 1024
   memory                   = 2048
-  execution_role_arn       = aws_iam_role.temporal_task_execution.id
+  execution_role_arn       = aws_iam_role.temporal_task_execution.arn
   # No task role: the server needs no AWS API access beyond its execution role.
   task_role_arn = null
 
@@ -395,8 +421,11 @@ resource "aws_ecs_task_definition" "temporal" {
       ]
 
       environment = [
-        # SQL persistence (auto-setup creates both DBs + schemas at boot; the
-        # master user carries CREATEDB).
+        # SQL persistence. RDS pre-creates the `temporal` database (db_name);
+        # auto-setup only applies the schema at boot (it skips createdb when
+        # DBNAME == POSTGRES_USER). VISIBILITY_DBNAME is INERT while
+        # ENABLE_ES=true - no SQL visibility database is created or used;
+        # ES advanced visibility carries it (ES_VIS_TYPE=advanced below).
         { name = "DB", value = "postgres12" },
         { name = "DB_PORT", value = "5432" },
         { name = "POSTGRES_SEEDS", value = aws_db_instance.temporal.address },
@@ -462,8 +491,151 @@ resource "aws_ecs_service" "temporal" {
   # "endpoint" is the task ENI's private IP (README C5 - fetch via
   # describe-tasks). D5 adds Cloud Map DNS for stable names.
 
+  # The task fetches its secret via the execution role at container start;
+  # ordering the service after the role POLICY kills the classic first-boot
+  # race where the task starts before the grant propagates and fails to
+  # fetch POSTGRES_PWD ("unable to assume the execution role" crash-loop
+  # until ECS retries land after propagation).
+  depends_on = [aws_iam_role_policy.temporal_task_execution]
+
   tags = merge(local.common_tags, {
     Name  = "${local.name_prefix}-temporal"
     Phase = "C"
   })
+}
+
+# (7) Rotation-triggered redeploy (PR #75 review, P1): keep the running task
+# in step with the 7-day RDS-managed password rotation. EventBridge matches
+# the secret's NATIVE "Secret Label Updated" event (source aws.secretsmanager
+# - enabled by default for every secret, default bus). The pattern is scoped
+# THREE ways: detail-type, labelUpdated=AWSCURRENT (the label Secrets Manager
+# moves when the active value changes - covers rotation AND manual updates),
+# and resources=[the temporal secret ARN] - the C1 app-DB RDS-managed secret
+# rotates on the same cadence and must NOT redeploy Temporal. The Lambda
+# re-checks the ARN (belt-and-braces) and forces a new deployment, which
+# starts a replacement container that re-resolves POSTGRES_PWD at boot.
+resource "aws_cloudwatch_log_group" "temporal_rotation_redeploy" {
+  name              = "/aws/lambda/${local.name_prefix}-temporal-rotation-redeploy"
+  retention_in_days = 30
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-temporal-rotation-redeploy-logs"
+    Phase = "C"
+  })
+}
+
+data "aws_iam_policy_document" "lambda_assume" {
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["lambda.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "temporal_rotation_redeploy" {
+  name               = "${local.name_prefix}-temporal-rotation-redeploy"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-temporal-rotation-redeploy"
+    Phase = "C"
+  })
+}
+
+resource "aws_iam_role_policy" "temporal_rotation_redeploy" {
+  name = "${local.name_prefix}-temporal-rotation-redeploy"
+  role = aws_iam_role.temporal_rotation_redeploy.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "WriteOwnLogs"
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogStream",
+          "logs:PutLogEvents",
+        ]
+        Resource = "${aws_cloudwatch_log_group.temporal_rotation_redeploy.arn}:*"
+      },
+      {
+        # Exactly one permission on exactly one resource: force a new
+        # deployment of the Temporal service. No ecs:*, no cluster-wide grant.
+        Sid      = "ForceTemporalRedeploy"
+        Effect   = "Allow"
+        Action   = ["ecs:UpdateService"]
+        Resource = aws_ecs_service.temporal.id
+      },
+    ]
+  })
+}
+
+data "archive_file" "temporal_rotation_redeploy" {
+  type        = "zip"
+  source_file = "${path.module}/lambda/temporal_rotation_redeploy.py"
+  # .terraform/ is gitignored; the zip is a build artifact, not source.
+  output_path = "${path.module}/.terraform/tmp/temporal_rotation_redeploy.zip"
+}
+
+resource "aws_lambda_function" "temporal_rotation_redeploy" {
+  function_name = "${local.name_prefix}-temporal-rotation-redeploy"
+  role          = aws_iam_role.temporal_rotation_redeploy.arn
+
+  runtime       = "python3.13"
+  handler       = "temporal_rotation_redeploy.handler"
+  architectures = ["arm64"]
+
+  filename         = data.archive_file.temporal_rotation_redeploy.output_path
+  source_code_hash = data.archive_file.temporal_rotation_redeploy.output_base64sha256
+
+  timeout = 30
+
+  environment {
+    variables = {
+      TEMPORAL_ECS_CLUSTER   = aws_ecs_cluster.main.name
+      TEMPORAL_ECS_SERVICE   = aws_ecs_service.temporal.name
+      TEMPORAL_DB_SECRET_ARN = aws_db_instance.temporal.master_user_secret[0].secret_arn
+    }
+  }
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-temporal-rotation-redeploy"
+    Phase = "C"
+  })
+}
+
+resource "aws_cloudwatch_event_rule" "temporal_db_rotation" {
+  name        = "${local.name_prefix}-temporal-db-rotation"
+  description = "Temporal RDS master-secret rotation (AWSCURRENT label move) triggers an ECS redeploy so the task re-resolves the password."
+
+  event_pattern = jsonencode({
+    source      = ["aws.secretsmanager"]
+    detail-type = ["Secret Label Updated"]
+    resources   = [aws_db_instance.temporal.master_user_secret[0].secret_arn]
+    detail = {
+      labelUpdated = ["AWSCURRENT"]
+    }
+  })
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-temporal-db-rotation"
+    Phase = "C"
+  })
+}
+
+resource "aws_cloudwatch_event_target" "temporal_db_rotation" {
+  rule = aws_cloudwatch_event_rule.temporal_db_rotation.name
+  arn  = aws_lambda_function.temporal_rotation_redeploy.arn
+}
+
+resource "aws_lambda_permission" "temporal_db_rotation" {
+  statement_id  = "AllowEventBridgeTemporalDbRotation"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.temporal_rotation_redeploy.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.temporal_db_rotation.arn
 }

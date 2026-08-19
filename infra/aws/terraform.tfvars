@@ -104,8 +104,9 @@ qdrant_deletion_protection   = true
 # Phase C5 - Self-hosted Temporal on ECS
 # ---------------------------------------------------------------------------
 # PG pin mirrors the app RDS (db_engine_version above); bump both together,
-# reviewed. auto-setup creates the temporal + temporal_visibility DBs and
-# schemas at boot (master user carries CREATEDB) - no manual SQL step.
+# reviewed. RDS creates the single `temporal` database at provision (db_name
+# in temporal.tf); auto-setup only applies the schema at boot - no manual SQL
+# step, and no SQL visibility DB (OpenSearch carries visibility).
 temporal_db_engine_version = "16.14"
 temporal_db_engine_major   = "16"
 

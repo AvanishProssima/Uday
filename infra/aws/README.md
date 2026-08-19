@@ -945,9 +945,11 @@ table; it is load-bearing for Phase D regardless).
 
 `temporal.tf` provisions the platform's workflow engine as self-hosted
 `temporalio/auto-setup` (exact-tag pinned, arm64/Graviton) — with **its own
-RDS** (`temporal` + `temporal_visibility` DBs, auto-created at boot) and
-**its own OpenSearch domain** (advanced visibility; the 3 custom search
-attributes REQUIRE it — SQL-only visibility does not carry them). No shared
+RDS** (a single `temporal` database — RDS itself creates it at provision via
+`db_name`; there is **no SQL visibility DB**: with `ENABLE_ES=true`,
+auto-setup skips SQL visibility setup entirely, and the dedicated
+**OpenSearch domain** below is the visibility store — the 3 custom search
+attributes REQUIRE it, SQL-only visibility does not carry them). No shared
 resources with C1/C3 — pattern reuse only.
 
 **Decisions (operator, 2026-08-18):** D1 — this file creates the **ECS
@@ -970,6 +972,9 @@ mTLS + PG TLS are the recorded post-cutover hardening items.
 **RDS-managed** (`manage_master_user_password`) — never in TF state, no
 `TF_VAR_*`, no `.env.aws-prod-temporal.local`. ECS injects it from the
 RDS-managed secret (`:password::` field extract) via the execution-role grant.
+The secret **rotates every 7 days** (RDS-managed default, not changeable via
+Terraform) — a rule → Lambda → redeploy path keeps the task in step
+(**"Password rotation & recovery"** below).
 
 ### Pre-apply (operator)
 
@@ -989,12 +994,14 @@ acceptance):
 
 ```bash
 # (1) Task IP. The task must be RUNNING first (first boot pulls the image and
-#     runs DB/ES schema setup — give it ~2-5 min).
+#     runs DB/ES schema setup — give it ~2-5 min). NOTE the key casing:
+#     DescribeTasks attachment details use `privateIPv4Address` (capital V) —
+#     `privateIpv4Address` silently matches nothing.
 TASK_ARN=$(aws ecs list-tasks --cluster prossima-prod-ecs \
   --service-name prossima-prod-temporal --query 'taskArns[0]' --output text)
 TEMPORAL_TASK_IP=$(aws ecs describe-tasks --cluster prossima-prod-ecs \
   --tasks "$TASK_ARN" \
-  --query 'tasks[0].attachments[0].details[?name==`privateIpv4Address`].value' \
+  --query 'tasks[0].attachments[0].details[?name==`privateIPv4Address`].value | [0]' \
   --output text)
 
 # (2) Reach it from the laptop: launch the C1 SSM bastion (Phase C1 "Operator
@@ -1004,7 +1011,10 @@ aws ssm start-session --target "$BASTION_ID" \
   --document-name AWS-StartPortForwardingSessionToRemoteHost \
   --parameters "{\"host\":[\"$TEMPORAL_TASK_IP\"],\"portNumber\":[\"7233\"],\"localPortNumber\":[\"7233\"]}"
 
-# (3) CLI proofs (install once on the bastion: `curl -sSf https://temporal.io/cli | sh`).
+# (3) CLI proofs — run these ON THE LAPTOP (the same host the tunnel binds;
+#     the bastion is only the relay — its loopback cannot reach the laptop's
+#     127.0.0.1). Install the CLI once on the laptop:
+#     `curl -sSf https://temporal.io/cli | sh`.
 #     Plaintext per D4 — TLS is explicitly disabled for the smoke.
 temporal operator cluster health --address 127.0.0.1:7233 --tls-disable    # serving: true
 temporal operator namespace describe default --address 127.0.0.1:7233 --tls-disable
@@ -1025,8 +1035,52 @@ temporal operator search-attribute create \
   --name connectorId --type Int \
   --name conversationId --type Text \
   --name workspaceId --type Text
-temporal operator search-attribute list --address 127.0.0.1:7233 --tls-disable \
-  | grep -E "connectorId|conversationId|workspaceId" | wc -l   # 3
+#     Assert the count — `grep | wc -l` alone would exit 0 on ZERO matches.
+ATTR_COUNT=$(temporal operator search-attribute list --address 127.0.0.1:7233 --tls-disable \
+  | grep -cE "connectorId|conversationId|workspaceId")
+test "$ATTR_COUNT" -eq 3 \
+  || { echo "SMOKE FAIL: expected 3 search attributes, found $ATTR_COUNT"; exit 1; }
+```
+
+### Password rotation & recovery
+
+The RDS-managed master secret **rotates every 7 days** by default (AWS
+default for RDS-managed master user passwords; the schedule is not settable
+through Terraform). ECS resolves a task's `secrets` **only at container
+start**, so the rotation needs a redeploy path:
+
+- **Automatic (the fix):** the rotation moves the secret's `AWSCURRENT`
+  staging label → EventBridge rule `prossima-prod-temporal-db-rotation`
+  (native `Secret Label Updated` event, **resource-scoped to this secret's
+  ARN only** — the C1 app-DB secret rotates on the same cadence and must not
+  trigger this) → Lambda `prossima-prod-temporal-rotation-redeploy` →
+  `ecs:UpdateService --force-new-deployment` (the one permission it holds,
+  on this one service). The replacement container re-resolves `POSTGRES_PWD`
+  at boot. Expect a brief single-task restart (seconds; workflow starts
+  pause and workers retry — same accepted family as the D3 outage posture).
+- **Staleness window:** between the label move and the redeploy, the running
+  task's *new* DB connections would fail auth (existing pool connections
+  survive). The event fires within seconds, so the window is small.
+  **Fallbacks:** any container restart re-resolves secrets (a crashed task
+  self-heals on reboot), and manual recovery is one command:
+  `aws ecs update-service --cluster prossima-prod-ecs --service prossima-prod-temporal --force-new-deployment`.
+- **Failed rotations are non-events:** if rotation *fails*, `AWSCURRENT`
+  never moves — no event, no redeploy, and the old password stays valid
+  (no outage). Watch the Lambda's log group
+  (`/aws/lambda/prossima-prod-temporal-rotation-redeploy`) if you suspect
+  rotation trouble.
+
+**Manual test (post-apply, harmless — just triggers a rolling redeploy):**
+
+```bash
+SECRET_ARN=$(terraform output -raw temporal_rds_master_secret_arn)
+aws lambda invoke \
+  --function-name prossima-prod-temporal-rotation-redeploy \
+  --payload "{\"resources\":[\"$SECRET_ARN\"],\"detail\":{\"labelUpdated\":\"AWSCURRENT\"}}" \
+  --cli-binary-format raw-in-base64-out /dev/stdout
+# then confirm a second deployment appears and takes over:
+aws ecs describe-services --cluster prossima-prod-ecs --services prossima-prod-temporal \
+  --query 'services[0].deployments[].[status,runningCount]' --output table
 ```
 
 ### D2 wiring handoff
