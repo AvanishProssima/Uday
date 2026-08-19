@@ -2,6 +2,14 @@ name: Lint & Build & Test (front)
 
 on:
   push:
+    branches: [main]
+    paths:
+      - package-lock.json
+      - sdks/js/**
+      - front/**
+      - sparkle/**
+      - .github/workflows/build-and-test-front.yml
+  pull_request:
     paths:
       - package-lock.json
       - sdks/js/**
@@ -14,13 +22,19 @@ permissions:
   actions: read
   checks: write
 
+# A new push to the same branch/PR supersedes the in-flight run — billing
+# stops at cancellation instead of running both to completion.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     name: Test Shard ${{ matrix.shardIndex }} of ${{ matrix.shardTotal }}
     strategy:
       matrix:
-        shardIndex: [ 1, 2, 3 ]
-        shardTotal: [ 3 ]
+        shardIndex: [ 1, 2 ]
+        shardTotal: [ 2 ]
     runs-on: ubuntu-latest
     services:
       redis:
@@ -81,6 +95,8 @@ jobs:
         with:
           build-sdks: "true"
           build-sparkle: "true"
+      - name: Lint audit log schemas
+        run: npm -w front run lint:audit-log-schemas
       - name: Typecheck
         run: npm -w front run tsgo -- --version && npm -w front run tsgo
       - name: Build Temporal Bundles
@@ -88,11 +104,3 @@ jobs:
         env:
           FRONT_DATABASE_URI: "postgres://fake:fake@localhost:5432/fake"
         run: npm run build:temporal-bundles
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - name: Setup Node Dependencies
-        uses: ./.github/actions/setup-node-deps
-      - name: Lint audit log schemas
-        run: npm -w front run lint:audit-log-schemas
