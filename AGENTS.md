@@ -2,6 +2,50 @@
 
 # Work history
 
+## CI cost reduction — concurrency, changed-files biome, PR-scoped triggers (added 2026-08-18)
+
+Measured baseline (200 runs / 28h window): **~42.8k billed min/month** (~1,430/day;
+front-api 95.6 min/run, front 38.4, Biome 12.8). Five changes landed in one PR,
+modeled at **~50% cut** (the optional follow-up — dropping post-merge `main`
+re-runs — would add 33% more):
+
+1. **`concurrency` + `cancel-in-progress`** on the 6 heavy workflows — 12
+   superseded runs in the window measured **29% of all billed minutes** (the
+   single biggest lever; 4 lines of YAML per workflow).
+2. **Biome gate checks changed files only** — `biome ci --changed
+   --since=origin/main` (fetch-depth: 0). Full-repo `biome ci .` costs ~10 min
+   (61 CPU-min over ~10k files — cost is linear in scan surface, not one bad
+   file); `--changed` is ~48× faster (13s measured). Weekly Monday-03:00-UTC
+   schedule + workflow_dispatch re-runs the full repo as a drift backstop.
+   Deleted the redundant root `npm ci` "Install Biome" step (biome is a root
+   devDep; actions/cache `cache-hit` is only `true` on exact-key hits, so the
+   shared action already installs on prefix restores — the step was pure
+   waste in every case). `@getgrit/cli` pinned as exact root devDep
+   (0.1.0-alpha.1743007075) — `npm run test:grit` resolves it from
+   node_modules/.bin (40/40 pattern samples pass locally in ~1s).
+3. **Triggers `pull_request` + `push: [main]`** for all 8 touched workflows;
+   core/egress-proxy/dust-sandbox lost their per-push `dorny/paths-filter`
+   `check-changes` jobs (~3 min on EVERY push × 22 runs/window each) —
+   workflow-level `paths` now gates them (PR events diff the full PR branch,
+   preserving the old vs-main semantics). SAFE because the repo is private on
+   GitHub Free → branch protection cannot exist → no required checks to strand.
+4. **Shard matrices 3→2** (front, front-api): billing sums jobs, so each
+   shard's ~4 min fixed setup was pure multiplication; front's standalone
+   `lint` job (1.6 min setup for a 20s grep) folded into `tsgo`.
+   Known: front-api shard 1 historically ran ~46% heavier (vitest balances by
+   file count, not duration).
+5. **Marketing decoupled from `front/**`** — verified marketing imports
+   NOTHING from front/ (no `@app/*` alias; only sparkle via transpilePackages).
+
+**Gotchas:** `biome --changed` diffs git REFS, not the working tree — verify
+pre-commit with `npx biome ci package.json` (or commit first). raw.githubuser
+content.com flaked on the actionlint download from this WSL2 host —
+`gh release download v1.7.12 -R rhysd/actionlint` works.
+
+**Verification:** actionlint 1.7.12 (same version as CI) exit 0 repo-wide;
+biome clean on package.json; grit 40/40; the PR itself exercises the new
+`pull_request` triggers end-to-end (package-lock.json is in every path filter).
+
 ## C3 OpenSearch client swap — review-fix pass on PR #67 (added 2026-08-16; NOT merged)
 
 The operator's reviewer (killer-block-coder-95) CHANGES_REQUESTED PR #67 with

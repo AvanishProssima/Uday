@@ -2,15 +2,31 @@ name: Lint & Build (marketing)
 
 on:
   push:
+    branches: [main]
     paths:
       - package-lock.json
       - marketing/**
-      - front/**
+      - sparkle/**
+      - .github/workflows/build-and-test-marketing.yml
+  # NOTE: marketing imports NOTHING from front/ (verified: its tsconfig has no
+  # @app/* alias and its only cross-workspace dep is sparkle via
+  # transpilePackages) — do not re-add front/** here; it billed a full
+  # typecheck+build on every front-only change.
+  pull_request:
+    paths:
+      - package-lock.json
+      - marketing/**
       - sparkle/**
       - .github/workflows/build-and-test-marketing.yml
 
 permissions:
   contents: read
+
+# A new push to the same branch/PR supersedes the in-flight run — billing
+# stops at cancellation instead of running both to completion.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
 
 jobs:
   tsgo:

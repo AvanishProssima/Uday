@@ -2,6 +2,13 @@ name: Lint & Build & Test (connectors)
 
 on:
   push:
+    branches: [main]
+    paths:
+      - package-lock.json
+      - sdks/js/**
+      - connectors/**
+      - .github/workflows/build-and-test-connectors.yml
+  pull_request:
     paths:
       - package-lock.json
       - sdks/js/**
@@ -11,6 +18,12 @@ on:
 permissions:
   contents: read
   pull-requests: write
+
+# A new push to the same branch/PR supersedes the in-flight run — billing
+# stops at cancellation instead of running both to completion.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
 
 jobs:
   tsgo:

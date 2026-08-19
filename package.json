@@ -29,6 +29,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.1",
+    "@getgrit/cli": "0.1.0-alpha.1743007075",
     "@typescript/native-preview": "^7.0.0-dev.20260608.1",
     "knip": "^5.80.0",
     "lefthook": "2.1.8",
