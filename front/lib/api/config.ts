@@ -585,12 +585,36 @@ const config = {
   getTemporalFrontNamespace: () => {
     return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_NAMESPACE");
   },
+  // Node env with the same default getConnectionOptions used to inline
+  // (["production","staging"].includes(...) defines "deployed"). Mirrors the
+  // GEN11 example's getNodeEnv() shape; connectors/src/lib/api/config.ts.
+  getNodeEnv: (): string => {
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("NODE_ENV") ?? "development"
+    );
+  },
+  // Cert paths for Temporal Cloud client mTLS (TEMPORAL_MTLS unset/on).
+  getTemporalCertPath: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_CERT_PATH");
+  },
+  getTemporalCertKeyPath: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_CERT_KEY_PATH");
+  },
   // Self-hosted Temporal (e.g. on ECS, TICKET-C5) overrides the server address;
   // unset → getConnectionOptions derives it from the namespace (Temporal Cloud,
   // `.tmprl.cloud`). Honored only in production/staging — the non-deployed path
   // returns `{}` before reading this.
   getTemporalAddress: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_ADDRESS");
+  },
+  // TEMPORAL_MTLS=off is the EXPLICIT opt-out from client mTLS for self-hosted
+  // Temporal running plaintext inside the VPC (C5 round-2 decision, 2026-08-14:
+  // never silent inference — a forgotten cert secret must fail loudly, not
+  // quietly yield plaintext). Only the exact string "off" opts out; anything
+  // else (unset, "on", a typo) keeps mTLS — the fail-safe direction. Mirrored
+  // in connectors/src/lib/api/config.ts.
+  getTemporalMtlsDisabled: (): boolean => {
+    return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_MTLS") === "off";
   },
   // Deployment component name. Set via DD_SERVICE in helm values per deployment.
   getServiceName: (): string | undefined => {

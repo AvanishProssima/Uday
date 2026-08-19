@@ -73,4 +73,33 @@ export const apiConfig = {
   getTemporalAddress: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_ADDRESS");
   },
+  // [GEN11]: the temporal connection helpers read these through this module.
+  getTemporalNamespace: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_NAMESPACE");
+  },
+  // Node env with the same default getConnectionOptions used to inline.
+  // Mirrors front/lib/api/config.ts (the duplication is intentional — no
+  // shared config module between the two packages).
+  getNodeEnv: (): string => {
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("NODE_ENV") ?? "development"
+    );
+  },
+  // Cert paths for Temporal Cloud client mTLS (TEMPORAL_MTLS unset/on).
+  getTemporalCertPath: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_CERT_PATH");
+  },
+  getTemporalCertKeyPath: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_CERT_KEY_PATH");
+  },
+  // TEMPORAL_MTLS=off is the EXPLICIT opt-out from client mTLS for self-hosted
+  // Temporal running plaintext inside the VPC (C5 round-2 decision, 2026-08-14:
+  // never silent inference — a forgotten cert secret must fail loudly, not
+  // quietly yield plaintext). Only the exact string "off" opts out; anything
+  // else (unset, "on", a typo) keeps mTLS — the fail-safe direction. Mirrored
+  // in front/lib/api/config.ts; the duplication is intentional (no shared
+  // config module between the two packages).
+  getTemporalMtlsDisabled: (): boolean => {
+    return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_MTLS") === "off";
+  },
 };

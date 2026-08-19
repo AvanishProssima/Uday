@@ -940,3 +940,171 @@ briefly drops single-node redundancy; the staged flow is the reviewed path.
 snapshots (~$0.05/GB-mo, ~$5/mo at 30d × 2 volumes) ≈ **~$66/mo** — plus
 the NAT flip this PR carries (~$96/mo + $0.045/GB, see the foundation cost
 table; it is load-bearing for Phase D regardless).
+
+## Phase C5 — Self-hosted Temporal on ECS
+
+`temporal.tf` provisions the platform's workflow engine as self-hosted
+`temporalio/auto-setup` (exact-tag pinned, arm64/Graviton) — with **its own
+RDS** (a single `temporal` database — RDS itself creates it at provision via
+`db_name`; there is **no SQL visibility DB**: with `ENABLE_ES=true`,
+auto-setup skips SQL visibility setup entirely, and the dedicated
+**OpenSearch domain** below is the visibility store — the 3 custom search
+attributes REQUIRE it, SQL-only visibility does not carry them). No shared
+resources with C1/C3 — pattern reuse only.
+
+**Decisions (operator, 2026-08-18):** D1 — this file creates the **ECS
+cluster** (`prossima-prod-ecs`); **D2 reuses it** for the app tasks. D2
+sizing — `db.t4g.small` **Multi-AZ** + 7d backups (PITR). D3 — visibility
+domain `t3.small.search ×2` zone-aware (derived/degradable data; same
+accepted AZ-loss posture as the app domain). D4 — **plaintext in the VPC**:
+the server serves 7233 plaintext; app clients opt in via
+`TEMPORAL_MTLS=off` (explicit only — never inferred; env-check warns at
+boot). "TLS everywhere" in the GO gate is scoped to internet-facing
+endpoints; this is the documented exception.
+
+**D4-adjacent posture (do not "fix" drive-by):** the Temporal OpenSearch
+domain has **no FGAC** and the Temporal RDS pins **`rds.force_ssl=0`** —
+auto-setup's ES/Postgres clients don't authenticate/negotiate TLS. Isolation
+= VPC-private subnets + task-SG-scoped security groups + CMK at rest. Server
+mTLS + PG TLS are the recorded post-cutover hardening items.
+
+**Secrets — simpler than C2/C3/C4:** the RDS master password is
+**RDS-managed** (`manage_master_user_password`) — never in TF state, no
+`TF_VAR_*`, no `.env.aws-prod-temporal.local`. ECS injects it from the
+RDS-managed secret (`:password::` field extract) via the execution-role grant.
+The secret **rotates every 7 days** (RDS-managed default, not changeable via
+Terraform) — a rule → Lambda → redeploy path keeps the task in step
+(**"Password rotation & recovery"** below).
+
+### Pre-apply (operator)
+
+Nothing secret to generate — the RDS-managed password covers it. The
+required tfvars pins are committed. Then the usual:
+
+```bash
+./tf.sh plan    # expect adds only (SGs, RDS, OpenSearch, ECS cluster/task/service) — 0 destroy
+```
+
+### After `terraform apply` — DoD verification (issue #11)
+
+The Temporal frontend is VPC-private; there is no LB (by design). The
+"endpoint" is the task ENI's private IP. Self-proving via the temporal CLI
+through an SSM bastion (no Cloud Map/ECS machinery — that is D5's
+acceptance):
+
+```bash
+# (1) Task IP. The task must be RUNNING first (first boot pulls the image and
+#     runs DB/ES schema setup — give it ~2-5 min). NOTE the key casing:
+#     DescribeTasks attachment details use `privateIPv4Address` (capital V) —
+#     `privateIpv4Address` silently matches nothing.
+TASK_ARN=$(aws ecs list-tasks --cluster prossima-prod-ecs \
+  --service-name prossima-prod-temporal --query 'taskArns[0]' --output text)
+TEMPORAL_TASK_IP=$(aws ecs describe-tasks --cluster prossima-prod-ecs \
+  --tasks "$TASK_ARN" \
+  --query 'tasks[0].attachments[0].details[?name==`privateIPv4Address`].value | [0]' \
+  --output text)
+
+# (2) Reach it from the laptop: launch the C1 SSM bastion (Phase C1 "Operator
+#     steps"), then port-forward local 7233 -> $TEMPORAL_TASK_IP:7233. Run in
+#     its own shell; stays open.
+aws ssm start-session --target "$BASTION_ID" \
+  --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters "{\"host\":[\"$TEMPORAL_TASK_IP\"],\"portNumber\":[\"7233\"],\"localPortNumber\":[\"7233\"]}"
+
+# (3) CLI proofs — run these ON THE LAPTOP (the same host the tunnel binds;
+#     the bastion is only the relay — its loopback cannot reach the laptop's
+#     127.0.0.1). Install the CLI once on the laptop:
+#     `curl -sSf https://temporal.io/cli | sh`.
+#     Plaintext per D4 — TLS is explicitly disabled for the smoke.
+temporal operator cluster health --address 127.0.0.1:7233 --tls-disable    # serving: true
+temporal operator namespace describe default --address 127.0.0.1:7233 --tls-disable
+
+# DoD "a CLI-executed workflow reaches Running": start one (no worker → it
+# stays Running, which is the point), observe it, then clean up.
+temporal workflow start --workflow-id c5-smoke \
+  --task-queue c5-smoke --type c5smoke \
+  --address 127.0.0.1:7233 --tls-disable
+# describe (NOT show — show prints event history, describe prints the status)
+temporal workflow describe --workflow-id c5-smoke --address 127.0.0.1:7233 --tls-disable \
+  | grep -i "running" || { echo "SMOKE FAIL: not Running"; exit 1; }
+temporal workflow terminate --workflow-id c5-smoke --address 127.0.0.1:7233 --tls-disable
+
+# DoD "search-attribute list shows all 3" (register first — one-time, ever):
+temporal operator search-attribute create \
+  --address 127.0.0.1:7233 --tls-disable \
+  --name connectorId --type Int \
+  --name conversationId --type Text \
+  --name workspaceId --type Text
+#     Assert the count — `grep | wc -l` alone would exit 0 on ZERO matches.
+ATTR_COUNT=$(temporal operator search-attribute list --address 127.0.0.1:7233 --tls-disable \
+  | grep -cE "connectorId|conversationId|workspaceId")
+test "$ATTR_COUNT" -eq 3 \
+  || { echo "SMOKE FAIL: expected 3 search attributes, found $ATTR_COUNT"; exit 1; }
+```
+
+### Password rotation & recovery
+
+The RDS-managed master secret **rotates every 7 days** by default (AWS
+default for RDS-managed master user passwords; the schedule is not settable
+through Terraform). ECS resolves a task's `secrets` **only at container
+start**, so the rotation needs a redeploy path:
+
+- **Automatic (the fix):** the rotation moves the secret's `AWSCURRENT`
+  staging label → EventBridge rule `prossima-prod-temporal-db-rotation`
+  (native `Secret Label Updated` event, **resource-scoped to this secret's
+  ARN only** — the C1 app-DB secret rotates on the same cadence and must not
+  trigger this) → Lambda `prossima-prod-temporal-rotation-redeploy` →
+  `ecs:UpdateService --force-new-deployment` (the one permission it holds,
+  on this one service). The replacement container re-resolves `POSTGRES_PWD`
+  at boot. Expect a brief single-task restart (seconds; workflow starts
+  pause and workers retry — same accepted family as the D3 outage posture).
+- **Staleness window:** between the label move and the redeploy, the running
+  task's *new* DB connections would fail auth (existing pool connections
+  survive). The event fires within seconds, so the window is small.
+  **Fallbacks:** any container restart re-resolves secrets (a crashed task
+  self-heals on reboot), and manual recovery is one command:
+  `aws ecs update-service --cluster prossima-prod-ecs --service prossima-prod-temporal --force-new-deployment`.
+- **Failed rotations are non-events:** if rotation *fails*, `AWSCURRENT`
+  never moves — no event, no redeploy, and the old password stays valid
+  (no outage). Watch the Lambda's log group
+  (`/aws/lambda/prossima-prod-temporal-rotation-redeploy`) if you suspect
+  rotation trouble.
+
+**Manual test (post-apply, harmless — just triggers a rolling redeploy):**
+
+```bash
+SECRET_ARN=$(terraform output -raw temporal_rds_master_secret_arn)
+aws lambda invoke \
+  --function-name prossima-prod-temporal-rotation-redeploy \
+  --payload "{\"resources\":[\"$SECRET_ARN\"],\"detail\":{\"labelUpdated\":\"AWSCURRENT\"}}" \
+  --cli-binary-format raw-in-base64-out /dev/stdout
+# then confirm a second deployment appears and takes over:
+aws ecs describe-services --cluster prossima-prod-ecs --services prossima-prod-temporal \
+  --query 'services[0].deployments[].[status,runningCount]' --output table
+```
+
+### D2 wiring handoff
+
+`TEMPORAL_ADDRESS=<task-ip>:7233` (task ENI IP from the DoD block above; it
+moves on redeploys until **D5 Cloud Map** gives it a stable name) and
+`TEMPORAL_MTLS=off`. ALL FOUR namespace vars map to the self-hosted
+`default` namespace — `TEMPORAL_NAMESPACE`, `TEMPORAL_AGENT_NAMESPACE`,
+`TEMPORAL_CONNECTORS_NAMESPACE`, `TEMPORAL_RELOCATION_NAMESPACE` (the full
+`temporalWorkspaceToEnvVar` map; missing any of them throws in prod for that
+codepath). The app task SGs are granted 7233 ingress against the
+`temporal_task_security_group_id` output.
+
+### Teardown (break-glass)
+
+The Temporal RDS carries `prevent_destroy` (workflow history is not
+reproducible from any other store). Teardown = flip it to false IN CODE and
+set `temporal_db_deletion_protection=false` + `temporal_db_skip_final_snapshot=true`
+in tfvars, apply, then destroy. The OpenSearch visibility domain has NO
+prevent_destroy deliberately (derived data — re-create + re-register the
+search attributes + Temporal's reindex tool rebuilds it).
+
+### Cost (ap-southeast-2, ballpark)
+
+`db.t4g.small` Multi-AZ ≈ **$50/mo** + 20 GB gp3 ≈ **$2/mo** +
+`t3.small.search ×2` ≈ **$53/mo** + 2 × 20 GB gp3 ≈ **$4/mo** + Fargate
+1 vCPU/2 GB arm64 (1 task, ~730 h) ≈ **$22/mo** ≈ **~$131/mo**.

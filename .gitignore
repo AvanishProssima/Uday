@@ -57,6 +57,10 @@ thoughts/*
 # Sandbox provider build scratch dirs
 /front/lib/api/sandbox/providers/sandbox-build-*/
 
+# Python bytecode (infra/aws/lambda sources; py_compile / local runs)
+__pycache__/
+*.pyc
+
 # ZCode session-internal artifacts (plans, transcripts) — not project code
 .zcode/
 

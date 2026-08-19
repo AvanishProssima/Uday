@@ -9,7 +9,12 @@ import { describe, expect, it } from "vitest";
 //      probes read EnvironmentConfig / unmocked config modules directly.
 
 import { EnvironmentConfig } from "@app/types/shared/utils/config";
-import { type Check, classifyValue, runEnvChecks } from "./env-check";
+import {
+  type Check,
+  classifyValue,
+  runEnvChecks,
+  warnIfTemporalPlaintext,
+} from "./env-check";
 
 // EnvironmentConfig caches values for the lifetime of the process; reset it
 // between env mutations so each test observes the freshly-set value.
@@ -283,5 +288,57 @@ describe("runEnvChecks (S3-aware storage — gap-closure GAP 2)", () => {
         ).toBeUndefined();
       }
     );
+  });
+});
+
+describe("warnIfTemporalPlaintext (C5 mTLS opt-out visibility)", () => {
+  // withEnv, file-local idiom: snapshot -> set -> resetCache -> restore.
+  function withEnv(vars: Record<string, string | undefined>, fn: () => void) {
+    const snapshot: Record<string, string | undefined> = {};
+    for (const [k, v] of Object.entries(vars)) {
+      snapshot[k] = process.env[k];
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
+    }
+    resetCache();
+    try {
+      fn();
+    } finally {
+      for (const [k, v] of Object.entries(snapshot)) {
+        if (v === undefined) {
+          delete process.env[k];
+        } else {
+          process.env[k] = v;
+        }
+      }
+      resetCache();
+    }
+  }
+
+  it("warns when prod runs with TEMPORAL_MTLS=off", () => {
+    withEnv({ NODE_ENV: "production", TEMPORAL_MTLS: "off" }, () => {
+      expect(warnIfTemporalPlaintext()).toBe(true);
+    });
+  });
+
+  it("does not warn when mTLS stays on (flag unset)", () => {
+    withEnv({ NODE_ENV: "production", TEMPORAL_MTLS: undefined }, () => {
+      expect(warnIfTemporalPlaintext()).toBe(false);
+    });
+  });
+
+  it("does not warn on a typo value (only exact 'off' opts out)", () => {
+    withEnv({ NODE_ENV: "production", TEMPORAL_MTLS: "of" }, () => {
+      expect(warnIfTemporalPlaintext()).toBe(false);
+    });
+  });
+
+  it("does not warn in dev even with the opt-out set (plaintext is normal there)", () => {
+    withEnv({ NODE_ENV: "development", TEMPORAL_MTLS: "off" }, () => {
+      expect(warnIfTemporalPlaintext()).toBe(false);
+    });
   });
 });

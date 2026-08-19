@@ -235,3 +235,34 @@ output "qdrant_secret_env_vars" {
     QDRANT_CLUSTER_0_API_KEY = "operator-held: .env.aws-prod-qdrant.local (gitignored) -> D2 ECS task secret -> D7 Secrets Manager"
   }
 }
+
+# ---------------------------------------------------------------------------
+# Phase C5 - Self-hosted Temporal outputs (consumed by the C5 DoD runbook,
+# then D2 task env / D5 Cloud Map).
+# ---------------------------------------------------------------------------
+
+output "temporal_rds_endpoint" {
+  description = "Host of the Temporal RDS instance (no port suffix). NOT wired into app env - Temporal's own persistence."
+  value       = aws_db_instance.temporal.address
+}
+
+output "temporal_rds_master_secret_arn" {
+  description = "RDS-managed master-secret ARN. Read only by the temporal task execution role; D7 adopts it into the secrets inventory."
+  value       = aws_db_instance.temporal.master_user_secret[0].secret_arn
+}
+
+output "temporal_opensearch_endpoint" {
+  description = "VPC-private endpoint host of the Temporal visibility domain (no scheme). Consumed by the temporal task env only."
+  value       = aws_opensearch_domain.temporal.endpoint
+}
+
+output "temporal_ecs_cluster_name" {
+  description = "The ECS cluster created in C5 (decision D1) - D2's app task definitions and services REUSE this cluster."
+  value       = aws_ecs_cluster.main.name
+}
+
+output "temporal_task_security_group_id" {
+  description = "SG of the Temporal task - the D2 app task SGs are granted 7233 ingress against THIS id (the tighten step)."
+  value       = aws_security_group.temporal_task.id
+}
+

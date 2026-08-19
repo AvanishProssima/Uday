@@ -36,6 +36,12 @@ terraform {
       # (same disclosure class as the qdrant API key; see qdrant.tf header).
       version = "~> 4.0"
     }
+    archive = {
+      source = "hashicorp/archive"
+      # C5: zips the rotation-redeploy Lambda for aws_lambda_function (see
+      # temporal.tf section 7). Build-time only — no credentials, no state.
+      version = "~> 2.6"
+    }
   }
 }
 
