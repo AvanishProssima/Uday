@@ -80,6 +80,38 @@ and zero steps = GHA account billing/spending limit (not your YAML; job logs
 re-enabling billing. Worktree note: another session owns the main checkout —
 this pass ran in a git worktree.
 
+## Phase C COMPLETE + Phase D started (added 2026-08-19)
+
+**Phase C is DONE, all DoDs verified live:** C3 (icu x2, green, 401, 3
+indices+aliases) #9 closed; C4 (200/401 both nodes, Raft formed; two
+live-caught fixes: volume-attach race -> designed fail-closed rerun; XFS
+label >12 chars #78) #10 closed; C5 (SERVING, default namespace, 3 search
+attributes, smoke workflow RUNNING; ES empty-auth trap fixed via
+server/bootstrap split #79; temporal RDS break-glass replace per the
+documented path, protections restored) #11 closed. **7/7 images in ECR**
+(OIDC + Depot + model-config bucket all landed: #70 merged+applied,
+MODEL_CONFIG_BUCKET set, bucket+grant #74 merged+applied). GHA billing
+relapsed once (spending limit) - fixed by operator. S3-native state locking
+(#72) + dynamodb_table deprecation closed.
+
+**Phase D inputs landed:** domain = prossimatech.com @ Hostinger (no NS
+records in their editor -> subdomain delegation impossible; CNAME path:
+ACM cert for app.prossimatech.com + wildcard **ISSUED** off one Hostinger
+validation CNAME; Route53 zone retained for a future full transfer) — PR
+#80. **Gotchas:** awscli on this host has a broken arg parser for several
+commands (modify-db-instance, describe-certificate, ecs register) — use
+botocore directly (PYTHONPATH=/usr/lib/python3/dist-packages/awscli);
+OpenSearch access-policy front rejects ANY Authorization header that is
+not SigV4 (auto-setup's curl -u ":" loops forever - hence the bootstrap
+split); ECS task IP detail key is privateIPv4Address (capital V); tunnels
+launched inside a completing Bash call die with the shell (use
+run_in_background).
+
+**D0 (#77, draft):** facade + webhook + notion + microsoft ported
+(tsgo clean); remaining: github gcs_repository (paginated getFiles +
+setMetadata - wider surface), relocation storage-transfer gate, facade
+unit tests.
+
 ## C5 self-hosted Temporal — review-fix pass on PR #75 (added 2026-08-19; NOT merged)
 
 killer-block-coder-95 CHANGES_REQUESTED PR #75 with 5×P1 + 1×P2. **All six

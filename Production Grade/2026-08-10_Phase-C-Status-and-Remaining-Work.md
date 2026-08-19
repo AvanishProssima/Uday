@@ -362,7 +362,7 @@ expected — Phase C and the IAM/SG wiring in D2 are designed to converge.
    STILL PENDING** (~15-45 min; then the README C3 DoD — curl proofs now,
    index creations gated on #67's client being deployed). #9 stays open
    until apply + DoD.
-7. **(⬅ NEXT)** **C5 Temporal (#11)** — remaining scope: **(a) code:**
+7. **(✅ done 2026-08-19)** **C5 Temporal (#11)** — remaining scope: **(a) code:**
    `TEMPORAL_MTLS=off` explicit opt-out (NOT silent inference — a forgotten
    cert secret must not quietly yield plaintext) + the `env-check.ts`
    prod-plaintext boot warning; **(b) IaC in `infra/aws/` (ADR-001 — the
@@ -379,3 +379,18 @@ expected — Phase C and the IAM/SG wiring in D2 are designed to converge.
    3 app index families only).
 8. **Phase C done →** Phase D (D1–D7), carrying the §5 runtime-wiring checklist
    (C7 avatar fallback MUST land before any `STORAGE_BACKEND=s3` flip).
+
+---
+
+## §8 Phase C CLOSED — 2026-08-19 (terminal state)
+
+All six Phase C tickets built, applied, and DoD-verified live: C1/C2/C6
+(previously), C3 (#9 closed), C4 (#10 closed; live-caught XFS-label fix
+#78), C5 (#11 closed; ES empty-auth bootstrap-split fix #79, RDS
+break-glass replace with protections restored). **B4's 7/7 images landed
+in ECR** (#70 OIDC trust fix applied live; model-config bucket #74
+applied; Depot billing resolved by operator). Phase D inputs: ACM cert for
+app.prossimatech.com ISSUED (Hostinger CNAME path — their DNS editor has
+no NS records, so subdomain delegation is out; PR #80). Next: D1 (ALB +
+listener on the cert) → D2 (7 task defs) → D4 → chat-live. D0 (#77)
+in flight: notion+microsoft+webhook ported; github + relocation remain.
