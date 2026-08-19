@@ -1,15 +1,10 @@
 name: Lint & Build & Test (front-api)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - package-lock.json
-      - sdks/js/**
-      - front/**
-      - front-api/**
-      - sparkle/**
-      - .github/workflows/build-and-test-front-api.yml
+  # PR-only: the PR run already tests the tree being merged; post-merge `push`
+  # re-runs of the same code were ~33% of billed minutes. Direct pushes to
+  # main get no CI (no branch protection exists; the weekly Biome schedule in
+  # format-check.yml remains the drift backstop).
   pull_request:
     paths:
       - package-lock.json
@@ -18,14 +13,16 @@ on:
       - front-api/**
       - sparkle/**
       - .github/workflows/build-and-test-front-api.yml
+      - .github/actions/setup-node-deps/**
+      - .github/actions/sandbox-tools/**
 
 permissions:
   contents: read
   actions: read
   checks: write
 
-# A new push to the same branch/PR supersedes the in-flight run — billing
-# stops at cancellation instead of running both to completion.
+# A new push to the same PR supersedes the in-flight run — billing stops at
+# cancellation instead of running both to completion.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
@@ -36,9 +33,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shardIndex: [ 1, 2 ]
-        shardTotal: [ 2 ]
+        # 8 shards: total front-api test time is ~43 min (measured across
+        # shards, junit + step timings 2026-08-18/19); with ~2.5 min fixed
+        # setup per job, 8 shards lands the expected shard wall-clock ~8 min
+        # (and absorbs vitest's file-count balancing skew, which historically
+        # made one shard run ~1.25x heavier). Billing sums JOBS, so extra
+        # shards cost only their fixed setup — the test work itself is
+        # constant.
+        shardIndex: [ 1, 2, 3, 4, 5, 6, 7, 8 ]
+        shardTotal: [ 8 ]
     runs-on: ubuntu-latest
+    # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
+    # (apt mirror, npm registry) bills for hours before failing. 20 min is
+    # ~2x the healthy shard wall-clock.
+    timeout-minutes: 20
     services:
       redis:
         image: redis:7.2.5
@@ -65,8 +73,12 @@ jobs:
           postgresql user: test
           postgresql password: test
           postgresql port: 5433
-      - name: Install Sandbox
-        run: sudo apt-get update && sudo apt-get install -y ripgrep fd-find sd
+      - name: Install sandbox tools
+        # Static rg/fd/sd from the actions cache. NOT apt: the Ubuntu mirrors
+        # on hosted runners intermittently blackhole (one apt-get hung 36 min
+        # across 4 jobs on 2026-08-19). Only `rg` is exec'd by tests
+        # (sandbox profile grep_files); fd/sd ship for sandbox-image parity.
+        uses: ./.github/actions/sandbox-tools
       - name: Run Tests
         working-directory: front-api
         env:
@@ -92,6 +104,7 @@ jobs:
           test_files_prefix: front-api
   tsgo:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies

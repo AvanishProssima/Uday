@@ -1,26 +1,8 @@
 name: Format/lint checks (Biome)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "**/*.js"
-      - "**/*.jsx"
-      - "**/*.ts"
-      - "**/*.tsx"
-      - "**/*.json"
-      - "**/*.css"
-      - "**/*.scss"
-      - "**/*.md"
-      - "**/*.yml"
-      - "**/*.yaml"
-      - biome.json
-      - "**/biome.json"
-      - "biome-plugins/**"
-      - ".grit/**"
-      - package.json
-      - package-lock.json
-      - .github/workflows/format-check.yml
+  # PR-only (plus the weekly schedule below): the PR run already checks the
+  # tree being merged; post-merge `push` re-runs were pure duplication.
   pull_request:
     paths:
       - "**/*.js"
@@ -40,6 +22,7 @@ on:
       - package.json
       - package-lock.json
       - .github/workflows/format-check.yml
+      - .github/actions/setup-node-deps/**
   schedule:
     # Weekly full-repo drift backstop. The changed-files gate below only
     # checks files a PR/push touches; this pass catches anything that slips
@@ -70,18 +53,11 @@ jobs:
       - name: Format Check (changed files only)
         if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         # A full-repo `biome ci .` costs ~10 min (~61 CPU-min over ~10k
-        # files); `--changed` limits the check to files changed vs a base —
-        # the same gate for everything a PR can land, in seconds. The weekly
-        # schedule below re-checks the full repo as a drift backstop.
-        # Base: on PRs, diff vs main; on main pushes (post-merge), HEAD ==
-        # origin/main so that base would yield an empty, vacuous pass — diff
-        # vs HEAD^ (the previous main tip) instead, i.e. the merged changes.
-        run: |
-          BASE="origin/main"
-          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
-            BASE="HEAD^"
-          fi
-          npx biome ci --error-on-warnings --changed --since="$BASE" .
+        # files); `--changed` limits the check to files changed vs
+        # origin/main — the same gate for everything a PR can land, in
+        # seconds. The weekly schedule below re-checks the full repo as a
+        # drift backstop.
+        run: npx biome ci --error-on-warnings --changed --since=origin/main .
       - name: Format Check (full repo)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: npm run format:ci

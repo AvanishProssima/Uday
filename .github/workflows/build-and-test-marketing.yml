@@ -1,17 +1,7 @@
 name: Lint & Build (marketing)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - package-lock.json
-      - marketing/**
-      - sparkle/**
-      - .github/workflows/build-and-test-marketing.yml
-  # NOTE: marketing imports NOTHING from front/ (verified: its tsconfig has no
-  # @app/* alias and its only cross-workspace dep is sparkle via
-  # transpilePackages) — do not re-add front/** here; it billed a full
-  # typecheck+build on every front-only change.
+  # PR-only: the PR run already tests the tree being merged.
   pull_request:
     paths:
       - package-lock.json

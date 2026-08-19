@@ -1,0 +1,64 @@
+name: "Install sandbox CLI tools (rg/fd/sd)"
+description: >-
+  Static ripgrep/fd/sd binaries served from the actions cache (downloaded from
+  GitHub Releases on first use). Replaces `apt-get install ripgrep fd-find sd`
+  in test jobs: the Ubuntu apt mirrors on hosted runners intermittently
+  blackhole (`Ign:` retry loops on azure.archive.ubuntu.com) — observed hanging
+  a step for 36+ minutes across 4 concurrent jobs (2026-08-19). GitHub-hosted
+  runners reach github.com reliably, and the cache makes repeat runs
+  network-free apart from the cache service itself.
+inputs:
+  ripgrep-version:
+    description: "Pinned ripgrep version"
+    required: false
+    default: "14.1.1"
+  fd-version:
+    description: "Pinned fd version"
+    required: false
+    default: "10.2.0"
+  sd-version:
+    description: "Pinned sd version"
+    required: false
+    default: "1.0.0"
+runs:
+  using: "composite"
+  steps:
+    - name: Cache sandbox tools
+      id: cache-tools
+      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      with:
+        path: /home/runner/.sandbox-tools
+        key: sandbox-tools-v1-rg${{ inputs.ripgrep-version }}-fd${{ inputs.fd-version }}-sd${{ inputs.sd-version }}
+
+    - name: Download sandbox tools
+      if: steps.cache-tools.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        RG_VERSION: ${{ inputs.ripgrep-version }}
+        FD_VERSION: ${{ inputs.fd-version }}
+        SD_VERSION: ${{ inputs.sd-version }}
+      run: |
+        set -euo pipefail
+        DEST=/home/runner/.sandbox-tools
+        mkdir -p "$DEST" /tmp/st-downloads
+        cd /tmp/st-downloads
+
+        curl -fsSLO "https://github.com/BurntSushi/ripgrep/releases/download/${RG_VERSION}/ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+        tar -xzf "ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+        install -m 0755 "ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl/rg" "$DEST/rg"
+
+        curl -fsSLO "https://github.com/sharkdp/fd/releases/download/v${FD_VERSION}/fd-v${FD_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+        tar -xzf "fd-v${FD_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+        install -m 0755 "fd-v${FD_VERSION}-x86_64-unknown-linux-musl/fd" "$DEST/fd"
+
+        curl -fsSLO "https://github.com/chmln/sd/releases/download/v${SD_VERSION}/sd-v${SD_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+        tar -xzf "sd-v${SD_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+        install -m 0755 "sd-v${SD_VERSION}-x86_64-unknown-linux-musl/sd" "$DEST/sd"
+
+        # Ubuntu's fd-find package ships the binary as `fdfind`; mirror that
+        # name so any caller pattern works.
+        ln -sf "$DEST/fd" "$DEST/fdfind"
+
+    - name: Add sandbox tools to PATH
+      shell: bash
+      run: echo "/home/runner/.sandbox-tools" >> "$GITHUB_PATH"

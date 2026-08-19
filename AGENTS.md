@@ -2,6 +2,56 @@
 
 # Work history
 
+## CI speed & hang-proofing — the 36-min apt hang, static tools, PR-only triggers (added 2026-08-19)
+
+**The incident:** post-merge runs of front/front-api (2026-08-19 07:32Z) were
+cancelled by the operator at 36–42 min. Forensics (step timings + logs): ALL
+FOUR shard jobs hung on the `Install Sandbox` step —
+`sudo apt-get update && apt-get install -y ripgrep fd-find sd` — from 07:39:57
+until cancel: the runner's `azure.archive.ubuntu.com` mirror blackholed
+(`/etc/apt/apt-mirrors.txt`); apt `Ign:`-retried it for the Packages indexes
+even after `archive.ubuntu.com` answered InRelease. **Run Tests never
+started.** GHA's default job timeout is 360 min, so the hang billed ~150 min
+across 4 jobs before the manual cancel. Normal cost of that step: 12–20s.
+NOT the tests, NOT the shard changes.
+
+**Fixes (this pass):**
+
+1. **apt eliminated from test jobs** — new composite action
+   `.github/actions/sandbox-tools`: static musl rg 14.1.1 / fd 10.2.0 /
+   sd 1.0.0 from GitHub Releases (runners reach github.com reliably), served
+   from the actions cache (network-free after first run), + `fdfind` symlink
+   for apt-name parity. Verified only `rg` is exec'd by tests
+   (`front/lib/api/sandbox/image/profile/src/tools/grep_files.ts:117`); fd/sd
+   ship for sandbox-image parity.
+2. **`timeout-minutes` circuit breakers** — 20 on test shards, 15 on tsgo,
+   45 on the Rust test jobs. An infra hang now fails in ≤20 min instead of
+   billing toward 360.
+3. **Shards retuned for WALL-clock (<10 min), not just billing**: front 2→3
+   (tests ≈21 min total → ~7/shard + ~2.6 fixed ≈ 9.6), front-api 2→8
+   (tests ≈43 min total → ~5.4/shard + ~2.6 ≈ 8.0, absorbs vitest's
+   count-based shard skew ~1.25×). Billing sums JOBS — extra shards cost only
+   fixed setup; the test work is constant.
+4. **Post-merge `push: [main]` re-runs dropped** from all 8 test workflows
+   (PR runs already test the merged tree; main re-runs were ~33% of billed
+   minutes). Direct pushes to main now get NO CI — revert this hunk to
+   restore. The weekly full-repo Biome schedule remains the drift backstop.
+5. **connectors node-version unpinned** (24.14.0 → action default 24.16.0):
+   the repo was carrying TWO ~694MB node_modules cache families; one halved.
+   Cache pool was ~5–6GB of the 10GB ceiling with 2 node versions × 2
+   lockfile hashes.
+
+**Expected healthy-path wall-clock:** front ≈ 9.5 min, front-api ≈ 8 min,
+Biome ≈ 2 min. **Billing model:** ~13–15k min/mo at the observed heavy
+cadence (≈ $90–105/mo) vs 42.8k pre-#76; ~$45–55/mo at half cadence.
+Follow-up (bigger): front-api's 43 min of tests — junit per-file durations
+can find the pathological suites; fixing them cuts BOTH shards and bill.
+
+**Gotchas:** cancelled-run step timings live in the jobs API even when the
+run produced no artifacts; `gh api .../actions/caches` lists the cache pool
+(`gh cache list` errors on this repo). Worktree note: another session owns
+the main checkout (D0 connectors files) — this pass ran in a git worktree.
+
 ## C5 self-hosted Temporal — review-fix pass on PR #75 (added 2026-08-19; NOT merged)
 
 killer-block-coder-95 CHANGES_REQUESTED PR #75 with 5×P1 + 1×P2. **All six

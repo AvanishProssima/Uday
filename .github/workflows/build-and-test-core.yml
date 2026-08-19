@@ -1,11 +1,8 @@
 name: Lint & Build & Test (core)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "core/**"
-      - ".github/workflows/build-and-test-core.yml"
+  # PR-only (plus manual dispatch): the PR run already tests the tree
+  # being merged; post-merge `push` re-runs were pure duplication.
   pull_request:
     paths:
       - "core/**"
@@ -25,6 +22,8 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Circuit breaker: GHA default is 360 min.
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
