@@ -221,6 +221,11 @@ class GcsStorage implements ConnectorsStorage {
         // the pipeline), preserving the raw GCS stream's lifecycle semantics
         // from behind the lazy facade.
         const body = new PassThrough();
+        // Error sink: destroy(error) below re-emits the caller's error on
+        // `body`; the error is already propagated through the Writable's
+        // destroy callback, so without a listener it would escape to the
+        // process as an uncaught exception.
+        body.on("error", () => undefined);
         const completion = getFile().then((file) =>
           pipeline(
             body,
@@ -309,6 +314,8 @@ export interface S3UploadLike {
 }
 
 type S3UploadBuilder = (params: {
+  bucketName: string;
+  key: string;
   body: PassThrough;
   contentType: string;
   metadata?: Record<string, string>;
@@ -495,11 +502,18 @@ class S3Storage implements ConnectorsStorage {
         // upload so partial parts are cleaned up. Mirrors front Phase A
         // S3FileHandle.createWriteStream.
         const body = new PassThrough();
+        // Error sink: destroy(error) below re-emits the caller's error on
+        // `body`; the error is already propagated through the Writable's
+        // destroy callback, so without a listener it would escape to the
+        // process as an uncaught exception.
+        body.on("error", () => undefined);
         const builder = s3UploadBuilder ?? makeLibStorageUploadBuilder(
           bucketName,
           path
         );
         const uploadPromise = builder({
+          bucketName,
+          key: path,
           body,
           contentType: options.contentType,
           metadata: options.metadata,
