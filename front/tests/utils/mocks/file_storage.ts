@@ -13,6 +13,12 @@ export interface SaveFileCall {
   contentType: string | undefined;
 }
 
+export interface SignedUrlCall {
+  filePath: string;
+  expirationDelayMs: number | undefined;
+  promptSaveAs: string | undefined;
+}
+
 // Minimal duck-typed stand-in for the GCS `File` objects `getSortedFileVersions` resolves to.
 // Callers (e.g. FileResource.revert()) only ever call `.copy(dest)` and `.delete()` on them.
 export interface MockFileVersion {
@@ -35,6 +41,7 @@ class FileStorageMock {
   private _writeStreamCalls: WriteStreamCall[] = [];
   private _readStreamCalls: string[] = [];
   private _saveFileCalls: SaveFileCall[] = [];
+  private _signedUrlCalls: SignedUrlCall[] = [];
   private _objectStore = new Map<string, string>();
   private _fetchNotFoundPredicate: (filePath: string) => boolean = () => false;
   private _existsPredicate: (filePath: string) => boolean = () => true;
@@ -60,6 +67,10 @@ class FileStorageMock {
 
   get saveFileCalls(): readonly SaveFileCall[] {
     return this._saveFileCalls;
+  }
+
+  get signedUrlCalls(): readonly SignedUrlCall[] {
+    return this._signedUrlCalls;
   }
 
   /**
@@ -151,6 +162,7 @@ class FileStorageMock {
     this._writeStreamCalls.length = 0;
     this._readStreamCalls.length = 0;
     this._saveFileCalls.length = 0;
+    this._signedUrlCalls.length = 0;
     this._objectStore.clear();
     this._fetchNotFoundPredicate = () => false;
     this._existsPredicate = () => true;
@@ -254,7 +266,18 @@ class FileStorageMock {
       getFileContentType: vi
         .fn()
         .mockResolvedValue({ isOk: () => false, isErr: () => true }),
-      getSignedUrl: vi.fn().mockResolvedValue("https://signed-url.test"),
+      getSignedUrl: vi
+        .fn()
+        .mockImplementation(
+          (filePath: string, opts?: { expirationDelayMs?: number }) => {
+            this._signedUrlCalls.push({
+              filePath,
+              expirationDelayMs: opts?.expirationDelayMs,
+              promptSaveAs: opts?.promptSaveAs,
+            });
+            return Promise.resolve("https://signed-url.test");
+          }
+        ),
       uploadFileToBucket: vi.fn().mockResolvedValue(undefined),
       uploadBufferToBucket: vi.fn(
         (args: { buffer: Buffer; contentType: string; filePath: string }) => {
