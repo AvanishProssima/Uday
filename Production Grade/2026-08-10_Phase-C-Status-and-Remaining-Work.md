@@ -417,3 +417,12 @@ ALB-logs bucket, dormant-zone alias) and the connectors routing decision
 #13 (issuecomment-5353035160); issue #13's DoD now expects pre-D2 **503**
 with SNI-correct probes. Real `./tf.sh plan` = 17 add / 0 change / 4
 destroy (the 4 = #78's pending Qdrant replacement — NOT D1).
+
+### §8 correction (2026-08-19, later): C7 straddles — six of seven
+
+The §8 "all six Phase C tickets" line refers to C1-C6; **C7 is the seventh
+phase-C-labelled ticket and is NOT done**: its **infra half** (CloudFront +
+OAC + the shared ACM cert) is D1-gated by design; its **code half — the
+avatar publicUrl degraded fallback, the hard pre-`STORAGE_BACKEND=s3` gate —
+is PR #81** (private-url fallback when S3_PUBLIC_BASE_URL is unset). D0
+(#77) is COMPLETE and ready for review. Pre-D2 code gates: merge #77 + #81.

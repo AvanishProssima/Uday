@@ -220,6 +220,19 @@ ALB SG + README (Hostinger app→ALB CNAME). D0 #77 ready for review; C7
 code half #81; both gate D2 not D1. Full handoff prompt captured in the
 session; status doc §9 carries it.
 
+## D0 complete + C7 code half (added 2026-08-19, later)
+
+**D0 (#77) ready for review:** all four connectors sites on the facade
+(github included: listFiles/setMetadata/streams), relocation gated +
+storage-transfer SDK lazy-imported, facade tests 4/4 via a DB-free scratch
+vitest config, DoD sweep = 0 runtime GCS imports outside the facade.
+**C7 code half = PR #81:** avatar publicUrl degrades to the PRIVATE url
+(sync — toJSON is sync; SPA fetches authenticated) when
+S3_PUBLIC_BASE_URL is unset, replacing a hard 500 on
+user-settings/agent-builder at the s3 flip. C7's infra half
+(CloudFront/OAC, shared ACM cert) remains D1-gated. Earlier "Phase C
+COMPLETE" entries mean C1-C6; C7 straddles phases by design.
+
 ## C5 self-hosted Temporal — review-fix pass on PR #75 (added 2026-08-19; NOT merged)
 
 killer-block-coder-95 CHANGES_REQUESTED PR #75 with 5×P1 + 1×P2. **All six
