@@ -118,6 +118,15 @@ const FRAME_CONTENT_TYPES = new Set([
   frameSlideshowContentType,
 ]);
 
+// C7 (issue #50): expiry of the signed-URL fallback for avatar public URLs
+// when public delivery is unconfigured (S3 without S3_PUBLIC_BASE_URL). The
+// 7-day value is the v4/SigV4 signing maximum on both GCS and S3; the URL is
+// persisted (user.imageUrl / agent.pictureUrl), so the misconfiguration window
+// gets the longest coverage the clouds allow. Caveat: on ECS the task-role
+// session credentials cap the EFFECTIVE lifetime at the session length
+// (hours) regardless of this value.
+const AVATAR_SIGNED_URL_FALLBACK_MS = 7 * 24 * 60 * 60 * 1000;
+
 export interface FileUploadedRequestResponseBody {
   file: FileType & {
     /** Scoped mount path when the file is on GCS (same shape as `GCSMountEntryBase.path`). */
@@ -738,23 +747,42 @@ export class FileResource extends BaseResource<FileModel> {
   }
 
   // Available when the file has been pre-processed with uploadToPublicBucket.
-  // C7 (issue #50): on S3 without S3_PUBLIC_BASE_URL (CloudFront lands with
-  // C7's infra half, after D1) publicUrl() throws - degrade to the PRIVATE
-  // url (sync; the SPA fetches it authenticated) instead of hard-500ing the
-  // user-settings/agent-builder endpoints. Kept SYNC: toJSON is sync and its
-  // call graph is wide.
-  getPublicUrlForDownload(auth: Authenticator): string {
-    try {
-      return getPublicUploadBucket()
-        .file(this.getCloudStoragePath(auth, "public"))
-        .publicUrl();
-    } catch (error) {
-      logger.info(
-        { error, fileId: this.sId },
-        "[C7] publicUrl unavailable (S3_PUBLIC_BASE_URL unset) - degrading avatar to the private url"
-      );
-      return this.getPrivateUrl(auth);
+  // The configured public URL when the backend has one (always on GCS; on S3
+  // once S3_PUBLIC_BASE_URL / CloudFront is configured), else null — the
+  // typed non-throwing outcome the sync serializers and the async fallback
+  // below branch on.
+  private getConfiguredPublicUrl(auth: Authenticator): string | null {
+    return getPublicUploadBucket()
+      .file(this.getCloudStoragePath(auth, "public"))
+      .publicUrl();
+  }
+
+  // C7 (issue #50) URL-selection policy for public assets (avatars are the
+  // only consumer): the configured public URL, degrading to a SIGNED URL on
+  // the `public` object when public delivery is unconfigured (S3 without
+  // S3_PUBLIC_BASE_URL — CloudFront lands with C7's infra half, after D1) so
+  // a missing public-delivery config never 500s the avatar endpoints and the
+  // returned URL stays fetchable WITHOUT workspace auth: it is persisted
+  // (user.imageUrl / agent.pictureUrl) and rendered as a plain <img src>.
+  // Async because signing is; the sync toJSON keeps the fast path and the
+  // async serialization twins (toJSONWithPublicUrl and friends) fill this in.
+  async getPublicUrlWithSignedFallback(auth: Authenticator): Promise<string> {
+    const publicUrl = this.getConfiguredPublicUrl(auth);
+    if (publicUrl !== null) {
+      return publicUrl;
     }
+    logger.info(
+      {
+        fileId: this.sId,
+        workspaceId: auth.workspace()?.sId,
+      },
+      "[C7] S3_PUBLIC_BASE_URL unset - degrading the avatar to a signed URL on the public object"
+    );
+    return this.getSignedUrl(
+      auth,
+      "public",
+      AVATAR_SIGNED_URL_FALLBACK_MS
+    );
   }
 
   private async getSignedUrl(
@@ -2231,14 +2259,39 @@ export class FileResource extends BaseResource<FileModel> {
     }
 
     if (auth && this.useCase === "avatar") {
-      blob.publicUrl = this.getPublicUrlForDownload(auth);
+      // Sync fast path only: the typed publicUrl() outcome is non-null (GCS,
+      // or S3 with S3_PUBLIC_BASE_URL configured). When null the field stays
+      // unset here and the async toJSONWithPublicUrl fills the signed-URL
+      // fallback (C7) — a sync serializer must never 500 on missing config.
+      const publicUrl = this.getConfiguredPublicUrl(auth);
+      if (publicUrl !== null) {
+        blob.publicUrl = publicUrl;
+      }
     }
 
     return blob;
   }
 
-  toJSONWithUploadUrl(auth: Authenticator): FileTypeWithUploadUrl {
+  // Full avatar serialization: the sync toJSON plus the C7 signed-URL
+  // fallback for publicUrl when the backend has no configured public URL
+  // (S3 with S3_PUBLIC_BASE_URL unset). The two avatar-upload endpoints use
+  // this; signing is async, hence the twin rather than widening toJSON.
+  async toJSONWithPublicUrl(auth: Authenticator): Promise<FileType> {
     const blob = this.toJSON(auth);
+
+    if (
+      auth &&
+      this.useCase === "avatar" &&
+      blob.publicUrl === undefined
+    ) {
+      blob.publicUrl = await this.getPublicUrlWithSignedFallback(auth);
+    }
+
+    return blob;
+  }
+
+  async toJSONWithUploadUrl(auth: Authenticator): Promise<FileTypeWithUploadUrl> {
+    const blob = await this.toJSONWithPublicUrl(auth);
 
     return {
       ...blob,
@@ -2274,7 +2327,13 @@ export class FileResource extends BaseResource<FileModel> {
     }
 
     if (this.useCase === "avatar") {
-      blob.publicUrl = this.getPublicUrlForDownload(auth);
+      // Sync fast path, mirroring toJSON: only when the typed publicUrl()
+      // outcome is non-null (v1 routes cannot reach the avatar branch without
+      // a system key; a sync serializer must never 500 on missing config).
+      const publicUrl = this.getConfiguredPublicUrl(auth);
+      if (publicUrl !== null) {
+        blob.publicUrl = publicUrl;
+      }
     }
 
     return blob;

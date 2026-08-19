@@ -462,9 +462,12 @@ app.post("/", validate("param", ParamsSchema), async (ctx) => {
     }
   }
 
+  // Async: the avatar use-case resolves publicUrl through the C7 signed-URL
+  // fallback when public delivery is unconfigured (issue #50).
+  const fileBlob = await file.toJSONWithPublicUrl(auth);
   return ctx.json({
     file: {
-      ...file.toJSON(auth),
+      ...fileBlob,
       path: file.toScopedPath(auth),
     },
   });
