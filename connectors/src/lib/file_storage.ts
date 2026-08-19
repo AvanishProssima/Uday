@@ -35,7 +35,7 @@ export interface StorageFileHandle {
     metadata?: Record<string, string>;
   }>;
   save(
-    content: string,
+    content: string | Buffer,
     options: {
       contentType: string;
       // null-ish/0 = create-only (object must NOT exist); otherwise the exact
@@ -45,6 +45,10 @@ export interface StorageFileHandle {
   ): Promise<void>;
   // Stream surfaces (microsoft delta sync): GCS passes through; S3 maps onto
   // GetObject's body / a chunked PutObject behind a Writable.
+  // Replace the object's CUSTOM metadata map (github markers; validated on
+  // read back). S3 has no in-place update - it copies over itself with
+  // MetadataDirective=REPLACE.
+  setMetadata(metadata: Record<string, string>): Promise<void>;
   createReadStream(): Readable;
   createWriteStream(options: {
     contentType: string;
@@ -56,6 +60,16 @@ export interface StorageFileHandle {
 
 export interface ConnectorsStorage {
   file(bucketName: string, path: string): StorageFileHandle;
+  // Paginated prefix listing (github code repository). Callers consume only
+  // .name today; the shape stays deliberately minimal.
+  listFiles(
+    bucketName: string,
+    options: {
+      prefix: string;
+      maxResults?: number;
+      pageToken?: string;
+    }
+  ): Promise<{ files: { name: string }[]; nextPageToken?: string }>;
 }
 
 // GCS implementation — the original code paths, moved behind the facade.
@@ -106,6 +120,9 @@ class GcsStorage implements ConnectorsStorage {
             : {}),
         });
       },
+      setMetadata: async (metadata) => {
+        await file.setMetadata({ metadata });
+      },
       createReadStream: () => file.createReadStream(),
       createWriteStream: (options) =>
         file.createWriteStream({
@@ -117,6 +134,22 @@ class GcsStorage implements ConnectorsStorage {
       delete: async () => {
         await file.delete();
       },
+    };
+  }
+
+  async listFiles(
+    bucketName: string,
+    options: { prefix: string; maxResults?: number; pageToken?: string }
+  ): Promise<{ files: { name: string }[]; nextPageToken?: string }> {
+    const [files, details] = await this.storage.bucket(bucketName).getFiles({
+      prefix: options.prefix,
+      maxResults: options.maxResults,
+      pageToken: options.pageToken,
+      autoPaginate: false,
+    });
+    return {
+      files: files.map((f) => ({ name: f.name })),
+      nextPageToken: details?.pageToken,
     };
   }
 }
@@ -238,6 +271,20 @@ class S3Storage implements ConnectorsStorage {
           throw error;
         }
       },
+      setMetadata: async (metadata) => {
+        // S3: copy-in-place with REPLACE (no in-place metadata update).
+        const { CopyObjectCommand } = await import("@aws-sdk/client-s3");
+        const client = await getS3Client();
+        await client.send(
+          new CopyObjectCommand({
+            Bucket: bucketName,
+            Key: path,
+            CopySource: `${bucketName}/${path}`,
+            Metadata: metadata,
+            MetadataDirective: "REPLACE",
+          })
+        );
+      },
       createReadStream: () => {
         // Lazy-async bridge: start the GET and expose the body as a Readable.
         const out = new PassThrough();
@@ -286,6 +333,34 @@ class S3Storage implements ConnectorsStorage {
           new DeleteObjectCommand({ Bucket: bucketName, Key: path })
         );
       },
+    };
+  }
+
+  async listFiles(
+    bucketName: string,
+    options: { prefix: string; maxResults?: number; pageToken?: string }
+  ): Promise<{ files: { name: string }[]; nextPageToken?: string }> {
+    const { ListObjectsV2Command } = await import("@aws-sdk/client-s3");
+    const client = await getS3Client();
+    const response = (await client.send(
+      new ListObjectsV2Command({
+        Bucket: bucketName,
+        Prefix: options.prefix,
+        MaxKeys: options.maxResults,
+        ContinuationToken: options.pageToken,
+      })
+    )) as {
+      Contents?: { Key?: string }[];
+      NextContinuationToken?: string;
+      IsTruncated?: boolean;
+    };
+    return {
+      files: (response.Contents ?? [])
+        .filter((o) => o.Key !== undefined)
+        .map((o) => ({ name: o.Key as string })),
+      nextPageToken: response.IsTruncated
+        ? response.NextContinuationToken
+        : undefined,
     };
   }
 }

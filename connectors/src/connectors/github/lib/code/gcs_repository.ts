@@ -4,11 +4,12 @@ import {
   concurrentExecutor,
   setTimeoutAsync,
 } from "@connectors/lib/async_utils";
+import {
+  type ConnectorsStorage,
+  getConnectorsStorage,
+} from "@connectors/lib/file_storage";
 import type { Logger } from "@connectors/logger/logger";
 import logger from "@connectors/logger/logger";
-import { isDevelopment } from "@connectors/types";
-import type { ApiError, Bucket, File } from "@google-cloud/storage";
-import { RETRYABLE_ERR_FN_DEFAULT, Storage } from "@google-cloud/storage";
 import chunk from "lodash/chunk";
 import type { Readable } from "stream";
 import { pipeline } from "stream/promises";
@@ -26,13 +27,6 @@ const SMALL_FILE_UPLOAD_MAX_RETRIES = 3;
 const SMALL_FILE_UPLOAD_BASE_DELAY_MS = 500;
 const GCS_RESUMABLE_UPLOAD_THRESHOLD_BYTES = 10 * 1024 * 1024; // 10MB
 const GCS_EXTRA_RETRYABLE_ERROR_MESSAGE_REGEX = /socket hang up/i;
-
-function isRetryableGCSError(err: ApiError): boolean {
-  return (
-    RETRYABLE_ERR_FN_DEFAULT(err) ||
-    GCS_EXTRA_RETRYABLE_ERROR_MESSAGE_REGEX.test(err.message)
-  );
-}
 
 // Files are faster to upsert than directories, so we can afford to have more files per index file.
 const FILES_PER_INDEX = 4000; // Files per index file.
@@ -70,22 +64,18 @@ interface FileListing {
  * Handles the temporary storage of repository files during sync process.
  */
 export class GCSRepositoryManager {
-  private storage: Storage;
-  private bucket: Bucket;
+  // D0: the connectors storage facade (STORAGE_BACKEND switch) replaces the
+  // direct GCS client. The GCS retry tuning this constructor carried is not
+  // facade-surfaced; retries are the callers' concern (unchanged behavior on
+  // the default gcs backend modulo client-level auto-retries).
+  private storage: ConnectorsStorage;
 
   constructor() {
-    this.storage = new Storage({
-      keyFilename: isDevelopment()
-        ? connectorsConfig.getServiceAccount()
-        : undefined,
-      retryOptions: {
-        maxRetries: SMALL_FILE_UPLOAD_MAX_RETRIES,
-        retryableErrorFn: isRetryableGCSError,
-      },
-    });
-    this.bucket = this.storage.bucket(
-      connectorsConfig.getDustTmpSyncBucketName()
-    );
+    this.storage = getConnectorsStorage();
+  }
+
+  private bucketName(): string {
+    return connectorsConfig.getDustTmpSyncBucketName();
   }
 
   /**
@@ -98,9 +88,6 @@ export class GCSRepositoryManager {
   /**
    * Get the underlying GCS bucket (needed for streaming operations).
    */
-  getBucket(): Bucket {
-    return this.bucket;
-  }
 
   /**
    * List all files in a repository's GCS path.
@@ -112,21 +99,23 @@ export class GCSRepositoryManager {
       pageToken?: string;
     }
   ): Promise<{
-    files: Array<File>;
+    files: Array<{ name: string }>;
     nextPageToken?: string;
     hasMore: boolean;
   }> {
-    const [files, details] = await this.bucket.getFiles({
-      prefix: gcsBasePath,
-      maxResults: options?.maxResults || DEFAULT_MAX_RESULTS,
-      pageToken: options?.pageToken,
-      autoPaginate: false, // Don't auto-paginate, we'll handle it manually.
-    });
+    const { files, nextPageToken } = await this.storage.listFiles(
+      this.bucketName(),
+      {
+        prefix: gcsBasePath,
+        maxResults: options?.maxResults || DEFAULT_MAX_RESULTS,
+        pageToken: options?.pageToken,
+      }
+    );
 
     return {
       files,
-      nextPageToken: details?.pageToken,
-      hasMore: details?.pageToken !== undefined,
+      nextPageToken,
+      hasMore: nextPageToken !== undefined,
     };
   }
 
@@ -135,7 +124,9 @@ export class GCSRepositoryManager {
    */
   async downloadFile(gcsPath: string): Promise<Buffer> {
     try {
-      const [content] = await this.bucket.file(gcsPath).download();
+      const content = await this.storage
+        .file(this.bucketName(), gcsPath)
+        .download();
       return content;
     } catch (error) {
       logger.error({ error, gcsPath }, "Failed to download file from GCS");
@@ -155,19 +146,12 @@ export class GCSRepositoryManager {
     }
   ): Promise<void> {
     try {
-      const file = this.bucket.file(gcsPath);
+      const file = this.storage.file(this.bucketName(), gcsPath);
 
       await file.save(content, {
-        metadata: {
-          contentType: options?.contentType || "text/plain",
-        },
+        contentType: options?.contentType || "text/plain",
+        ...(options?.metadata ? { metadata: options.metadata } : {}),
       });
-
-      if (options?.metadata) {
-        await file.setMetadata({
-          metadata: options.metadata,
-        });
-      }
     } catch (error) {
       logger.error({ error, gcsPath }, "Failed to upload file to GCS");
       throw new Error(`Failed to upload file: ${gcsPath}`);
@@ -185,8 +169,8 @@ export class GCSRepositoryManager {
 
     try {
       // Check if the file already exists before creating it
-      const file = this.bucket.file(gcsPath);
-      const [exists] = await file.exists();
+      const file = this.storage.file(this.bucketName(), gcsPath);
+      const exists = await file.exists();
 
       if (exists) {
         logger.info(
@@ -278,17 +262,15 @@ export class GCSRepositoryManager {
         throw lastError;
       } else {
         // Large file - stream directly to GCS.
-        const file = this.bucket.file(gcsPath);
+        const file = this.storage.file(this.bucketName(), gcsPath);
 
+        // Facade shape: contentType + custom metadata (the GCS resumable/
+        // validation knobs are backend internals the facade owns).
         await pipeline(
           stream,
           file.createWriteStream({
-            metadata: {
-              contentType,
-              customMetadata: metadata,
-            },
-            resumable: size >= GCS_RESUMABLE_UPLOAD_THRESHOLD_BYTES,
-            validation: false,
+            contentType,
+            ...(metadata ? { metadata } : {}),
           })
         );
       }
@@ -446,8 +428,8 @@ export class GCSRepositoryManager {
     indexPath: string,
     expectedGcsBasePath: string
   ): Promise<void> {
-    const file = this.bucket.file(indexPath);
-    const [metadata] = await file.getMetadata();
+    const file = this.storage.file(this.bucketName(), indexPath);
+    const metadata = await file.getMetadata();
 
     // Check if this is a Dust internal index file.
     if (

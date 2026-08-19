@@ -3,11 +3,14 @@ import type { RegionType } from "@app/types/region";
 import { isDevelopment } from "@app/types/shared/env";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import {
-  protos,
-  StorageTransferServiceClient,
-} from "@google-cloud/storage-transfer";
+import type { StorageTransferServiceClient as StorageTransferServiceClientT } from "@google-cloud/storage-transfer";
+// D0 (issue #53): the GCP Storage Transfer SDK is LAZY-LOADED — no
+// module-level import survives (the relocation path is gated off on
+// STORAGE_BACKEND=s3; see activities/source_region/front/file_storage.ts).
 import type { google } from "@google-cloud/storage-transfer/build/protos/protos";
+
+type ProtosGetOperationRequest =
+  import("@google-cloud/storage-transfer").protos.google.longrunning.GetOperationRequest;
 
 interface TransferConfig {
   destBucket: string;
@@ -22,18 +25,27 @@ interface TransferConfig {
 }
 
 export class StorageTransferService {
-  private transferClient: StorageTransferServiceClient;
+  private transferClientPromise: Promise<StorageTransferServiceClientT>;
 
   constructor() {
     // Only use service account in dev. In prod, we use pod annotations to set the
-    // service account.
+    // service account. Lazy-loaded: the GCP SDK is only pulled when this
+    // service is actually constructed (it never is on STORAGE_BACKEND=s3 —
+    // the activity gate throws first).
     const serviceAccountPath = isDevelopment()
       ? config.getServiceAccount()
       : undefined;
 
-    this.transferClient = new StorageTransferServiceClient({
-      keyFilename: serviceAccountPath,
-    });
+    this.transferClientPromise = import("@google-cloud/storage-transfer").then(
+      ({ StorageTransferServiceClient }) =>
+        new StorageTransferServiceClient({
+          keyFilename: serviceAccountPath,
+        })
+    );
+  }
+
+  private async client(): Promise<StorageTransferServiceClientT> {
+    return this.transferClientPromise;
   }
 
   async createTransferJob({
@@ -90,7 +102,7 @@ export class StorageTransferService {
 
     try {
       // Create and start transfer.
-      const [job] = await this.transferClient.createTransferJob({
+      const [job] = await (await this.client()).createTransferJob({
         transferJob,
       });
 
@@ -112,7 +124,7 @@ export class StorageTransferService {
     sourceProjectId: string;
   }): Promise<Result<boolean, Error>> {
     try {
-      const [transferJob] = await this.transferClient.getTransferJob({
+      const [transferJob] = await (await this.client()).getTransferJob({
         jobName,
         projectId: sourceProjectId,
       });
@@ -124,14 +136,16 @@ export class StorageTransferService {
         return new Ok(false);
       }
 
-      const operationRequest: protos.google.longrunning.GetOperationRequest =
+      const { protos } = await import("@google-cloud/storage-transfer");
+      const operationRequest: ProtosGetOperationRequest =
         new protos.google.longrunning.GetOperationRequest({
           name: latestOperationName,
         });
 
       // Fetch the latest operation details using the operation name.
-      const [operation] =
-        await this.transferClient.getOperation(operationRequest);
+      const [operation] = await (await this.client()).getOperation(
+        operationRequest
+      );
 
       if (operation.error) {
         return new Err(new Error(`Transfer failed: ${operation.error}`));
