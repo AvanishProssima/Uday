@@ -124,6 +124,24 @@ output "app_bucket_env_vars" {
   value       = local.app_buckets
 }
 
+# Phase D0 (#53) — connectors bucket names (D2 wires the env values) + the
+# connectors task policy. Same purpose→name / purpose→env-var pair shape as
+# the C6 app-bucket outputs above.
+output "connectors_bucket_names" {
+  description = "purpose → bucket name for the 2 connectors buckets (tmp-sync, webhook-router-config). Pair with connectors_bucket_env_vars (same keys)."
+  value       = { for k, b in aws_s3_bucket.connectors : k => b.id }
+}
+
+output "connectors_task_s3_policy_arn" {
+  description = "IAM policy granting the future connectors task role (D2) access scoped to the 2 connectors buckets."
+  value       = aws_iam_policy.connectors_task_s3.arn
+}
+
+output "connectors_bucket_env_vars" {
+  description = "purpose → env var name (DUST_TMP_SYNC_BUCKET_NAME, GCP_WEBHOOK_ROUTER_CONFIG_BUCKET — names kept as the connectors config reads them today). Same keys as connectors_bucket_names."
+  value       = local.connectors_buckets
+}
+
 # ---------------------------------------------------------------------------
 # Phase C3 — OpenSearch outputs (consumed by D2 task defs + D7 Secrets).
 # ---------------------------------------------------------------------------
