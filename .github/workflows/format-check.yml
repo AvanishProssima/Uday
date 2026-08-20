@@ -1,26 +1,11 @@
 name: Format/lint checks (Biome)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "**/*.js"
-      - "**/*.jsx"
-      - "**/*.ts"
-      - "**/*.tsx"
-      - "**/*.json"
-      - "**/*.css"
-      - "**/*.scss"
-      - "**/*.md"
-      - "**/*.yml"
-      - "**/*.yaml"
-      - biome.json
-      - "**/biome.json"
-      - "biome-plugins/**"
-      - ".grit/**"
-      - package.json
-      - package-lock.json
-      - .github/workflows/format-check.yml
+  # PR-only (plus the weekly schedule below): biome checks are per-file, so
+  # two clean PRs cannot make each other dirty by merging, and the weekly
+  # full-repo schedule IS this workflow's main-branch drift backstop. It does
+  # not need the merged-tree backstop the ECR-published workflows carry. See
+  # build-and-test-front.yml.
   pull_request:
     paths:
       - "**/*.js"
@@ -40,6 +25,7 @@ on:
       - package.json
       - package-lock.json
       - .github/workflows/format-check.yml
+      - .github/actions/setup-node-deps/**
   schedule:
     # Weekly full-repo drift backstop. The changed-files gate below only
     # checks files a PR/push touches; this pass catches anything that slips
@@ -59,6 +45,10 @@ concurrency:
 jobs:
   format-check:
     runs-on: ubuntu-latest
+    # Circuit breaker: GHA's default job timeout is 360 min. Healthy
+    # wall-clock is ~2 min changed-only / ~10 min full-repo (weekly);
+    # 20 covers both with headroom.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -70,18 +60,36 @@ jobs:
       - name: Format Check (changed files only)
         if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         # A full-repo `biome ci .` costs ~10 min (~61 CPU-min over ~10k
-        # files); `--changed` limits the check to files changed vs a base —
-        # the same gate for everything a PR can land, in seconds. The weekly
-        # schedule below re-checks the full repo as a drift backstop.
-        # Base: on PRs, diff vs main; on main pushes (post-merge), HEAD ==
-        # origin/main so that base would yield an empty, vacuous pass — diff
-        # vs HEAD^ (the previous main tip) instead, i.e. the merged changes.
+        # files); this gate limits the check to files changed vs origin/main
+        # — the same gate for everything a PR can land, in seconds. The
+        # weekly schedule below re-checks the full repo as a drift backstop.
+        # The candidate list is filtered by extension FIRST because biome
+        # exits 1 ("No files were processed") when every path it is given is
+        # ignored by its config — which is exactly what a YAML/markdown-only
+        # diff produces (hit live 2026-08-20). A diff with no biome-
+        # processable files passes vacuously instead of failing the PR.
         run: |
-          BASE="origin/main"
-          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
-            BASE="HEAD^"
+          set -euo pipefail
+          mapfile -t candidates < <(git diff --name-only --diff-filter=ACMR origin/main...HEAD \
+            | grep -E '\.(js|jsx|ts|tsx|cts|mts|json|jsonc|css)$' || true)
+          if [ "${#candidates[@]}" -eq 0 ]; then
+            echo "format-check: no biome-processable files in the diff — vacuous pass"
+            exit 0
           fi
-          npx biome ci --error-on-warnings --changed --since="$BASE" .
+          echo "biome will check ${#candidates[@]} changed file(s)"
+          # Belt-and-braces: if every candidate happens to be ignored by
+          # biome.json (e.g. a package-lock.json-only diff), biome exits 1
+          # with "No files were processed" — treat that as a vacuous pass
+          # too; any OTHER failure is real and fails the PR.
+          if ! out=$(npx biome ci --error-on-warnings -- "${candidates[@]}" 2>&1); then
+            if grep -q "No files were processed" <<<"$out"; then
+              echo "format-check: all changed candidates ignored by biome config — vacuous pass"
+              exit 0
+            fi
+            printf '%s\n' "$out"
+            exit 1
+          fi
+          printf '%s\n' "$out"
       - name: Format Check (full repo)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: npm run format:ci

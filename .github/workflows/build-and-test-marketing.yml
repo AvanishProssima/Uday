@@ -1,17 +1,9 @@
 name: Lint & Build (marketing)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - package-lock.json
-      - marketing/**
-      - sparkle/**
-      - .github/workflows/build-and-test-marketing.yml
-  # NOTE: marketing imports NOTHING from front/ (verified: its tsconfig has no
-  # @app/* alias and its only cross-workspace dep is sparkle via
-  # transpilePackages) — do not re-add front/** here; it billed a full
-  # typecheck+build on every front-only change.
+  # PR-only by choice: marketing never publishes from main (SPA deploys are
+  # separate dispatch/preview flows), so it does not need the merged-tree
+  # backstop the ECR-published workflows carry. See build-and-test-front.yml.
   pull_request:
     paths:
       - package-lock.json
@@ -31,6 +23,10 @@ concurrency:
 jobs:
   tsgo:
     runs-on: ubuntu-latest
+    # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
+    # (apt mirror, npm registry) bills for hours before failing. Healthy
+    # wall-clock is 3-9 min (measured 2026-08-18); 15 is the tsgo policy.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies

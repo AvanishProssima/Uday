@@ -1,6 +1,25 @@
 name: Lint & Build & Test (front)
 
 on:
+  # front code publishes to ECR from main (build-aws.yml), and this private
+  # Free repo cannot have branch protection — so nothing forces a PR to be
+  # re-tested after main advances under it. The push trigger below is the
+  # merged-tree backstop: whatever lands on main gets this full suite once,
+  # even when the merge combined trees no PR run ever saw. Cost control: the
+  # paths filters skip irrelevant merges, and cancel-in-progress collapses
+  # merge bursts — a superseded main run is cancelled (partial billing) and
+  # only the LAST run tests main's final tip, which is the tree that ships.
+  # (marketing/dust-sandbox/format-check stay PR-only: nothing they cover is
+  # published from main; format-check keeps its weekly full-repo schedule.)
+  pull_request:
+    paths:
+      - package-lock.json
+      - sdks/js/**
+      - front/**
+      - sparkle/**
+      - .github/workflows/build-and-test-front.yml
+      - .github/actions/setup-node-deps/**
+      - .github/actions/sandbox-tools/**
   push:
     branches: [main]
     paths:
@@ -9,33 +28,43 @@ on:
       - front/**
       - sparkle/**
       - .github/workflows/build-and-test-front.yml
-  pull_request:
-    paths:
-      - package-lock.json
-      - sdks/js/**
-      - front/**
-      - sparkle/**
-      - .github/workflows/build-and-test-front.yml
+      - .github/actions/setup-node-deps/**
+      - .github/actions/sandbox-tools/**
+  # Manual dispatch bypasses the ci:full label gate (full suite, no paths
+  # filter) — the "run it now" lever for near-merge PRs.
+  workflow_dispatch:
 
 permissions:
   contents: read
   actions: read
   checks: write
 
-# A new push to the same branch/PR supersedes the in-flight run — billing
-# stops at cancellation instead of running both to completion.
+# A new push to the same PR (or a newer merge to main, for push runs)
+# supersedes the in-flight run in that group — billing stops at cancellation
+# instead of running both to completion.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   tests:
+    # Full-suite gate (cost control, 2026-08-20): PR pushes run the cheap
+    # tsgo/lint checks only, unless the PR carries the `ci:full` label
+    # (add it when a PR is near merge; the next push then runs everything).
+    # Merges to main and manual dispatch ALWAYS run the full suite — the
+    # merged-tree backstop is never gated (it protects what ships to ECR).
+    # Measured: full matrix ≈ 26 billed min/run; tsgo-only push ≈ 5.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
     name: Test Shard ${{ matrix.shardIndex }} of ${{ matrix.shardTotal }}
     strategy:
       matrix:
-        shardIndex: [ 1, 2 ]
-        shardTotal: [ 2 ]
+        shardIndex: [ 1, 2, 3 ]
+        shardTotal: [ 3 ]
     runs-on: ubuntu-latest
+    # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
+    # (apt mirror, npm registry) bills for hours before failing. 20 min is
+    # ~2x the healthy shard wall-clock.
+    timeout-minutes: 20
     services:
       redis:
         image: redis:7.2.5
@@ -62,8 +91,12 @@ jobs:
           postgresql user: test
           postgresql password: test
           postgresql port: 5433
-      - name: Install Sandbox
-        run: sudo apt-get update && sudo apt-get install -y ripgrep fd-find sd
+      - name: Install sandbox tools
+        # Static rg/fd/sd from the actions cache. NOT apt: the Ubuntu mirrors
+        # on hosted runners intermittently blackhole (one apt-get hung 36 min
+        # across 4 jobs on 2026-08-19). Only `rg` is exec'd by tests
+        # (sandbox profile grep_files); fd/sd ship for sandbox-image parity.
+        uses: ./.github/actions/sandbox-tools
       - name: Run Tests
         working-directory: front
         env:
@@ -88,6 +121,7 @@ jobs:
           check_name: Tests Report (Shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
   tsgo:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies

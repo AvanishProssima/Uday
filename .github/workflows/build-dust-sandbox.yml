@@ -1,11 +1,10 @@
 name: Build & Test (dust-sandbox)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "cli/dust-sandbox/**"
-      - ".github/workflows/build-dust-sandbox.yml"
+  # PR-only by choice (plus manual dispatch): the dust-sandbox CLI is
+  # published by tag-driven release workflows, not from main, so it does not
+  # need the merged-tree backstop the ECR-published workflows carry. See
+  # build-and-test-front.yml.
   pull_request:
     paths:
       - "cli/dust-sandbox/**"
@@ -25,6 +24,8 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Circuit breaker: GHA default is 360 min.
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2

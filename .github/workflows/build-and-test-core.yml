@@ -1,12 +1,17 @@
 name: Lint & Build & Test (core)
 
 on:
-  push:
-    branches: [main]
+  # core publishes to ECR from main (build-aws.yml), and this private Free
+  # repo cannot have branch protection — so nothing forces a PR to be
+  # re-tested after main advances under it. The push trigger below is the
+  # merged-tree backstop (see build-and-test-front.yml for the full rationale
+  # and the cancel-in-progress burst-collapse cost control).
+  pull_request:
     paths:
       - "core/**"
       - ".github/workflows/build-and-test-core.yml"
-  pull_request:
+  push:
+    branches: [main]
     paths:
       - "core/**"
       - ".github/workflows/build-and-test-core.yml"
@@ -24,7 +29,16 @@ concurrency:
 
 jobs:
   test:
+    # Full-suite gate (cost control, 2026-08-20): core publishes to ECR, so
+    # merges to main and manual dispatch ALWAYS run this full suite (the
+    # merged-tree backstop is never gated). PR pushes skip it unless the PR
+    # carries the `ci:full` label — core is a single-job workflow (fmt +
+    # init_db + cargo test), so an unlabeled PR push runs nothing here.
+    # Measured: ≈ 26 billed min/run.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
     runs-on: ubuntu-latest
+    # Circuit breaker: GHA default is 360 min.
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
