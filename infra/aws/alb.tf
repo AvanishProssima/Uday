@@ -4,7 +4,7 @@
 # Topology: client -> ALB (public subnets, TLS 1.2+ on the D1 ACM cert,
 # route53.tf) -> front-api target group -> Fargate ip targets in the private
 # subnets (registered by the D2 ECS service; none exist yet, so the ALB
-# answers 502 until D2/D4 - that IS the D1 DoD).
+# answers 503 - "no registered targets" - until D2/D4; that IS the D1 DoD).
 #
 # DNS PATH (live): Hostinger owns prossimatech.com and its DNS editor offers
 # no NS record type, so the app.prossimatech.com zone (route53.tf) is DORMANT

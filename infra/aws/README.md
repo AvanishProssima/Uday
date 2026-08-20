@@ -1207,7 +1207,9 @@ rm d1.tfplan
 
 **The D1 DoD is the LISTENER answering TLS with the issued cert.** HTTP 200
 comes only after D2/D4: with no targets registered, a request through the
-listener returns **502** — expected and correct.
+listener returns **503** (an ALB with an empty target group answers 503
+"Service Temporarily Unavailable"; 502 is a target-side failure and there
+are no targets) — expected and correct pre-D2.
 
 ```bash
 cd infra/aws
@@ -1221,11 +1223,15 @@ openssl s_client -connect "$(./tf.sh output -raw alb_dns_name):443" \
   | openssl x509 -noout -subject -issuer -dates
 # Expect: subject=CN = app.prossimatech.com, issuer=Amazon, valid dates.
 
-# (2) A request through the TLS listener (expect 502 pre-D2):
+# (2) A request through the TLS listener (expect 503 pre-D2). Probe via the
+#     APP hostname + SNI (--resolve): the listener's only cert covers
+#     app.prossimatech.com, so a client SNI of the ALB's amazonaws.com DNS
+#     name fails the TLS handshake before any HTTP happens:
 ALB=$(./tf.sh output -raw alb_dns_name)
 curl -sv --resolve "app.prossimatech.com:443:$(dig +short "$ALB" | head -1)" \
   https://app.prossimatech.com/api/healthz 2>&1 | tail -5
-# Expect: TLS handshake OK (issuer Amazon), then HTTP 502 (no targets).
+# Expect: TLS handshake OK (issuer Amazon), then HTTP 503 (no registered
+#         targets).
 # (If dig/curl time out, retry — this WSL2 host's egress flaps; the ALB is
 # fine if step 1 succeeded.)
 
@@ -1249,7 +1255,7 @@ In the Hostinger DNS editor for `prossimatech.com`, add exactly one record:
 
 Their editor offers A/MX/AAAA/CNAME/SRV/TXT/CAA — CNAME is supported;
 default TTL is fine. Once it propagates (usually minutes),
-`https://app.prossimatech.com` hits the ALB (502 until D2/D4, by design).
+`https://app.prossimatech.com` hits the ALB (503 until D2/D4, by design).
 The record does NOT conflict with the dormant Route53 zone (`route53.tf`) —
 that zone answers nothing while undelegated, and its alias record
 (`alb.tf` §6) only becomes live if the domain is ever fully transferred to
