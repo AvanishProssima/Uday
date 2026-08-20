@@ -284,10 +284,24 @@ jobs:
             exit 1
           fi
 
-          aws ecr put-image \
-            --repository-name "${ECR_NAMESPACE}/${{ matrix.component }}" \
-            --image-tag latest \
-            --image-manifest "$IMAGE_MANIFEST"
+          # Idempotent roll: when the built image is bit-identical to the
+          # current `latest` (same digest), ECR PutImage rejects the re-tag
+          # with ImageAlreadyExistsException. That is the desired end state —
+          # `latest` already points at this digest — so tolerate exactly that
+          # error and fail on anything else. Hit live on litellm (thin build,
+          # ignores COMMIT_HASH by design) whenever a main push changes none
+          # of its inputs (2026-08-20, twice).
+          if ! aws ecr put-image \
+              --repository-name "${ECR_NAMESPACE}/${{ matrix.component }}" \
+              --image-tag latest \
+              --image-manifest "$IMAGE_MANIFEST" 2> /tmp/put-image.err; then
+            if grep -q "ImageAlreadyExistsException" /tmp/put-image.err; then
+              echo "${IMAGE}:latest already points at ${SHORT_SHA}'s digest (identical image) — nothing to roll"
+            else
+              cat /tmp/put-image.err >&2
+              exit 1
+            fi
+          fi
           echo "Tagged ${IMAGE}:latest → ${SHORT_SHA}"
 
       # ---- Deploy verification (litellm; TICKET-B4) ------------------------
