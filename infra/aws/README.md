@@ -1256,10 +1256,25 @@ In the Hostinger DNS editor for `prossimatech.com`, add exactly one record:
 Their editor offers A/MX/AAAA/CNAME/SRV/TXT/CAA — CNAME is supported;
 default TTL is fine. Once it propagates (usually minutes),
 `https://app.prossimatech.com` hits the ALB (503 until D2/D4, by design).
-The record does NOT conflict with the dormant Route53 zone (`route53.tf`) —
-that zone answers nothing while undelegated, and its alias record
-(`alb.tf` §6) only becomes live if the domain is ever fully transferred to
-Route53 (at which point the Hostinger CNAME is simply deleted).
+
+The record does NOT conflict with the dormant Route53 zone (`route53.tf`)
+— that zone answers nothing while undelegated.
+
+**Future full-domain transfer (corrected in the #82 review — a child
+zone's records do NOT become authoritative by moving the parent):** if
+prossimatech.com is ever transferred to Route53, the order is:
+
+1. Create the `prossimatech.com` zone in Route53 and repoint the registrar
+   NS to it.
+2. In that NEW parent zone, delegate the subdomain: an NS record set for
+   `app.prossimatech.com` → the four nameservers of the existing child
+   zone (output `app_zone_nameservers`). NOW the in-zone alias
+   (`alb.tf` §6) goes live.
+3. Only then delete the Hostinger `app` CNAME (delegation-first order —
+   deleting it before step 2 creates a resolution gap).
+
+   Alternative: skip delegation — drop the child zone entirely and
+   re-create the alias A record inside the parent zone.
 
 ### Teardown (break-glass)
 

@@ -337,8 +337,10 @@ resource "aws_lb_listener" "http_redirect" {
 
 # (6) Route53 alias for the ALB INSIDE THE DORMANT ZONE: no resolver
 # consults it today (Hostinger never delegated the subdomain); it exists so
-# the zone is correct-by-construction and a future full domain transfer to
-# Route53 needs zero DNS edits. The LIVE path is the Hostinger CNAME.
+# the zone is correct-by-construction. The LIVE path is the Hostinger CNAME.
+# It does NOT go live automatically on a future full-domain transfer: the
+# new parent zone must delegate app.prossimatech.com to this zone's
+# nameservers FIRST (README Phase D1 "future full-domain transfer").
 resource "aws_route53_record" "app_alias" {
   zone_id = aws_route53_zone.app.zone_id
   name    = aws_route53_zone.app.name

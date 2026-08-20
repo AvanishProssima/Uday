@@ -9,8 +9,11 @@
 # answers nothing while undelegated and is kept for a future full domain
 # transfer. The LIVE DNS path is ONE CNAME at Hostinger (name `app` -> the
 # ALB DNS name, README Phase D1); the ALB also has an alias record inside
-# this zone (alb.tf section 6) - inert today, correct on any future
-# transfer, zero Hostinger edits needed then.
+# this zone (alb.tf section 6) - inert today. IMPORTANT (PR #82 review): a
+# future full-domain transfer does NOT make that alias live by itself - the
+# new prossimatech.com parent zone must first DELEGATE app.prossimatech.com
+# to this zone's nameservers (output app_zone_nameservers) or host the
+# record itself; see README Phase D1 "future full-domain transfer".
 # ---------------------------------------------------------------------------
 resource "aws_route53_zone" "app" {
   name = "app.prossimatech.com"

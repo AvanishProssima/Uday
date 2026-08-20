@@ -322,7 +322,7 @@ output "alb_logs_bucket_name" {
 }
 
 output "app_zone_nameservers" {
-  description = "The zone's four nameservers. INFORMATIONAL ONLY - delegation was abandoned (Hostinger has no NS record type); keep for a future full domain transfer to Route53. The live DNS path is the ONE Hostinger CNAME to the ALB (output alb_dns_name, README Phase D1)."
+  description = "The zone's four nameservers. INFORMATIONAL ONLY today - delegation was abandoned (Hostinger has no NS record type). Purpose: a future full-domain transfer must DELEGATE app.prossimatech.com from the new prossimatech.com parent zone to THESE nameservers (NS record set) before the in-zone alias answers; the live DNS path until then is the ONE Hostinger CNAME to the ALB (output alb_dns_name, README Phase D1)."
   value       = aws_route53_zone.app.name_servers
 }
 
