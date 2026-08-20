@@ -549,3 +549,32 @@ variable "temporal_image" {
     error_message = "temporal_image must be an exact 3-part tag of temporalio/server (the long-running service; bootstrap uses temporal_bootstrap_image)."
   }
 }
+
+# ---------------------------------------------------------------------------
+# Phase D1 - Public ALB (alb.tf).
+# ---------------------------------------------------------------------------
+
+variable "alb_deletion_protection" {
+  type        = bool
+  description = <<EOF
+AWS-level deletion protection on the ALB. Defaults to TRUE - the ALB DNS
+name is load-bearing (the Hostinger `app` CNAME targets it; a
+destroy+recreate changes it and forces a manual Hostinger edit). Break-glass
+for teardown: set false in tfvars and apply BEFORE any terraform destroy
+that must remove the ALB (same flow as db_deletion_protection /
+qdrant_deletion_protection). The ALB deliberately carries NO Terraform
+prevent_destroy - this is the single guard.
+EOF
+  default     = true
+}
+
+variable "alb_access_log_retention_days" {
+  type        = number
+  description = "Days to keep ALB access-log objects in the dedicated logs bucket (lifecycle expiry). 90 default: an operational-forensics window, not an audit obligation (CloudTrail is the audit trail)."
+  default     = 90
+
+  validation {
+    condition     = var.alb_access_log_retention_days >= 1
+    error_message = "alb_access_log_retention_days must be >= 1 (0/absent would mean unbounded log growth)."
+  }
+}

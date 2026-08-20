@@ -394,3 +394,26 @@ app.prossimatech.com ISSUED (Hostinger CNAME path — their DNS editor has
 no NS records, so subdomain delegation is out; PR #80). Next: D1 (ALB +
 listener on the cert) → D2 (7 task defs) → D4 → chat-live. D0 (#77)
 in flight: notion+microsoft+webhook ported; github + relocation remain.
+
+### §9 D1 handoff (2026-08-19, latest state)
+
+D1 = PR #80 (RENAMED to the full D1 scope; branch ws-4/d1-route53-zone):
+zone + cert ALREADY APPLIED LIVE (cert **ISSUED**: app.prossimatech.com +
+wildcard, arn ...certificate/7ef6f5b6-ff9f-46d3-a26f-c553dde9651f). Remaining
+in-PR: ALB (public subnets, deletion protection), target groups, 443 listener
+on the cert, ALB SG, README + Hostinger `app`→ALB CNAME instruction.
+Hostinger path: NO NS records in their editor — CNAME-only. Open code PRs:
+#77 (D0, ready), #81 (C7 code half) — gate D2, NOT D1. Session gotchas:
+awscli arg-parser broken for several commands → use botocore
+(PYTHONPATH=/usr/lib/python3/dist-packages/awscli); source ALL TF_VARs
+(.env.aws-prod-opensearch/qdrant/redis.local) before applies; tunnels only
+survive as run_in_background tasks.
+
+**§9.1 Update (2026-08-20):** D1 continues as **PR #82** (replaces the
+merged-in-error #80). All 8 review findings closed (1×GEN1 + 1×P1 + 6×P2);
+the three scope additions beyond this section's list (80→443 redirect,
+ALB-logs bucket, dormant-zone alias) and the connectors routing decision
+(public ingress deferred to D2, wildcard-SAN host rule) are RECORDED on
+#13 (issuecomment-5353035160); issue #13's DoD now expects pre-D2 **503**
+with SNI-correct probes. Real `./tf.sh plan` = 17 add / 0 change / 4
+destroy (the 4 = #78's pending Qdrant replacement — NOT D1).

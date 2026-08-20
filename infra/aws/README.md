@@ -20,9 +20,14 @@ infra/aws/
 ├── s3.tf             # Phase C6: 9 app S3 buckets (versioned, SSE-KMS+bucket keys, TLS-only) + front task policy
 ├── opensearch.tf     # Phase C3: OpenSearch domain (FGAC master user, CMK, VPC-only, Multi-AZ)
 ├── qdrant.tf         # Phase C4: Qdrant 2-node cluster on EC2 (authenticated, pinned IPs, EBS + AWS Backup)
+├── temporal.tf       # Phase C5: self-hosted Temporal on ECS (own RDS + own OpenSearch visibility domain)
+├── route53.tf        # Phase D1 prereq: app.prossimatech.com zone (DORMANT — delegation impossible) + ACM cert (ISSUED)
+├── alb.tf            # Phase D1: public ALB — TLS 443 on the cert, 80→443 redirect, front-api target group, access logs
 ├── outputs.tf        # exported ids (vpc, subnets, kms, rds endpoints, etc.)
 ├── terraform.tfvars  # per-env values (gitignored in prod; committed here for v1)
-└── scripts/          # operator helpers (init-app-databases.sql, qdrant-user-data.sh.tftpl)
+├── tf.sh             # operator wrapper: assumes the deploy role, then runs terraform
+├── lambda/           # C5 rotation-redeploy Lambda (EventBridge → ECS force-new-deployment)
+└── scripts/          # operator helpers (init-app-databases.sql, qdrant-smoke.sh, qdrant-user-data.sh.tftpl)
 ```
 
 ## Why in-repo
@@ -1108,3 +1113,197 @@ search attributes + Temporal's reindex tool rebuilds it).
 `db.t4g.small` Multi-AZ ≈ **$50/mo** + 20 GB gp3 ≈ **$2/mo** +
 `t3.small.search ×2` ≈ **$53/mo** + 2 × 20 GB gp3 ≈ **$4/mo** + Fargate
 1 vCPU/2 GB arm64 (1 task, ~730 h) ≈ **$22/mo** ≈ **~$131/mo**.
+
+## Phase D1 — Public ALB (internet TLS entry point)
+
+What exists after this phase: an internet-facing ALB in the public subnets
+terminating TLS 1.2+ on the **ISSUED** ACM cert (`route53.tf` —
+`app.prossimatech.com` + wildcard), forwarding everything to the front-api
+target group (EMPTY until D2 — no targets exist yet), with an 80→443
+redirect listener, access logs to a dedicated S3 bucket, and the outputs D2
+consumes (`alb_dns_name`, `alb_zone_id`, `alb_security_group_id`,
+`front_api_target_group_arn`). The ALB's `idle_timeout` is 3600s (the 60s
+default would cut SSE chat streams during long model pauses), and
+`aws_acm_certificate_validation` (route53.tf) gates the 443 listener on the
+cert being ISSUED.
+
+Scope gates — deliberately NOT here: ECS services/task definitions (**D2**),
+WAF (**F1**), CloudFront (**C7-infra** fronts the public S3 bucket only,
+never the app), apex-domain records (Hostinger owns the apex), and
+**connectors' public ingress** (canonical decision text = D1-4 in
+`alb.tf`) — connectors runs a web process on port 3002
+whose webhook routes must be publicly reachable (`CONNECTORS_PUBLIC_URL`),
+so it gets its own target group + host rule on the 443 listener in **D2**
+(wildcard-SAN hostname, e.g. `connectors.app.prossimatech.com`; decision
+recorded on #13). Inter-service traffic stays private (D5 Cloud Map).
+
+**D2 health-check contract (settled in the #82 review; canonical text =
+the HEALTH-CHECK CONTRACT block in `alb.tf`):** the ALB target
+group probes `/api/healthz/ready` — the SHALLOW readiness route that by
+design checks NO dependencies (it 503s only during shutdown, which is the
+drain signal); a DB/Redis blip must not pull every target at once. The
+dependency gate is `/api/healthz/startup` (Redis + DB) — ECS has no
+K8s-style startup probe, so D2 pairs `health_check_grace_period` with the
+ALB check and its DEPLOY verification asserts `/startup` → 200 before
+declaring the service live. Drain: D2's entrypoint wires SIGTERM →
+`markShuttingDown()` (no ECS analog to the K8s preStop HTTP hook), making
+`/ready` return 503 while in-flight SSE drains inside the 300s
+`deregistration_delay` (container `stop_timeout` must stay ≤ it).
+
+### Pre-apply (operator)
+
+None new — D1 adds NO secrets (the cert is already ISSUED live). Plan/apply
+still need the usual full env (the whole config plans together):
+
+```bash
+set -a; source .env.aws-prod-opensearch.local; source .env.aws-prod-qdrant.local
+export TF_VAR_redis_auth_token="$(grep -oE '[0-9a-f]{48}' .env.aws-prod-redis.local)"; set +a
+cd infra/aws
+./tf.sh plan
+```
+
+**Plan expectation (2026-08-19):** the FULL plan shows `17 to add, 0 to
+change, 4 to destroy` — the 4 destroys are NOT D1. They are PR #78's
+pending Qdrant instance replacement (the XFS label fix `qdrant-storage` →
+`qdrant-store`: the live instances launched 2026-08-19 with the broken
+14-char label; the volumes were manually repaired with the correct label
+the same day, but no apply re-converged Terraform state — so every full
+plan wants to replace both instances until #78's **Staged rollout** (Phase
+C4 section) runs: flip `qdrant_deletion_protection=false`, apply,
+node-by-node targeted applies, restore). A plain full apply would also FAIL
+at the terminate step while termination protection is on.
+
+**D1 therefore applies TARGETED (operator decision 2026-08-19)** — all 13
+D1 resources are pure adds, so there is no partial-modify risk. Both steps
+go through `tf.sh` (it assumes the deploy role and exports creds ONLY to
+its child — a raw `terraform` invocation has no credentials), and the
+approval gate is the SAVED PLAN you review: applying a saved plan executes
+exactly what was reviewed (a state that drifted in between fails safely
+as stale). A saved plan can embed sensitive values — protect it and
+delete it after:
+
+```bash
+for r in aws_security_group.alb \
+         aws_s3_bucket.alb_logs \
+         aws_s3_bucket_ownership_controls.alb_logs \
+         aws_s3_bucket_server_side_encryption_configuration.alb_logs \
+         aws_s3_bucket_public_access_block.alb_logs \
+         aws_s3_bucket_policy.alb_logs \
+         aws_s3_bucket_lifecycle_configuration.alb_logs \
+         aws_lb.app \
+         aws_lb_target_group.front_api \
+         aws_lb_listener.https \
+         aws_lb_listener.http_redirect \
+         aws_route53_record.app_alias \
+         aws_acm_certificate_validation.app; do
+  TARGS+=("-target=$r")
+done
+./tf.sh plan -out=d1.tfplan "${TARGS[@]}"   # expect: 13 to add, 0 to change, 0 to destroy
+chmod 600 d1.tfplan                          # sensitive until applied
+# REVIEW d1.tfplan (this is the approval gate), then:
+./tf.sh apply d1.tfplan
+rm d1.tfplan
+```
+
+### After `terraform apply` — DoD verification (issue #13)
+
+**The D1 DoD is the LISTENER answering TLS with the issued cert.** HTTP 200
+comes only after D2/D4: with no targets registered, a request through the
+listener returns **503** (an ALB with an empty target group answers 503
+"Service Temporarily Unavailable"; 502 is a target-side failure and there
+are no targets) — expected and correct pre-D2.
+
+```bash
+cd infra/aws
+
+# (1) The 443 listener serves the ISSUED cert. The cert covers
+#     app.prossimatech.com (+ wildcard), NOT the ALB's amazonaws.com name —
+#     present the right SNI via -servername. (terraform output goes through
+#     tf.sh: remote-state reads need the deploy role, same as plan/apply.)
+openssl s_client -connect "$(./tf.sh output -raw alb_dns_name):443" \
+  -servername app.prossimatech.com </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -dates
+# Expect: subject=CN = app.prossimatech.com, issuer=Amazon, valid dates.
+
+# (2) A request through the TLS listener (expect 503 pre-D2). Probe via the
+#     APP hostname + SNI (--resolve): the listener's only cert covers
+#     app.prossimatech.com, so a client SNI of the ALB's amazonaws.com DNS
+#     name fails the TLS handshake before any HTTP happens:
+ALB=$(./tf.sh output -raw alb_dns_name)
+curl -sv --resolve "app.prossimatech.com:443:$(dig +short "$ALB" | head -1)" \
+  https://app.prossimatech.com/api/healthz 2>&1 | tail -5
+# Expect: TLS handshake OK (issuer Amazon), then HTTP 503 (no registered
+#         targets).
+# (If dig/curl time out, retry — this WSL2 host's egress flaps; the ALB is
+# fine if step 1 succeeded.)
+
+# (3) Port 80 redirects to 443:
+curl -sI "http://$ALB/" | head -3
+# Expect: 301 Moved Permanently + Location: https://...
+
+# (4) Access logs arrive (delivered in ~5-min buckets, gzipped):
+aws s3 ls "s3://prossima-prod-alb-logs-372303522230/alb/AWSLogs/372303522230/" --recursive | tail -3
+```
+
+### THE Hostinger record (the ONE operator step after apply)
+
+In the Hostinger DNS editor for `prossimatech.com`, add exactly one record:
+
+| Field | Value |
+|---|---|
+| Type | `CNAME` |
+| Name | `app` |
+| Value | `<output alb_dns_name>` (e.g. `prossima-prod-alb-<digits>.ap-southeast-2.elb.amazonaws.com`) |
+
+Their editor offers A/MX/AAAA/CNAME/SRV/TXT/CAA — CNAME is supported;
+default TTL is fine. Once it propagates (usually minutes),
+`https://app.prossimatech.com` hits the ALB (503 until D2/D4, by design).
+
+The record does NOT conflict with the dormant Route53 zone (`route53.tf`)
+— that zone answers nothing while undelegated.
+
+**Future full-domain transfer (corrected in the #82 review — a child
+zone's records do NOT become authoritative by moving the parent):** if
+prossimatech.com is ever transferred to Route53, the order is:
+
+1. Create the `prossimatech.com` zone in Route53 and repoint the registrar
+   NS to it.
+2. In that NEW parent zone, delegate the subdomain: an NS record set for
+   `app.prossimatech.com` → the four nameservers of the existing child
+   zone (output `app_zone_nameservers`). NOW the in-zone alias
+   (`alb.tf` §6) goes live.
+3. Only then delete the Hostinger `app` CNAME (delegation-first order —
+   deleting it before step 2 creates a resolution gap).
+
+   Alternative: skip delegation — drop the child zone entirely and
+   re-create the alias A record inside the parent zone.
+
+### Teardown (break-glass)
+
+The ALB has AWS-level deletion protection (`alb_deletion_protection` in
+tfvars, default `true`) and deliberately NO Terraform `prevent_destroy`
+(stateless compute — the DNS name is the only thing at stake). To destroy:
+set `alb_deletion_protection = false` in tfvars, apply, then destroy.
+Remember the Hostinger CNAME orphans when the ALB (and its DNS name) dies.
+
+**The ALB-logs bucket will fail a naive destroy with `BucketNotEmpty`** —
+it has no `force_destroy` (deliberate: silent log deletion on every
+destroy would be worse than a loud failure) and holds up to 90d of
+lifecycle-retained access logs (unversioned — one pass empties it). Two
+valid dispositions:
+
+1. **Retain (default posture).** The logs are operational telemetry and
+   may simply outlive the ALB. Destroy the D1 resources excluding the
+   bucket (`-target` the rest, or remove it from state), and delete the
+   bucket later — lifecycle expiry empties it within 90d of the last
+   write, after which it destroys cleanly.
+2. **Delete now (explicit).** Empty it first, then destroy:
+   ```bash
+   aws s3 rm "s3://$(./tf.sh output -raw alb_logs_bucket_name)" --recursive
+   ```
+   (`aws s3` uses HTTPS, so the bucket's TLS-deny policy is satisfied.)
+
+### Cost (ap-southeast-2, ballpark)
+
+ALB ≈ **$17/mo** + LCU usage (negligible at beta traffic) + gzipped access
+logs (cents at beta scale) ≈ **~$20/mo**.

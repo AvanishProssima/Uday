@@ -122,3 +122,13 @@ temporal_opensearch_engine_version = "OpenSearch_2.19"
 # auto-setup curl/auth trap, see temporal.tf); one-off bootstrap task uses
 # temporal_bootstrap_image (auto-setup) with the sed-patched entrypoint.
 temporal_image = "temporalio/server:1.25.2"
+
+# ---------------------------------------------------------------------------
+# Phase D1 — public ALB
+# ---------------------------------------------------------------------------
+# Deletion protection ON (the Hostinger `app` CNAME targets the ALB DNS
+# name — a destroy+recreate would orphan that record); access logs kept 90d
+# (operational-forensics window; CloudTrail remains the audit trail).
+# No secrets in D1 — the ACM cert is already ISSUED live.
+alb_deletion_protection       = true
+alb_access_log_retention_days = 90

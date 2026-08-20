@@ -170,6 +170,56 @@ run_in_background).
 setMetadata - wider surface), relocation storage-transfer gate, facade
 unit tests.
 
+## D1 ALB — review-fix pass on PR #82 (added 2026-08-20; NOT merged)
+
+killer-block-coder-95 CHANGES_REQUESTED PR #82 with 1×GEN1 + 1×P1 + 6×P2.
+**All eight closed on `ws-4/d1-alb` (8 commits, db9eae6..3e00bef)** via the
+matt-pocock flow (`to-tickets` → `implement` → `code-review` two-axis:
+Standards 0 violations/3 judgement smells — the one real drift fixed,
+canonical pointers added; Spec all-7 in-diff tickets verified closed).
+
+**Fixes:** (1) GEN1 — all 7 D1 outputs centralized in `outputs.tf` (+ new
+`alb_logs_bucket_name`); pure move, names byte-identical. (2) P1 — the
+targeted apply now runs THROUGH `tf.sh` with a saved-plan approval gate:
+`./tf.sh plan -out=d1.tfplan "${TARGS[@]}"` → `chmod 600` → review →
+`./tf.sh apply d1.tfplan` → `rm` (raw `terraform` had NO deploy-role creds —
+tf.sh exports them only to its child; and `apply -input=false` with no
+saved plan fails instead of prompting). `*.tfplan` gitignored; `tf.sh`
+gained an `output` case (DoD's `terraform output` reads hit the same cred
+problem — remote state). NOTE: C3/C4/C5/C6 README sections still carry raw
+`terraform output` calls (pre-existing, out of PR scope — follow-up). (3)
+`/ready` comment corrected — the route checks NO dependencies BY DESIGN
+(503 only via isInShutdown = drain signal); `/startup` is the Redis+DB
+gate; D2 contract settled: ALB probes /ready, deploy-time /startup
+assertion + health_check_grace_period, SIGTERM→markShuttingDown drain
+inside the 300s deregistration_delay (stop_timeout ≤ it). (4) connectors
+is NOT worker-only (start:web :3002, public webhook routes via
+CONNECTORS_PUBLIC_URL) — D1 ships ONE TG; connectors' public ingress
+deferred to D2 as second TG + host rule on the *.app wildcard SAN
+(decision recorded on #13). (5) Pre-D2 = **503** not 502 (empty TG), and
+probes must present app.prossimatech.com SNI — issue #13 DoD edited.
+(6) Teardown runbook: logs bucket retained by default (no force_destroy =
+loud BucketNotEmpty), empty-then-destroy disposition documented. (7)
+Future full-domain transfer = NS-delegation-FIRST (parent zone delegates
+app to the child zone's 4 nameservers, THEN delete the Hostinger CNAME) —
+"zero DNS edits" claims removed. (8) Scope record + all decisions posted
+on #13 (issuecomment-5353035160); PR body updated via REST PATCH.
+
+**Verification:** fmt clean; validate Success; `bash -n tf.sh`; grep
+sweeps (0 stale claims); real `./tf.sh plan` = **17 add / 0 change / 4
+destroy** — identical to the documented pre-fix expectation (the 4
+destroys are #78's pending Qdrant replacement, NOT D1), proving the pass
+is resource-neutral; output-name set diff = strict superset (7 moved
+intact + 1 intentional new). Tickets in `.scratch/pr82-d1-review/issues/`.
+
+## D1 handoff state (added 2026-08-19, latest)
+
+PR #80 RENAMED to full D1 scope (branch ws-4/d1-route53-zone): zone+cert
+applied live, cert ISSUED. Remaining: ALB + target groups + 443 listener +
+ALB SG + README (Hostinger app→ALB CNAME). D0 #77 ready for review; C7
+code half #81; both gate D2 not D1. Full handoff prompt captured in the
+session; status doc §9 carries it.
+
 ## C5 self-hosted Temporal — review-fix pass on PR #75 (added 2026-08-19; NOT merged)
 
 killer-block-coder-95 CHANGES_REQUESTED PR #75 with 5×P1 + 1×P2. **All six

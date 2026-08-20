@@ -13,6 +13,8 @@
 #   ./tf.sh apply     # plan + apply (prompts yes)
 #   ./tf.sh plan -destroy   # plan a destroy (review)
 #   ./tf.sh destroy   # plan -destroy + apply (destroys everything!)
+#   ./tf.sh output -raw <name>   # read one output (remote state needs the
+#                                 # assumed role - same as plan/apply)
 #
 # Cost note: enable_nat_gateway=false in terraform.tfvars for the first apply.
 set -euo pipefail
@@ -76,6 +78,13 @@ case "${1:-apply}" in
     echo "→ terraform plan $* ..."
     terraform plan -input=false "$@"
     ;;
+  output)
+    # Remote-state reads need the deploy role just like plan/apply (review
+    # finding P1, PR #82: raw `terraform output` outside tf.sh has no creds).
+    shift || true
+    echo "→ terraform output $* ..."
+    terraform output "$@"
+    ;;
   apply)
     shift || true
     echo "→ terraform plan (review, then apply) ..."
@@ -89,7 +98,7 @@ case "${1:-apply}" in
     terraform destroy -input=false "$@"
     ;;
   *)
-    echo "Usage: $0 {init|plan|apply|destroy} [extra terraform args]"
+    echo "Usage: $0 {init|plan|apply|destroy|output} [extra terraform args]"
     exit 2
     ;;
 esac
