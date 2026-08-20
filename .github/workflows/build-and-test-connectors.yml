@@ -55,6 +55,11 @@ jobs:
           CONNECTORS_DATABASE_URI: "postgres://fake:fake@localhost:5432/fake"
         run: npm run build:temporal-bundles
   tests:
+    # Full-suite gate (cost control, 2026-08-20): PR pushes run the tsgo job
+    # only, unless the PR carries the `ci:full` label. Merges to main and
+    # manual dispatch ALWAYS run the full suite — the merged-tree backstop
+    # is never gated. Measured: ≈ 4 billed min/run gated vs 12 full.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
     runs-on: ubuntu-latest
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
     # (apt mirror, npm registry) bills for hours before failing. Healthy

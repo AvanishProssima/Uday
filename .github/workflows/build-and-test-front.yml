@@ -45,6 +45,13 @@ concurrency:
 
 jobs:
   tests:
+    # Full-suite gate (cost control, 2026-08-20): PR pushes run the cheap
+    # tsgo/lint checks only, unless the PR carries the `ci:full` label
+    # (add it when a PR is near merge; the next push then runs everything).
+    # Merges to main and manual dispatch ALWAYS run the full suite — the
+    # merged-tree backstop is never gated (it protects what ships to ECR).
+    # Measured: full matrix ≈ 26 billed min/run; tsgo-only push ≈ 5.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
     name: Test Shard ${{ matrix.shardIndex }} of ${{ matrix.shardTotal }}
     strategy:
       matrix:

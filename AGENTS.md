@@ -36,31 +36,40 @@ NOT the tests, NOT the shard changes.
    (tests ≈43 min total → ~5.4/shard + ~2.6 ≈ 8.0, absorbs vitest's
    count-based shard skew ~1.25×). Billing sums JOBS — extra shards cost only
    fixed setup; the test work is constant.
-4. **Merged-tree backstop restored on the ECR-published 5** (review round 1,
-   operator decision "Option B"): `push: [main]` re-added to
+4. **Merged-tree backstop + full-suite gate** (review round 1 + operator
+   cost decision): `push: [main]` re-added to
    front/front-api/connectors/core/egress-proxy — everything `build-aws.yml`
-   publishes from main gets its full suite on the merged tree (a PR can be
-   green against main-at-A, then merge as A+B+H that no PR run ever saw; no
-   branch protection exists on this private Free repo to force re-tests).
-   Cost control: paths filters skip irrelevant merges; cancel-in-progress
-   collapses merge bursts so only the LAST run tests main's final tip.
-   **Deliberately still PR-only:** marketing (never publishes from main),
-   dust-sandbox (published by tag-driven releases), format-check (weekly
-   full-repo schedule is its main backstop). Note "direct pushes to main get
-   no CI" was NEVER true repo-wide — `build-aws.yml`, `build-extension.yml`,
-   `build-spa.yaml`, and `check-migrations.yml` all still trigger on push.
+   publishes from main gets its FULL suite on the merged tree, ungated (a PR
+   can be green against main-at-A, then merge as A+B+H that no PR run ever
+   saw; no branch protection exists on this private Free repo to force
+   re-tests). PR pushes run the heavy test matrices ONLY when the PR carries
+   the **`ci:full` label** (add near merge; next push runs everything;
+   workflow_dispatch also runs full) — cheap tsgo/lint/biome checks run on
+   every PR push. Measured: full set ≈ 151 billed min/run ($1.21) —
+   front-api alone is 74 — so at 10 full pushes/day the bill modeled to
+   ~$346/mo, unaffordable; the gate drops a typical PR push to ~20 min
+   (~$0.16) and full runs to ~1-2 per PR + one per merge. Paths filters
+   skip irrelevant merges; cancel-in-progress collapses merge bursts so only
+   the LAST run tests main's final tip. **Deliberately still PR-only:**
+   marketing (never publishes from main), dust-sandbox (published by
+   tag-driven releases), format-check (weekly full-repo schedule is its main
+   backstop). Note "direct pushes to main get no CI" was NEVER true
+   repo-wide — `build-aws.yml`, `build-extension.yml`, `build-spa.yaml`,
+   and `check-migrations.yml` all still trigger on push. Next cost lever if
+   needed: self-hosted runner (free unlimited minutes on private repos) —
+   zeroes the bill without touching this design.
 5. **connectors node-version unpinned** (24.14.0 → action default 24.16.0):
    the repo was carrying TWO ~694MB node_modules cache families; one halved.
    Cache pool was ~5–6GB of the 10GB ceiling with 2 node versions × 2
    lockfile hashes.
 
 **Expected healthy-path wall-clock:** front ≈ 9.5 min, front-api ≈ 8 min,
-Biome ≈ 2 min. **Billing model (with the Option B main backstop):**
-~18–21k min/mo at the observed heavy cadence (≈ $120–145/mo) vs 42.8k
-pre-#76 — main runs add back most of the 33% the PR-only draft saved, in
-exchange for every published tree being tested. Follow-up (bigger):
-front-api's 43 min of tests — junit per-file durations can find the
-pathological suites; fixing them cuts BOTH shards and bill.
+Biome ≈ 2 min. **Billing model (gate + main backstop):** ~20 min per
+unlabeled PR push + ~151 min per full run (label/merge) → roughly
+**$70–110/mo at 10 pushes/day with 1–2 full runs/day** vs $346 ungated
+(measured per-run minutes, 2026-08-20; first 2,000 min/mo free).
+Follow-up (bigger): front-api's 74 min — junit per-file durations can find
+the pathological suites; fixing them cuts BOTH shards and bill.
 
 **Gotchas:** cancelled-run step timings live in the jobs API even when the
 run produced no artifacts; `gh api .../actions/caches` lists the cache pool

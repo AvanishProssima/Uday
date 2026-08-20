@@ -33,6 +33,11 @@ concurrency:
 
 jobs:
   test:
+    # Full-suite gate (cost control, 2026-08-20): egress-proxy publishes to
+    # ECR, so merges to main and manual dispatch ALWAYS run this full suite
+    # (the merged-tree backstop is never gated). PR pushes skip it unless
+    # the PR carries the `ci:full` label. Measured: ≈ 9 billed min/run.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
     runs-on: ubuntu-latest
     # Circuit breaker: GHA default is 360 min.
     timeout-minutes: 45
