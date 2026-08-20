@@ -1155,7 +1155,13 @@ node-by-node targeted applies, restore). A plain full apply would also FAIL
 at the terminate step while termination protection is on.
 
 **D1 therefore applies TARGETED (operator decision 2026-08-19)** — all 13
-D1 resources are pure adds, so there is no partial-modify risk:
+D1 resources are pure adds, so there is no partial-modify risk. Both steps
+go through `tf.sh` (it assumes the deploy role and exports creds ONLY to
+its child — a raw `terraform` invocation has no credentials), and the
+approval gate is the SAVED PLAN you review: applying a saved plan executes
+exactly what was reviewed (a state that drifted in between fails safely
+as stale). A saved plan can embed sensitive values — protect it and
+delete it after:
 
 ```bash
 for r in aws_security_group.alb \
@@ -1173,8 +1179,11 @@ for r in aws_security_group.alb \
          aws_acm_certificate_validation.app; do
   TARGS+=("-target=$r")
 done
-terraform plan -input=false "${TARGS[@]}"   # expect: 13 to add, 0 to change, 0 to destroy
-terraform apply -input=false "${TARGS[@]}"
+./tf.sh plan -out=d1.tfplan "${TARGS[@]}"   # expect: 13 to add, 0 to change, 0 to destroy
+chmod 600 d1.tfplan                          # sensitive until applied
+# REVIEW d1.tfplan (this is the approval gate), then:
+./tf.sh apply d1.tfplan
+rm d1.tfplan
 ```
 
 ### After `terraform apply` — DoD verification (issue #13)
@@ -1188,14 +1197,15 @@ cd infra/aws
 
 # (1) The 443 listener serves the ISSUED cert. The cert covers
 #     app.prossimatech.com (+ wildcard), NOT the ALB's amazonaws.com name —
-#     present the right SNI via -servername:
-openssl s_client -connect "$(terraform output -raw alb_dns_name):443" \
+#     present the right SNI via -servername. (terraform output goes through
+#     tf.sh: remote-state reads need the deploy role, same as plan/apply.)
+openssl s_client -connect "$(./tf.sh output -raw alb_dns_name):443" \
   -servername app.prossimatech.com </dev/null 2>/dev/null \
   | openssl x509 -noout -subject -issuer -dates
 # Expect: subject=CN = app.prossimatech.com, issuer=Amazon, valid dates.
 
 # (2) A request through the TLS listener (expect 502 pre-D2):
-ALB=$(terraform output -raw alb_dns_name)
+ALB=$(./tf.sh output -raw alb_dns_name)
 curl -sv --resolve "app.prossimatech.com:443:$(dig +short "$ALB" | head -1)" \
   https://app.prossimatech.com/api/healthz 2>&1 | tail -5
 # Expect: TLS handshake OK (issuer Amazon), then HTTP 502 (no targets).
