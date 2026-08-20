@@ -84,8 +84,10 @@ runs:
         # name so any caller pattern works.
         ln -sf "$DEST/fd" "$DEST/fdfind"
 
-        # Fail closed if the installed binaries are not executable — catches
-        # a corrupted cache path (e.g. an empty or partial restore).
+        # Fail closed BEFORE this run's artifacts can be cached: if any
+        # installed binary does not execute, abort here (the next PATH-step
+        # probe also checks cache hits, but this one keeps a broken install
+        # from being saved as a cache entry in the first place).
         "$DEST/rg" --version | head -n1
         "$DEST/fd" --version | head -n1
         "$DEST/sd" --version | head -n1

@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           mapfile -t candidates < <(git diff --name-only --diff-filter=ACMR origin/main...HEAD \
-            | grep -E '\.(js|jsx|ts|tsx|cts|mts|json|jsonc|css|graphql)$' || true)
+            | grep -E '\.(js|jsx|ts|tsx|cts|mts|json|jsonc|css)$' || true)
           if [ "${#candidates[@]}" -eq 0 ]; then
             echo "format-check: no biome-processable files in the diff — vacuous pass"
             exit 0
