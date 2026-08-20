@@ -30,6 +30,9 @@ on:
       - .github/workflows/build-and-test-front.yml
       - .github/actions/setup-node-deps/**
       - .github/actions/sandbox-tools/**
+  # Manual dispatch bypasses the ci:full label gate (full suite, no paths
+  # filter) — the "run it now" lever for near-merge PRs.
+  workflow_dispatch:
 
 permissions:
   contents: read

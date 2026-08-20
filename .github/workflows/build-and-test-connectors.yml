@@ -21,6 +21,9 @@ on:
       - connectors/**
       - .github/workflows/build-and-test-connectors.yml
       - .github/actions/setup-node-deps/**
+  # Manual dispatch bypasses the ci:full label gate (full suite, no paths
+  # filter) — the "run it now" lever for near-merge PRs.
+  workflow_dispatch:
 
 permissions:
   contents: read
