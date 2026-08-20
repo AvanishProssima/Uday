@@ -41,6 +41,17 @@ locals {
   front_crud_bucket_keys = [
     for k in keys(local.app_buckets) : k if k != "egress-policy"
   ]
+
+  # D0 (#53): the two CONNECTORS buckets (github repo tmp-sync incl. the
+  # microsoft delta files, and the webhook-router config with its
+  # optimistically-locked JSON). The connectors storage facade
+  # (connectors/src/lib/file_storage.ts) reads these env vars; the env-var
+  # NAMES stay as today (GCP_* naming is historical — renaming them is an
+  # app-side change outside D0's scope).
+  connectors_buckets = {
+    tmp-sync              = "DUST_TMP_SYNC_BUCKET_NAME"
+    webhook-router-config = "GCP_WEBHOOK_ROUTER_CONFIG_BUCKET"
+  }
 }
 
 resource "aws_s3_bucket" "app" {
@@ -226,5 +237,179 @@ resource "aws_iam_policy" "front_task_s3" {
 
   tags = merge(local.common_tags, {
     Phase = "C"
+  })
+}
+
+# ---------------------------------------------------------------------------
+# D0 (issue #53) — the 2 CONNECTORS buckets + scoped task IAM.
+#
+# The connectors storage facade (connectors/src/lib/file_storage.ts,
+# STORAGE_BACKEND switch) needs exactly two buckets:
+#   tmp-sync              — DUST_TMP_SYNC_BUCKET_NAME: github repo code sync
+#                           (files + validated index files + directory
+#                           placeholders) and the microsoft delta-sync JSON
+#                           files (streamed write/read).
+#   webhook-router-config — GCP_WEBHOOK_ROUTER_CONFIG_BUCKET: one
+#                           optimistically-locked JSON config (generation/
+#                           ETag preconditions; a versioned bucket also
+#                           preserves superseded configs for recovery).
+# Same hardening recipe as the 9 app buckets above (versioning, SSE-KMS with
+# bucket keys, PAB, TLS-deny, noncurrent-version lifecycle + multipart
+# abort). Versioning is required for ETag-If-Match parity and keeps the
+# webhook config's superseded versions recoverable within the lifecycle
+# bound. The connectors task role lands in D2 — the scoped policy is created
+# here so the scoping is reviewed with the buckets (mirrors front_task_s3).
+# ---------------------------------------------------------------------------
+
+resource "aws_s3_bucket" "connectors" {
+  for_each = local.connectors_buckets
+
+  bucket = "${local.name_prefix}-connectors-${each.key}-${data.aws_caller_identity.current.account_id}"
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-connectors-${each.key}"
+    Phase = "D"
+  })
+
+  # prevent_destroy: same rationale as the app buckets — webhook-router-config
+  # holds routing state whose loss breaks webhook delivery; tmp-sync is
+  # regenerateable but the guard keeps a rename from silently destroying it.
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "connectors" {
+  for_each = local.connectors_buckets
+
+  bucket = aws_s3_bucket.connectors[each.key].id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_versioning" "connectors" {
+  for_each = local.connectors_buckets
+
+  bucket = aws_s3_bucket.connectors[each.key].id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "connectors" {
+  for_each = local.connectors_buckets
+
+  bucket = aws_s3_bucket.connectors[each.key].id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.foundation.arn
+    }
+
+    bucket_key_enabled = true
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "connectors" {
+  for_each = local.connectors_buckets
+
+  bucket = aws_s3_bucket.connectors[each.key].id
+
+  rule {
+    id     = "expire-noncurrent-versions"
+    status = "Enabled"
+
+    filter {}
+
+    noncurrent_version_expiration {
+      noncurrent_days = var.app_s3_noncurrent_version_retention_days
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = var.app_s3_multipart_abort_days
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.connectors]
+}
+
+resource "aws_s3_bucket_policy" "connectors" {
+  for_each = local.connectors_buckets
+
+  bucket = aws_s3_bucket.connectors[each.key].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource = [
+          aws_s3_bucket.connectors[each.key].arn,
+          "${aws_s3_bucket.connectors[each.key].arn}/*",
+        ]
+        Condition = {
+          Bool = {
+            "aws:SecureTransport" = "false"
+          }
+        }
+      },
+    ]
+  })
+
+  depends_on = [aws_s3_bucket_public_access_block.connectors]
+}
+
+# Connectors task-role access policy, scoped to EXACTLY the two connectors
+# buckets (TICKET-D0 "neutral backend + scoped IAM"). The actions are the
+# ones the connectors facade actually issues: plain object CRUD + listing,
+# plus s3:AbortMultipartUpload for lib-storage's Upload.abort() teardown
+# (leavePartsOnError=false aborts on destroy). Unlike front's policy there
+# are NO versioned-object actions — the connectors facade never issues
+# version-specific commands (generation semantics map onto plain
+# If-Match/If-NoneMatch puts). KMS decrypt/generate-data-key covers the
+# foundation CMK for SSE-KMS. The role itself lands in D2 — attach this
+# policy then, mirroring aws_iam_policy.front_task_s3.
+resource "aws_iam_policy" "connectors_task_s3" {
+  name        = "${local.name_prefix}-connectors-task-s3"
+  description = "connectors task role access to the 2 D0 buckets (object CRUD + multipart abort) + foundation CMK for SSE-KMS."
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ConnectorsBucketsObjectAccess"
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject",
+          "s3:AbortMultipartUpload",
+          "s3:ListBucket",
+          "s3:GetBucketLocation",
+        ]
+        Resource = concat(
+          [for b in aws_s3_bucket.connectors : b.arn],
+          [for b in aws_s3_bucket.connectors : "${b.arn}/*"],
+        )
+      },
+      {
+        Sid      = "FoundationKmsForSseS3"
+        Effect   = "Allow"
+        Action   = ["kms:Decrypt", "kms:GenerateDataKey"]
+        Resource = [aws_kms_key.foundation.arn]
+      },
+    ]
+  })
+
+  tags = merge(local.common_tags, {
+    Phase = "D"
   })
 }

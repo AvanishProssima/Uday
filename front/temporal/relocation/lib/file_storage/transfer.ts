@@ -1,13 +1,17 @@
 import config from "@app/lib/api/config";
+import fileStorageConfig from "@app/lib/file_storage/config";
 import type { RegionType } from "@app/types/region";
 import { isDevelopment } from "@app/types/shared/env";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import {
-  protos,
-  StorageTransferServiceClient,
-} from "@google-cloud/storage-transfer";
+import type { StorageTransferServiceClient as StorageTransferServiceClientT } from "@google-cloud/storage-transfer";
+// D0 (issue #53): the GCP Storage Transfer SDK is LAZY-LOADED — no
+// module-level import survives (the relocation path is gated off on
+// STORAGE_BACKEND=s3; see activities/source_region/front/file_storage.ts).
 import type { google } from "@google-cloud/storage-transfer/build/protos/protos";
+
+type ProtosGetOperationRequest =
+  import("@google-cloud/storage-transfer").protos.google.longrunning.GetOperationRequest;
 
 interface TransferConfig {
   destBucket: string;
@@ -22,18 +26,44 @@ interface TransferConfig {
 }
 
 export class StorageTransferService {
-  private transferClient: StorageTransferServiceClient;
+  private transferClientPromise: Promise<StorageTransferServiceClientT>;
 
   constructor() {
+    // D0 gate (issue #53, amendment + gate-off decision 2026-08-19): the GCP
+    // Storage Transfer SDK is the ONLY implementation this service has. On
+    // STORAGE_BACKEND=s3 it is explicitly UNSUPPORTED for AWS v1 — fail
+    // loudly HERE, at the service boundary, rather than deep in the SDK with
+    // GCP-shaped auth errors. Every relocation entry point (public files,
+    // private files, table files, transfer-status polling) funnels through
+    // this constructor, so no entry point — current or future — can reach
+    // the GCP SDK on s3. The S3-native port is the recorded post-cutover
+    // follow-up (issue #53).
+    if (fileStorageConfig.getStorageBackend() === "s3") {
+      throw new Error(
+        "Relocation is unsupported on STORAGE_BACKEND=s3 (GCP Storage " +
+          "Transfer Service SDK). Relocation workflows must not be started " +
+          "in AWS v1; the S3-native port is a recorded follow-up (issue #53)."
+      );
+    }
+
     // Only use service account in dev. In prod, we use pod annotations to set the
-    // service account.
+    // service account. Lazy-loaded: the GCP SDK is only pulled when this
+    // service is actually constructed (it never is on STORAGE_BACKEND=s3 —
+    // the gate above throws first, so no GCP module is ever loaded).
     const serviceAccountPath = isDevelopment()
       ? config.getServiceAccount()
       : undefined;
 
-    this.transferClient = new StorageTransferServiceClient({
-      keyFilename: serviceAccountPath,
-    });
+    this.transferClientPromise = import("@google-cloud/storage-transfer").then(
+      ({ StorageTransferServiceClient }) =>
+        new StorageTransferServiceClient({
+          keyFilename: serviceAccountPath,
+        })
+    );
+  }
+
+  private async client(): Promise<StorageTransferServiceClientT> {
+    return this.transferClientPromise;
   }
 
   async createTransferJob({
@@ -90,7 +120,7 @@ export class StorageTransferService {
 
     try {
       // Create and start transfer.
-      const [job] = await this.transferClient.createTransferJob({
+      const [job] = await (await this.client()).createTransferJob({
         transferJob,
       });
 
@@ -112,7 +142,7 @@ export class StorageTransferService {
     sourceProjectId: string;
   }): Promise<Result<boolean, Error>> {
     try {
-      const [transferJob] = await this.transferClient.getTransferJob({
+      const [transferJob] = await (await this.client()).getTransferJob({
         jobName,
         projectId: sourceProjectId,
       });
@@ -124,14 +154,16 @@ export class StorageTransferService {
         return new Ok(false);
       }
 
-      const operationRequest: protos.google.longrunning.GetOperationRequest =
+      const { protos } = await import("@google-cloud/storage-transfer");
+      const operationRequest: ProtosGetOperationRequest =
         new protos.google.longrunning.GetOperationRequest({
           name: latestOperationName,
         });
 
       // Fetch the latest operation details using the operation name.
-      const [operation] =
-        await this.transferClient.getOperation(operationRequest);
+      const [operation] = await (await this.client()).getOperation(
+        operationRequest
+      );
 
       if (operation.error) {
         return new Err(new Error(`Transfer failed: ${operation.error}`));

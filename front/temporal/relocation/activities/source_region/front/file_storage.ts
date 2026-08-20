@@ -22,6 +22,10 @@ export async function startTransferFrontPublicFiles({
   sourceRegion: RegionType;
   workspaceId: string;
 }): Promise<string> {
+  // D0 gate (issue #53): lives at the StorageTransferService constructor (the
+  // service boundary) so EVERY relocation entry point — this one, private
+  // files, table files, and status polling — fails loudly and uniformly on
+  // STORAGE_BACKEND=s3 before any GCP SDK module loads.
   const storageTransferService = new StorageTransferService();
 
   const localLogger = logger.child({

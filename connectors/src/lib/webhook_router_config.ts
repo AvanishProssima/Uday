@@ -1,7 +1,9 @@
 import { connectorsConfig } from "@connectors/connectors/shared/config";
+import {
+  getConnectorsStorage,
+  type StorageFileHandle,
+} from "@connectors/lib/file_storage";
 import logger from "@connectors/logger/logger";
-import { isDevelopment } from "@connectors/types";
-import { Storage } from "@google-cloud/storage";
 
 const WEBHOOK_ROUTER_CONFIG_FILE = "webhook-router-config.json";
 
@@ -48,19 +50,19 @@ export class ConcurrentModificationError extends Error {
  * Handles concurrent writes using GCS preconditions with generation numbers.
  */
 export class WebhookRouterConfigService {
-  private storage: Storage;
   private bucketName: string;
 
   constructor() {
-    this.storage = new Storage({
-      // Use local firebase emulator in development mode. The port matches what we have in
-      // firebase.json
-      apiEndpoint: isDevelopment() ? "http://localhost:9199" : undefined,
-      keyFilename: isDevelopment()
-        ? connectorsConfig.getServiceAccount()
-        : undefined,
-    });
+    // D0: storage goes through the connectors facade (STORAGE_BACKEND switch);
+    // the GCS-only client this replaced never survives the s3 backend.
     this.bucketName = connectorsConfig.getWebhookRouterConfigBucket();
+  }
+
+  private file(): StorageFileHandle {
+    return getConnectorsStorage().file(
+      this.bucketName,
+      WEBHOOK_ROUTER_CONFIG_FILE
+    );
   }
 
   /**
@@ -71,11 +73,10 @@ export class WebhookRouterConfigService {
     config: WebhookRouterConfig;
     generation: string | null;
   }> {
-    const bucket = this.storage.bucket(this.bucketName);
-    const file = bucket.file(WEBHOOK_ROUTER_CONFIG_FILE);
+    const file = this.file();
 
     try {
-      const [exists] = await file.exists();
+      const exists = await file.exists();
 
       if (!exists) {
         // File doesn't exist yet, return empty config
@@ -86,8 +87,8 @@ export class WebhookRouterConfigService {
         return { config: {}, generation: null };
       }
 
-      const [contents] = await file.download();
-      const [metadata] = await file.getMetadata();
+      const contents = await file.download();
+      const metadata = await file.getMetadata();
 
       const config = JSON.parse(contents.toString("utf-8"));
 
@@ -125,33 +126,22 @@ export class WebhookRouterConfigService {
     config: WebhookRouterConfig,
     expectedGeneration: string | null
   ): Promise<void> {
-    const bucket = this.storage.bucket(this.bucketName);
-    const file = bucket.file(WEBHOOK_ROUTER_CONFIG_FILE);
+    const file = this.file();
 
     try {
       const content = JSON.stringify(config, null, 2);
 
-      // Set up preconditions for atomic update
-      const saveOptions: {
-        metadata: { contentType: string };
-        preconditionOpts?: { ifGenerationMatch: number | string };
-      } = {
-        metadata: {
-          contentType: "application/json",
-        },
-      };
+      // Optimistic locking through the facade: null = create-only
+      // (ifGenerationMatch 0 on GCS / IfNoneMatch "*" on S3); otherwise the
+      // exact observed generation/ETag. Both backends surface a conflict as
+      // a code=412-shaped error, handled below.
+      const ifGenerationMatch =
+        expectedGeneration === null ? 0 : expectedGeneration;
 
-      if (expectedGeneration === null) {
-        // File should not exist - this is the initial write
-        saveOptions.preconditionOpts = { ifGenerationMatch: 0 };
-      } else {
-        // File should exist with the expected generation
-        saveOptions.preconditionOpts = {
-          ifGenerationMatch: expectedGeneration,
-        };
-      }
-
-      await file.save(content, saveOptions);
+      await file.save(content, {
+        contentType: "application/json",
+        ifGenerationMatch,
+      });
 
       logger.info(
         {
