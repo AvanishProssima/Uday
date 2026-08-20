@@ -209,6 +209,8 @@ export class GCSFileHandle implements StorageFileHandle {
     return this.gcsFile.copy(destKey);
   }
 
+  // GCS public URLs are always derivable (string template over the bucket),
+  // so this never reports the `null` "unconfigured" outcome of the interface.
   publicUrl(): string {
     return this.gcsFile.publicUrl();
   }

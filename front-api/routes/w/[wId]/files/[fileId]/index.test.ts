@@ -2,6 +2,7 @@ import { DustError } from "@app/lib/error";
 import { ConversationFactory } from "@app/tests/utils/ConversationFactory";
 import { FileFactory } from "@app/tests/utils/FileFactory";
 import { createPrivateApiMockRequest } from "@app/tests/utils/generic_private_api_tests";
+import { fileStorageMock } from "@app/tests/utils/mocks/file_storage";
 import { SpaceFactory } from "@app/tests/utils/SpaceFactory";
 import { Err } from "@app/types/shared/result";
 import { honoApp } from "@front-api/app";
@@ -531,5 +532,67 @@ describe("POST /api/w/:wId/files/:fileId", () => {
 
     expect(response.status).toBe(200);
     expect(processAndUpsertToDataSource).not.toHaveBeenCalled();
+  });
+
+  // C7 (issue #50) — the avatar publicUrl degraded fallback on the
+  // upload-content response (the second half of the SPA avatar upload pair).
+  it("resolves the avatar publicUrl through the signed fallback when public delivery is unconfigured", async () => {
+    fileStorageMock.setFilePublicUrl(() => null);
+
+    const { auth, user, workspace } = await createPrivateApiMockRequest({
+      method: "POST",
+      role: "user",
+    });
+
+    const file = await FileFactory.create(auth, user, {
+      contentType: "image/png",
+      fileName: "avatar.png",
+      fileSize: 1024,
+      status: "created",
+      useCase: "avatar",
+    });
+
+    const response = await honoApp.request(fileUrl(workspace, file.sId), {
+      method: "POST",
+    });
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.file.publicUrl).toBe("https://signed-url.test");
+    // Signed on the PUBLIC version of this file, in the public bucket.
+    expect(fileStorageMock.signedUrlCalls).toHaveLength(1);
+    expect(fileStorageMock.signedUrlCalls[0]?.filePath).toBe(
+      `files/w/${workspace.sId}/${file.sId}/public`
+    );
+  });
+
+  it("returns the configured avatar publicUrl without signing", async () => {
+    fileStorageMock.setFilePublicUrl(
+      () => "https://cdn.example.com/files/w/ws/f/public"
+    );
+
+    const { auth, user, workspace } = await createPrivateApiMockRequest({
+      method: "POST",
+      role: "user",
+    });
+
+    const file = await FileFactory.create(auth, user, {
+      contentType: "image/png",
+      fileName: "avatar.png",
+      fileSize: 1024,
+      status: "created",
+      useCase: "avatar",
+    });
+
+    const response = await honoApp.request(fileUrl(workspace, file.sId), {
+      method: "POST",
+    });
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.file.publicUrl).toBe(
+      "https://cdn.example.com/files/w/ws/f/public"
+    );
+    expect(fileStorageMock.signedUrlCalls).toHaveLength(0);
   });
 });

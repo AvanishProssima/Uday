@@ -77,7 +77,12 @@ export interface StorageFileHandle {
   // FileMetadata and S3's plain object satisfy it.
   getMetadata(): Promise<[StorageFileMetadata, unknown]>;
   copy(destination: StorageFileHandle | string): Promise<unknown>;
-  publicUrl(): string;
+  // Typed non-throwing configuration outcome: `null` when the backend has no
+  // public-delivery URL configured (S3 with S3_PUBLIC_BASE_URL unset — GCS
+  // always has one). Callers branch on the null instead of catching the error
+  // this used to throw, so unrelated application errors cannot be silently
+  // swallowed by a fallback (C7, issue #50).
+  publicUrl(): string | null;
 }
 
 /**

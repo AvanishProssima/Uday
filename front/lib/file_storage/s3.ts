@@ -402,16 +402,15 @@ class S3FileHandle implements StorageFileHandle {
    * endpoint is publicly reachable.
    *
    * Reserved for genuinely public assets (avatars, public uploads). For
-   * private objects use {@link StorageBackend.getSignedUrl} instead. Throws if
-   * `S3_PUBLIC_BASE_URL` is not configured — this surfaces a missing public-URL
-   * setup at the call site rather than emitting a silently-broken URL.
+   * private objects use {@link StorageBackend.getSignedUrl} instead. Returns
+   * `null` — a typed, non-throwing configuration outcome — when
+   * `S3_PUBLIC_BASE_URL` is not configured, so callers branch on the outcome
+   * (C7 signed-URL fallback, issue #50) instead of catching an error.
    */
-  publicUrl(): string {
+  publicUrl(): string | null {
     const baseUrl = config.getOptionalS3PublicBaseUrl();
     if (!baseUrl) {
-      throw new Error(
-        "S3 public URL requested but S3_PUBLIC_BASE_URL is not configured"
-      );
+      return null;
     }
     const encodedKey = this.name.split("/").map(encodeURIComponent).join("/");
     return `${baseUrl.replace(/\/$/, "")}/${encodedKey}`;

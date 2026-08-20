@@ -13,6 +13,12 @@ export interface SaveFileCall {
   contentType: string | undefined;
 }
 
+export interface SignedUrlCall {
+  filePath: string;
+  expirationDelayMs: number | undefined;
+  promptSaveAs: string | undefined;
+}
+
 // Minimal duck-typed stand-in for the GCS `File` objects `getSortedFileVersions` resolves to.
 // Callers (e.g. FileResource.revert()) only ever call `.copy(dest)` and `.delete()` on them.
 export interface MockFileVersion {
@@ -35,6 +41,7 @@ class FileStorageMock {
   private _writeStreamCalls: WriteStreamCall[] = [];
   private _readStreamCalls: string[] = [];
   private _saveFileCalls: SaveFileCall[] = [];
+  private _signedUrlCalls: SignedUrlCall[] = [];
   private _objectStore = new Map<string, string>();
   private _fetchNotFoundPredicate: (filePath: string) => boolean = () => false;
   private _existsPredicate: (filePath: string) => boolean = () => true;
@@ -47,6 +54,8 @@ class FileStorageMock {
     () => null;
   private _copyFileShouldFail: (src: string, dest: string) => boolean = () =>
     false;
+  private _publicUrlForPath: (filePath: string) => string | null = () =>
+    "https://public-url.test";
 
   get writeStreamCalls(): readonly WriteStreamCall[] {
     return this._writeStreamCalls;
@@ -58,6 +67,10 @@ class FileStorageMock {
 
   get saveFileCalls(): readonly SaveFileCall[] {
     return this._saveFileCalls;
+  }
+
+  get signedUrlCalls(): readonly SignedUrlCall[] {
+    return this._signedUrlCalls;
   }
 
   /**
@@ -115,6 +128,16 @@ class FileStorageMock {
   }
 
   /**
+   * Controls what `file(path).publicUrl()` returns, keyed by the GCS path.
+   * Return null to simulate the S3-without-S3_PUBLIC_BASE_URL "unconfigured"
+   * outcome (drives the C7 signed-URL fallback, issue #50). Defaults to a
+   * constant URL. Reset between tests via `reset()`.
+   */
+  setFilePublicUrl(fn: (filePath: string) => string | null): void {
+    this._publicUrlForPath = fn;
+  }
+
+  /**
    * Makes `fetchFileContent(path)` throw a GCS-shaped not-found error
    * (`{ code: 404 }`) for matching paths that were not previously written via
    * `uploadRawContentToBucket` and have no `setFileContent` override. Enables
@@ -139,6 +162,7 @@ class FileStorageMock {
     this._writeStreamCalls.length = 0;
     this._readStreamCalls.length = 0;
     this._saveFileCalls.length = 0;
+    this._signedUrlCalls.length = 0;
     this._objectStore.clear();
     this._fetchNotFoundPredicate = () => false;
     this._existsPredicate = () => true;
@@ -147,6 +171,7 @@ class FileStorageMock {
     this._contentForPath = () => null;
     this._sortedFileVersions = () => null;
     this._copyFileShouldFail = () => false;
+    this._publicUrlForPath = () => "https://public-url.test";
   }
 
   /**
@@ -211,7 +236,7 @@ class FileStorageMock {
         ])
       ),
       getSignedUrl: vi.fn().mockResolvedValue(["https://signed-url.test"]),
-      publicUrl: vi.fn().mockReturnValue("https://public-url.test"),
+      publicUrl: vi.fn(() => this._publicUrlForPath(filePath ?? "unknown")),
       save: vi
         .fn()
         .mockImplementation(
@@ -241,7 +266,21 @@ class FileStorageMock {
       getFileContentType: vi
         .fn()
         .mockResolvedValue({ isOk: () => false, isErr: () => true }),
-      getSignedUrl: vi.fn().mockResolvedValue("https://signed-url.test"),
+      getSignedUrl: vi
+        .fn()
+        .mockImplementation(
+          (
+            filePath: string,
+            opts?: { expirationDelayMs?: number; promptSaveAs?: string }
+          ) => {
+            this._signedUrlCalls.push({
+              filePath,
+              expirationDelayMs: opts?.expirationDelayMs,
+              promptSaveAs: opts?.promptSaveAs,
+            });
+            return Promise.resolve("https://signed-url.test");
+          }
+        ),
       uploadFileToBucket: vi.fn().mockResolvedValue(undefined),
       uploadBufferToBucket: vi.fn(
         (args: { buffer: Buffer; contentType: string; filePath: string }) => {

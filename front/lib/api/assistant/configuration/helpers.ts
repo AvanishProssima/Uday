@@ -1,4 +1,5 @@
 import { fetchMCPServerActionConfigurations } from "@app/lib/actions/configuration/mcp";
+import { extractPublicUploadObjectKey } from "@app/lib/api/assistant/configuration/public_asset_urls";
 import { getFavoriteStates } from "@app/lib/api/assistant/get_favorite_states";
 import type { Authenticator } from "@app/lib/auth";
 import { getPublicUploadBucket } from "@app/lib/file_storage";
@@ -54,15 +55,16 @@ export async function isSelfHostedImageWithValidContentType(
     return true;
   }
 
-  const filename = pictureUrl.split("/").at(-1);
-  if (!filename) {
+  // Resolve the public-bucket object key across GCS-native, CloudFront, and
+  // signed URL forms (C7 / the S3 cutover — issue #50). The old
+  // last-raw-segment heuristic only understood GCS-native URLs.
+  const key = extractPublicUploadObjectKey(pictureUrl);
+  if (!key) {
     return false;
   }
 
-  // Attempt to decode the URL, since Google Cloud Storage URL encodes the filename.
-  const contentTypeResult = await getPublicUploadBucket().getFileContentType(
-    decodeURIComponent(filename)
-  );
+  const contentTypeResult =
+    await getPublicUploadBucket().getFileContentType(key);
   if (contentTypeResult.isErr() || !contentTypeResult.value) {
     return false;
   }

@@ -174,8 +174,9 @@ describe("StorageBackend conformance (static)", () => {
   // S3_PUBLIC_BASE_URL, NOT from `this.client.config.region` (which in AWS SDK
   // v3 is an async provider, not the region string — embedding it yields a
   // malformed `https://...s3.[object Function]...` URL). It must also
-  // percent-encode each path segment and reject (throw) when the base URL is
-  // unset so the misconfiguration surfaces at the call site.
+  // percent-encode each path segment and report the unconfigured case as a
+  // typed `null` outcome (C7 signed-URL fallback, issue #50) rather than
+  // throwing.
   describe("S3FileHandle.publicUrl (regression — malformed public URLs)", () => {
     const savedS3PublicBaseUrl = process.env.S3_PUBLIC_BASE_URL;
 
@@ -252,7 +253,7 @@ describe("StorageBackend conformance (static)", () => {
       expect(url).not.toMatch(/function|\[object|amazonaws\.com/);
     });
 
-    it("throws when S3_PUBLIC_BASE_URL is not configured", () => {
+    it("returns null when S3_PUBLIC_BASE_URL is not configured", () => {
       delete process.env.S3_PUBLIC_BASE_URL;
       const cache = (
         EnvironmentConfig as unknown as { cache: Record<string, string> }
@@ -261,9 +262,9 @@ describe("StorageBackend conformance (static)", () => {
         delete cache[k];
       }
       const backend = new S3StorageBackend("any-bucket");
-      expect(() => backend.file("k.txt").publicUrl()).toThrow(
-        /S3_PUBLIC_BASE_URL is not configured/
-      );
+      // Typed non-throwing outcome: callers (the C7 avatar fallback) branch
+      // on the null instead of catching an application error.
+      expect(backend.file("k.txt").publicUrl()).toBeNull();
     });
   });
 });
