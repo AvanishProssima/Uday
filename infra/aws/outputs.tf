@@ -284,3 +284,51 @@ output "temporal_task_security_group_id" {
   value       = aws_security_group.temporal_task.id
 }
 
+# ---------------------------------------------------------------------------
+# Phase D1 - Public ALB + Route53 zone/ACM cert outputs (consumed by the
+# Hostinger record, the D1 DoD runbook, and D2 ECS wiring). All D1 outputs
+# live HERE - not in alb.tf/route53.tf - so the downstream contract reads
+# from one file (review finding GEN1, PR #82).
+# ---------------------------------------------------------------------------
+
+output "alb_dns_name" {
+  description = "DNS name of the public ALB. THE HOSTINGER HANDOFF: the operator adds ONE record at Hostinger (type CNAME, name `app`, value = this output). D2 wires it into the app URL env."
+  value       = aws_lb.app.dns_name
+}
+
+output "alb_zone_id" {
+  description = "Route53 canonical hosted-zone ID of the ALB (for alias records from any delegated zone; the dormant-zone alias already exists in alb.tf)."
+  value       = aws_lb.app.zone_id
+}
+
+output "alb_security_group_id" {
+  description = "SG of the public ALB. D2 references it as the SOURCE of the front-api task SG ingress (port 3000 from THIS id, not from 0.0.0.0/0)."
+  value       = aws_security_group.alb.id
+}
+
+output "front_api_target_group_arn" {
+  description = "ARN of the front-api target group. D2's ECS service registers its tasks against this."
+  value       = aws_lb_target_group.front_api.arn
+}
+
+output "front_api_target_group_name" {
+  description = "Name of the front-api target group (CLI convenience: aws elbv2 describe-target-health --target-group-name)."
+  value       = aws_lb_target_group.front_api.name
+}
+
+output "app_zone_nameservers" {
+  description = "The zone's four nameservers. INFORMATIONAL ONLY - delegation was abandoned (Hostinger has no NS record type); keep for a future full domain transfer to Route53. The live DNS path is the ONE Hostinger CNAME to the ALB (output alb_dns_name, README Phase D1)."
+  value       = aws_route53_zone.app.name_servers
+}
+
+output "app_cert_validation_record" {
+  description = "The ONE CNAME to add at HOSTINGER (type CNAME, name = first value, target = second). Cert issues minutes after propagation."
+  value = {
+    for dvo in aws_acm_certificate.app.domain_validation_options :
+    dvo.domain_name => {
+      record_name  = dvo.resource_record_name
+      record_value = dvo.resource_record_value
+    }
+  }
+}
+

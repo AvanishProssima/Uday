@@ -21,11 +21,6 @@ resource "aws_route53_zone" "app" {
   })
 }
 
-output "app_zone_nameservers" {
-  description = "The zone's four nameservers. INFORMATIONAL ONLY - delegation was abandoned (Hostinger has no NS record type); keep for a future full domain transfer to Route53. The live DNS path is the ONE Hostinger CNAME to the ALB (output alb_dns_name, README Phase D1)."
-  value       = aws_route53_zone.app.name_servers
-}
-
 # ACM certificate for HTTPS (D1). Hostinger's DNS editor offers no NS records,
 # so the app subdomain is NOT delegated (see zone above, kept for a future
 # full transfer); validation happens via a CNAME the operator adds at
@@ -43,17 +38,6 @@ resource "aws_acm_certificate" "app" {
 
   lifecycle {
     create_before_destroy = true
-  }
-}
-
-output "app_cert_validation_record" {
-  description = "The ONE CNAME to add at HOSTINGER (type CNAME, name = first value, target = second). Cert issues minutes after propagation."
-  value = {
-    for dvo in aws_acm_certificate.app.domain_validation_options :
-    dvo.domain_name => {
-      record_name  = dvo.resource_record_name
-      record_value = dvo.resource_record_value
-    }
   }
 }
 

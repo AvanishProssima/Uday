@@ -321,31 +321,5 @@ resource "aws_route53_record" "app_alias" {
   }
 }
 
-# ---------------------------------------------------------------------------
-# Phase D1 outputs (the D2 / Hostinger handoff).
-# ---------------------------------------------------------------------------
-
-output "alb_dns_name" {
-  description = "DNS name of the public ALB. THE HOSTINGER HANDOFF: the operator adds ONE record at Hostinger (type CNAME, name `app`, value = this output). D2 wires it into the app URL env."
-  value       = aws_lb.app.dns_name
-}
-
-output "alb_zone_id" {
-  description = "Route53 canonical hosted-zone ID of the ALB (for alias records from any delegated zone; the dormant-zone alias already exists in alb.tf)."
-  value       = aws_lb.app.zone_id
-}
-
-output "alb_security_group_id" {
-  description = "SG of the public ALB. D2 references it as the SOURCE of the front-api task SG ingress (port 3000 from THIS id, not from 0.0.0.0/0)."
-  value       = aws_security_group.alb.id
-}
-
-output "front_api_target_group_arn" {
-  description = "ARN of the front-api target group. D2's ECS service registers its tasks against this."
-  value       = aws_lb_target_group.front_api.arn
-}
-
-output "front_api_target_group_name" {
-  description = "Name of the front-api target group (CLI convenience: aws elbv2 describe-target-health --target-group-name)."
-  value       = aws_lb_target_group.front_api.name
-}
+# Phase D1 outputs live in outputs.tf (single downstream contract, review
+# finding GEN1 on PR #82) alongside the other phase sections.
