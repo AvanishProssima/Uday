@@ -1269,6 +1269,23 @@ tfvars, default `true`) and deliberately NO Terraform `prevent_destroy`
 set `alb_deletion_protection = false` in tfvars, apply, then destroy.
 Remember the Hostinger CNAME orphans when the ALB (and its DNS name) dies.
 
+**The ALB-logs bucket will fail a naive destroy with `BucketNotEmpty`** —
+it has no `force_destroy` (deliberate: silent log deletion on every
+destroy would be worse than a loud failure) and holds up to 90d of
+lifecycle-retained access logs (unversioned — one pass empties it). Two
+valid dispositions:
+
+1. **Retain (default posture).** The logs are operational telemetry and
+   may simply outlive the ALB. Destroy the D1 resources excluding the
+   bucket (`-target` the rest, or remove it from state), and delete the
+   bucket later — lifecycle expiry empties it within 90d of the last
+   write, after which it destroys cleanly.
+2. **Delete now (explicit).** Empty it first, then destroy:
+   ```bash
+   aws s3 rm "s3://$(./tf.sh output -raw alb_logs_bucket_name)" --recursive
+   ```
+   (`aws s3` uses HTTPS, so the bucket's TLS-deny policy is satisfied.)
+
 ### Cost (ap-southeast-2, ballpark)
 
 ALB ≈ **$17/mo** + LCU usage (negligible at beta traffic) + gzipped access

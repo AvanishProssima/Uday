@@ -316,6 +316,11 @@ output "front_api_target_group_name" {
   value       = aws_lb_target_group.front_api.name
 }
 
+output "alb_logs_bucket_name" {
+  description = "Name of the dedicated ALB access-logs bucket (teardown/retention runbook: empty with `aws s3 rm s3://<this> --recursive` before any destroy - the bucket has no force_destroy by design)."
+  value       = aws_s3_bucket.alb_logs.id
+}
+
 output "app_zone_nameservers" {
   description = "The zone's four nameservers. INFORMATIONAL ONLY - delegation was abandoned (Hostinger has no NS record type); keep for a future full domain transfer to Route53. The live DNS path is the ONE Hostinger CNAME to the ALB (output alb_dns_name, README Phase D1)."
   value       = aws_route53_zone.app.name_servers
