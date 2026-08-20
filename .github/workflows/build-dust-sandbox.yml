@@ -1,8 +1,10 @@
 name: Build & Test (dust-sandbox)
 
 on:
-  # PR-only (plus manual dispatch): the PR run already tests the tree
-  # being merged; post-merge `push` re-runs were pure duplication.
+  # PR-only by choice (plus manual dispatch): the dust-sandbox CLI is
+  # published by tag-driven release workflows, not from main, so it does not
+  # need the merged-tree backstop the ECR-published workflows carry. See
+  # build-and-test-front.yml.
   pull_request:
     paths:
       - "cli/dust-sandbox/**"

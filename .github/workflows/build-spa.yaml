@@ -16,6 +16,10 @@ permissions:
 jobs:
   tsgo:
     runs-on: ubuntu-latest
+    # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
+    # (apt mirror, npm registry) bills for hours before failing. 15 is the
+    # tsgo policy (this workflow still runs on every branch push).
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies

@@ -1,9 +1,20 @@
 name: Lint & Build & Test (connectors)
 
 on:
-  # PR-only: the PR run already tests the tree being merged; post-merge `push`
-  # re-runs of the same code were ~33% of billed minutes.
+  # connectors publishes to ECR from main (build-aws.yml), and this private
+  # Free repo cannot have branch protection — so nothing forces a PR to be
+  # re-tested after main advances under it. The push trigger below is the
+  # merged-tree backstop (see build-and-test-front.yml for the full rationale
+  # and the cancel-in-progress burst-collapse cost control).
   pull_request:
+    paths:
+      - package-lock.json
+      - sdks/js/**
+      - connectors/**
+      - .github/workflows/build-and-test-connectors.yml
+      - .github/actions/setup-node-deps/**
+  push:
+    branches: [main]
     paths:
       - package-lock.json
       - sdks/js/**
@@ -24,6 +35,10 @@ concurrency:
 jobs:
   tsgo:
     runs-on: ubuntu-latest
+    # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
+    # (apt mirror, npm registry) bills for hours before failing. 15 is the
+    # tsgo policy (healthy wall-clock ~4 min).
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies
@@ -41,6 +56,10 @@ jobs:
         run: npm run build:temporal-bundles
   tests:
     runs-on: ubuntu-latest
+    # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
+    # (apt mirror, npm registry) bills for hours before failing. Healthy
+    # wall-clock is 7-13 min (measured 2026-08-18/19); 20 is ~2x the max.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies

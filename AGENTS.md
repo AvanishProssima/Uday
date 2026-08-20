@@ -2,7 +2,7 @@
 
 # Work history
 
-## CI speed & hang-proofing — the 36-min apt hang, static tools, PR-only triggers (added 2026-08-19)
+## CI speed & hang-proofing — the 36-min apt hang, static tools, merged-tree backstop (added 2026-08-19; review-fixed 2026-08-20)
 
 **The incident:** post-merge runs of front/front-api (2026-08-19 07:32Z) were
 cancelled by the operator at 36–42 min. Forensics (step timings + logs): ALL
@@ -20,37 +20,56 @@ NOT the tests, NOT the shard changes.
 1. **apt eliminated from test jobs** — new composite action
    `.github/actions/sandbox-tools`: static musl rg 14.1.1 / fd 10.2.0 /
    sd 1.0.0 from GitHub Releases (runners reach github.com reliably), served
-   from the actions cache (network-free after first run), + `fdfind` symlink
-   for apt-name parity. Verified only `rg` is exec'd by tests
+   from the actions cache, + `fdfind` symlink for apt-name parity. Every
+   archive is verified against committed SHA-256 digests BEFORE extraction
+   (fail closed). Cache scope is per-PR-ref: main-run caches (below) seed it
+   repo-wide, but the FIRST run of each new PR downloads (~8s/shard).
+   Verified only `rg` is exec'd by tests
    (`front/lib/api/sandbox/image/profile/src/tools/grep_files.ts:117`); fd/sd
    ship for sandbox-image parity.
-2. **`timeout-minutes` circuit breakers** — 20 on test shards, 15 on tsgo,
-   45 on the Rust test jobs. An infra hang now fails in ≤20 min instead of
-   billing toward 360.
+2. **`timeout-minutes` circuit breakers** — 20 on test shards, 15 on every
+   tsgo job, 20 on connectors tests/marketing/format-check, 45 on the Rust
+   test jobs. An infra hang now fails in ≤20–45 min instead of billing
+   toward the 360-min GHA default.
 3. **Shards retuned for WALL-clock (<10 min), not just billing**: front 2→3
    (tests ≈21 min total → ~7/shard + ~2.6 fixed ≈ 9.6), front-api 2→8
    (tests ≈43 min total → ~5.4/shard + ~2.6 ≈ 8.0, absorbs vitest's
    count-based shard skew ~1.25×). Billing sums JOBS — extra shards cost only
    fixed setup; the test work is constant.
-4. **Post-merge `push: [main]` re-runs dropped** from all 8 test workflows
-   (PR runs already test the merged tree; main re-runs were ~33% of billed
-   minutes). Direct pushes to main now get NO CI — revert this hunk to
-   restore. The weekly full-repo Biome schedule remains the drift backstop.
+4. **Merged-tree backstop restored on the ECR-published 5** (review round 1,
+   operator decision "Option B"): `push: [main]` re-added to
+   front/front-api/connectors/core/egress-proxy — everything `build-aws.yml`
+   publishes from main gets its full suite on the merged tree (a PR can be
+   green against main-at-A, then merge as A+B+H that no PR run ever saw; no
+   branch protection exists on this private Free repo to force re-tests).
+   Cost control: paths filters skip irrelevant merges; cancel-in-progress
+   collapses merge bursts so only the LAST run tests main's final tip.
+   **Deliberately still PR-only:** marketing (never publishes from main),
+   dust-sandbox (published by tag-driven releases), format-check (weekly
+   full-repo schedule is its main backstop). Note "direct pushes to main get
+   no CI" was NEVER true repo-wide — `build-aws.yml`, `build-extension.yml`,
+   `build-spa.yaml`, and `check-migrations.yml` all still trigger on push.
 5. **connectors node-version unpinned** (24.14.0 → action default 24.16.0):
    the repo was carrying TWO ~694MB node_modules cache families; one halved.
    Cache pool was ~5–6GB of the 10GB ceiling with 2 node versions × 2
    lockfile hashes.
 
 **Expected healthy-path wall-clock:** front ≈ 9.5 min, front-api ≈ 8 min,
-Biome ≈ 2 min. **Billing model:** ~13–15k min/mo at the observed heavy
-cadence (≈ $90–105/mo) vs 42.8k pre-#76; ~$45–55/mo at half cadence.
-Follow-up (bigger): front-api's 43 min of tests — junit per-file durations
-can find the pathological suites; fixing them cuts BOTH shards and bill.
+Biome ≈ 2 min. **Billing model (with the Option B main backstop):**
+~18–21k min/mo at the observed heavy cadence (≈ $120–145/mo) vs 42.8k
+pre-#76 — main runs add back most of the 33% the PR-only draft saved, in
+exchange for every published tree being tested. Follow-up (bigger):
+front-api's 43 min of tests — junit per-file durations can find the
+pathological suites; fixing them cuts BOTH shards and bill.
 
 **Gotchas:** cancelled-run step timings live in the jobs API even when the
 run produced no artifacts; `gh api .../actions/caches` lists the cache pool
-(`gh cache list` errors on this repo). Worktree note: another session owns
-the main checkout (D0 connectors files) — this pass ran in a git worktree.
+(`gh cache list` errors on this repo). **Pre-runner failure signature:** every
+workflow on every branch failing ~3s after start with an empty `runner_name`
+and zero steps = GHA account billing/spending limit (not your YAML; job logs
+404 because nothing ever ran) — hit 2026-08-19/20, fixed by the operator
+re-enabling billing. Worktree note: another session owns the main checkout —
+this pass ran in a git worktree.
 
 ## C5 self-hosted Temporal — review-fix pass on PR #75 (added 2026-08-19; NOT merged)
 

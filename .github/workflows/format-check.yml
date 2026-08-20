@@ -1,8 +1,11 @@
 name: Format/lint checks (Biome)
 
 on:
-  # PR-only (plus the weekly schedule below): the PR run already checks the
-  # tree being merged; post-merge `push` re-runs were pure duplication.
+  # PR-only (plus the weekly schedule below): biome checks are per-file, so
+  # two clean PRs cannot make each other dirty by merging, and the weekly
+  # full-repo schedule IS this workflow's main-branch drift backstop. It does
+  # not need the merged-tree backstop the ECR-published workflows carry. See
+  # build-and-test-front.yml.
   pull_request:
     paths:
       - "**/*.js"
@@ -42,6 +45,10 @@ concurrency:
 jobs:
   format-check:
     runs-on: ubuntu-latest
+    # Circuit breaker: GHA's default job timeout is 360 min. Healthy
+    # wall-clock is ~2 min changed-only / ~10 min full-repo (weekly);
+    # 20 covers both with headroom.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:

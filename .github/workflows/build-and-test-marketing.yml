@@ -1,7 +1,9 @@
 name: Lint & Build (marketing)
 
 on:
-  # PR-only: the PR run already tests the tree being merged.
+  # PR-only by choice: marketing never publishes from main (SPA deploys are
+  # separate dispatch/preview flows), so it does not need the merged-tree
+  # backstop the ECR-published workflows carry. See build-and-test-front.yml.
   pull_request:
     paths:
       - package-lock.json
@@ -21,6 +23,10 @@ concurrency:
 jobs:
   tsgo:
     runs-on: ubuntu-latest
+    # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
+    # (apt mirror, npm registry) bills for hours before failing. Healthy
+    # wall-clock is 3-9 min (measured 2026-08-18); 15 is the tsgo policy.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies

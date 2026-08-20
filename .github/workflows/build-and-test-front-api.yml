@@ -1,11 +1,28 @@
 name: Lint & Build & Test (front-api)
 
 on:
-  # PR-only: the PR run already tests the tree being merged; post-merge `push`
-  # re-runs of the same code were ~33% of billed minutes. Direct pushes to
-  # main get no CI (no branch protection exists; the weekly Biome schedule in
-  # format-check.yml remains the drift backstop).
+  # front-api publishes to ECR from main (build-aws.yml), and this private
+  # Free repo cannot have branch protection — so nothing forces a PR to be
+  # re-tested after main advances under it. The push trigger below is the
+  # merged-tree backstop: whatever lands on main gets this full suite once,
+  # even when the merge combined trees no PR run ever saw. Cost control: the
+  # paths filters skip irrelevant merges, and cancel-in-progress collapses
+  # merge bursts — a superseded main run is cancelled (partial billing) and
+  # only the LAST run tests main's final tip, which is the tree that ships.
+  # (marketing/dust-sandbox/format-check stay PR-only: nothing they cover is
+  # published from main; format-check keeps its weekly full-repo schedule.)
   pull_request:
+    paths:
+      - package-lock.json
+      - sdks/js/**
+      - front/**
+      - front-api/**
+      - sparkle/**
+      - .github/workflows/build-and-test-front-api.yml
+      - .github/actions/setup-node-deps/**
+      - .github/actions/sandbox-tools/**
+  push:
+    branches: [main]
     paths:
       - package-lock.json
       - sdks/js/**
@@ -21,8 +38,9 @@ permissions:
   actions: read
   checks: write
 
-# A new push to the same PR supersedes the in-flight run — billing stops at
-# cancellation instead of running both to completion.
+# A new push to the same PR (or a newer merge to main, for push runs)
+# supersedes the in-flight run in that group — billing stops at cancellation
+# instead of running both to completion.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
