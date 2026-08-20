@@ -382,6 +382,30 @@ resource "aws_iam_role_policy" "temporal_task_execution" {
           aws_db_instance.temporal.master_user_secret[0].secret_arn,
         ]
       },
+      {
+        # OUT-OF-BAND COMPANION (2026-08-20): the live temporal task
+        # definition was hand-registered by the operator with a FireLens
+        # log_router + Datadog shipping (live revision :5; the committed
+        # awslogs-only shape below remains the config-of-record - see the
+        # 2026-08-20 AGENTS.md entry). The router container logs its OWN
+        # output via awslogs to this group (the AWS FireLens example's
+        # default name, created out-of-band, no retention yet) and the
+        # boot ResourceInitializationError'd with AccessDenied until this
+        # statement was added live (put-role-policy) and codified here.
+        # Bare ARN covers CreateLogGroup (awslogs-create-group=true);
+        # :* covers stream/event operations.
+        Sid    = "WriteFirelensRouterLogs"
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents",
+        ]
+        Resource = [
+          "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/ecs/ecs-aws-firelens-sidecar-container",
+          "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/ecs/ecs-aws-firelens-sidecar-container:*",
+        ]
+      },
     ]
   })
 }
