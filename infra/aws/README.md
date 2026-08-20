@@ -1130,13 +1130,15 @@ cert being ISSUED.
 Scope gates — deliberately NOT here: ECS services/task definitions (**D2**),
 WAF (**F1**), CloudFront (**C7-infra** fronts the public S3 bucket only,
 never the app), apex-domain records (Hostinger owns the apex), and
-**connectors' public ingress** — connectors runs a web process on port 3002
+**connectors' public ingress** (canonical decision text = D1-4 in
+`alb.tf`) — connectors runs a web process on port 3002
 whose webhook routes must be publicly reachable (`CONNECTORS_PUBLIC_URL`),
 so it gets its own target group + host rule on the 443 listener in **D2**
 (wildcard-SAN hostname, e.g. `connectors.app.prossimatech.com`; decision
 recorded on #13). Inter-service traffic stays private (D5 Cloud Map).
 
-**D2 health-check contract (settled in the #82 review):** the ALB target
+**D2 health-check contract (settled in the #82 review; canonical text =
+the HEALTH-CHECK CONTRACT block in `alb.tf`):** the ALB target
 group probes `/api/healthz/ready` — the SHALLOW readiness route that by
 design checks NO dependencies (it 503s only during shutdown, which is the
 drain signal); a DB/Redis blip must not pull every target at once. The

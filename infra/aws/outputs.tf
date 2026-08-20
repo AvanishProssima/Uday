@@ -317,7 +317,7 @@ output "front_api_target_group_name" {
 }
 
 output "alb_logs_bucket_name" {
-  description = "Name of the dedicated ALB access-logs bucket (teardown/retention runbook: empty with `aws s3 rm s3://<this> --recursive` before any destroy - the bucket has no force_destroy by design)."
+  description = "Name of the dedicated ALB access-logs bucket. Teardown/retention policy (README Phase D1 Teardown): RETAIN by default (no force_destroy - a naive destroy fails loudly with BucketNotEmpty); explicit deletion = empty it first with `aws s3 rm s3://<this> --recursive`."
   value       = aws_s3_bucket.alb_logs.id
 }
 
