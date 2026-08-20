@@ -23,10 +23,22 @@
 #   D1-3 idle_timeout = 3600s. The 60s default would cut SSE chat streams
 #       during long model pauses - streaming conversations are this ALB's
 #       main workload.
-#   D1-4 ONE target group: front-api is the only ALB-facing HTTP service.
-#       Worker-only services (front-workers, connectors) get NO target
-#       group (TICKET-D2: no HTTP listener to health-check; they gate on
-#       container health / Temporal worker registration instead).
+#   D1-4 ONE target group AT D1: front-api is the only ALB-facing HTTP
+#       service today. front-workers is genuinely worker-only (no HTTP
+#       listener; gates on container health / Temporal worker registration).
+#       connectors is NOT worker-only - its production Docker default runs
+#       start:web on port 3002 serving PUBLIC webhook routes
+#       (connectors/src/api_server.ts: /webhooks/<secret>/{slack bot,
+#       slack interaction, github, discord app, firecrawl}; webhook URLs
+#       handed to external providers are built from CONNECTORS_PUBLIC_URL).
+#       DECISION (PR #82 review, recorded on #13): connectors' public
+#       ingress is DEFERRED to D2, landing as a second target group + a
+#       HOST-based rule on the existing 443 listener using the
+#       *.app.prossimatech.com wildcard SAN (e.g.
+#       connectors.app.prossimatech.com - no new cert), with health
+#       ownership moving WITH that target group (its own health check).
+#       Inter-service traffic (front-api -> connectors internal API) stays
+#       on D5 Cloud Map private DNS - the public surface is webhooks only.
 #   D1-5 The ALB carries NO terraform prevent_destroy: it is stateless
 #       compute; only its DNS name is load-bearing. AWS-level
 #       deletion_protection (var.alb_deletion_protection, default true) is
