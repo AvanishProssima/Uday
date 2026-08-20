@@ -1198,7 +1198,7 @@ describe("FileResource", () => {
     });
 
     it("still succeeds when refreshing the mount copy fails", async () => {
-      const { authenticator: auth } = await createResourceTest({
+      const { authenticator: auth, workspace } = await createResourceTest({
         role: "admin",
       });
 
@@ -1211,20 +1211,31 @@ describe("FileResource", () => {
         useCaseMetadata: { conversationId: "conv-revert-fail" },
       });
 
+      const row = await FileModel.findOne({
+        where: { id: frameFile.id, workspaceId: workspace.id },
+      });
+      assert(row?.mountFilePath, "Mount path should be set");
+
       fileStorageMock.setSortedFileVersions(() => [
         mockVersion(),
         mockVersion(),
       ]);
 
-      // The restore copy succeeds (the version object's own .copy() call), but the mount
+      // The restore copy (bucket.copyFile to the canonical path) succeeds, but the mount
       // refresh's copyFile() call fails. Best-effort: the revert must not fail because of it,
-      // since the canonical restore already succeeded by that point. setUseCaseMetadata
-      // (called earlier in revert(), unrelated to this fix) also refreshes the mount as a
-      // side effect, so only the call after the restore should fail.
-      let copyFileCallCount = 0;
-      fileStorageMock.setCopyFileFails(() => {
-        copyFileCallCount += 1;
-        return copyFileCallCount > 1;
+      // since the canonical restore already succeeded by that point. Key the predicate on the
+      // copy's destination, not its call order: the restore copies to the canonical path while
+      // both mount refreshes (setUseCaseMetadata's side effect, called earlier in revert(), and
+      // revert's own post-restore refresh) copy to the mount path — so only the mount-destined
+      // copies can fail, and only from the second one onward (setUseCaseMetadata's refresh must
+      // succeed, since revert() does not tolerate it failing).
+      let mountCopyCount = 0;
+      fileStorageMock.setCopyFileFails((src, dest) => {
+        if (dest !== row.mountFilePath) {
+          return false;
+        }
+        mountCopyCount += 1;
+        return mountCopyCount > 1;
       });
 
       const result = await frameFile.revert(auth, {
@@ -1232,6 +1243,9 @@ describe("FileResource", () => {
       });
 
       expect(result.isOk()).toBe(true);
+      // The failing path was actually exercised: revert's own mount refresh (the second
+      // mount-destined copy) was the one rejected.
+      expect(mountCopyCount).toBeGreaterThanOrEqual(2);
     });
   });
 
