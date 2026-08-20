@@ -234,17 +234,35 @@ resource "aws_lb" "app" {
 # (4) front-api target group (D1-4). Target type ip = awsvpc/Fargate mode:
 # D2's ECS service registers task ENI IPs here. Port 3000 is front-api's
 # PORT default (front-api/server.ts:28) - D2's container port must stay
-# aligned. The health check hits the SUBSTANTIVE readiness route
-# (front-api/routes/healthz/ready.ts pings DB + Redis; the shallow
-# /api/healthz returns 200 even with dependencies down - corrected in
-# TICKET-D2). Thresholds are generous for first deploy: 5 consecutive
-# failures (150s at a 30s interval) before a target is pulled, and a 10s
-# timeout so a slow first readiness probe (cold connection pools) does not
-# count as a failure. healthy_threshold stays at the default 3 (90s of
-# consecutive OKs) deliberately: raising it only delays admitting a healthy
-# target - the first-deploy protection lives in the two knobs above.
-# deregistration_delay stays at the 300s default: it is
-# the SSE drain window - D2's container stop_timeout must stay <= it.
+# aligned.
+#
+# HEALTH-CHECK CONTRACT (source: front-api/routes/healthz/{ready,startup}.ts
+# - corrected in PR #82 review):
+#   - The ALB probes the SHALLOW readiness route /api/healthz/ready, which
+#     BY DESIGN checks NO dependencies: it returns 200 unless the process
+#     is shutting down (then 503 - the drain signal). A DB/Redis blip must
+#     NOT pull every target at once (the K8s-readiness philosophy the route
+#     was written for); the ALB inherits it unchanged.
+#   - The DEPENDENCY gate is /api/healthz/startup (Redis ping + SELECT 1,
+#     2s timeout each). ECS has no K8s-style startup probe, so the D2
+#     contract is: the ECS service pairs health_check_grace_period with the
+#     ALB check below, and D2's deploy verification asserts /startup -> 200
+#     before declaring the service live (dependency failures surface at
+#     deploy time, not by flapping the ALB).
+#   - DRAIN: on task stop, ECS deregisters the target; the app must flip
+#     /ready to 503 by wiring SIGTERM -> markShuttingDown() in D2's
+#     entrypoint (the K8s preStop HTTP hook has no ECS analog), and in-
+#     flight SSE drains inside the 300s deregistration_delay below -
+#     D2's container stop_timeout must stay <= it.
+#
+# Thresholds are generous for first deploy: 5 consecutive failures (150s at
+# a 30s interval) before a target is pulled, and a 10s timeout so a slow
+# first readiness probe (cold connection pools) does not count as a
+# failure. healthy_threshold stays at the default 3 (90s of consecutive
+# OKs) deliberately: raising it only delays admitting a healthy target -
+# the first-deploy protection lives in the two knobs above.
+# deregistration_delay stays at the 300s default: it is the SSE drain
+# window (see DRAIN above).
 resource "aws_lb_target_group" "front_api" {
   name        = "${local.name_prefix}-front-api"
   port        = 3000

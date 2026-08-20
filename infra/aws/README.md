@@ -1131,6 +1131,18 @@ Scope gates — deliberately NOT here: ECS services/task definitions (**D2**),
 WAF (**F1**), CloudFront (**C7-infra** fronts the public S3 bucket only,
 never the app), apex-domain records (Hostinger owns the apex).
 
+**D2 health-check contract (settled in the #82 review):** the ALB target
+group probes `/api/healthz/ready` — the SHALLOW readiness route that by
+design checks NO dependencies (it 503s only during shutdown, which is the
+drain signal); a DB/Redis blip must not pull every target at once. The
+dependency gate is `/api/healthz/startup` (Redis + DB) — ECS has no
+K8s-style startup probe, so D2 pairs `health_check_grace_period` with the
+ALB check and its DEPLOY verification asserts `/startup` → 200 before
+declaring the service live. Drain: D2's entrypoint wires SIGTERM →
+`markShuttingDown()` (no ECS analog to the K8s preStop HTTP hook), making
+`/ready` return 503 while in-flight SSE drains inside the 300s
+`deregistration_delay` (container `stop_timeout` must stay ≤ it).
+
 ### Pre-apply (operator)
 
 None new — D1 adds NO secrets (the cert is already ISSUED live). Plan/apply
