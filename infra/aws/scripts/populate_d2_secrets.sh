@@ -76,6 +76,9 @@ tmp = os.environ["D2_TMPDIR"]
 PLACEHOLDER_WORDS = (
     "local-placeholder", "placeholder", "changeme", "your-", "xxx",
     "todo", "replace-me", "dummy", "example", "test-key",
+    # prod population must never silently ride a staging WorkOS domain
+    # (caught live 2026-08-21: .env still carried ...-staging.authkit.app)
+    "staging",
 )
 
 def parse_env_file(path):
