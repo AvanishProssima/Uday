@@ -54,11 +54,11 @@ resource "aws_security_group" "temporal_task" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "Temporal gRPC frontend from VPC (tighten to the app task SGs in Phase D2)"
-    from_port   = 7233
-    to_port     = 7233
-    protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    description     = "Temporal gRPC frontend from the D2 app tasks (tightened from vpc_cidr in Phase D2)"
+    from_port       = 7233
+    to_port         = 7233
+    protocol        = "tcp"
+    security_groups = [aws_security_group.d2_app_task.id]
   }
 
   egress {

@@ -132,3 +132,18 @@ temporal_image = "temporalio/server:1.25.2"
 # No secrets in D1 — the ACM cert is already ISSUED live.
 alb_deletion_protection       = true
 alb_access_log_retention_days = 90
+
+# ---------------------------------------------------------------------------
+# Phase D2 — app services on ECS (ecs_app.tf)
+# ---------------------------------------------------------------------------
+# TEMPORAL_ADDRESS = the live C5 temporal task ENI private IP (REQUIRED,
+# validated - placeholders fail the plan). REFRESH after any temporal
+# redeploy (the rotation Lambda force-deploys ~weekly) per README Phase D2.
+# Fetch (then append :7233):
+#   aws ecs describe-tasks --cluster prossima-prod-ecs \
+#     --tasks $(aws ecs list-tasks --cluster prossima-prod-ecs \
+#       --service-name prossima-prod-temporal --query 'taskArns[0]' --output text) \
+#     --query 'tasks[0].attachments[0].details[?name==`privateIPv4Address`].value' --output text
+# Set the fetched value here (validated: 0.0.0.0/placeholders fail the plan;
+# the variable has NO default so an unset plan cannot succeed either).
+temporal_address = "10.42.51.6:7233" # live task IP, fetched 2026-08-21 (refresh per the runbook above)

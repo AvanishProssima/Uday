@@ -41,11 +41,11 @@ resource "aws_security_group" "opensearch" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "OpenSearch HTTPS from VPC (tighten to the ECS task SG in Phase D2)"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    description     = "OpenSearch HTTPS from the D2 app-task SG (tightened from vpc_cidr in Phase D2)"
+    from_port       = 443
+    to_port         = 443
+    protocol        = "tcp"
+    security_groups = [aws_security_group.d2_app_task.id]
   }
 
   egress {
