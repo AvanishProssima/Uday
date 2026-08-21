@@ -59,10 +59,11 @@ locals {
   d2_secrets = {
     front = {
       name = "${local.name_prefix}-secret-front"
-      # JSON keys (populate script is the source of truth; kept in sync by
-      # scripts/check_d2_secret_contract.sh). EXACTLY the keys the front
-      # task-def `secrets` blocks reference - referenced-but-absent keys
-      # fail the task at start:
+      # JSON keys (populate script is the source of truth; the BINDING half
+      # is machine-checked by scripts/check_d2_secret_contract.sh = these
+      # comment lists describe but do not enforce). EXACTLY the keys the
+      # front task-def `secrets` blocks reference - referenced-but-absent
+      # keys fail the task at start:
       #   DB DSNs x6 (front/connectors/core primaries + read replicas)
       #   REDIS_URI, REDIS_CACHE_URI (full rediss:// URIs)
       #   ELASTICSEARCH_PASSWORD
@@ -386,6 +387,13 @@ resource "aws_service_discovery_service" "d2" {
 locals {
   ecr_registry = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.region}.amazonaws.com"
 
+  # Single sources for the two values used in more than one literal below:
+  # the public zone (cookie domain derives from it; the Hostinger CNAMEs and
+  # ACM SANs live against it) and the app-level region union value (GCP-
+  # flavored until D6; read by BOTH the connectors and front task defs).
+  app_domain = "prossimatech.com"
+  app_region = "us-central1"
+
   # Cloud Map service URLs (the inter-service contract; ports are the service
   # defaults verified against the code: core 3001, oauth 3006, connectors
   # 3002, front-api 3000).
@@ -405,9 +413,9 @@ locals {
   # callback) - an /api-suffixed value here would produce /api/api/...
   # (NEXT_PUBLIC_DUST_APP_URL shares the same origin).
   public_urls = {
-    app        = "https://app.prossimatech.com"
-    api        = "https://app.prossimatech.com"
-    connectors = "https://connectors.app.prossimatech.com"
+    app        = "https://app.${local.app_domain}"
+    api        = "https://app.${local.app_domain}"
+    connectors = "https://connectors.app.${local.app_domain}"
   }
 }
 
@@ -619,7 +627,7 @@ resource "aws_ecs_task_definition" "connectors" {
         { name = "REDIS_TLS_CA", value = file("${path.module}/certs/amazon-root-cas.pem") },
         # REGION is the app-level region union (GCP-flavored until D6):
         # us-central1 matches current .env; it keys config paths, not AWS.
-        { name = "REGION", value = "us-central1" },
+        { name = "REGION", value = local.app_region },
         # The 2 D0 buckets, wired via the purpose->env-var pair (s3.tf).
         { name = local.connectors_buckets["tmp-sync"], value = aws_s3_bucket.connectors["tmp-sync"].id },
         { name = local.connectors_buckets["webhook-router-config"], value = aws_s3_bucket.connectors["webhook-router-config"].id },
@@ -712,7 +720,7 @@ resource "aws_lb_listener_rule" "connectors_webhooks" {
 
   condition {
     host_header {
-      values = ["connectors.app.prossimatech.com"]
+      values = ["connectors.app.${local.app_domain}"]
     }
   }
 
@@ -858,7 +866,7 @@ locals {
       # and LLM paths, so tasks pass shallow health checks while login/chat
       # 500 without it. us-central1 matches the connectors task def + the
       # current .env; D6 owns the region-model rework.
-      { name = "REGION", value = "us-central1" },
+      { name = "REGION", value = local.app_region },
       { name = "ELASTICSEARCH_URL", value = "https://${aws_opensearch_domain.app.endpoint}" },
       { name = "ELASTICSEARCH_USERNAME", value = var.opensearch_master_username },
       # WorkOS plain config (public values, stable - not secret material):
@@ -867,7 +875,7 @@ locals {
       # :699) - leading dot so the session cookie spans subdomains (share
       # frames read it, frame_session.ts). API_HOSTNAME overrides Dust's
       # own default "auth-api.dust.tt" proxy with the real WorkOS API host.
-      { name = "WORKOS_SESSION_COOKIE_DOMAIN", value = ".prossimatech.com" },
+      { name = "WORKOS_SESSION_COOKIE_DOMAIN", value = ".${local.app_domain}" },
       { name = "WORKOS_API_HOSTNAME", value = "api.workos.com" },
       { name = "NEXT_PUBLIC_DUST_API_URL", value = local.public_urls.api },
       { name = "NEXT_PUBLIC_DUST_APP_URL", value = local.public_urls.app },
