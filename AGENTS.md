@@ -2,6 +2,51 @@
 
 # Work history
 
+## Merge-to-D1 + AWS convergence + ECR roll-latest fix (added 2026-08-20, later)
+
+**Merged (in order):** #83 (CI gate — merged FIRST so the `ci:full`
+label/backstop applied to the rest) → #77 (D0, rebased over #83's AGENTS
+conflict; full connectors suite proven via dispatch — label added AFTER
+push evaluates false, dispatch is the ungated lever) → #85 (ECR
+roll-latest idempotency, validated live by its own merge fan-out) → #82
+(D1; terraform fmt/validate re-proven on the rebased tree) → #81 (C7
+last, D1-gated per epic; Danger's `documentation-ack` label satisfied the
+routes gate; full front+front-api matrices green). #84 (C5 role
+codification) deliberately PARKED per operator — **until it merges, every
+apply must be targeted to skip `aws_ecs_service.temporal` +
+`aws_iam_role_policy.temporal_task_execution`** (the standing 2-change
+drift = live Datadog/FireLens task def + live-applied WriteFirelensRouterLogs
+statement; a full apply reverts both and re-breaks the service).
+
+**ECR roll-latest root cause (PR #85):** litellm's thin build ignores
+COMMIT_HASH → unchanged-inputs rebuild is bit-identical → `put-image
+--tag latest` on a digest that already IS latest →
+ImageAlreadyExistsException exit 254. Fixed by tolerating exactly that
+exception. The other 6 components bake the SHA so their digests always
+move.
+
+**AWS apply (targeted, tf.sh saved-plan gate):** full plan was 30/2/4;
+targeted plan (positive `-target` list = all except the 2 temporal
+resources) = 30/0/4. Landed: D1 (ALB active, 443+80 listeners, TG,
+route53 alias, alb_logs bucket), D0 (2 connectors buckets + task S3
+policy), C4 Qdrant replacement (#78 XFS-label fix). **Gotcha:** the
+runbook's preliminary apply (flip `qdrant_deletion_protection` → apply)
+CANNOT run when a replacement is pending — TF refuses the in-place
+attribute update and re-attempts the blocked termination; guards must be
+lowered out-of-band (`aws ec2 modify-instance-attribute
+--no-disable-api-termination`) first. First apply also detached BOTH
+volume attachments before the termination bounced — recovery = targeted
+attachment re-creates. Guards restored + tfvars left pristine; final
+closing plan = 0/2/0 (the 2 temporal drifts only).
+
+**D1 DoD verified live:** ALB DNS resolves; SNI-correct 443 probe →
+**503 with valid TLS** (documented pre-D2 state: healthy ALB, empty TG);
+80 → 301 https redirect. **PENDING OPERATOR:** `app.prossimatech.com`
+does not resolve publicly — NS delegation was abandoned (Hostinger has
+no NS editor); create the **Hostinger CNAME `app` →
+`prossima-prod-alb-521220179.ap-southeast-2.elb.amazonaws.com`** (README
+D1). C3 OpenSearch confirmed already-applied (absent from the plan).
+
 ## CI speed & hang-proofing — the 36-min apt hang, static tools, merged-tree backstop (added 2026-08-19; review-fixed 2026-08-20)
 
 **The incident:** post-merge runs of front/front-api (2026-08-19 07:32Z) were
