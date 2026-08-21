@@ -14,6 +14,7 @@ runAndReportEnvChecks();
 
 import { Server } from "node:http";
 import { performance } from "node:perf_hooks";
+import { markShuttingDown } from "@app/lib/shutdown_signal";
 import logger from "@app/logger/logger";
 import { isDevelopment } from "@app/types/shared/env";
 import { setupGlobalErrorHandler } from "@app/types/shared/utils/global_error_handler";
@@ -62,4 +63,15 @@ if (server instanceof Server) {
 server.on("error", (err) => {
   logger.error({ err }, "Server error");
   process.exit(1);
+});
+
+// ECS drain contract (D2, alb.tf HEALTH-CHECK CONTRACT): on task stop, ECS
+// deregisters the target and sends SIGTERM; flipping /api/healthz/ready to
+// 503 here makes the ALB stop sending new connections at drain start, and
+// in-flight SSE drains inside the target group's 300s deregistration delay
+// (container stop_timeout stays <= it). The K8s preStop HTTP hook this
+// replaces had no ECS analog until this wiring.
+process.on("SIGTERM", () => {
+  logger.info("SIGTERM received - marking shutting down (drain)");
+  markShuttingDown();
 });
