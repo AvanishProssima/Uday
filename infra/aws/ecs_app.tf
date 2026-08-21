@@ -880,6 +880,11 @@ locals {
       { name = "NEXT_PUBLIC_DUST_API_URL", value = local.public_urls.api },
       { name = "NEXT_PUBLIC_DUST_APP_URL", value = local.public_urls.app },
       { name = "NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL", value = local.public_urls.app },
+      # DUST_CLIENT_FACING_URL: front/lib/api/mcp_server/urls.ts reads it via
+      # the THROWING getEnvVariable at MODULE LOAD (MCP URL construction) -
+      # without it front-api exits(1) before env-check even reports. Same
+      # origin as NEXT_PUBLIC_DUST_APP_URL (the client-facing app).
+      { name = "DUST_CLIENT_FACING_URL", value = local.public_urls.app },
       { name = "CORE_API", value = local.cloudmap.core },
       { name = "CONNECTORS_API", value = local.cloudmap.connectors },
       { name = "OAUTH_API", value = local.cloudmap.oauth },
