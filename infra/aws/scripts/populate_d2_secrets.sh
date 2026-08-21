@@ -35,6 +35,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TF_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"       # infra/aws
 REPO_ROOT="$(cd "$TF_DIR/../.." && pwd)"     # repo root
 DRY_RUN="${1:-}"
+case "$DRY_RUN" in
+  ""|--dry-run) ;;
+  *) echo "Usage: $0 [--dry-run] (got: '$DRY_RUN' - a typo here would be a REAL run, so unknown flags are fatal)"; exit 2 ;;
+esac
 
 # --- Assume the deploy role (same as tf.sh) to read terraform outputs ------
 ROLE_ARN="arn:aws:iam::372303522230:role/ProssimaWorkspacesAdminRole"
@@ -166,8 +170,6 @@ OPTIONAL_FRONT = [
     "DUST_MCP_SERVER_CREDENTIALS_SECRET", "DUST_INVITE_TOKEN_SECRET",
     "DUST_AUTH_REDIRECT_BASE_URL", "SENDGRID_API_KEY", "STRIPE_SECRET_KEY", "NOVU_SECRET_KEY",
 ]
-RDS_REPLICAS = []  # replicas ride REQUIRED_FRONT (rds-file routing handles them)
-
 def build(secret, required, optional):
     payload, manifest, errors = {}, [], []
     def add(key, resolver):
@@ -178,10 +180,12 @@ def build(secret, required, optional):
         elif key in required:
             errors.append(key)
     for k in required + optional:
-        if k in ("REDIS_URI", "REDIS_CACHE_URI"):
-            add(k, composed)
-        elif (k.endswith("_DATABASE_URI") or k.endswith("_DATABASE_READ_REPLICA_URI")) and k in rds:
+        # DSN keys come ONLY from .env.aws-prod-rds.local: a .env fallback
+        # would silently deliver the OLD GCP-instance DSNs.
+        if k.endswith("_DATABASE_URI") or k.endswith("_DATABASE_READ_REPLICA_URI"):
             add(k, from_rds)
+        elif k in ("REDIS_URI", "REDIS_CACHE_URI"):
+            add(k, composed)
         elif k == "ELASTICSEARCH_PASSWORD":
             add(k, from_os)
         elif k == "QDRANT_CLUSTER_0_API_KEY":
@@ -231,7 +235,9 @@ PYEOF
 python3 -c "$PY" || exit 1
 
 # --- Publish ----------------------------------------------------------------
-PREFIX="prossima-prod-secret"
+# Matches ${local.name_prefix}-secret-* in ecs_app.tf; overridable via env
+# so a renamed prefix never silently diverges the script from state.
+PREFIX="${D2_SECRET_PREFIX:-prossima-prod-secret}"
 for name in front core oauth connectors; do
   COUNT=$(wc -l < "$TMPDIR_D2/manifest-$name.txt")
   echo ""

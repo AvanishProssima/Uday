@@ -35,6 +35,15 @@
 #        files' documented "D2 tightens to the ECS task SG" step (02 in the
 #        D2 ticket set).
 #
+#   D2-7 OAUTH provider client secrets are NOT wired: ECS secrets blocks
+#        are static and the per-provider set is dynamic (include-if-present
+#        would create referenced-but-absent keys = task start failures).
+#        Enabling a provider = populate-script key + task-def secrets entry.
+#
+# No prevent_destroy anywhere in D2 (deliberate): stateless services and
+# EMPTY secret shells - nothing irreproducible. See README Phase D2
+# "Teardown" for the recovery-window note on populated secret values.
+#
 # This section (ticket 01) carries the substrate: secrets, log groups,
 # execution/task roles. Task definitions + services follow in tickets 03/04.
 # ---------------------------------------------------------------------------
@@ -331,8 +340,15 @@ resource "aws_service_discovery_private_dns_namespace" "app" {
   })
 }
 
-resource "aws_service_discovery_service" "core_api" {
-  name         = "core-api"
+# One entry per service name; ECS services register their task IPs against
+# their entry (service_registries below). No explicit health_check_custom_config:
+# AWS hardcodes the ECS-health feed (threshold 1 - unhealthy task IPs drop out
+# of DNS answers); the provider marks the old failure_threshold argument
+# deprecated. D3 owns substantive readiness probes.
+resource "aws_service_discovery_service" "d2" {
+  for_each = toset(["core-api", "oauth", "connectors", "front-api"])
+
+  name         = each.value
   namespace_id = aws_service_discovery_private_dns_namespace.app.id
 
   dns_config {
@@ -345,58 +361,10 @@ resource "aws_service_discovery_service" "core_api" {
     }
   }
 
-  # No explicit health_check_custom_config: AWS hardcodes the ECS-health
-  # feed (threshold 1 - unhealthy task IPs drop out of DNS answers); the
-  # provider marks the old failure_threshold argument deprecated. D3 owns
-  # substantive readiness probes.
-}
-
-resource "aws_service_discovery_service" "oauth" {
-  name         = "oauth"
-  namespace_id = aws_service_discovery_private_dns_namespace.app.id
-
-  dns_config {
-    namespace_id   = aws_service_discovery_private_dns_namespace.app.id
-    routing_policy = "MULTIVALUE"
-
-    dns_records {
-      ttl  = 10
-      type = "A"
-    }
-  }
-}
-
-resource "aws_service_discovery_service" "connectors" {
-  name         = "connectors"
-  namespace_id = aws_service_discovery_private_dns_namespace.app.id
-
-  dns_config {
-    namespace_id   = aws_service_discovery_private_dns_namespace.app.id
-    routing_policy = "MULTIVALUE"
-
-    dns_records {
-      ttl  = 10
-      type = "A"
-    }
-  }
-}
-
-# front-api's own entry: connectors (DUST_FRONT_API) and any internal caller
-# reach it by private name instead of exiting through the ALB. Registered by
-# the front-api ECS service (section 11).
-resource "aws_service_discovery_service" "front_api" {
-  name         = "front-api"
-  namespace_id = aws_service_discovery_private_dns_namespace.app.id
-
-  dns_config {
-    namespace_id   = aws_service_discovery_private_dns_namespace.app.id
-    routing_policy = "MULTIVALUE"
-
-    dns_records {
-      ttl  = 10
-      type = "A"
-    }
-  }
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-${replace(each.value, "/-/", "-")}-cloudmap"
+    Phase = "D"
+  })
 }
 
 locals {
@@ -601,6 +569,9 @@ resource "aws_ecs_task_definition" "connectors" {
         # default AWS credential chain (the attached connectors task role).
         { name = "STORAGE_BACKEND", value = "s3" },
         { name = "AWS_REGION", value = var.region },
+        # Same ElastiCache handshake contract as the front family
+        # (connectors/src/types/shared/redis_client.ts mirrors redis_tls.ts).
+        { name = "REDIS_TLS_CA", value = file("${path.module}/certs/amazon-root-cas.pem") },
         # REGION is the app-level region union (GCP-flavored until D6):
         # us-central1 matches current .env; it keys config paths, not AWS.
         { name = "REGION", value = "us-central1" },
@@ -715,7 +686,7 @@ resource "aws_ecs_service" "core" {
   }
 
   service_registries {
-    registry_arn = aws_service_discovery_service.core_api.arn
+    registry_arn = aws_service_discovery_service.d2["core-api"].arn
   }
 
   depends_on = [aws_iam_role_policy.d2_execution["core"]]
@@ -741,7 +712,7 @@ resource "aws_ecs_service" "oauth" {
   }
 
   service_registries {
-    registry_arn = aws_service_discovery_service.oauth.arn
+    registry_arn = aws_service_discovery_service.d2["oauth"].arn
   }
 
   depends_on = [aws_iam_role_policy.d2_execution["oauth"]]
@@ -774,7 +745,7 @@ resource "aws_ecs_service" "connectors" {
   }
 
   service_registries {
-    registry_arn = aws_service_discovery_service.connectors.arn
+    registry_arn = aws_service_discovery_service.d2["connectors"].arn
   }
 
   depends_on = [
@@ -806,6 +777,13 @@ locals {
     [
       { name = "NODE_ENV", value = "production" },
       { name = "STORAGE_BACKEND", value = "s3" },
+      # node-redis defaults rejectUnauthorized=true and ElastiCache certs
+      # chain to the Amazon roots (NOT in Node's trust store) - without a
+      # CA, every rediss:// command fails at handshake (redis_tls.ts). The
+      # roots are public material (certs/amazon-root-cas.pem, extracted
+      # from the system Mozilla store; CA1 sha256 8E:C D... - full fingerprint in certs/README
+      # the official global bundle).
+      { name = "REDIS_TLS_CA", value = file("${path.module}/certs/amazon-root-cas.pem") },
       { name = "AWS_REGION", value = var.region },
       { name = "ELASTICSEARCH_URL", value = "https://${aws_opensearch_domain.app.endpoint}" },
       { name = "ELASTICSEARCH_USERNAME", value = var.opensearch_master_username },
@@ -1003,7 +981,7 @@ resource "aws_ecs_service" "front_api" {
   }
 
   service_registries {
-    registry_arn = aws_service_discovery_service.front_api.arn
+    registry_arn = aws_service_discovery_service.d2["front-api"].arn
   }
 
   depends_on = [

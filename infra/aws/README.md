@@ -1391,8 +1391,7 @@ replaces this with a Cloud Map name.
      aws_security_group.rds aws_security_group.opensearch aws_security_group.redis \
      aws_security_group.qdrant aws_security_group.temporal_task \
      aws_service_discovery_private_dns_namespace.app \
-     aws_service_discovery_service.core_api aws_service_discovery_service.oauth \
-     aws_service_discovery_service.connectors aws_service_discovery_service.front_api \
+     aws_service_discovery_service.d2 \
      aws_ecs_task_definition.core aws_ecs_task_definition.oauth \
      aws_ecs_task_definition.connectors \
      aws_ecs_task_definition.front_api aws_ecs_task_definition.front_workers \
@@ -1404,8 +1403,8 @@ replaces this with a Cloud Map name.
    ./tf.sh plan -out=d2.tfplan $TARGETS
    ./tf.sh apply d2.tfplan     # applies the REVIEWED saved plan under the role
    ```
-5. Apply the saved plan; watch tasks reach RUNNING (they fail loudly until
-   step 2's secrets exist).
+5. Watch tasks reach RUNNING after the apply (they fail loudly until step
+   2's secrets exist - that ordering is intentional).
 6. Add the **Hostinger CNAME** `connectors` → `alb_dns_name` output
    (public webhook host `connectors.app.prossimatech.com`, D1-4).
 

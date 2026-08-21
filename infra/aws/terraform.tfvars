@@ -144,4 +144,6 @@ alb_access_log_retention_days = 90
 #     --tasks $(aws ecs list-tasks --cluster prossima-prod-ecs \
 #       --service-name prossima-prod-temporal --query 'taskArns[0]' --output text) \
 #     --query 'tasks[0].attachments[0].details[?name==`privateIpAddress`].value' --output text
-temporal_address = "0.0.0.0:7233" # REPLACE with the live task IP before planning
+# Set the fetched value here (validated: 0.0.0.0/placeholders fail the plan;
+# the variable has NO default so an unset plan cannot succeed either).
+temporal_address = "REPLACE_ME" # e.g. "10.42.33.14:7233"

@@ -602,7 +602,10 @@ step (README Phase D2). D5 (post-#84) replaces it with a Cloud Map name.
 EOF
 
   validation {
-    condition     = can(regex("^((25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9]):7233$", var.temporal_address))
-    error_message = "temporal_address must be IPv4:7233 (the live Temporal task ENI private IP - see the fetch command in the description; placeholders fail the plan by design)."
+    condition = alltrue([
+      can(regex("^((25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9]):7233$", var.temporal_address)),
+      var.temporal_address != "0.0.0.0:7233",
+    ])
+    error_message = "temporal_address must be the live Temporal task ENI IPv4 on :7233 (fetch command in the description) - 0.0.0.0 and other placeholders are rejected by design."
   }
 }
