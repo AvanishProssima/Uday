@@ -1,6 +1,13 @@
-name = "app-dust-tt"
+name = "prossima-app"
 compatibility_date = "2025-01-01"
 main = "./worker/app.ts"
+
+# Production topology (issue #32 / F6): the Worker serves the SPA on the
+# custom domain; no public workers.dev URL (workers_dev = false).
+workers_dev = false
+routes = [
+  { pattern = "app.prossimatech.com", custom_domain = true },
+]
 
 [assets]
 directory = "./dist/app"
@@ -8,4 +15,5 @@ not_found_handling = "none"
 binding = "ASSETS"
 
 [vars]
-DUST_API_URL = "https://dust.tt"
+# Server-side use only (share-frame OG-tag injection calls the API origin).
+DUST_API_URL = "https://api.prossimatech.com"

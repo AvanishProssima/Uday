@@ -23,6 +23,10 @@ const STATIC_ALLOWED_ORIGINS = [
   "https://eu.dust.tt",
   // Marketing edge (standalone marketing Next.js app).
   "https://marketing-edge.dust.tt",
+  // Prossima production SPA (Cloudflare Worker on the custom domain; F6
+  // topology: SPA on app.prossimatech.com, API on api.prossimatech.com -
+  // same registrable domain, so the SameSite=Lax session cookie flows).
+  "https://app.prossimatech.com",
 ] as const;
 
 const ALLOWED_ORIGIN_PATTERNS = [

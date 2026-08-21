@@ -11,11 +11,12 @@ on:
           - poke
         required: true
       env:
-        description: "The environment to use for API endpoints (prod or edge)"
+        description: "The environment to use for API endpoints (prod, edge, or prossima)"
         type: choice
         options:
           - prod
           - edge
+          - prossima
         default: "prod"
         required: true
       region:
