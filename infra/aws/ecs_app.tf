@@ -59,22 +59,27 @@ locals {
   d2_secrets = {
     front = {
       name = "${local.name_prefix}-secret-front"
-      # JSON keys (populate script is the source of truth; kept in sync).
-      # EXACTLY the keys the front task-def `secrets` blocks reference -
-      # referenced-but-absent keys fail the task at start:
+      # JSON keys (populate script is the source of truth; kept in sync by
+      # scripts/check_d2_secret_contract.sh). EXACTLY the keys the front
+      # task-def `secrets` blocks reference - referenced-but-absent keys
+      # fail the task at start:
       #   DB DSNs x6 (front/connectors/core primaries + read replicas)
       #   REDIS_URI, REDIS_CACHE_URI (full rediss:// URIs)
       #   ELASTICSEARCH_PASSWORD
       #   WORKOS_API_KEY, WORKOS_CLIENT_ID, WORKOS_ISSUER_URL,
-      #   WORKOS_AUTHKIT_DOMAIN, WORKOS_ENVIRONMENT_ID, WORKOS_COOKIE_PASSWORD
+      #   WORKOS_AUTHKIT_DOMAIN, WORKOS_ENVIRONMENT_ID, WORKOS_COOKIE_PASSWORD,
+      #   WORKOS_WEBHOOK_SECRET, WORKOS_WEBHOOK_SIGNING_SECRET,
+      #   WORKOS_ACTION_SECRET, WORKOS_ACTION_SIGNING_SECRET
       #   DUST_CONNECTORS_SECRET, DUST_CONNECTORS_WEBHOOKS_SECRET
       #   E2B_API_KEY, DUST_MANAGED_DEEPSEEK_API_KEY
       # (Optional keys the script may also carry - unreferenced, inert until
-      # a task-def secrets entry exists: E2B_DOMAIN, WORKOS_API_HOSTNAME,
+      # a task-def secrets entry exists: E2B_DOMAIN,
       # DUST_MANAGED_LITELLM_API_KEY, VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET,
       # DUST_DEVELOPERS_SECRETS_SECRET, DUST_MCP_SERVER_CREDENTIALS_SECRET,
       # DUST_INVITE_TOKEN_SECRET, SENDGRID_API_KEY, STRIPE_SECRET_KEY,
-      # NOVU_SECRET_KEY.)
+      # NOVU_SECRET_KEY. WORKOS_API_HOSTNAME and
+      # WORKOS_SESSION_COOKIE_DOMAIN are PLAIN task-def env, not secret
+      # payload - see d2_front_common_env.)
     }
     core = {
       name = "${local.name_prefix}-secret-core"
@@ -93,9 +98,8 @@ locals {
       name = "${local.name_prefix}-secret-connectors"
       # CONNECTORS_DATABASE_URI, CONNECTORS_DATABASE_READ_REPLICA_URI,
       # REDIS_URI, REDIS_CACHE_URI, DUST_CONNECTORS_SECRET,
-      # DUST_CONNECTORS_WEBHOOKS_SECRET
-      # (optional, unreferenced: FIRECRAWL_API_KEY, GITHUB_WEBHOOK_SECRET,
-      # INTERCOM_CLIENT_SECRET)
+      # DUST_CONNECTORS_WEBHOOKS_SECRET, GITHUB_WEBHOOK_SECRET
+      # (optional, unreferenced: FIRECRAWL_API_KEY, INTERCOM_CLIENT_SECRET)
     }
   }
 }
@@ -291,6 +295,18 @@ resource "aws_security_group" "d2_app_task" {
     self        = true
   }
 
+  # Public webhook ingress (8): the ALB forwards connectors.app host traffic
+  # AND runs the connectors TG health checks against port 3002 - both
+  # originate from the ALB SG (IP-target health checks source from the
+  # load balancer). Without this rule the TG never goes healthy.
+  ingress {
+    description     = "connectors webhooks + TG health checks (3002) from the public ALB only"
+    from_port       = 3002
+    to_port         = 3002
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
+
   ingress {
     description = "Inter-service: connectors 3002 (front-api to connectors via Cloud Map)"
     from_port   = 3002
@@ -382,9 +398,15 @@ locals {
 
   # Public URLs (the ALB is the only internet entry point; the Hostinger
   # `app` CNAME is live). connectors gets the D1-4 host rule below.
+  #
+  # `api` is an ORIGIN on purpose: every consumer of NEXT_PUBLIC_DUST_API_URL
+  # goes through getApiBaseUrl() (front/lib/api/config.ts) and appends
+  # "/api/..." itself (signup.ts, enterprise_connection.ts, the WorkOS
+  # callback) - an /api-suffixed value here would produce /api/api/...
+  # (NEXT_PUBLIC_DUST_APP_URL shares the same origin).
   public_urls = {
     app        = "https://app.prossimatech.com"
-    api        = "https://app.prossimatech.com/api"
+    api        = "https://app.prossimatech.com"
     connectors = "https://connectors.app.prossimatech.com"
   }
 }
@@ -452,6 +474,19 @@ resource "aws_ecs_task_definition" "core" {
         { name = "OAUTH_API", value = local.cloudmap.oauth },
       ]
 
+      # Liveness on the trivial unauthenticated GET / ("dust_api server
+      # ready" - core_api.rs; registered OUTSIDE the api-key layer). Without
+      # a healthCheck, ECS and the Cloud Map ECS-health feed treat a
+      # running-but-unresponsive process as healthy indefinitely. curl is
+      # installed in the runtime image for exactly this probe (Dockerfile).
+      healthCheck = {
+        command     = ["CMD-SHELL", "curl -fsS http://localhost:3001/ || exit 1"]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 60
+      }
+
       secrets = [
         { name = "CORE_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["core"].arn}:CORE_DATABASE_URI::" },
         { name = "ELASTICSEARCH_PASSWORD", valueFrom = "${aws_secretsmanager_secret.d2["core"].arn}:ELASTICSEARCH_PASSWORD::" },
@@ -512,6 +547,16 @@ resource "aws_ecs_task_definition" "oauth" {
         { name = "RUST_LOG", value = "info" },
         { name = "DISABLE_API_KEY_CHECK", value = "true" },
       ]
+
+      # Liveness on the trivial unauthenticated GET / ("oauth server ready"
+      # - oauth/app.rs, outside the api-key layer); same rationale as core.
+      healthCheck = {
+        command     = ["CMD-SHELL", "curl -fsS http://localhost:3006/ || exit 1"]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 60
+      }
 
       secrets = [
         { name = "OAUTH_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_DATABASE_URI::" },
@@ -581,6 +626,11 @@ resource "aws_ecs_task_definition" "connectors" {
         { name = "DUST_FRONT_API", value = local.cloudmap.front_api },
         { name = "OAUTH_API", value = local.cloudmap.oauth },
         { name = "CONNECTORS_PUBLIC_URL", value = local.public_urls.connectors },
+        # Bot response paths build conversation links via getDustAppUrl()
+        # (connectors/src/lib/api/config.ts) - without DUST_APP_URL (and no
+        # DUST_CLIENT_FACING_URL fallback) every bot reply 500s. Public app
+        # origin, same value the front family serves under.
+        { name = "DUST_APP_URL", value = local.public_urls.app },
         # Self-hosted Temporal (C5). TEMPORAL_ADDRESS is tfvars-pinned to the
         # live task ENI IP - README D2 documents refreshing it after any
         # temporal redeploy (incl. the ~weekly rotation-Lambda force-deploy)
@@ -598,6 +648,11 @@ resource "aws_ecs_task_definition" "connectors" {
         { name = "REDIS_CACHE_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:REDIS_CACHE_URI::" },
         { name = "DUST_CONNECTORS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:DUST_CONNECTORS_SECRET::" },
         { name = "DUST_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:DUST_CONNECTORS_WEBHOOKS_SECRET::" },
+        # GitHub webhook HMAC verification (middleware/auth.ts): absent =
+        # 500 "Webhook secret is not defined." on every POST to
+        # /webhooks/:secret/github. The public listener rule (8) exists for
+        # exactly these routes, so the key is part of the REQUIRED contract.
+        { name = "GITHUB_WEBHOOK_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:GITHUB_WEBHOOK_SECRET::" },
       ]
 
       logConfiguration = {
@@ -658,6 +713,18 @@ resource "aws_lb_listener_rule" "connectors_webhooks" {
   condition {
     host_header {
       values = ["connectors.app.prossimatech.com"]
+    }
+  }
+
+  # Webhook paths ONLY - the documented boundary is "public webhooks", not
+  # "every connectors route": the mutation and /connectors/admin endpoints
+  # are internal (front-api via Cloud Map + bearer auth) and must not be
+  # reachable through the public listener. The public surface is exactly
+  # /webhooks/* and /webhooks_router_entries/* (connectors api_server.ts).
+  # Anything else on this host falls through to the listener default.
+  condition {
+    path_pattern {
+      values = ["/webhooks/*", "/webhooks_router_entries/*"]
     }
   }
 
@@ -785,8 +852,23 @@ locals {
       # the official global bundle).
       { name = "REDIS_TLS_CA", value = file("${path.module}/certs/amazon-root-cas.pem") },
       { name = "AWS_REGION", value = var.region },
+      # REGION (app-level, GCP-flavored union "us-central1"|"europe-west1")
+      # is NOT AWS_REGION: getCurrentRegion() (front/lib/api/regions/config.ts)
+      # reads it with NO fallback and throws - it is on the login-callback
+      # and LLM paths, so tasks pass shallow health checks while login/chat
+      # 500 without it. us-central1 matches the connectors task def + the
+      # current .env; D6 owns the region-model rework.
+      { name = "REGION", value = "us-central1" },
       { name = "ELASTICSEARCH_URL", value = "https://${aws_opensearch_domain.app.endpoint}" },
       { name = "ELASTICSEARCH_USERNAME", value = var.opensearch_master_username },
+      # WorkOS plain config (public values, stable - not secret material):
+      # SESSION_COOKIE_DOMAIN is PROD-FATAL when absent (the getter throws
+      # outside dev; read on the login callback [action].ts:506 + logout
+      # :699) - leading dot so the session cookie spans subdomains (share
+      # frames read it, frame_session.ts). API_HOSTNAME overrides Dust's
+      # own default "auth-api.dust.tt" proxy with the real WorkOS API host.
+      { name = "WORKOS_SESSION_COOKIE_DOMAIN", value = ".prossimatech.com" },
+      { name = "WORKOS_API_HOSTNAME", value = "api.workos.com" },
       { name = "NEXT_PUBLIC_DUST_API_URL", value = local.public_urls.api },
       { name = "NEXT_PUBLIC_DUST_APP_URL", value = local.public_urls.app },
       { name = "NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL", value = local.public_urls.app },
@@ -821,6 +903,15 @@ locals {
     { name = "WORKOS_AUTHKIT_DOMAIN", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_AUTHKIT_DOMAIN::" },
     { name = "WORKOS_ENVIRONMENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_ENVIRONMENT_ID::" },
     { name = "WORKOS_COOKIE_PASSWORD", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_COOKIE_PASSWORD::" },
+    # WorkOS webhook/action secrets - lazily required (their routes 500 when
+    # absent), so they ride the REQUIRED population contract like the rest:
+    # WEBHOOK/ACTION_SECRET are operator-generated hex embedded in the URLs
+    # registered with WorkOS; the two SIGNING secrets come from the WorkOS
+    # dashboard (webhook endpoint / actions). See the .example file.
+    { name = "WORKOS_WEBHOOK_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_WEBHOOK_SECRET::" },
+    { name = "WORKOS_WEBHOOK_SIGNING_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_WEBHOOK_SIGNING_SECRET::" },
+    { name = "WORKOS_ACTION_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_ACTION_SECRET::" },
+    { name = "WORKOS_ACTION_SIGNING_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_ACTION_SIGNING_SECRET::" },
     { name = "DUST_CONNECTORS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_CONNECTORS_SECRET::" },
     { name = "DUST_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_CONNECTORS_WEBHOOKS_SECRET::" },
     { name = "E2B_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:E2B_API_KEY::" },

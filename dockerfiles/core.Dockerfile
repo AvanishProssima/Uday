@@ -18,8 +18,10 @@ FROM debian:bookworm-slim AS core
 
 # libstdc++6: required by V8 (via deno_core) C++ runtime
 # ca-certificates: required for TLS connections to GCS, Elasticsearch, Qdrant, etc.
+# curl: required by the ECS container health check (GET / - the bookworm-slim
+# base ships no HTTP client; without it Fargate cannot probe liveness)
 RUN apt-get update && \
-  apt-get install -y libstdc++6 ca-certificates && \
+  apt-get install -y libstdc++6 ca-certificates curl && \
   rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/target/release/core-api /usr/local/bin/core-api

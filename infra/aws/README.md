@@ -1340,7 +1340,10 @@ file mounts — code-verified 2026-08-21); **LiteLLM stays D5**.
   URIs; fails loudly on placeholder/localhost values; `--dry-run` prints key
   names + sources only). Task defs inject keys via `valueFrom =
   "<arn>:<key>::"`. Referenced-but-absent keys fail the task at start —
-  the intended bootstrap gate. **Why not the C5 RDS-managed-secret
+  the intended bootstrap gate. `scripts/check_d2_secret_contract.sh`
+  (offline contract test) proves the task-def `secrets` blocks and the
+  script's REQUIRED lists stay set-equal per family — run it after any
+  edit to either file. **Why not the C5 RDS-managed-secret
   precedent**: no service composes DSNs from parts (full `postgresql://` /
   `rediss://` URIs are the unit), the master secret rotates every 7d while
   ECS resolves only at container start, and the apps connect as
@@ -1363,25 +1366,70 @@ file mounts — code-verified 2026-08-21); **LiteLLM stays D5**.
 fetch with the command in `variables.tf`. It is NOT Cloud-Map'd because
 `aws_ecs_service.temporal` is parked until PR #84 merges; the IP moves on
 every temporal redeploy (including the rotation Lambda's ~weekly
-force-deployment). After any temporal redeploy: fetch the new IP, update
-tfvars, apply (targeted to the 5 services' task defs is enough), then
-`--force-new-deployment` on front-workers + connectors. D5 (post-#84)
-replaces this with a Cloud Map name.
+force-deployment).
+
+**The apply targets MUST include the SERVICES, not just the task defs.**
+Each ECS service pins a specific task-definition ARN; an apply targeted at
+the task definitions alone registers NEW revisions the services never
+adopt, and a later `update-service --force-new-deployment` (without
+`--task-definition`) relaunches the service's OLD revision — the stale
+Temporal IP survives. When the SERVICES are in the target set, Terraform
+updates each service's `task_definition` and ECS rolls the tasks itself
+(no force-new-deployment needed).
+
+`TEMPORAL_ADDRESS` is consumed by THREE services — front-api,
+front-workers, AND connectors — so all three must roll:
+
+```bash
+# after updating temporal_address in tfvars:
+./tf.sh plan -out=refresh.tfplan "${TARGS[@]}"     # TARGS = the target array
+chmod 600 refresh.tfplan                           # sensitive until applied
+# REVIEW refresh.tfplan, then:
+./tf.sh apply refresh.tfplan
+rm refresh.tfplan
+```
+
+with `TARGS` = the task definitions + services for the three consumers
+(`aws_ecs_task_definition.{front_api,front_workers,connectors}` +
+`aws_ecs_service.{front_api,front_workers,connectors}` — or simply reuse
+the full first-deploy array below). D5 (post-#84) replaces this whole
+runbook with a Cloud Map name.
 
 ### First deploy (operator sequence)
 
-1. Copy `.env.aws-prod-d2.local.example` → `.env.aws-prod-d2.local`, fill
-   the WorkOS prod identifiers + E2B key (placeholders fail the script).
-2. `./scripts/populate_d2_secrets.sh --dry-run` → review key sources → run
-   without the flag (writes 4 secrets; safe to re-run).
-3. Set `temporal_address` in tfvars to the live IP (fetch command in
-   `variables.tf`).
-4. Plan with the usual env (C2/C3/C4 sources + `TF_VAR_redis_auth_token`),
-   SAVED-PLAN gate, TARGETED until PR #84 merges so the apply cannot revert
-   the two parked temporal resources (positive list = every D2 address +
-   the 5 edited SGs):
+TWO-STAGE by necessity: the populate script only calls
+`put-secret-value` — it cannot CREATE the secrets — so the four shells
+must exist (stage 1 apply) before population, and the services must not
+start before their secrets resolve (stage 2 apply).
+
+1. Create the runtime-override file MODE-SAFE and fill it (the template is
+   tracked 0644; the populated copy holds production secrets and the
+   script fails closed on group/world-readable sources):
    ```bash
-   TARGETS=""
+   # from the repo root:
+   install -m 600 .env.aws-prod-d2.local.example .env.aws-prod-d2.local
+   ```
+   Fill the WorkOS prod identifiers + webhook/action secrets + E2B key +
+   GITHUB_WEBHOOK_SECRET (placeholders fail the script).
+2. Set `temporal_address` in tfvars to the live IP (fetch command in
+   `variables.tf`).
+3. **Stage 1** — create the four EMPTY secret shells (nothing else):
+   ```bash
+   ./tf.sh plan -out=d2-stage1.tfplan -target=aws_secretsmanager_secret.d2
+   chmod 600 d2-stage1.tfplan
+   # REVIEW d2-stage1.tfplan (approval gate), then:
+   ./tf.sh apply d2-stage1.tfplan
+   rm d2-stage1.tfplan
+   ```
+4. Populate: `./scripts/populate_d2_secrets.sh --dry-run` → review key
+   sources → run without the flag (writes 4 secrets; safe to re-run).
+5. **Stage 2** — everything else. Plan with the usual env (C2/C3/C4
+   sources + `TF_VAR_redis_auth_token`), SAVED-PLAN gate (same sequence as
+   D1), TARGETED until PR #84 merges so the apply cannot revert the two
+   parked temporal resources (positive list = every D2 address + the 5
+   edited SGs):
+   ```bash
+   TARGETS=()
    for t in \
      aws_secretsmanager_secret.d2 aws_cloudwatch_log_group.d2 \
      aws_iam_role.d2_execution aws_iam_role_policy.d2_execution \
@@ -1398,19 +1446,29 @@ replaces this with a Cloud Map name.
      aws_lb_target_group.connectors aws_lb_listener_rule.connectors_webhooks \
      aws_ecs_service.core aws_ecs_service.oauth aws_ecs_service.connectors \
      aws_ecs_service.front_api aws_ecs_service.front_workers ; do
-     TARGETS="$TARGETS -target=$t"
+     TARGETS+=("-target=$t")
    done
-   ./tf.sh plan -out=d2.tfplan $TARGETS
-   ./tf.sh apply d2.tfplan     # applies the REVIEWED saved plan under the role
+   ./tf.sh plan -out=d2.tfplan "${TARGETS[@]}"
+   chmod 600 d2.tfplan                          # sensitive until applied
+   # REVIEW d2.tfplan (this is the approval gate), then:
+   ./tf.sh apply d2.tfplan
+   rm d2.tfplan
    ```
-5. Watch tasks reach RUNNING after the apply (they fail loudly until step
-   2's secrets exist - that ordering is intentional).
-6. Add the **Hostinger CNAME** `connectors` → `alb_dns_name` output
-   (public webhook host `connectors.app.prossimatech.com`, D1-4).
+6. Watch tasks reach RUNNING + healthy (secrets already exist from step 4,
+   so there is no crash-loop window; a task that fails now is a real
+   failure — check CW logs).
+7. Add the **Hostinger CNAME**: Name `connectors.app` → `alb_dns_name`
+   output. The Name field is RELATIVE to the managed `prossimatech.com`
+   zone — `connectors.app` creates `connectors.app.prossimatech.com` (the
+   listener/cert hostname); plain `connectors` would create the wrong
+   `connectors.prossimatech.com` (D1-4).
 
 ### DoD verification (issue #14)
 
 ```bash
+# schema sanity first (offline, no AWS): task-def secrets blocks ==
+# populate-script REQUIRED lists, per family:
+bash infra/aws/scripts/check_d2_secret_contract.sh
 aws ecs describe-services --cluster prossima-prod-ecs \
   --services prossima-prod-core prossima-prod-oauth prossima-prod-connectors \
              prossima-prod-front-api prossima-prod-front-workers \
@@ -1448,7 +1506,7 @@ aws ecs describe-task-definition --task-definition prossima-prod-front-api \
 No `prevent_destroy` on D2 resources (stateless services + empty secret
 shells). `terraform destroy` removes them; the populated SECRET VALUES
 remain in Secrets Manager's 30d recovery window after the shells are
-deleted. Remove the Hostinger `connectors` CNAME when removing the TG.
+deleted. Remove the Hostinger `connectors.app` CNAME when removing the TG.
 
 ### Cost (ap-southeast-2, ballpark)
 

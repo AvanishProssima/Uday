@@ -64,9 +64,47 @@ unaffected by all three.
 
 **Still to do (05):** fetch temporal task IP → tfvars `temporal_address`
 (validated; REPLACE_ME fails the plan by design) → populate secrets →
-TARGETED saved-plan apply (positive -target list in README D2; #84 park) →
-live DoD evidence on #14 → Hostinger `connectors` CNAME. The full plan
-summary + reviewer (killer-block-coder-95) pass happen at PR time.
+TWO-STAGE targeted saved-plan apply (README D2; #84 park) →
+live DoD evidence on #14 → Hostinger `connectors.app` CNAME.
+
+**Round 2 (2026-08-21, reviewer killer-block-coder-95 CHANGES_REQUESTED on
+PR #91: 2×P1+1×P3 Standards, 8×P1+4×P2 Spec — ALL 15 closed same branch,
+tickets in .scratch/pr91-d2-review/issues/):** (1) `NEXT_PUBLIC_DUST_API_URL`
+is an ORIGIN — `getApiBaseUrl()` callers append `/api` themselves, the
+`/api`-suffixed value produced `/api/api/...`. (2) Connectors TG/health
+checks were UNREACHABLE: 3002 ingress was self-only; the ALB SG sources
+both the webhook forwards and the IP-target health checks — added the
+ALB-sourced rule. (3) First deploy reordered TWO-STAGE: the populate script
+only `put-secret-value`s, so the shells must be applied (stage 1, secrets
+-target only) BEFORE populating; services start only in stage 2 (the
+crash-loop bootstrap window is gone). (4) `REGION=us-central1` on the front
+family — `getCurrentRegion()` throws with NO fallback on the login-callback
++ LLM paths (AWS_REGION is a different var). (5) WorkOS completed:
+`WORKOS_SESSION_COOKIE_DOMAIN=.prossimatech.com` + `WORKOS_API_HOSTNAME=
+api.workos.com` as PLAIN env (prod-fatal / Dust-proxy-default respectively)
+and the 4 webhook/action secrets → secrets blocks + script REQUIRED
+(operator decision: bind + REQUIRED). (6) Temporal refresh runbook fixed:
+services PIN task-def ARNs — targeting task defs alone never activates the
+new revision (`--force-new-deployment` relaunches the OLD one); targets must
+include the SERVICES, and front-api shares TEMPORAL_ADDRESS (3 consumers).
+(7) LiteLLM deferral RECORDED on #14 (comment + body/title edit; operator
+decision). (8) core+oauth container healthChecks (GET /) + `curl` added to
+both runtime Dockerfiles — bookworm-slim ships NO HTTP client. (9)
+`DUST_APP_URL` on connectors (bot links 500 without it) +
+`GITHUB_WEBHOOK_SECRET` → REQUIRED + injected (public webhook ingress D2
+builds exists for exactly these routes). (10) Public listener restricted to
+`/webhooks/*` + `/webhooks_router_entries/*` (host-only forwarded
+`/connectors/admin` publicly). (11) Secret files: runbook `install -m 600`
++ the script FAILS CLOSED on group/world-readable sources. (12) NEW
+`scripts/check_d2_secret_contract.sh` — offline cross-file contract test
+proving TF secrets blocks == script REQUIRED lists per family (23/4/3/7),
+red-verified both directions. (13) Hostinger record Name is ZONE-RELATIVE:
+`connectors` → wrong host; `connectors.app` → connectors.app.prossimatech.com.
+**Verification:** fmt clean, `terraform validate` Success (worktree HAS the
+provider cache the reviewer's env lacked), contract test green, populate
+harness (stubbed aws/terraform + 0600 fixtures) green 23/4/3/7 + red on
+missing-key and loose-mode, `bash -n` both scripts. Live DoD remains
+operator-gated → evidence on #14 before close.
 
 ## D1 LIVE end-to-end — DNS done, DoD verified, D2 unblocked (added 2026-08-21)
 

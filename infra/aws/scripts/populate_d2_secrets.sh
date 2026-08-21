@@ -102,6 +102,20 @@ def load(name, required_file):
         sys.exit(f"FATAL: {name} missing or empty at {path}")
     return vals
 
+# Fail closed on loose permissions BEFORE building anything: every
+# secret-bearing source must be owner-only (mode & 0o077 == 0). The .example
+# template is tracked 0644 in git, so the runbook copies it with
+# `install -m 600`; this check catches a plain `cp` (and a loose .env)
+# before values are read.
+for name in (
+    ".env", ".env.aws-prod-d2.local", ".env.aws-prod-rds.local",
+    ".env.aws-prod-opensearch.local", ".env.aws-prod-qdrant.local",
+    ".env.aws-prod-redis.local",
+):
+    path = os.path.join(root, name)
+    if os.path.exists(path) and (stat.S_IMODE(os.stat(path).st_mode) & 0o077):
+        sys.exit(f"FATAL: {name} is group/world-readable - fix with: chmod 600 {path}")
+
 env_dev   = load(".env", True)
 env_d2    = load(".env.aws-prod-d2.local", False)   # per-key overrides
 rds       = load(".env.aws-prod-rds.local", True)
@@ -161,11 +175,18 @@ REQUIRED_FRONT = [
     "REDIS_URI", "REDIS_CACHE_URI", "ELASTICSEARCH_PASSWORD",
     "WORKOS_API_KEY", "WORKOS_CLIENT_ID", "WORKOS_ISSUER_URL", "WORKOS_AUTHKIT_DOMAIN",
     "WORKOS_ENVIRONMENT_ID", "WORKOS_COOKIE_PASSWORD",
+    "WORKOS_WEBHOOK_SECRET", "WORKOS_WEBHOOK_SIGNING_SECRET",
+    "WORKOS_ACTION_SECRET", "WORKOS_ACTION_SIGNING_SECRET",
     "DUST_CONNECTORS_SECRET", "DUST_CONNECTORS_WEBHOOKS_SECRET",
     "E2B_API_KEY", "DUST_MANAGED_DEEPSEEK_API_KEY",
 ]
+# NOTE: WORKOS_API_HOSTNAME and WORKOS_SESSION_COOKIE_DOMAIN are plain
+# task-def env in ecs_app.tf (public config, not secrets) - do NOT add them
+# here; keys in the payload but absent from a task-def secrets block are
+# inert. scripts/check_d2_secret_contract.sh enforces this file against
+# ecs_app.tf.
 OPTIONAL_FRONT = [
-    "E2B_DOMAIN", "WORKOS_API_HOSTNAME", "DUST_MANAGED_LITELLM_API_KEY",
+    "E2B_DOMAIN", "DUST_MANAGED_LITELLM_API_KEY",
     "VIZ_JWT_SECRET", "DUST_SANDBOX_JWT_SECRET", "DUST_DEVELOPERS_SECRETS_SECRET",
     "DUST_MCP_SERVER_CREDENTIALS_SECRET", "DUST_INVITE_TOKEN_SECRET",
     "DUST_AUTH_REDIRECT_BASE_URL", "SENDGRID_API_KEY", "STRIPE_SECRET_KEY", "NOVU_SECRET_KEY",
@@ -216,8 +237,9 @@ secrets["oauth"] = (p, m)
 p, m = build("connectors",
     ["CONNECTORS_DATABASE_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",
      "REDIS_URI", "REDIS_CACHE_URI",
-     "DUST_CONNECTORS_SECRET", "DUST_CONNECTORS_WEBHOOKS_SECRET"],
-    ["FIRECRAWL_API_KEY", "GITHUB_WEBHOOK_SECRET", "INTERCOM_CLIENT_SECRET"])
+     "DUST_CONNECTORS_SECRET", "DUST_CONNECTORS_WEBHOOKS_SECRET",
+     "GITHUB_WEBHOOK_SECRET"],
+    ["FIRECRAWL_API_KEY", "INTERCOM_CLIENT_SECRET"])
 secrets["connectors"] = (p, m)
 
 for name, (payload, manifest) in secrets.items():

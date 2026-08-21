@@ -18,8 +18,10 @@ FROM debian:bookworm-slim AS oauth
 
 # libstdc++6: C++ runtime, required by any C++ transitive dependencies
 # ca-certificates: required for TLS connections to external OAuth providers
+# curl: required by the ECS container health check (GET / - the bookworm-slim
+# base ships no HTTP client; without it Fargate cannot probe liveness)
 RUN apt-get update && \
-  apt-get install -y libstdc++6 ca-certificates && \
+  apt-get install -y libstdc++6 ca-certificates curl && \
   rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/target/release/oauth /usr/local/bin/oauth
