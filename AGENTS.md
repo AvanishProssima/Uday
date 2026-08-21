@@ -2,6 +2,72 @@
 
 # Work history
 
+## D2 ECS app services — implemented + two-axis-reviewed, plan/live-apply pending (added 2026-08-21; branch ws-4/d2-ecs-task-defs, NOT merged)
+
+**State: code-complete + review-fixed; the live apply is operator-gated and
+had NOT run when this entry was written.** The WSL2 host's intermittent DNS
+degradation (10.255.255.254:53 i/o timeouts — the documented flap) hit
+mid-session: the full `./tf.sh plan` review paste and the temporal-IP fetch
+were still pending. Everything offline-verified: fmt/validate Success,
+`tsgo --noEmit` 0 (front-api + front; a fresh worktree must `npm run build`
+in sdks/js AND sparkle first — 1.8MB of `@dust-tt/client not found` errors
+otherwise), populate-script dry-run green against the real gitignored files.
+
+**What landed (5 tickets, .scratch/d2-review/issues/):** `ecs_app.tf` —
+FIVE services (core, oauth, connectors, front-api, front-workers) as Fargate
+**X86_64** task defs + services on the REUSED C5 cluster; 4 Secrets Manager
+JSON shells (NO versions in TF — operator populates via
+`scripts/populate_d2_secrets.sh`; DSN keys resolve ONLY from
+.env.aws-prod-rds.local — a .env fallback would ship the old GCP DSNs);
+Cloud Map private DNS **prossima.internal pulled forward from D5** (operator
+decision: CORE_API/CONNECTORS_API/OAUTH_API are prod-fatal and ENI IPs move
+per redeploy); shared `prossima-prod-app-task` SG + the 5 documented Phase C
+tightenings; connectors public webhook TG + host rule (D1-4);
+`REDIS_TLS_CA` on all Node services via `certs/amazon-root-cas.pem`
+(**the review's P1**: node-redis defaults rejectUnauthorized=true and
+ElastiCache certs chain to the Amazon roots — without the CA every
+rediss:// command fails at handshake; redis_tls.ts documents the contract);
+front-api `HOSTNAME=0.0.0.0` + TG registration + grace 120 (arg renamed
+`health_check_grace_period_seconds` in provider v6.21) + stop_timeout 120;
+**SIGTERM → markShuttingDown() wired in front-api/server.ts** (the alb.tf
+drain contract); core Qdrant-CA via base64-env+wrapper; DISABLE_API_KEY_CHECK=true
+on core+oauth (API_KEYS is a file-path contract ECS env can't satisfy).
+
+**Operator decisions (2026-08-21, ecs_app.tf header D2-1..D2-7):**
+egress-proxy → **E6** (GCS-only policy auth at boot + `cargo run` dev image
++ TLS file mounts — code-verified; D2 carries ZERO GCP credentials); SM
+shells not the C5 RDS-managed-secret precedent (NO service composes DSNs
+from parts; the master secret rotates 7d vs ECS resolve-at-start; apps use
+prossima_app); Cloud Map forward-pull; oauth provider secrets NOT wired
+(ECS secrets blocks are static vs dynamic provider set — enabling a
+provider = populate key + task-def entry).
+
+**New gotchas:** (a) `aws_ecs_service.health_check_grace_period` was RENAMED
+`..._seconds` in AWS provider v6.21 (#44842 rework — found via validate +
+provider-binary tfsdk-tag grep; registry docs were unfetchable mid-outage).
+(b) `terraform providers schema` touches the S3 backend (needs creds/DNS)
+— grep the provider binary instead when offline. (c) The Python regex
+`[A-Z0-9]+` silently dropped `OAUTH_GOOGLE_DRIVE_CLIENT_SECRET` (underscores!)
+— provider-secret pattern matching bit once, killed the dynamic-key idea
+entirely (its real fix was structural). (d) `.env` is dev-shaped
+(localhost URLs, staging authkit, placeholder environment id) — ALL
+operator-held values ride the secret JSONs via
+`.env.aws-prod-d2.local` (+committed .example) with placeholder/localhost
+fail-loud guards.
+
+**Follow-up issues filed:** #88 (core GCS-only stores — tables + doc
+content broken on AWS until ported; DUST_TABLE_UPDATES_BUCKET not even in
+C6), #89 (core redis crate has NO TLS feature — can't reach ElastiCache;
+REDIS_URI still wired or the table-upserts worker panics at boot), #90
+(connectors-workers missing — sync workflows idle). Chat itself is
+unaffected by all three.
+
+**Still to do (05):** fetch temporal task IP → tfvars `temporal_address`
+(validated; REPLACE_ME fails the plan by design) → populate secrets →
+TARGETED saved-plan apply (positive -target list in README D2; #84 park) →
+live DoD evidence on #14 → Hostinger `connectors` CNAME. The full plan
+summary + reviewer (killer-block-coder-95) pass happen at PR time.
+
 ## D1 LIVE end-to-end — DNS done, DoD verified, D2 unblocked (added 2026-08-21)
 
 **The Hostinger CNAME is IN and verified.** `app.prossimatech.com` →
