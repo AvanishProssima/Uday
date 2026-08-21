@@ -1317,3 +1317,142 @@ valid dispositions:
 
 ALB ≈ **$17/mo** + LCU usage (negligible at beta traffic) + gzipped access
 logs (cents at beta scale) ≈ **~$20/mo**.
+
+## Phase D2 — App services on ECS (`ecs_app.tf`)
+
+What exists after this phase: FIVE services — core-api, oauth, connectors,
+front-api, front-workers — as Fargate (X86_64; the ECR images are
+linux/amd64-only) task definitions + services on the **REUSED C5 cluster**
+(`prossima-prod-ecs`), wired to every Phase C store, addressable
+inter-service via the Cloud Map private zone `prossima.internal`, with
+front-api registered into the D1 target group (the piece that turns the
+ALB's 503 into 200). **egress-proxy is deliberately NOT here** (E6 owns its
+AWS deployment: GCS-only policy auth at boot, cargo-run dev image, TLS
+file mounts — code-verified 2026-08-21); **LiteLLM stays D5**.
+
+### Decisions (operator-approved 2026-08-21)
+
+- **Secrets**: 4 Secrets Manager JSON shells (`prossima-prod-secret-{front,
+  core,oauth,connectors}`) created EMPTY by Terraform — no versions in TF,
+  so zero secret values ever enter state or plan text. The operator
+  populates them once via `scripts/populate_d2_secrets.sh` (reads the
+  gitignored `.env*` files + terraform outputs; composes the two `rediss://`
+  URIs; fails loudly on placeholder/localhost values; `--dry-run` prints key
+  names + sources only). Task defs inject keys via `valueFrom =
+  "<arn>:<key>::"`. Referenced-but-absent keys fail the task at start —
+  the intended bootstrap gate. **Why not the C5 RDS-managed-secret
+  precedent**: no service composes DSNs from parts (full `postgresql://` /
+  `rediss://` URIs are the unit), the master secret rotates every 7d while
+  ECS resolves only at container start, and the apps connect as
+  `prossima_app` (operator-held) — not `postgres`.
+- **Cloud Map pulled forward from D5**: `CORE_API`/`CONNECTORS_API`/
+  `OAUTH_API` are prod-fatal on front-api and ENI IPs move per redeploy.
+  D5's remainder = the LiteLLM service + `PREFERRED_LLM_HOST` wiring.
+- **`DISABLE_API_KEY_CHECK=true`** on core + oauth (v1): the `API_KEYS`
+  contract is a FILE PATH to a JSON key list, unsatisfiable through ECS env
+  without file mounts; both services are VPC + SG internal and the current
+  GCP deploys run the same flag. D7/F own real keys.
+- **Images `:latest`**: repos are `IMMUTABLE_WITH_EXCLUSION` with `latest`
+  the one movable tag (rolled per main push since #85). Deploy after a
+  merge = `aws ecs update-service --force-new-deployment`. F2 owns digest
+  pinning + CodeDeploy.
+
+### TEMPORAL_ADDRESS refresh (runbook)
+
+`temporal_address` in tfvars is the LIVE temporal task ENI IP (`:7233`) —
+fetch with the command in `variables.tf`. It is NOT Cloud-Map'd because
+`aws_ecs_service.temporal` is parked until PR #84 merges; the IP moves on
+every temporal redeploy (including the rotation Lambda's ~weekly
+force-deployment). After any temporal redeploy: fetch the new IP, update
+tfvars, apply (targeted to the 5 services' task defs is enough), then
+`--force-new-deployment` on front-workers + connectors. D5 (post-#84)
+replaces this with a Cloud Map name.
+
+### First deploy (operator sequence)
+
+1. Copy `.env.aws-prod-d2.local.example` → `.env.aws-prod-d2.local`, fill
+   the WorkOS prod identifiers + E2B key (placeholders fail the script).
+2. `./scripts/populate_d2_secrets.sh --dry-run` → review key sources → run
+   without the flag (writes 4 secrets; safe to re-run).
+3. Set `temporal_address` in tfvars to the live IP (fetch command in
+   `variables.tf`).
+4. Plan with the usual env (C2/C3/C4 sources + `TF_VAR_redis_auth_token`),
+   SAVED-PLAN gate, TARGETED until PR #84 merges so the apply cannot revert
+   the two parked temporal resources (positive list = every D2 address +
+   the 5 edited SGs):
+   ```bash
+   TARGETS=""
+   for t in \
+     aws_secretsmanager_secret.d2 aws_cloudwatch_log_group.d2 \
+     aws_iam_role.d2_execution aws_iam_role_policy.d2_execution \
+     aws_iam_role.d2_front_task aws_iam_role_policy_attachment.d2_front_task_s3 \
+     aws_iam_role.d2_connectors_task aws_iam_role_policy_attachment.d2_connectors_task_s3 \
+     aws_security_group.d2_app_task \
+     aws_security_group.rds aws_security_group.opensearch aws_security_group.redis \
+     aws_security_group.qdrant aws_security_group.temporal_task \
+     aws_service_discovery_private_dns_namespace.app \
+     aws_service_discovery_service.core_api aws_service_discovery_service.oauth \
+     aws_service_discovery_service.connectors aws_service_discovery_service.front_api \
+     aws_ecs_task_definition.core aws_ecs_task_definition.oauth \
+     aws_ecs_task_definition.connectors \
+     aws_ecs_task_definition.front_api aws_ecs_task_definition.front_workers \
+     aws_lb_target_group.connectors aws_lb_listener_rule.connectors_webhooks \
+     aws_ecs_service.core aws_ecs_service.oauth aws_ecs_service.connectors \
+     aws_ecs_service.front_api aws_ecs_service.front_workers ; do
+     TARGETS="$TARGETS -target=$t"
+   done
+   ./tf.sh plan -out=d2.tfplan $TARGETS
+   ./tf.sh apply d2.tfplan     # applies the REVIEWED saved plan under the role
+   ```
+5. Apply the saved plan; watch tasks reach RUNNING (they fail loudly until
+   step 2's secrets exist).
+6. Add the **Hostinger CNAME** `connectors` → `alb_dns_name` output
+   (public webhook host `connectors.app.prossimatech.com`, D1-4).
+
+### DoD verification (issue #14)
+
+```bash
+aws ecs describe-services --cluster prossima-prod-ecs \
+  --services prossima-prod-core prossima-prod-oauth prossima-prod-connectors \
+             prossima-prod-front-api prossima-prod-front-workers \
+  --query 'services[].{name:serviceName,running:runningCount,pending:pendingCount}'
+# all running=1; CW logs: no crash loops, front-api prints the [env-check] block
+aws elbv2 describe-target-health --target-group-arn "$(./tf.sh output -raw front_api_target_group_arn)" \
+  --query 'TargetHealthDescriptions[].{state:TargetHealth.State,reason:TargetHealth.Reason}'
+curl -sS -o /dev/null -w '%{http_code}\n' https://app.prossimatech.com/api/healthz        # 200
+curl -sS -o /dev/null -w '%{http_code}\n' -X GET http://app.prossimatech.com/api/healthz  # 301
+# assert the dependency gate (the deploy verification, alb.tf contract):
+curl -sS https://app.prossimatech.com/api/healthz/startup                                  # {"status":"ok"}
+# secrets: valueFrom ARNs only, zero plaintext:
+aws ecs describe-task-definition --task-definition prossima-prod-front-api \
+  --query 'taskDefinition.containerDefinitions[].secrets' | grep -c valueFrom
+```
+
+### Known-degraded at D2 (follow-up issues, filed from this work)
+
+- **core tables + data-source document content**: core's Rust stores are
+  GCS-only (`databases_store/gcs.rs`, `gcs_background.rs` — its
+  `DUST_TABLE_UPDATES_BUCKET` is not even among the C6 buckets —
+  `file_storage_document.rs`). Chat/agents/LLM serve fine; tables and
+  core-side document retrieval fail per-use until ported.
+- **core Redis TLS**: `redis 0.24` is built without a TLS feature; core
+  cannot reach the TLS-mandatory ElastiCache (table-upserts worker +
+  optional cache). `REDIS_URI` is still wired — the env must exist or the
+  worker panics at boot.
+- **connectors sync workers**: the connectors image runs `start:web`
+  (API only); its Temporal workers are a separate process not in D2's
+  service set — sync workflows idle until a connectors-workers service
+  lands.
+
+### Teardown (break-glass)
+
+No `prevent_destroy` on D2 resources (stateless services + empty secret
+shells). `terraform destroy` removes them; the populated SECRET VALUES
+remain in Secrets Manager's 30d recovery window after the shells are
+deleted. Remove the Hostinger `connectors` CNAME when removing the TG.
+
+### Cost (ap-southeast-2, ballpark)
+
+4 × Fargate 1 vCPU/2 GB + oauth 0.5/1 GB ≈ 4×$49 + $25 ≈ **~$220/mo** at
+one task each (+ NAT data). Scale-to-zero / spot capacity providers are
+F2/F3 levers.
