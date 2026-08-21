@@ -1,0 +1,264 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------
+# Phase D2 - populate the 4 runtime Secrets Manager secrets (ecs_app.tf).
+#
+# Reads ONLY gitignored operator files + terraform outputs; NEVER prints a
+# value (dry-run prints key NAMES + sources only); writes each payload to a
+# 0600 tempfile and feeds `put-secret-value --secret-string file://...` so
+# values never appear in argv either.
+#
+# Source files (repo root unless noted):
+#   .env.aws-prod-rds.local        complete DSNs (created at C1)
+#   .env.aws-prod-redis.local      raw 48-hex auth token (created at C2)
+#   .env.aws-prod-opensearch.local ELASTICSEARCH_PASSWORD (created at C3)
+#   .env.aws-prod-qdrant.local     QDRANT_CLUSTER_0_API_KEY (created at C4)
+#   .env                           shared app secrets (fallback)
+#   .env.aws-prod-d2.local         D2 runtime overrides (see .example) -
+#                                  wins per-key over .env; REQUIRED for the
+#                                  prod URLs / WorkOS identifiers that .env
+#                                  does not carry (it is dev-shaped).
+#
+# Redis URIs are COMPOSED here (no app composes URIs from parts):
+#   rediss://default:<token>@<terraform output endpoint>
+#
+# Usage:
+#   ./scripts/populate_d2_secrets.sh --dry-run   # inventory + source check
+#   ./scripts/populate_d2_secrets.sh             # put-secret-value x4
+#
+# Re-running is safe: put-secret-value creates a NEW version (AWSCURRENT
+# moves); ECS tasks pick it up at next container start (force-new-deployment
+# to redeploy immediately).
+# ---------------------------------------------------------------------------
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TF_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"       # infra/aws
+REPO_ROOT="$(cd "$TF_DIR/../.." && pwd)"     # repo root
+DRY_RUN="${1:-}"
+
+# --- Assume the deploy role (same as tf.sh) to read terraform outputs ------
+ROLE_ARN="arn:aws:iam::372303522230:role/ProssimaWorkspacesAdminRole"
+echo "-> Assuming deploy role to read terraform outputs ..."
+CRED_JSON=$(aws sts assume-role \
+  --role-arn "$ROLE_ARN" \
+  --role-session-name prossima-d2-populate \
+  --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
+  --output text)
+export AWS_ACCESS_KEY_ID=$(echo "$CRED_JSON" | cut -f1)
+export AWS_SECRET_ACCESS_KEY=$(echo "$CRED_JSON" | cut -f2)
+export AWS_SESSION_TOKEN=$(echo "$CRED_JSON" | cut -f3)
+export AWS_REGION="ap-southeast-2"
+
+TMPDIR_D2=$(mktemp -d)
+trap 'rm -rf "$TMPDIR_D2"' EXIT
+chmod 700 "$TMPDIR_D2"
+
+# Outputs needed: the two ElastiCache endpoints (URI composition). Requires a
+# prior ./tf.sh plan/init so the backend is initialized.
+( cd "$TF_DIR" && terraform output -json ) > "$TMPDIR_D2/outputs.json" 2>"$TMPDIR_D2/tf.err" \
+  || { echo "FATAL: terraform output failed (run ./tf.sh plan once first):"; cat "$TMPDIR_D2/tf.err" >&2; exit 1; }
+
+# --- Build payloads (python3, no jq; values via env/tmpfiles only) ---------
+# Source files live at the REPO ROOT of the checkout you run this from; set
+# D2_REPO_ROOT to point at another checkout's root if the files live there.
+export D2_REPO_ROOT="${D2_REPO_ROOT:-$REPO_ROOT}"
+export D2_TMPDIR="$TMPDIR_D2"
+PY=$(cat <<'PYEOF'
+import json, os, re, stat, sys
+
+root = os.environ["D2_REPO_ROOT"]
+tmp = os.environ["D2_TMPDIR"]
+
+PLACEHOLDER_WORDS = (
+    "local-placeholder", "placeholder", "changeme", "your-", "xxx",
+    "todo", "replace-me", "dummy", "example", "test-key",
+)
+
+def parse_env_file(path):
+    """KEY=VALUE lines only; no shell execution; strips quotes/comments."""
+    out = {}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                k, v = k.strip(), v.strip().strip('"').strip("'")
+                if k and not k.startswith("export "):
+                    out[k] = v
+    except FileNotFoundError:
+        pass
+    return out
+
+def load(name, required_file):
+    path = os.path.join(root, name)
+    vals = parse_env_file(path)
+    if required_file and not vals:
+        sys.exit(f"FATAL: {name} missing or empty at {path}")
+    return vals
+
+env_dev   = load(".env", True)
+env_d2    = load(".env.aws-prod-d2.local", False)   # per-key overrides
+rds       = load(".env.aws-prod-rds.local", True)
+opensearch= load(".env.aws-prod-opensearch.local", True)
+qdrant    = load(".env.aws-prod-qdrant.local", True)
+redis_raw = os.path.join(root, ".env.aws-prod-redis.local")
+if not os.path.isfile(redis_raw):
+    sys.exit("FATAL: .env.aws-prod-redis.local missing")
+redis_txt = open(redis_raw, encoding="utf-8").read()
+
+def val(key):
+    """d2.local wins over .env."""
+    if key in env_d2 and env_d2[key]:
+        return env_d2[key], ".env.aws-prod-d2.local"
+    if key in env_dev and env_dev[key]:
+        return env_dev[key], ".env"
+    return None, ".env/.env.aws-prod-d2.local"
+
+outputs = json.load(open(os.path.join(tmp, "outputs.json"), encoding="utf-8"))
+def out(name):
+    v = outputs.get(name, {}).get("value")
+    if not v:
+        sys.exit(f"FATAL: terraform output '{name}' empty/absent (backend initialized? phase applied?)")
+    return v
+
+# Redis token: raw 48-hex in the file (tf.sh extracts it the same way).
+m = re.search(r"[0-9a-f]{48}", redis_txt)
+if not m:
+    sys.exit("FATAL: no 48-hex token found in .env.aws-prod-redis.local")
+REDIS_URI = f"rediss://default:{m.group(0)}@{out('redis_main_endpoint')}"
+REDIS_CACHE_URI = f"rediss://default:{m.group(0)}@{out('redis_cache_endpoint')}"
+
+def check(key, v):
+    if v is None or v == "":
+        sys.exit(f"FATAL: required value missing: {key}")
+    low = v.lower()
+    for w in PLACEHOLDER_WORDS:
+        if w in low:
+            sys.exit(f"FATAL: {key} looks like a placeholder (contains '{w}') - set the real value in .env.aws-prod-d2.local")
+    if key.startswith("NEXT_PUBLIC_") or key == "DUST_APP_URL":
+        if "localhost" in low or "127.0.0.1" in low:
+            sys.exit(f"FATAL: {key} is localhost-shaped - set the prod value in .env.aws-prod-d2.local")
+    if key.endswith("_DATABASE_URI") and not v.startswith("postgresql://"):
+        sys.exit(f"FATAL: {key} is not a postgresql:// DSN")
+    return v
+
+# (key, resolver) per secret. resolver returns (value|None, source).
+def from_rds(k):   return rds.get(k), ".env.aws-prod-rds.local"
+def from_os(k):    return opensearch.get(k), ".env.aws-prod-opensearch.local"
+def from_qd(k):    return qdrant.get(k), ".env.aws-prod-qdrant.local"
+def composed(k):   return {"REDIS_URI": REDIS_URI, "REDIS_CACHE_URI": REDIS_CACHE_URI}[k], "composed (token + terraform output)"
+
+REQUIRED_FRONT = [
+    "FRONT_DATABASE_URI", "CONNECTORS_DATABASE_URI", "CORE_DATABASE_URI",
+    "REDIS_URI", "REDIS_CACHE_URI", "ELASTICSEARCH_PASSWORD",
+    "NEXT_PUBLIC_DUST_API_URL", "NEXT_PUBLIC_DUST_APP_URL", "NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL",
+    "WORKOS_API_KEY", "WORKOS_CLIENT_ID", "WORKOS_ISSUER_URL", "WORKOS_AUTHKIT_DOMAIN",
+    "WORKOS_ENVIRONMENT_ID", "WORKOS_COOKIE_PASSWORD",
+    "DUST_CONNECTORS_SECRET", "DUST_CONNECTORS_WEBHOOKS_SECRET",
+    "E2B_API_KEY", "DUST_MANAGED_DEEPSEEK_API_KEY",
+]
+OPTIONAL_FRONT = [
+    "E2B_DOMAIN", "WORKOS_API_HOSTNAME", "DUST_MANAGED_LITELLM_API_KEY",
+    "VIZ_JWT_SECRET", "DUST_SANDBOX_JWT_SECRET", "DUST_DEVELOPERS_SECRETS_SECRET",
+    "DUST_MCP_SERVER_CREDENTIALS_SECRET", "DUST_INVITE_TOKEN_SECRET",
+    "DUST_AUTH_REDIRECT_BASE_URL", "SENDGRID_API_KEY", "STRIPE_SECRET_KEY", "NOVU_SECRET_KEY",
+]
+RDS_REPLICAS = [
+    "FRONT_DATABASE_READ_REPLICA_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",
+    "CORE_DATABASE_READ_REPLICA_URI",
+]
+
+def build(secret, required, optional):
+    payload, manifest, errors = {}, [], []
+    def add(key, resolver):
+        v, src = resolver(key)
+        if v:
+            payload[key] = v
+            manifest.append((key, src))
+        elif key in required:
+            errors.append(key)
+    for k in required + optional:
+        if k in ("REDIS_URI", "REDIS_CACHE_URI"):
+            add(k, composed)
+        elif (k.endswith("_DATABASE_URI") or k.endswith("_DATABASE_READ_REPLICA_URI")) and k in rds:
+            add(k, from_rds)
+        elif k == "ELASTICSEARCH_PASSWORD":
+            add(k, from_os)
+        elif k == "QDRANT_CLUSTER_0_API_KEY":
+            add(k, from_qd)
+        else:
+            add(k, val)
+    if errors:
+        sys.exit(f"FATAL [{secret}]: required values missing: {', '.join(errors)}")
+    # validate requireds now that they are resolved
+    for k in required:
+        check(k, payload.get(k))
+    return payload, manifest
+
+secrets = {}
+p, m = build("front", REQUIRED_FRONT, OPTIONAL_FRONT)
+for k in RDS_REPLICAS:
+    if rds.get(k):
+        p[k] = rds[k]
+        m.append((k, ".env.aws-prod-rds.local"))
+secrets["front"] = (p, m)
+
+p, m = build("core",
+    ["CORE_DATABASE_URI", "ELASTICSEARCH_PASSWORD", "QDRANT_CLUSTER_0_API_KEY", "REDIS_URI"], [])
+secrets["core"] = (p, m)
+
+p, m = build("oauth", ["OAUTH_DATABASE_URI", "OAUTH_ENCRYPTION_KEY", "REDIS_URI"], [])
+# All provider client secrets present in the effective env (include-if-present).
+eff = {**env_dev, **{k: v for k, v in env_d2.items() if v}}
+for k in sorted(eff):
+    if re.fullmatch(r"OAUTH_[A-Z0-9_]+_SECRET", k) and eff[k]:
+        p[k] = eff[k]
+        m.append((k, ".env.aws-prod-d2.local" if k in env_d2 else ".env"))
+secrets["oauth"] = (p, m)
+
+p, m = build("connectors",
+    ["CONNECTORS_DATABASE_URI", "REDIS_URI", "REDIS_CACHE_URI",
+     "DUST_CONNECTORS_SECRET", "DUST_CONNECTORS_WEBHOOKS_SECRET", "DUST_APP_URL"],
+    ["CONNECTORS_DATABASE_READ_REPLICA_URI", "FIRECRAWL_API_KEY",
+     "GITHUB_WEBHOOK_SECRET", "INTERCOM_CLIENT_SECRET"])
+secrets["connectors"] = (p, m)
+
+for name, (payload, manifest) in secrets.items():
+    path = os.path.join(tmp, f"payload-{name}.json")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(payload, f, indent=2)
+    man_path = os.path.join(tmp, f"manifest-{name}.txt")
+    with open(man_path, "w") as f:
+        for k, src in sorted(manifest):
+            f.write(f"{k}\t{src}\n")
+print("payloads built OK")
+PYEOF
+)
+python3 -c "$PY" || exit 1
+
+# --- Publish ----------------------------------------------------------------
+PREFIX="prossima-prod-secret"
+for name in front core oauth connectors; do
+  COUNT=$(wc -l < "$TMPDIR_D2/manifest-$name.txt")
+  echo ""
+  echo "== $PREFIX-$name : $COUNT keys =="
+  cat "$TMPDIR_D2/manifest-$name.txt"
+  if [ "$DRY_RUN" = "--dry-run" ]; then
+    echo "(dry-run: $PREFIX-$name NOT written)"
+    continue
+  fi
+  aws secretsmanager put-secret-value \
+    --secret-id "$PREFIX-$name" \
+    --secret-string "file://$TMPDIR_D2/payload-$name.json" \
+    --query 'VersionId' --output text | sed "s/^/wrote version /"
+done
+
+echo ""
+if [ "$DRY_RUN" = "--dry-run" ]; then
+  echo "DRY RUN complete - no secrets were modified."
+else
+  echo "DONE. Redeploy tasks to pick up new values (aws ecs update-service --force-new-deployment)."
+fi
