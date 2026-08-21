@@ -210,12 +210,14 @@ resource "tls_locally_signed_cert" "qdrant_node" {
 #     security/ "Multi-node clusters need 6333/6334/6335 between nodes").
 #     They must never be tightened away, or the cluster partitions.
 #   - Client rules (6333 REST / 6334 gRPC): source became the D2 app-task SG
-#     in Phase D2 (ecs_app.tf) - the peers keep serving each other via the
-#     self rules regardless. 6335 has NO client rule at all: gossip is
-#     peers-only, and Qdrant's docs say to keep the peer port non-public.
+#     in Phase D2 (ecs_app.tf; the RULE descriptions say so) - the SG-level
+#     description above stays as-committed because SG descriptions are
+#     FORCE-NEW and a replacement would churn both prod nodes. The peers
+#     keep serving each other via the self rules regardless. 6335 has NO
+#     client rule at all: gossip is peers-only.
 resource "aws_security_group" "qdrant" {
   name        = "${local.name_prefix}-qdrant"
-  description = "Inbound Qdrant for the ${local.name_prefix} cluster: client 6333/6334 from the D2 app-task SG + peer-only self rules on 6333/6334/6335."
+  description = "Inbound Qdrant for the ${local.name_prefix} cluster: client 6333/6334 (VPC-wide until D2 tightens to the ECS task SG) + peer-only self rules on 6333/6334/6335."
   vpc_id      = aws_vpc.main.id
 
   ingress {

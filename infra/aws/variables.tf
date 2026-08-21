@@ -590,7 +590,7 @@ host:port of the self-hosted Temporal frontend - the C5 task ENI's private
 IP on 7233 (fetch: aws ecs describe-tasks --cluster prossima-prod-ecs
 --tasks $(aws ecs list-tasks --cluster prossima-prod-ecs
 --service-name prossima-prod-temporal --query 'taskArns[0]' --output text)
---query 'tasks[0].attachments[0].details[?name==`privateIpAddress`].value'
+--query 'tasks[0].attachments[0].details[?name==`privateIPv4Address`].value'
 --output text). REQUIRED, validated as IPv4:7233 so a placeholder fails the
 plan. WHY a raw IP: the temporal ECS service is one of the two resources
 PARKED until PR #84 merges (a live Datadog/FireLens task def + the

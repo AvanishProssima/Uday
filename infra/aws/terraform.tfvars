@@ -143,7 +143,7 @@ alb_access_log_retention_days = 90
 #   aws ecs describe-tasks --cluster prossima-prod-ecs \
 #     --tasks $(aws ecs list-tasks --cluster prossima-prod-ecs \
 #       --service-name prossima-prod-temporal --query 'taskArns[0]' --output text) \
-#     --query 'tasks[0].attachments[0].details[?name==`privateIpAddress`].value' --output text
+#     --query 'tasks[0].attachments[0].details[?name==`privateIPv4Address`].value' --output text
 # Set the fetched value here (validated: 0.0.0.0/placeholders fail the plan;
 # the variable has NO default so an unset plan cannot succeed either).
-temporal_address = "REPLACE_ME" # e.g. "10.42.33.14:7233"
+temporal_address = "10.42.51.6:7233" # live task IP, fetched 2026-08-21 (refresh per the runbook above)

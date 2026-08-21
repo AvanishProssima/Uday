@@ -276,7 +276,7 @@ resource "aws_security_group" "d2_app_task" {
   }
 
   ingress {
-    description = "Inter-service: front-api 3000 (connectors -> front-api via Cloud Map)"
+    description = "Inter-service: front-api 3000 (connectors to front-api via Cloud Map)"
     from_port   = 3000
     to_port     = 3000
     protocol    = "tcp"
@@ -284,7 +284,7 @@ resource "aws_security_group" "d2_app_task" {
   }
 
   ingress {
-    description = "Inter-service: core-api 3001 (front-api -> core via Cloud Map)"
+    description = "Inter-service: core-api 3001 (front-api to core via Cloud Map)"
     from_port   = 3001
     to_port     = 3001
     protocol    = "tcp"
@@ -292,7 +292,7 @@ resource "aws_security_group" "d2_app_task" {
   }
 
   ingress {
-    description = "Inter-service: connectors 3002 (front-api -> connectors via Cloud Map)"
+    description = "Inter-service: connectors 3002 (front-api to connectors via Cloud Map)"
     from_port   = 3002
     to_port     = 3002
     protocol    = "tcp"
@@ -300,7 +300,7 @@ resource "aws_security_group" "d2_app_task" {
   }
 
   ingress {
-    description = "Inter-service: oauth 3006 (front-api/connectors/core -> oauth via Cloud Map)"
+    description = "Inter-service: oauth 3006 (front-api, connectors, core to oauth via Cloud Map)"
     from_port   = 3006
     to_port     = 3006
     protocol    = "tcp"
