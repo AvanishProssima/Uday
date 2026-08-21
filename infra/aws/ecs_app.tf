@@ -72,13 +72,13 @@ locals {
       #   WORKOS_WEBHOOK_SECRET, WORKOS_WEBHOOK_SIGNING_SECRET,
       #   WORKOS_ACTION_SECRET, WORKOS_ACTION_SIGNING_SECRET
       #   DUST_CONNECTORS_SECRET, DUST_CONNECTORS_WEBHOOKS_SECRET
-      #   E2B_API_KEY, DUST_MANAGED_DEEPSEEK_API_KEY
+      #   E2B_API_KEY, DUST_MANAGED_DEEPSEEK_API_KEY, NOVU_SECRET_KEY
       # (Optional keys the script may also carry - unreferenced, inert until
       # a task-def secrets entry exists: E2B_DOMAIN,
       # DUST_MANAGED_LITELLM_API_KEY, VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET,
       # DUST_DEVELOPERS_SECRETS_SECRET, DUST_MCP_SERVER_CREDENTIALS_SECRET,
-      # DUST_INVITE_TOKEN_SECRET, SENDGRID_API_KEY, STRIPE_SECRET_KEY,
-      # NOVU_SECRET_KEY. WORKOS_API_HOSTNAME and
+      # DUST_INVITE_TOKEN_SECRET, SENDGRID_API_KEY, STRIPE_SECRET_KEY.
+      # WORKOS_API_HOSTNAME and
       # WORKOS_SESSION_COOKIE_DOMAIN are PLAIN task-def env, not secret
       # payload - see d2_front_common_env.)
     }
@@ -929,6 +929,11 @@ locals {
     { name = "DUST_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_CONNECTORS_WEBHOOKS_SECRET::" },
     { name = "E2B_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:E2B_API_KEY::" },
     { name = "DUST_MANAGED_DEEPSEEK_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MANAGED_DEEPSEEK_API_KEY::" },
+    # Novu: the @novu/framework Client in routes/novu/index.ts reads
+    # NOVU_SECRET_KEY at MODULE LOAD (MissingSecretKeyError -> exit 1 if
+    # absent - found live at first boot). The value may be a stand-in while
+    # notifications are unused; the env must simply EXIST.
+    { name = "NOVU_SECRET_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:NOVU_SECRET_KEY::" },
   ]
 }
 
