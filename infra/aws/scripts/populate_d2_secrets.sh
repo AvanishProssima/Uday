@@ -152,8 +152,9 @@ def composed(k):   return {"REDIS_URI": REDIS_URI, "REDIS_CACHE_URI": REDIS_CACH
 
 REQUIRED_FRONT = [
     "FRONT_DATABASE_URI", "CONNECTORS_DATABASE_URI", "CORE_DATABASE_URI",
+    "FRONT_DATABASE_READ_REPLICA_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",
+    "CORE_DATABASE_READ_REPLICA_URI",
     "REDIS_URI", "REDIS_CACHE_URI", "ELASTICSEARCH_PASSWORD",
-    "NEXT_PUBLIC_DUST_API_URL", "NEXT_PUBLIC_DUST_APP_URL", "NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL",
     "WORKOS_API_KEY", "WORKOS_CLIENT_ID", "WORKOS_ISSUER_URL", "WORKOS_AUTHKIT_DOMAIN",
     "WORKOS_ENVIRONMENT_ID", "WORKOS_COOKIE_PASSWORD",
     "DUST_CONNECTORS_SECRET", "DUST_CONNECTORS_WEBHOOKS_SECRET",
@@ -165,10 +166,7 @@ OPTIONAL_FRONT = [
     "DUST_MCP_SERVER_CREDENTIALS_SECRET", "DUST_INVITE_TOKEN_SECRET",
     "DUST_AUTH_REDIRECT_BASE_URL", "SENDGRID_API_KEY", "STRIPE_SECRET_KEY", "NOVU_SECRET_KEY",
 ]
-RDS_REPLICAS = [
-    "FRONT_DATABASE_READ_REPLICA_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",
-    "CORE_DATABASE_READ_REPLICA_URI",
-]
+RDS_REPLICAS = []  # replicas ride REQUIRED_FRONT (rds-file routing handles them)
 
 def build(secret, required, optional):
     payload, manifest, errors = {}, [], []
@@ -199,10 +197,6 @@ def build(secret, required, optional):
 
 secrets = {}
 p, m = build("front", REQUIRED_FRONT, OPTIONAL_FRONT)
-for k in RDS_REPLICAS:
-    if rds.get(k):
-        p[k] = rds[k]
-        m.append((k, ".env.aws-prod-rds.local"))
 secrets["front"] = (p, m)
 
 p, m = build("core",
@@ -210,19 +204,16 @@ p, m = build("core",
 secrets["core"] = (p, m)
 
 p, m = build("oauth", ["OAUTH_DATABASE_URI", "OAUTH_ENCRYPTION_KEY", "REDIS_URI"], [])
-# All provider client secrets present in the effective env (include-if-present).
-eff = {**env_dev, **{k: v for k, v in env_d2.items() if v}}
-for k in sorted(eff):
-    if re.fullmatch(r"OAUTH_[A-Z0-9_]+_SECRET", k) and eff[k]:
-        p[k] = eff[k]
-        m.append((k, ".env.aws-prod-d2.local" if k in env_d2 else ".env"))
+# Provider client secrets (OAUTH_*_CLIENT_SECRET) are deliberately NOT
+# wired: ECS secrets blocks are static and the per-provider set is dynamic.
+# Enabling a provider = add the key here AND a task-def secrets entry.
 secrets["oauth"] = (p, m)
 
 p, m = build("connectors",
-    ["CONNECTORS_DATABASE_URI", "REDIS_URI", "REDIS_CACHE_URI",
-     "DUST_CONNECTORS_SECRET", "DUST_CONNECTORS_WEBHOOKS_SECRET", "DUST_APP_URL"],
-    ["CONNECTORS_DATABASE_READ_REPLICA_URI", "FIRECRAWL_API_KEY",
-     "GITHUB_WEBHOOK_SECRET", "INTERCOM_CLIENT_SECRET"])
+    ["CONNECTORS_DATABASE_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",
+     "REDIS_URI", "REDIS_CACHE_URI",
+     "DUST_CONNECTORS_SECRET", "DUST_CONNECTORS_WEBHOOKS_SECRET"],
+    ["FIRECRAWL_API_KEY", "GITHUB_WEBHOOK_SECRET", "INTERCOM_CLIENT_SECRET"])
 secrets["connectors"] = (p, m)
 
 for name, (payload, manifest) in secrets.items():

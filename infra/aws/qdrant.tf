@@ -209,30 +209,29 @@ resource "tls_locally_signed_cert" "qdrant_node" {
 #     docs require all three between nodes — qdrant.tech/documentation/
 #     security/ "Multi-node clusters need 6333/6334/6335 between nodes").
 #     They must never be tightened away, or the cluster partitions.
-#   - Client rules (6333 REST / 6334 gRPC) are var.vpc_cidr until D2, when
-#     their source becomes the ECS task SG (D2 ADDS ingress to THIS SG with
-#     the ECS task SG as source — the peers keep serving each other via the
-#     self rules regardless). 6335 has NO client rule at all: gossip is
+#   - Client rules (6333 REST / 6334 gRPC): source became the D2 app-task SG
+#     in Phase D2 (ecs_app.tf) - the peers keep serving each other via the
+#     self rules regardless. 6335 has NO client rule at all: gossip is
 #     peers-only, and Qdrant's docs say to keep the peer port non-public.
 resource "aws_security_group" "qdrant" {
   name        = "${local.name_prefix}-qdrant"
-  description = "Inbound Qdrant for the ${local.name_prefix} cluster: client 6333/6334 (VPC-wide until D2 tightens to the ECS task SG) + peer-only self rules on 6333/6334/6335."
+  description = "Inbound Qdrant for the ${local.name_prefix} cluster: client 6333/6334 from the D2 app-task SG + peer-only self rules on 6333/6334/6335."
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "Qdrant REST 6333 from VPC clients (D2: source becomes the ECS task SG)"
-    from_port   = 6333
-    to_port     = 6333
-    protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    description     = "Qdrant REST 6333 from app tasks (source tightened to the ECS task SG in D2)"
+    from_port       = 6333
+    to_port         = 6333
+    protocol        = "tcp"
+    security_groups = [aws_security_group.d2_app_task.id]
   }
 
   ingress {
-    description = "Qdrant gRPC 6334 from VPC clients (core-api via QDRANT_CLUSTER_0_URL; D2: source becomes the ECS task SG)"
-    from_port   = 6334
-    to_port     = 6334
-    protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    description     = "Qdrant gRPC 6334 from app tasks (core-api via QDRANT_CLUSTER_0_URL; source tightened to the ECS task SG in D2)"
+    from_port       = 6334
+    to_port         = 6334
+    protocol        = "tcp"
+    security_groups = [aws_security_group.d2_app_task.id]
   }
 
   # --- peer rules: self-referencing, PERMANENT (never replaced by D2) ---

@@ -578,3 +578,31 @@ variable "alb_access_log_retention_days" {
     error_message = "alb_access_log_retention_days must be >= 1 (0/absent would mean unbounded log growth)."
   }
 }
+
+# ---------------------------------------------------------------------------
+# Phase D2 - app services on ECS (ecs_app.tf).
+# ---------------------------------------------------------------------------
+
+variable "temporal_address" {
+  type        = string
+  description = <<EOF
+host:port of the self-hosted Temporal frontend - the C5 task ENI's private
+IP on 7233 (fetch: aws ecs describe-tasks --cluster prossima-prod-ecs
+--tasks $(aws ecs list-tasks --cluster prossima-prod-ecs
+--service-name prossima-prod-temporal --query 'taskArns[0]' --output text)
+--query 'tasks[0].attachments[0].details[?name==`privateIpAddress`].value'
+--output text). REQUIRED, validated as IPv4:7233 so a placeholder fails the
+plan. WHY a raw IP: the temporal ECS service is one of the two resources
+PARKED until PR #84 merges (a live Datadog/FireLens task def + the
+live-applied role statement - a full apply reverts both and re-breaks the
+service), so D2 cannot add a Cloud Map registration to it. The IP moves on
+every temporal redeploy - including the ~weekly rotation-Lambda
+force-deployment - so REFRESH this value and re-apply as the D2 runbook
+step (README Phase D2). D5 (post-#84) replaces it with a Cloud Map name.
+EOF
+
+  validation {
+    condition     = can(regex("^((25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9]):7233$", var.temporal_address))
+    error_message = "temporal_address must be IPv4:7233 (the live Temporal task ENI private IP - see the fetch command in the description; placeholders fail the plan by design)."
+  }
+}

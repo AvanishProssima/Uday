@@ -50,23 +50,22 @@ locals {
   d2_secrets = {
     front = {
       name = "${local.name_prefix}-secret-front"
-      # JSON keys (populate script is the source of truth; kept in sync):
+      # JSON keys (populate script is the source of truth; kept in sync).
+      # EXACTLY the keys the front task-def `secrets` blocks reference -
+      # referenced-but-absent keys fail the task at start:
       #   DB DSNs x6 (front/connectors/core primaries + read replicas)
       #   REDIS_URI, REDIS_CACHE_URI (full rediss:// URIs)
       #   ELASTICSEARCH_PASSWORD
-      #   NEXT_PUBLIC_DUST_API_URL, NEXT_PUBLIC_DUST_APP_URL,
-      #   NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL
       #   WORKOS_API_KEY, WORKOS_CLIENT_ID, WORKOS_ISSUER_URL,
-      #   WORKOS_AUTHKIT_DOMAIN, WORKOS_ENVIRONMENT_ID, WORKOS_API_HOSTNAME,
-      #   WORKOS_COOKIE_PASSWORD
+      #   WORKOS_AUTHKIT_DOMAIN, WORKOS_ENVIRONMENT_ID, WORKOS_COOKIE_PASSWORD
       #   DUST_CONNECTORS_SECRET, DUST_CONNECTORS_WEBHOOKS_SECRET
-      #   E2B_API_KEY, E2B_DOMAIN (opt)
-      #   DUST_MANAGED_DEEPSEEK_API_KEY,
-      #   DUST_MANAGED_LITELLM_API_KEY (opt, D5 lights it up)
-      #   VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET,
-      #   DUST_DEVELOPERS_SECRETS_SECRET, DUST_MCP_SERVER_CREDENTIALS_SECRET,
-      #   DUST_INVITE_TOKEN_SECRET (opt)
-      #   SENDGRID_API_KEY, STRIPE_SECRET_KEY, NOVU_SECRET_KEY (opt)
+      #   E2B_API_KEY, DUST_MANAGED_DEEPSEEK_API_KEY
+      # (Optional keys the script may also carry - unreferenced, inert until
+      # a task-def secrets entry exists: E2B_DOMAIN, WORKOS_API_HOSTNAME,
+      # DUST_MANAGED_LITELLM_API_KEY, VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET,
+      # DUST_DEVELOPERS_SECRETS_SECRET, DUST_MCP_SERVER_CREDENTIALS_SECRET,
+      # DUST_INVITE_TOKEN_SECRET, SENDGRID_API_KEY, STRIPE_SECRET_KEY,
+      # NOVU_SECRET_KEY.)
     }
     core = {
       name = "${local.name_prefix}-secret-core"
@@ -75,17 +74,19 @@ locals {
     }
     oauth = {
       name = "${local.name_prefix}-secret-oauth"
-      # OAUTH_DATABASE_URI, OAUTH_ENCRYPTION_KEY, REDIS_URI,
-      # + every OAUTH_*_SECRET provider key present in .env (lazy-unwrapped
-      # per provider; wiring them all avoids a later panic)
+      # OAUTH_DATABASE_URI, OAUTH_ENCRYPTION_KEY, REDIS_URI.
+      # Provider client secrets (OAUTH_*_CLIENT_SECRET) are deliberately NOT
+      # here: ECS secrets blocks are static, so a dynamic per-provider set
+      # cannot be referenced safely. Enabling a provider = add the key to the
+      # populate script AND a task-def secrets entry (D7 pattern).
     }
     connectors = {
       name = "${local.name_prefix}-secret-connectors"
-      # CONNECTORS_DATABASE_URI (+ READ_REPLICA opt), REDIS_URI,
-      # REDIS_CACHE_URI, DUST_CONNECTORS_SECRET,
-      # DUST_CONNECTORS_WEBHOOKS_SECRET, FIRECRAWL_API_KEY (opt),
-      # GITHUB_WEBHOOK_SECRET (opt), INTERCOM_CLIENT_SECRET (opt),
-      # DUST_APP_URL (public app URL)
+      # CONNECTORS_DATABASE_URI, CONNECTORS_DATABASE_READ_REPLICA_URI,
+      # REDIS_URI, REDIS_CACHE_URI, DUST_CONNECTORS_SECRET,
+      # DUST_CONNECTORS_WEBHOOKS_SECRET
+      # (optional, unreferenced: FIRECRAWL_API_KEY, GITHUB_WEBHOOK_SECRET,
+      # INTERCOM_CLIENT_SECRET)
     }
   }
 }
@@ -240,5 +241,802 @@ resource "aws_iam_role_policy" "d2_execution" {
         Resource = [aws_secretsmanager_secret.d2[each.value.secret].arn, "${aws_secretsmanager_secret.d2[each.value.secret].arn}:*"]
       },
     ]
+  })
+}
+
+# (5) The shared app-task SG (D2-6) - the hub every D2 service task attaches.
+# Ingress: 3000 from the ALB only (front-api is the sole ALB-facing service;
+# the D1 front-api TG registers ip targets on 3000), plus SELF rules on the
+# four service ports for inter-service calls over the Cloud Map private DNS
+# names (all five tasks share this SG, so service-to-service traffic is
+# self-sourced). Egress all: image pull via NAT, DNS, data stores, SaaS APIs.
+# Every Phase C data-store SG tightens its client ingress to THIS SG (the
+# "D2 tightens" TODOs in rds.tf / opensearch.tf / elasticache.tf / qdrant.tf
+# / temporal.tf - edited in this same change).
+resource "aws_security_group" "d2_app_task" {
+  name        = "${local.name_prefix}-app-task"
+  description = "Shared SG for the ${local.name_prefix} D2 app ECS tasks: 3000 from the ALB, service ports self, all egress."
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description     = "front-api (3000) from the public ALB only"
+    from_port       = 3000
+    to_port         = 3000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
+
+  ingress {
+    description = "Inter-service: front-api 3000 (connectors -> front-api via Cloud Map)"
+    from_port   = 3000
+    to_port     = 3000
+    protocol    = "tcp"
+    self        = true
+  }
+
+  ingress {
+    description = "Inter-service: core-api 3001 (front-api -> core via Cloud Map)"
+    from_port   = 3001
+    to_port     = 3001
+    protocol    = "tcp"
+    self        = true
+  }
+
+  ingress {
+    description = "Inter-service: connectors 3002 (front-api -> connectors via Cloud Map)"
+    from_port   = 3002
+    to_port     = 3002
+    protocol    = "tcp"
+    self        = true
+  }
+
+  ingress {
+    description = "Inter-service: oauth 3006 (front-api/connectors/core -> oauth via Cloud Map)"
+    from_port   = 3006
+    to_port     = 3006
+    protocol    = "tcp"
+    self        = true
+  }
+
+  egress {
+    description = "All egress (ECR pull via NAT, DNS, data stores, SaaS APIs)"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-app-task"
+    Phase = "D"
+  })
+}
+
+# (6) Cloud Map private DNS (D2-4, pulled forward from D5): stable
+# inter-service names. front-api CANNOT boot without CORE_API/CONNECTORS_API/
+# OAUTH_API (prod-fatal env-check) and the ENI IPs behind them move on every
+# redeploy - volatile IPs would make chat break on each deploy. All five
+# services share the d2_app_task SG, so the inter-service traffic rides the
+# self rules in (5). TEMPORAL_ADDRESS is deliberately NOT Cloud-Map'd: the
+# temporal ECS service is one of the two #84-parked resources and cannot be
+# modified until that PR merges, so it stays var.temporal_address (README D2).
+resource "aws_service_discovery_private_dns_namespace" "app" {
+  name        = "prossima.internal"
+  description = "Private DNS for ${local.name_prefix} inter-service calls (D2)."
+  vpc         = aws_vpc.main.id
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-cloudmap"
+    Phase = "D"
+  })
+}
+
+resource "aws_service_discovery_service" "core_api" {
+  name         = "core-api"
+  namespace_id = aws_service_discovery_private_dns_namespace.app.id
+
+  dns_config {
+    namespace_id   = aws_service_discovery_private_dns_namespace.app.id
+    routing_policy = "MULTIVALUE"
+
+    dns_records {
+      ttl  = 10
+      type = "A"
+    }
+  }
+
+  # No explicit health_check_custom_config: AWS hardcodes the ECS-health
+  # feed (threshold 1 - unhealthy task IPs drop out of DNS answers); the
+  # provider marks the old failure_threshold argument deprecated. D3 owns
+  # substantive readiness probes.
+}
+
+resource "aws_service_discovery_service" "oauth" {
+  name         = "oauth"
+  namespace_id = aws_service_discovery_private_dns_namespace.app.id
+
+  dns_config {
+    namespace_id   = aws_service_discovery_private_dns_namespace.app.id
+    routing_policy = "MULTIVALUE"
+
+    dns_records {
+      ttl  = 10
+      type = "A"
+    }
+  }
+}
+
+resource "aws_service_discovery_service" "connectors" {
+  name         = "connectors"
+  namespace_id = aws_service_discovery_private_dns_namespace.app.id
+
+  dns_config {
+    namespace_id   = aws_service_discovery_private_dns_namespace.app.id
+    routing_policy = "MULTIVALUE"
+
+    dns_records {
+      ttl  = 10
+      type = "A"
+    }
+  }
+}
+
+# front-api's own entry: connectors (DUST_FRONT_API) and any internal caller
+# reach it by private name instead of exiting through the ALB. Registered by
+# the front-api ECS service (section 11).
+resource "aws_service_discovery_service" "front_api" {
+  name         = "front-api"
+  namespace_id = aws_service_discovery_private_dns_namespace.app.id
+
+  dns_config {
+    namespace_id   = aws_service_discovery_private_dns_namespace.app.id
+    routing_policy = "MULTIVALUE"
+
+    dns_records {
+      ttl  = 10
+      type = "A"
+    }
+  }
+}
+
+locals {
+  ecr_registry = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.region}.amazonaws.com"
+
+  # Cloud Map service URLs (the inter-service contract; ports are the service
+  # defaults verified against the code: core 3001, oauth 3006, connectors
+  # 3002, front-api 3000).
+  cloudmap = {
+    core       = "http://core-api.prossima.internal:3001"
+    oauth      = "http://oauth.prossima.internal:3006"
+    connectors = "http://connectors.prossima.internal:3002"
+    front_api  = "http://front-api.prossima.internal:3000"
+  }
+
+  # Public URLs (the ALB is the only internet entry point; the Hostinger
+  # `app` CNAME is live). connectors gets the D1-4 host rule below.
+  public_urls = {
+    app        = "https://app.prossimatech.com"
+    api        = "https://app.prossimatech.com/api"
+    connectors = "https://connectors.app.prossimatech.com"
+  }
+}
+
+# (7) Task definitions - core, oauth, connectors. X86_64 (D2-2). Images ride
+# the mutable `latest` tag (repos are IMMUTABLE_WITH_EXCLUSION so `latest` is
+# the one movable tag, rolled on every main push since #85); a deploy after a
+# merge = force-new-deployment. F2 owns digest pinning + CodeDeploy.
+#
+# Secret binding contract: each `secrets` entry references a key that the
+# populate script marks REQUIRED (a referenced-but-absent key fails the task
+# at start - the loud bootstrap gate). OPTIONAL script keys are deliberately
+# NOT referenced here.
+
+resource "aws_ecs_task_definition" "core" {
+  family                   = "${local.name_prefix}-core"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 1024
+  memory                   = 2048
+  execution_role_arn       = aws_iam_role.d2_execution["core"].arn
+  task_role_arn            = null
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "core"
+      image     = "${local.ecr_registry}/dust/core:latest"
+      essential = true
+
+      portMappings = [
+        {
+          containerPort = 3001
+          protocol      = "tcp"
+        },
+      ]
+
+      # The Qdrant internal CA is PUBLIC material (output qdrant_ca_cert) but
+      # must reach the OS trust store: qdrant-client 1.18 builds TLS from the
+      # system bundle only (no CA-pinning API). It rides as base64 PLAIN env
+      # and the command wrapper decodes + appends it to the Debian bundle
+      # before exec - no image rebuild, no secret, idempotent per fresh task.
+      # README C4 said "bake into the core image"; the wrapper achieves the
+      # same trust without dragging a TF-generated cert through CI.
+      entrypoint = ["/bin/sh", "-c"]
+      command = [
+        "printf '%s' \"$QDRANT_CA_PEM_B64\" | base64 -d >> /etc/ssl/certs/ca-certificates.crt && exec core-api",
+      ]
+
+      environment = [
+        { name = "CORE_PORT", value = "3001" },
+        { name = "RUST_LOG", value = "info" },
+        { name = "ELASTICSEARCH_URL", value = "https://${aws_opensearch_domain.app.endpoint}" },
+        { name = "ELASTICSEARCH_USERNAME", value = var.opensearch_master_username },
+        { name = "QDRANT_CLUSTER_0_URL", value = local.qdrant_grpc_url },
+        { name = "QDRANT_CA_PEM_B64", value = base64encode(tls_self_signed_cert.qdrant_ca.cert_pem) },
+        # D2-5: see file header. VPC + SG internal; D7/F own real API keys.
+        { name = "DISABLE_API_KEY_CHECK", value = "true" },
+        # core calls oauth lazily (oauth/client.rs); Cloud Map name, no key
+        # while the check is disabled.
+        { name = "OAUTH_API", value = local.cloudmap.oauth },
+      ]
+
+      secrets = [
+        { name = "CORE_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["core"].arn}:CORE_DATABASE_URI::" },
+        { name = "ELASTICSEARCH_PASSWORD", valueFrom = "${aws_secretsmanager_secret.d2["core"].arn}:ELASTICSEARCH_PASSWORD::" },
+        { name = "QDRANT_CLUSTER_0_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["core"].arn}:QDRANT_CLUSTER_0_API_KEY::" },
+        # core's redis crate has no TLS feature (follow-up issue, ticket 05):
+        # the env must EXIST (the table-upserts worker unwraps it at boot and
+        # panics otherwise) but connections fail per-use until the crate gains
+        # TLS. Known-degraded, not boot-fatal.
+        { name = "REDIS_URI", valueFrom = "${aws_secretsmanager_secret.d2["core"].arn}:REDIS_URI::" },
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2["core"].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "core"
+        }
+      }
+    },
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-core"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_task_definition" "oauth" {
+  family                   = "${local.name_prefix}-oauth"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 512
+  memory                   = 1024
+  execution_role_arn       = aws_iam_role.d2_execution["oauth"].arn
+  task_role_arn            = null
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "oauth"
+      image     = "${local.ecr_registry}/dust/oauth:latest"
+      essential = true
+
+      portMappings = [
+        {
+          containerPort = 3006
+          protocol      = "tcp"
+        },
+      ]
+
+      environment = [
+        { name = "OAUTH_PORT", value = "3006" },
+        { name = "RUST_LOG", value = "info" },
+        { name = "DISABLE_API_KEY_CHECK", value = "true" },
+      ]
+
+      secrets = [
+        { name = "OAUTH_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_DATABASE_URI::" },
+        { name = "OAUTH_ENCRYPTION_KEY", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_ENCRYPTION_KEY::" },
+        { name = "REDIS_URI", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:REDIS_URI::" },
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2["oauth"].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "oauth"
+        }
+      }
+    },
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-oauth"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_task_definition" "connectors" {
+  family                   = "${local.name_prefix}-connectors"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 1024
+  memory                   = 2048
+  execution_role_arn       = aws_iam_role.d2_execution["connectors"].arn
+  task_role_arn            = aws_iam_role.d2_connectors_task.arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "connectors"
+      image     = "${local.ecr_registry}/dust/connectors:latest"
+      essential = true
+
+      portMappings = [
+        {
+          containerPort = 3002
+          protocol      = "tcp"
+        },
+      ]
+
+      environment = [
+        { name = "NODE_ENV", value = "production" },
+        # D0 made connectors GCP-free under s3: STORAGE_BACKEND=s3 + the
+        # default AWS credential chain (the attached connectors task role).
+        { name = "STORAGE_BACKEND", value = "s3" },
+        { name = "AWS_REGION", value = var.region },
+        # REGION is the app-level region union (GCP-flavored until D6):
+        # us-central1 matches current .env; it keys config paths, not AWS.
+        { name = "REGION", value = "us-central1" },
+        # The 2 D0 buckets, wired via the purpose->env-var pair (s3.tf).
+        { name = local.connectors_buckets["tmp-sync"], value = aws_s3_bucket.connectors["tmp-sync"].id },
+        { name = local.connectors_buckets["webhook-router-config"], value = aws_s3_bucket.connectors["webhook-router-config"].id },
+        { name = "DUST_FRONT_API", value = local.cloudmap.front_api },
+        { name = "OAUTH_API", value = local.cloudmap.oauth },
+        { name = "CONNECTORS_PUBLIC_URL", value = local.public_urls.connectors },
+        # Self-hosted Temporal (C5). TEMPORAL_ADDRESS is tfvars-pinned to the
+        # live task ENI IP - README D2 documents refreshing it after any
+        # temporal redeploy (incl. the ~weekly rotation-Lambda force-deploy)
+        # until #84 merges and D5 can Cloud-Map it.
+        { name = "TEMPORAL_ADDRESS", value = var.temporal_address },
+        { name = "TEMPORAL_MTLS", value = "off" },
+        { name = "TEMPORAL_NAMESPACE", value = "default" },
+        { name = "TEMPORAL_CONNECTORS_NAMESPACE", value = "default" },
+      ]
+
+      secrets = [
+        { name = "CONNECTORS_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:CONNECTORS_DATABASE_URI::" },
+        { name = "CONNECTORS_DATABASE_READ_REPLICA_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:CONNECTORS_DATABASE_READ_REPLICA_URI::" },
+        { name = "REDIS_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:REDIS_URI::" },
+        { name = "REDIS_CACHE_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:REDIS_CACHE_URI::" },
+        { name = "DUST_CONNECTORS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:DUST_CONNECTORS_SECRET::" },
+        { name = "DUST_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:DUST_CONNECTORS_WEBHOOKS_SECRET::" },
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2["connectors"].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "connectors"
+        }
+      }
+    },
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-connectors"
+    Phase = "D"
+  })
+}
+
+# (8) connectors public webhook ingress (decision D1-4, recorded on #13): a
+# second target group + a HOST rule on the existing 443 listener - the ACM
+# wildcard SAN covers connectors.app.prossimatech.com. The DNS record is ONE
+# Hostinger CNAME (connectors -> alb_dns_name), documented like D1's `app`
+# record; inter-service traffic stays on Cloud Map private names.
+resource "aws_lb_target_group" "connectors" {
+  name        = "${local.name_prefix}-connectors"
+  port        = 3002
+  protocol    = "HTTP"
+  target_type = "ip"
+  vpc_id      = aws_vpc.main.id
+
+  # connectors' only root route: GET / -> 200 "OK" (api_server.ts; there is
+  # no /healthz - verified). Shallow by design; D3 owns substantive probes.
+  health_check {
+    path                = "/"
+    matcher             = "200"
+    interval            = 30
+    timeout             = 5
+    healthy_threshold   = 3
+    unhealthy_threshold = 3
+  }
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-connectors-tg"
+    Phase = "D"
+  })
+}
+
+resource "aws_lb_listener_rule" "connectors_webhooks" {
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 100
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.connectors.arn
+  }
+
+  condition {
+    host_header {
+      values = ["connectors.app.prossimatech.com"]
+    }
+  }
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-connectors-host-rule"
+    Phase = "D"
+  })
+}
+
+# (9) Services on the REUSED C5 cluster. desired_count 1 per service for v1
+# (beta scale; F2 owns blue/green + scaling). depends_on the execution-role
+# POLICY - the C5 first-boot lesson: a task that starts before the secret
+# grant propagates crash-loops on "unable to assume the execution role".
+resource "aws_ecs_service" "core" {
+  name            = "${local.name_prefix}-core"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.core.arn
+  desired_count   = 1
+
+  launch_type = "FARGATE"
+
+  network_configuration {
+    subnets          = aws_subnet.private[*].id
+    security_groups  = [aws_security_group.d2_app_task.id]
+    assign_public_ip = false
+  }
+
+  service_registries {
+    registry_arn = aws_service_discovery_service.core_api.arn
+  }
+
+  depends_on = [aws_iam_role_policy.d2_execution["core"]]
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-core"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_service" "oauth" {
+  name            = "${local.name_prefix}-oauth"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.oauth.arn
+  desired_count   = 1
+
+  launch_type = "FARGATE"
+
+  network_configuration {
+    subnets          = aws_subnet.private[*].id
+    security_groups  = [aws_security_group.d2_app_task.id]
+    assign_public_ip = false
+  }
+
+  service_registries {
+    registry_arn = aws_service_discovery_service.oauth.arn
+  }
+
+  depends_on = [aws_iam_role_policy.d2_execution["oauth"]]
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-oauth"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_service" "connectors" {
+  name            = "${local.name_prefix}-connectors"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.connectors.arn
+  desired_count   = 1
+
+  launch_type = "FARGATE"
+
+  network_configuration {
+    subnets          = aws_subnet.private[*].id
+    security_groups  = [aws_security_group.d2_app_task.id]
+    assign_public_ip = false
+  }
+
+  # Public webhook ingress (8) + the private Cloud Map name.
+  load_balancer {
+    target_group_arn = aws_lb_target_group.connectors.arn
+    container_name   = "connectors"
+    container_port   = 3002
+  }
+
+  service_registries {
+    registry_arn = aws_service_discovery_service.connectors.arn
+  }
+
+  depends_on = [
+    aws_iam_role_policy.d2_execution["connectors"],
+    aws_lb_target_group.connectors,
+  ]
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-connectors"
+    Phase = "D"
+  })
+}
+
+# (10) front family task definitions. front-api and front-workers are TWO
+# images (two ECR repos, two baked CMDs from the same Dockerfile) sharing ONE
+# secret and ONE env contract - a local keeps them in lockstep.
+#
+# HOSTNAME=0.0.0.0 is MANDATORY on front-api: server.ts defaults to
+# "localhost" and Docker would otherwise inject the container-id hostname;
+# the ALB target health check would never connect.
+#
+# DB_SSL / CORE_DB_TLS are deliberately UNSET: their defaults are
+# TLS-required (RDS force_ssl=1); the "disable" values are local-docker
+# only (tools/process-compose.yaml) and must never ship in a task def.
+# S3_PUBLIC_BASE_URL is deliberately UNSET: C7-infra (CloudFront+OAC) is
+# pending and the merged #81 signed-URL fallback covers avatars.
+locals {
+  d2_front_common_env = concat(
+    [
+      { name = "NODE_ENV", value = "production" },
+      { name = "STORAGE_BACKEND", value = "s3" },
+      { name = "AWS_REGION", value = var.region },
+      { name = "ELASTICSEARCH_URL", value = "https://${aws_opensearch_domain.app.endpoint}" },
+      { name = "ELASTICSEARCH_USERNAME", value = var.opensearch_master_username },
+      { name = "NEXT_PUBLIC_DUST_API_URL", value = local.public_urls.api },
+      { name = "NEXT_PUBLIC_DUST_APP_URL", value = local.public_urls.app },
+      { name = "NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL", value = local.public_urls.app },
+      { name = "CORE_API", value = local.cloudmap.core },
+      { name = "CONNECTORS_API", value = local.cloudmap.connectors },
+      { name = "OAUTH_API", value = local.cloudmap.oauth },
+      { name = "TEMPORAL_ADDRESS", value = var.temporal_address },
+      { name = "TEMPORAL_MTLS", value = "off" },
+      { name = "TEMPORAL_NAMESPACE", value = "default" },
+      { name = "TEMPORAL_AGENT_NAMESPACE", value = "default" },
+      { name = "TEMPORAL_CONNECTORS_NAMESPACE", value = "default" },
+      { name = "TEMPORAL_RELOCATION_NAMESPACE", value = "default" },
+    ],
+    # The 9 app buckets via the C6 purpose->env-var pair (zipmap contract -
+    # app_bucket_names x app_bucket_env_vars outputs mirror this).
+    [for purpose, env_var in local.app_buckets : { name = env_var, value = aws_s3_bucket.app[purpose].id }],
+  )
+
+  d2_front_common_secrets = [
+    { name = "FRONT_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:FRONT_DATABASE_URI::" },
+    { name = "FRONT_DATABASE_READ_REPLICA_URI", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:FRONT_DATABASE_READ_REPLICA_URI::" },
+    { name = "CONNECTORS_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:CONNECTORS_DATABASE_URI::" },
+    { name = "CONNECTORS_DATABASE_READ_REPLICA_URI", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:CONNECTORS_DATABASE_READ_REPLICA_URI::" },
+    { name = "CORE_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:CORE_DATABASE_URI::" },
+    { name = "CORE_DATABASE_READ_REPLICA_URI", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:CORE_DATABASE_READ_REPLICA_URI::" },
+    { name = "REDIS_URI", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:REDIS_URI::" },
+    { name = "REDIS_CACHE_URI", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:REDIS_CACHE_URI::" },
+    { name = "ELASTICSEARCH_PASSWORD", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:ELASTICSEARCH_PASSWORD::" },
+    { name = "WORKOS_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_API_KEY::" },
+    { name = "WORKOS_CLIENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_CLIENT_ID::" },
+    { name = "WORKOS_ISSUER_URL", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_ISSUER_URL::" },
+    { name = "WORKOS_AUTHKIT_DOMAIN", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_AUTHKIT_DOMAIN::" },
+    { name = "WORKOS_ENVIRONMENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_ENVIRONMENT_ID::" },
+    { name = "WORKOS_COOKIE_PASSWORD", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_COOKIE_PASSWORD::" },
+    { name = "DUST_CONNECTORS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_CONNECTORS_SECRET::" },
+    { name = "DUST_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_CONNECTORS_WEBHOOKS_SECRET::" },
+    { name = "E2B_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:E2B_API_KEY::" },
+    { name = "DUST_MANAGED_DEEPSEEK_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MANAGED_DEEPSEEK_API_KEY::" },
+  ]
+}
+
+resource "aws_ecs_task_definition" "front_api" {
+  family                   = "${local.name_prefix}-front-api"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 1024
+  memory                   = 2048
+  execution_role_arn       = aws_iam_role.d2_execution["front"].arn
+  # front-api's S3 storage backend (uploads, tables, traces, ...) rides the
+  # C6 front_task_s3 policy.
+  task_role_arn = aws_iam_role.d2_front_task.arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "front-api"
+      image     = "${local.ecr_registry}/dust/front-api:latest"
+      essential = true
+
+      portMappings = [
+        {
+          containerPort = 3000
+          protocol      = "tcp"
+        },
+      ]
+
+      # stop_timeout 120 = the ECS max; <= the TG's 300s deregistration
+      # delay (the SSE drain window). The SIGTERM -> markShuttingDown()
+      # wiring in front-api/server.ts flips /api/healthz/ready to 503 so
+      # the ALB pulls the target at drain start (the alb.tf D2 contract).
+      stopTimeout = 120
+
+      environment = concat(
+        [
+          { name = "PORT", value = "3000" },
+          { name = "HOSTNAME", value = "0.0.0.0" },
+        ],
+        local.d2_front_common_env,
+      )
+
+      secrets = local.d2_front_common_secrets
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2["front-api"].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "front-api"
+        }
+      }
+    },
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-front-api"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_task_definition" "front_workers" {
+  family                   = "${local.name_prefix}-front-workers"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 1024
+  memory                   = 2048
+  execution_role_arn       = aws_iam_role.d2_execution["front"].arn
+  # Workers move bucket data (upsert queue, traces) - same C6 policy.
+  task_role_arn = aws_iam_role.d2_front_task.arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "front-workers"
+      image     = "${local.ecr_registry}/dust/front-workers:latest"
+      essential = true
+
+      # No portMappings: worker-only (start_worker.js has no HTTP listener)
+      # - the D2 decision (tickets doc): workers gate on container health,
+      # never an ALB probe.
+
+      # stop_timeout drains in-flight workflow activities on deploy/stop.
+      stopTimeout = 120
+
+      environment = local.d2_front_common_env
+
+      secrets = local.d2_front_common_secrets
+
+      # Trivial liveness proof for a process with no HTTP surface: pid 1
+      # (node) alive = healthy. Temporal worker registration is the real
+      # gate and surfaces in CW logs; D3 owns anything substantive.
+      healthCheck = {
+        command     = ["CMD-SHELL", "kill -0 1"]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 60
+      }
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2["front-workers"].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "workers"
+        }
+      }
+    },
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-front-workers"
+    Phase = "D"
+  })
+}
+
+# (11) front services. front-api registers into the D1 TG (the piece that
+# turns the ALB's 503 into 200); workers run headless.
+resource "aws_ecs_service" "front_api" {
+  name            = "${local.name_prefix}-front-api"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.front_api.arn
+  desired_count   = 1
+
+  launch_type = "FARGATE"
+
+  # The D1 health-check contract (alb.tf): the TG probes the SHALLOW
+  # /api/healthz/ready (checks nothing by design); grace 120s covers boot +
+  # the 3x30s healthy threshold so a slow first probe does not kill the
+  # deploy. Deploy verification asserts /api/healthz/startup -> 200
+  # separately (README D2 runbook). (Argument renamed ..._seconds in AWS
+  # provider v6.21's ecs_service rework.)
+  health_check_grace_period_seconds = 120
+
+  network_configuration {
+    subnets          = aws_subnet.private[*].id
+    security_groups  = [aws_security_group.d2_app_task.id]
+    assign_public_ip = false
+  }
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.front_api.arn
+    container_name   = "front-api"
+    container_port   = 3000
+  }
+
+  service_registries {
+    registry_arn = aws_service_discovery_service.front_api.arn
+  }
+
+  depends_on = [
+    aws_iam_role_policy.d2_execution["front"],
+    aws_lb_target_group.front_api,
+  ]
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-front-api"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_service" "front_workers" {
+  name            = "${local.name_prefix}-front-workers"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.front_workers.arn
+  desired_count   = 1
+
+  launch_type = "FARGATE"
+
+  network_configuration {
+    subnets          = aws_subnet.private[*].id
+    security_groups  = [aws_security_group.d2_app_task.id]
+    assign_public_ip = false
+  }
+
+  # Deliberately NO load_balancer and NO service_registries: worker-only.
+
+  depends_on = [aws_iam_role_policy.d2_execution["front"]]
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-front-workers"
+    Phase = "D"
   })
 }
