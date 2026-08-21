@@ -2,6 +2,32 @@
 
 # Work history
 
+## D1 LIVE end-to-end — DNS done, DoD verified, D2 unblocked (added 2026-08-21)
+
+**The Hostinger CNAME is IN and verified.** `app.prossimatech.com` →
+`prossima-prod-alb-521220179.ap-southeast-2.elb.amazonaws.com` (created by
+the operator 2026-08-21 after one false start — **gotcha: the record they
+first thought was "it" was the ACM VALIDATION CNAME**
+(`_hash.app → _hash.acm-validations.aws`, which made the cert ISSUED and
+must STAY for renewals). The real record is Name=`app`, no underscore/hash.
+End-to-end verified across all 3 ALB IPs: TLS cert CN=app.prossimatech.com
+(Amazon, to Mar-2027), HTTPS **503** over HTTP/2 (correct pre-D2: empty
+TG), :80 → **301 https**. D1 issue #13 CLOSED; D0 #53 CLOSED (merged #77 +
+buckets applied); C7 #50 open for its INFRA half (CloudFront+OAC — now
+D1-unblocked by design); C5 #11 was already closed (its live drift +
+parked PR #84 remain — see the apply-targeting rule below).
+
+**D2 inputs (all live/merged):** ALB + `prossima-prod-front-api` TG
+(awaiting first targets); 7 ECR images building on every main push (sha
+tags + `latest`, roll-latest idempotent since #85); terraform outputs
+carry redis/qdrant/opensearch/s3-bucket/ALB endpoints + env maps;
+connectors task S3 policy; the ECS cluster from C5 (`prossima-prod`) is
+REUSED by D2 per #75's design. **Caveats carried into D2:** (1) #84 parked
+→ applies stay TARGETED (skip `aws_ecs_service.temporal` +
+`aws_iam_role_policy.temporal_task_execution`) until it merges; (2) the
+C4 qdrant staged-replacement gotcha (guard flip must be out-of-band when a
+replacement is pending); (3) front-api serves 503 → 200 only after D2+D4.
+
 ## Merge-to-D1 + AWS convergence + ECR roll-latest fix (added 2026-08-20, later)
 
 **Merged (in order):** #83 (CI gate — merged FIRST so the `ci:full`

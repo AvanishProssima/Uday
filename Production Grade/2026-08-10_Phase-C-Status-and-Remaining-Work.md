@@ -428,3 +428,27 @@ is PR #81** (signed-URL fallback on the `public` object when
 S3_PUBLIC_BASE_URL is unset, per the ticket's letter; see the amended
 AGENTS.md work-history entry for the review-fix details). D0
 (#77) is COMPLETE and ready for review. Pre-D2 code gates: merge #77 + #81.
+
+---
+
+## §10 D1 COMPLETE — public entrypoint live (2026-08-21)
+
+D1 is applied, DoD-verified, and publicly reachable. The merge queue of
+2026-08-20 landed everything through D1 (#83 CI gate → #77 D0 → #85 ECR
+roll-latest fix → #82 D1 → #81 C7 code half; docs #86), followed by a
+TARGETED terraform apply (D1 ALB/listeners/TG/alias + D0 buckets + C4
+qdrant replacement; temporal drift deliberately excluded — see AGENTS.md
+apply-targeting rule while PR #84 is parked).
+
+**Verified live 2026-08-21:** `app.prossimatech.com` CNAME (Hostinger) →
+ALB; TLS CN=app.prossimatech.com (Amazon, expires Mar-2027, auto-renews
+via the ACM validation record); HTTPS → 503 over HTTP/2 (empty TG —
+correct pre-D2); :80 → 301 https; both qdrant nodes running with data
+volumes attached + termination guards restored; closing plan 0 add /
+2 change / 0 destroy (only the parked C5 temporal drift).
+
+**Next: D2 (issue #14) — ECS cluster + task definitions.** Inputs: the C5
+cluster is reused; TG `prossima-prod-front-api` awaits first targets; ECR
+images build per main push; outputs carry all service endpoints. The 503
+turns 200 when front-api registers. C7's infra half (CloudFront + OAC) is
+now unblocked and feeds the same D2 flip (STORAGE_BACKEND=s3).

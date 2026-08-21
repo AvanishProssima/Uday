@@ -1207,6 +1207,11 @@ rm d1.tfplan
 
 ### After `terraform apply` — DoD verification (issue #13)
 
+> ✅ **COMPLETED + VERIFIED 2026-08-21** (issue #13 closed): cert
+> CN=app.prossimatech.com (Amazon, expires Mar-2027), HTTPS → 503 over
+> HTTP/2 on all 3 ALB IPs, :80 → 301 https, public DNS live via the
+> Hostinger CNAME. Steps below kept as the reproducible recipe.
+
 **The D1 DoD is the LISTENER answering TLS with the issued cert.** HTTP 200
 comes only after D2/D4: with no targets registered, a request through the
 listener returns **503** (an ALB with an empty target group answers 503
@@ -1246,6 +1251,11 @@ aws s3 ls "s3://prossima-prod-alb-logs-372303522230/alb/AWSLogs/372303522230/" -
 ```
 
 ### THE Hostinger record (the ONE operator step after apply)
+
+> ✅ **DONE 2026-08-21** — `app` → `prossima-prod-alb-521220179.ap-southeast-2.elb.amazonaws.com`.
+> Note for posterity: do NOT confuse this with the ACM validation CNAME
+> (`_hash.app → _hash.acm-validations.aws`) that also lives in the editor —
+> that one MUST STAY (cert renewals). One false start happened exactly there.
 
 In the Hostinger DNS editor for `prossimatech.com`, add exactly one record:
 
