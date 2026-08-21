@@ -77,9 +77,16 @@ PLACEHOLDER_WORDS = (
     "local-placeholder", "placeholder", "changeme", "your-", "xxx",
     "todo", "replace-me", "dummy", "example", "test-key",
     # prod population must never silently ride a staging WorkOS domain
-    # (caught live 2026-08-21: .env still carried ...-staging.authkit.app)
+    # (caught live 2026-08-21: .env still carried ...-staging.authkit.app).
+    # D2_ALLOW_STAGING=1 relaxes ONLY this word - explicit, loud, test-only
+    # (a deliberate short-lived run against the WorkOS staging environment).
     "staging",
 )
+ALLOW_STAGING = os.environ.get("D2_ALLOW_STAGING") == "1"
+if ALLOW_STAGING:
+    print("WARNING: D2_ALLOW_STAGING=1 - staging-shaped values are allowed "
+          "for THIS run only (temporary test). Never use this for a real "
+          "populate; tomorrow's production swap must run WITHOUT it.")
 
 def parse_env_file(path):
     """KEY=VALUE lines only; no shell execution; strips quotes/comments."""
@@ -156,6 +163,8 @@ def check(key, v):
         sys.exit(f"FATAL: required value missing: {key}")
     low = v.lower()
     for w in PLACEHOLDER_WORDS:
+        if w == "staging" and ALLOW_STAGING:
+            continue
         if w in low:
             sys.exit(f"FATAL: {key} looks like a placeholder (contains '{w}') - set the real value in .env.aws-prod-d2.local")
     if key.startswith("NEXT_PUBLIC_") or key == "DUST_APP_URL":
