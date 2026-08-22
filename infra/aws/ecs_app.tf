@@ -880,6 +880,12 @@ locals {
       # own default "auth-api.dust.tt" proxy with the real WorkOS API host.
       { name = "WORKOS_SESSION_COOKIE_DOMAIN", value = ".${local.app_domain}" },
       { name = "WORKOS_API_HOSTNAME", value = "api.workos.com" },
+      # VIZ_PUBLIC_URL: read by getVizPublicUrl() (config.ts:419, THROWS when
+      # unset) on the post-login auth-context endpoint - without it the app
+      # cannot load the workspace. No viz service is deployed at D2; the
+      # placeholder origin keeps the getter satisfied - screenshot/chart/PDF
+      # rendering (the only real viz callers) fails per-use until one exists.
+      { name = "VIZ_PUBLIC_URL", value = local.public_urls.app },
       { name = "NEXT_PUBLIC_DUST_API_URL", value = local.public_urls.api },
       { name = "NEXT_PUBLIC_DUST_APP_URL", value = local.public_urls.app },
       { name = "NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL", value = local.public_urls.app },
