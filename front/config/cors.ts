@@ -26,7 +26,10 @@ const STATIC_ALLOWED_ORIGINS = [
   // Prossima production SPA (Cloudflare Worker on the custom domain; F6
   // topology: SPA on app.prossimatech.com, API on api.prossimatech.com -
   // same registrable domain, so the SameSite=Lax session cookie flows).
+  // www.app variant allowed on operator request (2026-08-22): users type
+  // www; Hostinger serves the SPA on both, cookies span the domain.
   "https://app.prossimatech.com",
+  "https://www.app.prossimatech.com",
 ] as const;
 
 const ALLOWED_ORIGIN_PATTERNS = [
