@@ -411,10 +411,13 @@ locals {
   # goes through getApiBaseUrl() (front/lib/api/config.ts) and appends
   # "/api/..." itself (signup.ts, enterprise_connection.ts, the WorkOS
   # callback) - an /api-suffixed value here would produce /api/api/...
-  # (NEXT_PUBLIC_DUST_APP_URL shares the same origin).
+  # (NEXT_PUBLIC_DUST_APP_URL shares the same origin). It is the API HOST
+  # (api.prossimatech.com - the ALB), not the SPA host: the server-side
+  # WorkOS redirect_uri is built from it and must land on the API, and the
+  # SPA bundle bakes the same value (.github/configs/us-central1/.env.prossima).
   public_urls = {
     app        = "https://app.${local.app_domain}"
-    api        = "https://app.${local.app_domain}"
+    api        = "https://api.${local.app_domain}"
     connectors = "https://connectors.app.${local.app_domain}"
   }
 }
