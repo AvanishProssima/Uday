@@ -30,8 +30,13 @@ resource "aws_route53_zone" "app" {
 # Hostinger - one record, persisted, and ACM renews off it automatically
 # (cert ISSUED live since 2026-08-19).
 resource "aws_acm_certificate" "app" {
-  domain_name               = "app.prossimatech.com"
-  subject_alternative_names = ["*.app.prossimatech.com"]
+  domain_name = "app.prossimatech.com"
+  # api.prossimatech.com: the API hostname for the SPA (F6 topology: SPA on
+  # Hostinger, API on the ALB; the SPA bundle bakes this origin, the WorkOS
+  # callback registers it, the session cookie spans the registrable domain).
+  # Added 2026-08-21; the new SAN needs its validation CNAME at Hostinger
+  # (same flow as the original issue - see the output + comment below).
+  subject_alternative_names = ["*.app.prossimatech.com", "api.prossimatech.com"]
   validation_method         = "DNS"
 
   tags = merge(local.common_tags, {
