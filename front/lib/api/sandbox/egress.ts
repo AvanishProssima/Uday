@@ -549,11 +549,21 @@ export async function setupEgressForwarder(
     return new Err(normalizeError(error));
   }
 
-  const token = mintEgressJwt({
-    providerId: sandbox.providerId,
-    workspaceId: auth.getNonNullableWorkspace().sId,
-    ownerId: egressPolicyOwnerId,
-  });
+  // The JWT secret getter THROWS when unset (the config contract), which
+  // used to escape this Result-returning function through the caller's
+  // try/finally and 500 the whole request path instead of surfacing as a
+  // sandbox error (2026-08-22 audit F5). Convert at the seam, mirroring
+  // the resolveProxyAddr wrap above.
+  let token: string;
+  try {
+    token = mintEgressJwt({
+      providerId: sandbox.providerId,
+      workspaceId: auth.getNonNullableWorkspace().sId,
+      ownerId: egressPolicyOwnerId,
+    });
+  } catch (error) {
+    return new Err(normalizeError(error));
+  }
 
   // Token, secrets, and manifest are written in order, each gated on the
   // previous succeeding, mirroring the original sequential flow exactly: any

@@ -537,6 +537,17 @@ const config = {
     return EnvironmentConfig.getOptionalEnvVariable("CONTENTFUL_PREVIEW_TOKEN");
   },
   // Untrusted egress proxy.
+  getDisableSandboxTools: (): boolean => {
+    // Global kill-switch for the Computer/code-exec sandbox tools. The
+    // sandbox subsystem needs the E-phase work (egress proxy E6, S3 mounts);
+    // until then prod sets DISABLE_SANDBOX_TOOLS=true so the tools are
+    // VISIBLY unavailable (builder lists, skills) instead of failing per
+    // use. Default unset = enabled (local dev + E-phase unaffected).
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("DISABLE_SANDBOX_TOOLS") ===
+      "true"
+    );
+  },
   getUntrustedEgressProxyHost: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable(
       "UNTRUSTED_EGRESS_PROXY_HOST"

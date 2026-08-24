@@ -961,6 +961,12 @@ locals {
     [
       { name = "NODE_ENV", value = "production" },
       { name = "STORAGE_BACKEND", value = "s3" },
+      # Computer/code-exec sandbox tools: VISIBLY off until the E-phase
+      # sandbox work (egress proxy E6 + S3 mounts) - without this the tools
+      # appear in the builder but the undeployed egress complex fails them
+      # per use (audit F5/W1-4). REMOVE this entry at E6; the code default
+      # is enabled (config.getDisableSandboxTools).
+      { name = "DISABLE_SANDBOX_TOOLS", value = "true" },
       # node-redis defaults rejectUnauthorized=true and ElastiCache certs
       # chain to the Amazon roots (NOT in Node's trust store) - without a
       # CA, every rediss:// command fails at handshake (redis_tls.ts). The

@@ -41,6 +41,7 @@ vi.mock("@app/lib/api/config", () => ({
   default: {
     getEgressProxyHost: mockGetEgressProxyHost,
     getEgressProxyJwtSecret: mockGetEgressProxyJwtSecret,
+    getOptionalDatadogApiKey: vi.fn(),
     getEgressProxyPort: mockGetEgressProxyPort,
     getEgressProxyTlsName: mockGetEgressProxyTlsName,
     getSandboxDevUnrestrictedEgress: mockGetSandboxDevUnrestrictedEgress,
@@ -180,6 +181,30 @@ describe("sandbox egress helpers", () => {
     expect(payload.wId).toBe("workspace-id");
     expect(payload.ownerId).toBe("owner-id");
     expect(payload.exp).toBeGreaterThan(payload.iat ?? 0);
+  });
+
+  it("returns Err (does not throw) when the JWT secret getter throws — the F5 error-contract fix", async () => {
+    // EGRESS_PROXY_JWT_SECRET is unset in the current prod posture; the
+    // throwing getter used to escape through ensureOwnerSandboxReady's
+    // try/finally and 500 the whole request path instead of surfacing as a
+    // sandbox error (2026-08-22 audit F5).
+    mockGetEgressProxyJwtSecret.mockImplementation(() => {
+      throw new Error("EGRESS_PROXY_JWT_SECRET is not set");
+    });
+
+    const sandbox = {
+      providerId: "provider-sandbox-id",
+      sId: "sandbox-id",
+      execRoot: vi.fn(),
+    };
+
+    // If the mint throw escaped again, this await would REJECT (red);
+    // the contract is a resolved Err.
+    const result = await setup(sandbox);
+    expect(result.isErr()).toBe(true);
+    // Nothing was executed in the sandbox: the failure happens at mint time,
+    // before any root command runs.
+    expect(sandbox.execRoot).not.toHaveBeenCalled();
   });
 
   it("writes the token, starts the forwarder, and waits for health", async () => {
