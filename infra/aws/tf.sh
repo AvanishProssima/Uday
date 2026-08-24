@@ -10,7 +10,8 @@
 #
 # Usage:
 #   ./tf.sh plan      # plan only (review before applying)
-#   ./tf.sh apply     # plan + apply (prompts yes)
+#   ./tf.sh apply     # plan + apply (prompts yes) — REFUSED untargeted while
+#                     # the temporal park-list below is live (see the guard)
 #   ./tf.sh plan -destroy   # plan a destroy (review)
 #   ./tf.sh destroy   # plan -destroy + apply (destroys everything!)
 #   ./tf.sh output -raw <name>   # read one output (remote state needs the
@@ -22,6 +23,51 @@ set -euo pipefail
 ROLE_ARN="arn:aws:iam::372303522230:role/ProssimaWorkspacesAdminRole"
 BACKEND_BUCKET="prossima-aws-tfstate"
 REGION="ap-southeast-2"
+
+# --- Temporal park-list (fail-loud mutation guard) --------------------------
+# THE single source of truth for the standing "targeted applies only" rule.
+# These resources are PARKED until PR #84 merges: the live temporal task def
+# (operator-registered with Datadog/FireLens) differs from the committed TF
+# shape, and an UNTARGETED apply PUTs the 2-statement execution-role policy
+# back - re-breaking the service exactly as on 2026-08-20 (the drift plan's
+# only 2 changes are these two addresses; audit O2/L3).
+# While this list is non-empty, untargeted `apply`/`destroy` are refused.
+# When #84 merges and an apply has re-synced the live shape, DELETE the
+# entries - an empty list disables the guard entirely.
+PARKED_RESOURCES=(
+  "aws_ecs_service.temporal"
+  "aws_iam_role_policy.temporal_task_execution"
+)
+
+# Refuse untargeted mutating actions while the park-list is live. Targeted
+# invocations (any -target arg) are the documented safe path; the operator
+# break-glass is TF_ALLOW_UNTARGETED=1.
+guard_untargeted_mutations() {
+  local action="$1"
+  shift
+
+  for arg in "$@"; do
+    case "$arg" in
+      *-target*) return 0 ;;
+    esac
+  done
+
+  if [ "${TF_ALLOW_UNTARGETED:-0}" = "1" ]; then
+    echo "⚠  TF_ALLOW_UNTARGETED=1 — untargeted '$action' ALLOWED despite the park-list."
+    return 0
+  fi
+
+  echo "FATAL: untargeted '$action' refused — the temporal park-list is live:" >&2
+  printf '        - %s\n' "${PARKED_RESOURCES[@]}" >&2
+  cat >&2 <<'MSG'
+        An untargeted apply PUTs the 2-statement temporal role policy back and
+        re-breaks the service (2026-08-20 incident). Either:
+          - target your changes explicitly:  ./tf.sh apply -target=<address>
+          - resolve the park (merge #84, apply, then empty the list in tf.sh)
+          - operator break-glass:             TF_ALLOW_UNTARGETED=1 ./tf.sh $action
+MSG
+  exit 1
+}
 
 cd "$(dirname "$0")"
 
@@ -87,11 +133,13 @@ case "${1:-apply}" in
     ;;
   apply)
     shift || true
+    guard_untargeted_mutations apply "$@"
     echo "→ terraform plan (review, then apply) ..."
     terraform apply -input=false "$@"
     ;;
   destroy)
     shift || true
+    guard_untargeted_mutations destroy "$@"
     echo "⚠  DESTROY requested. This tears down ALL resources."
     read -r -p "Type DESTROY to confirm: " ans
     [ "$ans" = "DESTROY" ] || { echo "Aborted."; exit 1; }
