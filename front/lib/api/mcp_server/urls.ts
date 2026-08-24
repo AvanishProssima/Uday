@@ -56,7 +56,9 @@ export function getMcpResourceServerUrl(): string {
 
 /** MCP server URL safe to display in client UI (uses public API base URL). */
 export function getMcpResourceServerUrlForClient(): string {
-  return normalizeOAuthUrl(`${config.getApiBaseUrl().trim()}/mcp`);
+  // Same URL the OAuth metadata advertises — delegated, not recomputed, so
+  // the two can never diverge (e.g. on a base URL with a trailing slash).
+  return getMcpResourceServerUrl();
 }
 
 /** MCP host origin for OAuth AS metadata discovery (proxied by front-api). */

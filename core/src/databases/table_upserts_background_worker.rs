@@ -333,7 +333,12 @@ impl TableUpsertsBackgroundWorker {
         let mut delay_seconds: u64 = 1;
         loop {
             match TableUpsertsBackgroundWorker::new().await {
-                Ok(mut worker) => worker.main_loop().await,
+                Ok(mut worker) => {
+                    // main_loop never returns; reset anyway so a future
+                    // re-entry to the retry path restarts at 1s, not the cap.
+                    delay_seconds = 1;
+                    worker.main_loop().await
+                }
                 Err(e) => {
                     error!(
                         "TableUpsertsBackgroundWorker: failed to start: {}; retrying in {}s",
