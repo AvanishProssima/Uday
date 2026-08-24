@@ -294,6 +294,60 @@ function buildChecks(): Check[] {
       probe: () => void config.getConnectorsAPIConfig(),
     },
 
+    // --- Temporal + region + session domain (the hotfix-era gap classes,
+    // audit O7/W2-2): each of these throwing getters lives on a request or
+    // boot path that shallow health checks never touch. ---
+    {
+      // App-level region union (us-central1|europe-west1), read by
+      // getCurrentRegion() with NO fallback — login-callback + LLM paths.
+      envVar: "REGION",
+      critical: true,
+      probe: () => EnvironmentConfig.getEnvVariable("REGION"),
+    },
+    {
+      // Self-hosted Temporal (C5): workers/clients 500 or idle without it.
+      envVar: "TEMPORAL_ADDRESS",
+      critical: true,
+      probe: () => EnvironmentConfig.getEnvVariable("TEMPORAL_ADDRESS"),
+    },
+    {
+      // PROD-FATAL when absent (login/logout cookie domain; frame_session).
+      envVar: "WORKOS_SESSION_COOKIE_DOMAIN",
+      critical: true,
+      probe: () =>
+        EnvironmentConfig.getEnvVariable("WORKOS_SESSION_COOKIE_DOMAIN"),
+    },
+    {
+      // Optional until D5 deploys the proxy: the getter's DEFAULT is a
+      // local docker-compose name (unresolvable in ECS); probe the raw var
+      // so prod relying on that default warns instead of staying silent.
+      envVar: "LITELLM_BASE_URL",
+      critical: false,
+      probe: () => {
+        const value =
+          EnvironmentConfig.getOptionalEnvVariable("LITELLM_BASE_URL");
+        if (!value) {
+          throw new Error("LITELLM_BASE_URL is not set");
+        }
+        return value;
+      },
+    },
+    {
+      // Optional until the tika service deploys (#104): binary-document
+      // uploads 500 per use while unset — warn loudly instead.
+      envVar: "TEXT_EXTRACTION_URL",
+      critical: false,
+      probe: () => {
+        const value = EnvironmentConfig.getOptionalEnvVariable(
+          "TEXT_EXTRACTION_URL"
+        );
+        if (!value) {
+          throw new Error("TEXT_EXTRACTION_URL is not set");
+        }
+        return value;
+      },
+    },
+
     // --- Storage ---
     // The object-storage backend drives which credential/project vars are
     // critical: GCS needs SERVICE_ACCOUNT (GCS JSON key) + GOOGLE_CLOUD_PROJECT_ID;

@@ -8,7 +8,7 @@ import "./lib/instrumentation-config";
 // so a missing/placeholder required var would otherwise pass startup and fail
 // mid-request. Runs after the sign-of-life log so a hang here still leaves a
 // trace. Fatal in prod on critical failures; warn-only in dev.
-import { runAndReportEnvChecks } from "./lib/env-check";
+import { runAndReportEnvChecks } from "@app/lib/api/env_check";
 
 runAndReportEnvChecks();
 

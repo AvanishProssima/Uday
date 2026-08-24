@@ -14,7 +14,7 @@ import {
   classifyValue,
   runEnvChecks,
   warnIfTemporalPlaintext,
-} from "./env-check";
+} from "./env_check";
 
 // EnvironmentConfig caches values for the lifetime of the process; reset it
 // between env mutations so each test observes the freshly-set value.
@@ -340,5 +340,81 @@ describe("warnIfTemporalPlaintext (C5 mTLS opt-out visibility)", () => {
     withEnv({ NODE_ENV: "development", TEMPORAL_MTLS: "off" }, () => {
       expect(warnIfTemporalPlaintext()).toBe(false);
     });
+  });
+});
+
+describe("runEnvChecks (D2 close-out probes — audit O7/W2-2)", () => {
+  function withEnv(vars: Record<string, string | undefined>, fn: () => void) {
+    const snapshot: Record<string, string | undefined> = {};
+    for (const [k, v] of Object.entries(vars)) {
+      snapshot[k] = process.env[k];
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
+    }
+    resetCache();
+    try {
+      fn();
+    } finally {
+      for (const [k, v] of Object.entries(snapshot)) {
+        if (v === undefined) {
+          delete process.env[k];
+        } else {
+          process.env[k] = v;
+        }
+      }
+      resetCache();
+    }
+  }
+
+  it("fails critical on missing REGION, TEMPORAL_ADDRESS, WORKOS_SESSION_COOKIE_DOMAIN", () => {
+    withEnv(
+      {
+        REGION: undefined,
+        TEMPORAL_ADDRESS: undefined,
+        WORKOS_SESSION_COOKIE_DOMAIN: undefined,
+      },
+      () => {
+        const report = runEnvChecks();
+        const failed = report.criticalFailed.map((r) => r.envVar);
+        expect(failed).toContain("REGION");
+        expect(failed).toContain("TEMPORAL_ADDRESS");
+        expect(failed).toContain("WORKOS_SESSION_COOKIE_DOMAIN");
+      }
+    );
+  });
+
+  it("passes those criticals when set", () => {
+    withEnv(
+      {
+        REGION: "us-central1",
+        TEMPORAL_ADDRESS: "10.42.51.6:7233",
+        WORKOS_SESSION_COOKIE_DOMAIN: ".prossimatech.com",
+      },
+      () => {
+        const report = runEnvChecks();
+        const failed = report.criticalFailed.map((r) => r.envVar);
+        expect(failed).not.toContain("REGION");
+        expect(failed).not.toContain("TEMPORAL_ADDRESS");
+        expect(failed).not.toContain("WORKOS_SESSION_COOKIE_DOMAIN");
+      }
+    );
+  });
+
+  it("warns (optionalFailed, non-fatal) on missing TEXT_EXTRACTION_URL and LITELLM_BASE_URL", () => {
+    withEnv(
+      { TEXT_EXTRACTION_URL: undefined, LITELLM_BASE_URL: undefined },
+      () => {
+        const report = runEnvChecks();
+        const optional = report.optionalFailed.map((r) => r.envVar);
+        expect(optional).toContain("TEXT_EXTRACTION_URL");
+        expect(optional).toContain("LITELLM_BASE_URL");
+        const critical = report.criticalFailed.map((r) => r.envVar);
+        expect(critical).not.toContain("TEXT_EXTRACTION_URL");
+        expect(critical).not.toContain("LITELLM_BASE_URL");
+      }
+    );
   });
 });
