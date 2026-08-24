@@ -325,13 +325,23 @@ impl TableUpsertsBackgroundWorker {
     }
 
     pub async fn start_loop() {
-        match TableUpsertsBackgroundWorker::new().await {
-            Ok(mut worker) => worker.main_loop().await,
-            Err(e) => {
-                error!(
-                    "TableUpsertsBackgroundWorker: Failed to start worker: {}",
-                    e
-                );
+        // Construction failures used to kill the worker permanently (logged
+        // once, never retried — a transient Redis/DB blip at boot silenced
+        // table upserts until the next deploy). Retry with capped
+        // exponential backoff; once constructed, main_loop handles its own
+        // per-iteration errors forever.
+        let mut delay_seconds: u64 = 1;
+        loop {
+            match TableUpsertsBackgroundWorker::new().await {
+                Ok(mut worker) => worker.main_loop().await,
+                Err(e) => {
+                    error!(
+                        "TableUpsertsBackgroundWorker: failed to start: {}; retrying in {}s",
+                        e, delay_seconds
+                    );
+                    tokio::time::sleep(Duration::from_secs(delay_seconds)).await;
+                    delay_seconds = (delay_seconds * 2).min(60);
+                }
             }
         }
     }
