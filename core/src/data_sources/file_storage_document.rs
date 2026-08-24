@@ -59,6 +59,7 @@ impl FileStorageDocument {
 
         // object_exists first: delete_object is 404-tolerant (would return
         // Ok even for a missing object), and the caller wants to know.
+        // TOCTOU: an object deleted between the two calls reports Ok(true).
         if !file_storage::object_exists(&bucket, path).await? {
             return Ok(false);
         }
@@ -88,7 +89,7 @@ impl FileStorageDocument {
                     document_id_hash = document_id_hash,
                     duration = utils::now() - now,
                     size_bytes = bytes.len(),
-                    blob_url = format!("{}/{}", bucket, file_path),
+                    blob_url = format!("{}://{}/{}", file_storage::url_scheme(), bucket, file_path),
                     "Downloaded document blob"
                 );
                 match String::from_utf8(bytes) {
@@ -107,7 +108,7 @@ impl FileStorageDocument {
                     document_id_hash = document_id_hash,
                     duration = utils::now() - now,
                     error = %e,
-                    blob_url = format!("{}/{}", bucket, file_path),
+                    blob_url = format!("{}://{}/{}", file_storage::url_scheme(), bucket, file_path),
                     "Failed to download document blob"
                 );
                 Err(e)
@@ -159,7 +160,12 @@ impl FileStorageDocument {
             data_source_internal_id = data_source_internal_id,
             document_id = document_id,
             duration = utils::now() - now,
-            blob_url = format!("{}/{}", bucket, document_file_path),
+            blob_url = format!(
+                "{}://{}/{}",
+                file_storage::url_scheme(),
+                bucket,
+                document_file_path
+            ),
             "Scrubbed document blob"
         );
 
@@ -205,7 +211,12 @@ impl FileStorageDocument {
             data_source_internal_id = data_source_internal_id,
             document_id = document_id,
             duration = utils::now() - now,
-            blob_url = format!("{}/{}", bucket, document_file_path),
+            blob_url = format!(
+                "{}://{}/{}",
+                file_storage::url_scheme(),
+                bucket,
+                document_file_path
+            ),
             "Created document blob"
         );
 

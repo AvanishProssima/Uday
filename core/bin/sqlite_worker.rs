@@ -9,7 +9,7 @@ use axum_tracing_opentelemetry::middleware::{OtelAxumLayer, OtelInResponseLayer}
 
 use dust::{
     databases::table::{LocalTable, Table},
-    databases_store::{self, gcs::ObjectStorageDatabasesStore},
+    databases_store::{self, object_storage::ObjectStorageDatabasesStore},
     open_telemetry::init_subscribers,
     sqlite_workers::{
         client::HEARTBEAT_INTERVAL_MS,

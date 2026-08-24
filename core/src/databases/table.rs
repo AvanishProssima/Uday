@@ -18,7 +18,7 @@ use crate::databases::table_upserts_background_worker::{
     TableUpsertActivityData, REDIS_CLIENT, REDIS_LOCK_TTL_SECONDS, REDIS_TABLE_UPSERT_HASH_NAME,
     REDIS_URI,
 };
-use crate::databases_store::gcs_background::ObjectStorageBackgroundProcessingStore;
+use crate::databases_store::background_processing::ObjectStorageBackgroundProcessingStore;
 use crate::search_stores::search_store::NodeItem;
 use crate::{
     data_sources::node::ProviderVisibility,
@@ -481,7 +481,8 @@ impl LocalTable {
                 // Run the two operations concurrently, as they are independent
                 let delete_future =
                     ObjectStorageBackgroundProcessingStore::delete_all_files_for_table(&self.table);
-                let upsert_future = self.upsert_rows_gcs(store, databases_store, rows, truncate);
+                let upsert_future =
+                    self.upsert_rows_in_bucket(store, databases_store, rows, truncate);
 
                 let results = try_join_all(vec![
                     Box::pin(delete_future) as Pin<Box<dyn Future<Output = Result<()>> + Send>>,
@@ -501,7 +502,7 @@ impl LocalTable {
         }
     }
 
-    pub async fn upsert_rows_gcs(
+    pub async fn upsert_rows_in_bucket(
         &self,
         store: &Box<dyn Store + Sync + Send>,
         databases_store: &Box<dyn DatabasesStore + Sync + Send>,
@@ -528,7 +529,7 @@ impl LocalTable {
             duration = utils::now() - now,
             table_id = self.table.table_id(),
             row_count = rows.len(),
-            "DSSTRUCTSTAT [upsert_rows_gcs] table schema"
+            "DSSTRUCTSTAT [upsert_rows_in_bucket] table schema"
         );
 
         now = utils::now();
@@ -543,7 +544,7 @@ impl LocalTable {
         info!(
             duration = utils::now() - now,
             table_id = self.table.table_id(),
-            "DSSTRUCTSTAT [upsert_rows_gcs] update table_schema"
+            "DSSTRUCTSTAT [upsert_rows_in_bucket] update table_schema"
         );
 
         now = utils::now();
@@ -566,7 +567,7 @@ impl LocalTable {
         info!(
             duration = utils::now() - now,
             table_id = self.table.table_id(),
-            "DSSTRUCTSTAT [upsert_rows_gcs] invalidate table schema"
+            "DSSTRUCTSTAT [upsert_rows_in_bucket] invalidate table schema"
         );
 
         now = utils::now();
@@ -584,7 +585,7 @@ impl LocalTable {
             duration = utils::now() - now,
             table_id = self.table.table_id(),
             row_count = rows.len(),
-            "DSSTRUCTSTAT [upsert_rows_gcs] rows upsert"
+            "DSSTRUCTSTAT [upsert_rows_in_bucket] rows upsert"
         );
 
         now = utils::now();
@@ -605,13 +606,13 @@ impl LocalTable {
                         info!(
                             table_id = self.table.table_id(),
                             db_id = db.unique_id(),
-                            "DSSTRUCTSTAT [upsert_rows_gcs] invalidating db"
+                            "DSSTRUCTSTAT [upsert_rows_in_bucket] invalidating db"
                         );
                         db.invalidate(store).await?;
                         info!(
                             table_id = self.table.table_id(),
                             db_id = db.unique_id(),
-                            "DSSTRUCTSTAT [upsert_rows_gcs] invalidated db"
+                            "DSSTRUCTSTAT [upsert_rows_in_bucket] invalidated db"
                         );
                         Ok::<_, anyhow::Error>(())
                     }
@@ -621,7 +622,7 @@ impl LocalTable {
         info!(
             duration = utils::now() - now,
             table_id = self.table.table_id(),
-            "DSSTRUCTSTAT [upsert_rows_gcs] invalidate dbs"
+            "DSSTRUCTSTAT [upsert_rows_in_bucket] invalidate dbs"
         );
 
         Ok(())
@@ -696,7 +697,11 @@ impl LocalTable {
             bucket_csv_path: bucket_csv_path.to_string(),
         }
         .parse()
-        .await?;
+        .await?
+        // Pre-port behavior: a missing table CSV is an ERROR here (the
+        // empty-table semantics live in the databases store's
+        // get_rows_from_csv).
+        .ok_or_else(|| anyhow::anyhow!("Table CSV not found: {}/{}", bucket, bucket_csv_path))?;
 
         let csv_parse_duration = utils::now() - now;
 
@@ -819,7 +824,10 @@ impl LocalTable {
                 bucket_csv_path: bucket_csv_path.to_string(),
             }
             .parse()
-            .await?,
+            .await?
+            .ok_or_else(|| {
+                anyhow::anyhow!("Table CSV not found: {}/{}", bucket, bucket_csv_path)
+            })?,
         );
         let csv_parse_duration = utils::now() - now;
 

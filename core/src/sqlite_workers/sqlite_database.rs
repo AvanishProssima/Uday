@@ -3,11 +3,10 @@ use crate::{
         database::QueryResult, table::LocalTable,
         transient_database::get_transient_database_unique_table_names,
     },
-    databases_store::{gcs::ObjectStorageDatabasesStore, store::DatabasesStore},
-    utils,
+    databases_store::{object_storage::ObjectStorageDatabasesStore, store::DatabasesStore},
+    file_storage, utils,
 };
 use anyhow::{anyhow, Result};
-use cloud_storage::Object;
 use futures::future::try_join_all;
 use parking_lot::Mutex;
 use rayon::prelude::*;
@@ -16,7 +15,6 @@ use std::{collections::HashMap, io::Write, sync::Arc};
 use tempfile::NamedTempFile;
 use thiserror::Error;
 use tokio::{task, time::timeout};
-use tokio_stream::StreamExt;
 use tracing::{error, info};
 
 pub struct SqliteDatabase {
@@ -253,32 +251,17 @@ async fn create_in_memory_sqlite_db_with_csv(
             }
 
             async move {
-                let mut stream = Object::download_streamed(
-                    &ObjectStorageDatabasesStore::get_bucket()?,
-                    &ObjectStorageDatabasesStore::get_csv_storage_file_path(&table.table),
-                )
-                .await?;
+                // #88: backend-neutral download (was GCS byte-streaming —
+                // one byte per stream item!). A missing CSV is an error
+                // here: the schema was just computed from the store.
+                let bucket = ObjectStorageDatabasesStore::get_bucket()?;
+                let csv_path =
+                    ObjectStorageDatabasesStore::get_csv_storage_file_path(&table.table);
+                let content = file_storage::get_object(&bucket, &csv_path)
+                    .await?
+                    .ok_or_else(|| anyhow!("Table CSV not found: {}/{}", bucket, csv_path))?;
                 let mut temp_file = NamedTempFile::new()?;
-
-                // Buffer bytes to avoid writing one byte at a time
-                const BUFFER_SIZE: usize = 64 * 1024; // 64KB buffer
-                let mut buffer = Vec::with_capacity(BUFFER_SIZE);
-
-                while let Some(byte_result) = stream.next().await {
-                    let byte = byte_result?;
-                    buffer.push(byte);
-
-                    // Write buffer when it's full
-                    if buffer.len() >= BUFFER_SIZE {
-                        temp_file.write_all(&buffer)?;
-                        buffer.clear();
-                    }
-                }
-
-                // Write any remaining bytes in the buffer
-                if !buffer.is_empty() {
-                    temp_file.write_all(&buffer)?;
-                }
+                temp_file.write_all(&content)?;
 
                 Ok::<_, anyhow::Error>((table_name, temp_file, create_sql))
             }

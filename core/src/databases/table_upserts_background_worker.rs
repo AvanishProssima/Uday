@@ -7,8 +7,8 @@ use tracing::{error, info};
 use crate::{
     databases::table::{LocalTable, Table},
     databases_store::{
-        self, gcs::ObjectStorageDatabasesStore,
-        gcs_background::ObjectStorageBackgroundProcessingStore,
+        self, background_processing::ObjectStorageBackgroundProcessingStore,
+        object_storage::ObjectStorageDatabasesStore,
     },
     project::Project,
     stores::{postgres, store},
@@ -105,7 +105,7 @@ impl TableUpsertsBackgroundWorker {
         if !rows.is_empty() {
             let local_table = LocalTable::from_table(table.clone())?;
             if let Err(e) = local_table
-                .upsert_rows_gcs(&self.store, &self.gcs_db_store, rows, false)
+                .upsert_rows_in_bucket(&self.store, &self.gcs_db_store, rows, false)
                 .await
             {
                 // If the csv file in GCS already has too many columns, we're in a state

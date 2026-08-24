@@ -83,17 +83,15 @@ impl ObjectStorageDatabasesStore {
             bucket_csv_path: Self::get_csv_storage_file_path(table),
         };
         match csv.parse().await {
-            Ok(rows) => Ok(rows),
-            // Treat a non-existing file as an empty table (backend-neutral
-            // sentinel; the GCS error-shape matching lives in
-            // file_storage::gcs since the #88 port).
-            Err(e) if file_storage::is_object_not_found(&e) => {
+            // No file = an empty table (typed not-found from parse()).
+            Ok(None) => {
                 info!(
                     table_id = table.table_id(),
                     "DSSTRUCTSTAT [get_rows_from_csv] no file, treating as empty table"
                 );
                 Ok(Vec::new())
             }
+            Ok(Some(rows)) => Ok(rows),
             Err(e) => Err(e),
         }
     }

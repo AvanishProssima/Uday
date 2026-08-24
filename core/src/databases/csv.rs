@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use crate::file_storage;
 use anyhow::{anyhow, Result};
 use csv_async::AsyncReaderBuilder;
 use futures::stream::StreamExt;
@@ -12,7 +11,7 @@ use tokio_util::compat::TokioAsyncReadCompatExt;
 use tracing::info;
 use unicode_normalization::UnicodeNormalization;
 
-use crate::{databases::table::Row, utils};
+use crate::{databases::table::Row, file_storage, utils};
 
 pub struct BucketCSVContent {
     pub bucket: String,
@@ -27,7 +26,9 @@ const MAX_TABLE_ROWS: usize = 500_000;
 pub const MAX_CSV_FILE_SIZE_BYTES: u64 = 100 * 1024 * 1024; // 100MB
 
 impl BucketCSVContent {
-    pub async fn parse(&self) -> Result<Vec<Row>> {
+    /// `None` = the object does not exist (typed not-found; callers decide
+    /// whether that means "empty table" or an error).
+    pub async fn parse(&self) -> Result<Option<Vec<Row>>> {
         let now = utils::now();
         let bucket = &self.bucket;
         let path = &self.bucket_csv_path;
@@ -36,7 +37,7 @@ impl BucketCSVContent {
         // materialize it in memory as Vec<Row> anyway so that's not a massive difference.
         let content = match file_storage::get_object(bucket, path).await? {
             Some(content) => content,
-            None => return Err(file_storage::object_not_found_error(bucket, path)),
+            None => return Ok(None),
         };
 
         // Size guard (post-download: the file is materialized in memory
@@ -80,7 +81,7 @@ impl BucketCSVContent {
             csv_to_rows_duration = csv_to_rows_duration,
             "CSV parse"
         );
-        Ok(rows)
+        Ok(Some(rows))
     }
 
     fn decode_to_utf8(content: Vec<u8>) -> Result<Vec<u8>> {

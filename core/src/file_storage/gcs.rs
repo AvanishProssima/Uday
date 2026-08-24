@@ -43,7 +43,11 @@ pub async fn delete_object(bucket: &str, path: &str) -> Result<()> {
 pub async fn object_exists(bucket: &str, path: &str) -> Result<bool> {
     match Object::read(bucket, path).await {
         Ok(_) => Ok(true),
-        Err(_) => Ok(false),
+        // Not-found -> false; everything else propagates (parity with the
+        // S3 impl — the old code swallowed every error, hiding perms/net
+        // failures as "does not exist").
+        Err(e) if is_not_found(&e) => Ok(false),
+        Err(e) => Err(e)?,
     }
 }
 

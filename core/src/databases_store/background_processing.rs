@@ -10,7 +10,7 @@ use crate::{
         table::{Row, Table},
         table_schema::TableSchema,
     },
-    databases_store::gcs::write_rows_to_bucket,
+    databases_store::object_storage::write_rows_to_bucket,
     file_storage,
 };
 
@@ -51,9 +51,15 @@ impl ObjectStorageBackgroundProcessingStore {
         let is_delete = csv_path.ends_with(".delete.csv");
         let csv = BucketCSVContent {
             bucket: Self::get_bucket()?,
-            bucket_csv_path: csv_path,
+            bucket_csv_path: csv_path.clone(),
         };
-        let mut rows = csv.parse().await?;
+        // A missing table-updates file is an ERROR here (unlike the tables
+        // store's empty-table semantics): the replay list comes from
+        // list_objects, so the file existed moments ago.
+        let mut rows = csv
+            .parse()
+            .await?
+            .ok_or_else(|| anyhow::anyhow!("Table update file disappeared: {}", csv_path))?;
 
         // If it's a 'deleted rows' file, mark all rows as deleted
         if is_delete {

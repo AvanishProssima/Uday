@@ -6,9 +6,9 @@ use anyhow::Result;
 /// Backend-neutral object-storage operations, mirroring front's
 /// `lib/file_storage` abstraction (GEN1 across runtimes). All core
 /// object-storage paths (tables CSV, table updates, data-source documents)
-/// go through these functions; the backend is selected once per process by
-/// `STORAGE_BACKEND` (`s3` on AWS via the default credential chain / task
-/// role; anything else, including unset, keeps GCS for local dev parity).
+/// go through these functions; the backend is selected by `STORAGE_BACKEND`
+/// on every call (a cheap env read; unset keeps GCS for local dev parity;
+/// `s3` uses the default credential chain / task role on AWS).
 ///
 /// Semantics (centralized here, callers stay backend-blind):
 /// - `get_object` returns `None` when the object does not exist.
@@ -64,14 +64,11 @@ pub async fn list_objects(bucket: &str, prefix: &str) -> Result<Vec<(String, u64
     }
 }
 
-/// Sentinel error for a missing object — callers that treat not-found as
-/// "empty" (tables CSV) match on this instead of backend error shapes.
-pub const OBJECT_NOT_FOUND_PREFIX: &str = "Object not found";
-
-pub fn object_not_found_error(bucket: &str, path: &str) -> anyhow::Error {
-    anyhow::anyhow!("{}: {}/{}", OBJECT_NOT_FOUND_PREFIX, bucket, path)
-}
-
-pub fn is_object_not_found(err: &anyhow::Error) -> bool {
-    err.to_string().starts_with(OBJECT_NOT_FOUND_PREFIX)
+/// URL scheme of the active backend, for log labels (`gs://` / `s3://`).
+pub fn url_scheme() -> &'static str {
+    if is_s3_backend() {
+        "s3"
+    } else {
+        "gs"
+    }
 }
