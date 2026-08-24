@@ -100,6 +100,7 @@ import {
 import { WORKDAY_SERVER } from "@app/lib/api/actions/servers/workday/metadata";
 import { WORKSPACE_ANALYTICS_SERVER } from "@app/lib/api/actions/servers/workspace_analytics/metadata";
 import { ZENDESK_SERVER } from "@app/lib/api/actions/servers/zendesk/metadata";
+import config from "@app/lib/api/config";
 import type {
   InternalMCPServerDefinitionType,
   MCPToolRetryPolicyType,
@@ -1064,6 +1065,8 @@ export const INTERNAL_MCP_SERVERS = ensureUniqueToolNames({
     allowMultipleInstances: false,
     isPreview: true,
     isRestricted: ({ featureFlags }) => {
+      // isComputerFeatureEnabled folds the global kill-switch
+      // (DISABLE_SANDBOX_TOOLS) — see feature_flags.ts.
       return !isComputerFeatureEnabled(featureFlags);
     },
     metadata: SANDBOX_SERVER,
@@ -1079,7 +1082,12 @@ export const INTERNAL_MCP_SERVERS = ensureUniqueToolNames({
     allowMultipleInstances: false,
     isPreview: true,
     isRestricted: ({ featureFlags }) => {
-      return !featureFlags.includes("sandbox_functions");
+      // Same global kill-switch as the sandbox server above (Pod functions
+      // run on the same subsystem).
+      return (
+        !featureFlags.includes("sandbox_functions") ||
+        config.getDisableSandboxTools()
+      );
     },
     tools_arguments_requiring_approval: undefined,
     tools_retry_policies: undefined,

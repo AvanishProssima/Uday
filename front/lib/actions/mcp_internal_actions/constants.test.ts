@@ -81,3 +81,38 @@ describe("AVAILABLE_INTERNAL_MCP_SERVER_NAMES", () => {
     expect(names).toStrictEqual(unique);
   });
 });
+
+describe("sandbox tools global kill-switch (DISABLE_SANDBOX_TOOLS)", () => {
+  const unrestrictedContext = {
+    plan: { code: "dummy" } as never,
+    featureFlags: [],
+    isDeepDiveDisabled: false,
+    isWorkspaceAnalyticsEnabled: false,
+  };
+
+  it("leaves the sandbox server unrestricted when the switch is unset (default)", () => {
+    // Must run BEFORE the switch-on test: EnvironmentConfig caches truthy
+    // reads for the process lifetime, so an unset read is only observable
+    // first.
+    delete process.env.DISABLE_SANDBOX_TOOLS;
+    expect(INTERNAL_MCP_SERVERS.sandbox.isRestricted(unrestrictedContext)).toBe(
+      false
+    );
+    // sandbox_functions stays restricted by default (opt-in via its
+    // feature flag) — the kill-switch only ever RESTRICTS, never enables.
+    expect(
+      INTERNAL_MCP_SERVERS.sandbox_functions.isRestricted(unrestrictedContext)
+    ).toBe(true);
+  });
+
+  it("restricts the sandbox and sandbox_functions servers when the switch is set", () => {
+    process.env.DISABLE_SANDBOX_TOOLS = "true";
+    expect(INTERNAL_MCP_SERVERS.sandbox.isRestricted(unrestrictedContext)).toBe(
+      true
+    );
+    expect(
+      INTERNAL_MCP_SERVERS.sandbox_functions.isRestricted(unrestrictedContext)
+    ).toBe(true);
+    delete process.env.DISABLE_SANDBOX_TOOLS;
+  });
+});

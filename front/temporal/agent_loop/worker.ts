@@ -129,6 +129,13 @@ export async function runAgentLoopWorker() {
     await worker.run(); // this resolves after shutdown completes
   } catch (error) {
     logger.error({ error }, "Agent loop worker error");
+    // This process hosts ~29 co-resident workers; exiting kills them all.
+    // Exit NON-ZERO on a run error so ECS sees the failure and replaces the
+    // task — exit(0) here reported success while silently losing all
+    // workers (audit O6). process.exit is synchronous, so close the
+    // connection FIRST (the finally below never runs on this path).
+    await connection.close();
+    process.exit(1);
   } finally {
     await connection.close();
     process.exit(0);

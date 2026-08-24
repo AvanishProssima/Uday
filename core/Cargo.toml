@@ -176,7 +176,14 @@ pkcs8 = { version = "0.10", features = ["pem", "pkcs5", "encryption"] }
 qdrant-client = "1.18"
 rand = "0.8"
 rayon = "1.10"
-redis = { version = "0.24.0", features = ["tokio-comp"] }
+# tokio-rustls-comp + tls-rustls-webpki-roots: ElastiCache is TLS-mandatory
+# (rediss://), certs chain to Amazon Root CA1 (in the bundled Mozilla/webpki
+# roots — no OS trust-store dependency). The ASYNC tokio TLS path needs
+# tokio-rustls-comp specifically (implies tokio-comp + tls-rustls + the
+# tokio-rustls dep); tls-rustls alone wires only the sync client. Feature
+# unification applies to rslock's redis too, so oauth's LockManager inherits
+# TLS on the same build.
+redis = { version = "0.24.0", features = ["tokio-rustls-comp", "tls-rustls-webpki-roots"] }
 regex = "1.10"
 reqwest = { version = "0.12", features = ["json"] }
 ring = "0.17.14"

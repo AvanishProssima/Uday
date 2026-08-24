@@ -121,6 +121,12 @@ COPY --from=base-deps /app/sparkle/dist /app/sparkle/dist
 COPY --from=base-deps /app/sparkle/package.json /app/sparkle/package.json
 
 # Re-declare build arg needed at runtime
+# COMMIT_HASH must be re-declared PER STAGE: without it, the
+# NEXT_PUBLIC_COMMIT_HASH ENV below expands EMPTY (falsy in the app's
+# `|| "development"` fallback — the exact live "development" commitHash,
+# audit O3). ARGs do not cross FROM boundaries.
+ARG COMMIT_HASH
+ARG COMMIT_HASH_LONG
 ARG NEXT_PUBLIC_VIZ_URL
 ARG NEXT_PUBLIC_DUST_API_URL
 ARG NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL
@@ -289,6 +295,11 @@ ARG COMMIT_HASH_LONG
 ARG DD_GIT_REPOSITORY_URL=https://github.com/dust-tt/dust
 ARG DD_GIT_COMMIT_SHA=${COMMIT_HASH_LONG}
 ENV DD_VERSION=${COMMIT_HASH}
+# Runtime commit for /api/healthz/ready (lib/commit-hash.ts reads
+# NEXT_PUBLIC_COMMIT_HASH, falling back to "development"): the ARG is
+# declared above in this stage, but nothing exported it to the container
+# env — the exact live "development" commitHash (audit O3).
+ENV NEXT_PUBLIC_COMMIT_HASH=${COMMIT_HASH}
 ENV DD_GIT_REPOSITORY_URL=${DD_GIT_REPOSITORY_URL}
 ENV DD_GIT_COMMIT_SHA=${DD_GIT_COMMIT_SHA}
 

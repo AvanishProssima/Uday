@@ -124,11 +124,14 @@ resource "aws_secretsmanager_secret" "d2" {
 # (4) can reference them.
 locals {
   d2_services = {
-    core          = { log_group = "/aws/ecs/${local.name_prefix}-core" }
-    oauth         = { log_group = "/aws/ecs/${local.name_prefix}-oauth" }
-    connectors    = { log_group = "/aws/ecs/${local.name_prefix}-connectors" }
-    front-api     = { log_group = "/aws/ecs/${local.name_prefix}-front-api" }
-    front-workers = { log_group = "/aws/ecs/${local.name_prefix}-front-workers" }
+    core       = { log_group = "/aws/ecs/${local.name_prefix}-core" }
+    oauth      = { log_group = "/aws/ecs/${local.name_prefix}-oauth" }
+    connectors = { log_group = "/aws/ecs/${local.name_prefix}-connectors" }
+    # Worker variant of the connectors image (#90) - one group per task def,
+    # like front-api/front-workers.
+    connectors-workers = { log_group = "/aws/ecs/${local.name_prefix}-connectors-workers" }
+    front-api          = { log_group = "/aws/ecs/${local.name_prefix}-front-api" }
+    front-workers      = { log_group = "/aws/ecs/${local.name_prefix}-front-workers" }
   }
 }
 
@@ -196,7 +199,7 @@ locals {
     }
     core       = { images = ["dust/core"], log_groups = ["/aws/ecs/${local.name_prefix}-core"], secret = "core" }
     oauth      = { images = ["dust/oauth"], log_groups = ["/aws/ecs/${local.name_prefix}-oauth"], secret = "oauth" }
-    connectors = { images = ["dust/connectors"], log_groups = ["/aws/ecs/${local.name_prefix}-connectors"], secret = "connectors" }
+    connectors = { images = ["dust/connectors"], log_groups = ["/aws/ecs/${local.name_prefix}-connectors", "/aws/ecs/${local.name_prefix}-connectors-workers"], secret = "connectors" }
   }
 }
 
@@ -592,6 +595,59 @@ resource "aws_ecs_task_definition" "oauth" {
   })
 }
 
+# (7) connectors family. The WEB service (API server, port 3002, ALB webhook
+# ingress) and the WORKERS service (Temporal sync workers, #90) share ONE
+# image, ONE env/secret contract, ONE execution role - the locals below keep
+# both task defs in lockstep, mirroring the front family.
+locals {
+  d2_connectors_common_env = [
+    { name = "NODE_ENV", value = "production" },
+    # D0 made connectors GCP-free under s3: STORAGE_BACKEND=s3 + the
+    # default AWS credential chain (the attached connectors task role).
+    { name = "STORAGE_BACKEND", value = "s3" },
+    { name = "AWS_REGION", value = var.region },
+    # Same ElastiCache handshake contract as the front family
+    # (connectors/src/types/shared/redis_client.ts mirrors redis_tls.ts).
+    { name = "REDIS_TLS_CA", value = file("${path.module}/certs/amazon-root-cas.pem") },
+    # REGION is the app-level region union (GCP-flavored until D6):
+    # us-central1 matches current .env; it keys config paths, not AWS.
+    { name = "REGION", value = local.app_region },
+    # The 2 D0 buckets, wired via the purpose->env-var pair (s3.tf).
+    { name = local.connectors_buckets["tmp-sync"], value = aws_s3_bucket.connectors["tmp-sync"].id },
+    { name = local.connectors_buckets["webhook-router-config"], value = aws_s3_bucket.connectors["webhook-router-config"].id },
+    { name = "DUST_FRONT_API", value = local.cloudmap.front_api },
+    { name = "OAUTH_API", value = local.cloudmap.oauth },
+    { name = "CONNECTORS_PUBLIC_URL", value = local.public_urls.connectors },
+    # Bot response paths build conversation links via getDustAppUrl()
+    # (connectors/src/lib/api/config.ts) - without DUST_APP_URL (and no
+    # DUST_CLIENT_FACING_URL fallback) every bot reply 500s. Public app
+    # origin, same value the front family serves under.
+    { name = "DUST_APP_URL", value = local.public_urls.app },
+    # Self-hosted Temporal (C5). TEMPORAL_ADDRESS is tfvars-pinned to the
+    # live task ENI IP - README D2 documents refreshing it after any
+    # temporal redeploy (incl. the ~weekly rotation-Lambda force-deploy)
+    # until #84 merges and D5 can Cloud-Map it.
+    { name = "TEMPORAL_ADDRESS", value = var.temporal_address },
+    { name = "TEMPORAL_MTLS", value = "off" },
+    { name = "TEMPORAL_NAMESPACE", value = "default" },
+    { name = "TEMPORAL_CONNECTORS_NAMESPACE", value = "default" },
+  ]
+
+  d2_connectors_common_secrets = [
+    { name = "CONNECTORS_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:CONNECTORS_DATABASE_URI::" },
+    { name = "CONNECTORS_DATABASE_READ_REPLICA_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:CONNECTORS_DATABASE_READ_REPLICA_URI::" },
+    { name = "REDIS_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:REDIS_URI::" },
+    { name = "REDIS_CACHE_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:REDIS_CACHE_URI::" },
+    { name = "DUST_CONNECTORS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:DUST_CONNECTORS_SECRET::" },
+    { name = "DUST_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:DUST_CONNECTORS_WEBHOOKS_SECRET::" },
+    # GitHub webhook HMAC verification (middleware/auth.ts): absent =
+    # 500 "Webhook secret is not defined." on every POST to
+    # /webhooks/:secret/github. The public listener rule (8) exists for
+    # exactly these routes, so the key is part of the REQUIRED contract.
+    { name = "GITHUB_WEBHOOK_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:GITHUB_WEBHOOK_SECRET::" },
+  ]
+}
+
 resource "aws_ecs_task_definition" "connectors" {
   family                   = "${local.name_prefix}-connectors"
   requires_compatibilities = ["FARGATE"]
@@ -619,52 +675,9 @@ resource "aws_ecs_task_definition" "connectors" {
         },
       ]
 
-      environment = [
-        { name = "NODE_ENV", value = "production" },
-        # D0 made connectors GCP-free under s3: STORAGE_BACKEND=s3 + the
-        # default AWS credential chain (the attached connectors task role).
-        { name = "STORAGE_BACKEND", value = "s3" },
-        { name = "AWS_REGION", value = var.region },
-        # Same ElastiCache handshake contract as the front family
-        # (connectors/src/types/shared/redis_client.ts mirrors redis_tls.ts).
-        { name = "REDIS_TLS_CA", value = file("${path.module}/certs/amazon-root-cas.pem") },
-        # REGION is the app-level region union (GCP-flavored until D6):
-        # us-central1 matches current .env; it keys config paths, not AWS.
-        { name = "REGION", value = local.app_region },
-        # The 2 D0 buckets, wired via the purpose->env-var pair (s3.tf).
-        { name = local.connectors_buckets["tmp-sync"], value = aws_s3_bucket.connectors["tmp-sync"].id },
-        { name = local.connectors_buckets["webhook-router-config"], value = aws_s3_bucket.connectors["webhook-router-config"].id },
-        { name = "DUST_FRONT_API", value = local.cloudmap.front_api },
-        { name = "OAUTH_API", value = local.cloudmap.oauth },
-        { name = "CONNECTORS_PUBLIC_URL", value = local.public_urls.connectors },
-        # Bot response paths build conversation links via getDustAppUrl()
-        # (connectors/src/lib/api/config.ts) - without DUST_APP_URL (and no
-        # DUST_CLIENT_FACING_URL fallback) every bot reply 500s. Public app
-        # origin, same value the front family serves under.
-        { name = "DUST_APP_URL", value = local.public_urls.app },
-        # Self-hosted Temporal (C5). TEMPORAL_ADDRESS is tfvars-pinned to the
-        # live task ENI IP - README D2 documents refreshing it after any
-        # temporal redeploy (incl. the ~weekly rotation-Lambda force-deploy)
-        # until #84 merges and D5 can Cloud-Map it.
-        { name = "TEMPORAL_ADDRESS", value = var.temporal_address },
-        { name = "TEMPORAL_MTLS", value = "off" },
-        { name = "TEMPORAL_NAMESPACE", value = "default" },
-        { name = "TEMPORAL_CONNECTORS_NAMESPACE", value = "default" },
-      ]
+      environment = local.d2_connectors_common_env
 
-      secrets = [
-        { name = "CONNECTORS_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:CONNECTORS_DATABASE_URI::" },
-        { name = "CONNECTORS_DATABASE_READ_REPLICA_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:CONNECTORS_DATABASE_READ_REPLICA_URI::" },
-        { name = "REDIS_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:REDIS_URI::" },
-        { name = "REDIS_CACHE_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:REDIS_CACHE_URI::" },
-        { name = "DUST_CONNECTORS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:DUST_CONNECTORS_SECRET::" },
-        { name = "DUST_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:DUST_CONNECTORS_WEBHOOKS_SECRET::" },
-        # GitHub webhook HMAC verification (middleware/auth.ts): absent =
-        # 500 "Webhook secret is not defined." on every POST to
-        # /webhooks/:secret/github. The public listener rule (8) exists for
-        # exactly these routes, so the key is part of the REQUIRED contract.
-        { name = "GITHUB_WEBHOOK_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:GITHUB_WEBHOOK_SECRET::" },
-      ]
+      secrets = local.d2_connectors_common_secrets
 
       logConfiguration = {
         logDriver = "awslogs"
@@ -837,6 +850,99 @@ resource "aws_ecs_service" "connectors" {
   })
 }
 
+# (7b) connectors WORKERS (#90): the image's default CMD starts only the API
+# server (start:web) - the Temporal sync workers are a SEPARATE process
+# (start:worker). Without this service, document-sync workflows (Notion/
+# Slack/GitHub/... activities) start (200 + workflowId) and silently never
+# execute: they stay queued in Temporal. Same image, env and secret contract
+# as the web task (the locals above); command override to the worker entry.
+resource "aws_ecs_task_definition" "connectors_workers" {
+  family                   = "${local.name_prefix}-connectors-workers"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 1024
+  memory                   = 2048
+  execution_role_arn       = aws_iam_role.d2_execution["connectors"].arn
+  task_role_arn            = aws_iam_role.d2_connectors_task.arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "connectors-workers"
+      image     = "${local.ecr_registry}/dust/connectors:latest"
+      essential = true
+
+      # Worker entry, not the API server (the image's default CMD). The npm
+      # script carries its own env (USE_TEMPORAL_BUNDLES=true).
+      command = ["npm", "run", "start:worker"]
+
+      # No portMappings: worker-only (start_worker.js has no HTTP listener)
+      # - same D2 decision as front-workers.
+
+      # stop_timeout drains in-flight sync activities on deploy/stop.
+      stopTimeout = 120
+
+      environment = local.d2_connectors_common_env
+
+      secrets = local.d2_connectors_common_secrets
+
+      # Trivial liveness proof for a process with no HTTP surface: pid 1
+      # (node) alive = healthy. Temporal worker registration is the real
+      # gate and surfaces in CW logs; D3 owns anything substantive.
+      healthCheck = {
+        command     = ["CMD-SHELL", "kill -0 1"]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 60
+      }
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2["connectors-workers"].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "workers"
+        }
+      }
+    },
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-connectors-workers"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_service" "connectors_workers" {
+  name            = "${local.name_prefix}-connectors-workers"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.connectors_workers.arn
+  desired_count   = 1
+
+  launch_type = "FARGATE"
+
+  network_configuration {
+    subnets          = aws_subnet.private[*].id
+    security_groups  = [aws_security_group.d2_app_task.id]
+    assign_public_ip = false
+  }
+
+  # Deliberately NO load_balancer and NO service_registries: worker-only
+  # (front-workers precedent).
+
+  depends_on = [aws_iam_role_policy.d2_execution["connectors"]]
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-connectors-workers"
+    Phase = "D"
+  })
+}
+
 # (10) front family task definitions. front-api and front-workers are TWO
 # images (two ECR repos, two baked CMDs from the same Dockerfile) sharing ONE
 # secret and ONE env contract - a local keeps them in lockstep.
@@ -855,6 +961,12 @@ locals {
     [
       { name = "NODE_ENV", value = "production" },
       { name = "STORAGE_BACKEND", value = "s3" },
+      # Computer/code-exec sandbox tools: VISIBLY off until the E-phase
+      # sandbox work (egress proxy E6 + S3 mounts) - without this the tools
+      # appear in the builder but the undeployed egress complex fails them
+      # per use (audit F5/W1-4). REMOVE this entry at E6; the code default
+      # is enabled (config.getDisableSandboxTools).
+      { name = "DISABLE_SANDBOX_TOOLS", value = "true" },
       # node-redis defaults rejectUnauthorized=true and ElastiCache certs
       # chain to the Amazon roots (NOT in Node's trust store) - without a
       # CA, every rediss:// command fails at handshake (redis_tls.ts). The
@@ -1013,8 +1125,12 @@ resource "aws_ecs_task_definition" "front_workers" {
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = 1024
-  memory                   = 2048
-  execution_role_arn       = aws_iam_role.d2_execution["front"].arn
+  # 4096 (was 2048): ~30 Temporal workers in ONE Node process OOM-looped at
+  # 2048 (live exit-137 cycles 2026-08-22, audit L2). 4096 is the ceiling of
+  # Fargate's 1-vCPU bracket; NODE_OPTIONS below caps the V8 heap at 3072 so
+  # ~1GB stays for native/stack/buffers.
+  memory             = 4096
+  execution_role_arn = aws_iam_role.d2_execution["front"].arn
   # Workers move bucket data (upsert queue, traces) - same C6 policy.
   task_role_arn = aws_iam_role.d2_front_task.arn
 
@@ -1036,7 +1152,14 @@ resource "aws_ecs_task_definition" "front_workers" {
       # stop_timeout drains in-flight workflow activities on deploy/stop.
       stopTimeout = 120
 
-      environment = local.d2_front_common_env
+      # Worker-only heap ceiling for the 4096 MB task: one Node process
+      # hosts ~30 Temporal workers; without a cap V8 grows toward the
+      # container limit and the OOM killer interrupts in-flight workflow
+      # activities (audit L2). NOT on front-api (its own sizing).
+      environment = concat(
+        local.d2_front_common_env,
+        [{ name = "NODE_OPTIONS", value = "--max-old-space-size=3072" }]
+      )
 
       secrets = local.d2_front_common_secrets
 

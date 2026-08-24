@@ -1,6 +1,5 @@
 import config from "@app/lib/api/config";
 import { isDevelopment } from "@app/types/shared/env";
-import { EnvironmentConfig } from "@app/types/shared/utils/config";
 
 /** Flip to disable OAuth proxying in dev (e.g. native MCP clients → AuthKit direct). */
 const MCP_OAUTH_PROXY_ENABLED = true;
@@ -40,20 +39,26 @@ export function normalizeOAuthUrl(url: string): string {
 }
 
 export function getMcpResourceServerUrl(): string {
-  // In dev, we do not have the magical ingress redirect so we need to use the API url.
-  if (isDevelopment()) {
-    return normalizeOAuthUrl(
-      EnvironmentConfig.getEnvVariable("DUST_FRONT_API").trim() + "/mcp"
-    );
-  }
-  return normalizeOAuthUrl(
-    EnvironmentConfig.getEnvVariable("DUST_CLIENT_FACING_URL").trim() + "/mcp"
-  );
+  // The resource-server URL is where MCP clients fetch
+  // /.well-known/oauth-protected-resource and /mcp from — the API origin
+  // (front-api serves both route families). The historical production
+  // branch used the client-facing (SPA) origin, relying on dust.tt's
+  // ingress redirecting /mcp to the API; this SPA/API split has no such
+  // redirect and the SPA edge serves index.html for these paths, so MCP
+  // clients got HTML instead of OAuth metadata (2026-08-22 audit F6).
+  // Same value as getMcpResourceServerUrlForClient — one origin, both
+  // audiences. Dev is no longer special-cased: it already lacked the
+  // ingress redirect and resolves the same way via NEXT_PUBLIC_DUST_API_URL.
+  // Normalize the base first so a trailing slash in the env var cannot
+  // produce a //mcp path.
+  return `${normalizeOAuthUrl(config.getApiBaseUrl().trim())}/mcp`;
 }
 
 /** MCP server URL safe to display in client UI (uses public API base URL). */
 export function getMcpResourceServerUrlForClient(): string {
-  return normalizeOAuthUrl(`${config.getApiBaseUrl().trim()}/mcp`);
+  // Same URL the OAuth metadata advertises — delegated, not recomputed, so
+  // the two can never diverge (e.g. on a base URL with a trailing slash).
+  return getMcpResourceServerUrl();
 }
 
 /** MCP host origin for OAuth AS metadata discovery (proxied by front-api). */

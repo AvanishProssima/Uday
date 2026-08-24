@@ -481,6 +481,19 @@ const config = {
   getProfilerSecret: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("DEBUG_PROFILER_SECRET");
   },
+  // Opt-in telemetry. WORKER_METRICS_OTEL_URL: OTLP gRPC endpoint for the
+  // Temporal worker runtime's metrics exporter (start_worker.ts). Unset by
+  // default — the historical hard-coded endpoint was a Kubernetes-side
+  // Datadog agent that does not exist in ECS or local dev.
+  getOptionalWorkerMetricsOtelUrl: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("WORKER_METRICS_OTEL_URL");
+  },
+  // dd-trace initializes its exporters (agent on localhost:8125 by default)
+  // even without an API key — pure per-process overhead in environments
+  // without a Datadog agent. tracer.ts noops unless a key is present.
+  getOptionalDatadogApiKey: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("DD_API_KEY");
+  },
   getApolloApiKey: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("APOLLO_API_KEY");
   },
@@ -524,6 +537,17 @@ const config = {
     return EnvironmentConfig.getOptionalEnvVariable("CONTENTFUL_PREVIEW_TOKEN");
   },
   // Untrusted egress proxy.
+  getDisableSandboxTools: (): boolean => {
+    // Global kill-switch for the Computer/code-exec sandbox tools. The
+    // sandbox subsystem needs the E-phase work (egress proxy E6, S3 mounts);
+    // until then prod sets DISABLE_SANDBOX_TOOLS=true so the tools are
+    // VISIBLY unavailable (builder lists, skills) instead of failing per
+    // use. Default unset = enabled (local dev + E-phase unaffected).
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("DISABLE_SANDBOX_TOOLS") ===
+      "true"
+    );
+  },
   getUntrustedEgressProxyHost: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable(
       "UNTRUSTED_EGRESS_PROXY_HOST"
