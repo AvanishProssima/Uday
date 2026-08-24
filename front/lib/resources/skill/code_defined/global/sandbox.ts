@@ -1,5 +1,4 @@
 import { isDustLikeAgent } from "@app/lib/api/assistant/global_agents/prompt_context";
-import config from "@app/lib/api/config";
 import { TOOL_OUTPUTS_FOLDER_NAME } from "@app/lib/api/files/mount_path";
 import { readWorkspacePolicy } from "@app/lib/api/sandbox/egress_policy";
 import {
@@ -423,8 +422,8 @@ export const sandboxSkill = {
   isRestricted: async (auth: Authenticator) => {
     const flags = await getFeatureFlags(auth);
 
-    // Global kill-switch (DISABLE_SANDBOX_TOOLS) until the E-phase sandbox
-    // work — see config.getDisableSandboxTools.
-    return !isComputerFeatureEnabled(flags) || config.getDisableSandboxTools();
+    // isComputerFeatureEnabled folds the global kill-switch
+    // (DISABLE_SANDBOX_TOOLS) — see feature_flags.ts.
+    return !isComputerFeatureEnabled(flags);
   },
 } as const satisfies GlobalSkillDefinition;

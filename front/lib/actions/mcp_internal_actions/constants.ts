@@ -1065,12 +1065,9 @@ export const INTERNAL_MCP_SERVERS = ensureUniqueToolNames({
     allowMultipleInstances: false,
     isPreview: true,
     isRestricted: ({ featureFlags }) => {
-      // Global kill-switch (DISABLE_SANDBOX_TOOLS) until the E-phase
-      // sandbox work — see config.getDisableSandboxTools.
-      return (
-        !isComputerFeatureEnabled(featureFlags) ||
-        config.getDisableSandboxTools()
-      );
+      // isComputerFeatureEnabled folds the global kill-switch
+      // (DISABLE_SANDBOX_TOOLS) — see feature_flags.ts.
+      return !isComputerFeatureEnabled(featureFlags);
     },
     metadata: SANDBOX_SERVER,
     tools_arguments_requiring_approval: undefined,

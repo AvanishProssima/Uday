@@ -1,3 +1,5 @@
+import config from "@app/lib/api/config";
+
 export const WHITELISTABLE_FEATURES_CONFIG = {
   allow_sso: {
     description:
@@ -360,6 +362,13 @@ export const DISABLE_COMPUTER_FEATURE =
 export function isComputerFeatureEnabled(
   featureFlags: WhitelistableFeature[]
 ): boolean {
+  // Single choke point for the global kill-switch (DISABLE_SANDBOX_TOOLS):
+  // every Computer/sandbox gate (MCP servers, skills, prompt context) asks
+  // this predicate, so the switch covers them all at once. Default unset =
+  // enabled (local dev + post-E-phase unaffected).
+  if (config.getDisableSandboxTools()) {
+    return false;
+  }
   return !featureFlags.includes(DISABLE_COMPUTER_FEATURE);
 }
 

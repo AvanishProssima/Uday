@@ -113,5 +113,6 @@ describe("sandbox tools global kill-switch (DISABLE_SANDBOX_TOOLS)", () => {
     expect(
       INTERNAL_MCP_SERVERS.sandbox_functions.isRestricted(unrestrictedContext)
     ).toBe(true);
+    delete process.env.DISABLE_SANDBOX_TOOLS;
   });
 });
