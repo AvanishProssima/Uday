@@ -18,11 +18,11 @@ use crate::databases::table_upserts_background_worker::{
     TableUpsertActivityData, REDIS_CLIENT, REDIS_LOCK_TTL_SECONDS, REDIS_TABLE_UPSERT_HASH_NAME,
     REDIS_URI,
 };
-use crate::databases_store::gcs_background::GoogleCloudStorageBackgroundProcessingStore;
+use crate::databases_store::background_processing::ObjectStorageBackgroundProcessingStore;
 use crate::search_stores::search_store::NodeItem;
 use crate::{
     data_sources::node::ProviderVisibility,
-    databases::{csv::GoogleCloudStorageCSVContent, database::HasValue, table_schema::TableSchema},
+    databases::{csv::BucketCSVContent, database::HasValue, table_schema::TableSchema},
     databases_store::store::DatabasesStore,
     project::Project,
     search_filter::{Filterable, SearchFilter},
@@ -480,10 +480,9 @@ impl LocalTable {
             let result = {
                 // Run the two operations concurrently, as they are independent
                 let delete_future =
-                    GoogleCloudStorageBackgroundProcessingStore::delete_all_files_for_table(
-                        &self.table,
-                    );
-                let upsert_future = self.upsert_rows_gcs(store, databases_store, rows, truncate);
+                    ObjectStorageBackgroundProcessingStore::delete_all_files_for_table(&self.table);
+                let upsert_future =
+                    self.upsert_rows_in_bucket(store, databases_store, rows, truncate);
 
                 let results = try_join_all(vec![
                     Box::pin(delete_future) as Pin<Box<dyn Future<Output = Result<()>> + Send>>,
@@ -503,7 +502,7 @@ impl LocalTable {
         }
     }
 
-    pub async fn upsert_rows_gcs(
+    pub async fn upsert_rows_in_bucket(
         &self,
         store: &Box<dyn Store + Sync + Send>,
         databases_store: &Box<dyn DatabasesStore + Sync + Send>,
@@ -530,7 +529,7 @@ impl LocalTable {
             duration = utils::now() - now,
             table_id = self.table.table_id(),
             row_count = rows.len(),
-            "DSSTRUCTSTAT [upsert_rows_gcs] table schema"
+            "DSSTRUCTSTAT [upsert_rows_in_bucket] table schema"
         );
 
         now = utils::now();
@@ -545,7 +544,7 @@ impl LocalTable {
         info!(
             duration = utils::now() - now,
             table_id = self.table.table_id(),
-            "DSSTRUCTSTAT [upsert_rows_gcs] update table_schema"
+            "DSSTRUCTSTAT [upsert_rows_in_bucket] update table_schema"
         );
 
         now = utils::now();
@@ -568,7 +567,7 @@ impl LocalTable {
         info!(
             duration = utils::now() - now,
             table_id = self.table.table_id(),
-            "DSSTRUCTSTAT [upsert_rows_gcs] invalidate table schema"
+            "DSSTRUCTSTAT [upsert_rows_in_bucket] invalidate table schema"
         );
 
         now = utils::now();
@@ -586,7 +585,7 @@ impl LocalTable {
             duration = utils::now() - now,
             table_id = self.table.table_id(),
             row_count = rows.len(),
-            "DSSTRUCTSTAT [upsert_rows_gcs] rows upsert"
+            "DSSTRUCTSTAT [upsert_rows_in_bucket] rows upsert"
         );
 
         now = utils::now();
@@ -607,13 +606,13 @@ impl LocalTable {
                         info!(
                             table_id = self.table.table_id(),
                             db_id = db.unique_id(),
-                            "DSSTRUCTSTAT [upsert_rows_gcs] invalidating db"
+                            "DSSTRUCTSTAT [upsert_rows_in_bucket] invalidating db"
                         );
                         db.invalidate(store).await?;
                         info!(
                             table_id = self.table.table_id(),
                             db_id = db.unique_id(),
-                            "DSSTRUCTSTAT [upsert_rows_gcs] invalidated db"
+                            "DSSTRUCTSTAT [upsert_rows_in_bucket] invalidated db"
                         );
                         Ok::<_, anyhow::Error>(())
                     }
@@ -623,7 +622,7 @@ impl LocalTable {
         info!(
             duration = utils::now() - now,
             table_id = self.table.table_id(),
-            "DSSTRUCTSTAT [upsert_rows_gcs] invalidate dbs"
+            "DSSTRUCTSTAT [upsert_rows_in_bucket] invalidate dbs"
         );
 
         Ok(())
@@ -636,10 +635,8 @@ impl LocalTable {
         // not affected (they don't go through this path) and reset the pending files, so they
         // remain a way to recover a wedged table.
         let pending_files =
-            GoogleCloudStorageBackgroundProcessingStore::get_gcs_csv_file_names_for_table(
-                &self.table,
-            )
-            .await?;
+            ObjectStorageBackgroundProcessingStore::list_csv_file_names_for_table(&self.table)
+                .await?;
         if pending_files.len() >= MAX_PENDING_UPSERT_FILES {
             return Err(TableUpsertError::TooManyPendingUpserts {
                 max: MAX_PENDING_UPSERT_FILES,
@@ -654,12 +651,8 @@ impl LocalTable {
         // Write the rows to GCS for the worker to process
         let rows_arc = Arc::new(rows);
         let schema = TableSchema::from_rows_async(rows_arc.clone()).await?;
-        GoogleCloudStorageBackgroundProcessingStore::write_rows_to_csv(
-            &self.table,
-            &schema,
-            &rows_arc,
-        )
-        .await?;
+        ObjectStorageBackgroundProcessingStore::write_rows_to_csv(&self.table, &schema, &rows_arc)
+            .await?;
 
         // Tell the worker that there are things to process for this table.
         let upsert_call = TableUpsertActivityData {
@@ -699,12 +692,16 @@ impl LocalTable {
 
         info!(bucket, bucket_csv_path, "CSV upsert started");
 
-        let rows = GoogleCloudStorageCSVContent {
+        let rows = BucketCSVContent {
             bucket: bucket.to_string(),
             bucket_csv_path: bucket_csv_path.to_string(),
         }
         .parse()
-        .await?;
+        .await?
+        // Pre-port behavior: a missing table CSV is an ERROR here (the
+        // empty-table semantics live in the databases store's
+        // get_rows_from_csv).
+        .ok_or_else(|| anyhow::anyhow!("Table CSV not found: {}/{}", bucket, bucket_csv_path))?;
 
         let csv_parse_duration = utils::now() - now;
 
@@ -822,12 +819,15 @@ impl LocalTable {
     pub async fn validate_csv_content(bucket: &str, bucket_csv_path: &str) -> Result<TableSchema> {
         let now = utils::now();
         let rows = Arc::new(
-            GoogleCloudStorageCSVContent {
+            BucketCSVContent {
                 bucket: bucket.to_string(),
                 bucket_csv_path: bucket_csv_path.to_string(),
             }
             .parse()
-            .await?,
+            .await?
+            .ok_or_else(|| {
+                anyhow::anyhow!("Table CSV not found: {}/{}", bucket, bucket_csv_path)
+            })?,
         );
         let csv_parse_duration = utils::now() - now;
 

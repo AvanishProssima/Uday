@@ -9,7 +9,7 @@ use axum_tracing_opentelemetry::middleware::{OtelAxumLayer, OtelInResponseLayer}
 
 use dust::{
     databases::table::{LocalTable, Table},
-    databases_store::{self, gcs::GoogleCloudStorageDatabasesStore},
+    databases_store::{self, object_storage::ObjectStorageDatabasesStore},
     open_telemetry::init_subscribers,
     sqlite_workers::{
         client::HEARTBEAT_INTERVAL_MS,
@@ -412,7 +412,7 @@ fn main() {
     let r = rt.block_on(async {
         let _guard = init_subscribers()?;
 
-        let databases_store = Box::new(GoogleCloudStorageDatabasesStore::new());
+        let databases_store = Box::new(ObjectStorageDatabasesStore::new());
 
         let state = Arc::new(WorkerState::new(databases_store));
 
@@ -523,7 +523,7 @@ mod tests {
     async fn invalidates_long_database_id_from_request_body() -> Result<()> {
         let database_id = make_long_database_id();
         let state = Arc::new(WorkerState::new(Box::new(
-            GoogleCloudStorageDatabasesStore::new(),
+            ObjectStorageDatabasesStore::new(),
         )));
 
         {

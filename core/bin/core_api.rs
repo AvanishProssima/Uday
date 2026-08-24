@@ -18,7 +18,7 @@ use dust::{
     api_keys::validate_api_key,
     data_sources::qdrant::QdrantClients,
     databases::table_upserts_background_worker::TableUpsertsBackgroundWorker,
-    databases_store::{self, gcs::GoogleCloudStorageDatabasesStore},
+    databases_store::{self, object_storage::ObjectStorageDatabasesStore},
     deno::js_executor::JSExecutor,
     open_telemetry::init_subscribers,
     search_stores::search_store::{ElasticsearchSearchStore, SearchStore},
@@ -74,7 +74,7 @@ fn main() {
         };
 
         let databases_store: Box<dyn databases_store::store::DatabasesStore + Sync + Send> = {
-            let store = GoogleCloudStorageDatabasesStore::new();
+            let store = ObjectStorageDatabasesStore::new();
             Box::new(store)
         };
 

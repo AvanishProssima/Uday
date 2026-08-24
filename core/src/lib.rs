@@ -123,8 +123,8 @@ pub mod deno {
 }
 
 pub mod databases_store {
-    pub mod gcs;
-    pub mod gcs_background;
+    pub mod background_processing;
+    pub mod object_storage;
     pub mod store;
 }
 
@@ -186,6 +186,10 @@ pub mod open_telemetry;
 pub mod otel_log_format;
 
 pub mod mem_check;
+
+/// Backend-neutral object storage (GCS | S3 behind STORAGE_BACKEND) — the
+/// Rust mirror of front's lib/file_storage (#88).
+pub mod file_storage;
 
 pub mod api {
     pub mod api_state;

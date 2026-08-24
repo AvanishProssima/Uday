@@ -32,14 +32,18 @@ locals {
     llm-traces       = "DUST_LLM_TRACES_BUCKET"
     poke-user-config = "DUST_POKE_USER_CONFIG_BUCKET"
     tables           = "DUST_TABLES_BUCKET"
-    egress-policy    = "EGRESS_PROXY_POLICY_BUCKET"
+    # #88: core's table-updates replay files (written by the upsert APIs,
+    # consumed+deleted by the background worker). CORE-owned: excluded from
+    # the front write list below.
+    table-updates = "DUST_TABLE_UPDATES_BUCKET"
+    egress-policy = "EGRESS_PROXY_POLICY_BUCKET"
   }
 
   # Buckets the front task may WRITE to. egress-policy is excluded: front
   # only reads it (getEgressPolicyBucket); egress-proxy (E6) owns the
   # writes. See the read-only statement in aws_iam_policy.front_task_s3.
   front_crud_bucket_keys = [
-    for k in keys(local.app_buckets) : k if k != "egress-policy"
+    for k in keys(local.app_buckets) : k if k != "egress-policy" && k != "table-updates"
   ]
 
   # D0 (#53): the two CONNECTORS buckets (github repo tmp-sync incl. the
@@ -410,6 +414,53 @@ resource "aws_iam_policy" "connectors_task_s3" {
   })
 
   tags = merge(local.common_tags, {
+    Phase = "D"
+  })
+}
+
+# #88: the CORE task role's S3 access - the 3 object-storage buckets the
+# Rust storage port reads/writes (tables CSV, table-updates replay files,
+# data-source document blobs). Scoped like connectors_task_s3.
+resource "aws_iam_policy" "core_task_s3" {
+  name        = "${local.name_prefix}-core-task-s3"
+  description = "core task role access to the 3 object-storage buckets (tables, table updates, data sources) + foundation CMK for SSE-KMS."
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "CoreBucketsObjectAccess"
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject",
+          "s3:AbortMultipartUpload",
+          "s3:ListBucket",
+          "s3:GetBucketLocation",
+        ]
+        Resource = concat(
+          [
+            for k in ["tables", "table-updates", "data-sources"] :
+            aws_s3_bucket.app[k].arn
+          ],
+          [
+            for k in ["tables", "table-updates", "data-sources"] :
+            "${aws_s3_bucket.app[k].arn}/*"
+          ],
+        )
+      },
+      {
+        Sid      = "FoundationKmsForSseS3"
+        Effect   = "Allow"
+        Action   = ["kms:Decrypt", "kms:GenerateDataKey"]
+        Resource = [aws_kms_key.foundation.arn]
+      },
+    ]
+  })
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-core-task-s3"
     Phase = "D"
   })
 }

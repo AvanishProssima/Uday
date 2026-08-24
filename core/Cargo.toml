@@ -183,6 +183,10 @@ rayon = "1.10"
 # tokio-rustls dep); tls-rustls alone wires only the sync client. Feature
 # unification applies to rslock's redis too, so oauth's LockManager inherits
 # TLS on the same build.
+# S3 backend for the object-storage port (#88): default credential chain
+# picks up the ECS task role. Mirrors front's lib/file_storage abstraction.
+aws-config = { version = "1.5", default-features = false, features = ["behavior-version-latest", "rt-tokio", "rustls"] }
+aws-sdk-s3 = { version = "1.5", default-features = false, features = ["behavior-version-latest", "rt-tokio", "rustls"] }
 redis = { version = "0.24.0", features = ["tokio-rustls-comp", "tls-rustls-webpki-roots"] }
 regex = "1.10"
 reqwest = { version = "0.12", features = ["json"] }

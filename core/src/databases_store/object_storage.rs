@@ -1,14 +1,14 @@
 use std::{collections::HashMap, sync::Arc};
 
+use crate::file_storage;
 use anyhow::{anyhow, Result};
 use async_trait::async_trait;
-use cloud_storage::{ErrorList, GoogleErrorResponse, Object};
 use csv::Writer;
 use tracing::info;
 
 use crate::{
     databases::{
-        csv::GoogleCloudStorageCSVContent,
+        csv::BucketCSVContent,
         table::{Row, Table},
         table_schema::TableSchema,
     },
@@ -18,7 +18,7 @@ use crate::{
 use super::store::DatabasesStore;
 
 #[derive(Clone)]
-pub struct GoogleCloudStorageDatabasesStore {}
+pub struct ObjectStorageDatabasesStore {}
 
 pub async fn write_rows_to_bucket(
     schema: &TableSchema,
@@ -51,12 +51,12 @@ pub async fn write_rows_to_bucket(
 
     let csv = wtr.into_inner()?;
 
-    Object::create(bucket, csv, bucket_csv_path, "text/csv").await?;
+    file_storage::put_object(bucket, bucket_csv_path, "text/csv", csv).await?;
 
     Ok(())
 }
 
-impl GoogleCloudStorageDatabasesStore {
+impl ObjectStorageDatabasesStore {
     pub fn new() -> Self {
         Self {}
     }
@@ -78,39 +78,21 @@ impl GoogleCloudStorageDatabasesStore {
     }
 
     pub async fn get_rows_from_csv(table: &Table) -> Result<Vec<Row>> {
-        let csv = GoogleCloudStorageCSVContent {
+        let csv = BucketCSVContent {
             bucket: Self::get_bucket()?,
             bucket_csv_path: Self::get_csv_storage_file_path(table),
         };
         match csv.parse().await {
-            Ok(rows) => Ok(rows),
-            Err(e) => match e.downcast_ref::<cloud_storage::Error>() {
-                // Treat a non-existing file as an empty table.
-                // Checking for this is trickier than it should be, due to how the cloud_storage crate handles errors,
-                // and depends on which underlying GCS call hits the missing object first:
-                //  - Object::download (the actual file download) returns an 'Other' error containing "No such object".
-                //  - Object::read (the metadata probe parse() does for its file-size check) returns the more
-                //    meaningful Google(GoogleErrorResponse) with a 404, same as Object::delete on a missing object.
-                // We treat both as an empty table.
-                Some(cloud_storage::Error::Other(s)) if s.contains("No such object") => {
-                    info!(
-                        table_id = table.table_id(),
-                        "DSSTRUCTSTAT [get_rows_from_csv] no GCS file, treating as empty table"
-                    );
-                    Ok(Vec::new())
-                }
-                Some(cloud_storage::Error::Google(GoogleErrorResponse {
-                    error: ErrorList { code: 404, .. },
-                    ..
-                })) => {
-                    info!(
-                        table_id = table.table_id(),
-                        "DSSTRUCTSTAT [get_rows_from_csv] no GCS file (404), treating as empty table"
-                    );
-                    Ok(Vec::new())
-                }
-                _ => Err(e),
-            },
+            // No file = an empty table (typed not-found from parse()).
+            Ok(None) => {
+                info!(
+                    table_id = table.table_id(),
+                    "DSSTRUCTSTAT [get_rows_from_csv] no file, treating as empty table"
+                );
+                Ok(Vec::new())
+            }
+            Ok(Some(rows)) => Ok(rows),
+            Err(e) => Err(e),
         }
     }
 
@@ -132,7 +114,7 @@ impl GoogleCloudStorageDatabasesStore {
 }
 
 #[async_trait]
-impl DatabasesStore for GoogleCloudStorageDatabasesStore {
+impl DatabasesStore for ObjectStorageDatabasesStore {
     async fn load_table_row(&self, table: &Table, row_id: &str) -> Result<Option<Row>> {
         let rows = Self::get_rows_from_csv(table).await?;
         let row = rows.iter().find(|r| r.row_id == row_id);
@@ -236,24 +218,13 @@ impl DatabasesStore for GoogleCloudStorageDatabasesStore {
     }
 
     async fn delete_table_data(&self, table: &Table) -> Result<()> {
-        match Object::delete(
+        // delete_object is 404-tolerant (missing object = success) in the
+        // file_storage layer.
+        file_storage::delete_object(
             &Self::get_bucket()?,
             &Self::get_csv_storage_file_path(table),
         )
-        .await
-        {
-            Ok(_) => {}
-            Err(e) => match e {
-                cloud_storage::Error::Google(GoogleErrorResponse {
-                    error: ErrorList { code: 404, .. },
-                    ..
-                }) => {
-                    // Silently ignore 404 errors which means the object does not exist
-                    // anymore.
-                }
-                e => Err(e)?,
-            },
-        }
+        .await?;
         Ok(())
     }
 

@@ -7,8 +7,8 @@ use tracing::{error, info};
 use crate::{
     databases::table::{LocalTable, Table},
     databases_store::{
-        self, gcs::GoogleCloudStorageDatabasesStore,
-        gcs_background::GoogleCloudStorageBackgroundProcessingStore,
+        self, background_processing::ObjectStorageBackgroundProcessingStore,
+        object_storage::ObjectStorageDatabasesStore,
     },
     project::Project,
     stores::{postgres, store},
@@ -72,7 +72,7 @@ impl TableUpsertsBackgroundWorker {
         };
 
         let gcs_db_store: Box<dyn databases_store::store::DatabasesStore + Sync + Send> =
-            Box::new(GoogleCloudStorageDatabasesStore::new());
+            Box::new(ObjectStorageDatabasesStore::new());
 
         let redis_conn = REDIS_CLIENT.get_async_connection().await?;
 
@@ -90,11 +90,9 @@ impl TableUpsertsBackgroundWorker {
         table_data: &TableUpsertActivityData,
     ) -> Result<(), anyhow::Error> {
         let files =
-            GoogleCloudStorageBackgroundProcessingStore::get_gcs_csv_file_names_for_table(&table)
-                .await?;
+            ObjectStorageBackgroundProcessingStore::list_csv_file_names_for_table(&table).await?;
         let rows =
-            GoogleCloudStorageBackgroundProcessingStore::get_deduped_rows_from_all_files(&files)
-                .await?;
+            ObjectStorageBackgroundProcessingStore::get_deduped_rows_from_all_files(&files).await?;
         info!(
             project_id = table_data.project_id,
             data_source_id = table_data.data_source_id,
@@ -107,7 +105,7 @@ impl TableUpsertsBackgroundWorker {
         if !rows.is_empty() {
             let local_table = LocalTable::from_table(table.clone())?;
             if let Err(e) = local_table
-                .upsert_rows_gcs(&self.store, &self.gcs_db_store, rows, false)
+                .upsert_rows_in_bucket(&self.store, &self.gcs_db_store, rows, false)
                 .await
             {
                 // If the csv file in GCS already has too many columns, we're in a state
@@ -142,7 +140,7 @@ impl TableUpsertsBackgroundWorker {
             .hdel(REDIS_TABLE_UPSERT_HASH_NAME, key)
             .await?;
 
-        GoogleCloudStorageBackgroundProcessingStore::delete_files(&files).await?;
+        ObjectStorageBackgroundProcessingStore::delete_files(&files).await?;
 
         Ok(())
     }
@@ -218,7 +216,7 @@ impl TableUpsertsBackgroundWorker {
                             "TableUpsertsBackgroundWorker: Entry exceeded max age after failed attempts, dropping"
                         );
                         if let Err(e) =
-                            GoogleCloudStorageBackgroundProcessingStore::delete_all_files_for_table(
+                            ObjectStorageBackgroundProcessingStore::delete_all_files_for_table(
                                 &table,
                             )
                             .await

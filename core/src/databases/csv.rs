@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use anyhow::{anyhow, Result};
-use cloud_storage::Object;
 use csv_async::AsyncReaderBuilder;
 use futures::stream::StreamExt;
 use lazy_static::lazy_static;
@@ -12,9 +11,9 @@ use tokio_util::compat::TokioAsyncReadCompatExt;
 use tracing::info;
 use unicode_normalization::UnicodeNormalization;
 
-use crate::{databases::table::Row, utils};
+use crate::{databases::table::Row, file_storage, utils};
 
-pub struct GoogleCloudStorageCSVContent {
+pub struct BucketCSVContent {
     pub bucket: String,
     pub bucket_csv_path: String,
 }
@@ -26,32 +25,37 @@ const MAX_TABLE_ROWS: usize = 500_000;
 // TODO(2026-02-26 INCIDENT): Revisit once we found limit.
 pub const MAX_CSV_FILE_SIZE_BYTES: u64 = 100 * 1024 * 1024; // 100MB
 
-impl GoogleCloudStorageCSVContent {
-    pub async fn parse(&self) -> Result<Vec<Row>> {
+impl BucketCSVContent {
+    /// `None` = the object does not exist (typed not-found; callers decide
+    /// whether that means "empty table" or an error).
+    pub async fn parse(&self) -> Result<Option<Vec<Row>>> {
         let now = utils::now();
         let bucket = &self.bucket;
         let path = &self.bucket_csv_path;
 
-        // Check file size before downloading to prevent OOM issues.
-        let metadata = Object::read(bucket, path).await?;
-        if metadata.size > MAX_CSV_FILE_SIZE_BYTES {
+        // This is not the most efficient as we download the entire file here but we will
+        // materialize it in memory as Vec<Row> anyway so that's not a massive difference.
+        let content = match file_storage::get_object(bucket, path).await? {
+            Some(content) => content,
+            None => return Ok(None),
+        };
+
+        // Size guard (post-download: the file is materialized in memory
+        // either way; the pre-download metadata probe was GCS-specific).
+        if content.len() as u64 > MAX_CSV_FILE_SIZE_BYTES {
             info!(
                 bucket = bucket,
                 path = path,
-                file_size_bytes = metadata.size,
+                file_size_bytes = content.len(),
                 max_size_bytes = MAX_CSV_FILE_SIZE_BYTES,
                 "CSV file exceeds maximum size limit"
             );
             return Err(anyhow!(
                 "CSV file is too large to process: {} bytes (max {} bytes)",
-                metadata.size,
+                content.len(),
                 MAX_CSV_FILE_SIZE_BYTES
             ));
         }
-
-        // This is not the most efficient as we download the entire file here but we will
-        // materialize it in memory as Vec<Row> anyway so that's not a massive difference.
-        let content = Object::download(bucket, path).await?;
         // csv_async only accepts UTF-8; transcode UTF-16 (BOM-based) and detected single-byte
         // encodings (e.g. Windows-1252 produced by Excel's default "Save as CSV").
         let content = Self::decode_to_utf8(content)?;
@@ -77,7 +81,7 @@ impl GoogleCloudStorageCSVContent {
             csv_to_rows_duration = csv_to_rows_duration,
             "CSV parse"
         );
-        Ok(rows)
+        Ok(Some(rows))
     }
 
     fn decode_to_utf8(content: Vec<u8>) -> Result<Vec<u8>> {
@@ -341,13 +345,12 @@ mod tests {
     #[tokio::test]
     async fn test_find_delimiter() -> anyhow::Result<()> {
         let csv = "a,b,c\n1,2,3\n4,5,6";
-        let (delimiter, _) =
-            GoogleCloudStorageCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
+        let (delimiter, _) = BucketCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
         assert_eq!(delimiter, b',');
 
         let csv = "a;b;c\n1;2;3\n4;5;6";
         let (delimiter, mut rdr) =
-            GoogleCloudStorageCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
+            BucketCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
         assert_eq!(delimiter, b';');
 
         // read content of rdr to a string
@@ -358,8 +361,7 @@ mod tests {
         let csv = "URL,Example\n\
 FOO,swap\tblocked\tstyle-src-elem\ttheme.js:2\n\
 BAR,acme";
-        let (delimiter, _) =
-            GoogleCloudStorageCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
+        let (delimiter, _) = BucketCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
         assert_eq!(delimiter, b',');
 
         Ok(())
@@ -390,7 +392,7 @@ BAR,acme";
             "旧_Offered price per video(2024.7)",
             "🦄 IG User ID",
         ];
-        let sanitized = GoogleCloudStorageCSVContent::sanitize_headers(headers)?;
+        let sanitized = BucketCSVContent::sanitize_headers(headers)?;
         assert_eq!(
             sanitized,
             vec![
@@ -422,9 +424,8 @@ BAR,acme";
         let csv = "hellWorld,super-fast,c/foo,DATE\n\
                    1,2.23,3,2025-02-14T15:06:52.380Z\n\
                    4,hello world,6,\"Fri, 14 Feb 2025 15:10:34 GMT\"";
-        let (delimiter, rdr) =
-            GoogleCloudStorageCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
-        let rows = GoogleCloudStorageCSVContent::csv_to_rows(rdr, delimiter).await?;
+        let (delimiter, rdr) = BucketCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
+        let rows = BucketCSVContent::csv_to_rows(rdr, delimiter).await?;
 
         assert_eq!(rows.len(), 2);
 
@@ -453,9 +454,8 @@ BAR,acme";
         let csv = "__dust_id,super-fast,c/foo,DATE\n\
                    MYID1,2.23,3,2025-02-14T15:06:52.380Z\n\
                    MYID2,hello world,6,\"Fri, 14 Feb 2025 15:10:34 GMT\"";
-        let (delimiter, rdr) =
-            GoogleCloudStorageCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
-        let rows = GoogleCloudStorageCSVContent::csv_to_rows(rdr, delimiter).await?;
+        let (delimiter, rdr) = BucketCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
+        let rows = BucketCSVContent::csv_to_rows(rdr, delimiter).await?;
 
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0].row_id, "MYID1");
@@ -477,9 +477,8 @@ BAR,acme";
         let csv = "hellWorld,super-fast,__dust_id,c/foo,DATE\n\
                    1,2.23,foo0,3,2025-02-14T15:06:52.380Z\n\
                    4,hello world,foo1,6,\"Fri, 14 Feb 2025 15:10:34 GMT\"";
-        let (delimiter, rdr) =
-            GoogleCloudStorageCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
-        let rows = GoogleCloudStorageCSVContent::csv_to_rows(rdr, delimiter).await?;
+        let (delimiter, rdr) = BucketCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
+        let rows = BucketCSVContent::csv_to_rows(rdr, delimiter).await?;
 
         assert_eq!(rows.len(), 2);
 
@@ -505,17 +504,13 @@ BAR,acme";
     async fn test_csv_errors() -> anyhow::Result<()> {
         // Test empty CSV
         let csv = "";
-        let (delimiter, rdr) =
-            GoogleCloudStorageCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
-        assert!(GoogleCloudStorageCSVContent::csv_to_rows(rdr, delimiter)
-            .await
-            .is_err());
+        let (delimiter, rdr) = BucketCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
+        assert!(BucketCSVContent::csv_to_rows(rdr, delimiter).await.is_err());
 
         // Test CSV with only headers
         let csv = "header1,header2";
-        let (delimiter, rdr) =
-            GoogleCloudStorageCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
-        let rows = GoogleCloudStorageCSVContent::csv_to_rows(rdr, delimiter).await?;
+        let (delimiter, rdr) = BucketCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
+        let rows = BucketCSVContent::csv_to_rows(rdr, delimiter).await?;
         assert_eq!(rows.len(), 0);
 
         // Test CSV with too many columns (if MAX_TABLE_COLUMNS is defined)
@@ -526,11 +521,8 @@ BAR,acme";
             }
             csv.push_str(&format!("header{}", i));
         }
-        let (delimiter, rdr) =
-            GoogleCloudStorageCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
-        assert!(GoogleCloudStorageCSVContent::csv_to_rows(rdr, delimiter)
-            .await
-            .is_err());
+        let (delimiter, rdr) = BucketCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
+        assert!(BucketCSVContent::csv_to_rows(rdr, delimiter).await.is_err());
 
         Ok(())
     }
@@ -545,9 +537,8 @@ BAR,acme";
                     , , ,FALSE, \n\
                     , , ,t , \n\
                    bar,0,23123.0,false,\"Fri, 14 Feb 2025 15:10:34 GMT\"";
-        let (delimiter, rdr) =
-            GoogleCloudStorageCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
-        let rows = Arc::new(GoogleCloudStorageCSVContent::csv_to_rows(rdr, delimiter).await?);
+        let (delimiter, rdr) = BucketCSVContent::find_delimiter(std::io::Cursor::new(csv)).await?;
+        let rows = Arc::new(BucketCSVContent::csv_to_rows(rdr, delimiter).await?);
         let schema = TableSchema::from_rows_async(rows).await?;
 
         assert_eq!(schema.columns()[0].value_type, TableSchemaFieldType::Text);
@@ -566,10 +557,7 @@ BAR,acme";
     fn test_decode_to_utf8() -> anyhow::Result<()> {
         // ASCII input pass-through.
         let utf8 = b"a,b,c\n1,2,3".to_vec();
-        assert_eq!(
-            GoogleCloudStorageCSVContent::decode_to_utf8(utf8.clone())?,
-            utf8
-        );
+        assert_eq!(BucketCSVContent::decode_to_utf8(utf8.clone())?, utf8);
 
         // UTF-16 LE with BOM transcodes to UTF-8 (BOM stripped).
         let mut utf16_le = vec![0xFF, 0xFE];
@@ -577,7 +565,7 @@ BAR,acme";
             utf16_le.extend_from_slice(&c.to_le_bytes());
         }
         assert_eq!(
-            GoogleCloudStorageCSVContent::decode_to_utf8(utf16_le)?,
+            BucketCSVContent::decode_to_utf8(utf16_le)?,
             b"a\tb\n1\t2".to_vec()
         );
 
@@ -587,7 +575,7 @@ BAR,acme";
             utf16_be.extend_from_slice(&c.to_be_bytes());
         }
         assert_eq!(
-            GoogleCloudStorageCSVContent::decode_to_utf8(utf16_be)?,
+            BucketCSVContent::decode_to_utf8(utf16_be)?,
             b"a\tb\n1\t2".to_vec()
         );
 
@@ -597,14 +585,14 @@ BAR,acme";
             utf16_le_emoji.extend_from_slice(&c.to_le_bytes());
         }
         assert_eq!(
-            GoogleCloudStorageCSVContent::decode_to_utf8(utf16_le_emoji)?,
+            BucketCSVContent::decode_to_utf8(utf16_le_emoji)?,
             "a\t🦄".as_bytes().to_vec()
         );
 
         // Valid UTF-8 with non-ASCII passes through untouched.
         let utf8_accents = "name,note\ncafé,“quoted”".as_bytes().to_vec();
         assert_eq!(
-            GoogleCloudStorageCSVContent::decode_to_utf8(utf8_accents.clone())?,
+            BucketCSVContent::decode_to_utf8(utf8_accents.clone())?,
             utf8_accents
         );
 
@@ -617,13 +605,13 @@ BAR,acme";
         windows_1252.extend_from_slice(b"quoted");
         windows_1252.push(0x94); // ”
         assert_eq!(
-            GoogleCloudStorageCSVContent::decode_to_utf8(windows_1252)?,
+            BucketCSVContent::decode_to_utf8(windows_1252)?,
             "name,note\ncafé,“quoted”".as_bytes().to_vec()
         );
 
         // Genuinely binary content (NUL bytes, invalid UTF-8) fails cleanly.
         let binary = vec![0x89, 0x50, 0x4E, 0x47, 0x00, 0x00, 0x00, 0x0D, 0xFF, 0x81];
-        match GoogleCloudStorageCSVContent::decode_to_utf8(binary) {
+        match BucketCSVContent::decode_to_utf8(binary) {
             Ok(_) => panic!("expected binary content to fail decoding"),
             Err(e) => {
                 let msg = e.to_string();
@@ -646,10 +634,10 @@ BAR,acme";
         csv.push(0xE9); // é
         csv.extend_from_slice(b",2");
 
-        let content = GoogleCloudStorageCSVContent::decode_to_utf8(csv)?;
+        let content = BucketCSVContent::decode_to_utf8(csv)?;
         let (delimiter, rdr) =
-            GoogleCloudStorageCSVContent::find_delimiter(std::io::Cursor::new(content)).await?;
-        let rows = GoogleCloudStorageCSVContent::csv_to_rows(rdr, delimiter).await?;
+            BucketCSVContent::find_delimiter(std::io::Cursor::new(content)).await?;
+        let rows = BucketCSVContent::csv_to_rows(rdr, delimiter).await?;
 
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0].value()["name"], "café");
