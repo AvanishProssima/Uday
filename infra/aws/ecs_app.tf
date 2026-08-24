@@ -200,6 +200,9 @@ locals {
     core       = { images = ["dust/core"], log_groups = ["/aws/ecs/${local.name_prefix}-core"], secret = "core" }
     oauth      = { images = ["dust/oauth"], log_groups = ["/aws/ecs/${local.name_prefix}-oauth"], secret = "oauth" }
     connectors = { images = ["dust/connectors"], log_groups = ["/aws/ecs/${local.name_prefix}-connectors", "/aws/ecs/${local.name_prefix}-connectors-workers"], secret = "connectors" }
+    # tika: thin upstream image, no app secrets - but the execution role
+    # still needs ECR pull (granted repo-wide) + the awslogs group.
+    tika = { images = ["dust/tika"], log_groups = ["/aws/ecs/${local.name_prefix}-tika"], secret = "" }
   }
 }
 
@@ -223,41 +226,48 @@ resource "aws_iam_role_policy" "d2_execution" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "PullOwnImages"
-        Effect = "Allow"
-        Action = [
-          "ecr:BatchGetImage",
-          "ecr:GetDownloadUrlForLayer",
-        ]
-        Resource = [for repo in each.value.images : aws_ecr_repository.main[repo].arn]
-      },
-      {
-        # Global API - no resource ARN exists for the authorization exchange.
-        Sid      = "EcrAuth"
-        Effect   = "Allow"
-        Action   = ["ecr:GetAuthorizationToken"]
-        Resource = "*"
-      },
-      {
-        Sid    = "WriteOwnLogs"
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogStream",
-          "logs:PutLogEvents",
-        ]
-        Resource = [for lg in each.value.log_groups : "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:${lg}:*"]
-      },
-      {
-        # Scoped to the family's ONE secret (C5 lesson: bare ARN + :* covers
-        # the ARN itself and its versions; never secretsmanager:*).
-        Sid      = "ReadOwnSecret"
-        Effect   = "Allow"
-        Action   = ["secretsmanager:GetSecretValue"]
-        Resource = [aws_secretsmanager_secret.d2[each.value.secret].arn, "${aws_secretsmanager_secret.d2[each.value.secret].arn}:*"]
-      },
-    ]
+    # The secret statement is appended ONLY for families that inject one
+    # (secret != ""): tika (#104) is a thin upstream image with no app
+    # secrets and must not hold GetSecretValue on any family's secret.
+    Statement = concat(
+      [
+        {
+          Sid    = "PullOwnImages"
+          Effect = "Allow"
+          Action = [
+            "ecr:BatchGetImage",
+            "ecr:GetDownloadUrlForLayer",
+          ]
+          Resource = [for repo in each.value.images : aws_ecr_repository.main[repo].arn]
+        },
+        {
+          # Global API - no resource ARN exists for the authorization exchange.
+          Sid      = "EcrAuth"
+          Effect   = "Allow"
+          Action   = ["ecr:GetAuthorizationToken"]
+          Resource = "*"
+        },
+        {
+          Sid    = "WriteOwnLogs"
+          Effect = "Allow"
+          Action = [
+            "logs:CreateLogStream",
+            "logs:PutLogEvents",
+          ]
+          Resource = [for lg in each.value.log_groups : "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:${lg}:*"]
+        },
+      ],
+      each.value.secret == "" ? [] : [
+        {
+          # Scoped to the family's ONE secret (C5 lesson: bare ARN + :*
+          # covers the ARN itself and its versions; never secretsmanager:*).
+          Sid      = "ReadOwnSecret"
+          Effect   = "Allow"
+          Action   = ["secretsmanager:GetSecretValue"]
+          Resource = [aws_secretsmanager_secret.d2[each.value.secret].arn, "${aws_secretsmanager_secret.d2[each.value.secret].arn}:*"]
+        },
+      ]
+    )
   })
 }
 
@@ -291,6 +301,13 @@ resource "aws_security_group" "d2_app_task" {
     self        = true
   }
 
+  ingress {
+    description = "Inter-service: tika 9998 (every family to tika via Cloud Map)"
+    from_port   = 9998
+    to_port     = 9998
+    protocol    = "tcp"
+    self        = true
+  }
   ingress {
     description = "Inter-service: core-api 3001 (front-api to core via Cloud Map)"
     from_port   = 3001
@@ -366,7 +383,7 @@ resource "aws_service_discovery_private_dns_namespace" "app" {
 # of DNS answers); the provider marks the old failure_threshold argument
 # deprecated. D3 owns substantive readiness probes.
 resource "aws_service_discovery_service" "d2" {
-  for_each = toset(["core-api", "oauth", "connectors", "front-api"])
+  for_each = toset(["core-api", "oauth", "connectors", "front-api", "tika"])
 
   name         = each.value
   namespace_id = aws_service_discovery_private_dns_namespace.app.id
@@ -405,6 +422,7 @@ locals {
     oauth      = "http://oauth.prossima.internal:3006"
     connectors = "http://connectors.prossima.internal:3002"
     front_api  = "http://front-api.prossima.internal:3000"
+    tika       = "http://tika.prossima.internal:9998"
   }
 
   # Public URLs (the ALB is the only internet entry point; the Hostinger
@@ -623,6 +641,9 @@ locals {
     # DUST_CLIENT_FACING_URL fallback) every bot reply 500s. Public app
     # origin, same value the front family serves under.
     { name = "DUST_APP_URL", value = local.public_urls.app },
+    # Binary-document text extraction (#104): the tika service on Cloud Map
+    # (the TextExtraction client calls ${URL}/tika/).
+    { name = "TEXT_EXTRACTION_URL", value = local.cloudmap.tika },
     # Self-hosted Temporal (C5). TEMPORAL_ADDRESS is tfvars-pinned to the
     # live task ENI IP - README D2 documents refreshing it after any
     # temporal redeploy (incl. the ~weekly rotation-Lambda force-deploy)
@@ -943,6 +964,97 @@ resource "aws_ecs_service" "connectors_workers" {
   })
 }
 
+# (7c) tika text extraction (#104): the binary-document extraction service
+# (PDF/DOCX/XLSX/PPT -> text/HTML) behind Cloud Map. Every family that
+# reads TEXT_EXTRACTION_URL calls ${URL}/tika/ (front-api processing + files
+# tool, front-workers, connectors file pipeline). Thin upstream image
+# (digest-pinned, OCR flavor - the main paths pass enableOcr=true); internal
+# only (no ALB, no public route); no app secrets.
+resource "aws_ecs_task_definition" "tika" {
+  family                   = "${local.name_prefix}-tika"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  # The FULL flavor runs tesseract for OCR; large PDFs spike heap. 4096 is
+  # the 1-vCPU bracket ceiling.
+  cpu                = 1024
+  memory             = 4096
+  execution_role_arn = aws_iam_role.d2_execution["tika"].arn
+  # No task role: tika touches no AWS APIs.
+  task_role_arn = null
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "tika"
+      image     = "${local.ecr_registry}/dust/tika:latest"
+      essential = true
+
+      portMappings = [
+        {
+          containerPort = 9998
+          protocol      = "tcp"
+        },
+      ]
+
+      # Trivial liveness (pid 1 = the JVM alive), same reasoning as the
+      # workers services: no curl guaranteed in the upstream image, and
+      # extraction failures surface in the CALLERS' error paths.
+      healthCheck = {
+        command     = ["CMD-SHELL", "kill -0 1"]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 60
+      }
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2["tika"].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "tika"
+        }
+      }
+    },
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-tika"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_service" "tika" {
+  name            = "${local.name_prefix}-tika"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.tika.arn
+  desired_count   = 1
+
+  launch_type = "FARGATE"
+
+  network_configuration {
+    subnets          = aws_subnet.private[*].id
+    security_groups  = [aws_security_group.d2_app_task.id]
+    assign_public_ip = false
+  }
+
+  # Internal only: no ALB. The Cloud Map name is how callers reach it.
+  service_registries {
+    registry_arn = aws_service_discovery_service.d2["tika"].arn
+  }
+
+  depends_on = [aws_iam_role_policy.d2_execution["tika"]]
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-tika"
+    Phase = "D"
+  })
+}
+
 # (10) front family task definitions. front-api and front-workers are TWO
 # images (two ECR repos, two baked CMDs from the same Dockerfile) sharing ONE
 # secret and ONE env contract - a local keeps them in lockstep.
@@ -967,6 +1079,10 @@ locals {
       # per use (audit F5/W1-4). REMOVE this entry at E6; the code default
       # is enabled (config.getDisableSandboxTools).
       { name = "DISABLE_SANDBOX_TOOLS", value = "true" },
+      # Binary-document text extraction (#104): the tika service on Cloud
+      # Map (the TextExtraction client calls ${URL}/tika/). Shared by
+      # front-api (processing + files tool) and front-workers.
+      { name = "TEXT_EXTRACTION_URL", value = local.cloudmap.tika },
       # node-redis defaults rejectUnauthorized=true and ElastiCache certs
       # chain to the Amazon roots (NOT in Node's trust store) - without a
       # CA, every rediss:// command fails at handshake (redis_tls.ts). The

@@ -2,8 +2,8 @@
 # ECR — one repo per service image. Phase B4's build-aws.yml pushes here;
 # Phase D's ECS tasks pull from here over the ecr.dkr VPC endpoint.
 #
-# 7 services: front-api, front-workers (both built from front.Dockerfile,
-# different targets), core, connectors, oauth, egress-proxy, litellm.
+# 8 components: front-api, front-workers (both built from front.Dockerfile,
+# different targets), core, connectors, oauth, egress-proxy, litellm, tika.
 # ---------------------------------------------------------------------------
 
 locals {
@@ -18,6 +18,7 @@ locals {
     "dust/oauth",
     "dust/egress-proxy",
     "dust/litellm",
+    "dust/tika",
   ]
 }
 
@@ -39,7 +40,7 @@ resource "aws_ecr_repository" "main" {
   # NOTE (AWS provider v6): the per-repo `image_scanning { scan_on_push }` block
   # was removed. Scan-on-push is now configured account-wide via
   # aws_ecr_registry_scanning_configuration below, which is the v6 idiom and
-  # lets one rule cover all 7 repos.
+  # lets one rule cover all 8 repos.
 
   # SSE-KMS with the foundation key. (ECR also offers AES256 default; we use the
   # CMK so the Phase F cost-allocation + key-rotation story is uniform.)

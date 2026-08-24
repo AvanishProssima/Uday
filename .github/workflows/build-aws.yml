@@ -28,6 +28,7 @@ on:
           - oauth
           - egress-proxy
           - litellm
+          - tika
   push:
     branches: [main]
 
@@ -53,7 +54,7 @@ jobs:
       - id: set
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            echo 'matrix=["front-api","front-workers","core","connectors","oauth","egress-proxy","litellm"]' >> "$GITHUB_OUTPUT"
+            echo 'matrix=["front-api","front-workers","core","connectors","oauth","egress-proxy","litellm","tika"]' >> "$GITHUB_OUTPUT"
           else
             # Single dispatched component → one-element matrix.
             echo "matrix=[\"${{ inputs.component }}\"]" >> "$GITHUB_OUTPUT"
@@ -235,6 +236,7 @@ jobs:
             # ARGs, so the generic BUILD_ARGS/COMMIT_HASH flags below are
             # harmlessly ignored (Docker warns, does not fail).
             litellm)       DOCKERFILE="litellm.Dockerfile" ;;
+            tika)          DOCKERFILE="tika.Dockerfile" ;;
             *) echo "::error::Unknown component ${{ matrix.component }}"; exit 1 ;;
           esac
 
