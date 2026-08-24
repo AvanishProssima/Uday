@@ -4,7 +4,8 @@ import type { Span as DDSpan, Tracer as DDTracer } from "dd-trace";
 
 /**
  * Minimal tracer interface matching the dd-trace API surface we actually use.
- * In development, a noop implementation is used to skip loading dd-trace.
+ * The noop implementation is used in development AND wherever no Datadog API
+ * key is configured (dd-trace initializes its exporters unconditionally).
  */
 interface TracerLike {
   scope(): { active(): SpanLike | null };

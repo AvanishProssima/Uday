@@ -46,23 +46,69 @@ guard_untargeted_mutations() {
   local action="$1"
   shift
 
-  for arg in "$@"; do
+  # One override knob, honored everywhere it is mentioned below.
+  if [ "${TF_ALLOW_UNTARGETED:-0}" = "1" ]; then
+    echo "⚠  TF_ALLOW_UNTARGETED=1 — '$action' ALLOWED despite the park-list."
+    return 0
+  fi
+
+  local args=("$@")
+  local has_target=0
+  local has_plan_file=0
+  local i arg address
+
+  # A -target arg means a deliberate scoped invocation; a saved-plan file
+  # (README runbook flow: `./tf.sh apply refresh.tfplan`, plan built
+  # targeted) is also a prepared action - warned below, not blocked. But
+  # targeting a PARKED address directly is the exact mutation this guard
+  # exists to stop: refuse it regardless.
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    arg="${args[$i]}"
     case "$arg" in
-      *-target*) return 0 ;;
+      -target=* | --target=*)
+        has_target=1
+        address="${arg#*-target=}"
+        for parked in "${PARKED_RESOURCES[@]}"; do
+          if [ "$address" = "$parked" ]; then
+            echo "FATAL: '$action' targets parked resource $address — refused." >&2
+            echo "        $address is parked until PR #84 merges (an apply PUTs the" >&2
+            echo "        2-statement role policy back and re-breaks temporal, 2026-08-20)." >&2
+            echo "        Operator break-glass: TF_ALLOW_UNTARGETED=1 ./tf.sh $action" >&2
+            exit 1
+          fi
+        done
+        ;;
+      -target | --target)
+        has_target=1
+        if ((i + 1 < ${#args[@]})); then
+          address="${args[$((i + 1))]}"
+          for parked in "${PARKED_RESOURCES[@]}"; do
+            if [ "$address" = "$parked" ]; then
+              echo "FATAL: '$action' targets parked resource $address — refused." >&2
+              echo "        Operator break-glass: TF_ALLOW_UNTARGETED=1 ./tf.sh $action" >&2
+              exit 1
+            fi
+          done
+        fi
+        ;;
+      *.tfplan) has_plan_file=1 ;;
     esac
   done
 
-  if [ "${TF_ALLOW_UNTARGETED:-0}" = "1" ]; then
-    echo "⚠  TF_ALLOW_UNTARGETED=1 — untargeted '$action' ALLOWED despite the park-list."
+  if [ "$has_target" = "1" ] || [ "$has_plan_file" = "1" ]; then
+    if [ "$has_plan_file" = "1" ] && [ "$has_target" = "0" ]; then
+      echo "⚠  Saved-plan apply: verify the plan was built targeted (no park-list mutations)."
+    fi
     return 0
   fi
 
   echo "FATAL: untargeted '$action' refused — the temporal park-list is live:" >&2
   printf '        - %s\n' "${PARKED_RESOURCES[@]}" >&2
-  cat >&2 <<'MSG'
+  cat >&2 <<MSG
         An untargeted apply PUTs the 2-statement temporal role policy back and
         re-breaks the service (2026-08-20 incident). Either:
           - target your changes explicitly:  ./tf.sh apply -target=<address>
+          - apply a saved targeted plan:     ./tf.sh apply <name>.tfplan
           - resolve the park (merge #84, apply, then empty the list in tf.sh)
           - operator break-glass:             TF_ALLOW_UNTARGETED=1 ./tf.sh $action
 MSG

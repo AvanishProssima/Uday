@@ -1,5 +1,6 @@
 import { sortEndpointsByPreferredRegion } from "@app/lib/llms/utils/sort_endpoints";
 import { STREAM_ENDPOINTS } from "@app/lib/model_constructors/stream";
+import type { Host } from "@app/lib/model_constructors/types/hosts";
 import {
   ANTHROPIC_HOST,
   LITELLM_HOST,
@@ -196,9 +197,17 @@ describe("sortEndpointsByPreferredRegion", () => {
     // endpoints goes together with the D5 service deployment; update this
     // test as part of that change, deliberately.
     it("registers no LiteLLM-host endpoints before D5 deploys the proxy", () => {
-      const litellmEndpointIds = Object.keys(STREAM_ENDPOINTS).filter((id) =>
-        id.includes("/litellm")
-      );
+      // Compare inside a helper with a widened parameter: at the compare
+      // site the endpoint value type has narrowed past "litellm" (zero
+      // LiteLLM endpoints registered — the type system itself proving the
+      // absence; a direct compare is flagged TS2367). The helper keeps this
+      // a LIVE runtime tripwire for the D5 re-add, which must flip this
+      // test deliberately.
+      const isLitellmHost = (host: Host): boolean => host === LITELLM_HOST;
+
+      const litellmEndpointIds = Object.entries(STREAM_ENDPOINTS)
+        .filter(([, endpoint]) => isLitellmHost(endpoint.host))
+        .map(([id]) => id);
 
       expect(litellmEndpointIds).toEqual([]);
     });

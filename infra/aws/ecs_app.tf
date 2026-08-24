@@ -1014,9 +1014,9 @@ resource "aws_ecs_task_definition" "front_workers" {
   network_mode             = "awsvpc"
   cpu                      = 1024
   # 4096 (was 2048): ~30 Temporal workers in ONE Node process OOM-looped at
-  # 2048 (live exit-137 cycles 2026-08-22, audit L2). 1 vCPU supports up to
-  # 4GB; NODE_OPTIONS below caps the V8 heap at 3072 so ~1GB stays for
-  # native/stack/buffers.
+  # 2048 (live exit-137 cycles 2026-08-22, audit L2). 4096 is the ceiling of
+  # Fargate's 1-vCPU bracket; NODE_OPTIONS below caps the V8 heap at 3072 so
+  # ~1GB stays for native/stack/buffers.
   memory             = 4096
   execution_role_arn = aws_iam_role.d2_execution["front"].arn
   # Workers move bucket data (upsert queue, traces) - same C6 policy.
