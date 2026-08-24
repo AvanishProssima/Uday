@@ -184,6 +184,24 @@ resource "aws_iam_role_policy_attachment" "d2_connectors_task_s3" {
   policy_arn = aws_iam_policy.connectors_task_s3.arn
 }
 
+# #88: the CORE task role (the Rust storage port's default-credential-chain
+# principal - no GCP credentials are or should be present in core tasks).
+resource "aws_iam_role" "d2_core_task" {
+  name               = "${local.name_prefix}-core-task-role"
+  assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume.json
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-core-task-role"
+    Phase = "D"
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "d2_core_task_s3" {
+  # The #88 policy (s3.tf) - scoped to the 3 core object-storage buckets.
+  role       = aws_iam_role.d2_core_task.name
+  policy_arn = aws_iam_policy.core_task_s3.arn
+}
+
 # (4) Execution roles: exactly what ECS needs to start each family's tasks -
 # pull the family's image(s) from ECR, write the family's logs, read the
 # family's ONE secret. The C5 scoping lesson ( incident 2026-08-20): every
@@ -460,7 +478,7 @@ resource "aws_ecs_task_definition" "core" {
   cpu                      = 1024
   memory                   = 2048
   execution_role_arn       = aws_iam_role.d2_execution["core"].arn
-  task_role_arn            = null
+  task_role_arn            = aws_iam_role.d2_core_task.arn
 
   runtime_platform {
     operating_system_family = "LINUX"
@@ -494,6 +512,12 @@ resource "aws_ecs_task_definition" "core" {
 
       environment = [
         { name = "CORE_PORT", value = "3001" },
+        # #88: the Rust object-storage port - same switch the Node services
+        # use; the 3 buckets the core stores read/write (app_buckets map).
+        { name = "STORAGE_BACKEND", value = "s3" },
+        { name = local.app_buckets["tables"], value = aws_s3_bucket.app["tables"].id },
+        { name = local.app_buckets["table-updates"], value = aws_s3_bucket.app["table-updates"].id },
+        { name = local.app_buckets["data-sources"], value = aws_s3_bucket.app["data-sources"].id },
         { name = "RUST_LOG", value = "info" },
         { name = "ELASTICSEARCH_URL", value = "https://${aws_opensearch_domain.app.endpoint}" },
         { name = "ELASTICSEARCH_USERNAME", value = var.opensearch_master_username },

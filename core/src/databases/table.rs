@@ -18,11 +18,11 @@ use crate::databases::table_upserts_background_worker::{
     TableUpsertActivityData, REDIS_CLIENT, REDIS_LOCK_TTL_SECONDS, REDIS_TABLE_UPSERT_HASH_NAME,
     REDIS_URI,
 };
-use crate::databases_store::gcs_background::GoogleCloudStorageBackgroundProcessingStore;
+use crate::databases_store::gcs_background::ObjectStorageBackgroundProcessingStore;
 use crate::search_stores::search_store::NodeItem;
 use crate::{
     data_sources::node::ProviderVisibility,
-    databases::{csv::GoogleCloudStorageCSVContent, database::HasValue, table_schema::TableSchema},
+    databases::{csv::BucketCSVContent, database::HasValue, table_schema::TableSchema},
     databases_store::store::DatabasesStore,
     project::Project,
     search_filter::{Filterable, SearchFilter},
@@ -480,9 +480,7 @@ impl LocalTable {
             let result = {
                 // Run the two operations concurrently, as they are independent
                 let delete_future =
-                    GoogleCloudStorageBackgroundProcessingStore::delete_all_files_for_table(
-                        &self.table,
-                    );
+                    ObjectStorageBackgroundProcessingStore::delete_all_files_for_table(&self.table);
                 let upsert_future = self.upsert_rows_gcs(store, databases_store, rows, truncate);
 
                 let results = try_join_all(vec![
@@ -636,10 +634,8 @@ impl LocalTable {
         // not affected (they don't go through this path) and reset the pending files, so they
         // remain a way to recover a wedged table.
         let pending_files =
-            GoogleCloudStorageBackgroundProcessingStore::get_gcs_csv_file_names_for_table(
-                &self.table,
-            )
-            .await?;
+            ObjectStorageBackgroundProcessingStore::list_csv_file_names_for_table(&self.table)
+                .await?;
         if pending_files.len() >= MAX_PENDING_UPSERT_FILES {
             return Err(TableUpsertError::TooManyPendingUpserts {
                 max: MAX_PENDING_UPSERT_FILES,
@@ -654,12 +650,8 @@ impl LocalTable {
         // Write the rows to GCS for the worker to process
         let rows_arc = Arc::new(rows);
         let schema = TableSchema::from_rows_async(rows_arc.clone()).await?;
-        GoogleCloudStorageBackgroundProcessingStore::write_rows_to_csv(
-            &self.table,
-            &schema,
-            &rows_arc,
-        )
-        .await?;
+        ObjectStorageBackgroundProcessingStore::write_rows_to_csv(&self.table, &schema, &rows_arc)
+            .await?;
 
         // Tell the worker that there are things to process for this table.
         let upsert_call = TableUpsertActivityData {
@@ -699,7 +691,7 @@ impl LocalTable {
 
         info!(bucket, bucket_csv_path, "CSV upsert started");
 
-        let rows = GoogleCloudStorageCSVContent {
+        let rows = BucketCSVContent {
             bucket: bucket.to_string(),
             bucket_csv_path: bucket_csv_path.to_string(),
         }
@@ -822,7 +814,7 @@ impl LocalTable {
     pub async fn validate_csv_content(bucket: &str, bucket_csv_path: &str) -> Result<TableSchema> {
         let now = utils::now();
         let rows = Arc::new(
-            GoogleCloudStorageCSVContent {
+            BucketCSVContent {
                 bucket: bucket.to_string(),
                 bucket_csv_path: bucket_csv_path.to_string(),
             }

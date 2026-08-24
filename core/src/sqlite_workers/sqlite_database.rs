@@ -3,7 +3,7 @@ use crate::{
         database::QueryResult, table::LocalTable,
         transient_database::get_transient_database_unique_table_names,
     },
-    databases_store::{gcs::GoogleCloudStorageDatabasesStore, store::DatabasesStore},
+    databases_store::{gcs::ObjectStorageDatabasesStore, store::DatabasesStore},
     utils,
 };
 use anyhow::{anyhow, Result};
@@ -254,8 +254,8 @@ async fn create_in_memory_sqlite_db_with_csv(
 
             async move {
                 let mut stream = Object::download_streamed(
-                    &GoogleCloudStorageDatabasesStore::get_bucket()?,
-                    &GoogleCloudStorageDatabasesStore::get_csv_storage_file_path(&table.table),
+                    &ObjectStorageDatabasesStore::get_bucket()?,
+                    &ObjectStorageDatabasesStore::get_csv_storage_file_path(&table.table),
                 )
                 .await?;
                 let mut temp_file = NamedTempFile::new()?;
