@@ -1013,8 +1013,12 @@ resource "aws_ecs_task_definition" "front_workers" {
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = 1024
-  memory                   = 2048
-  execution_role_arn       = aws_iam_role.d2_execution["front"].arn
+  # 4096 (was 2048): ~30 Temporal workers in ONE Node process OOM-looped at
+  # 2048 (live exit-137 cycles 2026-08-22, audit L2). 1 vCPU supports up to
+  # 4GB; NODE_OPTIONS below caps the V8 heap at 3072 so ~1GB stays for
+  # native/stack/buffers.
+  memory             = 4096
+  execution_role_arn = aws_iam_role.d2_execution["front"].arn
   # Workers move bucket data (upsert queue, traces) - same C6 policy.
   task_role_arn = aws_iam_role.d2_front_task.arn
 
@@ -1036,7 +1040,14 @@ resource "aws_ecs_task_definition" "front_workers" {
       # stop_timeout drains in-flight workflow activities on deploy/stop.
       stopTimeout = 120
 
-      environment = local.d2_front_common_env
+      # Worker-only heap ceiling for the 4096 MB task: one Node process
+      # hosts ~30 Temporal workers; without a cap V8 grows toward the
+      # container limit and the OOM killer interrupts in-flight workflow
+      # activities (audit L2). NOT on front-api (its own sizing).
+      environment = concat(
+        local.d2_front_common_env,
+        [{ name = "NODE_OPTIONS", value = "--max-old-space-size=3072" }]
+      )
 
       secrets = local.d2_front_common_secrets
 

@@ -1,3 +1,4 @@
+import config from "@app/lib/api/config";
 import { isDevelopment } from "@app/types/shared/env";
 import type { Span as DDSpan, Tracer as DDTracer } from "dd-trace";
 
@@ -54,7 +55,11 @@ const noopTracer: TracerLike = {
 
 let tracer: TracerLike;
 
-if (isDevelopment()) {
+// dd-trace initializes its exporters (agent on localhost:8125 by default)
+// even without an API key — per-process overhead and log noise wherever no
+// Datadog agent exists (ECS tasks, local dev). The real tracer loads only
+// when a key is configured; everything else gets the noop.
+if (isDevelopment() || !config.getOptionalDatadogApiKey()) {
   tracer = noopTracer;
 } else {
   // Side-effect import ensures dd-trace/init is available at runtime.

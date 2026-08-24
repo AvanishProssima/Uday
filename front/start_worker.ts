@@ -1,3 +1,4 @@
+import config from "@app/lib/api/config";
 import logger from "@app/logger/logger";
 import type { WorkerName } from "@app/temporal/worker_registry";
 import {
@@ -29,15 +30,24 @@ const pinoAdapter: Logger = {
   trace: (msg: string, meta: object) => logger.trace(meta ?? {}, msg),
 };
 
-// Install once per process — before creating Worker/Client.
+// Install once per process — before creating Worker/Client. The metrics
+// exporter is opt-in via WORKER_METRICS_OTEL_URL: with no endpoint
+// configured, telemetryOptions is omitted entirely rather than pointing at
+// an unreachable agent (the old hard-coded k8s Datadog name produced a
+// dead exporter erroring per-scrape in ECS).
+const metricsOtelUrl = config.getOptionalWorkerMetricsOtelUrl();
+
 Runtime.install({
   logger: pinoAdapter,
-  telemetryOptions: {
-    metrics: {
-      // Datadog Agent OTLP gRPC (4317).
-      otel: { url: "grpc://datadog-agent.default.svc.cluster.local:4317" },
-    },
-  },
+  ...(metricsOtelUrl
+    ? {
+        telemetryOptions: {
+          metrics: {
+            otel: { url: metricsOtelUrl },
+          },
+        },
+      }
+    : {}),
 });
 
 async function runWorkers(workers: WorkerName[]) {
