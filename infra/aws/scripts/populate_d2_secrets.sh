@@ -246,6 +246,9 @@ p, m = build("oauth", ["OAUTH_DATABASE_URI", "OAUTH_ENCRYPTION_KEY", "REDIS_URI"
 # Enabling a provider = add the key here AND a task-def secrets entry.
 secrets["oauth"] = (p, m)
 
+p, m = build("temporal-datadog", ["DD_API_KEY"], [])
+secrets["temporal-datadog"] = (p, m)
+
 p, m = build("connectors",
     ["CONNECTORS_DATABASE_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",
      "REDIS_URI", "REDIS_CACHE_URI",
@@ -272,7 +275,7 @@ python3 -c "$PY" || exit 1
 # Matches ${local.name_prefix}-secret-* in ecs_app.tf; overridable via env
 # so a renamed prefix never silently diverges the script from state.
 PREFIX="${D2_SECRET_PREFIX:-prossima-prod-secret}"
-for name in front core oauth connectors; do
+for name in front core oauth connectors temporal-datadog; do
   COUNT=$(wc -l < "$TMPDIR_D2/manifest-$name.txt")
   echo ""
   echo "== $PREFIX-$name : $COUNT keys =="

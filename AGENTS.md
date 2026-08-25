@@ -2,6 +2,39 @@
 
 # Work history
 
+## C5 Temporal ECS — 2026-08-20 FireLens/Datadog incident, CONVERGED in Terraform (PR #84, branch ws-2/c5-temporal-firelens-role)
+
+**Incident:** `prossima-prod-temporal` crash-looped
+(ResourceInitializationError → AccessDenied logs:CreateLogStream). Root
+cause: task-def revisions :3/:4/:5 were registered OUT-OF-BAND (operator,
+Datadog agent + FireLens log_router); the router's awslogs writes go to
+`/ecs/ecs-aws-firelens-sidecar-container` (the AWS example's default name,
+created out-of-band, NO retention), which the execution role's policy did
+not cover. Fixed live via `put-role-policy` (3rd statement), then this PR
+CONVERGED the whole shape into Terraform (review round 1: codifying the
+permission alone would entrench the drift — the complete stack landed):
+
+- the firelens log group is a MANAGED `aws_cloudwatch_log_group` (adopted
+  via an `import` block; 30d retention — was unbounded, audit O4)
+- the temporal task def carries the full FireLens stack: app container
+  awsfirelens → Datadog (`apikey = $${DD_API_KEY}` — fluent-bit resolves it
+  from the ROUTER's env), datadog-agent (APM), log_router (fluent-bit,
+  awslogs to the managed group, no create-group)
+- the key lives in Secrets Manager (`prossima-prod-secret-temporal-datadog`,
+  zero versions in TF; populated via the populate script's temporal-datadog
+  family) — the plaintext era (:3-:6) ends
+- the role statement references the MANAGED group ARN; CreateLogGroup
+  dropped (TF guarantees the group)
+
+**⚠️ STILL OWED (operator):** rotate the Datadog key — it is embedded in
+PLAINTEXT in the already-registered revisions' documents (deregistration
+does not hide them), then populate the new value into
+`prossima-prod-secret-temporal-datadog` and roll temporal. After the
+post-merge apply converges the drift, the tf.sh temporal park-list can be
+emptied (#111 follows). The `diag*` task-def families remain cleanup
+candidates (audit O4).
+
+
 ## D2 ECS app services — implemented + two-axis-reviewed, plan/live-apply pending (added 2026-08-21; branch ws-4/d2-ecs-task-defs, NOT merged)
 
 **State: code-complete + review-fixed; the live apply is operator-gated and
