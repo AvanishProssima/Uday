@@ -191,6 +191,18 @@ pub mod mem_check;
 /// Rust mirror of front's lib/file_storage (#88).
 pub mod file_storage;
 
+/// Install the process-wide rustls CryptoProvider (ring). Required since
+/// #88 added aws-sdk-s3: its rustls pulls a SECOND provider (aws-lc-rs),
+/// and rustls 0.23 panics on first TLS use when two providers are compiled
+/// in without an explicit default — this bit the core task live at boot
+/// (Postgres TLS worked before because ring was the only provider).
+/// Idempotent; returns whether THIS call installed it.
+pub fn install_default_tls_provider() -> bool {
+    rustls::crypto::ring::default_provider()
+        .install_default()
+        .is_ok()
+}
+
 pub mod api {
     pub mod api_state;
     pub mod data_sources;
