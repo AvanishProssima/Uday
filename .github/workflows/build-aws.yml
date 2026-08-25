@@ -84,6 +84,13 @@ jobs:
     env:
       DEPOT_TOKEN: ${{ secrets.DEPOT_PROJECT_TOKEN }}
       DEPOT_PROJECT_ID: ${{ secrets.DEPOT_PROJECT_ID }}
+      # Build engine (2026-08-25: the Depot org trial ENDED - all 8 build jobs
+      # failed with permission_denied at the depot step). 'depot' (default)
+      # or 'docker' = buildx on the GHA runner; also auto-falls-back to
+      # buildx when DEPOT_TOKEN is absent. Flip back via the repo variable
+      # once Depot billing is configured:
+      #   gh variable set BUILD_ENGINE --body depot
+      BUILD_ENGINE: ${{ vars.BUILD_ENGINE || 'depot' }}
       DATADOG_API_KEY: ${{ secrets.DD_API_KEY }}
       DATADOG_CLIENT_TOKEN: ${{ secrets.DD_CLIENT_TOKEN }}
       VIRTUOSO_LICENSE_KEY: ${{ secrets.VIRTUOSO_LICENSE_KEY }}
@@ -207,8 +214,14 @@ jobs:
           BUILD_ARGS+=(--build-arg "NEXT_PUBLIC_BUILD_DATE=$(date +%s)")
           [[ -n "$VIRTUOSO_LICENSE_KEY" ]] && BUILD_ARGS+=(--build-arg "NEXT_PUBLIC_VIRTUOSO_LICENSE_KEY=${VIRTUOSO_LICENSE_KEY}")
 
-          depot build \
-            --project "$DEPOT_PROJECT_ID" \
+          ENGINE_ARGS=()
+          if [ "${BUILD_ENGINE}" = "docker" ] || [ -z "${DEPOT_TOKEN:-}" ]; then
+            echo "::notice::BUILD_ENGINE=docker (or no Depot token): building with buildx on the runner"
+            ENGINE_ARGS=(docker buildx build)
+          else
+            ENGINE_ARGS=(depot build --project "$DEPOT_PROJECT_ID")
+          fi
+          "${ENGINE_ARGS[@]}" \
             --platform linux/amd64 \
             --provenance=false \
             --target "$TARGET" \
@@ -250,8 +263,14 @@ jobs:
           # Datadog/Virtuoso ARGs, so this guard naturally no-ops for them.
           [[ -n "$DATADOG_API_KEY" ]] && BUILD_ARGS+=(--build-arg "DATADOG_API_KEY=${DATADOG_API_KEY}")
 
-          depot build \
-            --project "$DEPOT_PROJECT_ID" \
+          ENGINE_ARGS=()
+          if [ "${BUILD_ENGINE}" = "docker" ] || [ -z "${DEPOT_TOKEN:-}" ]; then
+            echo "::notice::BUILD_ENGINE=docker (or no Depot token): building with buildx on the runner"
+            ENGINE_ARGS=(docker buildx build)
+          else
+            ENGINE_ARGS=(depot build --project "$DEPOT_PROJECT_ID")
+          fi
+          "${ENGINE_ARGS[@]}" \
             --platform linux/amd64 \
             --provenance=false \
             -f "./dockerfiles/${DOCKERFILE}" \
