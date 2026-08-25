@@ -2,6 +2,72 @@
 
 # Work history
 
+## D2 CLOSE-OUT COMPLETE (Waves 0-3) — 13/16 tickets closed, app fully wired (added 2026-08-26)
+
+**State: every implementable D2 ticket is implemented, two-axis reviewed,
+deployed, and live-evidenced.** Spec #100 → 14 tracker tickets (#101-#113
++ reused #88/#89/#90) via the matt-pocock flow (to-spec → to-tickets →
+implement → code-review two-axis per batch). PRs #114-#122. Remaining:
+#108 (operator secrets election), #112 (operator WorkOS-prod/NOVU/DNS),
+#113 (final sweep → closes #14). The 2026-08-22 audit's wave plan is
+~fully executed — see `Production Grade/2026-08-26_D2-Closeout-Resolution.md`.
+
+**What landed (per ticket, evidence on the tracker):** #101 front-workers
+4096MB+heap-cap (OOM loop dead, 0 stopped tasks since); #102 the 11
+LiteLLM endpoints de-registered until D5 (sort-regression locks + registry
+tripwire — the type system itself proves absence); #103 the tf.sh apply
+guard (park-list machinery — enforced every apply of the close-out);
+#89 redis TLS for core+oauth via tokio-rustls-comp (GOTCHA: plain
+tls-rustls compiles async TLS against a tokio-rustls dep it never pulls);
+#90 connectors-workers service; #105 sandbox fail-clean +
+DISABLE_SANDBOX_TOOLS kill-switch folded into isComputerFeatureEnabled;
+#106 MCP discovery on the API origin (200 JSON live); #107 real commit
+hash in images (GOTCHA: Docker ARGs do not cross FROM boundaries — one
+stage exported the ENV without re-declaring the ARG, expanding EMPTY);
+#109 env-check moved to front/lib + 5 probes + workers boot gate;
+#110 worker supervision (injectable seam + honest exit-1); #104 the tika
+service (digest-pinned thin build, 8th ECR component, in-VPC probe 200);
+#88 the core Rust storage port (file_storage/{mod,gcs,s3} behind
+STORAGE_BACKEND, 4 sites incl. the sqlite download the review caught,
+table-updates bucket, core task role; S3 suite 3/3 live); #111 Temporal
+on Cloud Map (temporal.prossima.internal — the tfvars ENI-IP pin, its
+validation regex, and the IP-refresh runbook are DELETED).
+
+**PR #84 (parked since 08-20) converged:** reviewer's 2xP2 answered with
+the complete solution — managed firelens log group (import block, 30d
+retention), the FireLens/Datadog stack IN the managed temporal task def
+(key via Secrets Manager, $${DD_API_KEY} fluent-bit substitution — the
+plaintext-key era ends; ROTATION STILL OPERATOR-OWED), policy references
+the managed ARN with CreateLogGroup dropped. Merged, convergence applied,
+**park-list EMPTIED — untargeted applies are safe again, first clean
+unrestricted plan since 2026-08-20.** Also: 18 core [[bin]]s got
+test=false (only sqlite-worker has tests — cargo test --all was linking
+~20 whole-graph harnesses).
+
+**Live incidents hit and fixed during the rollouts (all documented on the
+tracker):** (1) a #104 python-replace anchor with stale spacing silently
+no-op'd (tika log-group key missing → Invalid index at plan; lesson:
+ASSERT anchors); (2) rustls 0.23 panics at first TLS use when TWO crypto
+providers are compiled (our ring + aws-sdk's aws-lc-rs) — fixed with an
+idempotent install_default at core boot; (3) the core-CI disk class
+returned in 4 rounds (final root cause: step-local profile env built a
+SECOND full-debug dep tree beside the slim one — job-level env + runner
+cleanup + testless-bin links = 100/100 green); (4) the Depot org trial
+ENDED (8/8 build failures) — buildx fallback via BUILD_ENGINE variable
+(default depot, 'docker'=runner buildx, auto-fallback on missing token;
+8/8 green through it); (5) a connectors task-def revision drift reconciled
+targeted before it could roll back the tika URL.
+
+**Current system:** 7 app services + temporal + tika all RUNNING healthy;
+zero error-level logs across every group; healthz 200 with the real SHA;
+workers poll Temporal through the DNS name; env-check reports
+checked:44/criticalFailed:0 on every entry point.
+
+**Operator-owed (no urgency):** #108 secrets election, #112
+WorkOS-prod/NOVU/Hostinger-DNS (connectors + apex L1), Datadog key
+rotation, Depot billing (or keep buildx), then #113 closes D2 (#14).
+
+
 ## C5 Temporal ECS — 2026-08-20 FireLens/Datadog incident, CONVERGED in Terraform (PR #84, branch ws-2/c5-temporal-firelens-role)
 
 **Incident:** `prossima-prod-temporal` crash-looped
