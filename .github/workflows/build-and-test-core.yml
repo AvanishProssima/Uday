@@ -39,9 +39,30 @@ jobs:
     runs-on: ubuntu-latest
     # Circuit breaker: GHA default is 360 min.
     timeout-minutes: 45
+    # JOB-level build profile: every step shares ONE fingerprint. The
+    # SIGBUS/no-space class (2026-08-25, 3 rounds) was aggravated by the
+    # env living on the Test step only: `cargo run --bin init_db` (Setup
+    # Tables) built the whole dep tree with DEFAULT dev debug (~GBs of v8/
+    # sentencepiece/jemalloc/aws-lc debug info), then Test's slim profile
+    # changed every fingerprint and built a SECOND tree beside it. Slim for
+    # all steps: no debug info anywhere in CI (assertions don't need it),
+    # no incremental cache. Local/dev/prod builds are untouched.
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Free runner disk
+        # ubuntu-latest ships ~20GB of preinstalled toolchains this job never
+        # uses (dotnet, android, ghc, hhvm). The core target dir (v8 +
+        # sentencepiece + jemalloc + the aws smithy family) needs the room -
+        # the third no-space failure left <1GB free with tests still passing.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
 
       - name: Install minimal stable
         uses: dtolnay/rust-toolchain@aad518f59d88bae90133242f9ddac7f8bbc5dddf # 1.94.1
@@ -101,16 +122,7 @@ jobs:
           # consecutive runs, each killing a different link target). Debug info
           # is useless for CI assertions, so build tests without it.
           # Local/dev/prod builds are unaffected (profile.dev untouched).
-          CARGO_PROFILE_TEST_DEBUG: "0"
-          # 2026-08-25: #88's aws-config/aws-sdk-s3 (incl. aws-lc-rs C code)
-          # grew the dep tree past what test-debug=0 alone bought - the SIGBUS
-          # came back on a random test-bin link (oauth_credentials_test this
-          # time; the class kills whichever link lands on the last free MB).
-          # Also strip DEP debug info (dev profile - deps dwarf the bins) and
-          # drop the incremental cache (GBs, useless in one-shot CI). Local /
-          # dev / prod builds are unaffected: env vars, CI job only.
-          CARGO_PROFILE_DEV_DEBUG: "0"
-          CARGO_INCREMENTAL: "0"
+          # Build-profile env lives at JOB level (single fingerprint).
           DISABLE_API_KEY_CHECK: "true"
           OAUTH_DATABASE_URI: "postgres://test:test@localhost:5433/oauth"
           REDIS_URI: "redis://localhost:5434"
