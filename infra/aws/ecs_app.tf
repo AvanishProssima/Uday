@@ -130,6 +130,7 @@ locals {
     # Worker variant of the connectors image (#90) - one group per task def,
     # like front-api/front-workers.
     connectors-workers = { log_group = "/aws/ecs/${local.name_prefix}-connectors-workers" }
+    tika               = { log_group = "/aws/ecs/${local.name_prefix}-tika" }
     front-api          = { log_group = "/aws/ecs/${local.name_prefix}-front-api" }
     front-workers      = { log_group = "/aws/ecs/${local.name_prefix}-front-workers" }
   }
