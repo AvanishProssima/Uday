@@ -384,7 +384,7 @@ resource "aws_security_group" "d2_app_task" {
 # services share the d2_app_task SG, so the inter-service traffic rides the
 # self rules in (5). TEMPORAL_ADDRESS is deliberately NOT Cloud-Map'd: the
 # temporal ECS service is one of the two #84-parked resources and cannot be
-# modified until that PR merges, so it stays var.temporal_address (README D2).
+# Cloud Map name since #111 (was a tfvars-pinned ENI IP pre-#84).
 resource "aws_service_discovery_private_dns_namespace" "app" {
   name        = "prossima.internal"
   description = "Private DNS for ${local.name_prefix} inter-service calls (D2)."
@@ -402,7 +402,7 @@ resource "aws_service_discovery_private_dns_namespace" "app" {
 # of DNS answers); the provider marks the old failure_threshold argument
 # deprecated. D3 owns substantive readiness probes.
 resource "aws_service_discovery_service" "d2" {
-  for_each = toset(["core-api", "oauth", "connectors", "front-api", "tika"])
+  for_each = toset(["core-api", "oauth", "connectors", "front-api", "tika", "temporal"])
 
   name         = each.value
   namespace_id = aws_service_discovery_private_dns_namespace.app.id
@@ -443,6 +443,12 @@ locals {
     front_api  = "http://front-api.prossima.internal:3000"
     tika       = "http://tika.prossima.internal:9998"
   }
+
+  # TEMPORAL_ADDRESS is a bare host:port (NOT a URL like the cloudmap map
+  # above) - the Temporal client dial string. #111: the stable Cloud Map
+  # name replaces the tfvars-pinned ENI IP (which broke all three consumer
+  # families on every rotation redeploy until tfvars+apply+roll caught up).
+  temporal_address_dns = "temporal.prossima.internal:7233"
 
   # Public URLs (the ALB is the only internet entry point; the Hostinger
   # `app` CNAME is live). connectors gets the D1-4 host rule below.
@@ -669,11 +675,11 @@ locals {
     # Binary-document text extraction (#104): the tika service on Cloud Map
     # (the TextExtraction client calls ${URL}/tika/).
     { name = "TEXT_EXTRACTION_URL", value = local.cloudmap.tika },
-    # Self-hosted Temporal (C5). TEMPORAL_ADDRESS is tfvars-pinned to the
-    # live task ENI IP - README D2 documents refreshing it after any
-    # temporal redeploy (incl. the ~weekly rotation-Lambda force-deploy)
-    # until #84 merges and D5 can Cloud-Map it.
-    { name = "TEMPORAL_ADDRESS", value = var.temporal_address },
+    # Self-hosted Temporal (C5) via the stable Cloud Map name (#111): the
+    # ENI moves on every redeploy (incl. the ~weekly rotation-Lambda
+    # force-deploy) but the DNS record follows the task - no more
+    # tfvars+apply+roll chase after temporal restarts.
+    { name = "TEMPORAL_ADDRESS", value = local.temporal_address_dns },
     { name = "TEMPORAL_MTLS", value = "off" },
     { name = "TEMPORAL_NAMESPACE", value = "default" },
     { name = "TEMPORAL_CONNECTORS_NAMESPACE", value = "default" },
@@ -1150,7 +1156,7 @@ locals {
       { name = "CORE_API", value = local.cloudmap.core },
       { name = "CONNECTORS_API", value = local.cloudmap.connectors },
       { name = "OAUTH_API", value = local.cloudmap.oauth },
-      { name = "TEMPORAL_ADDRESS", value = var.temporal_address },
+      { name = "TEMPORAL_ADDRESS", value = local.temporal_address_dns },
       { name = "TEMPORAL_MTLS", value = "off" },
       { name = "TEMPORAL_NAMESPACE", value = "default" },
       { name = "TEMPORAL_AGENT_NAMESPACE", value = "default" },

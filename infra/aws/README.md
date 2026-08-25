@@ -1360,40 +1360,17 @@ file mounts — code-verified 2026-08-21); **LiteLLM stays D5**.
   merge = `aws ecs update-service --force-new-deployment`. F2 owns digest
   pinning + CodeDeploy.
 
-### TEMPORAL_ADDRESS refresh (runbook)
+### TEMPORAL_ADDRESS (Cloud Map — #111)
 
-`temporal_address` in tfvars is the LIVE temporal task ENI IP (`:7233`) —
-fetch with the command in `variables.tf`. It is NOT Cloud-Map'd because
-`aws_ecs_service.temporal` is parked until PR #84 merges; the IP moves on
-every temporal redeploy (including the rotation Lambda's ~weekly
-force-deployment).
-
-**The apply targets MUST include the SERVICES, not just the task defs.**
-Each ECS service pins a specific task-definition ARN; an apply targeted at
-the task definitions alone registers NEW revisions the services never
-adopt, and a later `update-service --force-new-deployment` (without
-`--task-definition`) relaunches the service's OLD revision — the stale
-Temporal IP survives. When the SERVICES are in the target set, Terraform
-updates each service's `task_definition` and ECS rolls the tasks itself
-(no force-new-deployment needed).
-
-`TEMPORAL_ADDRESS` is consumed by THREE services — front-api,
-front-workers, AND connectors — so all three must roll:
-
-```bash
-# after updating temporal_address in tfvars:
-./tf.sh plan -out=refresh.tfplan "${TARGS[@]}"     # TARGS = the target array
-chmod 600 refresh.tfplan                           # sensitive until applied
-# REVIEW refresh.tfplan, then:
-./tf.sh apply refresh.tfplan
-rm refresh.tfplan
-```
-
-with `TARGS` = the task definitions + services for the three consumers
-(`aws_ecs_task_definition.{front_api,front_workers,connectors}` +
-`aws_ecs_service.{front_api,front_workers,connectors}` — or simply reuse
-the full first-deploy array below). D5 (post-#84) replaces this whole
-runbook with a Cloud Map name.
+`TEMPORAL_ADDRESS` on every consumer task family is the stable Cloud Map
+name `temporal.prossima.internal:7233`. The DNS record follows the
+temporal task's ENI across redeploys and the ~weekly rotation-Lambda
+force-deployment — **the old IP-refresh runbook is obsolete** (pre-#111,
+tfvars carried the live ENI IP and every temporal restart required
+fetch+tfvars+apply+roll). If `temporal.prossima.internal` ever fails to
+resolve from a task, check the service's Cloud Map registration
+(`aws servicediscovery list-instances --service-id <d2["temporal"] id>`)
+rather than tfvars.
 
 ### First deploy (operator sequence)
 

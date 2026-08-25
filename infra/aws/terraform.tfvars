@@ -146,4 +146,3 @@ alb_access_log_retention_days = 90
 #     --query 'tasks[0].attachments[0].details[?name==`privateIPv4Address`].value' --output text
 # Set the fetched value here (validated: 0.0.0.0/placeholders fail the plan;
 # the variable has NO default so an unset plan cannot succeed either).
-temporal_address = "10.42.51.6:7233" # live task IP, fetched 2026-08-21 (refresh per the runbook above)
