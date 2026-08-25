@@ -699,6 +699,14 @@ resource "aws_ecs_service" "temporal" {
   # until ECS retries land after propagation).
   depends_on = [aws_iam_role_policy.temporal_task_execution]
 
+
+  # #111: Cloud Map registration - the DNS name temporal.prossima.internal
+  # resolves to this task's ENI and follows it across redeploys/rotations
+  # (consumers dial local.temporal_address_dns in ecs_app.tf).
+  service_registries {
+    registry_arn = aws_service_discovery_service.d2["temporal"].arn
+  }
+
   tags = merge(local.common_tags, {
     Name  = "${local.name_prefix}-temporal"
     Phase = "C"
