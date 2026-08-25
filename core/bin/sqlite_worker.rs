@@ -403,6 +403,7 @@ fn make_router(state: Arc<WorkerState>) -> Router {
 }
 
 fn main() {
+    dust::install_default_tls_provider();
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(32)
         .enable_all()

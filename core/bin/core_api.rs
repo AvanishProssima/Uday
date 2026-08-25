@@ -49,6 +49,7 @@ async fn index() -> &'static str {
 // Misc
 
 fn main() {
+    dust::install_default_tls_provider();
     JSExecutor::init();
 
     let rt = tokio::runtime::Builder::new_multi_thread()
