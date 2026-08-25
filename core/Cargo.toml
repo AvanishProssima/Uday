@@ -9,52 +9,64 @@ edition = "2021"
 name = "core-api"
 path = "bin/core_api.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "oauth"
 path = "bin/oauth.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "sqlite-worker"
 path = "bin/sqlite_worker.rs"
 
+test = true  # carries inline #[cfg(test)] tests
 # UTILS
 
 [[bin]]
 name = "init_db"
 path = "bin/init_db.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "elasticsearch_create_index"
 path = "bin/elasticsearch/create_index.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "elasticsearch_backfill_index"
 path = "bin/elasticsearch/backfill_index.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "elasticsearch_backfill_folders_index"
 path = "bin/elasticsearch/backfill_folders_index.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "elasticsearch_export_nodes"
 path = "bin/elasticsearch/export_nodes.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "qdrant_create_collection"
 path = "bin/qdrant/create_collection.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "qdrant_list_collections"
 path = "bin/qdrant/list_collections.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "qdrant_shard_rebalance_suggestions"
 path = "bin/qdrant/qdrant_shard_rebalance_suggestions.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "qdrant_shard_key_breakdown"
 path = "bin/qdrant/shard_key_breakdown.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 # [[bin]]
 # name = "qdrant_migrator"
 # path = "bin/qdrant/migrator.rs"
@@ -67,18 +79,22 @@ path = "bin/qdrant/shard_key_breakdown.rs"
 name = "qdrant_delete_orphaned_points"
 path = "bin/qdrant/delete_orphaned_points.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "qdrant_count_points_per_data_source"
 path = "bin/qdrant/count_points_per_data_source.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "qdrant_reshard"
 path = "bin/qdrant/qdrant_reshard.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[bin]]
 name = "qdrant_fill_random_points"
 path = "bin/qdrant/test/fill_random_points.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 # [[bin]]
 # name = "oauth_generate_key"
 # path = "bin/oauth_generate_key.rs"
@@ -87,6 +103,7 @@ path = "bin/qdrant/test/fill_random_points.rs"
 name = "salesforce"
 path = "bin/salesforce.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 # MIGRATIONS
 
 # [[bin]]
@@ -117,6 +134,7 @@ path = "bin/salesforce.rs"
 name = "check_table"
 path = "bin/check_table.rs"
 
+test = false  # no inline tests; skip its giant link in cargo test --all (CI SIGBUS class)
 [[test]]
 name = "oauth_connections_test"
 path = "src/oauth/tests/functional_connections.rs"
