@@ -1320,20 +1320,36 @@ logs (cents at beta scale) ≈ **~$20/mo**.
 
 ## Phase D2 — App services on ECS (`ecs_app.tf`)
 
-What exists after this phase: FIVE services — core-api, oauth, connectors,
-front-api, front-workers — as Fargate (X86_64; the ECR images are
-linux/amd64-only) task definitions + services on the **REUSED C5 cluster**
-(`prossima-prod-ecs`), wired to every Phase C store, addressable
-inter-service via the Cloud Map private zone `prossima.internal`, with
-front-api registered into the D1 target group (the piece that turns the
-ALB's 503 into 200). **egress-proxy is deliberately NOT here** (E6 owns its
-AWS deployment: GCS-only policy auth at boot, cargo-run dev image, TLS
-file mounts — code-verified 2026-08-21); **LiteLLM stays D5**.
+What exists: **SEVEN services** — core-api, oauth, connectors,
+**connectors-workers** (#90, same image, `start:worker` command override),
+front-api, front-workers, and **tika** (#104, the digest-pinned
+text-extraction service behind `tika.prossima.internal:9998`) — as Fargate
+(X86_64; the ECR images are linux/amd64-only) task definitions + services
+on the **REUSED C5 cluster** (`prossima-prod-ecs`), wired to every Phase C
+store, addressable inter-service via the Cloud Map private zone
+`prossima.internal` (which also carries `temporal.prossima.internal:7233`
+since #111), with front-api registered into the D1 target group (the piece
+that turned the ALB's 503 into 200 — live 2026-08-21). **egress-proxy is
+deliberately NOT here** (E6 owns its AWS deployment: GCS-only policy auth
+at boot, cargo-run dev image, TLS file mounts — code-verified 2026-08-21);
+**LiteLLM stays D5** (its 11 endpoints are DE-REGISTERED until then, #102 —
+a registered-but-undeployed LiteLLM endpoint wins the region sort and
+routes chat to an unresolvable name).
+
+Core runs `STORAGE_BACKEND=s3` since #88 (the Rust `file_storage` module —
+tables, table-updates replay, data-source documents, sqlite CSVs — via the
+core task role on the 3 core-owned buckets incl. the `table-updates`
+bucket). `DISABLE_SANDBOX_TOOLS=true` ships on the front family (#105)
+until E6: the Computer/code-exec tools are VISIBLY off instead of failing
+per use. `TEXT_EXTRACTION_URL` on every consumer family points at tika.
 
 ### Decisions (operator-approved 2026-08-21)
 
-- **Secrets**: 4 Secrets Manager JSON shells (`prossima-prod-secret-{front,
-  core,oauth,connectors}`) created EMPTY by Terraform — no versions in TF,
+- **Secrets**: 4 D2-family Secrets Manager JSON shells
+  (`prossima-prod-secret-{front,core,oauth,connectors}`) created EMPTY by
+  Terraform, plus the single-key `prossima-prod-secret-temporal-datadog`
+  (#84 — the temporal FireLens/DD_API_KEY; populated the same way, the
+  script's `temporal-datadog` family) — no versions in TF,
   so zero secret values ever enter state or plan text. The operator
   populates them once via `scripts/populate_d2_secrets.sh` (reads the
   gitignored `.env*` files + terraform outputs; composes the two `rediss://`
@@ -1372,12 +1388,22 @@ resolve from a task, check the service's Cloud Map registration
 (`aws servicediscovery list-instances --service-id <d2["temporal"] id>`)
 rather than tfvars.
 
-### First deploy (operator sequence)
+### Deploy history (EXECUTED — kept for the record)
 
-TWO-STAGE by necessity: the populate script only calls
-`put-secret-value` — it cannot CREATE the secrets — so the four shells
-must exist (stage 1 apply) before population, and the services must not
-start before their secrets resolve (stage 2 apply).
+- **2026-08-21**: the original two-stage deploy below (stage-1 shells →
+  populate → stage-2 services) — DoD evidence on issue #14.
+- **2026-08-24/25**: the D2 close-out rollouts (PRs #114–#122): OOM relief,
+  LiteLLM de-reg, redis TLS, connectors-workers, MCP origin, commit hash,
+  sandbox kill-switch, env-check coverage, worker supervision, the tika
+  service, and the core S3 storage port.
+- **2026-08-25**: PR #84 merged + its convergence apply — the temporal
+  FireLens/Datadog stack is now FULLY managed (group + task + secret +
+  policy), the tf.sh temporal park-list is EMPTIED (untargeted applies are
+  safe), and #111 put Temporal on Cloud Map (see below). The
+  first unrestricted plan since 2026-08-20 ran clean.
+
+The original sequence (historical; `temporal_address` and the TARGETED
+constraint are GONE):
 
 1. Create the runtime-override file MODE-SAFE and fill it (the template is
    tracked 0644; the populated copy holds production secrets and the
@@ -1388,9 +1414,7 @@ start before their secrets resolve (stage 2 apply).
    ```
    Fill the WorkOS prod identifiers + webhook/action secrets + E2B key +
    GITHUB_WEBHOOK_SECRET (placeholders fail the script).
-2. Set `temporal_address` in tfvars to the live IP (fetch command in
-   `variables.tf`).
-3. **Stage 1** — create the four EMPTY secret shells (nothing else):
+2. **Stage 1** — create the four EMPTY secret shells (nothing else):
    ```bash
    ./tf.sh plan -out=d2-stage1.tfplan -target=aws_secretsmanager_secret.d2
    chmod 600 d2-stage1.tfplan
@@ -1402,9 +1426,9 @@ start before their secrets resolve (stage 2 apply).
    sources → run without the flag (writes 4 secrets; safe to re-run).
 5. **Stage 2** — everything else. Plan with the usual env (C2/C3/C4
    sources + `TF_VAR_redis_auth_token`), SAVED-PLAN gate (same sequence as
-   D1), TARGETED until PR #84 merges so the apply cannot revert the two
-   parked temporal resources (positive list = every D2 address + the 5
-   edited SGs):
+   D1). (Historically TARGETED around the pre-#84 temporal park; the
+   park-list in tf.sh is EMPTY since 2026-08-25 — the apply guard remains
+   as machinery for any future park.):
    ```bash
    TARGETS=()
    for t in \
@@ -1448,6 +1472,7 @@ start before their secrets resolve (stage 2 apply).
 bash infra/aws/scripts/check_d2_secret_contract.sh
 aws ecs describe-services --cluster prossima-prod-ecs \
   --services prossima-prod-core prossima-prod-oauth prossima-prod-connectors \
+             prossima-prod-connectors-workers prossima-prod-tika \
              prossima-prod-front-api prossima-prod-front-workers \
   --query 'services[].{name:serviceName,running:runningCount,pending:pendingCount}'
 # all running=1; CW logs: no crash loops, front-api prints the [env-check] block
@@ -1462,21 +1487,27 @@ aws ecs describe-task-definition --task-definition prossima-prod-front-api \
   --query 'taskDefinition.containerDefinitions[].secrets' | grep -c valueFrom
 ```
 
-### Known-degraded at D2 (follow-up issues, filed from this work)
+### Known-degraded at D2 — ALL RESOLVED in the close-out (2026-08-24/25)
 
-- **core tables + data-source document content**: core's Rust stores are
-  GCS-only (`databases_store/gcs.rs`, `gcs_background.rs` — its
-  `DUST_TABLE_UPDATES_BUCKET` is not even among the C6 buckets —
-  `file_storage_document.rs`). Chat/agents/LLM serve fine; tables and
-  core-side document retrieval fail per-use until ported.
-- **core Redis TLS**: `redis 0.24` is built without a TLS feature; core
-  cannot reach the TLS-mandatory ElastiCache (table-upserts worker +
-  optional cache). `REDIS_URI` is still wired — the env must exist or the
-  worker panics at boot.
-- **connectors sync workers**: the connectors image runs `start:web`
-  (API only); its Temporal workers are a separate process not in D2's
-  service set — sync workflows idle until a connectors-workers service
-  lands.
+- ~~core tables + data-source document content~~ → **#88 CLOSED**: core's
+  Rust `file_storage` module (GCS | S3 behind `STORAGE_BACKEND`) ports the
+  tables store, table-updates replay, document blobs, and the sqlite CSV
+  downloads; `table-updates` bucket created (core-owned, excluded from the
+  front write list); core task role scoped to the 3 buckets. S3
+  integration suite ran 3/3 against the prod tables bucket.
+- ~~core Redis TLS~~ → **#89 CLOSED**: redis built with
+  `tokio-rustls-comp` + webpki roots (rslock inherits — oauth token
+  refresh works); the upsert worker's main loop is live evidence of the
+  `rediss://` handshake.
+- ~~connectors sync workers~~ → **#90 CLOSED**: the connectors-workers
+  service (command override) is RUNNING with its task-queue pollers
+  registered.
+
+**Still ahead (by design, not degradations)**: the sandbox/code-exec
+complex returns with E6 (until then `DISABLE_SANDBOX_TOOLS=true` keeps the
+tools visibly off, #105); LiteLLM with D5 (#102's de-registration is the
+interim); `S3_PUBLIC_BASE_URL` with C7-infra; the optional-secrets batch
+(#108) and the WorkOS-production posture (#112) are operator-gated.
 
 ### Teardown (break-glass)
 
@@ -1487,6 +1518,8 @@ deleted. Remove the Hostinger `connectors.app` CNAME when removing the TG.
 
 ### Cost (ap-southeast-2, ballpark)
 
-4 × Fargate 1 vCPU/2 GB + oauth 0.5/1 GB ≈ 4×$49 + $25 ≈ **~$220/mo** at
-one task each (+ NAT data). Scale-to-zero / spot capacity providers are
-F2/F3 levers.
+7 app tasks (core 1/2, oauth 0.5/1, connectors 1/2, connectors-workers
+1/2, front-api 1/2, front-workers 1/4-GB since #101, tika 1/4) + temporal
+(1/2) ≈ 6×$49 + $25 + $25 + $66 + $49 ≈ **~$460/mo** at one task each
+(+ NAT data + the 4 GB workers). Scale-to-zero / spot capacity providers
+are F2/F3 levers.
