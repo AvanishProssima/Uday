@@ -102,6 +102,15 @@ jobs:
           # is useless for CI assertions, so build tests without it.
           # Local/dev/prod builds are unaffected (profile.dev untouched).
           CARGO_PROFILE_TEST_DEBUG: "0"
+          # 2026-08-25: #88's aws-config/aws-sdk-s3 (incl. aws-lc-rs C code)
+          # grew the dep tree past what test-debug=0 alone bought - the SIGBUS
+          # came back on a random test-bin link (oauth_credentials_test this
+          # time; the class kills whichever link lands on the last free MB).
+          # Also strip DEP debug info (dev profile - deps dwarf the bins) and
+          # drop the incremental cache (GBs, useless in one-shot CI). Local /
+          # dev / prod builds are unaffected: env vars, CI job only.
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_INCREMENTAL: "0"
           DISABLE_API_KEY_CHECK: "true"
           OAUTH_DATABASE_URI: "postgres://test:test@localhost:5433/oauth"
           REDIS_URI: "redis://localhost:5434"
