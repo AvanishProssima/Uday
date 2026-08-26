@@ -72,12 +72,13 @@ locals {
       #   WORKOS_WEBHOOK_SECRET, WORKOS_WEBHOOK_SIGNING_SECRET,
       #   WORKOS_ACTION_SECRET, WORKOS_ACTION_SIGNING_SECRET
       #   DUST_CONNECTORS_SECRET, DUST_CONNECTORS_WEBHOOKS_SECRET
-      #   E2B_API_KEY, DUST_MANAGED_DEEPSEEK_API_KEY, NOVU_SECRET_KEY
+      #   E2B_API_KEY, DUST_MANAGED_DEEPSEEK_API_KEY, NOVU_SECRET_KEY,
+      #   DUST_DEVELOPERS_SECRETS_SECRET, DUST_MCP_SERVER_CREDENTIALS_SECRET,
+      #   DUST_INVITE_TOKEN_SECRET (KEEP - elected 2026-08-26, #108)
       # (Optional keys the script may also carry - unreferenced, inert until
       # a task-def secrets entry exists: E2B_DOMAIN,
       # DUST_MANAGED_LITELLM_API_KEY, VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET,
-      # DUST_DEVELOPERS_SECRETS_SECRET, DUST_MCP_SERVER_CREDENTIALS_SECRET,
-      # DUST_INVITE_TOKEN_SECRET, SENDGRID_API_KEY, STRIPE_SECRET_KEY.
+      # SENDGRID_API_KEY, STRIPE_SECRET_KEY.
       # WORKOS_API_HOSTNAME and
       # WORKOS_SESSION_COOKIE_DOMAIN are PLAIN task-def env, not secret
       # payload - see d2_front_common_env.)
@@ -1202,6 +1203,14 @@ locals {
     # absent - found live at first boot). The value may be a stand-in while
     # notifications are unused; the env must simply EXIST.
     { name = "NOVU_SECRET_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:NOVU_SECRET_KEY::" },
+    # W2 (#108) first-use-500 fix: three self-generatable pure secrets
+    # (openssl rand -hex 32) whose features are core-adjacent - workspace
+    # Dust App Secrets (encryption.ts), internal MCP server credentials,
+    # workspace invite tokens. Elected KEEP 2026-08-26; wiring makes them
+    # resolve at start instead of throwing at first use (audit F7).
+    { name = "DUST_DEVELOPERS_SECRETS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_DEVELOPERS_SECRETS_SECRET::" },
+    { name = "DUST_MCP_SERVER_CREDENTIALS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MCP_SERVER_CREDENTIALS_SECRET::" },
+    { name = "DUST_INVITE_TOKEN_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_INVITE_TOKEN_SECRET::" },
   ]
 }
 

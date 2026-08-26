@@ -2,6 +2,68 @@
 
 # Work history
 
+## D2 CLOSED — #14 on evidence; #112 open for ONE operator DNS record (added 2026-08-26, later)
+
+**The close-out's operator tail ran end-to-end this session: #108, #113,
+#100, and #14 are CLOSED; #112 stays open for exactly one 2-minute hPanel
+step (the `connectors.app` CNAME — see below).** Phase D's remaining code
+tickets: D3 #15, D4 #16 (critical path), D5-LiteLLM #17, D6 #18, D7-alarms
+#19 — the wave-A-after-D2 plan from the Phase-D analysis session.
+
+**What the verification actually found (trust checks, not claims):** the
+operator believed "everything done except Novu" — live AWS said otherwise
+in two places, both caught and fixed: (1) the front-family secret's
+WorkOS values were ALREADY production (last populate 08-22 15:17+03,
+authkit `miraculous-radiance-68.authkit.app`, issuer 200, zero staging —
+so login-prod was live before this session); (2) NOVU was still the
+stand-in and the populate had NEVER re-run — pushed the operator's real
+key (validated against api.novu.co FIRST — gotcha: Novu's Cloudflare
+403s bare python UAs with "error code: 1010"; browser UA passes),
+rolled both front services, stable.
+
+**#108 (closed): the election + the F7 wiring.** Election: NOVU real /
+~16 LLM provider keys DEFER→D5 / three pure secrets KEEP / VIZ+sandbox
+JWT+SendGrid+Stripe OFF / NEW: `STATUS_PAGE_API_TOKEN` OFF
+(`/api/app-status` 500s on the unelected getter — seen live in logs).
+The KEEP wiring: `DUST_DEVELOPERS_SECRETS_SECRET`,
+`DUST_MCP_SERVER_CREDENTIALS_SECRET`, `DUST_INVITE_TOKEN_SECRET` added to
+`d2_front_common_secrets` + moved OPTIONAL→REQUIRED in the populate
+script + comment lists updated; contract test green (front 27 refs,
+bidirectional); targeted saved-plan apply (2 task defs replaced + 2
+services — the runbook's task-def+service targeting rule); both services
+stable on rev **:9**, env-check 44/0-critical. Values self-generated
+(64-hex) into the 0600 gitignored file — never in TF, logs, or argv.
+
+**#113 sweep (closed → closed #14 + #100):** 8/8 services RUNNING at
+desired; zero error-level logs anywhere except 5 explained entries (4 =
+the WorkOS webhook probes being rejected by the route's IP gate — the
+route is TRIPLE-gated: path-secret → WorkOS-IP-range → signature; 1 =
+the app-status token above); healthz 200 via the public origin; epic #1
+D2 line updated to ✅.
+
+**Gotchas this session:** (a) `LastChangedDate` on Secrets Manager does
+NOT move on `put-secret-value`-only days the way you'd guess —
+`list-secret-version-ids` is the ground truth for populate history;
+(b) this WSL2 host's DNS flap returned HARD (even `dig @1.1.1.1`
+blackholes) — DNS-over-HTTPS via curl
+(`cloudflare-dns.com/dns-query?name=…&type=CNAME`, accept:
+application/dns-json) is the reliable probe path, plus
+`curl --resolve` with the DoH-learned IP for origin tests; (c) the
+temporal-datadog `DD_API_KEY` had vanished from local sources after the
+#84 populate — restored by direct secret→file transfer (never printed)
+so the populate stays idempotent; (d) my earlier claim "403 = signature
+validation" was wrong — it's the WorkOS IP allowlist; the route logs the
+distinction plainly.
+
+**⛔ THE ONE OPEN ITEM (#112): `connectors.app.prossimatech.com` is
+NXDOMAIN** — the record was never created (both name variants checked).
+hPanel → DNS → CNAME, Name **`connectors.app`** (ZONE-RELATIVE),
+Points to `prossima-prod-alb-521220179.ap-southeast-2.elb.amazonaws.com`.
+Then verify (DoH + `https://connectors.app.prossimatech.com/` → 200) and
+optionally trigger a WorkOS dashboard test-webhook. L1 (apex TLS) was
+already FIXED by the operator (app → Hostinger static, 200 + valid TLS
+on both IPs; `www.app` likewise; `api` → ALB).
+
 ## D2 CLOSE-OUT COMPLETE (Waves 0-3) — 13/16 tickets closed, app fully wired (added 2026-08-26)
 
 **State: every implementable D2 ticket is implemented, two-axis reviewed,
