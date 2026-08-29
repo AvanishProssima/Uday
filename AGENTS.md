@@ -2,6 +2,69 @@
 
 # Work history
 
+## D4 IMPLEMENTED (branch ws-4/d4-migration-gate, PR pending) — migration pre-deploy gate + init_db loud-fail (added 2026-08-29)
+
+**D4 (#16) is code-complete, two-axis reviewed, all offline gates green.
+The live apply + first real gate run are OPERATOR-GATED (saved plan
+`infra/aws/d4.tfplan` = 3 add / 1 change / 0 destroy).** Session flow:
+merged the d2-closeout tail to main first (PR #124 — branch had 4 unmerged
+commits; note `main` is checked out in the /home/dust/dust-d2 worktree, so
+branch off `origin/main`), then implemented D4 on `ws-4/d4-migration-gate`
+cut from the post-merge main.
+
+**What landed (6 commits):** (1) **init_db loud-fail** — new
+`require_database_uri(name, Option<String>)` in `core/src/stores/db.rs`
+(unit-tested + mutation-verified; env-free signature because env-mutating
+tests race under cargo's parallel threads); `core/bin/init_db.rs` resolves
+BOTH DSNs through it (asserts hoisted above any connection) and calls
+`dust::install_default_tls_provider()` FIRST. (2) **CI fix** — core CI
+Setup Tables now sets `CORE_DATABASE_URI` (pointed at the same throwaway
+`oauth` db the action provisions; loud-fail would break the step
+otherwise). (3) **Terraform** — 3 RUN-TASK-ONLY task defs in ecs_app.tf
+§(10): `core-migrate` (init_db, 256/512, no task role, secrets from BOTH
+core+oauth family shells), `connectors-migrate` + `front-migrate`
+(`node dist/migrate.js --command pre-deploy --execute`, full family
+env/secrets locals mirrored — the migrate bundle's import graph is the
+service's); `d2_execution` generalized `secret`→`secrets` LISTS (core =
+["core","oauth"]; single-secret families render BYTE-IDENTICAL policies —
+plan shows only the core policy change). ZERO new roles/ECR/images.
+(4) **`infra/aws/scripts/deploy_gate.sh`** — subcommands pre-deploy /
+post-deploy (run-task `--overrides` command swap) / roll / one-shot
+`deploy` (gate → roll → wait services-stable → post-deploy); network
+config read LIVE from the front-api service (no drift); DSNs never touch
+argv. (5) **`test_deploy_gate.sh`** — 21-case PATH-stubbed harness; the
+headline case proves a FAILED migration task means `update-service` is
+NEVER invoked. (6) README runbook — the gate is step 1 of EVERY deploy
+(image rolls AND tf.sh applies that change task defs).
+
+**The review's P1 (the reason TDD-adjacent verification matters):** the
+Spec agent ran the rebuilt init_db live and caught that it PANICKED at
+first TLS use (`no process-level CryptoProvider available`, exit 101) —
+the rustls-0.23 two-providers gotcha AGAIN (ring + aws-lc-rs); every bin
+that TLSes must call `install_default_tls_provider()` (core_api and
+sqlite_worker do; init_db didn't). Without the catch, the core-migrate
+gate task would have failed EVERY deploy. Fixed + proven (panic → clean
+`Error: Timed out in bb8` exit 1 against a dead endpoint).
+
+**Gotchas this session:** (a) `git checkout -- file` as a
+mutation-test-revert wipes your WHOLE uncommitted edit, not just the
+mutation — re-apply or commit before mutating; (b) `gh run watch
+--exit-status` inside a background wrapper can report exit 0 while the
+inline jq breaks — read the run's conclusion explicitly (the #124
+post-merge build FAILED: front-workers hung 8.5 min at "exporting layers"
+until SIGTERM — Depot/registry export stall, the known flaky class; `gh
+run rerun --failed` → success); (c) local `cargo test --lib` red on
+`oauth::encryption::test_seal_unseal` is the documented empty-local-
+`OAUTH_ENCRYPTION_KEY` case (CI feeds it from the
+`TEST_OAUTH_ENCRYPTION_KEY` repo secret) — passes with any valid base64
+32-byte key; NOT a code failure. (d) The migration runner shells out to
+`psql` — the images already ship it (connectors.Dockerfile:3-4,
+front.Dockerfile:92), which is why no Dockerfile changed.
+
+**Still owed (operator):** approve + `./tf.sh apply d4.tfplan` (task defs
++ the one policy edit), then the first live `deploy_gate.sh pre-deploy`
+run as #16 evidence; PR + push + close #16 after sign-off.
+
 ## D2 FULLY CLOSED — #112 done: connectors.prossimatech.com live (added 2026-08-29)
 
 **The last D2 item (#112) is CLOSED on live evidence — 16/16 close-out
