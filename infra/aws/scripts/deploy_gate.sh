@@ -66,7 +66,9 @@ die() {
 }
 
 usage() {
-  sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
+  # Header comment block, anchored (no magic line numbers to rot): from the
+  # first comment line through the line before `set -euo pipefail`.
+  sed -n '3,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -215,14 +217,6 @@ cmd_post_deploy() {
   echo "[deploy-gate] post-deploy migrations PASSED (${#POST_DEPLOY_FAMILIES[@]} tasks exit 0)"
 }
 
-prefixed_services() {
-  local svc out=()
-  for svc in "$@"; do
-    out+=("${NAME_PREFIX}-${svc}")
-  done
-  printf '%s\n' "${out[@]}"
-}
-
 cmd_roll() {
   [ $# -ge 1 ] || die "roll requires at least one service name (e.g. roll core front-api)"
   local svc
@@ -249,16 +243,19 @@ cmd_deploy() {
   [ $# -ge 1 ] || die "deploy requires at least one service name (e.g. deploy core front-api)"
   cmd_pre_deploy
   cmd_roll "${services[@]}"
-  local prefixed
-  prefixed=$(prefixed_services "${services[@]}" | tr '\n' ' ')
-  echo "[deploy-gate] waiting for services-stable: ${prefixed}"
+  local prefixed=()
+  local svc
+  for svc in "${services[@]}"; do
+    prefixed+=("${NAME_PREFIX}-${svc}")
+  done
+  echo "[deploy-gate] waiting for services-stable: ${prefixed[*]}"
   aws ecs wait services-stable \
     --cluster "$CLUSTER" \
     --region "$REGION" \
-    --services ${prefixed} \
-    || die "services-stable wait failed for: ${prefixed}"
+    --services "${prefixed[@]}" \
+    || die "services-stable wait failed for: ${prefixed[*]}"
   cmd_post_deploy
-  echo "[deploy-gate] DEPLOY COMPLETE: gate -> roll(${prefixed}) -> stable -> post-deploy"
+  echo "[deploy-gate] DEPLOY COMPLETE: gate -> roll(${prefixed[*]}) -> stable -> post-deploy"
 }
 
 main() {
@@ -270,10 +267,12 @@ main() {
       --name-prefix) NAME_PREFIX="$2"; shift 2 ;;
       --region) REGION="$2"; shift 2 ;;
       --timeout-seconds) TIMEOUT_SECONDS="$2"; shift 2 ;;
+      -h|--help) usage ;;
       -*) die "unknown flag: $1" ;;
       *) positionals+=("$1"); shift ;;
     esac
   done
+  [[ "$TIMEOUT_SECONDS" =~ ^[0-9]+$ ]] || die "--timeout-seconds must be a positive integer (got '${TIMEOUT_SECONDS}')"
 
   local cmd="${positionals[0]:-}"
   if [ "${#positionals[@]}" -ge 1 ]; then

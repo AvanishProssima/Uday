@@ -88,7 +88,12 @@ PASS=0
 FAIL=0
 
 ok()   { echo "  PASS: $*"; PASS=$((PASS + 1)); }
-bad()  { echo "  FAIL: $*"; FAIL=$((FAIL + 1)); }
+bad()  {
+  echo "  FAIL: $*"
+  echo "      --- gate stderr (tail) ---"
+  tail -5 "$TMP/stderr.log" 2>/dev/null | sed 's/^/      /'
+  FAIL=$((FAIL + 1))
+}
 
 expect_exit_zero() {
   if [ "$1" -eq 0 ]; then ok "exit 0"; else bad "expected exit 0, got $1"; fi
@@ -114,7 +119,15 @@ reset_state() {
 }
 
 gate() {
+  : >"$TMP/stderr.log"
   PATH="$TMP/bin:$PATH" bash "$GATE" "$@" 2>"$TMP/stderr.log"
+}
+
+run_gate() { # sets RC to the gate's exit status without tripping set -e
+  set +e
+  gate "$@"
+  RC=$?
+  set -e
 }
 
 echo "== D4 deploy_gate.sh failure-mode tests =="
@@ -122,43 +135,31 @@ echo "== D4 deploy_gate.sh failure-mode tests =="
 echo "-- case 1: pre-deploy, all tasks exit 0"
 reset_state
 task_stopped 0
-set +e
-gate pre-deploy
-rc=$?
-set -e
-expect_exit_zero "$rc"
+run_gate pre-deploy
+expect_exit_zero "$RC"
 expect_call_count "run-task" 3 "gate run-tasks"
 expect_not_called "update-service"
 
 echo "-- case 2: pre-deploy, migration task exits 1"
 reset_state
 task_stopped 1
-set +e
-gate pre-deploy
-rc=$?
-set -e
-expect_exit_nonzero "$rc"
+run_gate pre-deploy
+expect_exit_nonzero "$RC"
 expect_not_called "update-service"
 
 echo "-- case 3 (HEADLINE, the DoD): deploy with a FAILED migration never rolls services"
 reset_state
 task_stopped 1
-set +e
-gate deploy core front-api
-rc=$?
-set -e
-expect_exit_nonzero "$rc"
+run_gate deploy core front-api
+expect_exit_nonzero "$RC"
 expect_not_called "update-service"
 expect_not_called "ecs wait"
 
 echo "-- case 4: deploy happy path - gate, roll, wait stable, post-deploy"
 reset_state
 task_stopped 0
-set +e
-gate deploy core front-api
-rc=$?
-set -e
-expect_exit_zero "$rc"
+run_gate deploy core front-api
+expect_exit_zero "$RC"
 # 3 pre-deploy gate tasks + 2 post-deploy tasks
 expect_call_count "run-task" 5 "total run-tasks"
 expect_call_count "post-deploy" 2 "post-deploy overrides run-tasks"
@@ -168,30 +169,21 @@ expect_called "wait services-stable"
 echo "-- case 5: STOPPED without an exit code (container never ran) blocks"
 reset_state
 task_stopped null
-set +e
-gate pre-deploy
-rc=$?
-set -e
-expect_exit_nonzero "$rc"
+run_gate pre-deploy
+expect_exit_nonzero "$RC"
 expect_not_called "update-service"
 
 echo "-- case 6: task never reaches STOPPED - timeout blocks the deploy"
 reset_state
 task_running
-set +e
-gate --timeout-seconds 2 deploy core
-rc=$?
-set -e
-expect_exit_nonzero "$rc"
+run_gate --timeout-seconds 2 deploy core
+expect_exit_nonzero "$RC"
 expect_not_called "update-service"
 
 echo "-- case 7: roll rejects unknown service names before touching AWS"
 reset_state
-set +e
-gate roll not-a-service
-rc=$?
-set -e
-expect_exit_nonzero "$rc"
+run_gate roll not-a-service
+expect_exit_nonzero "$RC"
 if [ -s "$CALLS" ]; then bad "aws was invoked despite validation failure"; else ok "no aws call on validation failure"; fi
 
 echo "-- case 8: run-task returning no task (provisioning failure) blocks"
@@ -200,11 +192,8 @@ task_stopped 0
 cat >"$TMP/fixtures/run-task.json" <<'EOF'
 {"tasks":[],"failures":[{"arn":"...","reason":"Aggregated access denied"}]}
 EOF
-set +e
-gate pre-deploy
-rc=$?
-set -e
-expect_exit_nonzero "$rc"
+run_gate pre-deploy
+expect_exit_nonzero "$RC"
 expect_not_called "update-service"
 
 echo "== results: $PASS passed, $FAIL failed =="
