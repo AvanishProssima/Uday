@@ -210,19 +210,22 @@ resource "aws_iam_role_policy_attachment" "d2_core_task_s3" {
 # grant names exact ARNs; the only *-scoped action is
 # ecr:GetAuthorizationToken, which is a global (no-resource) API.
 locals {
-  # family -> { images, log_groups, secret }
+  # family -> { images, log_groups, secrets }
   d2_execution = {
     front = {
       images     = ["dust/front-api", "dust/front-workers"]
       log_groups = ["/aws/ecs/${local.name_prefix}-front-api", "/aws/ecs/${local.name_prefix}-front-workers"]
-      secret     = "front"
+      secrets    = ["front"]
     }
-    core       = { images = ["dust/core"], log_groups = ["/aws/ecs/${local.name_prefix}-core"], secret = "core" }
-    oauth      = { images = ["dust/oauth"], log_groups = ["/aws/ecs/${local.name_prefix}-oauth"], secret = "oauth" }
-    connectors = { images = ["dust/connectors"], log_groups = ["/aws/ecs/${local.name_prefix}-connectors", "/aws/ecs/${local.name_prefix}-connectors-workers"], secret = "connectors" }
+    # core: TWO secrets since D4 (#16) - the core-migrate run-task (init_db)
+    # initializes BOTH stores, so the core execution role also reads the oauth
+    # family secret (exactly one extra key: OAUTH_DATABASE_URI).
+    core       = { images = ["dust/core"], log_groups = ["/aws/ecs/${local.name_prefix}-core"], secrets = ["core", "oauth"] }
+    oauth      = { images = ["dust/oauth"], log_groups = ["/aws/ecs/${local.name_prefix}-oauth"], secrets = ["oauth"] }
+    connectors = { images = ["dust/connectors"], log_groups = ["/aws/ecs/${local.name_prefix}-connectors", "/aws/ecs/${local.name_prefix}-connectors-workers"], secrets = ["connectors"] }
     # tika: thin upstream image, no app secrets - but the execution role
     # still needs ECR pull (granted repo-wide) + the awslogs group.
-    tika = { images = ["dust/tika"], log_groups = ["/aws/ecs/${local.name_prefix}-tika"], secret = "" }
+    tika = { images = ["dust/tika"], log_groups = ["/aws/ecs/${local.name_prefix}-tika"], secrets = [] }
   }
 }
 
@@ -246,8 +249,8 @@ resource "aws_iam_role_policy" "d2_execution" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    # The secret statement is appended ONLY for families that inject one
-    # (secret != ""): tika (#104) is a thin upstream image with no app
+    # The secret statement is appended ONLY for families that inject at least
+    # one (secrets != []): tika (#104) is a thin upstream image with no app
     # secrets and must not hold GetSecretValue on any family's secret.
     Statement = concat(
       [
@@ -277,14 +280,20 @@ resource "aws_iam_role_policy" "d2_execution" {
           Resource = [for lg in each.value.log_groups : "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:${lg}:*"]
         },
       ],
-      each.value.secret == "" ? [] : [
+      length(each.value.secrets) == 0 ? [] : [
         {
-          # Scoped to the family's ONE secret (C5 lesson: bare ARN + :*
+          # Scoped to the family's OWN secrets (C5 lesson: bare ARN + :*
           # covers the ARN itself and its versions; never secretsmanager:*).
-          Sid      = "ReadOwnSecret"
-          Effect   = "Allow"
-          Action   = ["secretsmanager:GetSecretValue"]
-          Resource = [aws_secretsmanager_secret.d2[each.value.secret].arn, "${aws_secretsmanager_secret.d2[each.value.secret].arn}:*"]
+          # Single-secret families render the exact pre-D4 resource list.
+          Sid    = "ReadOwnSecret"
+          Effect = "Allow"
+          Action = ["secretsmanager:GetSecretValue"]
+          Resource = flatten([
+            for s in each.value.secrets : [
+              aws_secretsmanager_secret.d2[s].arn,
+              "${aws_secretsmanager_secret.d2[s].arn}:*",
+            ]
+          ])
         },
       ]
     )
@@ -1418,6 +1427,164 @@ resource "aws_ecs_service" "front_workers" {
 
   tags = merge(local.common_tags, {
     Name  = "${local.name_prefix}-front-workers"
+    Phase = "D"
+  })
+}
+
+# (10) D4 migration run-task families (#16): the pre-deploy migration gate.
+# RUN-TASK ONLY task defs (no services): scripts/deploy_gate.sh starts them
+# with `aws ecs run-task` BEFORE any service roll, polls to STOPPED, and a
+# non-zero container exit BLOCKS the deploy (DoD). Post-deploy migrations run
+# the same families with a --overrides command swap after the new code is
+# live (deploy_gate.sh post-deploy).
+#
+# Why these images: the runners are already inside the app images - the
+# front-workers image ships node + psql + dist/migrate.js + migrations/
+# (front.Dockerfile), the connectors image likewise (connectors.Dockerfile),
+# and core ships /usr/local/bin/init_db (core.Dockerfile). env/secrets MIRROR
+# the service task defs (same locals): the migrate bundle's import graph is
+# the service's, so anything module-load-required must be present exactly as
+# in the service. Logs reuse the parent family's group with a `migrate`
+# stream prefix - the execution roles already write those groups; ZERO new
+# IAM roles, ONE policy edit (core +oauth secret, see (4)).
+resource "aws_ecs_task_definition" "core_migrate" {
+  family                   = "${local.name_prefix}-core-migrate"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 256
+  memory                   = 512
+  execution_role_arn       = aws_iam_role.d2_execution["core"].arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "core-migrate"
+      image     = "${local.ecr_registry}/dust/core:latest"
+      essential = true
+
+      # init_db creates both stores' tables (idempotent IF NOT EXISTS) and -
+      # since D4 - fails LOUDLY (non-zero exit) when either DSN is missing.
+      # No Qdrant-CA wrapper needed: init_db touches only the two Postgres
+      # stores. Deliberately NO task role (init_db calls no AWS APIs).
+      command = ["init_db"]
+
+      environment = [{ name = "RUST_LOG", value = "info" }]
+
+      # CORE_* from the core secret, OAUTH_* from the oauth family secret
+      # (the D4 policy edit in (4) grants the core execution role exactly
+      # that one extra key).
+      secrets = [
+        { name = "CORE_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["core"].arn}:CORE_DATABASE_URI::" },
+        { name = "OAUTH_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_DATABASE_URI::" },
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2["core"].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "migrate"
+        }
+      }
+    },
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-core-migrate"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_task_definition" "connectors_migrate" {
+  family                   = "${local.name_prefix}-connectors-migrate"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 256
+  memory                   = 512
+  execution_role_arn       = aws_iam_role.d2_execution["connectors"].arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "connectors-migrate"
+      image     = "${local.ecr_registry}/dust/connectors:latest"
+      essential = true
+
+      # The image's WORKDIR is /app/connectors: esbuild bundles
+      # scripts/migrate.ts to dist/migrate.js and the runner shells out to
+      # psql (installed in the image). No task role: migrations touch only
+      # the database (the D0 S3 policy belongs to the serving tasks).
+      command = ["node", "dist/migrate.js", "--command", "pre-deploy", "--execute"]
+
+      environment = local.d2_connectors_common_env
+      secrets     = local.d2_connectors_common_secrets
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2["connectors"].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "migrate"
+        }
+      }
+    },
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-connectors-migrate"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_task_definition" "front_migrate" {
+  family                   = "${local.name_prefix}-front-migrate"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 512
+  memory                   = 1024
+  execution_role_arn       = aws_iam_role.d2_execution["front"].arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "front-migrate"
+      image     = "${local.ecr_registry}/dust/front-workers:latest"
+      essential = true
+
+      # The front-WORKERS image (not front-api): it carries the front
+      # workspace's dist/migrate.js + front/migrations/ + psql with WORKDIR
+      # /app/front (front.Dockerfile). 57 pre-deploy SQL files vs
+      # connectors' 3 - the extra CPU/memory covers a full baseline replay.
+      command = ["node", "dist/migrate.js", "--command", "pre-deploy", "--execute"]
+
+      environment = local.d2_front_common_env
+      secrets     = local.d2_front_common_secrets
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2["front-workers"].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "migrate"
+        }
+      }
+    },
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-front-migrate"
     Phase = "D"
   })
 }
