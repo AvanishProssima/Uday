@@ -1,0 +1,293 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------
+# D4 (#16) - migration pre-deploy gate for the Prossima ECS deployment.
+#
+# Migrations must run BEFORE the new service code is rolled out, and a
+# migration failure must BLOCK the deploy. This script drives the three
+# RUN-TASK-ONLY task definitions in ecs_app.tf section (10):
+#
+#   <prefix>-core-migrate        init_db (both Postgres stores; fails loudly
+#                                on a missing/empty DSN since D4)
+#   <prefix>-connectors-migrate  node dist/migrate.js --command pre-deploy
+#   <prefix>-front-migrate       node dist/migrate.js --command pre-deploy
+#
+# Subcommands:
+#   pre-deploy              Run the 3 gate tasks, poll to STOPPED, fail on a
+#                           non-zero container exit. Roll NOTHING.
+#   post-deploy             Run front + connectors POST-deploy migrations
+#                           (run-task --overrides command swap). Only after
+#                           the new code is live.
+#   roll <service>...       aws ecs update-service --force-new-deployment on
+#                           each named service (validated against the known
+#                           D2 service list, without the prefix).
+#   deploy <service>...     The one-shot: pre-deploy -> roll ->
+#                           wait services-stable -> post-deploy. The roll is
+#                           unreachable while the gate fails.
+#
+# Network configuration is read LIVE from the running front-api service
+# (describe-services), so the run-tasks always match the services' subnets +
+# SG - no hardcoded network state to drift. The script NEVER handles DSN
+# values: the ECS execution role injects them from Secrets Manager inside the
+# task (nothing secret passes through argv or this process).
+#
+# Testing: test_deploy_gate.sh exercises the failure modes against a stubbed
+# `aws` CLI - run it after any change here.
+#
+# Usage:
+#   ./scripts/deploy_gate.sh deploy core front-api
+#   ./scripts/deploy_gate.sh pre-deploy
+#   ./scripts/deploy_gate.sh post-deploy
+#   ./scripts/deploy_gate.sh roll core oauth connectors connectors-workers \
+#       tika front-api front-workers
+# ---------------------------------------------------------------------------
+set -euo pipefail
+
+DEFAULT_CLUSTER="prossima-prod-ecs"
+DEFAULT_NAME_PREFIX="prossima-prod"
+DEFAULT_REGION="ap-southeast-2"
+DEFAULT_TIMEOUT_SECONDS=900
+POLL_INTERVAL_SECONDS=5
+
+CLUSTER="$DEFAULT_CLUSTER"
+NAME_PREFIX="$DEFAULT_NAME_PREFIX"
+REGION="$DEFAULT_REGION"
+TIMEOUT_SECONDS="$DEFAULT_TIMEOUT_SECONDS"
+
+# Pre-deploy gate order: core first (both stores), then the Node workspaces.
+GATE_FAMILIES=(core-migrate connectors-migrate front-migrate)
+POST_DEPLOY_FAMILIES=(connectors-migrate front-migrate)
+KNOWN_SERVICES=(core oauth connectors connectors-workers tika front-api front-workers)
+# Reference service for network configuration (subnets + SG always in sync).
+NETWORK_SOURCE_SERVICE="front-api"
+
+die() {
+  echo "DEPLOY-GATE-FATAL: $*" >&2
+  exit 1
+}
+
+usage() {
+  sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
+  exit 2
+}
+
+# jsonget <python-expr-on-d>  - parse stdin JSON; empty string when absent.
+# Only ever called with literal expressions from this script.
+jsonget() {
+  python3 -c "
+import json, sys
+try:
+    d = json.load(sys.stdin)
+    v = $1
+    if v is None:
+        print('')
+    else:
+        print(v)
+except Exception:
+    print('')
+"
+}
+
+require_aws() {
+  command -v aws >/dev/null 2>&1 || die "aws CLI not found on PATH"
+  command -v python3 >/dev/null 2>&1 || die "python3 not found on PATH (JSON parsing)"
+}
+
+# Read subnets + security groups from the live network configuration of the
+# reference service. A run-task started with these lands exactly where the
+# service tasks land (same data-store SG ingress, same NAT egress).
+load_network_configuration() {
+  local net
+  net=$(aws ecs describe-services \
+    --cluster "$CLUSTER" \
+    --region "$REGION" \
+    --services "${NAME_PREFIX}-${NETWORK_SOURCE_SERVICE}" \
+    --output json) || die "describe-services failed for ${NAME_PREFIX}-${NETWORK_SOURCE_SERVICE}"
+  SUBNETS=$(printf '%s' "$net" | jsonget '",".join(d["services"][0]["networkConfiguration"]["awsvpcConfiguration"]["subnets"])')
+  SECURITY_GROUPS=$(printf '%s' "$net" | jsonget '",".join(d["services"][0]["networkConfiguration"]["awsvpcConfiguration"]["securityGroups"])')
+  [ -n "$SUBNETS" ] || die "no subnets found on ${NAME_PREFIX}-${NETWORK_SOURCE_SERVICE} network configuration"
+  [ -n "$SECURITY_GROUPS" ] || die "no security groups found on ${NAME_PREFIX}-${NETWORK_SOURCE_SERVICE} network configuration"
+}
+
+# run_gate_task <family> [overrides-json]
+#   Start one run-task and BLOCK until STOPPED; die on failure. The container
+#   exit code is the gate verdict: 0 = pass, anything else (or absent, for a
+#   task that never started its container) = the deploy is blocked.
+run_gate_task() {
+  local family="$1"
+  local overrides="${2:-}"
+  local task_definition="${NAME_PREFIX}-${family}"
+
+  local net_config="awsvpcConfiguration={subnets=[${SUBNETS}],securityGroups=[${SECURITY_GROUPS}],assignPublicIp=DISABLED}"
+
+  local args=(
+    ecs run-task
+    --cluster "$CLUSTER"
+    --region "$REGION"
+    --launch-type FARGATE
+    --task-definition "$task_definition"
+    --network-configuration "$net_config"
+  )
+  if [ -n "$overrides" ]; then
+    args+=(--overrides "$overrides")
+  fi
+
+  echo "[deploy-gate] starting ${task_definition}"
+  local out task_arn
+  if ! out=$(aws "${args[@]}" --output json); then
+    die "run-task failed for ${task_definition}"
+  fi
+  task_arn=$(printf '%s' "$out" | jsonget 'd["tasks"][0]["taskArn"] if d.get("tasks") else ""')
+  if [ -z "$task_arn" ]; then
+    local failure
+    failure=$(printf '%s' "$out" | jsonget 'd.get("failures", [{}])[0].get("reason", "unknown reason")')
+    die "run-task returned no task for ${task_definition} (reason: ${failure})"
+  fi
+  echo "[deploy-gate] task started: ${task_arn}"
+
+  wait_for_task "$family" "$task_arn"
+}
+
+# wait_for_task <family> <task-arn>
+wait_for_task() {
+  local family="$1"
+  local task_arn="$2"
+  local deadline=$(( $(date +%s) + TIMEOUT_SECONDS ))
+  local detail last_status
+
+  while :; do
+    detail=$(aws ecs describe-tasks \
+      --cluster "$CLUSTER" \
+      --region "$REGION" \
+      --tasks "$task_arn" \
+      --output json) || die "describe-tasks failed for ${task_arn}"
+    last_status=$(printf '%s' "$detail" | jsonget 'd["tasks"][0]["lastStatus"]')
+    if [ "$last_status" = "STOPPED" ]; then
+      break
+    fi
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      die "task ${family} did not reach STOPPED within ${TIMEOUT_SECONDS}s (lastStatus: ${last_status:-unknown}) - deploy blocked"
+    fi
+    sleep "$POLL_INTERVAL_SECONDS"
+  done
+
+  local exit_code stop_code stop_reason
+  exit_code=$(printf '%s' "$detail" | jsonget 'd["tasks"][0]["containers"][0].get("exitCode")')
+  stop_code=$(printf '%s' "$detail" | jsonget 'd["tasks"][0].get("stopCode", "")')
+  stop_reason=$(printf '%s' "$detail" | jsonget 'd["tasks"][0].get("stoppedReason", "")')
+
+  if [ "$exit_code" != "0" ]; then
+    cat >&2 <<EOF
+DEPLOY-GATE-FATAL: migration task ${family} FAILED - deploy blocked.
+  exitCode:     ${exit_code:-<none - container never ran (provisioning failure)>}
+  stopCode:     ${stop_code:-unknown}
+  stoppedReason: ${stop_reason:-unknown}
+  Logs (CloudWatch): stream prefix "migrate" in the family's log group, e.g.
+    aws logs get-log-events --log-group-name /aws/ecs/${NAME_PREFIX}-${family} \\
+      --log-stream-name-prefix migrate --region ${REGION}
+EOF
+    exit 1
+  fi
+  echo "[deploy-gate] ${family} OK (exit 0)"
+}
+
+post_deploy_overrides() {
+  local container="$1"
+  printf '{"containerOverrides":[{"name":"%s","command":["node","dist/migrate.js","--command","post-deploy","--execute"]}]}' "$container"
+}
+
+cmd_pre_deploy() {
+  require_aws
+  load_network_configuration
+  local family
+  for family in "${GATE_FAMILIES[@]}"; do
+    run_gate_task "$family"
+  done
+  echo "[deploy-gate] pre-deploy gate PASSED (all ${#GATE_FAMILIES[@]} tasks exit 0)"
+}
+
+cmd_post_deploy() {
+  require_aws
+  load_network_configuration
+  local family
+  for family in "${POST_DEPLOY_FAMILIES[@]}"; do
+    run_gate_task "$family" "$(post_deploy_overrides "$family")"
+  done
+  echo "[deploy-gate] post-deploy migrations PASSED (${#POST_DEPLOY_FAMILIES[@]} tasks exit 0)"
+}
+
+prefixed_services() {
+  local svc out=()
+  for svc in "$@"; do
+    out+=("${NAME_PREFIX}-${svc}")
+  done
+  printf '%s\n' "${out[@]}"
+}
+
+cmd_roll() {
+  [ $# -ge 1 ] || die "roll requires at least one service name (e.g. roll core front-api)"
+  local svc
+  for svc in "$@"; do
+    local known=0 k
+    for k in "${KNOWN_SERVICES[@]}"; do
+      if [ "$svc" = "$k" ]; then known=1; break; fi
+    done
+    [ "$known" = "1" ] || die "unknown service '${svc}' (known: ${KNOWN_SERVICES[*]})"
+  done
+  for svc in "$@"; do
+    echo "[deploy-gate] rolling ${NAME_PREFIX}-${svc} (force-new-deployment)"
+    aws ecs update-service \
+      --cluster "$CLUSTER" \
+      --region "$REGION" \
+      --service "${NAME_PREFIX}-${svc}" \
+      --force-new-deployment \
+      --output json >/dev/null
+  done
+}
+
+cmd_deploy() {
+  local services=("$@")
+  [ $# -ge 1 ] || die "deploy requires at least one service name (e.g. deploy core front-api)"
+  cmd_pre_deploy
+  cmd_roll "${services[@]}"
+  local prefixed
+  prefixed=$(prefixed_services "${services[@]}" | tr '\n' ' ')
+  echo "[deploy-gate] waiting for services-stable: ${prefixed}"
+  aws ecs wait services-stable \
+    --cluster "$CLUSTER" \
+    --region "$REGION" \
+    --services ${prefixed} \
+    || die "services-stable wait failed for: ${prefixed}"
+  cmd_post_deploy
+  echo "[deploy-gate] DEPLOY COMPLETE: gate -> roll(${prefixed}) -> stable -> post-deploy"
+}
+
+main() {
+  # Split flags (anywhere) from positionals; cmd = first positional.
+  local positionals=()
+  while [ $# -ge 1 ]; do
+    case "$1" in
+      --cluster) CLUSTER="$2"; shift 2 ;;
+      --name-prefix) NAME_PREFIX="$2"; shift 2 ;;
+      --region) REGION="$2"; shift 2 ;;
+      --timeout-seconds) TIMEOUT_SECONDS="$2"; shift 2 ;;
+      -*) die "unknown flag: $1" ;;
+      *) positionals+=("$1"); shift ;;
+    esac
+  done
+
+  local cmd="${positionals[0]:-}"
+  if [ "${#positionals[@]}" -ge 1 ]; then
+    set -- "${positionals[@]:1}"
+  fi
+
+  case "$cmd" in
+    pre-deploy) cmd_pre_deploy ;;
+    post-deploy) cmd_post_deploy ;;
+    roll) cmd_roll "$@" ;;
+    deploy) cmd_deploy "$@" ;;
+    -h|--help|help|"") usage ;;
+    *) die "unknown subcommand: ${cmd} (see --help)" ;;
+  esac
+}
+
+main "$@"
