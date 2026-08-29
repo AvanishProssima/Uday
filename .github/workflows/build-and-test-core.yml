@@ -104,6 +104,11 @@ jobs:
         working-directory: core
         run: cargo run --bin init_db
         env:
+          # init_db fails loudly on a missing/empty DSN (D4). The CI postgres
+          # action provisions a single throwaway `oauth` db; core's tables are
+          # initialized into that same db (nothing reads them — core tests use
+          # sqlite / the oauth connection only).
+          CORE_DATABASE_URI: "postgres://test:test@localhost:5433/oauth"
           OAUTH_DATABASE_URI: "postgres://test:test@localhost:5433/oauth"
           # The CI postgres has `ssl = off`; core's pool defaults to rustls
           # (CORE_DB_TLS=require, for Amazon RDS), so the handshake fails unless

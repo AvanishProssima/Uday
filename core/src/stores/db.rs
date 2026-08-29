@@ -171,6 +171,51 @@ fn make_rustls_connector() -> tokio_postgres_rustls::MakeRustlsConnect {
     tokio_postgres_rustls::MakeRustlsConnect::new(config)
 }
 
+/// Resolve a required database DSN from an env-var lookup result, failing loudly
+/// when it is missing or empty.
+///
+/// `core` schema initialization (`bin/init_db.rs`) historically treated a missing
+/// `CORE_DATABASE_URI` / `OAUTH_DATABASE_URI` as a silent no-op (a `print!` without
+/// even a newline, exit 0) — so a misconfigured migration task reported success while
+/// initializing nothing. Callers must not repeat that: pass `std::env::var(NAME).ok()`
+/// through this helper so absence fails the process with a visible error.
+pub fn require_database_uri(name: &str, value: Option<String>) -> Result<String> {
+    match value {
+        Some(v) if !v.trim().is_empty() => Ok(v),
+        _ => Err(anyhow!(
+            "{name} is required to initialize the database schema (missing or empty)"
+        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::require_database_uri;
+
+    #[test]
+    fn test_require_database_uri_accepts_present_value() {
+        assert_eq!(
+            require_database_uri("CORE_DATABASE_URI", Some("postgres://h/db".to_string())).unwrap(),
+            "postgres://h/db"
+        );
+    }
+
+    #[test]
+    fn test_require_database_uri_rejects_missing() {
+        let err = require_database_uri("CORE_DATABASE_URI", None).unwrap_err();
+        assert!(
+            err.to_string().contains("CORE_DATABASE_URI"),
+            "error must name the missing variable, got: {err}"
+        );
+    }
+
+    #[test]
+    fn test_require_database_uri_rejects_empty_and_whitespace() {
+        assert!(require_database_uri("OAUTH_DATABASE_URI", Some(String::new())).is_err());
+        assert!(require_database_uri("OAUTH_DATABASE_URI", Some("   ".to_string())).is_err());
+    }
+}
+
 /// A no-op certificate verifier that accepts any server certificate (sslmode=require).
 #[derive(Debug)]
 struct NoVerifier;
