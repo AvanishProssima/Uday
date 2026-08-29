@@ -2,6 +2,159 @@
 
 # Work history
 
+## D2 FULLY CLOSED — #112 done: connectors.prossimatech.com live (added 2026-08-29)
+
+**The last D2 item (#112) is CLOSED on live evidence — 16/16 close-out
+tickets, production posture everywhere.** The connectors webhook
+hostname landed as **`connectors.prossimatech.com`** (NOT the planned
+connectors.app.prossimatech.com): verified live — DNS CNAME → ALB,
+SNI-served dedicated ACM cert (ISSUED), host+webhook-path rule →
+connectors TG, `GET /webhooks/zzz` → the service's own 401 auth gate;
+`CONNECTORS_PUBLIC_URL` on task def :5, service 1/1.
+
+**The Hostinger app-zone discovery (the real story of this session):**
+hPanel shows ONE DNS panel, but Hostinger's servers serve everything
+under `app.*` from a separate website-zone that the panel CANNOT edit
+— records for app.* names save (zone serial moves) but never answer
+(SOA owner of the NXDOMAIN flips to app.prossimatech.com). Proven with
+connectors.app (twice) and retroactively explains the D1-era "app CNAME
+never took effect" mystery. **Parent-zone names (api, connectors) are
+the only servable shape** — Name `connectors`, the api pattern.
+
+**The multi-cert design that dodged the trap:** san-adding
+connectors.prossimatech.com to the existing cert would re-request it
+and re-validate app/*.app — whose `_hash.app` validation CNAME is GONE
+from DNS (another app-zone casualty; ACM renewal will need it back
+~mid-2027 — tracked on #112, operator owes a Hostinger-support path).
+Instead: a SEPARATE aws_acm_certificate (connectors only) validated by
+ONE operator DNS row, attached via aws_lb_listener_certificate (SNI).
+GOTCHA: `additional_certificate_arns` does not exist on
+aws_lb_listener in provider 6.58 — use the separate
+aws_lb_listener_certificate resource.
+
+**Incident-handling gotchas this session:** (a) TaskStop kills the
+tf.sh wrapper but NOT the terraform child — it survived holding the
+state lock; `kill -9` the terraform PIDs, then check state: the killed
+apply HAD written the new (pending) cert into state and dropped
+aws_acm_certificate_validation.app from it — recovery = state rm +
+ACM delete the orphan + terraform import the original ISSUED cert
+(import needs the TF_VAR_* env!). (b) `cmd | tail -N` pipes mask the
+real exit code — a failed apply reported "exit 0"; read the log, not
+the code. (c) The failed apply had already landed the graph-independent
+pieces (rule host + task-def :5 + service) — check live state before
+re-planning; the saved plan goes stale after any state write. (d) A
+terraform apply waiting on ACM DNS-validation fails fast at 10m by
+design (validation resource timeout) — add the DNS row, re-plan,
+re-apply; nothing is lost. (e) describe-listeners' Certificates array
+lags/under-reports additional certs — the openssl SNI handshake is the
+ground truth for what the ALB serves.
+
+**Next (post-D2 wave plan from the Phase-D analysis):** D4 #16
+(migration pre-deploy gate — CRITICAL PATH), D3 #15 (substantive
+probes), C7 #50 infra half (CloudFront+OAC), then D5-LiteLLM #17,
+D7-alarms #19 (+F3 alerting-stack decision), F2 #28 (image pinning);
+E0 #20 premise gate can start anytime; operator-owed small items:
+register a real provider webhook against the new hostname, WorkOS
+test-webhook, one NOVU notification end-to-end, Datadog key rotation,
+app-cert validation CNAME restoration before ~mid-2027.
+
+## Virtuoso Message List license key wired — chat UI unblocked (added 2026-08-29)
+
+The fork's chat UI renders conversations through the COMMERCIAL
+`@virtuoso.dev/message-list` package
+(`front/components/assistant/conversation/ConversationViewer.tsx:1502`,
+`licenseKey={process.env.NEXT_PUBLIC_VIRTUOSO_LICENSE_KEY ?? ""}`); without a
+key the component watermarks/dev-blocks. The operator's key arrived and was
+security-verified BEFORE wiring: (1) package origin confirmed live on npm —
+`@virtuoso.dev` scope, maintainers petyo.ivanov/petyosi (the react-virtuoso
+author), repo virtuoso-dev/message-list; (2) the key was validated OFFLINE with
+the installed v1.16.0's own validator — format is
+`md5(base64payload) + base64("O:<order>;E:<expiryMs>")`; checksum matches
+exactly, payload = order 8888, dev-license expiry 2027-01-01 (covers installed
+1.16.0; per the validator the expiry governs NON-PRODUCTION use only, but
+package versions released after the license period are blocked — mind future
+upgrades); (3) the package bundle makes ZERO network calls (no
+fetch/XHR/sendBeacon; only virtuoso.dev strings in console messages) — the
+license check is pure client-side math, so the key is never transmitted and a
+"trap key" has no exfiltration surface. It is a NEXT_PUBLIC_ value and ships
+inside the public JS bundle by design (every Virtuoso customer's does).
+
+**Wired:** root `.env` (gitignored, 0600) `NEXT_PUBLIC_VIRTUOSO_LICENSE_KEY=`
+for local dev (front-spa's vite.config merges process.env NEXT_PUBLIC_* into
+defines), + GitHub repo secret **`VIRTUOSO_LICENSE_KEY`** which feeds ALL
+production build paths — deploy-spa.yaml (SPA builds incl. what
+deploy-spa-production promotes), build-aws.yml front images (Dockerfile
+ARG NEXT_PUBLIC_VIRTUOSO_LICENSE_KEY), package-extension.yaml (browser
+extension). Secret set via stdin (0600 temp file, never argv). Bake verified
+with a real `npm run build:app`: the key lands verbatim in the emitted
+ConversationViewer chunk feeding VirtuosoMessageListLicense. **Already-deployed
+SPA bundles need a REBUILD to pick it up** (NEXT_PUBLIC_ is build-time).
+
+**Gotcha:** local front-spa production builds OOM on Node's default ~2GB heap
+(~11k modules) — use `NODE_OPTIONS=--max-old-space-size=6144`.
+
+## D2 CLOSED — #14 on evidence; #112 open for ONE operator DNS record (added 2026-08-26, later) — *superseded: #112 closed 2026-08-29, see the entry above*
+
+**The close-out's operator tail ran end-to-end this session: #108, #113,
+#100, and #14 are CLOSED; #112 stays open for exactly one 2-minute hPanel
+step (the `connectors.app` CNAME — see below).** Phase D's remaining code
+tickets: D3 #15, D4 #16 (critical path), D5-LiteLLM #17, D6 #18, D7-alarms
+#19 — the wave-A-after-D2 plan from the Phase-D analysis session.
+
+**What the verification actually found (trust checks, not claims):** the
+operator believed "everything done except Novu" — live AWS said otherwise
+in two places, both caught and fixed: (1) the front-family secret's
+WorkOS values were ALREADY production (last populate 08-22 15:17+03,
+authkit `miraculous-radiance-68.authkit.app`, issuer 200, zero staging —
+so login-prod was live before this session); (2) NOVU was still the
+stand-in and the populate had NEVER re-run — pushed the operator's real
+key (validated against api.novu.co FIRST — gotcha: Novu's Cloudflare
+403s bare python UAs with "error code: 1010"; browser UA passes),
+rolled both front services, stable.
+
+**#108 (closed): the election + the F7 wiring.** Election: NOVU real /
+~16 LLM provider keys DEFER→D5 / three pure secrets KEEP / VIZ+sandbox
+JWT+SendGrid+Stripe OFF / NEW: `STATUS_PAGE_API_TOKEN` OFF
+(`/api/app-status` 500s on the unelected getter — seen live in logs).
+The KEEP wiring: `DUST_DEVELOPERS_SECRETS_SECRET`,
+`DUST_MCP_SERVER_CREDENTIALS_SECRET`, `DUST_INVITE_TOKEN_SECRET` added to
+`d2_front_common_secrets` + moved OPTIONAL→REQUIRED in the populate
+script + comment lists updated; contract test green (front 27 refs,
+bidirectional); targeted saved-plan apply (2 task defs replaced + 2
+services — the runbook's task-def+service targeting rule); both services
+stable on rev **:9**, env-check 44/0-critical. Values self-generated
+(64-hex) into the 0600 gitignored file — never in TF, logs, or argv.
+
+**#113 sweep (closed → closed #14 + #100):** 8/8 services RUNNING at
+desired; zero error-level logs anywhere except 5 explained entries (4 =
+the WorkOS webhook probes being rejected by the route's IP gate — the
+route is TRIPLE-gated: path-secret → WorkOS-IP-range → signature; 1 =
+the app-status token above); healthz 200 via the public origin; epic #1
+D2 line updated to ✅.
+
+**Gotchas this session:** (a) `LastChangedDate` on Secrets Manager does
+NOT move on `put-secret-value`-only days the way you'd guess —
+`list-secret-version-ids` is the ground truth for populate history;
+(b) this WSL2 host's DNS flap returned HARD (even `dig @1.1.1.1`
+blackholes) — DNS-over-HTTPS via curl
+(`cloudflare-dns.com/dns-query?name=…&type=CNAME`, accept:
+application/dns-json) is the reliable probe path, plus
+`curl --resolve` with the DoH-learned IP for origin tests; (c) the
+temporal-datadog `DD_API_KEY` had vanished from local sources after the
+#84 populate — restored by direct secret→file transfer (never printed)
+so the populate stays idempotent; (d) my earlier claim "403 = signature
+validation" was wrong — it's the WorkOS IP allowlist; the route logs the
+distinction plainly.
+
+**⛔ THE ONE OPEN ITEM (#112): `connectors.app.prossimatech.com` is
+NXDOMAIN** — the record was never created (both name variants checked).
+hPanel → DNS → CNAME, Name **`connectors.app`** (ZONE-RELATIVE),
+Points to `prossima-prod-alb-521220179.ap-southeast-2.elb.amazonaws.com`.
+Then verify (DoH + `https://connectors.app.prossimatech.com/` → 200) and
+optionally trigger a WorkOS dashboard test-webhook. L1 (apex TLS) was
+already FIXED by the operator (app → Hostinger static, 200 + valid TLS
+on both IPs; `www.app` likewise; `api` → ALB).
+
 ## D2 CLOSE-OUT COMPLETE (Waves 0-3) — 13/16 tickets closed, app fully wired (added 2026-08-26)
 
 **State: every implementable D2 ticket is implemented, two-axis reviewed,

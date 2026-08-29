@@ -1,6 +1,6 @@
 # Prossima — AWS Production Architecture Overview
 
-*Prepared 2026-08-19 · updated through the D2 close-out 2026-08-26 · ap-southeast-2 · infrastructure-as-code (Terraform)*
+*Prepared 2026-08-19 · updated 2026-08-29 (D2 FULLY CLOSED — 16/16 close-out tickets) · ap-southeast-2 · infrastructure-as-code (Terraform)*
 
 ## How AWS powers the app
 
@@ -69,11 +69,16 @@
 - **App layer (D2)** — **LIVE**: 7 app services + temporal + tika, login +
   chat + search + sync + extraction all serving; core on redis-TLS and S3
   since the close-out; Temporal on Cloud Map DNS (#111)
-- **TLS certificate for app.prossimatech.com** — issued and auto-renewing;
-  the ALB is live (D1)
-- **Remaining**: operator-gated close-out items (#108 secrets election,
-  #112 WorkOS-prod/NOVU/DNS) → final sweep (#113, closes D2) → D3–D7 →
-  sandbox phase (E) → hardened cutover (F)
+- **TLS certificates** — the app-family cert (app + *.app +
+  api.prossimatech.com) is issued and attached as the listener default;
+  a dedicated connectors.prossimatech.com cert rides the same listener
+  via SNI (`aws_lb_listener_certificate`, 2026-08-29 — the Hostinger
+  app-zone made the app.* hostname plan undeployable; see CHANGELOG V2.3)
+- **Remaining**: the D2 close-out is FULLY closed (#108/#112/#113 all
+  resolved 2026-08-26..29: WorkOS production, real NOVU key, F7 secrets
+  wired, connectors webhook host live). Next: D3–D7 (probes, migration
+  gate, LiteLLM, region config, alarms) → sandbox phase (E) → hardened
+  cutover (F)
 
 *Scaling levers: everything is sized at the smallest HA-credible units for
 beta; documented upgrade paths exist per component (recorded in the

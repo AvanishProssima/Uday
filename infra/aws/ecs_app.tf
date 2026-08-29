@@ -72,12 +72,13 @@ locals {
       #   WORKOS_WEBHOOK_SECRET, WORKOS_WEBHOOK_SIGNING_SECRET,
       #   WORKOS_ACTION_SECRET, WORKOS_ACTION_SIGNING_SECRET
       #   DUST_CONNECTORS_SECRET, DUST_CONNECTORS_WEBHOOKS_SECRET
-      #   E2B_API_KEY, DUST_MANAGED_DEEPSEEK_API_KEY, NOVU_SECRET_KEY
+      #   E2B_API_KEY, DUST_MANAGED_DEEPSEEK_API_KEY, NOVU_SECRET_KEY,
+      #   DUST_DEVELOPERS_SECRETS_SECRET, DUST_MCP_SERVER_CREDENTIALS_SECRET,
+      #   DUST_INVITE_TOKEN_SECRET (KEEP - elected 2026-08-26, #108)
       # (Optional keys the script may also carry - unreferenced, inert until
       # a task-def secrets entry exists: E2B_DOMAIN,
       # DUST_MANAGED_LITELLM_API_KEY, VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET,
-      # DUST_DEVELOPERS_SECRETS_SECRET, DUST_MCP_SERVER_CREDENTIALS_SECRET,
-      # DUST_INVITE_TOKEN_SECRET, SENDGRID_API_KEY, STRIPE_SECRET_KEY.
+      # SENDGRID_API_KEY, STRIPE_SECRET_KEY.
       # WORKOS_API_HOSTNAME and
       # WORKOS_SESSION_COOKIE_DOMAIN are PLAIN task-def env, not secret
       # payload - see d2_front_common_env.)
@@ -462,9 +463,11 @@ locals {
   # WorkOS redirect_uri is built from it and must land on the API, and the
   # SPA bundle bakes the same value (.github/configs/us-central1/.env.prossima).
   public_urls = {
-    app        = "https://app.${local.app_domain}"
-    api        = "https://api.${local.app_domain}"
-    connectors = "https://connectors.app.${local.app_domain}"
+    app = "https://app.${local.app_domain}"
+    api = "https://api.${local.app_domain}"
+    # Parent-zone name (2026-08-29, #112): Hostinger never serves app.*
+    # records from the domain panel - see route53.tf cert comment.
+    connectors = "https://connectors.${local.app_domain}"
   }
 }
 
@@ -748,11 +751,15 @@ resource "aws_ecs_task_definition" "connectors" {
   })
 }
 
-# (8) connectors public webhook ingress (decision D1-4, recorded on #13): a
-# second target group + a HOST rule on the existing 443 listener - the ACM
-# wildcard SAN covers connectors.app.prossimatech.com. The DNS record is ONE
-# Hostinger CNAME (connectors -> alb_dns_name), documented like D1's `app`
-# record; inter-service traffic stays on Cloud Map private names.
+# (8) connectors public webhook ingress (decision D1-4, recorded on #13,
+# hostname revised 2026-08-29 on #112): a second target group + a HOST
+# rule on the existing 443 listener. The hostname is the parent-zone
+# connectors.prossimatech.com (cert SAN added with it) - the D2-era
+# connectors.app.prossimatech.com plan is dead: Hostinger never serves
+# app.* records from the domain panel (route53.tf comment carries the
+# evidence). The DNS record is ONE Hostinger CNAME (connectors ->
+# alb_dns_name), same shape as the working `api` record; inter-service
+# traffic stays on Cloud Map private names.
 resource "aws_lb_target_group" "connectors" {
   name        = "${local.name_prefix}-connectors"
   port        = 3002
@@ -788,7 +795,7 @@ resource "aws_lb_listener_rule" "connectors_webhooks" {
 
   condition {
     host_header {
-      values = ["connectors.app.${local.app_domain}"]
+      values = ["connectors.${local.app_domain}"]
     }
   }
 
@@ -1202,6 +1209,14 @@ locals {
     # absent - found live at first boot). The value may be a stand-in while
     # notifications are unused; the env must simply EXIST.
     { name = "NOVU_SECRET_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:NOVU_SECRET_KEY::" },
+    # W2 (#108) first-use-500 fix: three self-generatable pure secrets
+    # (openssl rand -hex 32) whose features are core-adjacent - workspace
+    # Dust App Secrets (encryption.ts), internal MCP server credentials,
+    # workspace invite tokens. Elected KEEP 2026-08-26; wiring makes them
+    # resolve at start instead of throwing at first use (audit F7).
+    { name = "DUST_DEVELOPERS_SECRETS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_DEVELOPERS_SECRETS_SECRET::" },
+    { name = "DUST_MCP_SERVER_CREDENTIALS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MCP_SERVER_CREDENTIALS_SECRET::" },
+    { name = "DUST_INVITE_TOKEN_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_INVITE_TOKEN_SECRET::" },
   ]
 }
 

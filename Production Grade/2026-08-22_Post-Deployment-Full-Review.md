@@ -2,6 +2,12 @@
 
 *2026-08-22 · full-codebase + live-deployment audit · branch audited: `main` @ `2b1048b` (worktree `/home/dust/dust-d2`) · live AWS account `372303522230` (read-only, role-assumed)*
 
+> **STATUS 2026-08-29: every audit finding is resolved** — Waves 0–3 by the
+> D2 close-out (see `2026-08-26_D2-Closeout-Resolution.md` + its 08-29
+> addendum), the operator tail included (#108/#112/#113 closed; NOVU real,
+> WorkOS production, connectors.prossimatech.com live, L1 apex TLS fixed).
+> The register below is the historical point-in-time record.
+
 ---
 
 ## 1. Executive summary

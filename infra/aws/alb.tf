@@ -31,14 +31,17 @@
 #       (connectors/src/api_server.ts: /webhooks/<secret>/{slack bot,
 #       slack interaction, github, discord app, firecrawl}; webhook URLs
 #       handed to external providers are built from CONNECTORS_PUBLIC_URL).
-#       DECISION (PR #82 review, recorded on #13): connectors' public
-#       ingress is DEFERRED to D2, landing as a second target group + a
-#       HOST-based rule on the existing 443 listener using the
-#       *.app.prossimatech.com wildcard SAN (e.g.
-#       connectors.app.prossimatech.com - no new cert), with health
-#       ownership moving WITH that target group (its own health check).
-#       Inter-service traffic (front-api -> connectors internal API) stays
-#       on D5 Cloud Map private DNS - the public surface is webhooks only.
+#       DECISION (PR #82 review, recorded on #13; hostname revised
+#       2026-08-29 on #112): connectors' public ingress is DEFERRED to
+#       D2, landing as a second target group + a HOST-based rule on the
+#       existing 443 listener. Hostname: connectors.prossimatech.com
+#       (parent-zone name with its own cert SAN) - the original
+#       *.app.prossimatech.com wildcard plan (connectors.app...) proved
+#       undeployable: Hostinger never serves app.* records from the
+#       domain panel. Health ownership moves WITH that target group (its
+#       own health check). Inter-service traffic (front-api ->
+#       connectors internal API) stays on D5 Cloud Map private DNS - the
+#       public surface is webhooks only.
 #   D1-5 The ALB carries NO terraform prevent_destroy: it is stateless
 #       compute; only its DNS name is load-bearing. AWS-level
 #       deletion_protection (var.alb_deletion_protection, default true) is
@@ -317,6 +320,14 @@ resource "aws_lb_listener" "https" {
     type             = "forward"
     target_group_arn = aws_lb_target_group.front_api.arn
   }
+}
+
+# connectors.prossimatech.com webhook cert (2026-08-29, #112): served via
+# SNI alongside the app-cert default. Separate cert by design - see
+# aws_acm_certificate.connectors in route53.tf.
+resource "aws_lb_listener_certificate" "connectors" {
+  listener_arn    = aws_lb_listener.https.arn
+  certificate_arn = aws_acm_certificate_validation.connectors.certificate_arn
 }
 
 resource "aws_lb_listener" "http_redirect" {
