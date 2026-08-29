@@ -2,6 +2,41 @@
 
 # Work history
 
+## Virtuoso Message List license key wired — chat UI unblocked (added 2026-08-29)
+
+The fork's chat UI renders conversations through the COMMERCIAL
+`@virtuoso.dev/message-list` package
+(`front/components/assistant/conversation/ConversationViewer.tsx:1502`,
+`licenseKey={process.env.NEXT_PUBLIC_VIRTUOSO_LICENSE_KEY ?? ""}`); without a
+key the component watermarks/dev-blocks. The operator's key arrived and was
+security-verified BEFORE wiring: (1) package origin confirmed live on npm —
+`@virtuoso.dev` scope, maintainers petyo.ivanov/petyosi (the react-virtuoso
+author), repo virtuoso-dev/message-list; (2) the key was validated OFFLINE with
+the installed v1.16.0's own validator — format is
+`md5(base64payload) + base64("O:<order>;E:<expiryMs>")`; checksum matches
+exactly, payload = order 8888, dev-license expiry 2027-01-01 (covers installed
+1.16.0; per the validator the expiry governs NON-PRODUCTION use only, but
+package versions released after the license period are blocked — mind future
+upgrades); (3) the package bundle makes ZERO network calls (no
+fetch/XHR/sendBeacon; only virtuoso.dev strings in console messages) — the
+license check is pure client-side math, so the key is never transmitted and a
+"trap key" has no exfiltration surface. It is a NEXT_PUBLIC_ value and ships
+inside the public JS bundle by design (every Virtuoso customer's does).
+
+**Wired:** root `.env` (gitignored, 0600) `NEXT_PUBLIC_VIRTUOSO_LICENSE_KEY=`
+for local dev (front-spa's vite.config merges process.env NEXT_PUBLIC_* into
+defines), + GitHub repo secret **`VIRTUOSO_LICENSE_KEY`** which feeds ALL
+production build paths — deploy-spa.yaml (SPA builds incl. what
+deploy-spa-production promotes), build-aws.yml front images (Dockerfile
+ARG NEXT_PUBLIC_VIRTUOSO_LICENSE_KEY), package-extension.yaml (browser
+extension). Secret set via stdin (0600 temp file, never argv). Bake verified
+with a real `npm run build:app`: the key lands verbatim in the emitted
+ConversationViewer chunk feeding VirtuosoMessageListLicense. **Already-deployed
+SPA bundles need a REBUILD to pick it up** (NEXT_PUBLIC_ is build-time).
+
+**Gotcha:** local front-spa production builds OOM on Node's default ~2GB heap
+(~11k modules) — use `NODE_OPTIONS=--max-old-space-size=6144`.
+
 ## D2 CLOSED — #14 on evidence; #112 open for ONE operator DNS record (added 2026-08-26, later)
 
 **The close-out's operator tail ran end-to-end this session: #108, #113,
