@@ -61,9 +61,14 @@ run rerun --failed` → success); (c) local `cargo test --lib` red on
 `psql` — the images already ship it (connectors.Dockerfile:3-4,
 front.Dockerfile:92), which is why no Dockerfile changed.
 
-**Still owed (operator):** approve + `./tf.sh apply d4.tfplan` (task defs
-+ the one policy edit), then the first live `deploy_gate.sh pre-deploy`
-run as #16 evidence; PR + push + close #16 after sign-off.
+**Still owed (operator):** ~~approve + `./tf.sh apply d4.tfplan`~~ DONE
+2026-08-29 (3 task defs :1 + core policy live, verified). The FIRST LIVE
+gate run **blocked correctly**: core-migrate exited 101 — the panic is the
+pre-fix `init_db` inside ECR `core:latest` (image predates the branch's
+provider fix; logs confirmed `no process-level CryptoProvider available`).
+Merge the PR → build-aws rebuilds core:latest → re-run
+`./scripts/deploy_gate.sh pre-deploy` for the green-path record. PR +
+evidence + close #16 executed same session per operator approval.
 
 ## D2 FULLY CLOSED — #112 done: connectors.prossimatech.com live (added 2026-08-29)
 
