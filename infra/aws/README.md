@@ -1134,8 +1134,10 @@ never the app), apex-domain records (Hostinger owns the apex), and
 `alb.tf`) — connectors runs a web process on port 3002
 whose webhook routes must be publicly reachable (`CONNECTORS_PUBLIC_URL`),
 so it gets its own target group + host rule on the 443 listener in **D2**
-(wildcard-SAN hostname, e.g. `connectors.app.prossimatech.com`; decision
-recorded on #13). Inter-service traffic stays private (D5 Cloud Map).
+(hostname `connectors.prossimatech.com` — parent-zone name + cert SAN,
+revised 2026-08-29 because Hostinger never serves `app.*` records from
+the domain panel; decision recorded on #13/#112). Inter-service traffic
+stays private (D5 Cloud Map).
 
 **D2 health-check contract (settled in the #82 review; canonical text =
 the HEALTH-CHECK CONTRACT block in `alb.tf`):** the ALB target
@@ -1458,11 +1460,14 @@ constraint are GONE):
 6. Watch tasks reach RUNNING + healthy (secrets already exist from step 4,
    so there is no crash-loop window; a task that fails now is a real
    failure — check CW logs).
-7. Add the **Hostinger CNAME**: Name `connectors.app` → `alb_dns_name`
-   output. The Name field is RELATIVE to the managed `prossimatech.com`
-   zone — `connectors.app` creates `connectors.app.prossimatech.com` (the
-   listener/cert hostname); plain `connectors` would create the wrong
-   `connectors.prossimatech.com` (D1-4).
+7. Add the **Hostinger CNAME**: Name `connectors` → `alb_dns_name`
+   output — same shape as the working `api` record. (Revised 2026-08-29:
+   the original `connectors.app` / connectors.app.prossimatech.com plan
+   is DEAD — Hostinger's backend serves `app.*` from its own website
+   zone and never serves such records from the domain panel, so the
+   parent-zone name + its own cert SAN is the only workable shape; the
+   Hostinger subdomain form must NOT be used either — it provisions
+   Hostinger hosting, not a DNS record.)
 
 ### DoD verification (issue #14)
 

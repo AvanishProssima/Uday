@@ -2,6 +2,62 @@
 
 # Work history
 
+## D2 FULLY CLOSED — #112 done: connectors.prossimatech.com live (added 2026-08-29)
+
+**The last D2 item (#112) is CLOSED on live evidence — 16/16 close-out
+tickets, production posture everywhere.** The connectors webhook
+hostname landed as **`connectors.prossimatech.com`** (NOT the planned
+connectors.app.prossimatech.com): verified live — DNS CNAME → ALB,
+SNI-served dedicated ACM cert (ISSUED), host+webhook-path rule →
+connectors TG, `GET /webhooks/zzz` → the service's own 401 auth gate;
+`CONNECTORS_PUBLIC_URL` on task def :5, service 1/1.
+
+**The Hostinger app-zone discovery (the real story of this session):**
+hPanel shows ONE DNS panel, but Hostinger's servers serve everything
+under `app.*` from a separate website-zone that the panel CANNOT edit
+— records for app.* names save (zone serial moves) but never answer
+(SOA owner of the NXDOMAIN flips to app.prossimatech.com). Proven with
+connectors.app (twice) and retroactively explains the D1-era "app CNAME
+never took effect" mystery. **Parent-zone names (api, connectors) are
+the only servable shape** — Name `connectors`, the api pattern.
+
+**The multi-cert design that dodged the trap:** san-adding
+connectors.prossimatech.com to the existing cert would re-request it
+and re-validate app/*.app — whose `_hash.app` validation CNAME is GONE
+from DNS (another app-zone casualty; ACM renewal will need it back
+~mid-2027 — tracked on #112, operator owes a Hostinger-support path).
+Instead: a SEPARATE aws_acm_certificate (connectors only) validated by
+ONE operator DNS row, attached via aws_lb_listener_certificate (SNI).
+GOTCHA: `additional_certificate_arns` does not exist on
+aws_lb_listener in provider 6.58 — use the separate
+aws_lb_listener_certificate resource.
+
+**Incident-handling gotchas this session:** (a) TaskStop kills the
+tf.sh wrapper but NOT the terraform child — it survived holding the
+state lock; `kill -9` the terraform PIDs, then check state: the killed
+apply HAD written the new (pending) cert into state and dropped
+aws_acm_certificate_validation.app from it — recovery = state rm +
+ACM delete the orphan + terraform import the original ISSUED cert
+(import needs the TF_VAR_* env!). (b) `cmd | tail -N` pipes mask the
+real exit code — a failed apply reported "exit 0"; read the log, not
+the code. (c) The failed apply had already landed the graph-independent
+pieces (rule host + task-def :5 + service) — check live state before
+re-planning; the saved plan goes stale after any state write. (d) A
+terraform apply waiting on ACM DNS-validation fails fast at 10m by
+design (validation resource timeout) — add the DNS row, re-plan,
+re-apply; nothing is lost. (e) describe-listeners' Certificates array
+lags/under-reports additional certs — the openssl SNI handshake is the
+ground truth for what the ALB serves.
+
+**Next (post-D2 wave plan from the Phase-D analysis):** D4 #16
+(migration pre-deploy gate — CRITICAL PATH), D3 #15 (substantive
+probes), C7 #50 infra half (CloudFront+OAC), then D5-LiteLLM #17,
+D7-alarms #19 (+F3 alerting-stack decision), F2 #28 (image pinning);
+E0 #20 premise gate can start anytime; operator-owed small items:
+register a real provider webhook against the new hostname, WorkOS
+test-webhook, one NOVU notification end-to-end, Datadog key rotation,
+app-cert validation CNAME restoration before ~mid-2027.
+
 ## Virtuoso Message List license key wired — chat UI unblocked (added 2026-08-29)
 
 The fork's chat UI renders conversations through the COMMERCIAL

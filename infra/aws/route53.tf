@@ -36,6 +36,13 @@ resource "aws_acm_certificate" "app" {
   # callback registers it, the session cookie spans the registrable domain).
   # Added 2026-08-21; the new SAN needs its validation CNAME at Hostinger
   # (same flow as the original issue - see the output + comment below).
+  # NOTE (2026-08-29, #112): connectors.prossimatech.com is deliberately a
+  # SEPARATE certificate (aws_acm_certificate.connectors below), attached to
+  # the listener as an additional cert - NOT a SAN here. San-adding would
+  # re-request THIS cert, and app/*.app re-validation needs the
+  # _hash.app.prossimatech.com CNAME that Hostinger's panel no longer
+  # serves (app.* is their website zone; the August record is GONE from
+  # DNS). Keeping this cert's SAN set frozen avoids that trap.
   subject_alternative_names = ["*.app.prossimatech.com", "api.prossimatech.com"]
   validation_method         = "DNS"
 
@@ -65,6 +72,37 @@ resource "aws_acm_certificate_validation" "app" {
   # Fail fast (10m) instead of the 45m provider default: a pending cert
   # means the Hostinger CNAME is missing and no amount of waiting fixes it
   # - re-run the apply once the record is in place.
+  timeouts {
+    create = "10m"
+  }
+}
+
+# Dedicated cert for the connectors public webhook hostname (2026-08-29,
+# #112). SEPARATE from aws_acm_certificate.app on purpose: (a) adding it
+# as a SAN would re-request the app cert and re-validate app/*.app, whose
+# _hash.app CNAME Hostinger no longer serves (see the comment above);
+# (b) parent-zone names like this one ARE Hostinger-servable, so this
+# cert validates with exactly ONE operator DNS row. Attached to the 443
+# listener as an additional certificate (SNI selects it); the app cert
+# stays the listener default.
+resource "aws_acm_certificate" "connectors" {
+  domain_name       = "connectors.prossimatech.com"
+  validation_method = "DNS"
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-connectors-cert"
+    Phase = "D"
+  })
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_acm_certificate_validation" "connectors" {
+  certificate_arn         = aws_acm_certificate.connectors.arn
+  validation_record_fqdns = [for dvo in aws_acm_certificate.connectors.domain_validation_options : dvo.resource_record_name]
+
   timeouts {
     create = "10m"
   }

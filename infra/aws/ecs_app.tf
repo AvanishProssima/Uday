@@ -463,9 +463,11 @@ locals {
   # WorkOS redirect_uri is built from it and must land on the API, and the
   # SPA bundle bakes the same value (.github/configs/us-central1/.env.prossima).
   public_urls = {
-    app        = "https://app.${local.app_domain}"
-    api        = "https://api.${local.app_domain}"
-    connectors = "https://connectors.app.${local.app_domain}"
+    app = "https://app.${local.app_domain}"
+    api = "https://api.${local.app_domain}"
+    # Parent-zone name (2026-08-29, #112): Hostinger never serves app.*
+    # records from the domain panel - see route53.tf cert comment.
+    connectors = "https://connectors.${local.app_domain}"
   }
 }
 
@@ -749,11 +751,15 @@ resource "aws_ecs_task_definition" "connectors" {
   })
 }
 
-# (8) connectors public webhook ingress (decision D1-4, recorded on #13): a
-# second target group + a HOST rule on the existing 443 listener - the ACM
-# wildcard SAN covers connectors.app.prossimatech.com. The DNS record is ONE
-# Hostinger CNAME (connectors -> alb_dns_name), documented like D1's `app`
-# record; inter-service traffic stays on Cloud Map private names.
+# (8) connectors public webhook ingress (decision D1-4, recorded on #13,
+# hostname revised 2026-08-29 on #112): a second target group + a HOST
+# rule on the existing 443 listener. The hostname is the parent-zone
+# connectors.prossimatech.com (cert SAN added with it) - the D2-era
+# connectors.app.prossimatech.com plan is dead: Hostinger never serves
+# app.* records from the domain panel (route53.tf comment carries the
+# evidence). The DNS record is ONE Hostinger CNAME (connectors ->
+# alb_dns_name), same shape as the working `api` record; inter-service
+# traffic stays on Cloud Map private names.
 resource "aws_lb_target_group" "connectors" {
   name        = "${local.name_prefix}-connectors"
   port        = 3002
@@ -789,7 +795,7 @@ resource "aws_lb_listener_rule" "connectors_webhooks" {
 
   condition {
     host_header {
-      values = ["connectors.app.${local.app_domain}"]
+      values = ["connectors.${local.app_domain}"]
     }
   }
 
