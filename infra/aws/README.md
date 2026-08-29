@@ -21,8 +21,8 @@ infra/aws/
 ├── opensearch.tf     # Phase C3: OpenSearch domain (FGAC master user, CMK, VPC-only, Multi-AZ)
 ├── qdrant.tf         # Phase C4: Qdrant 2-node cluster on EC2 (authenticated, pinned IPs, EBS + AWS Backup)
 ├── temporal.tf       # Phase C5: self-hosted Temporal on ECS (own RDS + own OpenSearch visibility domain)
-├── route53.tf        # Phase D1 prereq: app.prossimatech.com zone (DORMANT — delegation impossible) + ACM cert (ISSUED)
-├── alb.tf            # Phase D1: public ALB — TLS 443 on the cert, 80→443 redirect, front-api target group, access logs
+├── route53.tf        # D1: app.prossimatech.com zone (DORMANT) + ACM certs — app-family (ISSUED, SAN set FROZEN) + dedicated connectors.prossimatech.com (08-29)
+├── alb.tf            # D1: public ALB — TLS 443 (default app cert + connectors cert via SNI listener_certificate), 80→443 redirect, front-api target group, access logs
 ├── outputs.tf        # exported ids (vpc, subnets, kms, rds endpoints, etc.)
 ├── terraform.tfvars  # per-env values (gitignored in prod; committed here for v1)
 ├── tf.sh             # operator wrapper: assumes the deploy role, then runs terraform
@@ -1118,8 +1118,11 @@ search attributes + Temporal's reindex tool rebuilds it).
 
 What exists after this phase: an internet-facing ALB in the public subnets
 terminating TLS 1.2+ on the **ISSUED** ACM cert (`route53.tf` —
-`app.prossimatech.com` + wildcard), forwarding everything to the front-api
-target group (EMPTY until D2 — no targets exist yet), with an 80→443
+`app.prossimatech.com` + wildcard; since 2026-08-29 a SECOND dedicated cert
+for `connectors.prossimatech.com` rides the same 443 listener via
+`aws_lb_listener_certificate` — SNI selects it, see CHANGELOG V2.3),
+forwarding everything to the front-api
+target group (EMPTY until D2 — no targets exist prior), with an 80→443
 redirect listener, access logs to a dedicated S3 bucket, and the outputs D2
 consumes (`alb_dns_name`, `alb_zone_id`, `alb_security_group_id`,
 `front_api_target_group_arn`). The ALB's `idle_timeout` is 3600s (the 60s

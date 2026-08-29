@@ -2,6 +2,19 @@
 
 *2026-08-26 · companion to `2026-08-22_Post-Deployment-Full-Review.md` (the audit) · spec: issue #100 · PRs #114–#122*
 
+> **ADDENDUM 2026-08-29 — FULLY CLOSED, including the operator tail.**
+> #108 (secrets election + F7 wiring), #113 (final sweep), #14 and #100 all
+> closed 2026-08-26; #112 closed 2026-08-29 with the connectors webhook
+> hostname live as **`connectors.prossimatech.com`** (NOT connectors.app… —
+> Hostinger serves `app.*` from an uneditable website-zone; parent-zone names
+> are the only servable shape; dedicated ACM cert attached via SNI; full
+> evidence on the issue). L1 (apex TLS) was fixed by the operator —
+> `app.prossimatech.com` serves the SPA with valid TLS. NOVU carries a real,
+> API-validated key. WorkOS is production (issuer 200, zero staging). The
+> one carried caveat: the app cert's `_hash.app` validation CNAME is gone
+> from DNS and must be restored (Hostinger-support path) before ACM's
+> renewal window (~mid-2027) — tracked on #112.
+
 The audit's diagnosis — *"complete in infrastructure, incomplete in wiring"* —
 is resolved. Every Wave-0/1/2/3 item it scheduled is implemented, reviewed,
 deployed, and live-evidenced; the tracker (issues #88–#113) carries the

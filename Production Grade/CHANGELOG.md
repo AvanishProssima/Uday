@@ -9,6 +9,46 @@ are kept for history (they show *why* later decisions changed).
 
 ---
 
+## V2.3 — 2026-08-29 · D2 fully closed; Hostinger app-zone discovery; connectors hostname relocated + multi-cert TLS
+
+**D2 is complete** — 16/16 close-out tickets closed on live evidence
+(#108 secrets election + F7 wiring, #112 production posture, #113 final
+sweep → #14 + spec #100; WorkOS production, real API-validated NOVU key,
+zero-organic-error log sweep). The architectural decisions this final
+stretch forced:
+
+- **Hostinger has TWO server-side zone cuts, one panel.** Everything under
+  `app.prossimatech.com` (the SPA website) is served from a website-zone
+  the hPanel DNS page cannot edit: records for `app.*` names SAVE (parent
+  serial moves) but never answer (the NXDOMAIN's SOA owner flips to
+  app.prossimatech.com). Proven twice live; retroactively explains the
+  D1-era "app CNAME never took effect" mystery. **Consequence: public
+  hostnames must be parent-zone names** (`api`, `connectors` — the
+  servable shape) or live inside Hostinger's own website machinery
+  (`app`, `www.app`).
+- **connectors webhook hostname = `connectors.prossimatech.com`** (was
+  connectors.app.prossimatech.com). DNS = one CNAME (`connectors` → ALB).
+- **TLS = two certificates on one listener (SNI), not one big cert.** The
+  dedicated connectors cert attaches via `aws_lb_listener_certificate`
+  (`additional_certificate_arns` does not exist on `aws_lb_listener` in
+  provider 6.58). Rationale: san-adding would re-request the app cert and
+  re-validate `app`/`*.app`, whose `_hash.app` validation CNAME is GONE
+  from DNS (an app-zone casualty) — that path can never complete. The
+  app cert's SAN set is now FROZEN by design; its renewal (~mid-2027)
+  needs the validation record restored via Hostinger support (tracked on
+  #112).
+- **SPA delivery decision recorded on #32/F6**: keep Hostinger static now
+  (verified 200 + valid TLS through IP rotations), target CloudFront+S3
+  on AWS at F6 (rides C7's distribution; needs a us-east-1 ACM cert),
+  Cloudflare-Workers path rejected (needs full-NS move for a benefit a
+  CloudFront Function delivers).
+
+**Next per the roadmap:** D4 #16 (migration pre-deploy gate, critical
+path) → D3 #15, C7 #50 infra half, D5-LiteLLM #17, D7 #19 (+ the
+CloudWatch-vs-Datadog alerting decision), F2 #28; E0 #20 runnable anytime.
+
+---
+
 ## V2.2 — 2026-08-14 · Round-2 review resolution (correction set)
 
 The V2.1 entry below claimed a "no content change" rename — inaccurate twice

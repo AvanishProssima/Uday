@@ -149,7 +149,7 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 
 # Phase D — Stateless Services on ECS (WS-4)  · chat goes live
 
-## TICKET-D0 · Runtime storage: GCS → neutral backend (connectors ×4 + front relocation ×1) · #53  [CODE] [SEQ: Phase A]  ⚠ blocks D2, F5
+## TICKET-D0 · Runtime storage: GCS → neutral backend (connectors ×4 + front relocation ×1) · #53  [CODE] [SEQ: Phase A]  ✅ CLOSED (merged #77, 2026-08-19)
 > **Why:** Phase A (WS-3) only ported `front/` to the neutral `StorageBackend`. The `connectors/` runtime still imports `@google-cloud/storage` directly in **4 places**, and a 2026-08-14 audit found a **5th site in `front/` itself** (the relocation workflow, untouched by Phase A) — so an AWS-only deployment would either keep GCP credentials/buckets alive or lose webhook / Notion / Microsoft / GitHub-code / **storage-relocation** functionality. The Phase A "runtime GCS gone" claim is scoped to the 4 bypass sites only.
 **Scope:** port these 5 runtime sites to the neutral backend + scoped IAM, with integration tests:
 - `connectors/src/lib/webhook_router_config.ts:4` (instantiation :55)
@@ -159,11 +159,11 @@ Split into 4 mini-tickets (one per site) so they can run in parallel and fail in
 - `front/temporal/relocation/lib/file_storage/transfer.ts:9` — imports **`@google-cloud/storage-transfer`** (a different GCS SDK package, not covered by the Phase A bypass-site audit). Options: port to S3-native transfer (e.g. S3 Batch / copyFile loop) or gate the relocation workflow off for AWS v1 — decide in-ticket.
 - **DoD:** no runtime `@google-cloud/storage` OR `@google-cloud/storage-transfer` import remains in `connectors/src/` or `front/temporal/relocation/` (type-only imports allowed); `tsgo` clean; each affected path writes/reads through `STORAGE_BACKEND=s3` in an integration test.
 
-## TICKET-D1 · ALB + ACM cert + target groups + TLS listener  [SEQ: B1]
+## TICKET-D1 · ALB + ACM cert + target groups + TLS listener  [SEQ: B1]  ✅ CLOSED 2026-08-21 (#13; DNS live, DoD verified)
 **Scope:** public ALB, ACM cert, target groups per service, 443 TLS listener. (WAF in F3.)
 - **DoD:** `curl https://<alb>/api/healthz` → 200 (after D4).
 
-## TICKET-D2 · ECS cluster + 6 task definitions  [SEQ: D1, B4, C1, C2, C3, C4, C5, C6]
+## TICKET-D2 · ECS cluster + 6 task definitions  [SEQ: D1, B4, C1, C2, C3, C4, C5, C6]  ✅ CLOSED 2026-08-29 (#14; deployed + 16/16 close-out tickets — spec #100, issues #88–#113; connectors webhook host = connectors.prossimatech.com per CHANGELOG V2.3)
 **Scope:** Fargate cluster; task defs for front-api, front-workers, core-api, oauth, connectors, litellm in private subnets. Secret refs via Secrets Manager `valueFrom`. Depends on **D1** (ALB + target groups) and **B4** (images in ECR) — both land before D2.
 - **Health checks (corrected):** `front-api` exposes HTTP → `/api/healthz/ready` + `/startup` on its ALB target group. **`front-workers` is worker-only** — it runs `start_worker.js` (`dockerfiles/front.Dockerfile:165`) with **no HTTP listener**, so an ALB health check cannot pass; gate it on **ECS task/container health or Temporal worker registration**, not an ALB probe. Same for any other worker-only service.
 - **egress-proxy is deliberately NOT a 7th task def here:** it polices **sandbox** egress (Phase E only — the Phase-D milestone is "no sandbox yet") and its policy store is GCS until E6 ports it; deploying it from AWS pre-E6 would drag GCP credentials into the task. Its AWS deployment is owned by **E6** (port + deploy, one deliverable).

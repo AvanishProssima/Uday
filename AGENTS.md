@@ -93,7 +93,7 @@ SPA bundles need a REBUILD to pick it up** (NEXT_PUBLIC_ is build-time).
 **Gotcha:** local front-spa production builds OOM on Node's default ~2GB heap
 (~11k modules) — use `NODE_OPTIONS=--max-old-space-size=6144`.
 
-## D2 CLOSED — #14 on evidence; #112 open for ONE operator DNS record (added 2026-08-26, later)
+## D2 CLOSED — #14 on evidence; #112 open for ONE operator DNS record (added 2026-08-26, later) — *superseded: #112 closed 2026-08-29, see the entry above*
 
 **The close-out's operator tail ran end-to-end this session: #108, #113,
 #100, and #14 are CLOSED; #112 stays open for exactly one 2-minute hPanel
