@@ -1378,8 +1378,52 @@ per use. `TEXT_EXTRACTION_URL` on every consumer family points at tika.
   GCP deploys run the same flag. D7/F own real keys.
 - **Images `:latest`**: repos are `IMMUTABLE_WITH_EXCLUSION` with `latest`
   the one movable tag (rolled per main push since #85). Deploy after a
-  merge = `aws ecs update-service --force-new-deployment`. F2 owns digest
-  pinning + CodeDeploy.
+  merge = **migration gate first**, then `aws ecs update-service
+  --force-new-deployment` — `scripts/deploy_gate.sh deploy ...` wraps both
+  (see "Migration pre-deploy gate" below). F2 owns digest pinning +
+  CodeDeploy.
+
+### Migration pre-deploy gate (D4 — #16)
+
+Migrations run BEFORE the new service code is live, and a migration failure
+BLOCKS the deploy. The gate is `scripts/deploy_gate.sh` + the three
+RUN-TASK-ONLY task definitions in `ecs_app.tf` §(10)
+(`prossima-prod-{core,connectors,front}-migrate`). **The gate is STEP 1 OF
+EVERY DEPLOY** — both image-roll deploys and `tf.sh` applies that change
+task defs (services pin task-def ARNs, so such an apply rolls the service).
+
+- **One-shot deploy (image roll)** — gate → roll → wait stable →
+  post-deploy:
+  ```bash
+  ./scripts/deploy_gate.sh deploy core oauth connectors connectors-workers \
+    tika front-api front-workers
+  ```
+- **Granular** (for terraform-driven deploys):
+  1. `./scripts/deploy_gate.sh pre-deploy` — runs `init_db` (both Postgres
+     stores) + front/connectors `migrate.js --command pre-deploy --execute`
+     as ECS run-tasks, polls to STOPPED, exits non-zero on any failure (or
+     timeout, or a container that never started). **Do not proceed while it
+     fails.**
+  2. The deploy itself: the tf.sh saved-plan apply (targeted, including the
+     SERVICES whenever task defs change) — or `./scripts/deploy_gate.sh
+     roll <services...>` for a pure image roll.
+  3. `./scripts/deploy_gate.sh post-deploy` — post-deploy migrations (after
+     the new code is live): the same two Node families with a
+     `--command post-deploy` run-task override.
+
+Mechanics: the run-tasks inherit the services' network configuration (read
+live from the front-api service — subnets/SG never drift), DSNs are
+injected by the ECS execution role from Secrets Manager (nothing secret
+passes through argv), logs land in the family's log group under the
+`migrate` stream prefix. The core execution role reads the `oauth` secret
+for `OAUTH_DATABASE_URI` (the one D4 IAM change; `d2_execution` carries
+`secrets` lists since D4). All failure modes (failed exit, missing exit
+code, timeout, run-task refusal, unknown service names) are pinned by
+`scripts/test_deploy_gate.sh` — run it after touching the script.
+
+`init_db` itself fails loudly (non-zero exit) when either DSN is missing or
+empty (`require_database_uri` in `core/src/stores/db.rs`) — the pre-D4
+silent no-op (`print!`, exit 0) is gone.
 
 ### TEMPORAL_ADDRESS (Cloud Map — #111)
 
