@@ -27,6 +27,7 @@ use std::ops::Deref;
 use std::ops::DerefMut;
 use std::str::FromStr;
 use std::sync::Arc;
+use std::time::Duration;
 
 use anyhow::{anyhow, Result};
 use bb8::Pool;
@@ -153,6 +154,25 @@ impl DbPool {
             DbPool::Tls(p) => Ok(DbConnection::Tls(p.get().await?)),
             DbPool::NoTls(p) => Ok(DbConnection::NoTls(p.get().await?)),
         }
+    }
+
+    /// Execute a trivial query against a checked-out connection.
+    async fn ping(&self) -> Result<()> {
+        let conn = self.get().await?;
+        conn.query("SELECT 1", &[]).await?;
+        Ok(())
+    }
+}
+
+/// Readiness probe for a database pool: a REAL query (`SELECT 1`) under a
+/// timeout, shared by the `/ready` endpoints of core-api and oauth (D3 #15).
+/// Returns `Err("database")` on any failure — connection error, query error,
+/// or timeout alike — so callers can report a failed-dependency list without
+/// leaking error details into unauthenticated probe responses.
+pub async fn db_ready(pool: &DbPool, timeout: Duration) -> Result<(), &'static str> {
+    match tokio::time::timeout(timeout, pool.ping()).await {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(_)) | Err(_) => Err("database"),
     }
 }
 

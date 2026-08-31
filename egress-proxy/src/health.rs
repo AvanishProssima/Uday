@@ -6,6 +6,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Serialize;
+use std::time::Duration;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tracing::{info, warn};
@@ -36,6 +37,7 @@ pub async fn serve(
     };
     let app = Router::new()
         .route("/healthz", get(healthz))
+        .route("/ready", get(ready))
         .route("/invalidate-policy", post(invalidate_policy))
         .with_state(state);
 
@@ -56,6 +58,57 @@ pub async fn serve(
 
 async fn healthz() -> &'static str {
     "ok"
+}
+
+/// Body of the `/ready` probe (D3 #15).
+#[derive(Serialize)]
+struct ReadyStatus {
+    status: &'static str,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    failed: Vec<&'static str>,
+}
+
+/// Substantive readiness (D3 #15): probes the proxy's only external
+/// dependency - GCS token acquisition for the policy provider - under a 2s
+/// timeout. Not deployed on ECS yet (E6 owns that deployment); E6 also
+/// re-evaluates the dependency choice (S3 or other) when it lands.
+async fn ready(State(state): State<HealthState>) -> (StatusCode, Json<ReadyStatus>) {
+    let mut failed: Vec<&'static str> = Vec::new();
+    match tokio::time::timeout(
+        Duration::from_secs(2),
+        state.policy_provider.get_access_token(),
+    )
+    .await
+    {
+        Ok(Ok(_token)) => {}
+        // A fast auth failure is just as not-ready as a timeout - both fail
+        // the probe (the inner Err must not read as ready).
+        Ok(Err(error)) => {
+            warn!(error = %error, "ready: GCS token acquisition failed");
+            failed.push("gcs-token");
+        }
+        Err(_) => {
+            warn!("ready: GCS token acquisition timed out");
+            failed.push("gcs-token");
+        }
+    }
+    if failed.is_empty() {
+        (
+            StatusCode::OK,
+            Json(ReadyStatus {
+                status: "ready",
+                failed,
+            }),
+        )
+    } else {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(ReadyStatus {
+                status: "unavailable",
+                failed,
+            }),
+        )
+    }
 }
 
 async fn invalidate_policy(

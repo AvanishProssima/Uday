@@ -213,7 +213,9 @@ impl GcsPolicyProvider {
         }
     }
 
-    async fn get_access_token(&self) -> Result<String> {
+    // pub(crate): the health server's /ready probe (D3 #15) exercises token
+    // acquisition as the proxy's readiness dependency.
+    pub(crate) async fn get_access_token(&self) -> Result<String> {
         // Static token bypass for tests.
         if let Ok(token) = std::env::var("GOOGLE_CLOUD_ACCESS_TOKEN") {
             let trimmed = token.trim();
