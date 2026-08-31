@@ -69,7 +69,10 @@ export function startServer(port: number) {
     let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
     try {
       await Promise.race([
-        connectorsSequelize.authenticate().catch(() => {
+        connectorsSequelize.authenticate().catch((error) => {
+          // The probe response stays minimal (dependency name only), but
+          // the cause belongs in the logs.
+          logger.warn({ error }, "readiness probe: database ping failed");
           failed.push("database");
         }),
         new Promise<void>((resolve) => {

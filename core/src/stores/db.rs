@@ -172,7 +172,16 @@ impl DbPool {
 pub async fn db_ready(pool: &DbPool, timeout: Duration) -> Result<(), &'static str> {
     match tokio::time::timeout(timeout, pool.ping()).await {
         Ok(Ok(())) => Ok(()),
-        Ok(Err(_)) | Err(_) => Err("database"),
+        Ok(Err(error)) => {
+            // The probe RESPONSE stays minimal (dependency name only), but
+            // the cause belongs in the logs.
+            tracing::warn!(error = %error, "readiness probe: database ping failed");
+            Err("database")
+        }
+        Err(_) => {
+            tracing::warn!("readiness probe: database ping timed out");
+            Err("database")
+        }
     }
 }
 
