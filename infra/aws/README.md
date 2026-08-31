@@ -1378,8 +1378,103 @@ per use. `TEXT_EXTRACTION_URL` on every consumer family points at tika.
   GCP deploys run the same flag. D7/F own real keys.
 - **Images `:latest`**: repos are `IMMUTABLE_WITH_EXCLUSION` with `latest`
   the one movable tag (rolled per main push since #85). Deploy after a
-  merge = `aws ecs update-service --force-new-deployment`. F2 owns digest
-  pinning + CodeDeploy.
+  merge = **migration gate first**, then `aws ecs update-service
+  --force-new-deployment` — `scripts/deploy_gate.sh deploy ...` wraps both
+  (see "Migration pre-deploy gate" below). F2 owns digest pinning +
+  CodeDeploy.
+
+### Migration pre-deploy gate (D4 — #16)
+
+Migrations run BEFORE the new service code is live, and a migration failure
+BLOCKS the deploy. The gate is `scripts/deploy_gate.sh` + the three
+RUN-TASK-ONLY task definitions in `ecs_app.tf` §(10)
+(`prossima-prod-{core,connectors,front}-migrate`). **The gate is STEP 1 OF
+EVERY DEPLOY** — both image-roll deploys and `tf.sh` applies that change
+task defs (services pin task-def ARNs, so such an apply rolls the service).
+
+- **One-shot deploy (image roll)** — gate → roll → wait stable →
+  post-deploy:
+  ```bash
+  ./scripts/deploy_gate.sh deploy core oauth connectors connectors-workers \
+    tika front-api front-workers
+  ```
+  A **subset** roll (`deploy core front-api`, `deploy core`, …) skips any
+  post-deploy family whose complete schema-consumer set is not in the roll
+  (connectors migrations need connectors **and** connectors-workers; front
+  migrations need front-api **and** front-workers) — contract migrations
+  must never meet still-old consumers. The skip is a loud warning; complete
+  the roll to unblock the deferred migrations.
+- **Granular (Terraform-driven deploys) — TWO STAGES with the gate between
+  them.** The gate must gate the migration revisions THIS deploy will use:
+  running it before the apply would test the previous revisions while the
+  apply registers new ones and rolls the services ungated. So the migration
+  task definitions are applied first (registering their new revisions),
+  gated, and only then does the rest of the apply roll services.
+  1. **Stage 1 — register the migration revisions.** A saved-plan apply
+     targeted at ONLY the three run-task-only task definitions (no service
+     is touched, nothing rolls):
+     ```bash
+     ./tf.sh plan -out=d4-stage1.tfplan \
+       -target=aws_ecs_task_definition.core_migrate \
+       -target=aws_ecs_task_definition.connectors_migrate \
+       -target=aws_ecs_task_definition.front_migrate
+     chmod 600 d4-stage1.tfplan        # review the plan, then:
+     ./tf.sh apply d4-stage1.tfplan && rm d4-stage1.tfplan
+     ```
+  2. **The gate.** `./scripts/deploy_gate.sh pre-deploy` resolves each
+     family's exact task-definition ARN and runs THAT revision (the ARN is
+     logged — the record of what was gated): `init_db` (both Postgres
+     stores) + front/connectors `migrate.js --command pre-deploy
+     --execute` as ECS run-tasks, polled to STOPPED, non-zero exit on any
+     failure (or timeout, or a container that never started). **Do not
+     proceed while it fails.**
+  3. **Stage 2 — the rest of the apply.** Plan FRESH — every saved plan is
+     stale after stage 1's state write — with the targets your change needs
+     (including the SERVICES whenever their task defs change, so the new
+     revisions actually activate). If your change ALSO alters migration
+     task-def configuration, that belongs in stage 1 (re-run the gate after
+     registering it — never roll services on ungated migration config):
+     ```bash
+     ./tf.sh plan -out=d4-stage2.tfplan <your -target list>
+     chmod 600 d4-stage2.tfplan        # review, then:
+     ./tf.sh apply d4-stage2.tfplan && rm d4-stage2.tfplan
+     ```
+  4. **Wait for the rolls — required before post-deploy.** Terraform
+     returns when a roll is INITIATED, not completed (no service sets
+     `wait_for_steady_state` — deliberately, so applies never hold the
+     state lock through in-flight deployments), so old tasks can still be
+     serving the instant the apply returns:
+     ```bash
+     ./scripts/deploy_gate.sh wait core oauth connectors connectors-workers \
+       tika front-api front-workers
+     ```
+     List every service the apply could have rolled (stability waits
+     return quickly when nothing is moving).
+  5. `./scripts/deploy_gate.sh post-deploy` — post-deploy migrations (after
+     the new code is live): the same two Node families with a
+     `--command post-deploy` run-task override.
+
+  Pure image rolls (`deploy_gate.sh roll` / `deploy`) involve no apply: the
+  gate runs the currently-registered migration revisions. The images those
+  revisions reference are the movable `:latest` tags — digest pinning is F2
+  (#28), explicitly deferred there.
+
+Mechanics: the run-tasks inherit the services' network configuration (read
+live from the front-api service — subnets/SG never drift), DSNs are
+injected by the ECS execution role from Secrets Manager (nothing secret
+passes through argv — and the Node migration runner further hands psql its
+connection via libpq child-env variables, with sanitized errors, so a
+failing migration cannot leak the DSN into CloudWatch logs), logs land in
+the family's log group under the `migrate` stream prefix. The core
+execution role reads the `oauth` secret for `OAUTH_DATABASE_URI` (the one
+D4 IAM change; `d2_execution` carries `secrets` lists since D4). All
+failure modes (failed exit, missing exit code, timeout — which STOPS the
+in-flight task, run-task refusal, unknown service names) are pinned by
+`scripts/test_deploy_gate.sh` — run it after touching the script.
+
+`init_db` itself fails loudly (non-zero exit) when either DSN is missing or
+empty (`require_database_uri` in `core/src/stores/db.rs`) — the pre-D4
+silent no-op (`print!`, exit 0) is gone.
 
 ### TEMPORAL_ADDRESS (Cloud Map — #111)
 

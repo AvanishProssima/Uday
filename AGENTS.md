@@ -2,6 +2,131 @@
 
 # Work history
 
+## D4 REVIEW-FIX PASS COMPLETE — all 8 reviewer findings closed, PR #125 mergeable (added 2026-08-31)
+
+**killer-block-coder-95 CHANGES_REQUESTED PR #125 (8 findings: 4 Standards
+— 1 P1 DSN leak, 1 P2, 2 P3; 4 Spec — 3 P1 + 1 P2). ALL EIGHT closed in 9
+commits (277a42e..be41ea1) via the matt-pocock flow (to-tickets → implement
+→ two-axis code-review; tickets in `.scratch/pr125-review/issues/`), replied
+per-thread, verdict posted.** Per-thread replies + mergeable verdict are on
+the PR; the runbook's TF path is now TWO-STAGE.
+
+**What landed:** (1) **P1 DSN leak** — `scripts/db/migration-runner.ts`
+`execPsqlFile`: psql argv is exactly `-v ON_ERROR_STOP=1 -f <file>`
+(connection via libpq child env from `libpqEnvironmentFromUri` — dependency-
+free URL parsing, FAIL-CLOSED on unmapped query params/non-DNS hosts);
+failures rethrow sanitized (exit code + file, `redactConnectionUris`
+belt-and-braces). 7 sentinel regression tests (DB-free
+`front/vitest.migration-runner.config.mjs`; fake psql on PATH proves argv
+sentinel-free + env handoff + message/stack sentinel-free). (2) **P1 subset
+deploys** — `POST_DEPLOY_CONSUMERS` gates post-deploy families on the
+COMPLETE consumer set (connectors+connectors-workers / front-api+
+front-workers); `deploy core front-api` now runs ZERO post-deploy tasks
+(warns, defers). (3) **P1 revision binding** — gate resolves each family's
+exact task-def ARN (describe-task-definition) and run-tasks THAT; README TF
+flow = stage-1 targeted apply (3 migrate defs only) → gate → stage-2 FRESH
+plan (stale after any state write) → wait → post-deploy. (4) **P1 stable
+wait** — new `wait <svc>...` subcommand + README step 4 (chose runbook wait
+over `wait_for_steady_state` — the TF flag would hold the state lock
+through every apply). (5) **P2 stop-on-timeout** — `stop_task_and_wait` on
+timeout + INT/TERM/EXIT traps (tracked in-flight ARN, `--stop-grace-seconds`
+300); interruptible sleeps. (6) **P2 log hint** — `LOG_GROUP_FOR_FAMILY`
+map + real `filter-log-events --log-stream-name-prefix` command. (7+8)
+**P3s** — `deadline_epoch_seconds` (GEN9) + match-based Rust test asserts
+(RUST1).
+
+**The two-axis self-review caught a REAL bug in my own fix (why the flow
+matters):** unguarded `stop_task_and_wait` returning 1 under `set -e` inside
+the trap handlers skipped the intended exit codes AND let the EXIT trap
+issue a SECOND stop-task — fixed (`|| true` at all three call sites, ARN
+cleared before the timeout-path stop; harness pins exactly-one stop-task).
+Also: ERR2 normalizeError in the test, flag validation rejects 0.
+
+**Gotchas this session:** (a) **async-started bash children inherit SIGINT
+IGNORED (POSIX) and cannot trap it** — a backgrounded gate only honors
+SIGTERM; documented in the script, harness tests TERM (the INT-based test
+hung to the 900s timeout — kill the strays before re-running). (b)
+`local x=$(cmd)` masks the substitution's exit status — the repo's
+separate-declaration pattern (`local x` then `x=$(...)`) is load-bearing
+for die-inside-$. (c) `aws logs get-log-events` has NO
+`--log-stream-name-prefix`; `filter-log-events` does. (d) psql connection
+via env: URL-parse + PG{HOST,PORT,USER,PASSWORD,DATABASE,SSLMODE,...} —
+libpq reads them happily, and `psql --version` precheck needs no env.
+(e) Long `timeout N bash harness` runs background cases — always wrap.
+
+**Still owed (operator):** merge PR #125 → build-aws rebuilds core:latest
+(with the rustls provider fix) → run `./scripts/deploy_gate.sh pre-deploy`
+for the green-path record → close #16. Node images pick up the DSN fix on
+the same rebuild (the runner is bundled into dist/migrate.js).
+
+## D4 IMPLEMENTED (branch ws-4/d4-migration-gate, PR pending) — migration pre-deploy gate + init_db loud-fail (added 2026-08-29)
+
+**D4 (#16) is code-complete, two-axis reviewed, all offline gates green.
+The live apply + first real gate run are OPERATOR-GATED (saved plan
+`infra/aws/d4.tfplan` = 3 add / 1 change / 0 destroy).** Session flow:
+merged the d2-closeout tail to main first (PR #124 — branch had 4 unmerged
+commits; note `main` is checked out in the /home/dust/dust-d2 worktree, so
+branch off `origin/main`), then implemented D4 on `ws-4/d4-migration-gate`
+cut from the post-merge main.
+
+**What landed (6 commits):** (1) **init_db loud-fail** — new
+`require_database_uri(name, Option<String>)` in `core/src/stores/db.rs`
+(unit-tested + mutation-verified; env-free signature because env-mutating
+tests race under cargo's parallel threads); `core/bin/init_db.rs` resolves
+BOTH DSNs through it (asserts hoisted above any connection) and calls
+`dust::install_default_tls_provider()` FIRST. (2) **CI fix** — core CI
+Setup Tables now sets `CORE_DATABASE_URI` (pointed at the same throwaway
+`oauth` db the action provisions; loud-fail would break the step
+otherwise). (3) **Terraform** — 3 RUN-TASK-ONLY task defs in ecs_app.tf
+§(10): `core-migrate` (init_db, 256/512, no task role, secrets from BOTH
+core+oauth family shells), `connectors-migrate` + `front-migrate`
+(`node dist/migrate.js --command pre-deploy --execute`, full family
+env/secrets locals mirrored — the migrate bundle's import graph is the
+service's); `d2_execution` generalized `secret`→`secrets` LISTS (core =
+["core","oauth"]; single-secret families render BYTE-IDENTICAL policies —
+plan shows only the core policy change). ZERO new roles/ECR/images.
+(4) **`infra/aws/scripts/deploy_gate.sh`** — subcommands pre-deploy /
+post-deploy (run-task `--overrides` command swap) / roll / one-shot
+`deploy` (gate → roll → wait services-stable → post-deploy); network
+config read LIVE from the front-api service (no drift); DSNs never touch
+argv. (5) **`test_deploy_gate.sh`** — 21-case PATH-stubbed harness; the
+headline case proves a FAILED migration task means `update-service` is
+NEVER invoked. (6) README runbook — the gate is step 1 of EVERY deploy
+(image rolls AND tf.sh applies that change task defs).
+
+**The review's P1 (the reason TDD-adjacent verification matters):** the
+Spec agent ran the rebuilt init_db live and caught that it PANICKED at
+first TLS use (`no process-level CryptoProvider available`, exit 101) —
+the rustls-0.23 two-providers gotcha AGAIN (ring + aws-lc-rs); every bin
+that TLSes must call `install_default_tls_provider()` (core_api and
+sqlite_worker do; init_db didn't). Without the catch, the core-migrate
+gate task would have failed EVERY deploy. Fixed + proven (panic → clean
+`Error: Timed out in bb8` exit 1 against a dead endpoint).
+
+**Gotchas this session:** (a) `git checkout -- file` as a
+mutation-test-revert wipes your WHOLE uncommitted edit, not just the
+mutation — re-apply or commit before mutating; (b) `gh run watch
+--exit-status` inside a background wrapper can report exit 0 while the
+inline jq breaks — read the run's conclusion explicitly (the #124
+post-merge build FAILED: front-workers hung 8.5 min at "exporting layers"
+until SIGTERM — Depot/registry export stall, the known flaky class; `gh
+run rerun --failed` → success); (c) local `cargo test --lib` red on
+`oauth::encryption::test_seal_unseal` is the documented empty-local-
+`OAUTH_ENCRYPTION_KEY` case (CI feeds it from the
+`TEST_OAUTH_ENCRYPTION_KEY` repo secret) — passes with any valid base64
+32-byte key; NOT a code failure. (d) The migration runner shells out to
+`psql` — the images already ship it (connectors.Dockerfile:3-4,
+front.Dockerfile:92), which is why no Dockerfile changed.
+
+**Still owed (operator):** ~~approve + `./tf.sh apply d4.tfplan`~~ DONE
+2026-08-29 (3 task defs :1 + core policy live, verified). The FIRST LIVE
+gate run **blocked correctly**: core-migrate exited 101 — the panic is the
+pre-fix `init_db` inside ECR `core:latest` (image predates the branch's
+provider fix; logs confirmed `no process-level CryptoProvider available`).
+Merge the PR → build-aws rebuilds core:latest → re-run
+`./scripts/deploy_gate.sh pre-deploy` for the green-path record. PR +
+evidence + close #16 executed same session per operator approval.
+
 ## D2 FULLY CLOSED — #112 done: connectors.prossimatech.com live (added 2026-08-29)
 
 **The last D2 item (#112) is CLOSED on live evidence — 16/16 close-out

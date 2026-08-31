@@ -37,6 +37,145 @@ async function ensureSchemaMigrationsTable(
   );
 }
 
+// libpq connection parameters that map to a dedicated environment variable.
+// A URI query parameter outside this set fails loudly instead of being
+// silently dropped: dropping one could quietly change connection semantics.
+const LIBPQ_ENV_FOR_QUERY_PARAM: Record<string, string> = {
+  application_name: "PGAPPNAME",
+  connect_timeout: "PGCONNECT_TIMEOUT",
+  options: "PGOPTIONS",
+  sslcert: "PGSSLCERT",
+  sslkey: "PGSSLKEY",
+  sslmode: "PGSSLMODE",
+  sslpassword: "PGSSLPASSWORD",
+  sslrootcert: "PGSSLROOTCERT",
+};
+
+// Hostname shapes that provably survive the URL -> PGHOST transfer unchanged.
+// Production DSNs are single DNS names (RDS endpoints); anything else
+// (multi-host lists, IPv6 literals, unix sockets) must be wired deliberately.
+const PGHOST_DNS_NAME = /^[A-Za-z0-9._-]+$/;
+
+/**
+ * Translate a postgres/postgresql connection URI into libpq environment
+ * variables (PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE plus mapped query
+ * parameters).
+ *
+ * The migration runner must never put the URI on a psql command line: when
+ * the child fails, Node embeds the full child argv in the thrown Error's
+ * message, and that message is logged (on ECS, straight into CloudWatch) —
+ * the DB password leaked exactly this way once before, on the C1 cutover.
+ * Handing the connection to psql through its environment keeps it off argv
+ * and out of every error message Node builds from argv.
+ *
+ * Fail-closed by design: unparseable URIs, non-postgres schemes, unmapped
+ * query parameters, and unsupported host shapes all throw rather than guess.
+ * Exported for the redaction regression tests.
+ */
+export function libpqEnvironmentFromUri(uri: string): Record<string, string> {
+  let parsed: URL;
+  try {
+    parsed = new URL(uri);
+  } catch {
+    throw new Error(
+      "database URI is not a parseable URL — refusing to hand it to psql"
+    );
+  }
+  if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
+    throw new Error(
+      `database URI scheme must be postgres:// or postgresql:// (got '${parsed.protocol.replace(":", "")}')`
+    );
+  }
+  const env: Record<string, string> = {};
+  if (parsed.username) {
+    env.PGUSER = decodeURIComponent(parsed.username);
+  }
+  if (parsed.password) {
+    env.PGPASSWORD = decodeURIComponent(parsed.password);
+  }
+  if (parsed.hostname) {
+    if (!PGHOST_DNS_NAME.test(parsed.hostname)) {
+      throw new Error(
+        "database URI host is not a plain DNS name — multi-host, IPv6, or unix-socket DSNs need an explicit PGHOST mapping before they can run here"
+      );
+    }
+    env.PGHOST = parsed.hostname;
+  }
+  if (parsed.port) {
+    env.PGPORT = parsed.port;
+  }
+  const database = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
+  if (database) {
+    env.PGDATABASE = database;
+  }
+  for (const [param, value] of parsed.searchParams) {
+    const envName = LIBPQ_ENV_FOR_QUERY_PARAM[param];
+    if (!envName) {
+      throw new Error(
+        `database URI query parameter '${param}' has no libpq environment mapping — refusing to drop it silently; add it to LIBPQ_ENV_FOR_QUERY_PARAM if it is intentional`
+      );
+    }
+    env[envName] = value;
+  }
+  return env;
+}
+
+/** Replace every occurrence of the given connection URIs in `text`. */
+export function redactConnectionUris(text: string, uris: string[]): string {
+  let redacted = text;
+  for (const uri of uris) {
+    if (uri.length > 0) {
+      redacted = redacted.split(uri).join("<database URI redacted>");
+    }
+  }
+  return redacted;
+}
+
+function isErrorWithStatus(error: unknown): error is { status: unknown } {
+  return typeof error === "object" && error !== null && "status" in error;
+}
+
+function childExitStatus(error: unknown): string {
+  if (isErrorWithStatus(error) && typeof error.status === "number") {
+    return String(error.status);
+  }
+  return "unknown";
+}
+
+/**
+ * Run one migration file through psql, with the connection taken entirely
+ * from the child environment (see `libpqEnvironmentFromUri`). The argv is
+ * URI-free by construction, and the error rethrown on failure is rebuilt
+ * from the exit status alone: the raw execFileSync error message embeds the
+ * full child argv, so it must never propagate to a logger as-is. Exported
+ * for the redaction regression tests.
+ */
+export function execPsqlFile(
+  filePath: string,
+  getDatabaseURI: () => string
+): void {
+  const databaseUri = getDatabaseURI();
+  const childEnv = {
+    ...process.env,
+    ...libpqEnvironmentFromUri(databaseUri),
+  };
+  try {
+    execFileSync("psql", ["-v", "ON_ERROR_STOP=1", "-f", filePath], {
+      stdio: "inherit",
+      env: childEnv,
+    });
+  } catch (error) {
+    throw new Error(
+      redactConnectionUris(
+        `psql failed applying ${filePath} (exit code ${childExitStatus(error)}); ` +
+          `the SQL-level error is in the psql output above — the database URI ` +
+          `traveled via the child environment and is redacted from this message`,
+        [databaseUri]
+      )
+    );
+  }
+}
+
 class PhasedSequelizeStorage {
   constructor(
     private readonly sequelize: Sequelize,
@@ -100,11 +239,7 @@ function createUmzug(
               "psql is not available — install the PostgreSQL client tools."
             );
           }
-          execFileSync(
-            "psql",
-            [getDatabaseURI(), "-v", "ON_ERROR_STOP=1", "-f", filePath],
-            { stdio: "inherit" }
-          );
+          execPsqlFile(filePath, getDatabaseURI);
         },
         // Down migrations are intentionally not supported. The expand/contract
         // pattern means rolling back a schema change is a new forward migration.
