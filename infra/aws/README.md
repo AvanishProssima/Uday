@@ -1460,11 +1460,14 @@ task defs (services pin task-def ARNs, so such an apply rolls the service).
 Mechanics: the run-tasks inherit the services' network configuration (read
 live from the front-api service — subnets/SG never drift), DSNs are
 injected by the ECS execution role from Secrets Manager (nothing secret
-passes through argv), logs land in the family's log group under the
-`migrate` stream prefix. The core execution role reads the `oauth` secret
-for `OAUTH_DATABASE_URI` (the one D4 IAM change; `d2_execution` carries
-`secrets` lists since D4). All failure modes (failed exit, missing exit
-code, timeout, run-task refusal, unknown service names) are pinned by
+passes through argv — and the Node migration runner further hands psql its
+connection via libpq child-env variables, with sanitized errors, so a
+failing migration cannot leak the DSN into CloudWatch logs), logs land in
+the family's log group under the `migrate` stream prefix. The core
+execution role reads the `oauth` secret for `OAUTH_DATABASE_URI` (the one
+D4 IAM change; `d2_execution` carries `secrets` lists since D4). All
+failure modes (failed exit, missing exit code, timeout — which STOPS the
+in-flight task, run-task refusal, unknown service names) are pinned by
 `scripts/test_deploy_gate.sh` — run it after touching the script.
 
 `init_db` itself fails loudly (non-zero exit) when either DSN is missing or
