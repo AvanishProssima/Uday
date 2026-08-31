@@ -1,4 +1,4 @@
-import config from "@app/lib/api/config";
+import { EnvironmentConfig } from "./utils/config";
 
 export const WHITELISTABLE_FEATURES_CONFIG = {
   allow_sso: {
@@ -366,7 +366,16 @@ export function isComputerFeatureEnabled(
   // every Computer/sandbox gate (MCP servers, skills, prompt context) asks
   // this predicate, so the switch covers them all at once. Default unset =
   // enabled (local dev + post-E-phase unaffected).
-  if (config.getDisableSandboxTools()) {
+  //
+  // Reads the env DIRECTLY (identical semantics to
+  // config.getDisableSandboxTools, which is a pure passthrough): types/shared
+  // must not depend on lib/api/config, and doing so made every partial
+  // vi.mock of the config module in importing tests crash this predicate
+  // (front CI, 2026-08-24..09-01). Tests control the switch via the env
+  // (vi.stubEnv), as operators do.
+  if (
+    EnvironmentConfig.getOptionalEnvVariable("DISABLE_SANDBOX_TOOLS") === "true"
+  ) {
     return false;
   }
   return !featureFlags.includes(DISABLE_COMPUTER_FEATURE);

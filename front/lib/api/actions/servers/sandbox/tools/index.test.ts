@@ -41,6 +41,8 @@ vi.mock("@app/lib/api/config", () => ({
   default: {
     getApiBaseUrl: () => "https://dust.tt",
     getSandboxDevFrontHostName: () => undefined,
+    // No getDisableSandboxTools entry: isComputerFeatureEnabled reads the
+    // DISABLE_SANDBOX_TOOLS env directly (mock-immune); unset = enabled.
   },
 }));
 

@@ -2,6 +2,63 @@
 
 # Work history
 
+## D4 CLOSED END-TO-END + front-CI root-caused (#126/#127) + D3 implemented (#15, PR #129) (added 2026-09-01)
+
+**PR #125 merged (fb6bce8); #16 closed. build-aws 8/8 SUCCESS; the
+GREEN-PATH GATE RUN PASSED** (all 3 families exit 0, ARN-pinned — the
+review-fix revision binding proven live; evidence on #16). **Post-merge
+front CI on main was RED — root-caused as PRE-EXISTING (first red
+2026-08-24, five days before the D4 branch existed): a3ae1c8 put
+`config.getOptionalDatadogApiKey()` at MODULE SCOPE in tracer.ts — every
+partial `vi.mock("@app/lib/api/config")` whose graph reaches tracer (most
+suites, transitively) failed AT IMPORT; junit misattributed the file to
+`node_modules/thread-stream/test/ts.test.ts`, making the signature look
+exotic. Local repro: email_trigger.test.ts, exact frame tracer.ts:63.**
+The hidden second class: 876d9b3 folded the DISABLE_SANDBOX_TOOLS
+kill-switch into `isComputerFeatureEnabled` behind `lib/api/config` —
+same crash for every partial mock reaching feature_flags (8 shard-1
+failures surfaced when PR #127's ci:full run finally ran all shards).
+
+**Fixes (PR #127, issue #126):** (1) tracer resolves LAZILY on first use
+(Proxy preserving `export const tracer`/default; optional call degrades
+to the noop tracer; dd-trace still loads exactly when keyed). (2)
+feature_flags reads `DISABLE_SANDBOX_TOOLS` via EnvironmentConfig DIRECTLY
+— semantically identical (the config getter is a pure passthrough), kills
+the types/shared → lib/api inversion AND the whole mock-fragility class
+(tests control the switch via env, like operators). (3) The sandbox-test
+mock entry that the first round added was removed as dead. LOCAL PROOF:
+red→green repro pair 13/13; 9 config-mocking suites + logger green; full
+CI shard 3 = 1871 tests 0 failures; shard 1 re-run post-root-cause-fix.
+
+**D3 #15 SUBSTANTIVE /ready PROBES — implemented, two-axis reviewed
+(MERGEABLE), PR #129 (branch ws-4/d3-ready-probes):** shared
+`db_ready` (SELECT 1 under 2s tokio timeout; cause logged, body minimal)
++ `dust::utils::{ReadyStatus, ready_response}`; core-api + oauth
+`/ready` outside the api-key layer (OAuthStore gained `raw_pool()`,
+mirroring Store), ECS container healthChecks → `curl :3001/:3006/ready`
+retries 5 (the single-check tradeoff documented inline); connectors
+express `/ready` (Sequelize authenticate raced 2s, losing-promise catch,
+cleared timer) + ALB TG path `/ready` + grace 120s; egress-proxy `/ready`
+(GCS token acquisition 2s; fast inner Err = not-ready — the trap the
+self-review caught). Verification: cargo/bins/fmt/test 83, tsgo, biome,
+tf fmt/validate, and a REAL tf.sh plan STASH-DIFF-isolated: D3's deltas =
+exactly core+oauth task-def revisions + 3 service updates + 1 TG update.
+
+**⚠ NEW DRIFT FILED (#128): clean plan on plain main shows qdrant
+instance REPLACEMENTS (both nodes + volume attachments) + temporal/
+connectors-workers task-def replacement (empty-array normalization).
+Understand BEFORE any untargeted apply — the C4 staged-replacement class.**
+
+**Gotchas:** (a) fail-fast CANCELS sibling matrix jobs — red main looked
+like "1 failure" while shards 1-2 held 8 more (always check the cancelled
+jobs); (b) junit's file attribution can point at a node_modules path —
+trust the local repro's stack, not the reporter; (c) `npm run test:ci --
+--shard=N/M` reproduces CI EXACTLY locally given the test DB (+ local
+redis for some shards; `sudo apt-get install redis-server` works on this
+host); (d) `git stash push -- <file>` moves an uncommitted edit BETWEEN
+BRANCHES cleanly; (e) the CI-fix and D3 branches are INDEPENDENT (zero
+file overlap) — D3 was cut from main per the stacking rule.
+
 ## D4 REVIEW-FIX PASS COMPLETE — all 8 reviewer findings closed, PR #125 mergeable (added 2026-08-31)
 
 **killer-block-coder-95 CHANGES_REQUESTED PR #125 (8 findings: 4 Standards
