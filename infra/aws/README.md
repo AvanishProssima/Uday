@@ -1437,7 +1437,18 @@ task defs (services pin task-def ARNs, so such an apply rolls the service).
      chmod 600 d4-stage2.tfplan        # review, then:
      ./tf.sh apply d4-stage2.tfplan && rm d4-stage2.tfplan
      ```
-  4. `./scripts/deploy_gate.sh post-deploy` — post-deploy migrations (after
+  4. **Wait for the rolls — required before post-deploy.** Terraform
+     returns when a roll is INITIATED, not completed (no service sets
+     `wait_for_steady_state` — deliberately, so applies never hold the
+     state lock through in-flight deployments), so old tasks can still be
+     serving the instant the apply returns:
+     ```bash
+     ./scripts/deploy_gate.sh wait core oauth connectors connectors-workers \
+       tika front-api front-workers
+     ```
+     List every service the apply could have rolled (stability waits
+     return quickly when nothing is moving).
+  5. `./scripts/deploy_gate.sh post-deploy` — post-deploy migrations (after
      the new code is live): the same two Node families with a
      `--command post-deploy` run-task override.
 

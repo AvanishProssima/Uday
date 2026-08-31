@@ -20,6 +20,10 @@
 #   roll <service>...       aws ecs update-service --force-new-deployment on
 #                           each named service (validated against the known
 #                           D2 service list, without the prefix).
+#   wait <service>...       aws ecs wait services-stable on each named
+#                           service (same validation as roll) — the
+#                           Terraform-path step between an apply and
+#                           post-deploy.
 #   deploy <service>...     The one-shot: pre-deploy -> roll ->
 #                           wait services-stable -> post-deploy. The roll is
 #                           unreachable while the gate fails. A family's
@@ -387,15 +391,19 @@ EOF
   echo "[deploy-gate] post-deploy: ${ran} family/families run, ${skipped} skipped"
 }
 
+validate_service_name() {
+  local svc="$1" k
+  for k in "${KNOWN_SERVICES[@]}"; do
+    if [ "$svc" = "$k" ]; then return 0; fi
+  done
+  die "unknown service '${svc}' (known: ${KNOWN_SERVICES[*]})"
+}
+
 cmd_roll() {
   [ $# -ge 1 ] || die "roll requires at least one service name (e.g. roll core front-api)"
   local svc
   for svc in "$@"; do
-    local known=0 k
-    for k in "${KNOWN_SERVICES[@]}"; do
-      if [ "$svc" = "$k" ]; then known=1; break; fi
-    done
-    [ "$known" = "1" ] || die "unknown service '${svc}' (known: ${KNOWN_SERVICES[*]})"
+    validate_service_name "$svc"
   done
   for svc in "$@"; do
     echo "[deploy-gate] rolling ${NAME_PREFIX}-${svc} (force-new-deployment)"
@@ -406,6 +414,34 @@ cmd_roll() {
       --force-new-deployment \
       --output json >/dev/null
   done
+}
+
+# cmd_wait <service>...
+#   aws ecs wait services-stable for the named services. This is the
+#   TF-path runbook's step between an apply and post-deploy: no
+#   aws_ecs_service sets wait_for_steady_state (deliberately — it would
+#   make EVERY apply block on service stability, holding the state lock
+#   through unrelated in-flight deployments), so Terraform returns while
+#   old tasks may still be serving. Post-deploy contract migrations must
+#   wait for the new code to actually be live.
+cmd_wait() {
+  [ $# -ge 1 ] || die "wait requires at least one service name (e.g. wait core front-api)"
+  local svc
+  for svc in "$@"; do
+    validate_service_name "$svc"
+  done
+  require_aws
+  local prefixed=()
+  for svc in "$@"; do
+    prefixed+=("${NAME_PREFIX}-${svc}")
+  done
+  echo "[deploy-gate] waiting for services-stable: ${prefixed[*]}"
+  aws ecs wait services-stable \
+    --cluster "$CLUSTER" \
+    --region "$REGION" \
+    --services "${prefixed[@]}" \
+    || die "services-stable wait failed for: ${prefixed[*]}"
+  echo "[deploy-gate] services stable: ${prefixed[*]}"
 }
 
 cmd_deploy() {
@@ -458,6 +494,7 @@ main() {
     pre-deploy) cmd_pre_deploy ;;
     post-deploy) cmd_post_deploy ;;
     roll) cmd_roll "$@" ;;
+    wait) cmd_wait "$@" ;;
     deploy) cmd_deploy "$@" ;;
     -h|--help|help|"") usage ;;
     *) die "unknown subcommand: ${cmd} (see --help)" ;;

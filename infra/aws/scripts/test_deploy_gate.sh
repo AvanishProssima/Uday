@@ -265,6 +265,19 @@ run_gate roll not-a-service
 expect_exit_nonzero "$RC"
 if [ -s "$CALLS" ]; then bad "aws was invoked despite validation failure"; else ok "no aws call on validation failure"; fi
 
+echo "-- case 7b: wait blocks on services-stable for the named services"
+reset_state
+run_gate wait core front-api
+expect_exit_zero "$RC"
+expect_called "wait services-stable"
+if grep -q -- "--services prossima-prod-core prossima-prod-front-api" "$CALLS"; then ok "wait used prefixed service list"; else bad "wait service list wrong"; fi
+
+echo "-- case 7c: wait rejects unknown service names before touching AWS"
+reset_state
+run_gate wait not-a-service
+expect_exit_nonzero "$RC"
+if [ -s "$CALLS" ]; then bad "aws was invoked despite validation failure"; else ok "no aws call on validation failure"; fi
+
 echo "-- case 8: run-task returning no task (provisioning failure) blocks"
 reset_state
 task_stopped 0
