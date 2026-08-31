@@ -194,15 +194,18 @@ mod tests {
 
     #[test]
     fn test_require_database_uri_accepts_present_value() {
-        assert_eq!(
-            require_database_uri("CORE_DATABASE_URI", Some("postgres://h/db".to_string())).unwrap(),
-            "postgres://h/db"
-        );
+        match require_database_uri("CORE_DATABASE_URI", Some("postgres://h/db".to_string())) {
+            Ok(uri) => assert_eq!(uri, "postgres://h/db"),
+            Err(err) => panic!("expected a resolved URI, got error: {err}"),
+        }
     }
 
     #[test]
     fn test_require_database_uri_rejects_missing() {
-        let err = require_database_uri("CORE_DATABASE_URI", None).unwrap_err();
+        let err = match require_database_uri("CORE_DATABASE_URI", None) {
+            Ok(uri) => panic!("expected an error for a missing value, got: {uri}"),
+            Err(err) => err,
+        };
         assert!(
             err.to_string().contains("CORE_DATABASE_URI"),
             "error must name the missing variable, got: {err}"
