@@ -22,7 +22,14 @@
 #                           D2 service list, without the prefix).
 #   deploy <service>...     The one-shot: pre-deploy -> roll ->
 #                           wait services-stable -> post-deploy. The roll is
-#                           unreachable while the gate fails.
+#                           unreachable while the gate fails. A family's
+#                           post-deploy migrations run only when EVERY schema
+#                           consumer of that family is in the rolled set
+#                           (connectors-migrate -> connectors +
+#                           connectors-workers; front-migrate -> front-api +
+#                           front-workers); otherwise they are SKIPPED with a
+#                           warning (contract migrations must not meet
+#                           still-old consumers).
 #
 # If the gate times out (or is interrupted) while a migration task is in
 # flight, the task is STOPPED via ecs stop-task and confirmed STOPPED before
@@ -44,7 +51,8 @@
 # `aws` CLI - run it after any change here.
 #
 # Usage:
-#   ./scripts/deploy_gate.sh deploy core front-api
+#   ./scripts/deploy_gate.sh deploy core oauth connectors connectors-workers \
+#       tika front-api front-workers
 #   ./scripts/deploy_gate.sh pre-deploy
 #   ./scripts/deploy_gate.sh post-deploy
 #   ./scripts/deploy_gate.sh roll core oauth connectors connectors-workers \
@@ -69,6 +77,16 @@ STOP_GRACE_SECONDS="$DEFAULT_STOP_GRACE_SECONDS"
 GATE_FAMILIES=(core-migrate connectors-migrate front-migrate)
 POST_DEPLOY_FAMILIES=(connectors-migrate front-migrate)
 KNOWN_SERVICES=(core oauth connectors connectors-workers tika front-api front-workers)
+# Post-deploy migrations include CONTRACT changes (drop/reshape): they may
+# only run once EVERY service consuming that schema runs the new release. In
+# a one-shot `deploy` that means all of a family's consumers must be in the
+# rolled (and waited-stable) set — otherwise the family is SKIPPED with a
+# warning (the deploy itself still succeeds; the migrations are deferred,
+# not lost). Format: "<family>:<consumer consumer ...>".
+POST_DEPLOY_CONSUMERS=(
+  "connectors-migrate:connectors connectors-workers"
+  "front-migrate:front-api front-workers"
+)
 # Reference service for network configuration (subnets + SG always in sync).
 NETWORK_SOURCE_SERVICE="front-api"
 
@@ -316,6 +334,39 @@ cmd_post_deploy() {
   echo "[deploy-gate] post-deploy migrations PASSED (${#POST_DEPLOY_FAMILIES[@]} tasks exit 0)"
 }
 
+# Run post-deploy migrations for exactly the families whose FULL schema
+# consumer set is inside the rolled service list (see POST_DEPLOY_CONSUMERS).
+# Families with missing consumers are skipped with a loud warning: running
+# contract migrations while a consumer still serves old code breaks it.
+run_post_deploy_for_rolled_services() {
+  local rolled=("$@")
+  local ran=0 skipped=0 entry family consumers consumer
+  for entry in "${POST_DEPLOY_CONSUMERS[@]}"; do
+    family="${entry%%:*}"
+    consumers="${entry#*:}"
+    local missing=""
+    for consumer in $consumers; do
+      local found=0 svc
+      for svc in "${rolled[@]}"; do
+        if [ "$svc" = "$consumer" ]; then found=1; break; fi
+      done
+      if [ "$found" = "0" ]; then missing="${missing} ${consumer}"; fi
+    done
+    if [ -n "$missing" ]; then
+      skipped=$((skipped + 1))
+      cat >&2 <<EOF
+[deploy-gate] WARNING: ${family} post-deploy migrations SKIPPED — schema consumers not in this roll:${missing}.
+  Contract migrations must wait until every consumer runs the new code. Complete
+  the roll (re-deploy including the missing services) to unblock them.
+EOF
+      continue
+    fi
+    run_gate_task "$family" "$(post_deploy_overrides "$family")"
+    ran=$((ran + 1))
+  done
+  echo "[deploy-gate] post-deploy: ${ran} family/families run, ${skipped} skipped"
+}
+
 cmd_roll() {
   [ $# -ge 1 ] || die "roll requires at least one service name (e.g. roll core front-api)"
   local svc
@@ -353,7 +404,10 @@ cmd_deploy() {
     --region "$REGION" \
     --services "${prefixed[@]}" \
     || die "services-stable wait failed for: ${prefixed[*]}"
-  cmd_post_deploy
+  # Only families whose complete schema-consumer set just rolled (and is
+  # stable) get their post-deploy migrations; the rest are deferred with a
+  # warning — never run contract migrations against still-old consumers.
+  run_post_deploy_for_rolled_services "${services[@]}"
   echo "[deploy-gate] DEPLOY COMPLETE: gate -> roll(${prefixed[*]}) -> stable -> post-deploy"
 }
 

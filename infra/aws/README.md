@@ -1398,6 +1398,12 @@ task defs (services pin task-def ARNs, so such an apply rolls the service).
   ./scripts/deploy_gate.sh deploy core oauth connectors connectors-workers \
     tika front-api front-workers
   ```
+  A **subset** roll (`deploy core front-api`, `deploy core`, …) skips any
+  post-deploy family whose complete schema-consumer set is not in the roll
+  (connectors migrations need connectors **and** connectors-workers; front
+  migrations need front-api **and** front-workers) — contract migrations
+  must never meet still-old consumers. The skip is a loud warning; complete
+  the roll to unblock the deferred migrations.
 - **Granular** (for terraform-driven deploys):
   1. `./scripts/deploy_gate.sh pre-deploy` — runs `init_db` (both Postgres
      stores) + front/connectors `migrate.js --command pre-deploy --execute`

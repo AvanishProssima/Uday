@@ -174,16 +174,29 @@ expect_exit_nonzero "$RC"
 expect_not_called "update-service"
 expect_not_called "ecs wait"
 
-echo "-- case 4: deploy happy path - gate, roll, wait stable, post-deploy"
+echo "-- case 4: deploy happy path (FULL set) - gate, roll, wait stable, post-deploy"
 reset_state
 task_stopped 0
-run_gate deploy core front-api
+run_gate deploy core oauth connectors connectors-workers tika front-api front-workers
 expect_exit_zero "$RC"
 # 3 pre-deploy gate tasks + 2 post-deploy tasks
 expect_call_count "run-task" 5 "total run-tasks"
 expect_call_count "post-deploy" 2 "post-deploy overrides run-tasks"
+expect_call_count "update-service" 7 "service rolls"
+expect_called "wait services-stable"
+
+echo "-- case 4b: SUBSET roll defers post-deploy for families with consumers outside the roll"
+reset_state
+task_stopped 0
+run_gate deploy core front-api
+expect_exit_zero "$RC"
+# Gate tasks only: front + connectors post-deploy families are skipped
+# (front-workers / connectors+connectors-workers not in the roll).
+expect_call_count "run-task" 3 "gate run-tasks only"
+expect_call_count "post-deploy" 0 "post-deploy overrides run-tasks"
 expect_call_count "update-service" 2 "service rolls"
 expect_called "wait services-stable"
+if grep -q "post-deploy migrations SKIPPED" "$TMP/stderr.log"; then ok "skip warnings emitted"; else bad "skip warnings missing"; fi
 
 echo "-- case 5: STOPPED without an exit code (container never ran) blocks"
 reset_state
