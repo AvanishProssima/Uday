@@ -24,6 +24,16 @@
 #                           wait services-stable -> post-deploy. The roll is
 #                           unreachable while the gate fails.
 #
+# If the gate times out (or is interrupted) while a migration task is in
+# flight, the task is STOPPED via ecs stop-task and confirmed STOPPED before
+# the gate fails — a retry can never race a second runner against the same
+# pending DDL (--stop-grace-seconds bounds that confirmation wait).
+#
+# Signal note: SIGTERM cleanup works everywhere, but a gate started in the
+# BACKGROUND by a non-interactive shell begins with SIGINT ignored (POSIX
+# async-command rule) and an inherited-ignored signal cannot be trapped —
+# send SIGTERM (or let the timeout path handle it) for backgrounded runs.
+#
 # Network configuration is read LIVE from the running front-api service
 # (describe-services), so the run-tasks always match the services' subnets +
 # SG - no hardcoded network state to drift. The script NEVER handles DSN
@@ -46,12 +56,14 @@ DEFAULT_CLUSTER="prossima-prod-ecs"
 DEFAULT_NAME_PREFIX="prossima-prod"
 DEFAULT_REGION="ap-southeast-2"
 DEFAULT_TIMEOUT_SECONDS=900
+DEFAULT_STOP_GRACE_SECONDS=300
 POLL_INTERVAL_SECONDS=5
 
 CLUSTER="$DEFAULT_CLUSTER"
 NAME_PREFIX="$DEFAULT_NAME_PREFIX"
 REGION="$DEFAULT_REGION"
 TIMEOUT_SECONDS="$DEFAULT_TIMEOUT_SECONDS"
+STOP_GRACE_SECONDS="$DEFAULT_STOP_GRACE_SECONDS"
 
 # Pre-deploy gate order: core first (both stores), then the Node workspaces.
 GATE_FAMILIES=(core-migrate connectors-migrate front-migrate)
@@ -110,6 +122,83 @@ load_network_configuration() {
   [ -n "$SECURITY_GROUPS" ] || die "no security groups found on ${NAME_PREFIX}-${NETWORK_SOURCE_SERVICE} network configuration"
 }
 
+# The migration task currently in flight (empty when none). Tracked so every
+# abort path — gate timeout, SIGINT/SIGTERM, any unexpected exit — can stop a
+# task that may still be mutating the database, instead of leaving it running
+# past the operator who has already given up on the deploy.
+CURRENT_TASK_ARN=""
+CURRENT_TASK_FAMILY=""
+
+# stop_task_and_wait <family> <task-arn> <reason>
+#   Stop a runaway migration task and confirm it reached STOPPED. Bounded by
+#   STOP_GRACE_SECONDS (Fargate delivers SIGTERM, then SIGKILL after the
+#   task's stop timeout); a stop that cannot be confirmed is a loud warning,
+#   never a silent success.
+stop_task_and_wait() {
+  local family="$1"
+  local task_arn="$2"
+  local reason="$3"
+  echo "[deploy-gate] ${reason}: stopping task ${family} (${task_arn}) and waiting for STOPPED" >&2
+  if ! aws ecs stop-task \
+    --cluster "$CLUSTER" \
+    --region "$REGION" \
+    --task "$task_arn" \
+    --output json >/dev/null; then
+    echo "[deploy-gate] WARNING: stop-task FAILED for ${task_arn} — the task may still be running; stop it in the ECS console before retrying" >&2
+    return 1
+  fi
+  local stop_deadline_epoch_seconds=$(( $(date +%s) + STOP_GRACE_SECONDS ))
+  local detail last_status
+  while :; do
+    if ! detail=$(aws ecs describe-tasks \
+      --cluster "$CLUSTER" \
+      --region "$REGION" \
+      --tasks "$task_arn" \
+      --output json); then
+      echo "[deploy-gate] WARNING: describe-tasks failed while confirming STOPPED for ${task_arn}" >&2
+      return 1
+    fi
+    last_status=$(printf '%s' "$detail" | jsonget 'd["tasks"][0]["lastStatus"]')
+    if [ "$last_status" = "STOPPED" ]; then
+      echo "[deploy-gate] task ${family} confirmed STOPPED after stop-task" >&2
+      return 0
+    fi
+    if [ "$(date +%s)" -ge "$stop_deadline_epoch_seconds" ]; then
+      echo "[deploy-gate] WARNING: task ${family} (${task_arn}) did NOT reach STOPPED within ${STOP_GRACE_SECONDS}s of stop-task — it may STILL be mutating the database; check the ECS console before retrying" >&2
+      return 1
+    fi
+    sleep "$POLL_INTERVAL_SECONDS" & wait $!
+  done
+}
+
+on_terminating_signal() {
+  local signal_name="$1"
+  local exit_code=130
+  if [ "$signal_name" = "TERM" ]; then
+    exit_code=143
+  fi
+  trap - INT TERM EXIT
+  if [ -n "$CURRENT_TASK_ARN" ]; then
+    stop_task_and_wait "$CURRENT_TASK_FAMILY" "$CURRENT_TASK_ARN" "received SIG${signal_name}"
+  fi
+  echo "DEPLOY-GATE-FATAL: aborted by SIG${signal_name} while gating ${CURRENT_TASK_FAMILY:-<no task>}" >&2
+  exit "$exit_code"
+}
+
+on_exit_cleanup() {
+  local rc=$?
+  trap - INT TERM EXIT
+  if [ -n "$CURRENT_TASK_ARN" ]; then
+    # An unexpected exit with a task in flight (e.g. a describe-tasks
+    # failure): the task may still be running DDL — stop it.
+    stop_task_and_wait "$CURRENT_TASK_FAMILY" "$CURRENT_TASK_ARN" "gate exiting (status ${rc}) with task in flight"
+  fi
+  exit "$rc"
+}
+trap 'on_terminating_signal INT' INT
+trap 'on_terminating_signal TERM' TERM
+trap on_exit_cleanup EXIT
+
 # run_gate_task <family> [overrides-json]
 #   Start one run-task and BLOCK until STOPPED; die on failure. The container
 #   exit code is the gate verdict: 0 = pass, anything else (or absent, for a
@@ -153,8 +242,11 @@ run_gate_task() {
 wait_for_task() {
   local family="$1"
   local task_arn="$2"
-  local deadline=$(( $(date +%s) + TIMEOUT_SECONDS ))
+  local deadline_epoch_seconds=$(( $(date +%s) + TIMEOUT_SECONDS ))
   local detail last_status
+
+  CURRENT_TASK_FAMILY="$family"
+  CURRENT_TASK_ARN="$task_arn"
 
   while :; do
     detail=$(aws ecs describe-tasks \
@@ -166,11 +258,18 @@ wait_for_task() {
     if [ "$last_status" = "STOPPED" ]; then
       break
     fi
-    if [ "$(date +%s)" -ge "$deadline" ]; then
-      die "task ${family} did not reach STOPPED within ${TIMEOUT_SECONDS}s (lastStatus: ${last_status:-unknown}) - deploy blocked"
+    if [ "$(date +%s)" -ge "$deadline_epoch_seconds" ]; then
+      # Do not just exit: the task may still be mid-DDL. Stop it and confirm
+      # STOPPED, so a retry can never start a second runner against the same
+      # pending migration.
+      stop_task_and_wait "$family" "$task_arn" "gate timeout after ${TIMEOUT_SECONDS}s"
+      CURRENT_TASK_ARN=""
+      die "task ${family} did not reach STOPPED within ${TIMEOUT_SECONDS}s (lastStatus: ${last_status:-unknown}) — task stopped, deploy blocked"
     fi
-    sleep "$POLL_INTERVAL_SECONDS"
+    sleep "$POLL_INTERVAL_SECONDS" & wait $!
   done
+
+  CURRENT_TASK_ARN=""
 
   local exit_code stop_code stop_reason
   exit_code=$(printf '%s' "$detail" | jsonget 'd["tasks"][0]["containers"][0].get("exitCode")')
@@ -267,12 +366,14 @@ main() {
       --name-prefix) NAME_PREFIX="$2"; shift 2 ;;
       --region) REGION="$2"; shift 2 ;;
       --timeout-seconds) TIMEOUT_SECONDS="$2"; shift 2 ;;
+      --stop-grace-seconds) STOP_GRACE_SECONDS="$2"; shift 2 ;;
       -h|--help) usage ;;
       -*) die "unknown flag: $1" ;;
       *) positionals+=("$1"); shift ;;
     esac
   done
   [[ "$TIMEOUT_SECONDS" =~ ^[0-9]+$ ]] || die "--timeout-seconds must be a positive integer (got '${TIMEOUT_SECONDS}')"
+  [[ "$STOP_GRACE_SECONDS" =~ ^[0-9]+$ ]] || die "--stop-grace-seconds must be a positive integer (got '${STOP_GRACE_SECONDS}')"
 
   local cmd="${positionals[0]:-}"
   if [ "${#positionals[@]}" -ge 1 ]; then

@@ -36,6 +36,17 @@ case "$1 $2" in
     cat "$STUB_FIXTURES/run-task.json"
     ;;
   "ecs describe-tasks")
+    # stop-hang: never report STOPPED, even after stop-task (grace-exceeded
+    # path). The default fixture (RUNNING) governs these cases.
+    if [ -f "$STUB_STATE_DIR/stop-hang" ]; then
+      cat "$STUB_FIXTURES/describe-tasks.json"
+      exit 0
+    fi
+    # stopped: stop-task was issued — report the killed task.
+    if [ -f "$STUB_STATE_DIR/stopped" ]; then
+      cat "$STUB_FIXTURES/describe-tasks-stopped-killed.json"
+      exit 0
+    fi
     # Sequence support: describe-tasks.N.json answers the Nth call (1-based);
     # describe-tasks.json answers everything else.
     n=0
@@ -47,6 +58,10 @@ case "$1 $2" in
     else
       cat "$STUB_FIXTURES/describe-tasks.json"
     fi
+    ;;
+  "ecs stop-task")
+    touch "$STUB_STATE_DIR/stopped"
+    echo '{"tasks":[{"taskArn":"arn:aws:ecs:ap-southeast-2:123:task/prossima-prod-ecs/abc123","lastStatus":"STOPPED"}]}'
     ;;
   "ecs update-service")
     echo '{}'
@@ -83,6 +98,10 @@ task_running() {
 EOF
 }
 
+cat >"$TMP/fixtures/describe-tasks-stopped-killed.json" <<'EOF'
+{"tasks":[{"lastStatus":"STOPPED","stopCode":"UserInitiated","stoppedReason":"Task stopped by user","containers":[{"name":"migrate","lastStatus":"STOPPED","exitCode":137}]}]}
+EOF
+
 # --- assertion helpers ------------------------------------------------------
 PASS=0
 FAIL=0
@@ -115,7 +134,7 @@ expect_call_count() { # pattern expected-count label
 
 reset_state() {
   : >"$CALLS"
-  rm -f "$STUB_STATE_DIR"/describe-count
+  rm -f "$STUB_STATE_DIR"/describe-count "$STUB_STATE_DIR"/stopped "$STUB_STATE_DIR"/stop-hang
 }
 
 gate() {
@@ -173,11 +192,43 @@ run_gate pre-deploy
 expect_exit_nonzero "$RC"
 expect_not_called "update-service"
 
-echo "-- case 6: task never reaches STOPPED - timeout blocks the deploy"
+echo "-- case 6: task never reaches STOPPED - timeout stops the task, then blocks the deploy"
 reset_state
 task_running
 run_gate --timeout-seconds 2 deploy core
 expect_exit_nonzero "$RC"
+expect_called "ecs stop-task"
+expect_not_called "update-service"
+expect_not_called "ecs wait"
+
+echo "-- case 6b: task ignores stop-task - bounded stop-grace failure, deploy blocked"
+reset_state
+task_running
+touch "$STUB_STATE_DIR/stop-hang"
+run_gate --timeout-seconds 2 --stop-grace-seconds 2 deploy core
+expect_exit_nonzero "$RC"
+expect_called "ecs stop-task"
+expect_not_called "update-service"
+if grep -q "did NOT reach STOPPED" "$TMP/stderr.log"; then ok "stop-grace warning emitted"; else bad "stop-grace warning missing"; fi
+
+echo "-- case 6c: SIGTERM mid-gate stops the in-flight task before exiting"
+# SIGTERM, not SIGINT: commands started asynchronously by a non-interactive
+# shell begin with SIGINT ignored (POSIX), and an inherited-ignored signal
+# cannot be trapped - so the INT trap only arms for foreground runs. TERM
+# arms either way; the gate documents the same limitation.
+reset_state
+task_running
+: >"$TMP/stderr.log"
+PATH="$TMP/bin:$PATH" bash "$GATE" deploy core 2>"$TMP/stderr.log" &
+GATE_PID=$!
+sleep 2
+kill -TERM "$GATE_PID"
+set +e
+wait "$GATE_PID"
+RC=$?
+set -e
+expect_exit_nonzero "$RC"
+expect_called "ecs stop-task"
 expect_not_called "update-service"
 
 echo "-- case 7: roll rejects unknown service names before touching AWS"
