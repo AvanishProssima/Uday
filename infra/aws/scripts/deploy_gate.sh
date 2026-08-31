@@ -221,7 +221,9 @@ on_terminating_signal() {
   fi
   trap - INT TERM EXIT
   if [ -n "$CURRENT_TASK_ARN" ]; then
-    stop_task_and_wait "$CURRENT_TASK_FAMILY" "$CURRENT_TASK_ARN" "received SIG${signal_name}"
+    # Best-effort: stop_task_and_wait already warns on its own failure paths,
+    # and set -e must not turn a failed stop into a skipped exit code below.
+    stop_task_and_wait "$CURRENT_TASK_FAMILY" "$CURRENT_TASK_ARN" "received SIG${signal_name}" || true
   fi
   echo "DEPLOY-GATE-FATAL: aborted by SIG${signal_name} while gating ${CURRENT_TASK_FAMILY:-<no task>}" >&2
   exit "$exit_code"
@@ -232,8 +234,9 @@ on_exit_cleanup() {
   trap - INT TERM EXIT
   if [ -n "$CURRENT_TASK_ARN" ]; then
     # An unexpected exit with a task in flight (e.g. a describe-tasks
-    # failure): the task may still be running DDL — stop it.
-    stop_task_and_wait "$CURRENT_TASK_FAMILY" "$CURRENT_TASK_ARN" "gate exiting (status ${rc}) with task in flight"
+    # failure): the task may still be running DDL — stop it. Best-effort
+    # (see on_terminating_signal) so the original status survives.
+    stop_task_and_wait "$CURRENT_TASK_FAMILY" "$CURRENT_TASK_ARN" "gate exiting (status ${rc}) with task in flight" || true
   fi
   exit "$rc"
 }
@@ -323,9 +326,11 @@ wait_for_task() {
     if [ "$(date +%s)" -ge "$deadline_epoch_seconds" ]; then
       # Do not just exit: the task may still be mid-DDL. Stop it and confirm
       # STOPPED, so a retry can never start a second runner against the same
-      # pending migration.
-      stop_task_and_wait "$family" "$task_arn" "gate timeout after ${TIMEOUT_SECONDS}s"
+      # pending migration. Clear the tracked ARN FIRST (the EXIT trap must
+      # not issue a second stop), and keep the stop best-effort so the
+      # blocking die() below always runs.
       CURRENT_TASK_ARN=""
+      stop_task_and_wait "$family" "$task_arn" "gate timeout after ${TIMEOUT_SECONDS}s" || true
       die "task ${family} did not reach STOPPED within ${TIMEOUT_SECONDS}s (lastStatus: ${last_status:-unknown}) — task stopped, deploy blocked"
     fi
     sleep "$POLL_INTERVAL_SECONDS" & wait $!
@@ -373,6 +378,7 @@ cmd_pre_deploy() {
 cmd_post_deploy() {
   require_aws
   load_network_configuration
+  echo "[deploy-gate] post-deploy: assumes EVERY schema consumer of both families runs the new release (connectors + connectors-workers, front-api + front-workers) — the runbook's wait step comes first"
   local family
   for family in "${POST_DEPLOY_FAMILIES[@]}"; do
     run_gate_task "$family" "$(post_deploy_overrides "$family")"
@@ -504,8 +510,8 @@ main() {
       *) positionals+=("$1"); shift ;;
     esac
   done
-  [[ "$TIMEOUT_SECONDS" =~ ^[0-9]+$ ]] || die "--timeout-seconds must be a positive integer (got '${TIMEOUT_SECONDS}')"
-  [[ "$STOP_GRACE_SECONDS" =~ ^[0-9]+$ ]] || die "--stop-grace-seconds must be a positive integer (got '${STOP_GRACE_SECONDS}')"
+  [[ "$TIMEOUT_SECONDS" =~ ^[1-9][0-9]*$ ]] || die "--timeout-seconds must be a positive integer (got '${TIMEOUT_SECONDS}')"
+  [[ "$STOP_GRACE_SECONDS" =~ ^[1-9][0-9]*$ ]] || die "--stop-grace-seconds must be a positive integer (got '${STOP_GRACE_SECONDS}')"
 
   local cmd="${positionals[0]:-}"
   if [ "${#positionals[@]}" -ge 1 ]; then

@@ -1431,7 +1431,9 @@ task defs (services pin task-def ARNs, so such an apply rolls the service).
   3. **Stage 2 — the rest of the apply.** Plan FRESH — every saved plan is
      stale after stage 1's state write — with the targets your change needs
      (including the SERVICES whenever their task defs change, so the new
-     revisions actually activate):
+     revisions actually activate). If your change ALSO alters migration
+     task-def configuration, that belongs in stage 1 (re-run the gate after
+     registering it — never roll services on ungated migration config):
      ```bash
      ./tf.sh plan -out=d4-stage2.tfplan <your -target list>
      chmod 600 d4-stage2.tfplan        # review, then:

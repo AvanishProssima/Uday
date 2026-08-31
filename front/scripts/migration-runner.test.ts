@@ -1,3 +1,4 @@
+import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
@@ -136,7 +137,7 @@ describe("execPsqlFile against a fake psql", () => {
     }
 
     expect(caught).toBeInstanceOf(Error);
-    const err = caught as Error;
+    const err = normalizeError(caught);
     expect(err.message).toContain("exit code 7");
     expect(err.message).toContain("migrations/pre-deploy/0001_fake.sql");
     expect(err.message).not.toContain(SENTINEL);

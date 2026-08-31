@@ -231,6 +231,7 @@ task_running
 run_gate --timeout-seconds 2 deploy core
 expect_exit_nonzero "$RC"
 expect_called "ecs stop-task"
+expect_call_count "ecs stop-task" 1 "exactly one stop (no double-stop via EXIT trap)"
 expect_not_called "update-service"
 expect_not_called "ecs wait"
 
@@ -241,6 +242,7 @@ touch "$STUB_STATE_DIR/stop-hang"
 run_gate --timeout-seconds 2 --stop-grace-seconds 2 deploy core
 expect_exit_nonzero "$RC"
 expect_called "ecs stop-task"
+expect_call_count "ecs stop-task" 1 "exactly one stop (no double-stop via EXIT trap)"
 expect_not_called "update-service"
 if grep -q "did NOT reach STOPPED" "$TMP/stderr.log"; then ok "stop-grace warning emitted"; else bad "stop-grace warning missing"; fi
 
@@ -262,6 +264,7 @@ RC=$?
 set -e
 expect_exit_nonzero "$RC"
 expect_called "ecs stop-task"
+expect_call_count "ecs stop-task" 1 "exactly one stop (no double-stop via EXIT trap)"
 expect_not_called "update-service"
 
 echo "-- case 7: roll rejects unknown service names before touching AWS"
