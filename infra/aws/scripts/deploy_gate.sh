@@ -91,8 +91,28 @@ POST_DEPLOY_CONSUMERS=(
   "connectors-migrate:connectors connectors-workers"
   "front-migrate:front-api front-workers"
 )
+# Family -> CloudWatch log-group suffix, mirroring the
+# aws_cloudwatch_log_group.d2 names in ecs_app.tf: the migrate task defs log
+# into the SERVICE family groups below — there is no group named after a
+# migrate family itself. Format: "<family>:<log-group-suffix>".
+LOG_GROUP_FOR_FAMILY=(
+  "core-migrate:core"
+  "connectors-migrate:connectors"
+  "front-migrate:front-workers"
+)
 # Reference service for network configuration (subnets + SG always in sync).
 NETWORK_SOURCE_SERVICE="front-api"
+
+log_group_for_family() {
+  local family="$1" entry
+  for entry in "${LOG_GROUP_FOR_FAMILY[@]}"; do
+    if [ "${entry%%:*}" = "$family" ]; then
+      printf '%s' "${entry#*:}"
+      return 0
+    fi
+  done
+  die "no log group mapped for family '${family}' (update LOG_GROUP_FOR_FAMILY)"
+}
 
 die() {
   echo "DEPLOY-GATE-FATAL: $*" >&2
@@ -319,13 +339,15 @@ wait_for_task() {
   stop_reason=$(printf '%s' "$detail" | jsonget 'd["tasks"][0].get("stoppedReason", "")')
 
   if [ "$exit_code" != "0" ]; then
+    local log_group
+    log_group="/aws/ecs/${NAME_PREFIX}-$(log_group_for_family "$family")"
     cat >&2 <<EOF
 DEPLOY-GATE-FATAL: migration task ${family} FAILED - deploy blocked.
   exitCode:     ${exit_code:-<none - container never ran (provisioning failure)>}
   stopCode:     ${stop_code:-unknown}
   stoppedReason: ${stop_reason:-unknown}
-  Logs (CloudWatch): stream prefix "migrate" in the family's log group, e.g.
-    aws logs get-log-events --log-group-name /aws/ecs/${NAME_PREFIX}-${family} \\
+  Logs (CloudWatch): the family's log group, filtered on the migrate stream prefix:
+    aws logs filter-log-events --log-group-name ${log_group} \\
       --log-stream-name-prefix migrate --region ${REGION}
 EOF
     exit 1

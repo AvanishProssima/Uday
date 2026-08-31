@@ -180,6 +180,11 @@ task_stopped 1
 run_gate pre-deploy
 expect_exit_nonzero "$RC"
 expect_not_called "update-service"
+# The log hint must point at the REAL log group (/aws/ecs/<prefix>-core, not
+# ...-core-migrate) and a command that exists (filter-log-events has
+# --log-stream-name-prefix; get-log-events does not).
+if grep -q -- "aws logs filter-log-events --log-group-name /aws/ecs/prossima-prod-core" "$TMP/stderr.log"; then ok "hint names the real log group"; else bad "hint log group wrong"; fi
+if grep -q -- "/aws/ecs/prossima-prod-core-migrate" "$TMP/stderr.log"; then bad "hint suggests nonexistent -migrate group"; else ok "no nonexistent -migrate group in hint"; fi
 
 echo "-- case 3 (HEADLINE, the DoD): deploy with a FAILED migration never rolls services"
 reset_state
