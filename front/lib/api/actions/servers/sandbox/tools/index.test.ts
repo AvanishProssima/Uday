@@ -41,10 +41,8 @@ vi.mock("@app/lib/api/config", () => ({
   default: {
     getApiBaseUrl: () => "https://dust.tt",
     getSandboxDevFrontHostName: () => undefined,
-    // isComputerFeatureEnabled (via createSandboxTools) consults the global
-    // kill-switch; these tests exercise the FLAG-driven behavior, so the
-    // switch is off.
-    getDisableSandboxTools: () => false,
+    // No getDisableSandboxTools entry: isComputerFeatureEnabled reads the
+    // DISABLE_SANDBOX_TOOLS env directly (mock-immune); unset = enabled.
   },
 }));
 
