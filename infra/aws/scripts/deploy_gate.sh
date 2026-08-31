@@ -217,6 +217,25 @@ trap 'on_terminating_signal INT' INT
 trap 'on_terminating_signal TERM' TERM
 trap on_exit_cleanup EXIT
 
+# resolve_task_definition_arn <family>
+#   Resolve the family's latest ACTIVE revision to its exact ARN. The gate
+#   runs THAT revision (pinned at resolution time, logged in the gate output
+#   — the record of exactly which migration configuration was gated). The
+#   two-stage Terraform runbook depends on this binding: stage 1 applies
+#   ONLY the migration task defs, so the gate that follows tests the very
+#   revisions the deploy carries.
+resolve_task_definition_arn() {
+  local family="$1"
+  local out arn
+  out=$(aws ecs describe-task-definition \
+    --region "$REGION" \
+    --task-definition "${NAME_PREFIX}-${family}" \
+    --output json) || die "describe-task-definition failed for ${NAME_PREFIX}-${family}"
+  arn=$(printf '%s' "$out" | jsonget 'd["taskDefinition"]["taskDefinitionArn"]')
+  [ -n "$arn" ] || die "no taskDefinitionArn found for ${NAME_PREFIX}-${family}"
+  printf '%s' "$arn"
+}
+
 # run_gate_task <family> [overrides-json]
 #   Start one run-task and BLOCK until STOPPED; die on failure. The container
 #   exit code is the gate verdict: 0 = pass, anything else (or absent, for a
@@ -224,7 +243,8 @@ trap on_exit_cleanup EXIT
 run_gate_task() {
   local family="$1"
   local overrides="${2:-}"
-  local task_definition="${NAME_PREFIX}-${family}"
+  local task_definition
+  task_definition=$(resolve_task_definition_arn "$family")
 
   local net_config="awsvpcConfiguration={subnets=[${SUBNETS}],securityGroups=[${SECURITY_GROUPS}],assignPublicIp=DISABLED}"
 
@@ -240,7 +260,7 @@ run_gate_task() {
     args+=(--overrides "$overrides")
   fi
 
-  echo "[deploy-gate] starting ${task_definition}"
+  echo "[deploy-gate] ${family}: gating ${task_definition}"
   local out task_arn
   if ! out=$(aws "${args[@]}" --output json); then
     die "run-task failed for ${task_definition}"

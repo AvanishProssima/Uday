@@ -1404,18 +1404,47 @@ task defs (services pin task-def ARNs, so such an apply rolls the service).
   migrations need front-api **and** front-workers) — contract migrations
   must never meet still-old consumers. The skip is a loud warning; complete
   the roll to unblock the deferred migrations.
-- **Granular** (for terraform-driven deploys):
-  1. `./scripts/deploy_gate.sh pre-deploy` — runs `init_db` (both Postgres
-     stores) + front/connectors `migrate.js --command pre-deploy --execute`
-     as ECS run-tasks, polls to STOPPED, exits non-zero on any failure (or
-     timeout, or a container that never started). **Do not proceed while it
-     fails.**
-  2. The deploy itself: the tf.sh saved-plan apply (targeted, including the
-     SERVICES whenever task defs change) — or `./scripts/deploy_gate.sh
-     roll <services...>` for a pure image roll.
-  3. `./scripts/deploy_gate.sh post-deploy` — post-deploy migrations (after
+- **Granular (Terraform-driven deploys) — TWO STAGES with the gate between
+  them.** The gate must gate the migration revisions THIS deploy will use:
+  running it before the apply would test the previous revisions while the
+  apply registers new ones and rolls the services ungated. So the migration
+  task definitions are applied first (registering their new revisions),
+  gated, and only then does the rest of the apply roll services.
+  1. **Stage 1 — register the migration revisions.** A saved-plan apply
+     targeted at ONLY the three run-task-only task definitions (no service
+     is touched, nothing rolls):
+     ```bash
+     ./tf.sh plan -out=d4-stage1.tfplan \
+       -target=aws_ecs_task_definition.core_migrate \
+       -target=aws_ecs_task_definition.connectors_migrate \
+       -target=aws_ecs_task_definition.front_migrate
+     chmod 600 d4-stage1.tfplan        # review the plan, then:
+     ./tf.sh apply d4-stage1.tfplan && rm d4-stage1.tfplan
+     ```
+  2. **The gate.** `./scripts/deploy_gate.sh pre-deploy` resolves each
+     family's exact task-definition ARN and runs THAT revision (the ARN is
+     logged — the record of what was gated): `init_db` (both Postgres
+     stores) + front/connectors `migrate.js --command pre-deploy
+     --execute` as ECS run-tasks, polled to STOPPED, non-zero exit on any
+     failure (or timeout, or a container that never started). **Do not
+     proceed while it fails.**
+  3. **Stage 2 — the rest of the apply.** Plan FRESH — every saved plan is
+     stale after stage 1's state write — with the targets your change needs
+     (including the SERVICES whenever their task defs change, so the new
+     revisions actually activate):
+     ```bash
+     ./tf.sh plan -out=d4-stage2.tfplan <your -target list>
+     chmod 600 d4-stage2.tfplan        # review, then:
+     ./tf.sh apply d4-stage2.tfplan && rm d4-stage2.tfplan
+     ```
+  4. `./scripts/deploy_gate.sh post-deploy` — post-deploy migrations (after
      the new code is live): the same two Node families with a
      `--command post-deploy` run-task override.
+
+  Pure image rolls (`deploy_gate.sh roll` / `deploy`) involve no apply: the
+  gate runs the currently-registered migration revisions. The images those
+  revisions reference are the movable `:latest` tags — digest pinning is F2
+  (#28), explicitly deferred there.
 
 Mechanics: the run-tasks inherit the services' network configuration (read
 live from the front-api service — subnets/SG never drift), DSNs are

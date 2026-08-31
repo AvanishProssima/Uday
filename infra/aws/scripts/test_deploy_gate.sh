@@ -32,6 +32,17 @@ case "$1 $2" in
   "ecs describe-services")
     cat "$STUB_FIXTURES/describe-services.json"
     ;;
+  "ecs describe-task-definition")
+    # Echo back the requested family as a revisioned ARN, so tests can
+    # assert that run-task received the resolved full ARN.
+    td=""
+    prev=""
+    for a in "$@"; do
+      if [ "$prev" = "--task-definition" ]; then td="$a"; fi
+      prev="$a"
+    done
+    echo "{\"taskDefinition\":{\"taskDefinitionArn\":\"arn:aws:ecs:ap-southeast-2:123:task-definition/${td}:7\"}}"
+    ;;
   "ecs run-task")
     cat "$STUB_FIXTURES/run-task.json"
     ;;
@@ -158,6 +169,10 @@ run_gate pre-deploy
 expect_exit_zero "$RC"
 expect_call_count "run-task" 3 "gate run-tasks"
 expect_not_called "update-service"
+# The gate pins the resolved task-definition ARN (revision binding).
+expect_called "arn:aws:ecs:ap-southeast-2:123:task-definition/prossima-prod-core-migrate:7"
+expect_called "arn:aws:ecs:ap-southeast-2:123:task-definition/prossima-prod-front-migrate:7"
+expect_called "ecs describe-task-definition"
 
 echo "-- case 2: pre-deploy, migration task exits 1"
 reset_state
