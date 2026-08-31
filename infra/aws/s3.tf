@@ -161,23 +161,44 @@ resource "aws_s3_bucket_policy" "app" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
-        Sid       = "DenyInsecureTransport"
-        Effect    = "Deny"
-        Principal = "*"
-        Action    = "s3:*"
-        Resource = [
-          aws_s3_bucket.app[each.key].arn,
-          "${aws_s3_bucket.app[each.key].arn}/*",
-        ]
-        Condition = {
-          Bool = {
-            "aws:SecureTransport" = "false"
+    # C7 (#50): the uploads bucket additionally grants read access to the
+    # CloudFront distribution (OAC - cloudfront.tf). Scoped to THIS
+    # distribution via aws:SourceArn, which is why it coexists with
+    # public-access-block: it is a service-principal grant, not a public
+    # one. No other bucket gets it.
+    Statement = concat(
+      [
+        {
+          Sid       = "DenyInsecureTransport"
+          Effect    = "Deny"
+          Principal = "*"
+          Action    = "s3:*"
+          Resource = [
+            aws_s3_bucket.app[each.key].arn,
+            "${aws_s3_bucket.app[each.key].arn}/*",
+          ]
+          Condition = {
+            Bool = {
+              "aws:SecureTransport" = "false"
+            }
           }
-        }
-      },
-    ]
+        },
+      ],
+      each.key == "uploads" ? [
+        {
+          Sid       = "AllowCloudFrontServicePrincipalRead"
+          Effect    = "Allow"
+          Principal = { Service = "cloudfront.amazonaws.com" }
+          Action    = "s3:GetObject"
+          Resource  = "${aws_s3_bucket.app[each.key].arn}/*"
+          Condition = {
+            StringEquals = {
+              "AWS:SourceArn" = aws_cloudfront_distribution.assets.arn
+            }
+          }
+        },
+      ] : []
+    )
   })
 
   depends_on = [aws_s3_bucket_public_access_block.app]

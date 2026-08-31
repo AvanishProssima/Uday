@@ -337,3 +337,25 @@ output "app_cert_validation_record" {
   }
 }
 
+
+# C7 (#50): public S3 delivery via CloudFront + OAC (cloudfront.tf).
+output "assets_acm_validation_record" {
+  description = "The ONE Hostinger DNS row that validates the assets cert: CNAME with this name -> this value (ACM renews off it automatically)."
+  value = {
+    # domain_validation_options is a SET - single-domain cert, so exactly
+    # one element, but it must be converted to a list to index.
+    name  = tolist(aws_acm_certificate.assets.domain_validation_options)[0].resource_record_name
+    type  = tolist(aws_acm_certificate.assets.domain_validation_options)[0].resource_record_type
+    value = tolist(aws_acm_certificate.assets.domain_validation_options)[0].resource_record_value
+  }
+}
+
+output "assets_cloudfront_domain" {
+  description = "The distribution's domain - the target of the Hostinger `assets` CNAME row."
+  value       = aws_cloudfront_distribution.assets.domain_name
+}
+
+output "s3_public_base_url" {
+  description = "The S3_PUBLIC_BASE_URL value the front family env carries (ecs_app.tf)."
+  value       = "https://assets.prossimatech.com"
+}

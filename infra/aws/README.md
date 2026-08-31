@@ -385,6 +385,44 @@ all-on**, and a **TLS-only deny policy** (`aws:SecureTransport=false → Deny`).
 `uploads` keeps PAB on — public delivery is C7's CloudFront+OAC path; nothing
 is served directly from the bucket.
 
+### Public delivery — CloudFront + OAC (C7 #50, `cloudfront.tf`)
+
+Avatars (the only `publicUrl()` consumer) are served from
+**`assets.prossimatech.com`**: a CloudFront distribution whose Origin Access
+Control signs S3 requests (SigV4, scoped to the distribution via
+`aws:SourceArn` — not a public policy, which is why PAB stays all-on). The
+runtime side is `S3_PUBLIC_BASE_URL` on the front family
+(`ecs_app.tf`); the **signed-URL fallback** for an unset/misconfigured base
+URL is the code half (PR #81) — avatars degrade to signed URLs, never 500.
+
+The cert lives in **us-east-1** (CloudFront serves custom domains only from
+us-east-1 certs; the D1/D2 certs in ap-southeast-2 cannot — hence the
+aliased provider in `versions.tf`).
+
+**Two operator Hostinger rows close the loop** (parent-zone name — the #112
+rule: `app.*` names are unservable by Hostinger):
+
+1. **ACM validation** (the apply blocks on it): `./tf.sh output
+   assets_acm_validation_record` → add that CNAME at Hostinger. ACM renews
+   off it forever.
+2. **The alias**: CNAME `assets` → `./tf.sh output -raw
+   assets_cloudfront_domain`.
+
+**Apply order** (this PR touches front task defs via the env): the D4
+two-stage flow — stage-1 targeted apply (migrate defs + the C7 resources) →
+`deploy_gate.sh pre-deploy` → stage-2 (services) → `wait` → `post-deploy`.
+
+**DoD** (issue #50):
+
+```bash
+# public-access-block still all-on
+aws s3api get-public-access-block --bucket <uploads-bucket>   # expect all true
+# avatar fetchable through CloudFront (upload one via the app, then):
+curl -fsSI "https://assets.prossimatech.com/files/w/<ws>/<file>/public"
+# fallback (unset S3_PUBLIC_BASE_URL): PR #81's endpoint tests pin it —
+# 200 + signed URL minted for exactly files/w/<ws>/<file>/public
+```
+
 | Purpose | Env var | Front access |
 |---|---|---|
 | uploads | `DUST_UPLOAD_BUCKET` | CRUD |

@@ -60,3 +60,21 @@ provider "aws" {
     }
   }
 }
+
+# CloudFront custom-domain certificates exist ONLY in us-east-1 (AWS
+# requirement, regardless of where the distribution's origins live) — C7's
+# assets.prossimatech.com cert rides this alias. Everything else stays in
+# var.region.
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+
+  default_tags {
+    tags = {
+      Project     = var.project
+      Environment = var.environment
+      ManagedBy   = "terraform"
+      Repo        = "dust"
+    }
+  }
+}

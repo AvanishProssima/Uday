@@ -1134,6 +1134,14 @@ locals {
     [
       { name = "NODE_ENV", value = "production" },
       { name = "STORAGE_BACKEND", value = "s3" },
+      # C7 (#50): public-asset delivery origin (CloudFront + OAC in front of
+      # the C6 uploads bucket - assets.prossimatech.com, cloudfront.tf).
+      # The avatar serializers' publicUrl() returns URLs off this base; when
+      # it is unset/misconfigured the #81 code half degrades to signed URLs
+      # instead of 500ing (env-check lists it warn-only for the same
+      # reason). The front-migrate mirror below inherits it harmlessly
+      # (migrations never call publicUrl()).
+      { name = "S3_PUBLIC_BASE_URL", value = "https://assets.prossimatech.com" },
       # Computer/code-exec sandbox tools: VISIBLY off until the E-phase
       # sandbox work (egress proxy E6 + S3 mounts) - without this the tools
       # appear in the builder but the undeployed egress complex fails them
