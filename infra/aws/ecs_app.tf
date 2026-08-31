@@ -549,16 +549,20 @@ resource "aws_ecs_task_definition" "core" {
         { name = "OAUTH_API", value = local.cloudmap.oauth },
       ]
 
-      # Liveness on the trivial unauthenticated GET / ("dust_api server
-      # ready" - core_api.rs; registered OUTSIDE the api-key layer). Without
-      # a healthCheck, ECS and the Cloud Map ECS-health feed treat a
-      # running-but-unresponsive process as healthy indefinitely. curl is
-      # installed in the runtime image for exactly this probe (Dockerfile).
+      # Readiness on the substantive unauthenticated GET /ready (D3 #15):
+      # a real SELECT 1 through the store's pool within 2s; 503 names the
+      # failed dependency. Through this check (and the Cloud Map ECS-health
+      # feed) a task whose DB is down stops receiving traffic. ECS has ONE
+      # container check (no liveness/readiness split): retries is raised to
+      # 5 (~150s at this interval) so a transient blip drains traffic
+      # without churning tasks, while a sustained outage replaces them -
+      # the D3-accepted posture. The trivial GET / stays as the route's
+      # liveness marker (curl in the runtime image serves both, Dockerfile).
       healthCheck = {
-        command     = ["CMD-SHELL", "curl -fsS http://localhost:3001/ || exit 1"]
+        command     = ["CMD-SHELL", "curl -fsS http://localhost:3001/ready || exit 1"]
         interval    = 30
         timeout     = 5
-        retries     = 3
+        retries     = 5
         startPeriod = 60
       }
 
@@ -623,13 +627,16 @@ resource "aws_ecs_task_definition" "oauth" {
         { name = "DISABLE_API_KEY_CHECK", value = "true" },
       ]
 
-      # Liveness on the trivial unauthenticated GET / ("oauth server ready"
-      # - oauth/app.rs, outside the api-key layer); same rationale as core.
+      # Readiness on the substantive unauthenticated GET /ready (D3 #15):
+      # a real SELECT 1 through the oauth store's pool within 2s; 503 names
+      # the failed dependency. Same single-check tradeoff as core (retries
+      # 5): transient blips drain traffic, sustained outages replace the
+      # task. The trivial GET / stays as the route's liveness marker.
       healthCheck = {
-        command     = ["CMD-SHELL", "curl -fsS http://localhost:3006/ || exit 1"]
+        command     = ["CMD-SHELL", "curl -fsS http://localhost:3006/ready || exit 1"]
         interval    = 30
         timeout     = 5
-        retries     = 3
+        retries     = 5
         startPeriod = 60
       }
 
@@ -776,10 +783,13 @@ resource "aws_lb_target_group" "connectors" {
   target_type = "ip"
   vpc_id      = aws_vpc.main.id
 
-  # connectors' only root route: GET / -> 200 "OK" (api_server.ts; there is
-  # no /healthz - verified). Shallow by design; D3 owns substantive probes.
+  # Substantive readiness (D3 #15): GET /ready runs a real query through
+  # the Sequelize pool (SELECT 1 within 2s) and answers 503 naming the
+  # failed dependency when the DB is down - the ALB drains the target
+  # instead of routing to a task that cannot serve. The trivial GET / stays
+  # registered as the liveness marker.
   health_check {
-    path                = "/"
+    path                = "/ready"
     matcher             = "200"
     interval            = 30
     timeout             = 5
@@ -889,6 +899,10 @@ resource "aws_ecs_service" "connectors" {
   desired_count   = 1
 
   launch_type = "FARGATE"
+
+  # /ready is DB-dependent (D3): give booting tasks a window before ALB
+  # health can count against them (same rationale as front-api).
+  health_check_grace_period_seconds = 120
 
   network_configuration {
     subnets          = aws_subnet.private[*].id

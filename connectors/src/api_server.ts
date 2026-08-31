@@ -27,6 +27,7 @@ import { webhookSlackInteractionsAPIHandler } from "@connectors/api/webhooks/web
 import { webhookTeamsAPIHandler } from "@connectors/api/webhooks/webhook_teams";
 import logger from "@connectors/logger/logger";
 import { authMiddleware } from "@connectors/middleware/auth";
+import { connectorsSequelize } from "@connectors/resources/storage";
 import { rateLimiter, setupGlobalErrorHandler } from "@connectors/types";
 import bodyParser from "body-parser";
 import type { NextFunction, Request, Response } from "express";
@@ -55,6 +56,42 @@ export function startServer(port: number) {
   // for health check -- doesn't go through auth middleware
   app.get("/", (_req, res) => {
     res.status(200).send("OK");
+  });
+
+  // Substantive readiness (D3 #15): a real query through the Sequelize pool
+  // (authenticate() = SELECT 1) raced against a 2s deadline. The ALB target
+  // group health check routes on this - a DB outage answers 503 naming the
+  // failed dependency instead of a green "OK". The losing authenticate()
+  // promise's late rejection is swallowed (unhandled-rejection guard).
+  app.get("/ready", async (_req, res) => {
+    const READY_PROBE_TIMEOUT_MS = 2000;
+    const failed: string[] = [];
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        connectorsSequelize.authenticate().catch((error) => {
+          // The probe response stays minimal (dependency name only), but
+          // the cause belongs in the logs.
+          logger.warn({ error }, "readiness probe: database ping failed");
+          failed.push("database");
+        }),
+        new Promise<void>((resolve) => {
+          timeoutHandle = setTimeout(() => {
+            failed.push("database");
+            resolve();
+          }, READY_PROBE_TIMEOUT_MS);
+        }),
+      ]);
+    } finally {
+      if (timeoutHandle) {
+        clearTimeout(timeoutHandle);
+      }
+    }
+    if (failed.length > 0) {
+      res.status(503).json({ status: "unavailable", failed });
+      return;
+    }
+    res.status(200).json({ status: "ready" });
   });
 
   app.use(

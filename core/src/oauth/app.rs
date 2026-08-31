@@ -6,7 +6,8 @@ use crate::{
         providers::slack::SlackConnectionProvider,
         store,
     },
-    utils::{error_response, APIResponse},
+    stores::db::db_ready,
+    utils::{error_response, ready_response, APIResponse, ReadyStatus},
 };
 use anyhow::{anyhow, Result};
 use axum::{
@@ -21,6 +22,7 @@ use hyper::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::sync::Arc;
+use std::time::Duration;
 
 struct OAuthState {
     store: Box<dyn store::OAuthStore + Sync + Send>,
@@ -34,6 +36,18 @@ impl OAuthState {
 
 async fn index() -> &'static str {
     "oauth server ready"
+}
+
+/// Substantive readiness (D3 #15): a real `SELECT 1` through the oauth
+/// store's pool within 2s; 503 names the failed dependency. The ECS
+/// container health check (and the Cloud Map ECS-health feed) routes on
+/// this - unlike the trivial `/` liveness marker.
+async fn ready(State(state): State<Arc<OAuthState>>) -> (StatusCode, Json<ReadyStatus>) {
+    let mut failed: Vec<&'static str> = Vec::new();
+    if let Err(dependency) = db_ready(state.store.raw_pool(), Duration::from_secs(2)).await {
+        failed.push(dependency);
+    }
+    ready_response(failed)
 }
 
 #[derive(Deserialize)]
@@ -649,7 +663,10 @@ pub async fn create_app() -> Result<Router> {
         .layer(from_fn(validate_api_key))
         .with_state(state.clone());
 
-    let health_check_router = Router::new().route("/", get(index));
+    let health_check_router = Router::new()
+        .route("/", get(index))
+        .route("/ready", get(ready))
+        .with_state(state);
 
     let app = Router::new().merge(router).merge(health_check_router);
 

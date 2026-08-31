@@ -11,6 +11,9 @@ use super::credential::CredentialMetadata;
 
 #[async_trait]
 pub trait OAuthStore {
+    /// The underlying pool, for readiness probes (D3 #15) - mirrors
+    /// `Store::raw_pool`.
+    fn raw_pool(&self) -> &DbPool;
     async fn create_connection(
         &self,
         provider: ConnectionProvider,
@@ -84,6 +87,10 @@ impl PostgresOAuthStore {
 
 #[async_trait]
 impl OAuthStore for PostgresOAuthStore {
+    fn raw_pool(&self) -> &DbPool {
+        &self.pool
+    }
+
     async fn create_connection(
         &self,
         provider: ConnectionProvider,

@@ -256,3 +256,34 @@ pub fn parse_id(id: &str) -> Result<(String, u64)> {
 
     Ok((prefix.to_string(), decoded[2]))
 }
+
+/// Body of a `/ready` probe (D3 #15): status plus the failed-dependency
+/// list, shared by core-api and oauth.
+#[derive(Serialize)]
+pub struct ReadyStatus {
+    pub status: &'static str,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub failed: Vec<&'static str>,
+}
+
+/// Build the `/ready` response from a failed-dependency list: 200 when
+/// empty, 503 naming what failed otherwise.
+pub fn ready_response(failed: Vec<&'static str>) -> (StatusCode, Json<ReadyStatus>) {
+    if failed.is_empty() {
+        (
+            StatusCode::OK,
+            Json(ReadyStatus {
+                status: "ready",
+                failed,
+            }),
+        )
+    } else {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(ReadyStatus {
+                status: "unavailable",
+                failed,
+            }),
+        )
+    }
+}

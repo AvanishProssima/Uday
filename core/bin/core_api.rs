@@ -1,7 +1,9 @@
 use anyhow::anyhow;
 use axum::{
-    extract::DefaultBodyLimit,
+    extract::{DefaultBodyLimit, State},
+    http::StatusCode,
     middleware::from_fn,
+    response::Json,
     routing::{delete, get, patch, post},
     Router,
 };
@@ -12,7 +14,7 @@ use dust::api::{
 };
 use dust::{
     api::api_state::APIState,
-    utils::{CoreRequestMakeSpan, CoreRequestOnResponse},
+    utils::{ready_response, CoreRequestMakeSpan, CoreRequestOnResponse, ReadyStatus},
 };
 use dust::{
     api_keys::validate_api_key,
@@ -23,12 +25,14 @@ use dust::{
     open_telemetry::init_subscribers,
     search_stores::search_store::{ElasticsearchSearchStore, SearchStore},
     stores::{
+        db::db_ready,
         postgres,
         store::{self},
     },
 };
 
 use std::sync::Arc;
+use std::time::Duration;
 use tikv_jemallocator::Jemalloc;
 use tokio::{
     net::TcpListener,
@@ -44,6 +48,18 @@ static GLOBAL: Jemalloc = Jemalloc;
 
 async fn index() -> &'static str {
     "dust_api server ready"
+}
+
+/// Substantive readiness (D3 #15): a real `SELECT 1` through the store's
+/// pool within 2s. Unlike `/` (liveness), this answers 503 with the failed
+/// dependency when the database is unreachable — the ECS health check (and
+/// through it the Cloud Map ECS-health feed) stops routing to this task.
+async fn ready(State(state): State<Arc<APIState>>) -> (StatusCode, Json<ReadyStatus>) {
+    let mut failed: Vec<&'static str> = Vec::new();
+    if let Err(dependency) = db_ready(state.store.raw_pool(), Duration::from_secs(2)).await {
+        failed.push(dependency);
+    }
+    ready_response(failed)
 }
 
 // Misc
@@ -327,7 +343,10 @@ fn main() {
             .layer(from_fn(validate_api_key))
             .with_state(state.clone());
 
-        let health_check_router = Router::new().route("/", get(index));
+        let health_check_router = Router::new()
+            .route("/", get(index))
+            .route("/ready", get(ready))
+            .with_state(state.clone());
 
         let app = Router::new()
             .merge(router)
