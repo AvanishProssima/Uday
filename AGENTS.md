@@ -2,6 +2,62 @@
 
 # Work history
 
+## D5 STAGES A+B LIVE — Converse-ARN gotcha fixed; stage C operator-blocked on Claude access (added 2026-09-01, later)
+
+**PR #148 merged (0ef854a, after a round-2 two-axis review: P1 deploy_gate
+litellm service, P2 env-check LITELLM_BASE_URL↔PREFERRED_LLM_HOST pairing
+with the L4 drift guard, GEN1 stale-R1/false-Fireworks-twin comments + the
+documented deepseek-v3p2 NO-native-fallback asymmetry, tripwire locking
+BOTH registries + the config.yaml alias set; plus one CI shard-1 fix:
+`import.meta.url` is NOT a file: URL under the default vite SSR transform —
+resolve repo files from `process.cwd()`). PR #149 (8347671) followed with
+the live-discovered policy fix. build-aws on the merge commit: 8/8.**
+
+**Rolled out per the README D5 runbook, verbatim:** stage A (secret shell,
+1 add) + keygen/populate (litellm secret v2b5d0633; front repopulated with
+DUST_MANAGED_LITELLM_API_KEY — one source value both payloads); stage B
+(8 adds + SG 4000-self) → **prossima-prod-litellm STABLE**; DNS + health
+verified CROSS-TASK from a bastion launched IN the d2_app_task SG (the
+4000 rule is self-only — a default-SG bastion times out); real completions
+through the proxy for **deepseek-chat / mistral-large-latest /
+deepseek-v3p2**. **⛔ Stage C (front roll) is BLOCKED per the runbook's own
+rule: claude-sonnet-5 denies "not available for this account" — the SAME
+error an admin-role invoke gets → the account-level Anthropic model-access
+grant (Bedrock console → Model access; the B2-era blocker). With the
+preference on, Claude's litellm twin wins the sort, so do NOT roll front
+before that grant + a green Claude leg. Evidence + resumption steps on
+#17 (comment 5500252700).**
+
+**THE GOTCHA OF THE SESSION (PR #149):** LiteLLM calls Converse with the
+model in the URL PATH (POST /model/{id}/converse), and that path form
+authorizes against a FIVE-segment model ARN — a policy carrying only the
+canonical six-colon `:::foundation-model/*` shape 403s EVERY proxy
+completion with "no identity-based policy allows bedrock:InvokeModel"
+while the same model works under an admin role (modelId-in-body), and the
+denials NEVER reach CloudTrail (the trail looks clean). The task-role
+policy now carries BOTH shapes (comment at ecs_app.tf
+d2_litellm_task_bedrock; still foundation-model/* in-region only).
+
+**Verification patterns that worked:** auth legs via
+`AWS-StartPortForwardingSessionToRemoteHost` through the bastion (host=
+litellm.prossima.internal) + curl `--header @file` from the laptop — the
+master key never enters SSM documents, argv, or logs; keyless legs
+(getent + health) via send-command. ECS exec into litellm is NOT available
+(task role lacks ssmmessages — by design).
+
+**Tool gotchas:** this host's awscli arg parser breaks on
+`send-command --parameters`/`update-service --flags` ("badly formed help
+string") — use the VENDORED botocore: `PYTHONPATH=/usr/lib/python3/dist-packages/awscli`
+(awscli v2 ships botocore inside its package dir; plain boto3 is absent).
+`ssm get-command-invocation` returns `StandardOutputContent` (NOT
+`StandardOutput`). `iam simulate-principal-policy` is UNRELIABLE here —
+it reported implicitDeny for the ADMIN role minutes after that role's
+successful live invoke; do not trust it as ground truth.
+`ec2 describe-security-groups --group-names` only searches the DEFAULT
+VPC — filter by vpc-id. Assumed-role env must be re-established in EVERY
+Bash call (tf.sh exports creds only to its children — deploy_gate.sh needs
+the explicit eval-assume first).
+
 ## FINAL STATE + D5 HANDOFF — plan at ZERO, everything live (added 2026-09-01, final)
 
 **The app-cert validation row can NEVER be fixed from the hPanel** — zone-cut
