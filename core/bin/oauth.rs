@@ -8,6 +8,12 @@ use tokio::{
 use tracing::{error, info};
 
 fn main() {
+    // The rustls 0.23 two-provider panic (ring + aws-lc-rs both compiled):
+    // every bin that TLSes must install the process-level provider FIRST —
+    // oauth panicked at boot (exit 101) in production without this, the
+    // third occurrence of the class (init_db D4, then this).
+    dust::install_default_tls_provider();
+
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()

@@ -15,6 +15,9 @@ struct Args {
 
 #[tokio::main]
 async fn main() -> Result<(), anyhow::Error> {
+    // TLSes to the remote DB - see the provider note in oauth.rs.
+    dust::install_default_tls_provider();
+
     let args = Args::parse();
 
     let db = get_remote_database(&args.connection_string).await?;

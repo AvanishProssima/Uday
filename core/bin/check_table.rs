@@ -26,6 +26,9 @@ struct Args {
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    // TLSes to the remote DB - see the provider note in oauth.rs.
+    dust::install_default_tls_provider();
+
     tracing_subscriber::fmt::init();
 
     let args = Args::parse();
