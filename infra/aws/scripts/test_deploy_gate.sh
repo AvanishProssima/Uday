@@ -286,6 +286,13 @@ run_gate wait not-a-service
 expect_exit_nonzero "$RC"
 if [ -s "$CALLS" ]; then bad "aws was invoked despite validation failure"; else ok "no aws call on validation failure"; fi
 
+echo "-- case 7d: wait accepts the D5 litellm service (runbook stage-B command)"
+reset_state
+run_gate wait litellm
+expect_exit_zero "$RC"
+expect_called "wait services-stable"
+if grep -q -- "--services prossima-prod-litellm" "$CALLS"; then ok "wait used the litellm service name"; else bad "litellm service name missing from wait"; fi
+
 echo "-- case 8: run-task returning no task (provisioning failure) blocks"
 reset_state
 task_stopped 0

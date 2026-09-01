@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { DUST_STREAM_ENDPOINTS } from "@app/lib/llms/stream";
 import { sortEndpointsByPreferredRegion } from "@app/lib/llms/utils/sort_endpoints";
 import { STREAM_ENDPOINTS } from "@app/lib/model_constructors/stream";
 import type { Host } from "@app/lib/model_constructors/types/hosts";
@@ -189,27 +193,83 @@ describe("sortEndpointsByPreferredRegion", () => {
   });
 
   describe("LiteLLM registration (D5-gated)", () => {
-    // No LiteLLM-host endpoint may be registered until the proxy is actually
-    // deployed (D5): the sort above puts a region-matching LiteLLM endpoint
-    // FIRST under PREFERRED_LLM_HOST=litellm, and the proxy base URL has no
-    // runtime fallback — a registered-but-undeployed endpoint is a dead
-    // route that wins the sort (live incident L4, 2026-08-22). Re-adding
-    // endpoints goes together with the D5 service deployment; update this
-    // test as part of that change, deliberately.
-    it("registers no LiteLLM-host endpoints before D5 deploys the proxy", () => {
-      // Compare inside a helper with a widened parameter: at the compare
-      // site the endpoint value type has narrowed past "litellm" (zero
-      // LiteLLM endpoints registered — the type system itself proving the
-      // absence; a direct compare is flagged TS2367). The helper keeps this
-      // a LIVE runtime tripwire for the D5 re-add, which must flip this
-      // test deliberately.
-      const isLitellmHost = (host: Host): boolean => host === LITELLM_HOST;
+    // D5 (issue #17) DELIBERATELY flipped this lock when the proxy was
+    // deployed: the registry tripwire added by the 2026-08-22 de-registration
+    // (zero /litellm ids until D5) became an exact-set lock. The live
+    // incident (L4) stays the reason this is enumerated: a registered-but-
+    // unreachable LiteLLM endpoint wins the region sort (see the Mistral
+    // shape above), so this list must only ever change TOGETHER with the
+    // litellm/config.yaml alias set and the deployed proxy — never drift.
+    // Compare inside a helper with a widened parameter: the compare site's
+    // endpoint value type no longer proves absence (the de-registration era
+    // trick); the helper keeps the host filter honest if the Host union
+    // narrows again.
+    const isLitellmHost = (host: Host): boolean => host === LITELLM_HOST;
 
+    const EXPECTED_LITELLM_ENDPOINT_IDS = [
+      "anthropic/claude-fable-5/global/litellm",
+      "anthropic/claude-haiku-4-5-20251001/global/litellm",
+      "anthropic/claude-opus-4-6/global/litellm",
+      "anthropic/claude-opus-4-7/global/litellm",
+      "anthropic/claude-opus-4-8/global/litellm",
+      "anthropic/claude-opus-5/global/litellm",
+      "anthropic/claude-sonnet-4-6/global/litellm",
+      "anthropic/claude-sonnet-5/global/litellm",
+      "deepseek/deepseek-chat/global/litellm",
+      "deepseek/deepseek-v3p2/global/litellm",
+      "mistral/mistral-large-latest/global/litellm",
+    ].sort();
+
+    it("registers exactly the 11 deployed-proxy LiteLLM endpoints", () => {
       const litellmEndpointIds = Object.entries(STREAM_ENDPOINTS)
         .filter(([, endpoint]) => isLitellmHost(endpoint.host))
-        .map(([id]) => id);
+        .map(([id]) => id)
+        .sort();
 
-      expect(litellmEndpointIds).toEqual([]);
+      expect(litellmEndpointIds).toEqual(EXPECTED_LITELLM_ENDPOINT_IDS);
+    });
+
+    it("registers the same 11 ids on the dust side (DUST_STREAM_ENDPOINTS)", () => {
+      // The dust registry's keys are type-constrained to STREAM_ENDPOINTS'
+      // ids (Record<StreamEndpointId, ...> satisfies), but a wrong class
+      // under a key — or a future weakening of that constraint — would not
+      // move any type. Lock the effective set by the entries' own host.
+      const dustLitellmIds = Object.entries(DUST_STREAM_ENDPOINTS)
+        .filter(([, endpoint]) => isLitellmHost(endpoint.host))
+        .map(([id]) => id)
+        .sort();
+
+      expect(dustLitellmIds).toEqual(EXPECTED_LITELLM_ENDPOINT_IDS);
+    });
+
+    it("locks the litellm/config.yaml alias set to the registered model ids", () => {
+      // config.yaml's own header contract: "model_name (the alias) MUST
+      // match the Dust model id exactly" — the proxy rejects unknown model
+      // names, and a missing alias means the endpoint 404s at request time
+      // while every offline gate stays green. No type system touches YAML,
+      // so this is the only enforcement of the coupling the comment above
+      // claims. Anchored on the list-item form so header/comment mentions
+      // of model_name cannot match.
+      const configYaml = readFileSync(
+        // Resolved from cwd (the front/ package dir under both npm scripts
+        // and CI), NOT import.meta.url: the default vite config's SSR
+        // transform shims import.meta.url to a non-file URL, which Node's
+        // fs rejects ("The URL must be of scheme file"). A wrong cwd fails
+        // loudly with ENOENT instead of silently skipping the lock.
+        path.resolve(process.cwd(), "../litellm/config.yaml"),
+        "utf-8"
+      );
+      const aliases = [
+        ...configYaml.matchAll(/^\s*- model_name:\s*(\S+)\s*$/gm),
+      ].map((match) => match[1]);
+
+      expect(new Set(aliases).size).toBe(aliases.length);
+
+      const registeredModelIds = [
+        ...new Set(EXPECTED_LITELLM_ENDPOINT_IDS.map((id) => id.split("/")[1])),
+      ].sort();
+
+      expect([...aliases].sort()).toEqual(registeredModelIds);
     });
   });
 });
