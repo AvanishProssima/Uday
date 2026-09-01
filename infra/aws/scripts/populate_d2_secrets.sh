@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Phase D2 - populate the 4 runtime Secrets Manager secrets (ecs_app.tf).
+# Phase D2 - populate the 6 runtime Secrets Manager secrets (ecs_app.tf).
 #
 # Reads ONLY gitignored operator files + terraform outputs; NEVER prints a
 # value (dry-run prints key NAMES + sources only); writes each payload to a
@@ -21,9 +21,15 @@
 # Redis URIs are COMPOSED here (no app composes URIs from parts):
 #   rediss://default:<token>@<terraform output endpoint>
 #
+# D5 (#17): the LiteLLM proxy master key has ONE source value, written as
+# LITELLM_MASTER_KEY=<64-hex> in .env.aws-prod-d2.local (openssl rand -hex
+# 32). It feeds TWO payload keys so rotation stays single-point:
+#   litellm family: LITELLM_MASTER_KEY (the proxy's general_settings key)
+#   front family:   DUST_MANAGED_LITELLM_API_KEY (the Dust-side bearer key)
+#
 # Usage:
 #   ./scripts/populate_d2_secrets.sh --dry-run   # inventory + source check
-#   ./scripts/populate_d2_secrets.sh             # put-secret-value x4
+#   ./scripts/populate_d2_secrets.sh             # put-secret-value x6
 #
 # Re-running is safe: put-secret-value creates a NEW version (AWSCURRENT
 # moves); ECS tasks pick it up at next container start (force-new-deployment
@@ -195,6 +201,10 @@ REQUIRED_FRONT = [
     # referenced by the front task-def secrets blocks (audit F7 fix).
     "DUST_DEVELOPERS_SECRETS_SECRET", "DUST_MCP_SERVER_CREDENTIALS_SECRET",
     "DUST_INVITE_TOKEN_SECRET",
+    # D5 (#17): the Dust-side LiteLLM proxy bearer key (referenced by the
+    # front task-def secrets blocks) - resolved from the SAME source value
+    # as the litellm family's LITELLM_MASTER_KEY (see dispatch below).
+    "DUST_MANAGED_LITELLM_API_KEY",
 ]
 # NOTE: WORKOS_API_HOSTNAME and WORKOS_SESSION_COOKIE_DOMAIN are plain
 # task-def env in ecs_app.tf (public config, not secrets) - do NOT add them
@@ -202,7 +212,7 @@ REQUIRED_FRONT = [
 # inert. scripts/check_d2_secret_contract.sh enforces this file against
 # ecs_app.tf.
 OPTIONAL_FRONT = [
-    "E2B_DOMAIN", "DUST_MANAGED_LITELLM_API_KEY",
+    "E2B_DOMAIN",
     "VIZ_JWT_SECRET", "DUST_SANDBOX_JWT_SECRET",
     "DUST_AUTH_REDIRECT_BASE_URL", "SENDGRID_API_KEY", "STRIPE_SECRET_KEY",
 ]
@@ -226,6 +236,11 @@ def build(secret, required, optional):
             add(k, from_os)
         elif k == "QDRANT_CLUSTER_0_API_KEY":
             add(k, from_qd)
+        elif k == "DUST_MANAGED_LITELLM_API_KEY":
+            # ONE source value feeds both payload keys (D5 #17): the Dust
+            # bearer key IS the proxy master key. Resolving it from the
+            # LITELLM_MASTER_KEY source keeps rotation single-point.
+            add(k, lambda k: val("LITELLM_MASTER_KEY"))
         else:
             add(k, val)
     if errors:
@@ -251,6 +266,11 @@ secrets["oauth"] = (p, m)
 
 p, m = build("temporal-datadog", ["DD_API_KEY"], [])
 secrets["temporal-datadog"] = (p, m)
+
+# D5 (#17): the LiteLLM proxy's own family (ecs_app.tf d2_secrets["litellm"])
+# - exactly one key, same source value as the front family's bearer key.
+p, m = build("litellm", ["LITELLM_MASTER_KEY"], [])
+secrets["litellm"] = (p, m)
 
 p, m = build("connectors",
     ["CONNECTORS_DATABASE_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",
@@ -278,7 +298,7 @@ python3 -c "$PY" || exit 1
 # Matches ${local.name_prefix}-secret-* in ecs_app.tf; overridable via env
 # so a renamed prefix never silently diverges the script from state.
 PREFIX="${D2_SECRET_PREFIX:-prossima-prod-secret}"
-for name in front core oauth connectors temporal-datadog; do
+for name in front core oauth connectors temporal-datadog litellm; do
   COUNT=$(wc -l < "$TMPDIR_D2/manifest-$name.txt")
   echo ""
   echo "== $PREFIX-$name : $COUNT keys =="

@@ -75,9 +75,13 @@ locals {
       #   E2B_API_KEY, DUST_MANAGED_DEEPSEEK_API_KEY, NOVU_SECRET_KEY,
       #   DUST_DEVELOPERS_SECRETS_SECRET, DUST_MCP_SERVER_CREDENTIALS_SECRET,
       #   DUST_INVITE_TOKEN_SECRET (KEEP - elected 2026-08-26, #108)
+      #   DUST_MANAGED_LITELLM_API_KEY (D5 #17: the Dust-side LiteLLM proxy
+      #   master key - same value as the litellm family's LITELLM_MASTER_KEY;
+      #   wired into the task-def secrets blocks with the D5 endpoint
+      #   registration).
       # (Optional keys the script may also carry - unreferenced, inert until
       # a task-def secrets entry exists: E2B_DOMAIN,
-      # DUST_MANAGED_LITELLM_API_KEY, VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET,
+      # VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET,
       # SENDGRID_API_KEY, STRIPE_SECRET_KEY.
       # WORKOS_API_HOSTNAME and
       # WORKOS_SESSION_COOKIE_DOMAIN are PLAIN task-def env, not secret
@@ -102,6 +106,15 @@ locals {
       # REDIS_URI, REDIS_CACHE_URI, DUST_CONNECTORS_SECRET,
       # DUST_CONNECTORS_WEBHOOKS_SECRET, GITHUB_WEBHOOK_SECRET
       # (optional, unreferenced: FIRECRAWL_API_KEY, INTERCOM_CLIENT_SECRET)
+    }
+    # D5 (#17): the LiteLLM proxy's OWN single-key secret. Same shell/no-
+    # version contract; populated by the same script run as the front
+    # family's DUST_MANAGED_LITELLM_API_KEY (ONE operator-held source value
+    # in .env.aws-prod-d2.local feeds both payload keys - the proxy's master
+    # key IS the Dust-side managed key by design).
+    litellm = {
+      name = "${local.name_prefix}-secret-litellm"
+      # LITELLM_MASTER_KEY
     }
   }
 }
@@ -132,6 +145,7 @@ locals {
     # like front-api/front-workers.
     connectors-workers = { log_group = "/aws/ecs/${local.name_prefix}-connectors-workers" }
     tika               = { log_group = "/aws/ecs/${local.name_prefix}-tika" }
+    litellm            = { log_group = "/aws/ecs/${local.name_prefix}-litellm" }
     front-api          = { log_group = "/aws/ecs/${local.name_prefix}-front-api" }
     front-workers      = { log_group = "/aws/ecs/${local.name_prefix}-front-workers" }
   }
@@ -204,6 +218,47 @@ resource "aws_iam_role_policy_attachment" "d2_core_task_s3" {
   policy_arn = aws_iam_policy.core_task_s3.arn
 }
 
+# D5 (#17): the LITELLM task role - the only D2-family task role whose job is
+# an AWS DATA API: the proxy invokes Bedrock with the container's own
+# credential chain (ECS injects AWS_CONTAINER_CREDENTIALS_RELATIVE_URI; NO
+# static AWS keys anywhere - the config.yaml region params pin ap-southeast-2
+# per model entry). Scope: every litellm/config.yaml alias is a NATIVE
+# foundation model in ap-southeast-2 (B2-verified 2026-08-11), so
+# foundation-model/* in-region is the complete grant. If a future alias uses
+# a cross-region INFERENCE PROFILE, its ARN class
+# (arn:aws:bedrock:<region>:<acct>:inference-profile/*) must be added here.
+resource "aws_iam_role" "d2_litellm_task" {
+  name               = "${local.name_prefix}-litellm-task-role"
+  assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume.json
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-litellm-task-role"
+    Phase = "D"
+  })
+}
+
+resource "aws_iam_role_policy" "d2_litellm_task_bedrock" {
+  name = "${local.name_prefix}-litellm-task-bedrock"
+  role = aws_iam_role.d2_litellm_task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "InvokeBedrockModels"
+        Effect = "Allow"
+        Action = [
+          "bedrock:InvokeModel",
+          "bedrock:InvokeModelWithResponseStream",
+        ]
+        Resource = [
+          "arn:aws:bedrock:${var.region}:::foundation-model/*",
+        ]
+      },
+    ]
+  })
+}
+
 # (4) Execution roles: exactly what ECS needs to start each family's tasks -
 # pull the family's image(s) from ECR, write the family's logs, read the
 # family's ONE secret. The C5 scoping lesson ( incident 2026-08-20): every
@@ -226,6 +281,12 @@ locals {
     # tika: thin upstream image, no app secrets - but the execution role
     # still needs ECR pull (granted repo-wide) + the awslogs group.
     tika = { images = ["dust/tika"], log_groups = ["/aws/ecs/${local.name_prefix}-tika"], secrets = [] }
+    # D5 (#17): litellm thin build - ONE app secret (the master key family).
+    litellm = {
+      images     = ["dust/litellm"]
+      log_groups = ["/aws/ecs/${local.name_prefix}-litellm"]
+      secrets    = ["litellm"]
+    }
   }
 }
 
@@ -337,6 +398,17 @@ resource "aws_security_group" "d2_app_task" {
     protocol    = "tcp"
     self        = true
   }
+
+  # D5 (#17): the litellm proxy - called by the front family (LiteLLMStream
+  # client) over litellm.prossima.internal:4000.
+  ingress {
+    description = "Inter-service: litellm 4000 (front family to the LLM proxy via Cloud Map)"
+    from_port   = 4000
+    to_port     = 4000
+    protocol    = "tcp"
+    self        = true
+  }
+
   ingress {
     description = "Inter-service: core-api 3001 (front-api to core via Cloud Map)"
     from_port   = 3001
@@ -412,7 +484,7 @@ resource "aws_service_discovery_private_dns_namespace" "app" {
 # of DNS answers); the provider marks the old failure_threshold argument
 # deprecated. D3 owns substantive readiness probes.
 resource "aws_service_discovery_service" "d2" {
-  for_each = toset(["core-api", "oauth", "connectors", "front-api", "tika", "temporal"])
+  for_each = toset(["core-api", "oauth", "connectors", "front-api", "tika", "temporal", "litellm"])
 
   name         = each.value
   namespace_id = aws_service_discovery_private_dns_namespace.app.id
@@ -458,6 +530,11 @@ locals {
     connectors = "http://connectors.prossima.internal:3002"
     front_api  = "http://front-api.prossima.internal:3000"
     tika       = "http://tika.prossima.internal:9998"
+    # D5 (#17): the LLM proxy's /v1 is appended by the consumer env var
+    # (LITELLM_BASE_URL) because the OpenAI client concatenates
+    # /chat/completions onto the base - the URL map itself stays bare-origin
+    # like the others.
+    litellm = "http://litellm.prossima.internal:4000"
   }
 
   # TEMPORAL_ADDRESS is a bare host:port (NOT a URL like the cloudmap map
@@ -1147,6 +1224,108 @@ resource "aws_ecs_service" "tika" {
   })
 }
 
+# (7d) D5 (#17): the LITELLM proxy - the OpenAI-compatible Bedrock front
+# door (thin ECR build dust/litellm: pinned upstream digest + baked
+# litellm/config.yaml with the 11 B2-verified ap-southeast-2 aliases).
+# Internal-only like tika (no ALB, no public route): the front family's
+# LiteLLMStream client reaches it at litellm.prossima.internal:4000. Bedrock
+# auth = the TASK ROLE above (ECS credential chain; zero static keys); caller
+# auth = the LITELLM_MASTER_KEY family secret (the same value Dust injects as
+# DUST_MANAGED_LITELLM_API_KEY on the front family).
+#
+# Deploy ORDER is load-bearing (live incident L4, 2026-08-22): the proxy
+# service must be deployed + reachable BEFORE the LiteLLM endpoint
+# registrations and PREFERRED_LLM_HOST reach a production task - see the
+# README D5 runbook (two-stage apply; the front-family env roll is stage C).
+resource "aws_ecs_task_definition" "litellm" {
+  family                   = "${local.name_prefix}-litellm"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  # Asyncio passthrough proxy (no model state, no JVM) - 512/1024 is ample.
+  cpu                = 512
+  memory             = 1024
+  execution_role_arn = aws_iam_role.d2_execution["litellm"].arn
+  task_role_arn      = aws_iam_role.d2_litellm_task.arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "litellm"
+      image     = "${local.ecr_registry}/dust/litellm:latest"
+      essential = true
+
+      portMappings = [
+        {
+          containerPort = 4000
+          protocol      = "tcp"
+        },
+      ]
+
+      # Real liveness probe: /health/liveliness is the proxy's own cheap
+      # endpoint (proven 200 "I'm alive!" on the local boot DoD). curl is NOT
+      # guaranteed in the upstream image (the tika lesson) but python is -
+      # the container IS a python app. urlopen raises (exit 1) on connection
+      # refusal and on any non-2xx, so the one-liner is the whole check.
+      healthCheck = {
+        command     = ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:4000/health/liveliness\", timeout=3)'"]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 60
+      }
+
+      secrets = [
+        { name = "LITELLM_MASTER_KEY", valueFrom = "${aws_secretsmanager_secret.d2["litellm"].arn}:LITELLM_MASTER_KEY::" },
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2["litellm"].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "litellm"
+        }
+      }
+    },
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-litellm"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_service" "litellm" {
+  name            = "${local.name_prefix}-litellm"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.litellm.arn
+  desired_count   = 1
+
+  launch_type = "FARGATE"
+
+  network_configuration {
+    subnets          = aws_subnet.private[*].id
+    security_groups  = [aws_security_group.d2_app_task.id]
+    assign_public_ip = false
+  }
+
+  # Internal only: no ALB. The Cloud Map name is how callers reach it.
+  service_registries {
+    registry_arn = aws_service_discovery_service.d2["litellm"].arn
+  }
+
+  depends_on = [aws_iam_role_policy.d2_execution["litellm"]]
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-litellm"
+    Phase = "D"
+  })
+}
+
 # (10) front family task definitions. front-api and front-workers are TWO
 # images (two ECR repos, two baked CMDs from the same Dockerfile) sharing ONE
 # secret and ONE env contract - a local keeps them in lockstep.
@@ -1267,6 +1446,10 @@ locals {
     { name = "DUST_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_CONNECTORS_WEBHOOKS_SECRET::" },
     { name = "E2B_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:E2B_API_KEY::" },
     { name = "DUST_MANAGED_DEEPSEEK_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MANAGED_DEEPSEEK_API_KEY::" },
+    # D5 (#17): the Dust-side LiteLLM proxy master key (same value as the
+    # litellm family's LITELLM_MASTER_KEY). The LiteLLMStream client sends
+    # it as the proxy's bearer key (LITELLM_API_KEY credential).
+    { name = "DUST_MANAGED_LITELLM_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MANAGED_LITELLM_API_KEY::" },
     # Novu: the @novu/framework Client in routes/novu/index.ts reads
     # NOVU_SECRET_KEY at MODULE LOAD (MissingSecretKeyError -> exit 1 if
     # absent - found live at first boot). The value may be a stand-in while
