@@ -152,6 +152,16 @@ function buildChecks(): Check[] {
   const backend = fileStorageConfig.getStorageBackend();
   const isS3 = backend === "s3";
 
+  // D5 host-preference flip: when on, the LiteLLM (Bedrock) endpoints win
+  // the region sort and the proxy becomes load-bearing. An unset
+  // LITELLM_BASE_URL then falls back to the getter's docker-compose default
+  // (litellm-proxy), unresolvable on ECS — registered + preferred +
+  // unreachable is the L4 incident shape, fatal at request time with no
+  // boot signal. getPreferredLlmHost() returns non-null exactly when the
+  // preference is set to a recognized host, so this needs no string
+  // literal. Read once so the pairing is consistent within one report.
+  const litellmPreferred = config.getPreferredLlmHost() !== null;
+
   return [
     // --- Databases ---
     {
@@ -318,11 +328,14 @@ function buildChecks(): Check[] {
         EnvironmentConfig.getEnvVariable("WORKOS_SESSION_COOKIE_DOMAIN"),
     },
     {
-      // Optional until D5 deploys the proxy: the getter's DEFAULT is a
-      // local docker-compose name (unresolvable in ECS); probe the raw var
-      // so prod relying on that default warns instead of staying silent.
+      // Critical exactly when the D5 host preference is on (litellmPreferred
+      // above): preferred + unset means the sort sends LLM traffic to the
+      // getter's docker-compose default, which never resolves on ECS —
+      // fatal in prod at boot instead of at the first chat request. With
+      // the preference off, an unset URL only matters if a litellm endpoint
+      // is ever selected, so warn-only remains right.
       envVar: "LITELLM_BASE_URL",
-      critical: false,
+      critical: litellmPreferred,
       probe: () => {
         const value =
           EnvironmentConfig.getOptionalEnvVariable("LITELLM_BASE_URL");
@@ -330,6 +343,26 @@ function buildChecks(): Check[] {
           throw new Error("LITELLM_BASE_URL is not set");
         }
         return value;
+      },
+    },
+    {
+      // Typo guard for the flip itself: the getter IGNORES any value other
+      // than the recognized litellm host, so a typo'd PREFERRED_LLM_HOST
+      // silently behaves like unset (native-first). The probe only throws
+      // on that set-but-ignored case — unset is the normal default and must
+      // not warn. Warn-only by design: the failure mode is a no-op
+      // preference, not an outage.
+      envVar: "PREFERRED_LLM_HOST",
+      critical: false,
+      probe: () => {
+        const value =
+          EnvironmentConfig.getOptionalEnvVariable("PREFERRED_LLM_HOST");
+        if (value !== undefined && config.getPreferredLlmHost() === null) {
+          throw new Error(
+            `PREFERRED_LLM_HOST='${value}' is not a recognized host (only 'litellm'); the getter ignores it, so routing stays native-first`
+          );
+        }
+        return value ?? "";
       },
     },
     {

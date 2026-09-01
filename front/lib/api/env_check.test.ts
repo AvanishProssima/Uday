@@ -403,9 +403,16 @@ describe("runEnvChecks (D2 close-out probes — audit O7/W2-2)", () => {
     );
   });
 
-  it("warns (optionalFailed, non-fatal) on missing TEXT_EXTRACTION_URL and LITELLM_BASE_URL", () => {
+  it("warns (optionalFailed, non-fatal) on missing TEXT_EXTRACTION_URL and LITELLM_BASE_URL when the D5 preference is off", () => {
     withEnv(
-      { TEXT_EXTRACTION_URL: undefined, LITELLM_BASE_URL: undefined },
+      {
+        TEXT_EXTRACTION_URL: undefined,
+        LITELLM_BASE_URL: undefined,
+        // Pin the preference OFF so this case stays about the optional
+        // bucket regardless of the host's .env (the pairing cases below
+        // cover the on-flip).
+        PREFERRED_LLM_HOST: undefined,
+      },
       () => {
         const report = runEnvChecks();
         const optional = report.optionalFailed.map((r) => r.envVar);
@@ -414,7 +421,52 @@ describe("runEnvChecks (D2 close-out probes — audit O7/W2-2)", () => {
         const critical = report.criticalFailed.map((r) => r.envVar);
         expect(critical).not.toContain("TEXT_EXTRACTION_URL");
         expect(critical).not.toContain("LITELLM_BASE_URL");
+        // Unset preference is the native-first default — must not warn.
+        expect(optional).not.toContain("PREFERRED_LLM_HOST");
       }
     );
+  });
+
+  it("fails CRITICAL on missing LITELLM_BASE_URL when PREFERRED_LLM_HOST=litellm (the L4 drift guard)", () => {
+    withEnv(
+      { PREFERRED_LLM_HOST: "litellm", LITELLM_BASE_URL: undefined },
+      () => {
+        const report = runEnvChecks();
+        const critical = report.criticalFailed.map((r) => r.envVar);
+        expect(critical).toContain("LITELLM_BASE_URL");
+        // The preference itself reads as ok (recognized host, no typo).
+        const all = [...report.criticalFailed, ...report.optionalFailed].map(
+          (r) => r.envVar
+        );
+        expect(all).not.toContain("PREFERRED_LLM_HOST");
+      }
+    );
+  });
+
+  it("passes the pairing when both PREFERRED_LLM_HOST=litellm and LITELLM_BASE_URL are set", () => {
+    withEnv(
+      {
+        PREFERRED_LLM_HOST: "litellm",
+        LITELLM_BASE_URL: "http://litellm.prossima.internal:4000/v1",
+      },
+      () => {
+        const report = runEnvChecks();
+        const failed = [...report.criticalFailed, ...report.optionalFailed].map(
+          (r) => r.envVar
+        );
+        expect(failed).not.toContain("LITELLM_BASE_URL");
+        expect(failed).not.toContain("PREFERRED_LLM_HOST");
+      }
+    );
+  });
+
+  it("warns on a typo'd PREFERRED_LLM_HOST (set but ignored by the getter)", () => {
+    withEnv({ PREFERRED_LLM_HOST: "litellm-proxy" }, () => {
+      const report = runEnvChecks();
+      const optional = report.optionalFailed.map((r) => r.envVar);
+      expect(optional).toContain("PREFERRED_LLM_HOST");
+      const critical = report.criticalFailed.map((r) => r.envVar);
+      expect(critical).not.toContain("PREFERRED_LLM_HOST");
+    });
   });
 });
