@@ -492,10 +492,11 @@ resource "aws_instance" "qdrant_secondary" {
     Service = "qdrant"
   })
 
-  depends_on = [
-    aws_iam_role_policy_attachment.qdrant_ssm,
-    aws_instance.qdrant_primary,
-  ]
+  # Deliberately NO depends_on the primary: the nodes are independent
+  # resources, and the cross-instance edge (removed 2026-09-01) silently
+  # pulled BOTH into any targeted plan - breaking the staged-rollout
+  # runbook's one-node-at-a-time replacement (#128).
+  depends_on = [aws_iam_role_policy_attachment.qdrant_ssm]
 }
 
 # (6) Attach the data volumes. /dev/sdf lands as an NVMe device on AL2023
