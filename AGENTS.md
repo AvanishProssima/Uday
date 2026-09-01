@@ -2,6 +2,24 @@
 
 # Work history
 
+## FINAL STATE + D5 HANDOFF — plan at ZERO, everything live (added 2026-09-01, final)
+
+**The app-cert validation row can NEVER be fixed from the hPanel** — zone-cut
+proof on #112: `app.prossimatech.com` has its OWN SOA (serial frozen
+2026082701 — the Hostinger website-zone serving the SPA apex) masking every
+`app.*` record the panel writes (parent serial `2026090106` moves on save,
+DNS still NXDOMAIN). Paths: Hostinger support adds it inside the website-zone,
+or the eventual Route53 transfer. Needed before ACM renewal ~Jan-2027 only.
+
+**System state at handoff: ZERO-plan convergence** (first since August); all
+services healthy (D3 /ready live on core/oauth/connectors TG; #128 closed);
+qdrant on the new AMI; assets.prossimatech.com serving (C7 #50 closed); D4
+gate green-path proven. **NEXT: D5 #17** — full handoff prompt at
+`.scratch/d5-handoff/PROMPT.md` (self-contained: scope, the two halves, the
+L4 ordering lesson, recovery commits 71c6c4d/96293b8, all file sites,
+infra patterns, skills, gates). D3 follow-ups open: #132 HA, #134 metrics,
+#135 gating policy, #137/#138 hygiene.
+
 ## C7 (#50) CLOSED — public S3 delivery LIVE end-to-end; qdrant AMI-rotated; plan at ZERO (added 2026-09-01, final)
 
 **assets.prossimatech.com serves avatars through CloudFront+OAC and #50 is
