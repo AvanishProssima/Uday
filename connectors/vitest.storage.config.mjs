@@ -1,7 +1,7 @@
 import path from "path";
 import { defineConfig } from "vitest/config";
 
-// Minimal config for the STORAGE-FACADE tests ONLY (mirrors front's
+// Minimal config for the DB-FREE tests (mirrors front's
 // vitest.storage.config.mjs pattern).
 //
 // The default vite.config.mjs runs vite.globalSetup.ts, which demands a live
@@ -21,6 +21,7 @@ export default defineConfig({
     environment: "node",
     include: [
       "src/lib/file_storage.test.ts",
+      "src/lib/readiness.test.ts",
       "src/lib/webhook_router_config.test.ts",
       "src/connectors/notion/lib/accessibility_check_files.test.ts",
       "src/connectors/microsoft/lib/delta_storage.test.ts",

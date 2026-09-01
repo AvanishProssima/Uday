@@ -287,3 +287,38 @@ pub fn ready_response(failed: Vec<&'static str>) -> (StatusCode, Json<ReadyStatu
         )
     }
 }
+
+#[cfg(test)]
+mod ready_response_tests {
+    use super::{ready_response, ReadyStatus};
+    use axum::response::Json;
+    use hyper::StatusCode;
+
+    fn encode(body: &ReadyStatus) -> serde_json::Value {
+        match serde_json::to_value(body) {
+            Ok(value) => value,
+            Err(error) => panic!("ready body serialization failed: {error}"),
+        }
+    }
+
+    #[test]
+    fn test_ready_response_ok_when_nothing_failed() {
+        let (status, Json(body)) = ready_response(vec![]);
+        assert_eq!(status, StatusCode::OK);
+        // The failed list is omitted entirely when empty (skip_serializing_if).
+        assert_eq!(encode(&body), serde_json::json!({"status": "ready"}));
+    }
+
+    #[test]
+    fn test_ready_response_unavailable_names_every_failed_dependency() {
+        let (status, Json(body)) = ready_response(vec!["database", "redis"]);
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(
+            encode(&body),
+            serde_json::json!({
+                "status": "unavailable",
+                "failed": ["database", "redis"],
+            })
+        );
+    }
+}
