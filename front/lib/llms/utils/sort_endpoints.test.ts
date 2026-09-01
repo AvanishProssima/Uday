@@ -196,7 +196,7 @@ describe("sortEndpointsByPreferredRegion", () => {
     // unreachable LiteLLM endpoint wins the region sort (see the Mistral
     // shape above), so this list must only ever change TOGETHER with the
     // litellm/config.yaml alias set and the deployed proxy — never drift.
-    it("registers exactly the 11 deployed-proxy LiteLLM endpoints (8 Claude + Mistral Large + 2 DeepSeek)", () => {
+    it("registers exactly the 11 deployed-proxy LiteLLM endpoints", () => {
       // Compare inside a helper with a widened parameter: the compare site's
       // endpoint value type no longer proves absence (the de-registration era
       // trick); the helper keeps the host filter honest if the Host union

@@ -8,11 +8,10 @@ import { GLOBAL } from "@app/lib/model_constructors/types/regions";
 // native deepseek-hosted endpoint, so both resolve for `{ model: { eq } }`;
 // the host-preference tiebreaker decides which wins.
 //
-// !! NOTE: as of writing, Bedrock exposes DeepSeek-R1 (us.deepseek.r1-v1:0) but
-// not deepseek-chat/V3. The proxy alias in litellm/config.yaml currently maps
-// deepseek-chat → R1, which is a *different* model. Verify a chat/V3 profile
-// exists before relying on this endpoint, or drop it to keep deepseek-chat on
-// the native host.
+// Bedrock serves deepseek.v3.2 NATIVELY in ap-southeast-2 (verified
+// 2026-08-11 via list-foundation-models — the R1 mapping this note once
+// warned about was corrected in litellm/config.yaml then; deepseek-v3p2
+// maps to the same Bedrock model).
 export class DeepSeekDeepSeekChatGlobalLiteLLMStream extends WithDeepSeekChatConfig(
   LiteLLMStream
 ) {

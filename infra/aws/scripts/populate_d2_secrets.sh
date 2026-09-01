@@ -185,6 +185,10 @@ def from_rds(k):   return rds.get(k), ".env.aws-prod-rds.local"
 def from_os(k):    return opensearch.get(k), ".env.aws-prod-opensearch.local"
 def from_qd(k):    return qdrant.get(k), ".env.aws-prod-qdrant.local"
 def composed(k):   return {"REDIS_URI": REDIS_URI, "REDIS_CACHE_URI": REDIS_CACHE_URI}[k], "composed (token + terraform output)"
+# D5 (#17): ONE source value feeds two payload keys - the Dust bearer key IS
+# the proxy master key, so resolving it from the LITELLM_MASTER_KEY source
+# keeps rotation single-point.
+def from_litellm_master(k): return val("LITELLM_MASTER_KEY")
 
 REQUIRED_FRONT = [
     "FRONT_DATABASE_URI", "CONNECTORS_DATABASE_URI", "CORE_DATABASE_URI",
@@ -237,10 +241,7 @@ def build(secret, required, optional):
         elif k == "QDRANT_CLUSTER_0_API_KEY":
             add(k, from_qd)
         elif k == "DUST_MANAGED_LITELLM_API_KEY":
-            # ONE source value feeds both payload keys (D5 #17): the Dust
-            # bearer key IS the proxy master key. Resolving it from the
-            # LITELLM_MASTER_KEY source keeps rotation single-point.
-            add(k, lambda k: val("LITELLM_MASTER_KEY"))
+            add(k, from_litellm_master)
         else:
             add(k, val)
     if errors:
