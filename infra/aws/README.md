@@ -1773,3 +1773,174 @@ deleted. Remove the Hostinger `connectors.app` CNAME when removing the TG.
 (1/2) ≈ 6×$49 + $25 + $25 + $66 + $49 ≈ **~$460/mo** at one task each
 (+ NAT data + the 4 GB workers). Scale-to-zero / spot capacity providers
 are F2/F3 levers.
+
+## Phase D5 — LiteLLM proxy service + Bedrock-default routing (#17)
+
+What exists: the **litellm** ECS service (`ecs_app.tf` §7d) — an internal-only
+Fargate task (512/1024, X86_64) on the reused cluster running the thin ECR
+image `dust/litellm` (pinned upstream digest + the baked
+`litellm/config.yaml` with the 11 B2-verified ap-southeast-2 aliases), port
+4000, behind Cloud Map **`litellm.prossima.internal`**, container health via
+the proxy's own `/health/liveliness` (python urllib — curl is not guaranteed
+in the upstream image, the tika lesson). Bedrock access rides the TASK ROLE
+(`prossima-prod-litellm-task-role`: `bedrock:InvokeModel` +
+`bedrock:InvokeModelWithResponseStream` on
+`arn:aws:bedrock:ap-southeast-2:::foundation-model/*` only — every alias is
+a native foundation model; if a future alias uses a cross-region inference
+profile, its ARN class must be added to the role policy). Caller auth is the
+proxy master key, held in the **litellm Secrets-Manager family**
+(`prossima-prod-secret-litellm`, key `LITELLM_MASTER_KEY`) and injected into
+the front family as `DUST_MANAGED_LITELLM_API_KEY` — **one source value**
+(`LITELLM_MASTER_KEY=` in `.env.aws-prod-d2.local`) feeds both payloads, so
+rotation is single-point. The front family env carries
+`LITELLM_BASE_URL=http://litellm.prossima.internal:4000/v1` +
+`PREFERRED_LLM_HOST=litellm`, and the 11 LiteLLM endpoint classes are
+re-registered in the app (restored 2026-09-01 from the de-registration
+`71c6c4d`; the sort-regression tripwire is now an exact-set lock on the 11
+ids — `front/lib/llms/utils/sort_endpoints.test.ts`).
+
+**Why the apply order below is load-bearing (incident L4, 2026-08-22):**
+host preference is only a region TIEBREAKER in the endpoint sort. Mistral
+Large's LiteLLM twin is GLOBAL (the preferred region under
+`REGION=us-central1`) while its native twin is EUROPE — so **merely
+registering** the endpoints routes Mistral Large to the proxy,
+`PREFERRED_LLM_HOST` or not. A registered-but-unreachable proxy = chat hangs
+on a dead route. Therefore: proxy deployed + smoke-verified FIRST; the
+registrations + preference reach production only at the stage-C roll (they
+ride the merged front images — do not roll the front family before stage B
+passes).
+
+### Runbook (every apply is a saved-plan targeted apply; assume-role per command)
+
+Prereq: the D5 PR is MERGED and `build-aws` has rebuilt `dust/front-api` +
+`dust/front-workers` (the images carrying the 11 registrations) — check
+`gh run watch` on the merge commit's Build & Push run (8/8). Stages A/B may
+run before or after the merge; **stage C only after it**.
+
+Plan-inventory expectation for the FULL D5 config (fresh plan before any
+stage): **12 add / 3 change / 3 destroy** — 9 litellm adds (secret shell,
+log group, task role + bedrock policy, execution role + policy, task def,
+service, Cloud Map entry) + 3 front task-def replacements
+(front-api/front-workers/front-migrate — the new secrets entry + env) +
+in-place SG rule (4000 self) + 2 front service ARN updates + 3 old-revision
+deregisters (standard ECS accounting). Anything else in the plan = drift;
+stop and reconcile first.
+
+1. **Stage A — the litellm secret SHELL only.** Applying the service before
+   the secret has a version crash-loops the task at secret resolution (the
+   D2 bootstrap lesson — and ECS launch-loop backoff after a crash loop can
+   exceed 40 min):
+   ```bash
+   set -a; source ../../.env.aws-prod-opensearch.local; source ../../.env.aws-prod-qdrant.local
+   export TF_VAR_redis_auth_token="$(grep -oE '[0-9a-f]{48}' ../../.env.aws-prod-redis.local)"; set +a
+   ./tf.sh plan -out=d5-a.tfplan -target='aws_secretsmanager_secret.d2["litellm"]'
+   chmod 600 d5-a.tfplan        # review: exactly 1 add, then:
+   ./tf.sh apply d5-a.tfplan && rm d5-a.tfplan
+   ```
+
+2. **Operator: generate + populate the master key** (64-hex, never in
+   TF/argv/logs):
+   ```bash
+   cd <repo root>
+   openssl rand -hex 32   # append to .env.aws-prod-d2.local as LITELLM_MASTER_KEY= (keep 0600)
+   infra/aws/scripts/populate_d2_secrets.sh --dry-run   # expect litellm: 1 key, front: 28 keys
+   infra/aws/scripts/populate_d2_secrets.sh             # put-secret-value x6 (litellm + re-populated front)
+   ```
+
+3. **Stage B — the litellm surface + LIVE VERIFY.** Fresh plan (stage A
+   wrote state):
+   ```bash
+   ./tf.sh plan -out=d5-b.tfplan \
+     -target='aws_cloudwatch_log_group.d2["litellm"]' \
+     -target=aws_iam_role.d2_litellm_task \
+     -target=aws_iam_role_policy.d2_litellm_task_bedrock \
+     -target='aws_iam_role.d2_execution["litellm"]' \
+     -target='aws_iam_role_policy.d2_execution["litellm"]' \
+     -target=aws_ecs_task_definition.litellm \
+     -target=aws_ecs_service.litellm \
+     -target='aws_service_discovery_service.d2["litellm"]' \
+     -target=aws_security_group.d2_app_task
+   chmod 600 d5-b.tfplan        # review: the 9 adds + the SG in-place rule, then:
+   ./tf.sh apply d5-b.tfplan && rm d5-b.tfplan
+   ./scripts/deploy_gate.sh wait litellm
+   ```
+   **Verify (SSM bastion in a private/public subnet — the C1 §"SSM bastion"
+   pattern; private DNS resolves in-VPC only):**
+   ```bash
+   # on the bastion:
+   getent hosts litellm.prossima.internal        # resolves to the task ENI IP
+   curl -s http://litellm.prossima.internal:4000/health/liveliness   # 200 "I'm alive!"
+   # one real completion per family (key via header file - never argv):
+   printf 'Authorization: Bearer %s\n' "$(cat /path/to/master.key)" > /tmp/h && chmod 600 /tmp/h
+   for M in claude-sonnet-5 mistral-large-latest deepseek-chat; do
+     curl -s --header @/tmp/h -H 'Content-Type: application/json' \
+       http://litellm.prossima.internal:4000/v1/chat/completions \
+       -d "{\"model\":\"$M\",\"messages\":[{\"role\":\"user\",\"content\":\"Say OK\"}],\"max_tokens\":8}"
+   done; rm /tmp/h
+   ```
+   The Claude leg closes the long-owed **B2 Claude live smoke** (blocked
+   since 2026-08-12 on Bedrock model access — if it returns an
+   access-denied error, request model access in the Bedrock console and
+   re-run; that is an operator-account action, not a config bug). If any
+   leg denies with an **inference-profile ARN** in the message, add that
+   ARN class to the litellm task-role policy (documented escape hatch) and
+   re-roll. **Do not proceed to stage C on a failed leg.**
+
+4. **Stage C — the front-family roll (D4-gated).** The apply changes front
+   task defs (new secrets entry + env) — the migration gate precedes it,
+   and front-migrate's OWN revision registers first (D4 two-stage rule):
+   ```bash
+   ./tf.sh plan -out=d5-c1.tfplan -target=aws_ecs_task_definition.front_migrate
+   chmod 600 d5-c1.tfplan && ./tf.sh apply d5-c1.tfplan && rm d5-c1.tfplan
+   # SAME SHELL, fresh assumed-role env for the gate (tf.sh exports creds
+   # only to its children - re-assume explicitly):
+   eval "$(aws sts assume-role --role-arn arn:aws:iam::372303522230:role/ProssimaWorkspacesAdminRole \
+     --role-session-name prossima-d5-gate --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
+     --output text | awk '{printf "export AWS_ACCESS_KEY_ID=%s AWS_SECRET_ACCESS_KEY=%s AWS_SESSION_TOKEN=%s AWS_REGION=ap-southeast-2", $1, $2, $3}')"
+   ./scripts/deploy_gate.sh pre-deploy
+   ./tf.sh plan -out=d5-c2.tfplan \
+     -target=aws_ecs_task_definition.front_api \
+     -target=aws_ecs_task_definition.front_workers \
+     -target=aws_ecs_service.front_api \
+     -target=aws_ecs_service.front_workers
+   chmod 600 d5-c2.tfplan && ./tf.sh apply d5-c2.tfplan && rm d5-c2.tfplan
+   ./scripts/deploy_gate.sh wait front-api front-workers
+   ./scripts/deploy_gate.sh post-deploy
+   ```
+   This roll is what puts the merged images (the 11 registrations) AND the
+   env live together — after the verified proxy. The litellm service roll
+   needed no gate (a NEW service; no EXISTING task def changed in stage B).
+
+5. **DoD probes (#17):**
+   - **`[MODELS_DEBUG]` count > 0** — the route (`/api/w/:wId/models`) logs
+     it on every model-list load (opening any workspace in the app trips
+     it); then:
+     ```bash
+     aws logs filter-log-events --log-group-name /aws/ecs/prossima-prod-front-api \
+       --filter-pattern '"[MODELS_DEBUG]"' --start-time <epoch-ms> --region ap-southeast-2
+     ```
+   - **front-api reaches core-api by name** — live since D2 (`CORE_API`
+     points at the Cloud Map name; front-api is healthy + serving on it).
+     Fresh probe from the bastion: `getent hosts core-api.prossima.internal`
+     + `curl -s http://core-api.prossima.internal:3001/ready` → 200.
+   - **A real workflow from the app reaches Running in the Temporal UI** —
+     workers have polled `temporal.prossima.internal` since #111; the C5
+     smoke was CLI-only. Fresh evidence: SSM port-forward to the temporal
+     UI (C5 §"Temporal UI") after triggering any app action that spawns a
+     workflow (e.g. a connectors re-sync), or list executions for an
+     app-shaped workflow id via the temporal CLI from the bastion. Record
+     the outcome on #17 either way (operator-gated if no fresh session
+     evidence exists).
+
+### Rollback (read carefully — the rollback is NOT one switch)
+
+Unsetting `PREFERRED_LLM_HOST` alone does NOT restore native-first for
+Mistral Large (region match still wins the sort for its litellm twin). The
+full rollback for a broken proxy: (1) `aws ecs update-service --cluster
+prossima-prod-ecs --service prossima-prod-front-api --force-new-deployment`
+after setting the env rollback (remove `PREFERRED_LLM_HOST`), AND (2) stop
+the proxy task or de-register the endpoints (deploy a front image without
+the registrations — `git revert` of the D5 code commit + rebuild). Keeping
+the proxy RUNNING + registered + reachable is the steady state; the
+incident shape was specifically registered-but-unreachable.
+

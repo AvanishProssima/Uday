@@ -1411,6 +1411,20 @@ locals {
       { name = "TEMPORAL_AGENT_NAMESPACE", value = "default" },
       { name = "TEMPORAL_CONNECTORS_NAMESPACE", value = "default" },
       { name = "TEMPORAL_RELOCATION_NAMESPACE", value = "default" },
+      # D5 (#17): Bedrock-default routing. ORDER IS LOAD-BEARING (incident
+      # L4, 2026-08-22): a registered-but-unreachable LiteLLM endpoint WINS
+      # the region sort (Mistral Large's litellm twin is GLOBAL = the
+      # preferred region, its native twin is EUROPE) - so these two entries
+      # may only reach a production task AFTER the litellm service is
+      # deployed + smoke-verified (README D5 stage C enforces this; the
+      # endpoint registrations ride the front images, which only serve new
+      # traffic at the same stage-C roll). The sort's native fallback needs
+      # NO code: with the proxy down, requests fail - the runbook's rollback
+      # is unsetting PREFERRED_LLM_HOST AND re-registering (or stopping the
+      # proxy task), never one alone. front-migrate inherits both
+      # harmlessly (migrations never call LLMs).
+      { name = "LITELLM_BASE_URL", value = "${local.cloudmap.litellm}/v1" },
+      { name = "PREFERRED_LLM_HOST", value = "litellm" },
     ],
     # The 9 app buckets via the C6 purpose->env-var pair (zipmap contract -
     # app_bucket_names x app_bucket_env_vars outputs mirror this).
