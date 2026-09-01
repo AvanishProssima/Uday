@@ -1476,6 +1476,59 @@ in-flight task, run-task refusal, unknown service names) are pinned by
 empty (`require_database_uri` in `core/src/stores/db.rs`) — the pre-D4
 silent no-op (`print!`, exit 0) is gone.
 
+### Readiness probes (`/ready` — D3 #15): apply ORDER matters
+
+core-api, oauth, and connectors serve a substantive `/ready` (a real
+dependency round-trip within 2s; 503 names the failed dependency). Core and
+oauth gate on it through their **ECS container health checks** (curl
+`:3001`/`:3006/ready`); connectors gates through its **ALB target group**
+(path `/ready`, interval 15s). The trivial `GET /` stays as each route's
+liveness marker.
+
+**Why the apply must be staged:** the container-check changes ride NEW
+task-def revisions — a task's check flips exactly when the task running the
+new revision starts, so core/oauth are self-consistent by construction. The
+connectors TG path is NOT: it flips for the ALREADY-RUNNING task the moment
+the TG apply lands, and the running connectors task still serves the old
+image (the `/ready` code ships in the IMAGE; connectors' task def did not
+change in D3). Unordered, the TG sees 404 → unhealthy → ECS replaces a
+healthy task — an avoidable ~60-90s unhealthy window plus one kill cycle.
+
+**The staged order** (single operator session; every stage via the tf.sh
+saved-plan gate, targets explicit):
+
+1. **Stage A — everything except the connectors TG** (the two new task-def
+   revisions + their services + the connectors service grace; the D4
+   two-stage flow applies because task defs change — migrate defs first,
+   gate, then these):
+   ```bash
+   ./tf.sh plan -out=d3-a.tfplan      -target=aws_ecs_task_definition.core_migrate      -target=aws_ecs_task_definition.connectors_migrate      -target=aws_ecs_task_definition.front_migrate
+   chmod 600 d3-a.tfplan && ./tf.sh apply d3-a.tfplan   # migrate revisions
+   ./scripts/deploy_gate.sh pre-deploy                   # gate them
+   ./tf.sh plan -out=d3-b.tfplan      -target=aws_ecs_task_definition.core -target=aws_ecs_service.core      -target=aws_ecs_task_definition.oauth -target=aws_ecs_service.oauth      -target=aws_ecs_service.connectors
+   chmod 600 d3-b.tfplan && ./tf.sh apply d3-b.tfplan    # services roll
+   ./scripts/deploy_gate.sh wait core oauth connectors connectors-workers
+   ```
+2. **Roll connectors onto the image that serves `/ready`** (its task def is
+   unchanged — the roll re-pulls `:latest`; requires the post-merge
+   build-aws run to have completed):
+   ```bash
+   ./scripts/deploy_gate.sh roll connectors connectors-workers
+   ./scripts/deploy_gate.sh wait connectors connectors-workers
+   curl -fsS http://<connectors-task>:3002/ready   # or via the service: expect {"status":"ready"}
+   ```
+3. **Stage B — flip the TG path** (now safe: the running target serves
+   `/ready`):
+   ```bash
+   ./tf.sh plan -out=d3-c.tfplan -target=aws_lb_target_group.connectors
+   chmod 600 d3-c.tfplan && ./tf.sh apply d3-c.tfplan
+   ```
+
+Post-apply DoD: all three `/ready` answer 200 in-VPC; TG healthy. The
+503-on-DB-down path is proven by construction (unit-tested classification +
+review) — a live failure drill is optional (a Multi-AZ failover exercises
+it incidentally).
+
 ### TEMPORAL_ADDRESS (Cloud Map — #111)
 
 `TEMPORAL_ADDRESS` on every consumer task family is the stable Cloud Map

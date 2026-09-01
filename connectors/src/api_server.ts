@@ -25,6 +25,7 @@ import { webhookSlackBotAPIHandler } from "@connectors/api/webhooks/webhook_slac
 import { webhookSlackBotInteractionsAPIHandler } from "@connectors/api/webhooks/webhook_slack_bot_interaction";
 import { webhookSlackInteractionsAPIHandler } from "@connectors/api/webhooks/webhook_slack_interaction";
 import { webhookTeamsAPIHandler } from "@connectors/api/webhooks/webhook_teams";
+import { raceProbe } from "@connectors/lib/readiness";
 import logger from "@connectors/logger/logger";
 import { authMiddleware } from "@connectors/middleware/auth";
 import { connectorsSequelize } from "@connectors/resources/storage";
@@ -59,34 +60,20 @@ export function startServer(port: number) {
   });
 
   // Substantive readiness (D3 #15): a real query through the Sequelize pool
-  // (authenticate() = SELECT 1) raced against a 2s deadline. The ALB target
-  // group health check routes on this - a DB outage answers 503 naming the
-  // failed dependency instead of a green "OK". The losing authenticate()
-  // promise's late rejection is swallowed (unhandled-rejection guard).
+  // (authenticate() = SELECT 1) raced against a 2s deadline (raceProbe owns
+  // the losing-promise catch + timer cleanup - see lib/readiness.ts). The
+  // ALB target group health check routes on this - a DB outage answers 503
+  // naming the failed dependency instead of a green "OK".
   app.get("/ready", async (_req, res) => {
     const READY_PROBE_TIMEOUT_MS = 2000;
-    const failed: string[] = [];
-    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
-    try {
-      await Promise.race([
-        connectorsSequelize.authenticate().catch((error) => {
-          // The probe response stays minimal (dependency name only), but
-          // the cause belongs in the logs.
-          logger.warn({ error }, "readiness probe: database ping failed");
-          failed.push("database");
-        }),
-        new Promise<void>((resolve) => {
-          timeoutHandle = setTimeout(() => {
-            failed.push("database");
-            resolve();
-          }, READY_PROBE_TIMEOUT_MS);
-        }),
-      ]);
-    } finally {
-      if (timeoutHandle) {
-        clearTimeout(timeoutHandle);
-      }
-    }
+    const failed = await raceProbe(
+      connectorsSequelize.authenticate(),
+      READY_PROBE_TIMEOUT_MS,
+      "database",
+      // The probe response stays minimal (dependency name only), but the
+      // cause belongs in the logs.
+      (error) => logger.warn({ error }, "readiness probe: database ping failed")
+    );
     if (failed.length > 0) {
       res.status(503).json({ status: "unavailable", failed });
       return;

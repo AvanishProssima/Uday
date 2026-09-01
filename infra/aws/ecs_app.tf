@@ -553,16 +553,18 @@ resource "aws_ecs_task_definition" "core" {
       # a real SELECT 1 through the store's pool within 2s; 503 names the
       # failed dependency. Through this check (and the Cloud Map ECS-health
       # feed) a task whose DB is down stops receiving traffic. ECS has ONE
-      # container check (no liveness/readiness split): retries is raised to
-      # 5 (~150s at this interval) so a transient blip drains traffic
-      # without churning tasks, while a sustained outage replaces them -
-      # the D3-accepted posture. The trivial GET / stays as the route's
-      # liveness marker (curl in the runtime image serves both, Dockerfile).
+      # container check (no liveness/readiness split), and core runs a
+      # SINGLE task (#132 owns HA): retries 10 (~5min at this interval) lets
+      # a transient blip drain traffic without churning the only task, and
+      # lets most real outages recover IN PLACE (kill/replace of the single
+      # task amplifies an outage instead of riding it out). The trivial
+      # GET / stays as the route's liveness marker (curl in the runtime
+      # image serves both, Dockerfile).
       healthCheck = {
         command     = ["CMD-SHELL", "curl -fsS http://localhost:3001/ready || exit 1"]
         interval    = 30
         timeout     = 5
-        retries     = 5
+        retries     = 10
         startPeriod = 60
       }
 
@@ -629,14 +631,15 @@ resource "aws_ecs_task_definition" "oauth" {
 
       # Readiness on the substantive unauthenticated GET /ready (D3 #15):
       # a real SELECT 1 through the oauth store's pool within 2s; 503 names
-      # the failed dependency. Same single-check tradeoff as core (retries
-      # 5): transient blips drain traffic, sustained outages replace the
-      # task. The trivial GET / stays as the route's liveness marker.
+      # the failed dependency. Same single-check + single-task tradeoff as
+      # core (retries 10, ~5min: blips drain traffic, most real outages
+      # recover in place; #132 owns HA). The trivial GET / stays as the
+      # route's liveness marker.
       healthCheck = {
         command     = ["CMD-SHELL", "curl -fsS http://localhost:3006/ready || exit 1"]
         interval    = 30
         timeout     = 5
-        retries     = 5
+        retries     = 10
         startPeriod = 60
       }
 
@@ -786,12 +789,14 @@ resource "aws_lb_target_group" "connectors" {
   # Substantive readiness (D3 #15): GET /ready runs a real query through
   # the Sequelize pool (SELECT 1 within 2s) and answers 503 naming the
   # failed dependency when the DB is down - the ALB drains the target
-  # instead of routing to a task that cannot serve. The trivial GET / stays
-  # registered as the liveness marker.
+  # instead of routing to a task that cannot serve. Interval 15s with
+  # threshold 3 drains a bad target in ~45s (was ~90s at 30s) - webhook
+  # traffic stops hitting a DB-down task twice as fast (#139). The trivial
+  # GET / stays registered as the liveness marker.
   health_check {
     path                = "/ready"
     matcher             = "200"
-    interval            = 30
+    interval            = 15
     timeout             = 5
     healthy_threshold   = 3
     unhealthy_threshold = 3
