@@ -405,11 +405,19 @@ rule: `app.*` names are unservable by Hostinger). Hostinger's Name field is
 repo hit twice: D1's validation-CNAME confusion, D2's `connectors` vs
 `connectors.app`):
 
-1. **ACM validation** — add BEFORE the stage-1 apply (it blocks ~10m and
-   fails without the row): `./tf.sh output assets_acm_validation_record`
-   prints the record; at Hostinger enter Name = the FQDN truncated at the
-   zone (e.g. `_x8f3....assets`), Type CNAME, Points to = the output's
-   `value`. ACM renews off it forever.
+1. **ACM validation** — chicken-and-egg resolved by applying the CERT
+   alone first (the record only exists in state once the cert does —
+   `terraform output` cannot print it before that; same flow as the #112
+   connectors cert):
+   ```bash
+   ./tf.sh plan -out=c7-cert.tfplan -target=aws_acm_certificate.assets
+   chmod 600 c7-cert.tfplan && ./tf.sh apply c7-cert.tfplan && rm c7-cert.tfplan
+   ./tf.sh output assets_acm_validation_record   # NOW it prints
+   ```
+   At Hostinger: Name = the FQDN truncated at the zone (e.g.
+   `_x8f3....assets`), Type CNAME, Points to = the output's `value`.
+   ACM renews off it forever. THEN run stage-1 below (its validation
+   resource now completes instead of timing out at 10m).
 2. **The alias** — add AFTER stage-1 and BEFORE stage-2 (see the cutover
    window below): Name `assets` (zone-relative), CNAME → `./tf.sh output
    -raw assets_cloudfront_domain`.

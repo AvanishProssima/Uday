@@ -200,7 +200,12 @@ resource "aws_s3_bucket_policy" "app" {
           Effect    = "Allow"
           Principal = { Service = "cloudfront.amazonaws.com" }
           Action    = "s3:GetObject"
-          Resource  = "${aws_s3_bucket.app[each.key].arn}/*"
+          # PUBLIC objects only: the uploads bucket also holds PRIVATE
+          # originals (files/w/<ws>/<file>/{original,processed}) next to the
+          # deliberately-public .../public object - a bare arn/* grant would
+          # serve the privates to anyone holding the key. IAM's * crosses /
+          # in resource ARNs, so this covers the exact public key shape.
+          Resource = "${aws_s3_bucket.app[each.key].arn}/files/w/*/public"
           Condition = {
             StringEquals = {
               "AWS:SourceArn" = aws_cloudfront_distribution.assets.arn
