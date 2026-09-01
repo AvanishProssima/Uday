@@ -760,6 +760,13 @@ resource "aws_ecs_task_definition" "connectors" {
         },
       ]
 
+      # Explicit empties - the ECS API returns these normalized fields on
+      # every register; omitting them in config is a perpetual drift loop
+      # (#128). See temporal.tf for the sibling note.
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
+
       environment = local.d2_connectors_common_env
 
       secrets = local.d2_connectors_common_secrets
@@ -983,6 +990,14 @@ resource "aws_ecs_task_definition" "connectors_workers" {
 
       # stop_timeout drains in-flight sync activities on deploy/stop.
       stopTimeout = 120
+
+      # Explicit empties - the ECS API returns these normalized fields on
+      # every register; omitting them in config is a perpetual drift loop
+      # (#128). See temporal.tf for the sibling note.
+      portMappings   = []
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
 
       environment = local.d2_connectors_common_env
 
