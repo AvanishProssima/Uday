@@ -161,23 +161,59 @@ resource "aws_s3_bucket_policy" "app" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
-        Sid       = "DenyInsecureTransport"
-        Effect    = "Deny"
-        Principal = "*"
-        Action    = "s3:*"
-        Resource = [
-          aws_s3_bucket.app[each.key].arn,
-          "${aws_s3_bucket.app[each.key].arn}/*",
-        ]
-        Condition = {
-          Bool = {
-            "aws:SecureTransport" = "false"
+    # C7 (#50): the uploads bucket additionally grants read access to the
+    # CloudFront distribution (OAC - cloudfront.tf). Scoped to THIS
+    # distribution via aws:SourceArn, which is why it coexists with
+    # public-access-block: it is a service-principal grant, not a public
+    # one. No other bucket gets it.
+    #
+    # GRAPH EDGE: Terraform counts references in UNTAKEN conditional
+    # branches, so EVERY aws_s3_bucket_policy.app instance depends on the
+    # distribution -> assets cert -> validation -> the Hostinger DNS row:
+    # targeted applies touching any policy instance drag that chain in,
+    # destroys order the distribution after all policies, and - until the
+    # validation CNAME lands - policy-touching applies block ~10m then
+    # fail. Inherent to keeping ONE policy resource per bucket (a second
+    # aws_s3_bucket_policy on the same bucket would ping-pong-overwrite
+    # every apply).
+    Statement = concat(
+      [
+        {
+          Sid       = "DenyInsecureTransport"
+          Effect    = "Deny"
+          Principal = "*"
+          Action    = "s3:*"
+          Resource = [
+            aws_s3_bucket.app[each.key].arn,
+            "${aws_s3_bucket.app[each.key].arn}/*",
+          ]
+          Condition = {
+            Bool = {
+              "aws:SecureTransport" = "false"
+            }
           }
-        }
-      },
-    ]
+        },
+      ],
+      each.key == "uploads" ? [
+        {
+          Sid       = "AllowCloudFrontServicePrincipalRead"
+          Effect    = "Allow"
+          Principal = { Service = "cloudfront.amazonaws.com" }
+          Action    = "s3:GetObject"
+          # PUBLIC objects only: the uploads bucket also holds PRIVATE
+          # originals (files/w/<ws>/<file>/{original,processed}) next to the
+          # deliberately-public .../public object - a bare arn/* grant would
+          # serve the privates to anyone holding the key. IAM's * crosses /
+          # in resource ARNs, so this covers the exact public key shape.
+          Resource = "${aws_s3_bucket.app[each.key].arn}/files/w/*/public"
+          Condition = {
+            StringEquals = {
+              "AWS:SourceArn" = aws_cloudfront_distribution.assets.arn
+            }
+          }
+        },
+      ] : []
+    )
   })
 
   depends_on = [aws_s3_bucket_public_access_block.app]

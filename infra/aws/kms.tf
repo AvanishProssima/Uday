@@ -34,6 +34,28 @@ resource "aws_kms_key" "foundation" {
     Version = "2012-10-17"
     Statement = [
       {
+        # C7 (#50) assets delivery: CloudFront's OAC performs SSE-KMS reads
+        # (s3:GetObject on KMS-encrypted objects requires kms:Decrypt for the
+        # CloudFront service principal - AWS-documented OAC+KMS requirement;
+        # without this every avatar through the distribution 403s). Scoped to
+        # THIS account via aws:SourceAccount: the per-distribution
+        # aws:SourceArn CANNOT be referenced here without a
+        # key-policy -> distribution -> bucket -> key cycle (same class as the
+        # CloudTrail note below) - the bucket policy (s3.tf) carries the
+        # per-distribution SourceArn gate, and kms:Decrypt without
+        # s3:GetObject is unusable, so that remains the effective boundary.
+        Sid       = "CloudFrontAssetsDecrypt"
+        Effect    = "Allow"
+        Principal = { Service = "cloudfront.amazonaws.com" }
+        Action    = "kms:Decrypt"
+        Resource  = "*"
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+        }
+      },
+      {
         Sid       = "RootAccountAdmin"
         Effect    = "Allow"
         Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }

@@ -2,6 +2,55 @@
 
 # Work history
 
+## C7-infra PR #130 — two-axis reviewed, all 7 findings fixed, mergeable (added 2026-09-01)
+
+**Reviewed PR #130 (C7 #50 infra half: CloudFront+OAC on the uploads bucket)
+with the code-review skill's two-axis flow (Standards + Spec sub-agents) and
+closed ALL SEVEN findings in c7d64b3 — per-thread replies + mergeable verdict
+posted on the PR; tickets in `.scratch/pr130-c7-review/issues/`.** The infra
+core was already correct (OAC/SourceArn policy/PAB-on, us-east-1 cert
+substitution justified + recorded on #50); what the review caught: (1) **GEN1**
+— the assets hostname/URL was 5 literals across 3 files bypassing the repo's
+OWN `public_urls` single-source locals → now `local.assets_hostname` +
+`public_urls.assets` feed cert domain/tag, alias, env value, and output (grep:
+literal survives only in comments); (2) the "S3_PUBLIC_BASE_URL deliberately
+UNSET" comment made FALSE by the PR itself → rewritten to the SET contract;
+(3) the for_each conditional's UNTAKEN-branch reference means EVERY
+`aws_s3_bucket_policy.app` instance depends on the distribution→cert→
+validation chain (targeted-apply discipline + 10m block until the Hostinger
+row) → documented at the s3.tf conditional; (4-7) runbook: exact stage-1/2
+`-target` blocks (incl. the non-guessable `'aws_s3_bucket_policy.app["uploads"]'`
+INSTANCE key), zone-relative Hostinger Names (the twice-hit D1/D2 trap), the
+**cutover-window binding** (row 2 must slot stage-1→stage-2: #81's fallback
+covers UNSET only, set-but-broken emits dead avatar URLs), exact PAB probe via
+`app_bucket_names|jq`.
+
+**Verification:** fmt/validate/secret-contract green (front 27); a REAL
+targeted stage-1 plan run with the README's exact list = **5 add (4 C7 + new
+front_migrate revision) / 1 change (the policy IN-PLACE — single-policy merge
+confirmed) / 1 destroy (old front_migrate revision — standard deregister)** —
+plan-neutral vs the PR body. CI on the PR: 5/5 non-skipping checks pass
+(infra-only diff correctly rides the cheap gates).
+
+**Gotchas:** (a) GitHub REFUSES REQUEST_CHANGES on your own PR — submit the
+review as event=COMMENT, inline threads work identically; (b) inline review
+anchors must sit INSIDE the diff hunk — a finding about lines just above the
+hunk 422s ("Line could not be resolved"); re-anchor to the nearest in-hunk
+line; (c) NEVER build `gh api` comment bodies through an unquoted heredoc —
+bash command-substitutes the backticks before python runs (7 replies posted
+mangled, deleted + reposted from JSON files via `--input`); (d) the
+CONCURRENT-SESSION hazard hit AGAIN mid-fix: the other session switched this
+worktree off the PR branch, silently discarding the uncommitted edit pass
+(no stash, clean tree, remote untouched) — recovered by re-applying with
+ANCHOR-ASSERTED python replacements + verify + commit + push in ONE bash
+chain. COMMIT AFTER EVERY COHERENT EDIT BATCH, not at the end. (e) tf.sh
+plans need `TF_VAR_redis_auth_token="$(cat .env.aws-prod-redis.local)"` (raw
+token, no KEY= form) + sourced `.env.aws-prod-{qdrant,opensearch}.local`.
+
+**Still owed (operator):** merge #130 → run the README C7 sequence verbatim
+(row 1 zone-relative → stage-1 → row 2 in the gap → gate → stage-2 → wait →
+post-deploy → DoD probes) → live DoD evidence on #50.
+
 ## D4 CLOSED END-TO-END + front-CI root-caused (#126/#127) + D3 implemented (#15, PR #129) (added 2026-09-01)
 
 **PR #125 merged (fb6bce8); #16 closed. build-aws 8/8 SUCCESS; the
