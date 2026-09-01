@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import path from "node:path";
 
 import { DUST_STREAM_ENDPOINTS } from "@app/lib/llms/stream";
 import { sortEndpointsByPreferredRegion } from "@app/lib/llms/utils/sort_endpoints";
@@ -250,7 +251,12 @@ describe("sortEndpointsByPreferredRegion", () => {
       // claims. Anchored on the list-item form so header/comment mentions
       // of model_name cannot match.
       const configYaml = readFileSync(
-        new URL("../../../../litellm/config.yaml", import.meta.url),
+        // Resolved from cwd (the front/ package dir under both npm scripts
+        // and CI), NOT import.meta.url: the default vite config's SSR
+        // transform shims import.meta.url to a non-file URL, which Node's
+        // fs rejects ("The URL must be of scheme file"). A wrong cwd fails
+        // loudly with ENOENT instead of silently skipping the lock.
+        path.resolve(process.cwd(), "../litellm/config.yaml"),
         "utf-8"
       );
       const aliases = [
