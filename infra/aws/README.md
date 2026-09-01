@@ -1944,3 +1944,13 @@ the registrations — `git revert` of the D5 code commit + rebuild). Keeping
 the proxy RUNNING + registered + reachable is the steady state; the
 incident shape was specifically registered-but-unreachable.
 
+**Fallback asymmetry during a proxy outage (read before sizing the
+response):** 10 of the 11 litellm-registered models have a non-litellm twin
+the sort falls back to — every Claude id (anthropic host), deepseek-chat
+(deepseek host), mistral-large (Europe mistral). **deepseek-v3p2 does
+NOT** — it is registered only on the proxy, so while the proxy is
+unreachable that one model is unavailable (errors on use); everything else
+keeps serving natively. If deepseek-v3p2 must stay up through a proxy
+outage, the only lever is de-registering it (or a front image where its
+selection is disabled) — there is no native endpoint to fall back to.
+

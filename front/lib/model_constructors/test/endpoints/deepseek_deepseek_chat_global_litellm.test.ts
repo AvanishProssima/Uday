@@ -11,10 +11,12 @@ import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 // automatic caching) matches deepseek_deepseek_chat_global_deepseek exactly.
 // The cases below mirror that setup.
 //
-// !! NOTE: Bedrock currently exposes DeepSeek-R1, not deepseek-chat/V3 — the
-// proxy alias maps deepseek-chat → R1 (a different model). The config-schema
-// rejections below still hold (they're Dust-side, pre-request), but live
-// responses may differ from V3 until a chat/V3 Bedrock profile exists.
+// Bedrock serves deepseek.v3.2 NATIVELY in ap-southeast-2 (verified
+// 2026-08-11 via list-foundation-models); litellm/config.yaml maps
+// deepseek-chat → bedrock/deepseek.v3.2 (the actual V3 chat model —
+// deepseek-v3p2 maps to the same Bedrock model). An earlier revision of
+// this note warned about a deepseek-chat → R1 mapping; that was corrected
+// in litellm/config.yaml.
 //
 // Live cases (null) only execute when RUN_LLM_TEST=true AND the LiteLLM proxy
 // sidecar is reachable (LITELLM_BASE_URL) with valid AWS creds.
