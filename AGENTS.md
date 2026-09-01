@@ -2,6 +2,41 @@
 
 # Work history
 
+## C7 (#50) CLOSED — public S3 delivery LIVE end-to-end; qdrant AMI-rotated; plan at ZERO (added 2026-09-01, final)
+
+**assets.prossimatech.com serves avatars through CloudFront+OAC and #50 is
+CLOSED on live evidence**: a real SSE-KMS object PUT at files/w/<ws>/public
+fetched back HTTP 200 through the hostname — the full chain (OAC SigV4 →
+public-prefix-only bucket policy → CMK decrypt, the review's P1 grant)
+proven on a real object. S3_PUBLIC_BASE_URL is on the deployed front
+task-def revisions (gate-green staged roll, both services stable). PAB
+all-on throughout. **The final full plan is ZERO infrastructure changes** —
+first fully-converged state since August; the next ticket starts clean.
+
+**The path there was the interesting part:** (1) CNAMEAlreadyExists — the
+operator's `assets` row pointed at a LEFTOVER member-account distribution
+(origin: a bucket literally named assets.prossimatech.com.s3.us-east-1);
+deleted it, but the stale row still vetoed alias CREATION. (2) Escaped via
+create-sans-alias (temporary uncommitted config edit) + config-reconcile
+apply — AssociateAlias was NOT usable (wants a TXT ownership row). (3) The
+qdrant AMI rotation exposed TWO latent bugs in the C4 staged runbook itself
+— the secondary's depends_on the primary (#144) and the for_each
+attachment's both-instances ternary (#145; fixed with per-node resources +
+moved blocks, addresses migrated via terraform state mv because a moved
+block's first plan must cover every moved instance). Both nodes rotated
+one-at-a-time, volumes re-attached by serial, raft re-formed (pending 0),
+guards auto-restored. /collections reads [] (the C4 shell was empty; core
+creates on demand — zero impact). (4) The operator's DNS cleanup deleted
+the APP-cert validation row (the #112 item) — still owed at Hostinger
+(renewal ~mid-2027).
+
+**GOTCHAS:** CloudFront aliases are globally unique across accounts and
+DNS-validated at ATTACH time; create-sans-alias + reconcile is the escape.
+`grep -c` exits 1 on zero matches (masked an apply success as a task
+failure). SSM tunnels die with their shell; server cert SANs carry 127.0.0.1
+not `localhost`. qdrant guards: lowering via API on the OLD instance is
+enough — the var creates the new one guarded.
+
 ## D3 APPLIED LIVE + C7 CERT STAGED + #128 RESOLVED (2 of 3) — the operational session (added 2026-09-01, later)
 
 **D3 (#15) is APPLIED and VERIFIED in production**: core `:3` +
