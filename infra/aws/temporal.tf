@@ -472,7 +472,10 @@ resource "aws_ecs_task_definition" "temporal" {
       portMappings = [
         {
           containerPort = 7233
-          protocol      = "tcp"
+          # hostPort is what the API echoes back for awsvpc tasks - include
+          # it or the normalized state never matches config (#128).
+          hostPort = 7233
+          protocol = "tcp"
         },
       ]
 
@@ -506,6 +509,13 @@ resource "aws_ecs_task_definition" "temporal" {
         { name = "DD_VERSION", value = "0.01" },
         { name = "DD_LOGS_INJECTION", value = "true" },
       ]
+
+      # Explicit empty arrays: the ECS API RETURNS these normalized fields
+      # on every register; omitting them in config is a perpetual
+      # drift/replace loop (#128). Config == API shape = no noise.
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
 
       secrets = [
         {
@@ -547,6 +557,12 @@ resource "aws_ecs_task_definition" "temporal" {
         { name = "DD_SITE", value = "datadoghq.com" },
       ]
 
+      # Explicit empties - see the temporal container's note (#128).
+      portMappings   = []
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
+
       secrets = [
         {
           name      = "DD_API_KEY"
@@ -565,9 +581,20 @@ resource "aws_ecs_task_definition" "temporal" {
       image     = "public.ecr.aws/aws-observability/aws-for-fluent-bit:stable"
       essential = true
 
+      # Runs as root - the live (converged-from-out-of-band) shape; captured
+      # so config matches state (#128).
+      user = "0"
+
       firelensConfiguration = {
         type = "fluentbit"
       }
+
+      # Explicit empties - see the temporal container's note (#128).
+      environment    = []
+      portMappings   = []
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
 
       # Resolves the ${DD_API_KEY} placeholders in the temporal container's
       # awsfirelens options above (FireLens secret substitution reads the
