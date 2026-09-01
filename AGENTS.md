@@ -2,6 +2,51 @@
 
 # Work history
 
+## D3 APPLIED LIVE + C7 CERT STAGED + #128 RESOLVED (2 of 3) — the operational session (added 2026-09-01, later)
+
+**D3 (#15) is APPLIED and VERIFIED in production**: core `:3` +
+oauth `:2` RUNNING/HEALTHY on the `/ready` container checks (retries 10),
+connectors TG health-checking `GET /ready` @15s with **target HEALTHY**,
+grace 120 — via the #133 staged runbook (gate → core/oauth defs+services →
+roll → TG flip last). The apply surfaced **the THIRD rustls-provider
+strike**: the new oauth task crash-looped (exit 101) — `core/bin/oauth.rs`
+never called `install_default_tls_provider()`; the old image only worked
+because it predated aws-lc-rs entering the tree. Fixed in PR #141 (+
+check_table/salesforce; oauth_generate_key is local crypto). **The rollout
+self-healed after build-aws + a force-new-deployment** (ECS deployer
+BACKOFF after a launch loop is long — a `roll` forces the retry; the old
+task kept serving throughout, the reason staging exists).
+
+**#128 resolved 2-of-3** (PR #142): the temporal per-plan replacement was
+NOISE (API-returned normalized fields config omitted: empty arrays +
+hostPort echo + `log_router user="0"` — ONLY log_router; adding user
+elsewhere INVERTS the diff); connectors-workers was REAL drift (pre-#112
+`connectors.app` hostname) — CONVERGED via the gate flow; **qdrant = the
+AL2023 SSM AMI moved → the C4 staged-replacement decision REMAINS OPEN
+(keep applies targeted).**
+
+**C7 (#50) staged as far as possible without the operator**: PR #130
+reviewed (2-axis: P1 the CMK lacked kms:Decrypt for cloudfront — every
+avatar would have 403'd; P2 the grant was arn/* — private originals
+served; P3 the README DNS flow was unexecutable — all fixed) and MERGED;
+**the assets cert is CREATED and pending validation** — the Hostinger row:
+CNAME `_ac74bbb267ae26e1f3a28c2a1956c2f7.assets` →
+`_43f81676c9e50529875a5484f2f1f112.jkddzztszm.acm-validations.aws.` —
+then apply validation+distribution+policy (stage-1), read the domain
+output, add row 2 (`assets` CNAME), roll the front family (stage-2 env).
+
+**Gotchas:** assumed-role env does NOT survive between Bash calls (each
+command re-assumes; running tf.sh with stale assumed creds → AssumeRole
+AccessDenied); `cmd | tail` masked TWO failed waits this session (the
+documented pipe-exit gotcha — redirect to file instead); the WSL2 STS/ecs
+connectivity flap returns under load (retry once); ECS launch-loop backoff
+can exceed 40 min — `deploy_gate.sh roll <svc>` snaps it.
+
+**Hygiene:** the CI-repro postgres `test` role dropped (DROP OWNED sweep
+across DBs first — REASSIGN on one DB is not enough), local redis +
+postgres-18 cluster back to STOPPED (packages remain; dust_front_test
+schema kept, now owned by postgres).
+
 ## C7-infra PR #130 — two-axis reviewed, all 7 findings fixed, mergeable (added 2026-09-01)
 
 **Reviewed PR #130 (C7 #50 infra half: CloudFront+OAC on the uploads bucket)
