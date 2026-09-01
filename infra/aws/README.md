@@ -400,27 +400,75 @@ us-east-1 certs; the D1/D2 certs in ap-southeast-2 cannot — hence the
 aliased provider in `versions.tf`).
 
 **Two operator Hostinger rows close the loop** (parent-zone name — the #112
-rule: `app.*` names are unservable by Hostinger):
+rule: `app.*` names are unservable by Hostinger). Hostinger's Name field is
+**ZONE-RELATIVE** — enter the TRUNCATED form, not the FQDN (the trap this
+repo hit twice: D1's validation-CNAME confusion, D2's `connectors` vs
+`connectors.app`):
 
-1. **ACM validation** (the apply blocks on it): `./tf.sh output
-   assets_acm_validation_record` → add that CNAME at Hostinger. ACM renews
-   off it forever.
-2. **The alias**: CNAME `assets` → `./tf.sh output -raw
-   assets_cloudfront_domain`.
+1. **ACM validation** — add BEFORE the stage-1 apply (it blocks ~10m and
+   fails without the row): `./tf.sh output assets_acm_validation_record`
+   prints the record; at Hostinger enter Name = the FQDN truncated at the
+   zone (e.g. `_x8f3....assets`), Type CNAME, Points to = the output's
+   `value`. ACM renews off it forever.
+2. **The alias** — add AFTER stage-1 and BEFORE stage-2 (see the cutover
+   window below): Name `assets` (zone-relative), CNAME → `./tf.sh output
+   -raw assets_cloudfront_domain`.
 
 **Apply order** (this PR touches front task defs via the env): the D4
-two-stage flow — stage-1 targeted apply (migrate defs + the C7 resources) →
-`deploy_gate.sh pre-deploy` → stage-2 (services) → `wait` → `post-deploy`.
+two-stage flow — see the D4 section for the gate contract. Exact targets:
+
+```bash
+# Stage 1 — register the front-migrate revision (the env change) + the C7
+# resources. NOTE the last target: the bucket policy is a for_each resource;
+# the C7 grant is an in-place update to the "uploads" INSTANCE.
+./tf.sh plan -out=c7-stage1.tfplan \
+  -target=aws_ecs_task_definition.front_migrate \
+  -target=aws_acm_certificate.assets \
+  -target=aws_acm_certificate_validation.assets \
+  -target=aws_cloudfront_origin_access_control.assets \
+  -target=aws_cloudfront_distribution.assets \
+  -target='aws_s3_bucket_policy.app["uploads"]'
+./tf.sh apply c7-stage1.tfplan && rm c7-stage1.tfplan
+
+# Stage 2 — roll the front task defs + services (the env lands on the
+# running services here, not before). Add Hostinger row 2 in the gap
+# between the stages.
+./tf.sh plan -out=c7-stage2.tfplan \
+  -target=aws_ecs_task_definition.front_api \
+  -target=aws_ecs_task_definition.front_workers \
+  -target=aws_ecs_service.front_api \
+  -target=aws_ecs_service.front_workers
+./tf.sh apply c7-stage2.tfplan && rm c7-stage2.tfplan
+```
+
+Between the stages run the D4 gate verbatim: `./scripts/deploy_gate.sh
+pre-deploy` after stage-1, and after stage-2 `./scripts/deploy_gate.sh wait
+front-api front-workers` then `./scripts/deploy_gate.sh post-deploy`. The
+targeted plans also keep the #128 pre-existing drift (qdrant/temporal) out
+of every apply.
+
+**Cutover window (why row 2 slots between the stages):** the #81 fallback
+covers `S3_PUBLIC_BASE_URL` UNSET only — a *set-but-not-yet-serving* value
+is undetectable at serialization and emits broken avatar URLs (recorded on
+#50). Stage-2 is what sets the env on the running services, so
+`assets.prossimatech.com` must resolve AND serve before stage-2 rolls. The
+stage-1 → gate gap is the natural slot: the distribution exists (the
+output answers) while the services still run the old env. DNS propagation
+adds minutes — add the row as soon as stage-1 completes, verify with the
+`curl` below, then proceed.
 
 **DoD** (issue #50):
 
 ```bash
-# public-access-block still all-on
-aws s3api get-public-access-block --bucket <uploads-bucket>   # expect all true
+# public-access-block still all-on (exact bucket from the output map):
+aws s3api get-public-access-block \
+  --bucket "$(./tf.sh output -json app_bucket_names | jq -r .uploads)"   # expect all true
 # avatar fetchable through CloudFront (upload one via the app, then):
 curl -fsSI "https://assets.prossimatech.com/files/w/<ws>/<file>/public"
-# fallback (unset S3_PUBLIC_BASE_URL): PR #81's endpoint tests pin it —
-# 200 + signed URL minted for exactly files/w/<ws>/<file>/public
+# fallback (unset S3_PUBLIC_BASE_URL): pinned by PR #81's endpoint tests —
+# 200 + signed URL minted for exactly files/w/<ws>/<file>/public. No live
+# probe in this rollout: the apply SETS the var; the fallback exists for
+# the unset/misconfigured case, which the tests cover.
 ```
 
 | Purpose | Env var | Front access |

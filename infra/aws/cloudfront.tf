@@ -20,7 +20,7 @@
 resource "aws_acm_certificate" "assets" {
   provider = aws.us_east_1
 
-  domain_name       = "assets.prossimatech.com"
+  domain_name       = local.assets_hostname
   validation_method = "DNS"
 
   lifecycle {
@@ -28,7 +28,7 @@ resource "aws_acm_certificate" "assets" {
   }
 
   tags = merge(local.common_tags, {
-    Name  = "assets.prossimatech.com"
+    Name  = local.assets_hostname
     Phase = "C"
   })
 }
@@ -64,7 +64,7 @@ resource "aws_cloudfront_distribution" "assets" {
   # PriceClass_200: ap-southeast-2 viewers are OUTSIDE PriceClass_100
   # (NA+EU only) — the cheap class would route AU users to edge hops abroad.
   price_class = "PriceClass_200"
-  aliases     = ["assets.prossimatech.com"]
+  aliases     = [local.assets_hostname]
 
   origin {
     domain_name              = aws_s3_bucket.app["uploads"].bucket_regional_domain_name

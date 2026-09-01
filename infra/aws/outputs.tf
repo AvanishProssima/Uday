@@ -337,7 +337,6 @@ output "app_cert_validation_record" {
   }
 }
 
-
 # C7 (#50): public S3 delivery via CloudFront + OAC (cloudfront.tf).
 output "assets_acm_validation_record" {
   description = "The ONE Hostinger DNS row that validates the assets cert: CNAME with this name -> this value (ACM renews off it automatically)."
@@ -356,6 +355,6 @@ output "assets_cloudfront_domain" {
 }
 
 output "s3_public_base_url" {
-  description = "The S3_PUBLIC_BASE_URL value the front family env carries (ecs_app.tf)."
-  value       = "https://assets.prossimatech.com"
+  description = "The S3_PUBLIC_BASE_URL value the front family env carries (ecs_app.tf reads the same local - public_urls.assets)."
+  value       = local.public_urls.assets
 }

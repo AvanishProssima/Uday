@@ -443,6 +443,12 @@ locals {
   app_domain = "prossimatech.com"
   app_region = "us-central1"
 
+  # C7 (#50): the public-asset delivery hostname (CloudFront + OAC,
+  # cloudfront.tf) - a parent-zone name like connectors (#112: Hostinger
+  # never serves app.* records). Single source for the ACM cert domain,
+  # the distribution alias, and public_urls.assets below.
+  assets_hostname = "assets.${local.app_domain}"
+
   # Cloud Map service URLs (the inter-service contract; ports are the service
   # defaults verified against the code: core 3001, oauth 3006, connectors
   # 3002, front-api 3000).
@@ -460,8 +466,10 @@ locals {
   # families on every rotation redeploy until tfvars+apply+roll caught up).
   temporal_address_dns = "temporal.prossima.internal:7233"
 
-  # Public URLs (the ALB is the only internet entry point; the Hostinger
-  # `app` CNAME is live). connectors gets the D1-4 host rule below.
+  # Public URLs. The ALB is the main internet entry point (the Hostinger
+  # `app` CNAME is live); connectors gets the D1-4 host rule below. Since
+  # C7 the assets CloudFront distribution is a second, read-only entry
+  # point (avatars - GET/HEAD only, no ALB involvement).
   #
   # `api` is an ORIGIN on purpose: every consumer of NEXT_PUBLIC_DUST_API_URL
   # goes through getApiBaseUrl() (front/lib/api/config.ts) and appends
@@ -477,6 +485,9 @@ locals {
     # Parent-zone name (2026-08-29, #112): Hostinger never serves app.*
     # records from the domain panel - see route53.tf cert comment.
     connectors = "https://connectors.${local.app_domain}"
+    # C7 (#50): public-asset delivery origin (avatars). The front family's
+    # S3_PUBLIC_BASE_URL and the s3_public_base_url output read THIS entry.
+    assets = "https://${local.assets_hostname}"
   }
 }
 
@@ -1127,21 +1138,22 @@ resource "aws_ecs_service" "tika" {
 # DB_SSL / CORE_DB_TLS are deliberately UNSET: their defaults are
 # TLS-required (RDS force_ssl=1); the "disable" values are local-docker
 # only (tools/process-compose.yaml) and must never ship in a task def.
-# S3_PUBLIC_BASE_URL is deliberately UNSET: C7-infra (CloudFront+OAC) is
-# pending and the merged #81 signed-URL fallback covers avatars.
+# S3_PUBLIC_BASE_URL is SET below to the C7 delivery origin
+# (local.public_urls.assets - CloudFront+OAC, cloudfront.tf); the merged
+# #81 signed-URL fallback covers an unset/misconfigured value.
 locals {
   d2_front_common_env = concat(
     [
       { name = "NODE_ENV", value = "production" },
       { name = "STORAGE_BACKEND", value = "s3" },
       # C7 (#50): public-asset delivery origin (CloudFront + OAC in front of
-      # the C6 uploads bucket - assets.prossimatech.com, cloudfront.tf).
+      # the C6 uploads bucket - local.public_urls.assets, cloudfront.tf).
       # The avatar serializers' publicUrl() returns URLs off this base; when
       # it is unset/misconfigured the #81 code half degrades to signed URLs
       # instead of 500ing (env-check lists it warn-only for the same
       # reason). The front-migrate mirror below inherits it harmlessly
       # (migrations never call publicUrl()).
-      { name = "S3_PUBLIC_BASE_URL", value = "https://assets.prossimatech.com" },
+      { name = "S3_PUBLIC_BASE_URL", value = local.public_urls.assets },
       # Computer/code-exec sandbox tools: VISIBLY off until the E-phase
       # sandbox work (egress proxy E6 + S3 mounts) - without this the tools
       # appear in the builder but the undeployed egress complex fails them

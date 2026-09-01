@@ -166,6 +166,16 @@ resource "aws_s3_bucket_policy" "app" {
     # distribution via aws:SourceArn, which is why it coexists with
     # public-access-block: it is a service-principal grant, not a public
     # one. No other bucket gets it.
+    #
+    # GRAPH EDGE: Terraform counts references in UNTAKEN conditional
+    # branches, so EVERY aws_s3_bucket_policy.app instance depends on the
+    # distribution -> assets cert -> validation -> the Hostinger DNS row:
+    # targeted applies touching any policy instance drag that chain in,
+    # destroys order the distribution after all policies, and - until the
+    # validation CNAME lands - policy-touching applies block ~10m then
+    # fail. Inherent to keeping ONE policy resource per bucket (a second
+    # aws_s3_bucket_policy on the same bucket would ping-pong-overwrite
+    # every apply).
     Statement = concat(
       [
         {
