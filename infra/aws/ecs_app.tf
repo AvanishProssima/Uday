@@ -241,6 +241,17 @@ resource "aws_iam_role_policy" "d2_litellm_task_bedrock" {
   name = "${local.name_prefix}-litellm-task-bedrock"
   role = aws_iam_role.d2_litellm_task.id
 
+  # TWO Resource shapes are required (live-verified 2026-09-01, D5 stage B):
+  # LiteLLM calls the Converse API with the model in the URL PATH
+  # (POST /model/{modelId}/converse), and that path form authorizes against
+  # a FIVE-segment model ARN (account position filled or empty:
+  # ...:{var.region}:*:foundation-model/{id}) — NOT the canonical six-colon
+  # form (:{var.region}:::foundation-model/{id}) that boto3's
+  # invoke_model/converse-with-modelId-in-body evaluates against. With only
+  # the canonical shape, every proxy completion 403s with "no identity-based
+  # policy allows bedrock:InvokeModel" while the same model works under an
+  # admin role — and the denials do NOT reach CloudTrail, so the trail looks
+  # clean. Both shapes stay scoped to foundation-model/* in-region only.
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -253,6 +264,7 @@ resource "aws_iam_role_policy" "d2_litellm_task_bedrock" {
         ]
         Resource = [
           "arn:aws:bedrock:${var.region}:::foundation-model/*",
+          "arn:aws:bedrock:${var.region}:*:foundation-model/*",
         ]
       },
     ]

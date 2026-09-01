@@ -1886,6 +1886,24 @@ stop and reconcile first.
    ARN class to the litellm task-role policy (documented escape hatch) and
    re-roll. **Do not proceed to stage C on a failed leg.**
 
+   **Stage-B ran 2026-09-01** (evidence on #17): DNS + health + real
+   completions for **deepseek-chat, mistral-large-latest, deepseek-v3p2**
+   all PASS; **claude-sonnet-5 denies with "not available for this
+   account"** — the SAME error an admin-role direct invoke gets, i.e. the
+   account-level Anthropic model-access grant (Bedrock console → Model
+   access → request Claude; may route through AWS Sales per the error
+   text). Until that grant lands, stage C stays BLOCKED per the rule above
+   (with the preference on, Claude's litellm twin would win the sort and
+   every Claude request would hit the unavailable model).
+
+   **Gotcha discovered live (fixed in the task-role policy):** LiteLLM
+   calls Converse with the model in the URL path, which authorizes against
+   a five-segment model ARN — the policy now carries both shapes (see the
+   `d2_litellm_task_bedrock` comment in ecs_app.tf). Signature of the
+   failure it fixes: 403 "no identity-based policy allows
+   bedrock:InvokeModel" through the proxy while the same model works under
+   an admin role AND the denials never reach CloudTrail.
+
 4. **Stage C — the front-family roll (D4-gated).** The apply changes front
    task defs (new secrets entry + env) — the migration gate precedes it,
    and front-migrate's OWN revision registers first (D4 two-stage rule):
