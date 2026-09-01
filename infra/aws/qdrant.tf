@@ -505,14 +505,35 @@ resource "aws_instance" "qdrant_secondary" {
 # AWS-documented mapping) and refuses to start Qdrant until it is mounted,
 # so the device name is advisory. stop_instance_before_detaching keeps the
 # sequence clean on instance replacement.
-resource "aws_volume_attachment" "qdrant_storage" {
-  for_each = toset(["primary", "secondary"])
-
+# TWO single-reference attachments (not one for_each): a shared expression
+# referencing BOTH instances (the old ternary) made either attachment
+# untargetable without dragging the OTHER node into the plan - breaking the
+# staged-rollout runbook's exact replacement command (#128). The moved
+# blocks below migrate the addresses with zero detach/reattach.
+resource "aws_volume_attachment" "qdrant_storage_primary" {
   device_name = "/dev/sdf"
-  volume_id   = aws_ebs_volume.qdrant_storage[each.key].id
-  instance_id = each.key == "primary" ? aws_instance.qdrant_primary.id : aws_instance.qdrant_secondary.id
+  volume_id   = aws_ebs_volume.qdrant_storage["primary"].id
+  instance_id = aws_instance.qdrant_primary.id
 
   stop_instance_before_detaching = true
+}
+
+resource "aws_volume_attachment" "qdrant_storage_secondary" {
+  device_name = "/dev/sdf"
+  volume_id   = aws_ebs_volume.qdrant_storage["secondary"].id
+  instance_id = aws_instance.qdrant_secondary.id
+
+  stop_instance_before_detaching = true
+}
+
+moved {
+  from = aws_volume_attachment.qdrant_storage["primary"]
+  to   = aws_volume_attachment.qdrant_storage_primary
+}
+
+moved {
+  from = aws_volume_attachment.qdrant_storage["secondary"]
+  to   = aws_volume_attachment.qdrant_storage_secondary
 }
 
 # (7) AWS Backup — daily snapshots of the two data volumes into a dedicated
