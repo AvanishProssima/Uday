@@ -21,13 +21,14 @@ infra/aws/
 ├── opensearch.tf     # Phase C3: OpenSearch domain (FGAC master user, CMK, VPC-only, Multi-AZ)
 ├── qdrant.tf         # Phase C4: Qdrant 2-node cluster on EC2 (authenticated, pinned IPs, EBS + AWS Backup)
 ├── temporal.tf       # Phase C5: self-hosted Temporal on ECS (own RDS + own OpenSearch visibility domain)
+├── alarms.tf         # Phase D7: SNS alerts topic, 16 metric alarms, essential-exit EventBridge page, temporal readiness canary
 ├── route53.tf        # D1: app.prossimatech.com zone (DORMANT) + ACM certs — app-family (ISSUED, SAN set FROZEN) + dedicated connectors.prossimatech.com (08-29)
 ├── alb.tf            # D1: public ALB — TLS 443 (default app cert + connectors cert via SNI listener_certificate), 80→443 redirect, front-api target group, access logs
 ├── outputs.tf        # exported ids (vpc, subnets, kms, rds endpoints, etc.)
 ├── terraform.tfvars  # per-env values (gitignored in prod; committed here for v1)
 ├── tf.sh             # operator wrapper: assumes the deploy role, then runs terraform
-├── lambda/           # C5 rotation-redeploy Lambda (EventBridge → ECS force-new-deployment)
-└── scripts/          # operator helpers (init-app-databases.sql, qdrant-smoke.sh, qdrant-user-data.sh.tftpl)
+├── lambda/           # C5 rotation-redeploy Lambda + D7 temporal canary (EventBridge → probe/page)
+└── scripts/          # operator helpers (init-app-databases.sql, qdrant-smoke.sh, qdrant-user-data.sh.tftpl, deploy_gate.sh, test_*)
 ```
 
 ## Why in-repo
@@ -1987,3 +1988,118 @@ keeps serving natively. If deepseek-v3p2 must stay up through a proxy
 outage, the only lever is de-registering it (or a front image where its
 selection is disabled) — there is no native endpoint to fall back to.
 
+
+## Phase D7 — Alarms & paging (`alarms.tf`, #155/#19)
+
+The 2026-09-01 outage (root-cause chain on #17) was invisible to every
+existing check: temporal showed ACTIVE 1/1 while DB-dead, front-workers
+OOM-looped with no alarm, and the rotation Lambda failed silently. D7 makes
+each of those legs page the `prossima-prod-alerts` SNS topic.
+
+**The topic and your inbox.** Subscriptions come from
+`alerts_email_endpoints` in tfvars — add address(es) there and apply. Each
+address receives ONE AWS confirmation email that must be clicked before
+pages flow (the apply-time verification asserts every subscription reaches
+`Confirmed` — a pending subscription silently swallows pages).
+
+### The alarm table (name → what it means → what to do)
+
+| Alarm | Meaning / fires when | Recovery path |
+| --- | --- | --- |
+| `<svc>-no-running-task` (×9 services) | The service has zero running tasks (3 of 5 one-minute `LiveTaskCount` samples < 1; missing data breaches). | `describe-services` + the service's stopped-task reasons; if a deploy was mid-roll, `./scripts/deploy_gate.sh wait <svc>`. |
+| `rotation-lambda-errors` | The temporal rotation Lambda errored (≥1 in an hour). This protection being dead is what turned a routine rotation into the outage. | Logs at `/aws/lambda/prossima-prod-temporal-rotation-redeploy`; manual force-roll per C5 "Password rotation & recovery". |
+| `front-api-tg-unhealthy` | front-api process down/draining (the TG probes the SHALLOW `/api/healthz/ready` by design). | `describe-target-health`, front-api logs, stopped-task reasons. |
+| `connectors-tg-unhealthy` | The DB-dependent `/ready` is failing — usually the app Postgres. | Probe a connectors task `:3002/ready` in-VPC (503 body names the dependency); then the app DB. |
+| `front-api-target-5xx` | ≥10 target 5xx / 5 min for 15 min (above the constant `/api/app-status` 500 noise). | front-api logs + ALB access logs; mentally exclude `/api/app-status`. |
+| `connectors-target-5xx` | ≥2 / 5 min twice (baseline zero). | connectors logs; webhook retries stack while it is down. |
+| `front-workers-memory-high` | ≥85% of the 4096 MB task for 15 min — the pre-OOM warning (the incident peaked at 99.49%). The NODE_OPTIONS heap cap is 3072 of the 4096 MB, so >85% means native/stack/buffers are eating the remainder (V8 alone OOMs nearer the cap) — the pre-OOM signature. | Check what the workers churn on — **check temporal first** (the incident playbook); an essential-exit page after this is the OOM landing. |
+| `canary-lambda-errors` | The canary itself cannot run (≥3 errors/hour) — monitoring-of-monitoring. | `/aws/lambda/prossima-prod-temporal-canary` logs. |
+| *EventBridge page* (not an alarm) | ANY essential-container exit in the 9 services — pages within seconds, i.e. within one ~4-min OOM loop. Deploys (`UserInitiated`) and migration gate tasks (`family:*` groups) are excluded by construction. | The email carries service, task ARN, stoppedReason, container exit code + reason. Workers OOM → check temporal first. |
+
+### The temporal canary (the incident-class detector)
+
+EventBridge `rate(5 minutes)` → Lambda `prossima-prod-temporal-canary`
+(in the VPC, own SG) → `GET http://temporal.prossima.internal:7243/api/v1/
+namespaces/default`. That endpoint is temporal 1.25.2's DescribeNamespace —
+a DIRECT, uncached SQL read (the liveness checks prove nothing: there is no
+HTTP `/health` in 1.25.2 and the gRPC health protocol is process-up only).
+It fails exactly when temporal's DB auth/persistence is broken while the
+task stays RUNNING — the 2026-09-01 class. On failure-transition it pages
+(force-roll temporal per C5; a replacement re-resolves `POSTGRES_PWD`);
+on recovery-transition it sends one RECOVERY note; sustained failure stays
+quiet (state in `/prossima-prod/alarms/temporal-canary-state`).
+
+### Applying D7 (operator)
+
+No task definitions change — the D4 migration gate is NOT triggered. The
+temporal task SG gains one in-place ingress rule (7243 from the canary SG).
+
+**Plan inventory to expect (verified 2026-09-02, the branch tip): 29 to
+add / 1 to change / 0 to destroy.** The adds: the SNS topic + its policy;
+16 metric alarms (9 × no-running-task, rotation-lambda-errors, 2 ×
+TG-unhealthy, 2 × TG-5xx, front-workers-memory-high, canary-lambda-errors);
+the essential-exit EventBridge rule + target; the canary set (log group,
+SSM state parameter, role + policy, SG, Lambda, rule + target +
+permission). The 1 change: `aws_security_group.temporal_task` in-place
+(the 7243 rule). ZERO replacements, zero destroys, no ECS task-def or
+service entries — anything else in the plan is drift: stop and reconcile.
+
+1. Fill `alerts_email_endpoints` in tfvars, then plan to a SAVED PLAN and
+   apply that file — the saved plan is the scoping mechanism (it applies
+   exactly what was reviewed, nothing a concurrent edit could add):
+   ```bash
+   ./tf.sh plan -out=d7.tfplan
+   chmod 600 d7.tfplan   # diff against the inventory above, then:
+   ./tf.sh apply d7.tfplan && rm d7.tfplan
+   ```
+2. Click the SNS confirmation email(s); verify every subscription is
+   `Confirmed`, not `PendingConfirmation`.
+3. **Trip one alarm** and read the email (an alarm that has never fired is
+   not an alarm):
+   ```bash
+   aws cloudwatch set-alarm-state \
+     --alarm-name prossima-prod-rotation-lambda-errors \
+     --state-value ALARM --state-reason "d7 apply-time trip test"
+   # email arrives; then return it:
+   aws cloudwatch set-alarm-state \
+     --alarm-name prossima-prod-rotation-lambda-errors \
+     --state-value OK --state-reason "trip test done"
+   ```
+4. Canary smoke (harmless, no page on a healthy probe):
+   ```bash
+   aws lambda invoke --function-name prossima-prod-temporal-canary \
+     --payload '{}' --cli-binary-format raw-in-base64-out /dev/stdout
+   # expect {"state":"healthy","transitioned":false,...}
+   ```
+
+### Honest limits (read once)
+
+- The 7-day 5xx baseline on front-api is the constant `/api/app-status`
+  500 (STATUS_PAGE_API_TOKEN, tracked separately) — 223/7d, bursts to
+  21/hour. The 10/5-min threshold is >20x that burst rate, but at beta
+  traffic a pure DB outage may not reach it on front-api: the DB-down page
+  is the connectors TG alarm (substantive `/ready`), not a 5xx count.
+- `LiveTaskCount`/`MemoryUtilization` exist WITHOUT Container Insights in
+  this account (verified live); if the ECS metrics ever vanish, the memory
+  and task-count alarms go INSUFFICIENT_DATA (notBreaching) — the
+  essential-exit EventBridge page still covers actual task deaths.
+- The canary checks TEMPORAL only. A deep per-service readiness mesh is
+  #134 territory (probe metrics/dashboards), explicitly out of scope.
+- The essential-exit email renders the event's `containers[0]` exit code and
+  reason: ECS does not guarantee the exited container is first in that array,
+  and EventBridge input transformers cannot filter arrays. The PAGE itself is
+  unaffected (the rule matches on `stopCode`); if a field renders empty or
+  wrong, `aws ecs describe-tasks` on the task ARN is the ground truth.
+- Deferred follow-up (filed locally in `.scratch/d7-alarms/issues/06`): a
+  DEEP ECS healthCheck on the temporal container (`wget` the same
+  DescribeNamespace from inside) — kill/replace semantics would SELF-HEAL
+  the stale-password class; needs the D4 gate flow, its own ticket.
+
+### Verification battery (offline, run per ticket)
+
+`terraform fmt -check -recursive` + `terraform validate` (from
+`infra/aws/`); `bash -n` on shell scripts; `python3 -m py_compile` on the
+Lambda; `bash infra/aws/scripts/test_temporal_canary.sh` (9 scenarios,
+PATH/sys.path-stubbed, no AWS); the EventBridge pattern proven with
+`aws events test-event-pattern` against the incident's exact stop strings;
+and a real `./tf.sh plan` whose delta is EXACTLY the D7 surface.
