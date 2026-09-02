@@ -2,6 +2,88 @@
 
 # Work history
 
+## D5 COMPLETE + CHAT LIVE (deepseek via LiteLLM/Bedrock) — the outage, the onion, and what's still owed (added 2026-09-02, final)
+
+**The product's core feature is LIVE end-to-end**: a real chat run at
+13:15Z 2026-09-02 — `modelId: deepseek-chat`, `llmEventType: success,
+inferenceProvider: litellm`, `Agent message generation succeeded`, full
+workflow cascade (analytics/mentions/title) — through front-api → Temporal
+workers → LiteLLM → Bedrock. PRs #151 (rotation Lambda), #152 (au.
+inference profiles), #153 (routed-region ARNs) all merged. Stage C rolled
+(front-api :11 + front-workers carry PREFERRED_LLM_HOST=litellm +
+LITELLM_BASE_URL; gate 3/3 + post-deploy 2/2; services stable). The
+workspace's default assistant was switched to deepseek-chat (UI dropdown —
+a setting, not code) as the interim default until Claude's marketplace
+binding lands.
+
+**THE INCIDENT THAT STARTED THE SESSION (root cause chain, all
+live-verified):** user chat hung forever. NOT the LLM — Temporal's DB auth:
+the RDS-managed temporal password rotated Aug 26 14:09+03; the C5
+rotation Lambda (EventBridge→force-roll) failed ALL invocations with
+ParamValidationError — boto3's ECS client does NOT translate snake_case
+(`force_new_deployment` → literally `forceNewDeployment`); the running
+temporal task (started 01:26, pre-rotation) held the stale password and
+survived ~6 days on pooled connections; when the pool recycled → `pq:
+password authentication failed` → every Temporal op failed → front-workers
+OOM-crash-looped (exit 137 every ~4 min; the OOM was a SYMPTOM — 7 task
+queues × retry storms ate 4GB) → runs never started → the UI's SSE stream
+sat open forever = infinite spinner. SECOND masking bug: the Lambda's role
+lacked logs:CreateLogGroup AND the deployed group was absent → all
+failures left ZERO trace. Fix (PR #151): the param + scoped
+CreateLogGroup. Verified by the mechanism itself: Sep 2's 09:09+03
+rotation failed 3× on the old code; post-fix synthetic invoke returned
+`redeploy-triggered` and temporal rolled with the fresh password.
+
+**THE ONION (each layer peeled live, programmatic where possible):**
+(1) Anthropic use-case form via `put-use-case-for-model-access` — the
+formData is a FLAT JSON (companyName/companyWebsite/intendedUsers/
+industryOption/otherIndustryOption/useCases), base64 for CLI; (2) per-model
+`create-foundation-model-agreement` (offer-token from
+list-foundation-model-agreement-offers); (3) the UNDOCUMENTED
+`POST /foundation-model-entitlement` (SigV4, application/x-amz-json-1.1,
+body {modelId} — awscli 2.31 lacks the op; hand-rolled signing works) →
+201 SUCCESS; (4) **the real wall for Claude**: ap-southeast-2 serves
+Anthropic ONLY via SYSTEM-DEFINED cross-region profiles (`au.` prefix) —
+bare ids 400 with "on-demand throughput isn't supported" (the B2-era
+"NATIVE, no profiles needed" claim was catalog-presence, never
+invoke-verified) → PR #152 mapped all 8 Claude aliases to
+`bedrock/au.anthropic.*` + the inference-profile/* ARN class; (5) au.
+profiles route ap-southeast-2→**ap-southeast-4** — the routed leg
+authorizes against the DESTINATION region's foundation-model ARN → PR
+#153 added both ap-southeast-4 shapes; (6) the final blocker is AWS-side:
+**INVALID_PAYMENT_INSTRUMENT** — Anthropic-on-Bedrock is an AWS MARKETPLACE
+subscription; the binding needs a valid payment instrument + a console
+invoke (the retired Model Access page: "a user with AWS Marketplace
+permissions must invoke the model once"). STILL OWED (operator console:
+payment method → Marketplace prefs → one playground invoke of
+claude-sonnet-4-6) — when it lands, Claude legs light up with ZERO
+further changes. The 5 newest-gen models (sonnet-5/fable-5/opus-5/
+opus-4-8/opus-4-7) are separately ACCOUNT-GATED ("contact AWS Sales") —
+no API grants them; entries stay mapped.
+
+**Working models TODAY: deepseek-chat, deepseek-v3p2, mistral-large
+(native bare ids, proven through the proxy) + claude-sonnet-4-6,
+claude-haiku-4-5, claude-opus-4-6 (proven as admin via au. profiles;
+proxy legs pending the marketplace binding only). Conversation-title
+generation errors benignly on its Claude default until then (falls back;
+"Unknown error from OpenAI" in workers logs = that side-leg, non-fatal).**
+
+**Gotchas:** ECS env entries use `name` (NOT `key`) — a `?key==` JMESPath
+filter silently returns [] and can fake "env missing" on task defs; SSM
+port-forward tunnels die with their Bash shell — do session+curl in ONE
+invocation (the one-shot pattern); branch-ref workflow_dispatch builds
+FAIL at OIDC (the build role trusts main refs) — merge first, let the
+push build; tf.sh must run WITHOUT assumed-role env (STS cannot chain);
+orphaned tf locks: check the lock's Who/Created + `ps` before
+force-unlock, and force-unlock needs the DEPLOY-role env (member-account
+creds get 403 on the state bucket); CloudTrail lookup-events has no
+per-event `Time` field — parse `eventTime` out of CloudTrailEvent; the
+diag-bastion pattern (launch in the app-task SG with
+prossima-ssm-bastion attached AT LAUNCH — late association never
+registers SSM) is the in-VPC probe path; Bedrock control-plane is
+REST-JSON paths (X-Amz-Target guessing is futile) —
+`/foundation-model-entitlement` is the one that matters.
+
 ## D5 STAGES A+B LIVE — Converse-ARN gotcha fixed; stage C operator-blocked on Claude access (added 2026-09-01, later)
 
 **PR #148 merged (0ef854a, after a round-2 two-axis review: P1 deploy_gate
