@@ -19,11 +19,23 @@
 # VERIFIED 2026-08-11 against the live account (372303522230) via:
 #   aws bedrock list-foundation-models  --region ap-southeast-2
 #   aws bedrock list-inference-profiles --region ap-southeast-2
-# Every model id below was confirmed ACTIVE in ap-southeast-2 (the deploy
+# Every alias below was confirmed ACTIVE in ap-southeast-2 (the deploy
 # region). Region = ap-southeast-2 for all entries — the proxy sidecar runs in
-# the same region as the ECS tasks (Phase D) and should call Bedrock in-region
-# for latency + data-residency. NO cross-region inference profiles are needed:
-# all in-scope models are NATIVE to ap-southeast-2.
+# the same region as the ECS tasks (Phase D).
+#
+# LIVE-VERIFIED 2026-09-02: Anthropic models in ap-southeast-2 do NOT serve
+# on-demand under their bare foundation-model ids ("Invocation of model ID ...
+# with on-demand throughput isn't supported") — they must be invoked through
+# their SYSTEM-DEFINED cross-region inference profiles (the `au.` prefix;
+# verified via list-inference-profiles + real invocations). Mistral/DeepSeek
+# remain native on-demand under bare ids (real completions through the proxy).
+#
+# ACCOUNT-GATED (2026-09-02): claude-sonnet-5, claude-fable-5, claude-opus-5,
+# claude-opus-4-8, claude-opus-4-7 answer "not available for this account"
+# even after use-case + agreement + entitlement — AWS gates the newest Claude
+# generations per-account ("contact AWS Sales"). They stay mapped: once AWS
+# grants availability they serve unchanged. Working today: haiku-4-5,
+# sonnet-4-6, opus-4-6, plus mistral-large and both deepseek aliases.
 #
 # Models NOT listed here (mistral-medium-3-5, mistral-small-latest,
 # codestral-latest, deepseek-v4-pro) have no Bedrock equivalent in this region.
@@ -34,38 +46,38 @@
 # -----------------------------------------------------------------------------
 
 model_list:
-  # ---- Anthropic (Claude) — 8 models, all native to ap-southeast-2 ----------
+  # ---- Anthropic (Claude) — 8 models, via au. inference profiles ------------
   - model_name: claude-sonnet-5
     litellm_params:
-      model: bedrock/anthropic.claude-sonnet-5
+      model: bedrock/au.anthropic.claude-sonnet-5
       aws_region_name: ap-southeast-2
   - model_name: claude-fable-5
     litellm_params:
-      model: bedrock/anthropic.claude-fable-5
+      model: bedrock/au.anthropic.claude-fable-5
       aws_region_name: ap-southeast-2
   - model_name: claude-opus-5
     litellm_params:
-      model: bedrock/anthropic.claude-opus-5
+      model: bedrock/au.anthropic.claude-opus-5
       aws_region_name: ap-southeast-2
   - model_name: claude-opus-4-8
     litellm_params:
-      model: bedrock/anthropic.claude-opus-4-8
+      model: bedrock/au.anthropic.claude-opus-4-8
       aws_region_name: ap-southeast-2
   - model_name: claude-opus-4-7
     litellm_params:
-      model: bedrock/anthropic.claude-opus-4-7
+      model: bedrock/au.anthropic.claude-opus-4-7
       aws_region_name: ap-southeast-2
   - model_name: claude-opus-4-6
     litellm_params:
-      model: bedrock/anthropic.claude-opus-4-6-v1
+      model: bedrock/au.anthropic.claude-opus-4-6-v1
       aws_region_name: ap-southeast-2
   - model_name: claude-sonnet-4-6
     litellm_params:
-      model: bedrock/anthropic.claude-sonnet-4-6
+      model: bedrock/au.anthropic.claude-sonnet-4-6
       aws_region_name: ap-southeast-2
   - model_name: claude-haiku-4-5-20251001
     litellm_params:
-      model: bedrock/anthropic.claude-haiku-4-5-20251001-v1:0
+      model: bedrock/au.anthropic.claude-haiku-4-5-20251001-v1:0
       aws_region_name: ap-southeast-2
 
   # ---- Mistral — 1 of 4 available on Bedrock in ap-southeast-2 --------------

@@ -265,6 +265,11 @@ resource "aws_iam_role_policy" "d2_litellm_task_bedrock" {
         Resource = [
           "arn:aws:bedrock:${var.region}:::foundation-model/*",
           "arn:aws:bedrock:${var.region}:*:foundation-model/*",
+          # LIVE-VERIFIED 2026-09-02: Anthropic models in-region serve ONLY via
+          # SYSTEM-DEFINED cross-region inference profiles (config.yaml `au.`
+          # ids) — profile invocations authorize against this ARN class
+          # (account position filled: the profile ARN carries the account id).
+          "arn:aws:bedrock:${var.region}:*:inference-profile/*",
         ]
       },
     ]
