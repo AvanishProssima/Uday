@@ -1799,6 +1799,21 @@ re-registered in the app (restored 2026-09-01 from the de-registration
 `71c6c4d`; the sort-regression tripwire is now an exact-set lock on the 11
 ids — `front/lib/llms/utils/sort_endpoints.test.ts`).
 
+**STATE 2026-09-02 — stages A+B+C ALL LIVE; chat serving end-to-end.**
+A real run (deepseek-chat via the proxy) completed at 13:15Z: LLM success,
+agent loop + follow-on workflows green. Model availability on this account:
+deepseek-chat / deepseek-v3p2 / mistral-large (native bare ids) WORK;
+claude-sonnet-4-6 / haiku-4-5 / opus-4-6 work as admin via `au.` profiles
+and serve through the proxy the moment the AWS MARKETPLACE binding lands
+(operator-owed: valid payment instrument + one console playground invoke —
+Anthropic-on-Bedrock is a Marketplace subscription; until then Claude legs
+return INVALID_PAYMENT_INSTRUMENT and the workspace default assistant runs
+deepseek-chat). The 5 newest-gen Claude models (sonnet-5/fable-5/opus-5/
+opus-4-8/opus-4-7) are ACCOUNT-GATED by AWS ("contact AWS Sales") — mapped
+but dark until granted. The rotation Lambda that guards temporal's 7-day
+RDS password was fixed the same day (PR #151: boto3 ECS wants the literal
+camelCase `forceNewDeployment`; + self-healing log-group perms).
+
 **Why the apply order below is load-bearing (incident L4, 2026-08-22):**
 host preference is only a region TIEBREAKER in the endpoint sort. Mistral
 Large's LiteLLM twin is GLOBAL (the preferred region under
