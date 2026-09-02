@@ -151,6 +151,12 @@ def published_messages():
     return [p["Message"] for p in REC.published]
 
 
+def first_message():
+    """Empty-string sentinel: a scenario with no publishes must print a
+    clean FAIL on its message assertions, not crash the harness."""
+    return published_messages()[0] if published_messages() else ""
+
+
 # 1. Healthy first run (no stored state): NO page, NO state write.
 reset({})
 probe_returns(status=200)
@@ -166,9 +172,9 @@ result = run()
 check("failing first run publishes one page", len(REC.published) == 1)
 check(
     "failing page is the ALARM text",
-    published_messages() and published_messages()[0].startswith("ALARM:"),
+    first_message().startswith("ALARM:"),
 )
-check("recovery path is named in the page", "force-roll" in published_messages()[0])
+check("recovery path is named in the page", "force-roll" in first_message())
 check("state written failing", REC.parameters.get(PARAM) == "failing")
 
 # 3. Failure persists: NO repeat page.
@@ -185,7 +191,7 @@ result = run()
 check("recovery publishes one note", len(REC.published) == 1)
 check(
     "recovery note is the RECOVERY text",
-    published_messages() and published_messages()[0].startswith("RECOVERY:"),
+    first_message().startswith("RECOVERY:"),
 )
 check("state written healthy", REC.parameters.get(PARAM) == "healthy")
 
@@ -200,7 +206,7 @@ reset({})
 probe_returns(raises=urllib.error.HTTPError(URL, 503, "Service Unavailable", None, None))
 run()
 check("HTTP 503 pages", len(REC.published) == 1)
-check("503 detail in page", "503" in published_messages()[0])
+check("503 detail in page", "503" in first_message())
 
 # 7. 200 with a wrong-namespace payload: pages (payload sanity check works).
 reset({})

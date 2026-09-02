@@ -35,12 +35,11 @@
 # ---------------------------------------------------------------------------
 
 # (1) The alerts SNS topic - the single destination every alarm and page in
-# this file publishes to. NO topic policy is attached here: same-account
-# publishers (CloudWatch alarms; the canary Lambda's role via its identity
-# policy + SNS owner-default) need none, and the one service-principal
-# publisher (EventBridge, section 3) only exists once its rule does - its
-# SourceArn-scoped grant lives with the rule to keep the dependency graph
-# acyclic without string-literal ARNs.
+# this file publishes to. The topic POLICY lives in section (3): two of the
+# publishers are SERVICE principals with no IAM identity (CloudWatch alarms,
+# EventBridge), and an explicit policy can only be complete once the
+# EventBridge rule (its SourceArn) exists - colocating policy and rule
+# keeps the dependency graph acyclic without string-literal ARNs.
 resource "aws_sns_topic" "alerts" {
   name         = "${local.name_prefix}-alerts"
   display_name = "Prossima Prod Alerts"
@@ -370,18 +369,42 @@ resource "aws_cloudwatch_event_target" "essential_exit" {
   }
 }
 
-# The topic policy EventBridge needs (it publishes as the
-# events.amazonaws.com SERVICE principal - the topic-owner default that
-# covers CloudWatch alarms and in-account IAM roles does not apply to it).
-# Scoped the house way: Publish on THIS topic, only from THIS rule's ARN.
-# Lives here rather than in section (1) because its SourceArn is this
-# section's rule - colocating them keeps the grant and its reason adjacent.
+# The topic's explicit policy. CRITICAL SHAPE (review P1): attaching an
+# explicit aws_sns_topic_policy REPLACES the topic-owner default entirely -
+# and two of this file's publishers hold NO IAM identity, so the default's
+# disappearance would silently break them:
+#   - CloudWatch alarms publish as the cloudwatch.amazonaws.com SERVICE
+#     principal (scoped below by SourceAccount);
+#   - EventBridge publishes as events.amazonaws.com (scoped by the one
+#     rule's SourceArn).
+# The canary Lambda's role is also covered explicitly (account root) for
+# belt-and-braces, though a same-account IAM identity policy alone would
+# already authorize it.
 resource "aws_sns_topic_policy" "alerts" {
   arn = aws_sns_topic.alerts.arn
 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
+      {
+        Sid       = "AllowAccountRoot"
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+        Action    = ["sns:Publish", "sns:Subscribe"]
+        Resource  = aws_sns_topic.alerts.arn
+      },
+      {
+        Sid       = "AllowCloudWatchAlarmsPublish"
+        Effect    = "Allow"
+        Principal = { Service = "cloudwatch.amazonaws.com" }
+        Action    = "sns:Publish"
+        Resource  = aws_sns_topic.alerts.arn
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+        }
+      },
       {
         Sid       = "AllowEventBridgeEssentialExitPublish"
         Effect    = "Allow"
@@ -412,7 +435,11 @@ locals {
   # the frontend rpc httpPort - 7243 under the temporalio/server docker
   # default config we run (verified in the 1.25.2 docker config template;
   # enabled unless explicitly disabled, which our env does not do).
-  temporal_http_api_endpoint = "http://${split(":", local.temporal_address_dns)[0]}:7243"
+  # SINGLE SOURCE: the temporal_task SG ingress in temporal.tf reads this
+  # local too - the probe endpoint and the firewall rule cannot drift.
+  temporal_http_api_port = 7243
+
+  temporal_http_api_endpoint = "http://${split(":", local.temporal_address_dns)[0]}:${local.temporal_http_api_port}"
 }
 
 resource "aws_cloudwatch_log_group" "temporal_canary" {
