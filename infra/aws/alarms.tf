@@ -397,3 +397,224 @@ resource "aws_sns_topic_policy" "alerts" {
     ]
   })
 }
+
+# (4) The temporal readiness canary - the incident-class detector. No
+# liveness surface can see "temporal RUNNING but DB-dead" (verified against
+# the 1.25.2 server source: there is NO HTTP /health; the gRPC health
+# protocol is process-up only), so detection has to BE a real API round
+# trip. This Lambda makes one every 5 minutes against DescribeNamespace -
+# an uncached metadata-manager SQL read - and pages on the healthy->fail
+# transition (one page per outage, recovery note on the way back up; state
+# in the SSM parameter below).
+locals {
+  # Same host as local.temporal_address_dns (the Cloud Map name), different
+  # PORT: 7233 is the gRPC frontend; the HTTP API (grpc-gateway) listens on
+  # the frontend rpc httpPort - 7243 under the temporalio/server docker
+  # default config we run (verified in the 1.25.2 docker config template;
+  # enabled unless explicitly disabled, which our env does not do).
+  temporal_http_api_endpoint = "http://${split(":", local.temporal_address_dns)[0]}:7243"
+}
+
+resource "aws_cloudwatch_log_group" "temporal_canary" {
+  name              = "/aws/lambda/${local.name_prefix}-temporal-canary"
+  retention_in_days = 30
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-temporal-canary-logs"
+    Phase = "D"
+  })
+}
+
+# Last-notified state ("healthy" | "failing"). Terraform creates it; the
+# Lambda's put_parameter owns it afterwards - ignoring value keeps the plan
+# clean through runtime transitions (a mid-outage plan must not show drift).
+resource "aws_ssm_parameter" "temporal_canary_state" {
+  name        = "/${local.name_prefix}/alarms/temporal-canary-state"
+  description = "D7 temporal canary state - owned by the Lambda at runtime, seeded by Terraform once. Not a secret."
+  type        = "String"
+  value       = "healthy"
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-temporal-canary-state"
+    Phase = "D"
+  })
+}
+
+# Exactly-scoped role in the rotation-Lambda (#151) style: own logs (with
+# CreateLogGroup - the 2026-09-01 lesson: a missing group + missing
+# permission made the rotation Lambda fail INVISIBLY), publish to exactly
+# the alerts topic, and read/write exactly the one state parameter.
+resource "aws_iam_role" "temporal_canary" {
+  name               = "${local.name_prefix}-temporal-canary"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-temporal-canary"
+    Phase = "D"
+  })
+}
+
+resource "aws_iam_role_policy" "temporal_canary" {
+  name = "${local.name_prefix}-temporal-canary"
+  role = aws_iam_role.temporal_canary.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "WriteOwnLogs"
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents",
+        ]
+        Resource = [
+          aws_cloudwatch_log_group.temporal_canary.arn,
+          "${aws_cloudwatch_log_group.temporal_canary.arn}:*",
+        ]
+      },
+      {
+        Sid      = "PublishAlerts"
+        Effect   = "Allow"
+        Action   = ["sns:Publish"]
+        Resource = aws_sns_topic.alerts.arn
+      },
+      {
+        Sid      = "ReadWriteCanaryState"
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameter", "ssm:PutParameter"]
+        Resource = aws_ssm_parameter.temporal_canary_state.arn
+      },
+    ]
+  })
+}
+
+# The canary's ENI SG: no ingress (nothing calls INTO the canary), all
+# egress (DNS + the temporal HTTP API in-VPC; SNS/SSM via the private
+# subnets' NAT - no VPC endpoint needed at one probe per 5 minutes).
+resource "aws_security_group" "temporal_canary" {
+  name        = "${local.name_prefix}-temporal-canary"
+  description = "Egress-only SG for the ${local.name_prefix} temporal readiness canary Lambda (D7)."
+  vpc_id      = aws_vpc.main.id
+
+  egress {
+    description = "All egress (temporal HTTP API in-VPC; SNS/SSM via NAT; DNS)"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-temporal-canary"
+    Phase = "D"
+  })
+}
+
+data "archive_file" "temporal_canary" {
+  type        = "zip"
+  source_file = "${path.module}/lambda/temporal_canary.py"
+  output_path = "${path.module}/.terraform/tmp/temporal_canary.zip"
+}
+
+resource "aws_lambda_function" "temporal_canary" {
+  function_name = "${local.name_prefix}-temporal-canary"
+  role          = aws_iam_role.temporal_canary.arn
+
+  runtime       = "python3.13"
+  handler       = "temporal_canary.handler"
+  architectures = ["arm64"]
+
+  filename         = data.archive_file.temporal_canary.output_path
+  source_code_hash = data.archive_file.temporal_canary.output_base64sha256
+
+  timeout     = 20
+  memory_size = 128
+
+  environment {
+    variables = {
+      TEMPORAL_HTTP_API_ENDPOINT = local.temporal_http_api_endpoint
+      TEMPORAL_NAMESPACE         = "default"
+      ALERTS_TOPIC_ARN           = aws_sns_topic.alerts.arn
+      CANARY_STATE_PARAMETER     = aws_ssm_parameter.temporal_canary_state.name
+      PROBE_TIMEOUT_SECONDS      = "5"
+    }
+  }
+
+  # IN the VPC: temporal.prossima.internal is Cloud Map PRIVATE DNS - it
+  # resolves only through the VPC resolver, so the canary must hold an ENI
+  # in the private subnets (SNS/SSM then egress via those subnets' NAT).
+  vpc_config {
+    subnet_ids         = aws_subnet.private[*].id
+    security_group_ids = [aws_security_group.temporal_canary.id]
+  }
+
+  # First-boot lesson (C5): the role POLICY must exist before the function
+  # can use its grants - order the dependency explicitly.
+  depends_on = [aws_iam_role_policy.temporal_canary]
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-temporal-canary"
+    Phase = "D"
+  })
+}
+
+# Classic EventBridge + rate, NOT EventBridge Scheduler: GEN1 - this is the
+# exact shape of the existing temporal-db-rotation rule in temporal.tf.
+resource "aws_cloudwatch_event_rule" "temporal_canary" {
+  name                = "${local.name_prefix}-temporal-canary"
+  description         = "Runs the temporal readiness canary every 5 minutes (D7, issue #155): one real DescribeNamespace round trip against the temporal HTTP API."
+  schedule_expression = "rate(5 minutes)"
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-temporal-canary"
+    Phase = "D"
+  })
+}
+
+resource "aws_cloudwatch_event_target" "temporal_canary" {
+  rule = aws_cloudwatch_event_rule.temporal_canary.name
+  arn  = aws_lambda_function.temporal_canary.arn
+}
+
+resource "aws_lambda_permission" "temporal_canary" {
+  statement_id  = "AllowEventBridgeTemporalCanary"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.temporal_canary.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.temporal_canary.arn
+}
+
+# Monitoring-of-monitoring: if the canary itself cannot RUN (role drift,
+# ENI trouble, code error), it silently stops protecting us - so its own
+# error count pages too (distinct from a canary page, which means TEMPORAL
+# is down). 3 in an hour: the schedule is 12/hour, so this tolerates a
+# single stray failure while catching any real breakage inside the hour.
+resource "aws_cloudwatch_metric_alarm" "canary_lambda_errors" {
+  alarm_name        = "${local.name_prefix}-canary-lambda-errors"
+  alarm_description = "The temporal canary Lambda itself is erroring (>= 3 in the last hour; it runs 12x/hour). This is the MONITOR failing, not temporal: with the canary dead, the DB-dead-while-RUNNING incident class (2026-09-01) is dark again. WHAT TO DO: aws logs filter-log-events --log-group-name /aws/lambda/${local.name_prefix}-temporal-canary; check the function's last error (role/ENI/code), and until it is fixed treat temporal health as manually unverified."
+  namespace         = "AWS/Lambda"
+  metric_name       = "Errors"
+  dimensions = {
+    FunctionName = aws_lambda_function.temporal_canary.function_name
+  }
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 3
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = local.alerts_actions
+  ok_actions    = local.alerts_actions
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-canary-lambda-errors"
+    Phase = "D"
+  })
+}

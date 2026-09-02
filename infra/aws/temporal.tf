@@ -61,6 +61,19 @@ resource "aws_security_group" "temporal_task" {
     security_groups = [aws_security_group.d2_app_task.id]
   }
 
+  # D7 (#155): the temporal readiness canary Lambda probes the HTTP API
+  # (grpc-gateway) on the frontend rpc httpPort - 7243 under the docker
+  # default config - because DescribeNamespace there is an UNCACHED SQL
+  # read (the only surface that fails in the DB-dead-while-RUNNING class).
+  # In-place rule ADD only: no task-def change, no roll, no D4 gate.
+  ingress {
+    description     = "Temporal HTTP API (7243) from the D7 canary Lambda SG"
+    from_port       = 7243
+    to_port         = 7243
+    protocol        = "tcp"
+    security_groups = [aws_security_group.temporal_canary.id]
+  }
+
   egress {
     description = "All egress (Docker Hub pull via NAT, DNS, Postgres, OpenSearch)"
     from_port   = 0
