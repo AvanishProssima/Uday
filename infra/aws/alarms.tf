@@ -309,3 +309,91 @@ resource "aws_cloudwatch_metric_alarm" "front_workers_memory_high" {
     Phase = "D"
   })
 }
+
+# (3) The essential-exit page - the fastest alarm in the file and the one
+# the outage lacked: front-workers OOM-looped (exit 137, ~every 4 minutes)
+# for a day with nothing watching. This is EVENT-driven (not a polled
+# metric): pages within seconds of any abnormal task death.
+#
+# Scope decisions (validated with `aws events test-event-pattern` against
+# the incident's exact stop strings, 2026-09-02; proofs re-run per ticket):
+#   - essential-exit-ANY (no containers.reason string matching): OOM is a
+#     SUBSET of EssentialContainerExited, and any other crash loop (exit 1
+#     env regression, panic, image-level fault) is equally page-worthy.
+#   - Deploy stops never match: ECS stops old tasks with stopCode
+#     UserInitiated ("Task stopped by deployment").
+#   - Migration gate tasks never match: they run under family:* groups, and
+#     the pattern enumerates service:* only (a failed gate already blocks
+#     the deploy loudly; it does not need to page).
+#   - group values DERIVE from local.d7_ecs_services (the resource map) so
+#     the enumerated services are exactly the alarmed services - one list.
+resource "aws_cloudwatch_event_rule" "essential_exit" {
+  name        = "${local.name_prefix}-ecs-task-essential-exit"
+  description = "Pages the alerts topic the moment ANY of the nine long-running ECS services loses a task to an essential-container exit (OOM, crash loop). Deploy stops and migration gate tasks are excluded by construction."
+
+  event_pattern = jsonencode({
+    source      = ["aws.ecs"]
+    detail-type = ["ECS Task State Change"]
+    detail = {
+      clusterArn = [aws_ecs_cluster.main.arn]
+      group      = [for svc in values(local.d7_ecs_services) : "service:${svc.name}"]
+      lastStatus = ["STOPPED"]
+      stopCode   = ["EssentialContainerExited"]
+    }
+  })
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-ecs-task-essential-exit"
+    Phase = "D"
+  })
+}
+
+# The SNS target with an input transformer: the raw ECS event is a large,
+# deeply nested JSON blob nobody wants in an inbox. The transformer flattens
+# it to the load-bearing incident fields (service, task ARN, stop reason,
+# container exit code + container reason). No formatter Lambda: EventBridge
+# does the shaping, the topic does the delivery.
+resource "aws_cloudwatch_event_target" "essential_exit" {
+  rule = aws_cloudwatch_event_rule.essential_exit.name
+  arn  = aws_sns_topic.alerts.arn
+
+  input_transformer {
+    input_paths = {
+      service  = "$.detail.group"
+      taskarn  = "$.detail.taskArn"
+      reason   = "$.detail.stoppedReason"
+      exitcode = "$.detail.containers[0].exitCode"
+      creason  = "$.detail.containers[0].reason"
+    }
+    # A quoted string: the SNS message body is this rendered template.
+    input_template = "\"ALARM: essential container exited in <service> - task <taskarn> stopped: <reason> (container exit code <exitcode>, reason: <creason>). For workers OOM, check temporal first (the 2026-09-01 playbook, issue #17).\""
+  }
+}
+
+# The topic policy EventBridge needs (it publishes as the
+# events.amazonaws.com SERVICE principal - the topic-owner default that
+# covers CloudWatch alarms and in-account IAM roles does not apply to it).
+# Scoped the house way: Publish on THIS topic, only from THIS rule's ARN.
+# Lives here rather than in section (1) because its SourceArn is this
+# section's rule - colocating them keeps the grant and its reason adjacent.
+resource "aws_sns_topic_policy" "alerts" {
+  arn = aws_sns_topic.alerts.arn
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowEventBridgeEssentialExitPublish"
+        Effect    = "Allow"
+        Principal = { Service = "events.amazonaws.com" }
+        Action    = "sns:Publish"
+        Resource  = aws_sns_topic.alerts.arn
+        Condition = {
+          StringEquals = {
+            "aws:SourceArn" = aws_cloudwatch_event_rule.essential_exit.arn
+          }
+        }
+      },
+    ]
+  })
+}
