@@ -129,7 +129,7 @@ temporal_image = "temporalio/server:1.25.2"
 # Email recipients of the alerts topic. EMPTY in the repo: the operator fills
 # it at apply time (README D7). Each address gets one AWS confirmation email
 # to click - until then its subscription stays pending and swallows pages.
-alerts_email_endpoints = []
+alerts_email_endpoints = ["avanish.upadhyay@prossimatech.com"]
 
 # ---------------------------------------------------------------------------
 # Phase D1 — public ALB
