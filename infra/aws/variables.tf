@@ -579,6 +579,24 @@ variable "alb_access_log_retention_days" {
   }
 }
 
+variable "alerts_email_endpoints" {
+  type        = list(string)
+  description = <<EOF
+Email addresses subscribed to the D7 alerts SNS topic (alarms.tf). Each
+entry renders one aws_sns_topic_subscription (protocol email) that stays
+PENDING until the recipient clicks the confirmation AWS sends them - the
+apply-time runbook asserts every subscription reaches CONFIRMED. Empty
+default: the PR ships zero subscriptions; the operator fills the list in
+tfvars at apply time. An address is config, not a secret.
+EOF
+  default     = []
+
+  validation {
+    condition     = alltrue([for e in var.alerts_email_endpoints : can(regex("^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$", e))])
+    error_message = "Each alerts_email_endpoints entry must be a plain email address (the SNS email protocol accepts nothing else)."
+  }
+}
+
 # ---------------------------------------------------------------------------
 # Phase D2 - app services on ECS (ecs_app.tf).
 # ---------------------------------------------------------------------------

@@ -124,6 +124,14 @@ temporal_opensearch_engine_version = "OpenSearch_2.19"
 temporal_image = "temporalio/server:1.25.2"
 
 # ---------------------------------------------------------------------------
+# Phase D7 — alarms & paging (alarms.tf, #155/#19)
+# ---------------------------------------------------------------------------
+# Email recipients of the alerts topic. EMPTY in the repo: the operator fills
+# it at apply time (README D7). Each address gets one AWS confirmation email
+# to click - until then its subscription stays pending and swallows pages.
+alerts_email_endpoints = []
+
+# ---------------------------------------------------------------------------
 # Phase D1 — public ALB
 # ---------------------------------------------------------------------------
 # Deletion protection ON (the Hostinger `app` CNAME targets the ALB DNS

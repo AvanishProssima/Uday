@@ -358,3 +358,11 @@ output "s3_public_base_url" {
   description = "The S3_PUBLIC_BASE_URL value the front family env carries (ecs_app.tf reads the same local - public_urls.assets)."
   value       = local.public_urls.assets
 }
+
+# D7 (#155/#19): the alerts topic - the destination of every alarm and page
+# in alarms.tf. Informational for runbooks; the resources reference it
+# directly.
+output "alerts_topic_arn" {
+  description = "The D7 alerts SNS topic ARN (alarms.tf) - where every alarm/page publishes."
+  value       = aws_sns_topic.alerts.arn
+}
