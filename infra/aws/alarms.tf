@@ -526,6 +526,25 @@ resource "aws_iam_role_policy" "temporal_canary" {
         Action   = ["ssm:GetParameter", "ssm:PutParameter"]
         Resource = aws_ssm_parameter.temporal_canary_state.arn
       },
+      {
+        # VPC-ATTACHED LAMBDA CONTRACT (live-learned at the D7 apply:
+        # CreateFunction 400s with "execution role does not have permissions
+        # to call CreateNetworkInterface on EC2" without this). Lambda's
+        # hyperplane creates/deletes the function's ENIs AS THIS ROLE, and
+        # the ENI ARNs do not exist before creation - so unlike every other
+        # statement here, the resource CANNOT be pre-named. This is the same
+        # accepted class as ecr:GetAuthorizationToken in d2_execution (a
+        # global/no-resource API): "*" scoped to exactly the three actions
+        # of the documented contract, nothing else.
+        Sid    = "ManageVpcNetworkInterfaces"
+        Effect = "Allow"
+        Action = [
+          "ec2:CreateNetworkInterface",
+          "ec2:DescribeNetworkInterfaces",
+          "ec2:DeleteNetworkInterface",
+        ]
+        Resource = "*"
+      },
     ]
   })
 }
