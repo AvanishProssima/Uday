@@ -2012,7 +2012,7 @@ pages flow (the apply-time verification asserts every subscription reaches
 | `connectors-tg-unhealthy` | The DB-dependent `/ready` is failing — usually the app Postgres. | Probe a connectors task `:3002/ready` in-VPC (503 body names the dependency); then the app DB. |
 | `front-api-target-5xx` | ≥10 target 5xx / 5 min for 15 min (above the constant `/api/app-status` 500 noise). | front-api logs + ALB access logs; mentally exclude `/api/app-status`. |
 | `connectors-target-5xx` | ≥2 / 5 min twice (baseline zero). | connectors logs; webhook retries stack while it is down. |
-| `front-workers-memory-high` | ≥85% of the 4096 MB task for 15 min — the pre-OOM warning (the incident peaked at 99.49%). | Check what the workers churn on — **check temporal first** (the incident playbook); an essential-exit page after this is the OOM landing. |
+| `front-workers-memory-high` | ≥85% of the 4096 MB task for 15 min — the pre-OOM warning (the incident peaked at 99.49%). The NODE_OPTIONS heap cap is 3072 of the 4096 MB, so >85% means native/stack/buffers are eating the remainder (V8 alone OOMs nearer the cap) — the pre-OOM signature. | Check what the workers churn on — **check temporal first** (the incident playbook); an essential-exit page after this is the OOM landing. |
 | `canary-lambda-errors` | The canary itself cannot run (≥3 errors/hour) — monitoring-of-monitoring. | `/aws/lambda/prossima-prod-temporal-canary` logs. |
 | *EventBridge page* (not an alarm) | ANY essential-container exit in the 9 services — pages within seconds, i.e. within one ~4-min OOM loop. Deploys (`UserInitiated`) and migration gate tasks (`family:*` groups) are excluded by construction. | The email carries service, task ARN, stoppedReason, container exit code + reason. Workers OOM → check temporal first. |
 
@@ -2085,6 +2085,11 @@ service entries — anything else in the plan is drift: stop and reconcile.
   essential-exit EventBridge page still covers actual task deaths.
 - The canary checks TEMPORAL only. A deep per-service readiness mesh is
   #134 territory (probe metrics/dashboards), explicitly out of scope.
+- The essential-exit email renders the event's `containers[0]` exit code and
+  reason: ECS does not guarantee the exited container is first in that array,
+  and EventBridge input transformers cannot filter arrays. The PAGE itself is
+  unaffected (the rule matches on `stopCode`); if a field renders empty or
+  wrong, `aws ecs describe-tasks` on the task ARN is the ground truth.
 - Deferred follow-up (filed locally in `.scratch/d7-alarms/issues/06`): a
   DEEP ECS healthCheck on the temporal container (`wget` the same
   DescribeNamespace from inside) — kill/replace semantics would SELF-HEAL

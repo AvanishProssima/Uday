@@ -101,7 +101,7 @@ resource "aws_cloudwatch_metric_alarm" "no_running_task" {
   for_each = local.d7_ecs_services
 
   alarm_name        = "${local.name_prefix}-${each.key}-no-running-task"
-  alarm_description = "ECS service ${each.key} has ZERO running tasks (3 of 5 one-minute LiveTaskCount samples < 1; missing data counts as breaching). WHAT TO DO: aws ecs describe-services --cluster ${local.name_prefix}-ecs --services ${each.value.name}; check the most recent stopped task's stoppedReason (aws ecs list-tasks returns nothing when empty - use the service events and the ${each.key} log group). If a deploy just rolled it, ./scripts/deploy_gate.sh wait ${each.key}."
+  alarm_description = "ECS service ${each.key} has ZERO running tasks (3 of 5 one-minute LiveTaskCount samples < 1; missing data counts as breaching). WHAT TO DO: aws ecs describe-services --cluster ${aws_ecs_cluster.main.name} --services ${each.value.name}; check the most recent stopped task's stoppedReason (aws ecs list-tasks returns nothing when empty - use the service events and the ${each.key} log group). If a deploy just rolled it, ./scripts/deploy_gate.sh wait ${each.key}."
   namespace         = "AWS/ECS"
   metric_name       = "LiveTaskCount"
   dimensions = {
@@ -131,7 +131,7 @@ resource "aws_cloudwatch_metric_alarm" "no_running_task" {
 # hour window; the rotation only fires ~weekly, so any datapoint is news.
 resource "aws_cloudwatch_metric_alarm" "rotation_lambda_errors" {
   alarm_name        = "${local.name_prefix}-rotation-lambda-errors"
-  alarm_description = "The temporal password-rotation redeploy Lambda errored (>= 1 in the last hour). This is the protection that was silently dead before the 2026-09-01 outage: with it failing, the temporal task keeps a STALE DB password until its pool recycles, then every Temporal op fails. WHAT TO DO: aws logs filter-log-events --log-group-name /aws/lambda/${local.name_prefix}-temporal-rotation-redeploy (the PR #151 fix added self-healing log perms, so the failure is now visible); README C5 'Password rotation & recovery' has the manual force-roll one-liner."
+  alarm_description = "The temporal password-rotation redeploy Lambda errored (>= 1 in the last hour). This is the protection that was silently dead before the 2026-09-01 outage: with it failing, the temporal task keeps a STALE DB password until its pool recycles, then every Temporal op fails. WHAT TO DO: aws logs filter-log-events --log-group-name ${aws_cloudwatch_log_group.temporal_rotation_redeploy.name} (the PR #151 fix added self-healing log perms, so the failure is now visible); README C5 'Password rotation & recovery' has the manual force-roll one-liner."
   namespace         = "AWS/Lambda"
   metric_name       = "Errors"
   dimensions = {
@@ -328,7 +328,7 @@ resource "aws_cloudwatch_metric_alarm" "front_workers_memory_high" {
 #     the enumerated services are exactly the alarmed services - one list.
 resource "aws_cloudwatch_event_rule" "essential_exit" {
   name        = "${local.name_prefix}-ecs-task-essential-exit"
-  description = "Pages the alerts topic the moment ANY of the nine long-running ECS services loses a task to an essential-container exit (OOM, crash loop). Deploy stops and migration gate tasks are excluded by construction."
+  description = "Pages the alerts topic the moment ANY of the ${length(local.d7_ecs_services)} long-running ECS services loses a task to an essential-container exit (OOM, crash loop). Deploy stops and migration gate tasks are excluded by construction."
 
   event_pattern = jsonencode({
     source      = ["aws.ecs"]
@@ -352,6 +352,15 @@ resource "aws_cloudwatch_event_rule" "essential_exit" {
 # it to the load-bearing incident fields (service, task ARN, stop reason,
 # container exit code + container reason). No formatter Lambda: EventBridge
 # does the shaping, the topic does the delivery.
+#
+# LIMITATION (documented, not fixable here): containers[0] is an ORDERING
+# ASSUMPTION - ECS does not guarantee the essential-exited container is the
+# first array element, and EventBridge input transformers cannot filter
+# arrays (indexed access is the whole expressiveness). The PAGE always fires
+# (the pattern matches on stopCode, not on the array); only the exit-code and
+# container-reason fields in the text can land on the wrong container or
+# render empty. Ground truth for a page: aws ecs describe-tasks on the task
+# ARN (stopped tasks stay describable) names every container's exitCode.
 resource "aws_cloudwatch_event_target" "essential_exit" {
   rule = aws_cloudwatch_event_rule.essential_exit.name
   arn  = aws_sns_topic.alerts.arn
@@ -624,7 +633,7 @@ resource "aws_lambda_permission" "temporal_canary" {
 # single stray failure while catching any real breakage inside the hour.
 resource "aws_cloudwatch_metric_alarm" "canary_lambda_errors" {
   alarm_name        = "${local.name_prefix}-canary-lambda-errors"
-  alarm_description = "The temporal canary Lambda itself is erroring (>= 3 in the last hour; it runs 12x/hour). This is the MONITOR failing, not temporal: with the canary dead, the DB-dead-while-RUNNING incident class (2026-09-01) is dark again. WHAT TO DO: aws logs filter-log-events --log-group-name /aws/lambda/${local.name_prefix}-temporal-canary; check the function's last error (role/ENI/code), and until it is fixed treat temporal health as manually unverified."
+  alarm_description = "The temporal canary Lambda itself is erroring (>= 3 in the last hour; it runs 12x/hour). This is the MONITOR failing, not temporal: with the canary dead, the DB-dead-while-RUNNING incident class (2026-09-01) is dark again. WHAT TO DO: aws logs filter-log-events --log-group-name ${aws_cloudwatch_log_group.temporal_canary.name}; check the function's last error (role/ENI/code), and until it is fixed treat temporal health as manually unverified."
   namespace         = "AWS/Lambda"
   metric_name       = "Errors"
   dimensions = {
