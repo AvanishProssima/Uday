@@ -2,6 +2,73 @@
 
 # Work history
 
+## D7 ALARMS LIVE — every leg of the outage now pages (added 2026-09-02, final)
+
+**#155 CLOSED on live evidence; the alarms half of #19 done.** PRs #156
+(main D7 PR, 6 commits + a concurrent-session round-2 fix `158b498`),
+#157 (the ENI-contract fix), #158 (the alerts email tfvars) — all merged;
+the surface applied live via THREE saved-plan applies (26 of 30 in the
+first attempt, the failed Lambda tail after #157, then the subscription).
+**LIVE NOW:** the `prossima-prod-alerts` SNS topic (confirmed email
+subscription) + policy; 16 metric alarms; the
+`prossima-prod-ecs-task-essential-exit` EventBridge page; the
+`prossima-prod-temporal-canary` Lambda (rate 5 min). **The trip test
+PASSED** (`set-alarm-state` ALARM → topic metrics delivered=1/failed=0 →
+email in the confirmed inbox → OK, second delivery confirmed) and the
+canary smoke PASSED (`{"state":"healthy","transitioned":false}` — a REAL
+DescribeNamespace round trip: VPC ENI → Cloud Map DNS → the new 7243 SG
+rule → temporal 200). #155 carries the closing evidence; #19's comment
+lists its remaining Secrets-Manager acceptance bookkeeping. Runbook:
+README "Alarms & what to do when they fire" (alarm → recovery pairing +
+the 29+1/0 plan inventory + honest limits).
+
+**The incident→mechanism mapping (why each alarm exists):** rotation
+Lambda failing silently → `rotation-lambda-errors` (>=1/h); temporal
+DB-dead-while-ACTIVE-1/1 → the canary (no liveness surface can see it);
+front-workers OOM loop → the essential-exit page (event-driven: pages
+within one ~4-min loop iteration) + `front-workers-memory-high` (>=85%,
+the incident peaked at 99.49%) + `no-running-task` ×9
+(`LiveTaskCount`<1, missing=breaching); TG health split by MEANING —
+front-api's TG probes the SHALLOW /ready (process down), connectors' the
+substantive D3 /ready (app-DB-down); 5xx thresholds from MEASURED 7-day
+baselines (front-api 223/7d bursts-to-21/h = the constant
+/api/app-status 500 → threshold 10/5min sustained 15min; connectors 0/7d
+→ 2/5min).
+
+**Live-learned facts (do not re-derive):** (1) `RunningTaskCount` does
+NOT exist in this account (containerInsights disabled) — the per-service
+metrics are `LiveTaskCount`/`CPUUtilization`/`MemoryUtilization`; (2)
+temporalio/server 1.25.2 has NO HTTP /health — gRPC-health on 7233 is
+process-liveness only (maintainer-confirmed "doesn't check database
+status"); the HTTP API (grpc-gateway) listens on the frontend rpc
+httpPort 7243 (docker default) and `GET /api/v1/namespaces/{ns}` is a
+DIRECT uncached metadata-manager SQL read — the only probe that fails in
+the DB-dead-while-RUNNING class; (3) the image is alpine
+(busybox wget/nc, no curl) — relevant to the deferred deep-healthCheck
+follow-up (`.scratch/d7-alarms/issues/06`: `wget -qO-
+http://localhost:7243/api/v1/namespaces/default` as an ECS healthCheck
+would SELF-HEAL the stale-password class; needs the D4 gate flow).
+
+**GOTCHAS:** (a) a VPC-attached Lambda's EXECUTION ROLE needs
+`ec2:Create/Describe/DeleteNetworkInterface` — CreateFunction 400s
+without it (PR #157; the `*` resource is unavoidable: ENI ARNs do not
+exist pre-creation — same accepted class as
+ecr:GetAuthorizationToken); (b) an explicit `aws_sns_topic_policy`
+REPLACES the owner default — CloudWatch alarms publish as the
+cloudwatch.amazonaws.com SERVICE principal with NO IAM identity, so the
+policy MUST carry it (SourceAccount-scoped) + account-root + the
+EventBridge statement (SourceArn-scoped) — caught by the Spec review
+round as a P1 that would have silently swallowed all 16 alarm
+notifications; (c) EventBridge input transformers cannot filter arrays —
+`containers[0]` is an ordering assumption for the email's exit-code
+field (the PAGE is unaffected: the rule matches on stopCode); (d) the
+2026-09-02 WSL2 flap cost two plan attempts + one ORPHANED STATE LOCK
+(a plan that dies on an S3 read timeout does NOT always release —
+check the lock's Who/Created + `ps`, then force-unlock with DEPLOY-role
+env); (e) a CONCURRENT session pushed a round-2 review + fix commit to
+the PR mid-flight (`158b498`) — verify foreign commits on your own PR
+before merging, they were good.
+
 ## D5 COMPLETE + CHAT LIVE (deepseek via LiteLLM/Bedrock) — the outage, the onion, and what's still owed (added 2026-09-02, final)
 
 **The product's core feature is LIVE end-to-end**: a real chat run at
