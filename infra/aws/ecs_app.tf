@@ -270,6 +270,11 @@ resource "aws_iam_role_policy" "d2_litellm_task_bedrock" {
           # ids) — profile invocations authorize against this ARN class
           # (account position filled: the profile ARN carries the account id).
           "arn:aws:bedrock:${var.region}:*:inference-profile/*",
+          # The au. profiles route to ap-southeast-2 AND ap-southeast-4 — the
+          # routed leg authorizes against the FOUNDATION-MODEL ARN in the
+          # DESTINATION region (live denial: ap-southeast-4 foundation-model).
+          "arn:aws:bedrock:ap-southeast-4:::foundation-model/*",
+          "arn:aws:bedrock:ap-southeast-4:*:foundation-model/*",
         ]
       },
     ]
