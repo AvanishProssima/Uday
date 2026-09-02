@@ -790,13 +790,22 @@ resource "aws_iam_role_policy" "temporal_rotation_redeploy" {
     Version = "2012-10-17"
     Statement = [
       {
+        # CreateLogGroup on the EXACT group ARN only (not a wildcard): if
+        # the group is ever absent at invoke time the function self-heals
+        # instead of failing silently — the 2026-09-01 incident was
+        # invisible because the deployed group was missing and this action
+        # was absent.
         Sid    = "WriteOwnLogs"
         Effect = "Allow"
         Action = [
+          "logs:CreateLogGroup",
           "logs:CreateLogStream",
           "logs:PutLogEvents",
         ]
-        Resource = "${aws_cloudwatch_log_group.temporal_rotation_redeploy.arn}:*"
+        Resource = [
+          aws_cloudwatch_log_group.temporal_rotation_redeploy.arn,
+          "${aws_cloudwatch_log_group.temporal_rotation_redeploy.arn}:*",
+        ]
       },
       {
         # Exactly one permission on exactly one resource: force a new

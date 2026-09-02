@@ -31,10 +31,15 @@ def handler(event, context):
         print(f"ignoring event for unrelated secret: {resources}")
         return {"status": "ignored"}
 
+    # ECS is one of the boto3 clients that does NOT translate snake_case
+    # kwargs to the API's camelCase parameter names — the parameter is
+    # literally `forceNewDeployment` (snake_case raises ParamValidationError
+    # client-side; this exact bug silently killed every rotation since
+    # 2026-08-26 and caused the 2026-09-01 chat outage).
     response = ecs.update_service(
         cluster=CLUSTER,
         service=SERVICE,
-        force_new_deployment=True,
+        forceNewDeployment=True,
     )
     service = response["service"]
     print(
