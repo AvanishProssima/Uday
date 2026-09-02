@@ -64,3 +64,248 @@ resource "aws_sns_topic_subscription" "alerts_email" {
   protocol  = "email"
   endpoint  = each.value
 }
+
+# (2) The metric alarm set. Every alarm pages the topic on BOTH transitions
+# (alarm and OK) - the OK email is how an on-call reader learns an incident
+# ended without opening the console. Thresholds cite the measured baselines
+# in the file header; they are literals on purpose (GEN2: each is a reviewed
+# number with its evidence in the description, not a knob).
+locals {
+  alerts_actions = [aws_sns_topic.alerts.arn]
+
+  # All nine long-running ECS services, keyed by short name and valued by the
+  # SERVICE RESOURCE (not a string) - the LiveTaskCount dimension reads
+  # .name off the resource, so this map cannot drift from reality. temporal
+  # lives in temporal.tf; the other eight in ecs_app.tf.
+  d7_ecs_services = {
+    core               = aws_ecs_service.core
+    oauth              = aws_ecs_service.oauth
+    connectors         = aws_ecs_service.connectors
+    connectors-workers = aws_ecs_service.connectors_workers
+    tika               = aws_ecs_service.tika
+    litellm            = aws_ecs_service.litellm
+    front-api          = aws_ecs_service.front_api
+    front-workers      = aws_ecs_service.front_workers
+    temporal           = aws_ecs_service.temporal
+  }
+}
+
+# 2a. "Service has zero running tasks" - the alarm the ACTIVE-but-empty
+# failure mode lacked. LiveTaskCount (NOT RunningTaskCount: verified absent
+# in this account, header fact 1). Missing data = BREACHING: a metric that
+# stops existing is itself an incident signal (cluster/service deleted,
+# telemetry path broken), and for a zero-page alarm failing closed is the
+# only sane posture. 3 datapoints of 5 at 60s: a rolling deploy (min-healthy
+# 100%, the service default) never dips below 1, so this only fires on a
+# genuinely empty service.
+resource "aws_cloudwatch_metric_alarm" "no_running_task" {
+  for_each = local.d7_ecs_services
+
+  alarm_name        = "${local.name_prefix}-${each.key}-no-running-task"
+  alarm_description = "ECS service ${each.key} has ZERO running tasks (3 of 5 one-minute LiveTaskCount samples < 1; missing data counts as breaching). WHAT TO DO: aws ecs describe-services --cluster ${local.name_prefix}-ecs --services ${each.value.name}; check the most recent stopped task's stoppedReason (aws ecs list-tasks returns nothing when empty - use the service events and the ${each.key} log group). If a deploy just rolled it, ./scripts/deploy_gate.sh wait ${each.key}."
+  namespace         = "AWS/ECS"
+  metric_name       = "LiveTaskCount"
+  dimensions = {
+    ClusterName = aws_ecs_cluster.main.name
+    ServiceName = each.value.name
+  }
+  statistic           = "Average"
+  period              = 60
+  evaluation_periods  = 5
+  datapoints_to_alarm = 3
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching"
+
+  alarm_actions = local.alerts_actions
+  ok_actions    = local.alerts_actions
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-${each.key}-no-running-task"
+    Phase = "D"
+  })
+}
+
+# 2b. Rotation-Lambda errors - the leg that failed SILENTLY for a week
+# before the 2026-09-01 outage (the Lambda's Errors metric literally holds
+# 4 errors / 5 invocations that day). One failed invocation pages within the
+# hour window; the rotation only fires ~weekly, so any datapoint is news.
+resource "aws_cloudwatch_metric_alarm" "rotation_lambda_errors" {
+  alarm_name        = "${local.name_prefix}-rotation-lambda-errors"
+  alarm_description = "The temporal password-rotation redeploy Lambda errored (>= 1 in the last hour). This is the protection that was silently dead before the 2026-09-01 outage: with it failing, the temporal task keeps a STALE DB password until its pool recycles, then every Temporal op fails. WHAT TO DO: aws logs filter-log-events --log-group-name /aws/lambda/${local.name_prefix}-temporal-rotation-redeploy (the PR #151 fix added self-healing log perms, so the failure is now visible); README C5 'Password rotation & recovery' has the manual force-roll one-liner."
+  namespace         = "AWS/Lambda"
+  metric_name       = "Errors"
+  dimensions = {
+    FunctionName = aws_lambda_function.temporal_rotation_redeploy.function_name
+  }
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = local.alerts_actions
+  ok_actions    = local.alerts_actions
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-rotation-lambda-errors"
+    Phase = "D"
+  })
+}
+
+# 2c. ALB target-group health. Two DIFFERENT meanings, deliberately separate
+# resources (not a for_each): the front-api TG probes the SHALLOW
+# /api/healthz/ready (checks nothing by design - drain/liveness), so its
+# unhealthiness means the front-api PROCESS is down or shutting down; the
+# connectors TG probes the substantive D3 /ready (a real DB round trip), so
+# its unhealthiness means the app DB (or connectors itself) is failing -
+# that is the app-DB-down page for the public surface. 3 of 5 one-minute
+# samples ignores grace-period boot flaps and deploy re-registrations.
+resource "aws_cloudwatch_metric_alarm" "tg_unhealthy_front_api" {
+  alarm_name        = "${local.name_prefix}-front-api-tg-unhealthy"
+  alarm_description = "front-api ALB target group reports unhealthy targets (3 of 5 one-minute samples >= 1). The TG probes /api/healthz/ready - SHALLOW by design (checks nothing but drain state) - so this firing means the front-api process is down, shutting down, or failing to register. WHAT TO DO: aws elbv2 describe-target-health --target-group-arn <front-api TG>; then the front-api log group and the service's stopped-task reasons. If the whole app is erroring instead, the DB-down signal is the connectors TG / the no-running-task alarms."
+  namespace         = "AWS/ApplicationELB"
+  metric_name       = "UnHealthyHostCount"
+  dimensions = {
+    TargetGroup  = aws_lb_target_group.front_api.arn_suffix
+    LoadBalancer = aws_lb.app.arn_suffix
+  }
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 5
+  datapoints_to_alarm = 3
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = local.alerts_actions
+  ok_actions    = local.alerts_actions
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-front-api-tg-unhealthy"
+    Phase = "D"
+  })
+}
+
+resource "aws_cloudwatch_metric_alarm" "tg_unhealthy_connectors" {
+  alarm_name        = "${local.name_prefix}-connectors-tg-unhealthy"
+  alarm_description = "connectors ALB target group reports unhealthy targets (3 of 5 one-minute samples >= 1). The TG probes the SUBSTANTIVE D3 /ready (a real SELECT through the Sequelize pool), so this firing usually means the app Postgres is unreachable/failing auth - or connectors itself is. WHAT TO DO: curl a connectors task :3002/ready from in-VPC (the 503 body names the failed dependency); then the app DB (RDS console/events); the front-api 5xx and no-running-task alarms tell you how far it has spread."
+  namespace         = "AWS/ApplicationELB"
+  metric_name       = "UnHealthyHostCount"
+  dimensions = {
+    TargetGroup  = aws_lb_target_group.connectors.arn_suffix
+    LoadBalancer = aws_lb.app.arn_suffix
+  }
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 5
+  datapoints_to_alarm = 3
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = local.alerts_actions
+  ok_actions    = local.alerts_actions
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-connectors-tg-unhealthy"
+    Phase = "D"
+  })
+}
+
+# 2d. Target 5xx. front-api: threshold 10 per 5 min sustained 15 min - the
+# /api/app-status route 500s CONSTANTLY (STATUS_PAGE_API_TOKEN unset,
+# tracked separately; 223 in 7d, hourly bursts to 21 - header fact 3), so a
+# near-zero threshold would page on background noise; 10/5min is >20x the
+# worst observed BURST rate and still far below a real everything-500s
+# incident. Honest limit (also in the README): at beta traffic a pure-DB
+# outage may not reach 10/5min on front-api - the DB-down signal is the
+# connectors TG alarm above; this one catches volume breakage (floods,
+# systematic route failures). connectors: baseline is literally 0 5xx in 7d
+# (webhook path only), so 2 in 10 minutes is near-zero-tolerant and clean.
+resource "aws_cloudwatch_metric_alarm" "tg_5xx_front_api" {
+  alarm_name        = "${local.name_prefix}-front-api-target-5xx"
+  alarm_description = "front-api served >= 10 target 5xx per 5 minutes, sustained 15 minutes. Threshold is deliberately above the constant /api/app-status 500 background (223/7d, bursts to 21/hour - STATUS_PAGE_API_TOKEN, tracked separately). WHAT TO DO: aws logs filter-log-events on the front-api group for the window; ALB access logs in the alb-logs bucket name the routes. Known constant: /api/app-status 500s - exclude it mentally before diagnosing."
+  namespace         = "AWS/ApplicationELB"
+  metric_name       = "HTTPCode_Target_5XX_Count"
+  dimensions = {
+    TargetGroup  = aws_lb_target_group.front_api.arn_suffix
+    LoadBalancer = aws_lb.app.arn_suffix
+  }
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 3
+  datapoints_to_alarm = 3
+  threshold           = 10
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = local.alerts_actions
+  ok_actions    = local.alerts_actions
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-front-api-target-5xx"
+    Phase = "D"
+  })
+}
+
+resource "aws_cloudwatch_metric_alarm" "tg_5xx_connectors" {
+  alarm_name        = "${local.name_prefix}-connectors-target-5xx"
+  alarm_description = "connectors served >= 2 target 5xx per 5 minutes (2 consecutive samples). Baseline is ZERO (7-day measured, webhook-only surface) - any pair of 5xx is news. WHAT TO DO: aws logs filter-log-events on the connectors group; webhook-provider retries will stack while it is down, so check whether the /ready DB signal fired too (that would make it a DB incident, not a webhook-handler bug)."
+  namespace         = "AWS/ApplicationELB"
+  metric_name       = "HTTPCode_Target_5XX_Count"
+  dimensions = {
+    TargetGroup  = aws_lb_target_group.connectors.arn_suffix
+    LoadBalancer = aws_lb.app.arn_suffix
+  }
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 2
+  datapoints_to_alarm = 2
+  threshold           = 2
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = local.alerts_actions
+  ok_actions    = local.alerts_actions
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-connectors-target-5xx"
+    Phase = "D"
+  })
+}
+
+# 2e. front-workers memory pressure - the pre-OOM early warning (the approved
+# stretch item). The 2026-09-01 OOM loop walked MemoryUtilization to 99.49%
+# of the 4096 MB task before each exit-137; normal avg-max is ~55%. 85% for
+# 15 minutes catches the climb while there is still ~600 MB of headroom to
+# diagnose in. NOTE: the metric exists WITHOUT Container Insights in this
+# account (header fact 1); if it ever disappears, this alarm goes
+# INSUFFICIENT_DATA (notBreaching) - the no-running-task and essential-exit
+# alarms still cover the actual kill.
+resource "aws_cloudwatch_metric_alarm" "front_workers_memory_high" {
+  alarm_name        = "${local.name_prefix}-front-workers-memory-high"
+  alarm_description = "front-workers memory utilization >= 85% of its 4096 MB task limit for 15 minutes (normal avg-max ~55%; the 2026-09-01 OOM loop peaked at 99.49%). The NODE_OPTIONS heap cap is 3072 - pressure above 85% means native/stack/buffers are eating the remainder, the pre-OOM signature. WHAT TO DO: this is the EARLY warning - the task has not died yet. Check what the workers are churning on (front-workers log group; retry storms against a down dependency are the known cause - check temporal FIRST per the incident playbook). An essential-exit page following this alarm is the OOM landing."
+  namespace         = "AWS/ECS"
+  metric_name       = "MemoryUtilization"
+  dimensions = {
+    ClusterName = aws_ecs_cluster.main.name
+    ServiceName = aws_ecs_service.front_workers.name
+  }
+  statistic           = "Average"
+  period              = 300
+  evaluation_periods  = 3
+  datapoints_to_alarm = 3
+  threshold           = 85
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = local.alerts_actions
+  ok_actions    = local.alerts_actions
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-front-workers-memory-high"
+    Phase = "D"
+  })
+}
