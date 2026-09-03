@@ -2031,6 +2031,11 @@ PREREQUISITE: merge + let `build-aws` rebuild the front images first — the
 task defs pin `:latest`, so stage-2 tasks launch with whatever the tag
 points at (the D6 code must be IN the image before the env flips).
 
+Known nuance in the window this ordering creates (new image, old env:
+`REGION=us-central1`): the new `isMainRegion()` returns false under the
+legacy value, so the poke coupons gate (its sole consumer) closes until
+stage 2 lands the env — internal tool, cosmetic, minutes.
+
 ### Post-roll verification (the D6 DoD battery)
 
 1. env-check boot lines clean on `REGION` (the probe now asserts the union).
