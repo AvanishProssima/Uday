@@ -17,6 +17,7 @@ import type {
 } from "@app/temporal/agent_loop/lib/types";
 import type { ModelIdType } from "@app/types/assistant/models/types";
 import { Err, Ok } from "@app/types/shared/result";
+import { assertNever } from "@app/types/shared/utils/assert_never";
 import { safeParseJSON } from "@app/types/shared/utils/json_utils";
 import { CancelledFailure, heartbeat, sleep } from "@temporalio/activity";
 
@@ -436,7 +437,12 @@ export async function getOutputFromLLMStream(
           });
 
           const currentRegion = regionsConfig.getCurrentRegion();
-          let region: "us" | "eu";
+          // Persisted provenance label on reasoning contents (write-only
+          // metadata today; schema types it string | null). assertNever keeps
+          // this switch compile-forced over the region union — the D6 review
+          // caught this site missing ap-southeast-2 only because the old
+          // default threw at runtime instead of failing to typecheck.
+          let region: "us" | "eu" | "au";
           switch (currentRegion) {
             case "europe-west1":
               region = "eu";
@@ -444,8 +450,11 @@ export async function getOutputFromLLMStream(
             case "us-central1":
               region = "us";
               break;
+            case "ap-southeast-2":
+              region = "au";
+              break;
             default:
-              throw new Error(`Unexpected region: ${currentRegion}`);
+              assertNever(currentRegion);
           }
 
           // Add reasoning content to contents array

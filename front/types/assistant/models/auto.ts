@@ -19,9 +19,9 @@ import {
   GPT_5_6_SOL_MODEL_ID,
 } from "./openai";
 import type {
-  ModelConfigurationType,
   ModelProviderIdType,
   ReasoningEffort,
+  StaticModelConfigurationType,
 } from "./types";
 import { GROK_3_MINI_MODEL_ID, GROK_4_5_MODEL_ID } from "./xai";
 
@@ -177,12 +177,12 @@ export const MODEL_STREAMS: Record<ModelStreamIdType, ModelStreamCandidate[]> =
   };
 
 // All fields other than the ids are placeholders to satisfy
-// ModelConfigurationType: a meta-model is dynamically routed to a real model
-// before it is ever used to run a completion.
+// StaticModelConfigurationType: a meta-model is dynamically routed to a real
+// model before it is ever used to run a completion.
 function makeMetaModelConfig(
   id: ModelStreamIdType,
   { displayName, description }: { displayName: string; description: string }
-): ModelConfigurationType {
+): StaticModelConfigurationType {
   return {
     providerId: id,
     modelId: id,
@@ -211,26 +211,25 @@ function makeMetaModelConfig(
     tokenizer: { type: "tiktoken", base: "o200k_base" },
     regionalAvailability: {
       "us-central1": true,
+      "ap-southeast-2": true,
       "europe-west1": true,
     },
   };
 }
 
-export const AUTO_MODEL_CONFIG: ModelConfigurationType = makeMetaModelConfig(
-  AUTO_MODEL_ID,
-  {
+export const AUTO_MODEL_CONFIG: StaticModelConfigurationType =
+  makeMetaModelConfig(AUTO_MODEL_ID, {
     displayName: "Auto",
     description: "Let's Dust select the best model for the task.",
-  }
-);
+  });
 
-export const AUTO_FAST_MODEL_CONFIG: ModelConfigurationType =
+export const AUTO_FAST_MODEL_CONFIG: StaticModelConfigurationType =
   makeMetaModelConfig(AUTO_FAST_MODEL_ID, {
     displayName: "Fast",
     description: "Fast models for simple tasks.",
   });
 
-export const AUTO_COMPLEX_MODEL_CONFIG: ModelConfigurationType =
+export const AUTO_COMPLEX_MODEL_CONFIG: StaticModelConfigurationType =
   makeMetaModelConfig(AUTO_COMPLEX_MODEL_ID, {
     displayName: "Complex",
     description: "Powerful models for heavy tasks.",

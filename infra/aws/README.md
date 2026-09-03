@@ -1988,6 +1988,69 @@ keeps serving natively. If deepseek-v3p2 must stay up through a proxy
 outage, the only lever is de-registering it (or a front image where its
 selection is disabled) — there is no native endpoint to fall back to.
 
+## Phase D6 — Region config: single-region ap-southeast-2 (#18)
+
+The front family's tasks run with the honest AWS region
+(`local.front_region = "ap-southeast-2"`); the **connectors family keeps
+`local.app_region = "us-central1"`** — its `REGION` is a webhook-router
+sharding key with its own union copy in the connectors workspace, and
+flipping it needs the webhook-router read-path audit (D6 follow-up ticket).
+The code tolerates BOTH values (the union keeps `us-central1`), so the
+rollback is the one local + the same flow below.
+
+The D6 code also ships the legacy-stamp alias (`isSameLogicalRegion`):
+WorkOS metadata, session data, and the 24h-TTL `workspace-region:*` cache
+carry pre-flip `us-central1` stamps that refer to THIS deployment — the
+alias keeps login/auth-context working through the cache window without an
+operational flush.
+
+### Rolling D6 (the D4 flow verbatim, D5-stage-C shape)
+
+```bash
+# Stage 1 — register front-migrate's new revision FIRST (the gate runs it).
+./tf.sh plan -out=d6-stage1.tfplan -target=aws_ecs_task_definition.front_migrate
+./tf.sh apply d6-stage1.tfplan && rm d6-stage1.tfplan
+
+# Gate (SAME SHELL, fresh assumed-role env — see the D5 runbook's assume
+# snippet): must pass 3/3.
+./scripts/deploy_gate.sh pre-deploy
+
+# Stage 2 — the front defs + services (the env lands on running services).
+./tf.sh plan -out=d6-stage2.tfplan \
+  -target=aws_ecs_task_definition.front_api \
+  -target=aws_ecs_task_definition.front_workers \
+  -target=aws_ecs_service.front_api \
+  -target=aws_ecs_service.front_workers
+./tf.sh apply d6-stage2.tfplan && rm d6-stage2.tfplan
+
+./scripts/deploy_gate.sh wait front-api front-workers
+./scripts/deploy_gate.sh post-deploy
+```
+
+PREREQUISITE: merge + let `build-aws` rebuild the front images first — the
+task defs pin `:latest`, so stage-2 tasks launch with whatever the tag
+points at (the D6 code must be IN the image before the env flips).
+
+Known nuance in the window this ordering creates (new image, old env:
+`REGION=us-central1`): the new `isMainRegion()` returns false under the
+legacy value, so the poke coupons gate (its sole consumer) closes until
+stage 2 lands the env — internal tool, cosmetic, minutes.
+
+### Post-roll verification (the D6 DoD battery)
+
+1. env-check boot lines clean on `REGION` (the probe now asserts the union).
+2. `[MODELS_DEBUG]` count > 0 in front-api logs (opening any workspace
+   trips it) — the model catalog under the new region value.
+3. A REAL chat message completes (`inferenceProvider: litellm`,
+   deepseek-chat) — the endpoint-routing invariant proven in production.
+4. An EXISTING user logs in and the app loads (auth-context 200) — the
+   alias-guard proof through the stale-cache window.
+
+### Rollback
+
+Revert `local.front_region` to `"us-central1"` and rerun the same two-stage
+flow (no code rollback needed — the union keeps both values).
+
 
 ## Phase D7 — Alarms & paging (`alarms.tf`, #155/#19)
 

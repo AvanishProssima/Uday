@@ -20,6 +20,7 @@ import { SANDBOX_TRUST_ENV_VARS } from "@app/lib/api/sandbox/trust_env";
 import type { Authenticator } from "@app/lib/auth";
 import type { SandboxResource } from "@app/lib/resources/sandbox_resource";
 import logger from "@app/logger/logger";
+import type { RegionType } from "@app/types/region";
 import { isDevelopment } from "@app/types/shared/env";
 import { Err, Ok, type Result } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
@@ -57,14 +58,25 @@ const MITM_SYSTEM_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt";
 // moment the sandbox boots and the bundle self-heal never fires.
 const MITM_CA_BUNDLE_MARKER_PATH = "/etc/dust/.ca-bundle.merged";
 
-const REGION_PROXY_PREFIX = {
+// Region -> subdomain prefix of the dust.tt sandbox-egress hosts. Only the
+// GCP-era regions have one; the AWS region (ap-southeast-2) has NO dust.tt
+// egress host — its proxy is deployed and configured via EGRESS_PROXY_HOST
+// (the E6 ticket owns that deployment), so the default below must fail loud
+// rather than fabricate a dead hostname.
+const REGION_PROXY_PREFIX: Partial<Record<RegionType, string>> = {
   "europe-west1": "eu",
   "us-central1": "us",
-} as const;
+};
 
 function getDefaultProxyHost(): string {
   const region = regionConfig.getCurrentRegion();
-  return `${REGION_PROXY_PREFIX[region]}.sandbox-egress.dust.tt`;
+  const prefix = REGION_PROXY_PREFIX[region];
+  if (!prefix) {
+    throw new Error(
+      `No sandbox egress proxy host for region ${region}: EGRESS_PROXY_HOST must be set`
+    );
+  }
+  return `${prefix}.sandbox-egress.dust.tt`;
 }
 
 function getProxyHost(): string {

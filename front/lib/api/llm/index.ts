@@ -61,7 +61,11 @@ function getRegionFilter(auth: Authenticator): ValueFilter<Region> | undefined {
   const dustRegion = multiRegionsConfig.getCurrentRegion();
 
   const regionalModelsOnly = auth.getNonNullableWorkspace().regionalModelsOnly;
-  if (dustRegion === "us-central1" || !regionalModelsOnly) {
+  // The regional-models endpoint restriction exists for the EU deployment
+  // (regionalModelsOnly workspaces served by EUROPE-registry endpoints only).
+  // Every other region — the AWS single-region deployment included — is
+  // unrestricted, exactly as us-central1 always was.
+  if (dustRegion !== "europe-west1" || !regionalModelsOnly) {
     return undefined;
   }
 

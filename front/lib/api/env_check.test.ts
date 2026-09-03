@@ -289,6 +289,29 @@ describe("runEnvChecks (S3-aware storage — gap-closure GAP 2)", () => {
       }
     );
   });
+
+  // D6: the REGION probe asserts the value is a legal region-union member —
+  // a typo'd region fails the boot check instead of surfacing later as a bad
+  // cast on the login-callback + LLM paths.
+  it("fails the boot check on a REGION value outside the union (D6)", () => {
+    withEnv({ REGION: "ap-southeast-1" }, () => {
+      const report = runEnvChecks();
+      const hit = report.criticalFailed.find((r) => r.envVar === "REGION");
+      expect(hit).toBeDefined();
+      // "placeholder" is the not-missing failure bucket: the value is set
+      // but rejected — distinguishable from the old set-ness-only probe.
+      expect(hit?.outcome).toBe("placeholder");
+    });
+  });
+
+  it("passes the REGION check for the AWS deployment value (D6)", () => {
+    withEnv({ REGION: "ap-southeast-2" }, () => {
+      const report = runEnvChecks();
+      expect(
+        report.criticalFailed.find((r) => r.envVar === "REGION")
+      ).toBeUndefined();
+    });
+  });
 });
 
 describe("warnIfTemporalPlaintext (C5 mTLS opt-out visibility)", () => {

@@ -23,6 +23,9 @@ export const REGIONAL_MODELS_ONLY_TOGGLE_CONFIG: Record<
     icon: <RegionalFlag region="europe-west1" size={32} />,
   },
   "us-central1": null,
+  // The regional-models restriction is an EU deployment concept; the AWS
+  // single-region deployment has no regional model tier to restrict to.
+  "ap-southeast-2": null,
 };
 
 interface RegionalModelsOnlyToggleProps {

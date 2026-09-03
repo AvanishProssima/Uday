@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { DUST_STREAM_ENDPOINTS } from "@app/lib/llms/stream";
+import { REGION_MAPPING } from "@app/lib/llms/types/region_mapping";
 import { sortEndpointsByPreferredRegion } from "@app/lib/llms/utils/sort_endpoints";
 import { STREAM_ENDPOINTS } from "@app/lib/model_constructors/stream";
 import type { Host } from "@app/lib/model_constructors/types/hosts";
@@ -189,6 +190,124 @@ describe("sortEndpointsByPreferredRegion", () => {
       );
 
       expect(sorted.map((e) => e.id)).toEqual(["litellm", "native"]);
+    });
+  });
+
+  describe("ap-southeast-2 (D6): model routing identical to us-central1", () => {
+    // D6 added the AWS single-region deployment value to the region union and
+    // mapped it to GLOBAL — exactly what us-central1 maps to. The invariant
+    // (the L4 incident class): flipping REGION from us-central1 to
+    // ap-southeast-2 must not move endpoint selection by one position.
+    // Record<RegionType, Region> makes a MISSING entry a type error, but a
+    // WRONG value would typecheck fine — the mapping-equality case below is
+    // the runtime half of that proof, and the ordering cases run the real
+    // shapes under both mappings asserting identical output.
+    it("maps ap-southeast-2 to GLOBAL, the same value as us-central1", () => {
+      expect(REGION_MAPPING["ap-southeast-2"]).toBe(GLOBAL);
+      expect(REGION_MAPPING["ap-southeast-2"]).toBe(
+        REGION_MAPPING["us-central1"]
+      );
+    });
+
+    const orderUnderBothMappings = (
+      endpoints: TestEndpoint[],
+      preferredHost: Host | null
+    ): string[] => {
+      const underAws = sortEndpointsByPreferredRegion(
+        endpoints,
+        REGION_MAPPING["ap-southeast-2"],
+        preferredHost
+      ).map((e) => e.id);
+      const underGcpMain = sortEndpointsByPreferredRegion(
+        endpoints,
+        REGION_MAPPING["us-central1"],
+        preferredHost
+      ).map((e) => e.id);
+      expect(underAws).toEqual(underGcpMain);
+      return underAws;
+    };
+
+    it("keeps both-registered models on litellm via the host preference", () => {
+      const order = orderUnderBothMappings(
+        [
+          { id: "native", region: GLOBAL, host: ANTHROPIC_HOST },
+          { id: "litellm", region: GLOBAL, host: LITELLM_HOST },
+        ],
+        LITELLM_HOST
+      );
+      expect(order).toEqual(["litellm", "native"]);
+    });
+
+    it("keeps litellm-only models (the deepseek-v3p2 shape) on their single endpoint", () => {
+      const order = orderUnderBothMappings(
+        [{ id: "litellm-only", region: GLOBAL, host: LITELLM_HOST }],
+        LITELLM_HOST
+      );
+      expect(order).toEqual(["litellm-only"]);
+    });
+
+    it("keeps native-only models on their single endpoint", () => {
+      const order = orderUnderBothMappings(
+        [{ id: "native-only", region: GLOBAL, host: ANTHROPIC_HOST }],
+        LITELLM_HOST
+      );
+      expect(order).toEqual(["native-only"]);
+    });
+
+    it("preserves the Mistral shape (sole region match still beats host preference)", () => {
+      const order = orderUnderBothMappings(
+        [
+          { id: "native", region: EUROPE, host: ANTHROPIC_HOST },
+          { id: "litellm", region: GLOBAL, host: LITELLM_HOST },
+        ],
+        LITELLM_HOST
+      );
+      expect(order).toEqual(["litellm", "native"]);
+    });
+
+    describe("against the real registry", () => {
+      it("selects the litellm twin for a both-registered model under both mappings", () => {
+        const endpoints = Object.entries(STREAM_ENDPOINTS)
+          .filter(([id]) => id.split("/")[1] === "claude-sonnet-4-6")
+          .map(([, endpoint]) => endpoint);
+        const hosts = new Set(endpoints.map((e) => e.host));
+        expect(hosts.has(LITELLM_HOST)).toBe(true);
+        expect(hosts.has(ANTHROPIC_HOST)).toBe(true);
+
+        const winnerUnderAws = sortEndpointsByPreferredRegion(
+          endpoints,
+          REGION_MAPPING["ap-southeast-2"],
+          LITELLM_HOST
+        )[0];
+        const winnerUnderGcpMain = sortEndpointsByPreferredRegion(
+          endpoints,
+          REGION_MAPPING["us-central1"],
+          LITELLM_HOST
+        )[0];
+        expect(winnerUnderAws.id).toBe(winnerUnderGcpMain.id);
+        expect(winnerUnderAws.host).toBe(LITELLM_HOST);
+      });
+
+      it("keeps litellm-only deepseek-v3p2 on its single endpoint under both mappings", () => {
+        const endpoints = Object.entries(STREAM_ENDPOINTS)
+          .filter(([id]) => id.split("/")[1] === "deepseek-v3p2")
+          .map(([, endpoint]) => endpoint);
+        // The documented D5 asymmetry: deepseek-v3p2 has NO native fallback.
+        expect(endpoints).toHaveLength(1);
+        expect(endpoints[0].host).toBe(LITELLM_HOST);
+
+        const winnerUnderAws = sortEndpointsByPreferredRegion(
+          endpoints,
+          REGION_MAPPING["ap-southeast-2"],
+          LITELLM_HOST
+        )[0];
+        const winnerUnderGcpMain = sortEndpointsByPreferredRegion(
+          endpoints,
+          REGION_MAPPING["us-central1"],
+          LITELLM_HOST
+        )[0];
+        expect(winnerUnderAws.id).toBe(winnerUnderGcpMain.id);
+      });
     });
   });
 

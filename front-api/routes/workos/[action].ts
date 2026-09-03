@@ -5,7 +5,10 @@ import {
 } from "@app/lib/api/audit/workos_audit";
 import config from "@app/lib/api/config";
 import { performLogin } from "@app/lib/api/login";
-import { config as multiRegionsConfig } from "@app/lib/api/regions/config";
+import {
+  isSameLogicalRegion,
+  config as multiRegionsConfig,
+} from "@app/lib/api/regions/config";
 import { checkUserRegionAffinity } from "@app/lib/api/regions/lookup";
 import { authenticateWithWorkOSCode } from "@app/lib/api/workos/authenticate";
 import { getWorkOS } from "@app/lib/api/workos/client";
@@ -483,6 +486,14 @@ async function handleCallback(ctx: Context) {
         "Invalid target region during WorkOS callback"
       );
       targetRegion = multiRegionsConfig.getCurrentRegion();
+    }
+
+    // D6: the AWS deployment ran as us-central1 until the region flip;
+    // tokens/metadata stamped with the legacy value refer to THIS
+    // deployment — treat them as the current region instead of redirecting
+    // to a nonexistent second region.
+    if (targetRegion && isSameLogicalRegion(targetRegion, currentRegion)) {
+      targetRegion = currentRegion;
     }
 
     if (targetRegion !== currentRegion) {

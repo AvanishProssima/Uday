@@ -1,4 +1,4 @@
-import type { ModelConfigurationType } from "./types";
+import type { StaticModelConfigurationType } from "./types";
 
 // Pointing to mistral large 3 as of 2025-12-05
 // https://docs.mistral.ai/models/mistral-large-3-25-12
@@ -13,7 +13,7 @@ export const MISTRAL_MEDIUM_3_5_MODEL_ID = "mistral-medium-3-5" as const;
 // https://docs.mistral.ai/models/mistral-small-3-2-25-06
 export const MISTRAL_SMALL_MODEL_ID = "mistral-small-latest" as const;
 export const MISTRAL_CODESTRAL_MODEL_ID = "codestral-latest" as const;
-export const MISTRAL_LARGE_MODEL_CONFIG: ModelConfigurationType = {
+export const MISTRAL_LARGE_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "mistral",
   modelId: MISTRAL_LARGE_MODEL_ID,
   displayName: "Mistral Large",
@@ -38,10 +38,11 @@ export const MISTRAL_LARGE_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": false,
+    "ap-southeast-2": false,
     "europe-west1": true,
   },
 };
-export const MISTRAL_MEDIUM_MODEL_CONFIG: ModelConfigurationType = {
+export const MISTRAL_MEDIUM_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "mistral",
   modelId: MISTRAL_MEDIUM_MODEL_ID,
   displayName: "Mistral Medium",
@@ -66,10 +67,11 @@ export const MISTRAL_MEDIUM_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": false,
+    "ap-southeast-2": false,
     "europe-west1": true,
   },
 };
-export const MISTRAL_MEDIUM_3_5_MODEL_CONFIG: ModelConfigurationType = {
+export const MISTRAL_MEDIUM_3_5_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "mistral",
   modelId: MISTRAL_MEDIUM_3_5_MODEL_ID,
   displayName: "Mistral Medium 3.5",
@@ -96,10 +98,11 @@ export const MISTRAL_MEDIUM_3_5_MODEL_CONFIG: ModelConfigurationType = {
   supportsResponseFormat: true,
   regionalAvailability: {
     "us-central1": false,
+    "ap-southeast-2": false,
     "europe-west1": true,
   },
 };
-export const MISTRAL_SMALL_MODEL_CONFIG: ModelConfigurationType = {
+export const MISTRAL_SMALL_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "mistral",
   modelId: MISTRAL_SMALL_MODEL_ID,
   displayName: "Mistral Small",
@@ -124,10 +127,11 @@ export const MISTRAL_SMALL_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": false,
+    "ap-southeast-2": false,
     "europe-west1": true,
   },
 };
-export const MISTRAL_CODESTRAL_MODEL_CONFIG: ModelConfigurationType = {
+export const MISTRAL_CODESTRAL_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "mistral",
   modelId: MISTRAL_CODESTRAL_MODEL_ID,
   displayName: "Mistral Codestral",
@@ -153,6 +157,7 @@ export const MISTRAL_CODESTRAL_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": false,
+    "ap-southeast-2": false,
     "europe-west1": true,
   },
 };

@@ -24,6 +24,8 @@ export function RegionalFlag({
       );
     case "us-central1":
       return null;
+    case "ap-southeast-2":
+      return null;
     default:
       assertNeverAndIgnore(region);
       return null;

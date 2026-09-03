@@ -1,4 +1,4 @@
-import type { ModelConfigurationType } from "./types";
+import type { StaticModelConfigurationType } from "./types";
 
 export const FIREWORKS_DEEPSEEK_V3P2_MODEL_ID =
   "accounts/fireworks/models/deepseek-v3p2" as const;
@@ -18,100 +18,107 @@ export const FIREWORKS_GLM_5_MODEL_ID =
   "accounts/fireworks/models/glm-5" as const;
 export const FIREWORKS_GLM_5P2_MODEL_ID =
   "accounts/fireworks/models/glm-5p2" as const;
-export const FIREWORKS_DEEPSEEK_V3P2_MODEL_CONFIG: ModelConfigurationType = {
-  providerId: "fireworks",
-  modelMaker: "deepseek",
-  modelId: FIREWORKS_DEEPSEEK_V3P2_MODEL_ID,
-  displayName: "DeepSeek V3.2 (Fireworks)",
-  contextSize: 163_800,
-  recommendedTopK: 32,
-  recommendedExhaustiveTopK: 64,
-  largeModel: true,
-  description:
-    "DeepSeek's V3.2 model with high computational efficiency and superior reasoning (163.8k context, served via Fireworks).",
-  shortDescription: "DeepSeek's V3.2 model.",
-  isLegacy: true,
-  isLatest: false,
-  generationTokensCount: 2048,
-  supportsVision: false,
-  // TODO(2025-12-03 pierre) Deepseek V3.2 reasoning support requires a bit more work
-  // https://api-docs.deepseek.com/guides/thinking_mode
-  supportedReasoningEfforts: {
-    none: true,
-    light: false,
-    medium: false,
-    high: false,
-  },
-  defaultReasoningEffort: "none",
-  supportsResponseFormat: true,
-  availableIfOneOf: {
-    featureFlag: "fireworks_new_model_feature",
-  },
-  tokenizer: { type: "tiktoken", base: "o200k_base" },
-  regionalAvailability: {
-    "us-central1": true,
-    "europe-west1": false,
-  },
-};
-export const FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG: ModelConfigurationType = {
-  providerId: "fireworks",
-  modelMaker: "deepseek",
-  modelId: FIREWORKS_DEEPSEEK_V4_PRO_MODEL_ID,
-  displayName: "DeepSeek V4 Pro (Fireworks)",
-  contextSize: 1_000_000,
-  recommendedTopK: 32,
-  recommendedExhaustiveTopK: 64,
-  largeModel: true,
-  description:
-    "DeepSeek's V4 Pro Mixture-of-Experts model with frontier reasoning, advanced coding, and 1M context (served via Fireworks).",
-  shortDescription: "DeepSeek's V4 Pro model.",
-  isLegacy: false,
-  isLatest: true,
-  generationTokensCount: 64_000,
-  supportsVision: false,
-  supportedReasoningEfforts: {
-    none: true,
-    light: false,
-    medium: false,
-    high: false,
-  },
-  defaultReasoningEffort: "none",
-  supportsResponseFormat: true,
-  tokenizer: { type: "tiktoken", base: "o200k_base" },
-  regionalAvailability: {
-    "us-central1": true,
-    "europe-west1": false,
-  },
-};
-export const FIREWORKS_KIMI_K2_INSTRUCT_MODEL_CONFIG: ModelConfigurationType = {
-  providerId: "fireworks",
-  modelMaker: "moonshot",
-  modelId: FIREWORKS_KIMI_K2_INSTRUCT_MODEL_ID,
-  displayName: "Kimi K2 Instruct (Fireworks)",
-  contextSize: 131_072,
-  recommendedTopK: 32,
-  recommendedExhaustiveTopK: 64,
-  largeModel: true,
-  description: "Kimi's K2 Instruct model (131k context, served via Fireworks).",
-  shortDescription: "Kimi's K2 Instruct model.",
-  isLegacy: false,
-  isLatest: false,
-  generationTokensCount: 2048,
-  supportsVision: false,
-  supportedReasoningEfforts: {
-    none: false,
-    light: true,
-    medium: false,
-    high: false,
-  },
-  defaultReasoningEffort: "light",
-  tokenizer: { type: "tiktoken", base: "o200k_base" },
-  regionalAvailability: {
-    "us-central1": true,
-    "europe-west1": false,
-  },
-};
-export const FIREWORKS_KIMI_K2P5_MODEL_CONFIG: ModelConfigurationType = {
+export const FIREWORKS_DEEPSEEK_V3P2_MODEL_CONFIG: StaticModelConfigurationType =
+  {
+    providerId: "fireworks",
+    modelMaker: "deepseek",
+    modelId: FIREWORKS_DEEPSEEK_V3P2_MODEL_ID,
+    displayName: "DeepSeek V3.2 (Fireworks)",
+    contextSize: 163_800,
+    recommendedTopK: 32,
+    recommendedExhaustiveTopK: 64,
+    largeModel: true,
+    description:
+      "DeepSeek's V3.2 model with high computational efficiency and superior reasoning (163.8k context, served via Fireworks).",
+    shortDescription: "DeepSeek's V3.2 model.",
+    isLegacy: true,
+    isLatest: false,
+    generationTokensCount: 2048,
+    supportsVision: false,
+    // TODO(2025-12-03 pierre) Deepseek V3.2 reasoning support requires a bit more work
+    // https://api-docs.deepseek.com/guides/thinking_mode
+    supportedReasoningEfforts: {
+      none: true,
+      light: false,
+      medium: false,
+      high: false,
+    },
+    defaultReasoningEffort: "none",
+    supportsResponseFormat: true,
+    availableIfOneOf: {
+      featureFlag: "fireworks_new_model_feature",
+    },
+    tokenizer: { type: "tiktoken", base: "o200k_base" },
+    regionalAvailability: {
+      "us-central1": true,
+      "ap-southeast-2": true,
+      "europe-west1": false,
+    },
+  };
+export const FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG: StaticModelConfigurationType =
+  {
+    providerId: "fireworks",
+    modelMaker: "deepseek",
+    modelId: FIREWORKS_DEEPSEEK_V4_PRO_MODEL_ID,
+    displayName: "DeepSeek V4 Pro (Fireworks)",
+    contextSize: 1_000_000,
+    recommendedTopK: 32,
+    recommendedExhaustiveTopK: 64,
+    largeModel: true,
+    description:
+      "DeepSeek's V4 Pro Mixture-of-Experts model with frontier reasoning, advanced coding, and 1M context (served via Fireworks).",
+    shortDescription: "DeepSeek's V4 Pro model.",
+    isLegacy: false,
+    isLatest: true,
+    generationTokensCount: 64_000,
+    supportsVision: false,
+    supportedReasoningEfforts: {
+      none: true,
+      light: false,
+      medium: false,
+      high: false,
+    },
+    defaultReasoningEffort: "none",
+    supportsResponseFormat: true,
+    tokenizer: { type: "tiktoken", base: "o200k_base" },
+    regionalAvailability: {
+      "us-central1": true,
+      "ap-southeast-2": true,
+      "europe-west1": false,
+    },
+  };
+export const FIREWORKS_KIMI_K2_INSTRUCT_MODEL_CONFIG: StaticModelConfigurationType =
+  {
+    providerId: "fireworks",
+    modelMaker: "moonshot",
+    modelId: FIREWORKS_KIMI_K2_INSTRUCT_MODEL_ID,
+    displayName: "Kimi K2 Instruct (Fireworks)",
+    contextSize: 131_072,
+    recommendedTopK: 32,
+    recommendedExhaustiveTopK: 64,
+    largeModel: true,
+    description:
+      "Kimi's K2 Instruct model (131k context, served via Fireworks).",
+    shortDescription: "Kimi's K2 Instruct model.",
+    isLegacy: false,
+    isLatest: false,
+    generationTokensCount: 2048,
+    supportsVision: false,
+    supportedReasoningEfforts: {
+      none: false,
+      light: true,
+      medium: false,
+      high: false,
+    },
+    defaultReasoningEffort: "light",
+    tokenizer: { type: "tiktoken", base: "o200k_base" },
+    regionalAvailability: {
+      "us-central1": true,
+      "ap-southeast-2": true,
+      "europe-west1": false,
+    },
+  };
+export const FIREWORKS_KIMI_K2P5_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "fireworks",
   modelMaker: "moonshot",
   modelId: FIREWORKS_KIMI_K2P5_MODEL_ID,
@@ -141,11 +148,12 @@ export const FIREWORKS_KIMI_K2P5_MODEL_CONFIG: ModelConfigurationType = {
   },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
 // https://fireworks.ai/models/fireworks/kimi-k2p6
-export const FIREWORKS_KIMI_K2P6_MODEL_CONFIG: ModelConfigurationType = {
+export const FIREWORKS_KIMI_K2P6_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "fireworks",
   modelMaker: "moonshot",
   modelId: FIREWORKS_KIMI_K2P6_MODEL_ID,
@@ -175,6 +183,7 @@ export const FIREWORKS_KIMI_K2P6_MODEL_CONFIG: ModelConfigurationType = {
   },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -185,7 +194,7 @@ export const FIREWORKS_KIMI_K2P6_MODEL_CONFIG: ModelConfigurationType = {
 // US-only, like every other Fireworks-served model.
 // Dust caps usable context at 256k of the model's 1040k, leaving a 192k prompt
 // budget once the 64k generation reserve is taken out.
-export const FIREWORKS_KIMI_K3_MODEL_CONFIG: ModelConfigurationType = {
+export const FIREWORKS_KIMI_K3_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "fireworks",
   modelMaker: "moonshot",
   modelId: FIREWORKS_KIMI_K3_MODEL_ID,
@@ -216,44 +225,47 @@ export const FIREWORKS_KIMI_K3_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
-export const FIREWORKS_MINIMAX_M2P5_MODEL_CONFIG: ModelConfigurationType = {
-  providerId: "fireworks",
-  modelMaker: "minimax",
-  modelId: FIREWORKS_MINIMAX_M2P5_MODEL_ID,
-  displayName: "MiniMax M2.5 (Fireworks)",
-  contextSize: 196_608,
-  recommendedTopK: 32,
-  recommendedExhaustiveTopK: 64,
-  largeModel: true,
-  description:
-    "MiniMax's MoE model optimized for coding and agentic tool use (196k context, served via Fireworks).",
-  shortDescription: "MiniMax M2.5 for coding and agentic tasks.",
-  isLegacy: false,
-  isLatest: true,
-  generationTokensCount: 2048,
-  supportsVision: false,
-  supportedReasoningEfforts: {
-    none: false,
-    light: true,
-    medium: true,
-    high: true,
-  },
-  defaultReasoningEffort: "light",
-  supportsResponseFormat: true,
-  tokenizer: { type: "tiktoken", base: "o200k_base" },
-  availableIfOneOf: {
-    featureFlag: "fireworks_new_model_feature",
-  },
-  regionalAvailability: {
-    "us-central1": true,
-    "europe-west1": false,
-  },
-};
+export const FIREWORKS_MINIMAX_M2P5_MODEL_CONFIG: StaticModelConfigurationType =
+  {
+    providerId: "fireworks",
+    modelMaker: "minimax",
+    modelId: FIREWORKS_MINIMAX_M2P5_MODEL_ID,
+    displayName: "MiniMax M2.5 (Fireworks)",
+    contextSize: 196_608,
+    recommendedTopK: 32,
+    recommendedExhaustiveTopK: 64,
+    largeModel: true,
+    description:
+      "MiniMax's MoE model optimized for coding and agentic tool use (196k context, served via Fireworks).",
+    shortDescription: "MiniMax M2.5 for coding and agentic tasks.",
+    isLegacy: false,
+    isLatest: true,
+    generationTokensCount: 2048,
+    supportsVision: false,
+    supportedReasoningEfforts: {
+      none: false,
+      light: true,
+      medium: true,
+      high: true,
+    },
+    defaultReasoningEffort: "light",
+    supportsResponseFormat: true,
+    tokenizer: { type: "tiktoken", base: "o200k_base" },
+    availableIfOneOf: {
+      featureFlag: "fireworks_new_model_feature",
+    },
+    regionalAvailability: {
+      "us-central1": true,
+      "ap-southeast-2": true,
+      "europe-west1": false,
+    },
+  };
 // https://fireworks.ai/models/fireworks/glm-5p2
-export const FIREWORKS_GLM_5P2_MODEL_CONFIG: ModelConfigurationType = {
+export const FIREWORKS_GLM_5P2_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "fireworks",
   modelMaker: "zai",
   modelId: FIREWORKS_GLM_5P2_MODEL_ID,
@@ -280,10 +292,11 @@ export const FIREWORKS_GLM_5P2_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
-export const FIREWORKS_GLM_5_MODEL_CONFIG: ModelConfigurationType = {
+export const FIREWORKS_GLM_5_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "fireworks",
   modelMaker: "zai",
   modelId: FIREWORKS_GLM_5_MODEL_ID,
@@ -313,6 +326,7 @@ export const FIREWORKS_GLM_5_MODEL_CONFIG: ModelConfigurationType = {
   },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };

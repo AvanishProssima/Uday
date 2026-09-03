@@ -1,7 +1,7 @@
-import type { ModelConfigurationType } from "./types";
+import type { StaticModelConfigurationType } from "./types";
 
 export const NOOP_MODEL_ID = "noop" as const;
-export const NOOP_MODEL_CONFIG: ModelConfigurationType = {
+export const NOOP_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "noop",
   modelId: NOOP_MODEL_ID,
   displayName: "Noop",
@@ -29,6 +29,7 @@ export const NOOP_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
