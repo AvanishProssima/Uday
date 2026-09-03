@@ -1,4 +1,4 @@
-import { SUPPORTED_REGIONS } from "@app/types/region";
+import { type RegionType, SUPPORTED_REGIONS } from "@app/types/region";
 import { z } from "zod";
 import {
   isWhitelistableFeature,
@@ -160,6 +160,16 @@ export type ModelConfigurationType = Omit<
   };
   // Pre-requisite: must be available.
   tokenizer: TokenizerConfig;
+};
+
+// The in-repo catalog is compile-forced TOTAL per region: a
+// regionalAvailability literal that omits a region would silently mean
+// "unavailable" at the `!== true` read sites. Only the static catalog
+// constants carry this type — the runtime schema above stays partial
+// because it also validates external custom-model JSON
+// (scripts/fetch-custom-models.ts), which may legitimately omit regions.
+export type StaticModelConfigurationType = ModelConfigurationType & {
+  regionalAvailability: Record<RegionType, boolean>;
 };
 
 export type ModelConfig = (typeof SUPPORTED_MODEL_CONFIGS)[number];

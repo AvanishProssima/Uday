@@ -75,7 +75,10 @@ describe("regionalAvailability catalog lock (D6)", () => {
   // D6 mirrored us-central1's value into ap-southeast-2 for every catalog
   // entry so model availability is byte-identical before/after the REGION
   // flip (the regionalModelsOnly filter reads regionalAvailability[region]).
-  // This locks the mirror against drift when models are added or edited.
+  // Key-set totality is compile-forced on the static catalog
+  // (StaticModelConfigurationType); this locks the part the compiler cannot
+  // check — the VALUE mirror (au === us) — against drift on model edits,
+  // and covers custom (bucket) configs merged into SUPPORTED_MODEL_CONFIGS.
   it("every supported model carries exactly the union's regions, ap-southeast-2 mirroring us-central1", () => {
     expect(SUPPORTED_MODEL_CONFIGS.length).toBeGreaterThan(0);
 

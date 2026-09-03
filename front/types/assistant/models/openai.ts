@@ -1,7 +1,7 @@
 /**
  * MODEL IDS
  */
-import type { ModelConfigurationType } from "./types";
+import type { StaticModelConfigurationType } from "./types";
 
 export const GPT_3_5_TURBO_MODEL_ID = "gpt-3.5-turbo" as const;
 // Image generation model IDs (internal-only, not user-selectable)
@@ -30,7 +30,7 @@ export const O1_MINI_MODEL_ID = "o1-mini" as const;
 export const O3_MINI_MODEL_ID = "o3-mini" as const;
 export const O3_MODEL_ID = "o3" as const;
 export const O4_MINI_MODEL_ID = "o4-mini" as const;
-export const GPT_3_5_TURBO_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_3_5_TURBO_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_3_5_TURBO_MODEL_ID,
   displayName: "GPT 3.5 turbo",
@@ -60,7 +60,7 @@ export const GPT_3_5_TURBO_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const GPT_4_TURBO_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_4_TURBO_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_4_TURBO_MODEL_ID,
   displayName: "GPT 4 turbo",
@@ -90,7 +90,7 @@ export const GPT_4_TURBO_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const GPT_4O_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_4O_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_4O_MODEL_ID,
   displayName: "GPT 4o",
@@ -120,7 +120,7 @@ export const GPT_4O_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const GPT_4_1_MINI_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_4_1_MINI_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_4_1_MINI_MODEL_ID,
   displayName: "GPT 4.1 mini",
@@ -150,7 +150,7 @@ export const GPT_4_1_MINI_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const GPT_4_1_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_4_1_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_4_1_MODEL_ID,
   displayName: "GPT 4.1",
@@ -180,7 +180,7 @@ export const GPT_4_1_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const GPT_4O_20240806_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_4O_20240806_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_4O_20240806_MODEL_ID,
   displayName: "GPT 4o",
@@ -210,7 +210,7 @@ export const GPT_4O_20240806_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const GPT_4O_MINI_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_4O_MINI_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_4O_MINI_MODEL_ID,
   displayName: "GPT 4o-mini",
@@ -272,7 +272,7 @@ INCORRECT examples (what you must NEVER do):
 - Never: {"query": "caf\\u00e9 fran\\u00e7ais"}
 - Never: {"query": "na\\u00efvet\\u00e9"}
 The tools expect properly formed JSON with actual UTF-8 characters, not escape sequences.`;
-export const GPT_5_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_5_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_5_MODEL_ID,
   displayName: "GPT 5",
@@ -307,7 +307,7 @@ export const GPT_5_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const GPT_5_1_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_5_1_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_5_1_MODEL_ID,
   displayName: "GPT 5.1",
@@ -340,7 +340,7 @@ export const GPT_5_1_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const GPT_5_2_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_5_2_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_5_2_MODEL_ID,
   displayName: "GPT 5.2",
@@ -374,7 +374,7 @@ export const GPT_5_2_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const GPT_5_4_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_5_4_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_5_4_MODEL_ID,
   displayName: "GPT 5.4",
@@ -409,7 +409,7 @@ export const GPT_5_4_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const GPT_5_5_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_5_5_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_5_5_MODEL_ID,
   displayName: "GPT 5.5",
@@ -447,7 +447,7 @@ export const GPT_5_5_MODEL_CONFIG: ModelConfigurationType = {
 // https://openai.com/index/previewing-gpt-5-6-sol/
 // gpt-5.6-sol adds xhigh/max reasoning levels upstream; we map onto the codebase's
 // none/light/medium/high abstraction exactly like gpt-5.5.
-export const GPT_5_6_SOL_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_5_6_SOL_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_5_6_SOL_MODEL_ID,
   displayName: "GPT 5.6 Sol",
@@ -485,7 +485,7 @@ export const GPT_5_6_SOL_MODEL_CONFIG: ModelConfigurationType = {
 // https://openai.com/index/previewing-gpt-5-6-sol/
 // gpt-5.6-terra is the balanced, lower-cost sibling of gpt-5.6-sol; same
 // reasoning abstraction mapping as gpt-5.6-sol.
-export const GPT_5_6_TERRA_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_5_6_TERRA_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_5_6_TERRA_MODEL_ID,
   displayName: "GPT 5.6 Terra",
@@ -523,7 +523,7 @@ export const GPT_5_6_TERRA_MODEL_CONFIG: ModelConfigurationType = {
 // https://openai.com/index/previewing-gpt-5-6-sol/
 // gpt-5.6-luna is the fastest, most cost-efficient member of the gpt-5.6
 // family; same reasoning abstraction mapping as gpt-5.6-sol.
-export const GPT_5_6_LUNA_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_5_6_LUNA_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_5_6_LUNA_MODEL_ID,
   displayName: "GPT 5.6 Luna",
@@ -559,7 +559,7 @@ export const GPT_5_6_LUNA_MODEL_CONFIG: ModelConfigurationType = {
   },
 };
 // https://developers.openai.com/api/docs/models/gpt-5.4-mini
-export const GPT_5_4_MINI_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_5_4_MINI_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_5_4_MINI_MODEL_ID,
   displayName: "GPT-5.4 Mini",
@@ -595,7 +595,7 @@ export const GPT_5_4_MINI_MODEL_CONFIG: ModelConfigurationType = {
   },
 };
 // https://developers.openai.com/api/docs/models/gpt-5.4-nano
-export const GPT_5_4_NANO_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_5_4_NANO_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_5_4_NANO_MODEL_ID,
   displayName: "GPT-5.4 Nano",
@@ -629,7 +629,7 @@ export const GPT_5_4_NANO_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const GPT_5_MINI_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_5_MINI_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_5_MINI_MODEL_ID,
   displayName: "GPT-5 Mini",
@@ -663,7 +663,7 @@ export const GPT_5_MINI_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const GPT_5_NANO_MODEL_CONFIG: ModelConfigurationType = {
+export const GPT_5_NANO_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: GPT_5_NANO_MODEL_ID,
   displayName: "GPT-5 Nano",
@@ -696,7 +696,7 @@ export const GPT_5_NANO_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const O1_MODEL_CONFIG: ModelConfigurationType = {
+export const O1_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: O1_MODEL_ID,
   displayName: "o1",
@@ -729,7 +729,7 @@ export const O1_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const O1_MINI_MODEL_CONFIG: ModelConfigurationType = {
+export const O1_MINI_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: O1_MINI_MODEL_ID,
   displayName: "o1-mini",
@@ -759,7 +759,7 @@ export const O1_MINI_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const O3_MODEL_CONFIG: ModelConfigurationType = {
+export const O3_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: O3_MODEL_ID,
   displayName: "o3",
@@ -792,7 +792,7 @@ export const O3_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const O3_MINI_MODEL_CONFIG: ModelConfigurationType = {
+export const O3_MINI_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: O3_MINI_MODEL_ID,
   displayName: "o3-mini",
@@ -825,7 +825,7 @@ export const O3_MINI_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": true,
   },
 };
-export const O4_MINI_MODEL_CONFIG: ModelConfigurationType = {
+export const O4_MINI_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "openai",
   modelId: O4_MINI_MODEL_ID,
   displayName: "o4-mini",

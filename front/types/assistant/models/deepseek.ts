@@ -1,7 +1,7 @@
-import type { ModelConfigurationType } from "./types";
+import type { StaticModelConfigurationType } from "./types";
 
 export const DEEPSEEK_CHAT_MODEL_ID = "deepseek-chat" as const;
-export const DEEPSEEK_CHAT_MODEL_CONFIG: ModelConfigurationType = {
+export const DEEPSEEK_CHAT_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "deepseek",
   modelId: DEEPSEEK_CHAT_MODEL_ID,
   displayName: "DeepSeek",

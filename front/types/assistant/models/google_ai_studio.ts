@@ -1,4 +1,4 @@
-import type { ModelConfigurationType } from "./types";
+import type { StaticModelConfigurationType } from "./types";
 
 export const GEMINI_2_5_FLASH_MODEL_ID = "gemini-2.5-flash" as const;
 export const GEMINI_2_5_FLASH_LITE_MODEL_ID = "gemini-2.5-flash-lite" as const;
@@ -18,106 +18,110 @@ export const GEMINI_3_FLASH_MODEL_ID = "gemini-3-flash-preview" as const;
 export const GEMINI_3_5_FLASH_MODEL_ID = "gemini-3.5-flash" as const;
 export const GEMINI_3_6_FLASH_MODEL_ID = "gemini-3.6-flash" as const;
 
-export const GEMINI_2_5_FLASH_LITE_MODEL_CONFIG: ModelConfigurationType = {
-  providerId: "google_ai_studio",
-  modelId: GEMINI_2_5_FLASH_LITE_MODEL_ID,
-  displayName: "Gemini 2.5 Flash Lite",
-  contextSize: 1_000_000,
-  recommendedTopK: 64,
-  recommendedExhaustiveTopK: 64,
-  largeModel: false,
-  description: "Google's lightweight large context model (1m context).",
-  shortDescription: "Google's lightweight model.",
-  isLegacy: false,
-  isLatest: false,
-  generationTokensCount: 64_000,
-  supportsVision: true,
-  supportsResponseFormat: false, // response format not compatible with tool use
-  supportedReasoningEfforts: {
-    none: true,
-    light: true,
-    medium: false,
-    high: false,
-  },
-  defaultReasoningEffort: "light",
-  useNativeLightReasoning: true,
-  tokenizer: { type: "tiktoken", base: "cl100k_base" },
-  supportsBatchProcessing: true,
-  regionalAvailability: {
-    "us-central1": true,
-    "ap-southeast-2": true,
-    "europe-west1": false,
-  },
-};
-export const GEMINI_3_1_FLASH_LITE_MODEL_CONFIG: ModelConfigurationType = {
-  providerId: "google_ai_studio",
-  modelId: GEMINI_3_1_FLASH_LITE_MODEL_ID,
-  displayName: "Gemini 3.1 Flash Lite",
-  contextSize: 1_000_000,
-  recommendedTopK: 64,
-  recommendedExhaustiveTopK: 64,
-  largeModel: false,
-  description: "Google's lightweight large context model (1m context).",
-  shortDescription: "Google's lightweight model.",
-  isLegacy: false,
-  isLatest: false,
-  generationTokensCount: 64_000,
-  supportsVision: true,
-  supportsResponseFormat: true,
-  supportedReasoningEfforts: {
-    none: true,
-    light: true,
-    medium: true,
-    high: true,
-  },
-  defaultReasoningEffort: "light",
-  useNativeLightReasoning: true,
-  tokenizer: { type: "tiktoken", base: "cl100k_base" },
-  supportsBatchProcessing: true,
-  regionalAvailability: {
-    "us-central1": true,
-    "ap-southeast-2": true,
-    "europe-west1": false,
-  },
-};
+export const GEMINI_2_5_FLASH_LITE_MODEL_CONFIG: StaticModelConfigurationType =
+  {
+    providerId: "google_ai_studio",
+    modelId: GEMINI_2_5_FLASH_LITE_MODEL_ID,
+    displayName: "Gemini 2.5 Flash Lite",
+    contextSize: 1_000_000,
+    recommendedTopK: 64,
+    recommendedExhaustiveTopK: 64,
+    largeModel: false,
+    description: "Google's lightweight large context model (1m context).",
+    shortDescription: "Google's lightweight model.",
+    isLegacy: false,
+    isLatest: false,
+    generationTokensCount: 64_000,
+    supportsVision: true,
+    supportsResponseFormat: false, // response format not compatible with tool use
+    supportedReasoningEfforts: {
+      none: true,
+      light: true,
+      medium: false,
+      high: false,
+    },
+    defaultReasoningEffort: "light",
+    useNativeLightReasoning: true,
+    tokenizer: { type: "tiktoken", base: "cl100k_base" },
+    supportsBatchProcessing: true,
+    regionalAvailability: {
+      "us-central1": true,
+      "ap-southeast-2": true,
+      "europe-west1": false,
+    },
+  };
+export const GEMINI_3_1_FLASH_LITE_MODEL_CONFIG: StaticModelConfigurationType =
+  {
+    providerId: "google_ai_studio",
+    modelId: GEMINI_3_1_FLASH_LITE_MODEL_ID,
+    displayName: "Gemini 3.1 Flash Lite",
+    contextSize: 1_000_000,
+    recommendedTopK: 64,
+    recommendedExhaustiveTopK: 64,
+    largeModel: false,
+    description: "Google's lightweight large context model (1m context).",
+    shortDescription: "Google's lightweight model.",
+    isLegacy: false,
+    isLatest: false,
+    generationTokensCount: 64_000,
+    supportsVision: true,
+    supportsResponseFormat: true,
+    supportedReasoningEfforts: {
+      none: true,
+      light: true,
+      medium: true,
+      high: true,
+    },
+    defaultReasoningEffort: "light",
+    useNativeLightReasoning: true,
+    tokenizer: { type: "tiktoken", base: "cl100k_base" },
+    supportsBatchProcessing: true,
+    regionalAvailability: {
+      "us-central1": true,
+      "ap-southeast-2": true,
+      "europe-west1": false,
+    },
+  };
 
 // Specs verified against https://ai.google.dev/gemini-api/docs/models
 // (2026-07-25): mirrors the Flash-Lite family — multimodal (vision), 1M token
 // context, up to 64k output tokens, exposes the `none` reasoning effort.
-export const GEMINI_3_5_FLASH_LITE_MODEL_CONFIG: ModelConfigurationType = {
-  providerId: "google_ai_studio",
-  modelId: GEMINI_3_5_FLASH_LITE_MODEL_ID,
-  displayName: "Gemini 3.5 Flash Lite",
-  contextSize: 1_000_000,
-  recommendedTopK: 64,
-  recommendedExhaustiveTopK: 64,
-  largeModel: false,
-  description: "Google's latest lightweight large context model (1m context).",
-  shortDescription: "Google's latest lightweight model.",
-  isLegacy: false,
-  isLatest: true,
-  generationTokensCount: 64_000,
-  supportsVision: true,
-  supportsResponseFormat: true,
-  supportedReasoningEfforts: {
-    none: true,
-    light: true,
-    medium: true,
-    high: true,
-  },
-  defaultReasoningEffort: "light",
-  useNativeLightReasoning: true,
-  tokenizer: { type: "tiktoken", base: "cl100k_base" },
-  supportsBatchProcessing: true,
-  regionalAvailability: {
-    "us-central1": true,
-    "ap-southeast-2": true,
-    "europe-west1": false,
-  },
-};
+export const GEMINI_3_5_FLASH_LITE_MODEL_CONFIG: StaticModelConfigurationType =
+  {
+    providerId: "google_ai_studio",
+    modelId: GEMINI_3_5_FLASH_LITE_MODEL_ID,
+    displayName: "Gemini 3.5 Flash Lite",
+    contextSize: 1_000_000,
+    recommendedTopK: 64,
+    recommendedExhaustiveTopK: 64,
+    largeModel: false,
+    description:
+      "Google's latest lightweight large context model (1m context).",
+    shortDescription: "Google's latest lightweight model.",
+    isLegacy: false,
+    isLatest: true,
+    generationTokensCount: 64_000,
+    supportsVision: true,
+    supportsResponseFormat: true,
+    supportedReasoningEfforts: {
+      none: true,
+      light: true,
+      medium: true,
+      high: true,
+    },
+    defaultReasoningEffort: "light",
+    useNativeLightReasoning: true,
+    tokenizer: { type: "tiktoken", base: "cl100k_base" },
+    supportsBatchProcessing: true,
+    regionalAvailability: {
+      "us-central1": true,
+      "ap-southeast-2": true,
+      "europe-west1": false,
+    },
+  };
 
 // Deprecated: superseded by gemini-3.1-flash-lite. Kept until existing agents are migrated.
-export const GEMINI_3_1_FLASH_LITE_PREVIEW_DEPRECATED_MODEL_CONFIG: ModelConfigurationType =
+export const GEMINI_3_1_FLASH_LITE_PREVIEW_DEPRECATED_MODEL_CONFIG: StaticModelConfigurationType =
   {
     providerId: "google_ai_studio",
     modelId: GEMINI_3_1_FLASH_LITE_PREVIEW_DEPRECATED_MODEL_ID,
@@ -150,7 +154,7 @@ export const GEMINI_3_1_FLASH_LITE_PREVIEW_DEPRECATED_MODEL_CONFIG: ModelConfigu
       "europe-west1": false,
     },
   };
-export const GEMINI_2_5_FLASH_MODEL_CONFIG: ModelConfigurationType = {
+export const GEMINI_2_5_FLASH_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "google_ai_studio",
   modelId: GEMINI_2_5_FLASH_MODEL_ID,
   displayName: "Gemini 2.5 Flash",
@@ -181,7 +185,7 @@ export const GEMINI_2_5_FLASH_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": false,
   },
 };
-export const GEMINI_2_5_PRO_MODEL_CONFIG: ModelConfigurationType = {
+export const GEMINI_2_5_PRO_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "google_ai_studio",
   modelId: GEMINI_2_5_PRO_MODEL_ID,
   displayName: "Gemini 2.5 Pro",
@@ -212,7 +216,7 @@ export const GEMINI_2_5_PRO_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": false,
   },
 };
-export const GEMINI_3_PRO_MODEL_CONFIG: ModelConfigurationType = {
+export const GEMINI_3_PRO_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "google_ai_studio",
   modelId: GEMINI_3_PRO_MODEL_ID,
   displayName: "Gemini 3 Pro",
@@ -244,7 +248,7 @@ export const GEMINI_3_PRO_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": false,
   },
 };
-export const GEMINI_3_1_PRO_MODEL_CONFIG: ModelConfigurationType = {
+export const GEMINI_3_1_PRO_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "google_ai_studio",
   modelId: GEMINI_3_1_PRO_MODEL_ID,
   displayName: "Gemini 3.1 Pro (Preview)",
@@ -276,7 +280,7 @@ export const GEMINI_3_1_PRO_MODEL_CONFIG: ModelConfigurationType = {
     "europe-west1": false,
   },
 };
-export const GEMINI_3_FLASH_MODEL_CONFIG: ModelConfigurationType = {
+export const GEMINI_3_FLASH_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "google_ai_studio",
   modelId: GEMINI_3_FLASH_MODEL_ID,
   displayName: "Gemini 3 Flash (Preview)",
@@ -308,7 +312,7 @@ export const GEMINI_3_FLASH_MODEL_CONFIG: ModelConfigurationType = {
   },
 };
 
-export const GEMINI_3_5_FLASH_MODEL_CONFIG: ModelConfigurationType = {
+export const GEMINI_3_5_FLASH_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "google_ai_studio",
   modelId: GEMINI_3_5_FLASH_MODEL_ID,
   displayName: "Gemini 3.5 Flash",
@@ -343,7 +347,7 @@ export const GEMINI_3_5_FLASH_MODEL_CONFIG: ModelConfigurationType = {
 // Specs verified against https://ai.google.dev/gemini-api/docs/models
 // (2026-07-25): Gemini 3.6 Flash is multimodal (vision) + agentic, with a 1M
 // token context window and up to 64k output tokens.
-export const GEMINI_3_6_FLASH_MODEL_CONFIG: ModelConfigurationType = {
+export const GEMINI_3_6_FLASH_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "google_ai_studio",
   modelId: GEMINI_3_6_FLASH_MODEL_ID,
   displayName: "Gemini 3.6 Flash",

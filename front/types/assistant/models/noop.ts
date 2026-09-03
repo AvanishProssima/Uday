@@ -1,7 +1,7 @@
-import type { ModelConfigurationType } from "./types";
+import type { StaticModelConfigurationType } from "./types";
 
 export const NOOP_MODEL_ID = "noop" as const;
-export const NOOP_MODEL_CONFIG: ModelConfigurationType = {
+export const NOOP_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "noop",
   modelId: NOOP_MODEL_ID,
   displayName: "Noop",
