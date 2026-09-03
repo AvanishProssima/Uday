@@ -4,7 +4,10 @@ import {
 } from "@app/lib/api/audit/workos_audit";
 import config from "@app/lib/api/config";
 import { makeEnterpriseConnectionInitiateLoginUrl } from "@app/lib/api/enterprise_connection";
-import { config as multiRegionsConfig } from "@app/lib/api/regions/config";
+import {
+  isSameLogicalRegion,
+  config as multiRegionsConfig,
+} from "@app/lib/api/regions/config";
 import { lookupWorkspace } from "@app/lib/api/regions/lookup";
 import {
   handleEnterpriseSignUpFlow,
@@ -171,7 +174,10 @@ export async function performLogin(
       if (
         workspaceRegionRes.isOk() &&
         workspaceRegionRes.value &&
-        workspaceRegionRes.value !== currentRegion
+        workspaceRegionRes.value !== currentRegion &&
+        // D6: a cached pre-flip lookup resolves to the legacy us-central1
+        // stamp — same deployment, not a redirect target.
+        !isSameLogicalRegion(workspaceRegionRes.value, currentRegion)
       ) {
         logger.info(
           {
