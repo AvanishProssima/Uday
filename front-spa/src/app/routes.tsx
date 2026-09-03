@@ -36,6 +36,39 @@ const MaintenancePage = withSuspense(
   "MaintenancePage"
 );
 
+// Sub-app pages (oauth / share / email), also mounted on the main router.
+// The dedicated sub-app HTML shells exist for the Cloudflare Worker
+// topology (front-spa/worker/app.ts maps their paths to per-sub-app
+// entries), but the live production shape is plain static hosting with an
+// SPA fallback (Hostinger static, hand-uploaded dist) — there, every path
+// serves the MAIN index.html and only this router decides what renders.
+// Without these routes, /w/:wId/oauth/*, /share/* and /email/* hit the
+// catch-all 404. Lazy-loaded: the main bundle does not pay for them.
+const OAuthSetupRedirectPage = withSuspense(
+  () => import("@dust-tt/front/components/pages/oauth/OAuthSetupRedirectPage"),
+  "OAuthSetupRedirectPage"
+);
+const OAuthFinalizePage = withSuspense(
+  () => import("@dust-tt/front/components/pages/oauth/OAuthFinalizePage"),
+  "OAuthFinalizePage"
+);
+const SharedFramePage = withSuspense(
+  () => import("@dust-tt/front/components/pages/share/SharedFramePage"),
+  "SharedFramePage"
+);
+const SharedFilePage = withSuspense(
+  () => import("@dust-tt/front/components/pages/share/SharedFilePage"),
+  "SharedFilePage"
+);
+const ShareOgPage = withSuspense(
+  () => import("@dust-tt/front/components/pages/share/ShareOgPage"),
+  "ShareOgPage"
+);
+const ValidationPage = withSuspense(
+  () => import("@dust-tt/front/components/pages/email/ValidationPage"),
+  "ValidationPage"
+);
+
 // Redirect /poke/* to the poke app (poke.dust.tt)
 function PokeRedirect() {
   const location = useLocation();
@@ -86,6 +119,19 @@ export const routes: RouteObject[] = [
       { path: "/poke/*", element: <PokeRedirect /> },
       // Login (unauthenticated routes)
       ...loginUnauthenticatedRoutes,
+      // Sub-app routes (see the lazy declarations above for why the main
+      // router must carry them). Paths mirror the sub-apps' own routers;
+      // /email/* is a splat because the email sub-app renders its single
+      // validation page for every path it is served under.
+      {
+        path: "/w/:wId/oauth/:provider/setup",
+        element: <OAuthSetupRedirectPage />,
+      },
+      { path: "/oauth/:provider/finalize", element: <OAuthFinalizePage /> },
+      { path: "/share/frame/:token", element: <SharedFramePage /> },
+      { path: "/share/file/:token", element: <SharedFilePage /> },
+      { path: "/share/og/:wId", element: <ShareOgPage /> },
+      { path: "/email/*", element: <ValidationPage /> },
       // Global catch-all routes
       {
         element: <UnauthenticatedPage />,
