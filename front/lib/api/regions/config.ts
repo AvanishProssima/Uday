@@ -39,10 +39,14 @@ export const config = {
   isMainRegion(): boolean {
     return this.getCurrentRegion() === "ap-southeast-2";
   },
-  // Dead on the AWS single-region deployment: there is no second region, and
-  // the cross-region URL getters it feeds (DUST_EU_URL / DUST_US_URL) are
-  // unset there — reachable in practice only from the GCP dual-region
-  // deployment (or dev with the URLs configured).
+  // No second region exists on the AWS single-region deployment and the
+  // cross-region URL getters it feeds (DUST_EU_URL / DUST_US_URL) are unset
+  // there — only the GCP dual-region deployment (or dev with the URLs set)
+  // can complete a call. ONE live AWS caller exists and throws: the
+  // front-api email webhook's relay-failure log context
+  // (front-api/routes/email/webhook.ts) — identical to the pre-D6
+  // us-central1 behavior (same "europe-west1" branch; pre-existing
+  // finding, not introduced by D6).
   getOtherRegionInfo(): RegionInfo {
     const currentRegion = this.getCurrentRegion();
     const otherRegion =

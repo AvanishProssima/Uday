@@ -5,6 +5,7 @@ import {
 import { createPlugin } from "@app/lib/api/poke/types";
 import { config as multiRegionsConfig } from "@app/lib/api/regions/config";
 import { getWorkOS } from "@app/lib/api/workos/client";
+import { getRegionDisplay } from "@app/lib/poke/regions";
 import { UserResource } from "@app/lib/resources/user_resource";
 import { mapToEnumValues } from "@app/types/poke/plugins";
 import type { RegionType } from "@app/types/region";
@@ -32,10 +33,7 @@ export const relocateUserPlugin = createPlugin({
         async: false,
         values: mapToEnumValues(SUPPORTED_REGIONS, (region) => ({
           value: region,
-          label:
-            region === "us-central1"
-              ? "US (us-central1)"
-              : "Europe (europe-west1)",
+          label: getRegionDisplay(region),
         })),
         multiple: false,
       },
