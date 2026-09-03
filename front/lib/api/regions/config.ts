@@ -23,6 +23,11 @@ export const config = {
       return "http://localhost:3000";
     }
 
+    // D6: this 2-way ternary buckets ap-southeast-2 into the DUST_US_URL
+    // branch (the legacy-stamp sibling of us-central1). Unreachable on the
+    // AWS deployment — the isSameLogicalRegion guard keeps both stamps local
+    // and DUST_US_URL is unset — but a future second region needs its own
+    // URL source here before anything may redirect to it.
     return region === "europe-west1"
       ? EnvironmentConfig.getEnvVariable("DUST_EU_URL")
       : EnvironmentConfig.getEnvVariable("DUST_US_URL");
