@@ -9,7 +9,7 @@
     "dev:poke": "VITE_APP_NAME=poke VITE_DUST_API_URL=$DUST_INTERNAL_API_URL vite",
     "dev:app": "VITE_APP_NAME=app VITE_DUST_API_URL=$DUST_INTERNAL_API_URL vite",
     "build:poke": "VITE_APP_NAME=poke vite build && cp _headers dist/poke/_headers",
-    "build:app": "VITE_APP_NAME=app vite build && cp _headers dist/app/_headers",
+    "build:app": "VITE_APP_NAME=app vite build && cp _headers dist/app/_headers && cp hostinger.htaccess dist/app/.htaccess",
     "build": "npm run build:poke && npm run build:app",
     "analyze:poke": "VITE_APP_NAME=poke ANALYZE=true vite build",
     "analyze:app": "VITE_APP_NAME=app ANALYZE=true vite build",

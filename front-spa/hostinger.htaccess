@@ -1,0 +1,29 @@
+# SPA + sub-app routing for the Dust front SPA on Hostinger (Apache origin).
+# Mirrors front-spa/worker/app.ts (the Cloudflare Worker topology): the
+# per-path sub-app shells and the main-app SPA fallback.
+#
+# Lives at the site root as .htaccess. The build copies this file into
+# dist/app/ (see package.json build:app) so deploy artifacts are
+# self-contained — a bare file replacement must not be able to wipe the
+# routing again (2026-09-03 incident: hand-upload without it 404'd every
+# extensionless path, breaking the whole app).
+
+RewriteEngine On
+
+# Never rewrite real files or directories (assets, static, sub-app shells).
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Missing assets must fail loudly: no HTML fallback for JS/CSS imports
+# (a 200 index.html for a broken import masks the failure and breaks boot).
+RewriteRule ^assets/ - [R=404]
+
+# Sub-app shells (most specific first; mirrors the worker's path mapping).
+RewriteRule ^w/[^/]+/oauth(/|$) oauth/index.html [L]
+RewriteRule ^oauth(/|$) oauth/index.html [L]
+RewriteRule ^share(/|$) share/index.html [L]
+RewriteRule ^email(/|$) email/index.html [L]
+
+# SPA fallback: everything else serves the main app shell.
+RewriteRule ^ index.html [L]
