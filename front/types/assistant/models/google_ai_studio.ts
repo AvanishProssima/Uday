@@ -45,6 +45,7 @@ export const GEMINI_2_5_FLASH_LITE_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -75,6 +76,7 @@ export const GEMINI_3_1_FLASH_LITE_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -109,6 +111,7 @@ export const GEMINI_3_5_FLASH_LITE_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -143,6 +146,7 @@ export const GEMINI_3_1_FLASH_LITE_PREVIEW_DEPRECATED_MODEL_CONFIG: ModelConfigu
     supportsBatchProcessing: true,
     regionalAvailability: {
       "us-central1": true,
+      "ap-southeast-2": true,
       "europe-west1": false,
     },
   };
@@ -173,6 +177,7 @@ export const GEMINI_2_5_FLASH_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -203,6 +208,7 @@ export const GEMINI_2_5_PRO_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -234,6 +240,7 @@ export const GEMINI_3_PRO_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -265,6 +272,7 @@ export const GEMINI_3_1_PRO_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -295,6 +303,7 @@ export const GEMINI_3_FLASH_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -326,6 +335,7 @@ export const GEMINI_3_5_FLASH_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -362,6 +372,7 @@ export const GEMINI_3_6_FLASH_MODEL_CONFIG: ModelConfigurationType = {
     // Day-one Vertex AI availability in us-central1; the EU (europe-west1)
     // agent-platform endpoint is not live yet (mirrors Gemini 3.5 Flash).
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };

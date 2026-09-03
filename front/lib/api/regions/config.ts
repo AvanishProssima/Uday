@@ -5,6 +5,7 @@ import { EnvironmentConfig } from "@app/types/shared/utils/config";
 export const REGION_TIMEZONES: Record<RegionType, string> = {
   "europe-west1": "Europe/Paris",
   "us-central1": "America/New_York",
+  "ap-southeast-2": "Australia/Sydney",
 };
 
 export const config = {

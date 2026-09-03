@@ -50,6 +50,7 @@ export const FIREWORKS_DEEPSEEK_V3P2_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -80,6 +81,7 @@ export const FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -108,6 +110,7 @@ export const FIREWORKS_KIMI_K2_INSTRUCT_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -141,6 +144,7 @@ export const FIREWORKS_KIMI_K2P5_MODEL_CONFIG: ModelConfigurationType = {
   },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -175,6 +179,7 @@ export const FIREWORKS_KIMI_K2P6_MODEL_CONFIG: ModelConfigurationType = {
   },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -216,6 +221,7 @@ export const FIREWORKS_KIMI_K3_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -249,6 +255,7 @@ export const FIREWORKS_MINIMAX_M2P5_MODEL_CONFIG: ModelConfigurationType = {
   },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -280,6 +287,7 @@ export const FIREWORKS_GLM_5P2_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
@@ -313,6 +321,7 @@ export const FIREWORKS_GLM_5_MODEL_CONFIG: ModelConfigurationType = {
   },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };

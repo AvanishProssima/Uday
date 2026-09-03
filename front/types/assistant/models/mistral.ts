@@ -38,6 +38,7 @@ export const MISTRAL_LARGE_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": false,
+    "ap-southeast-2": false,
     "europe-west1": true,
   },
 };
@@ -66,6 +67,7 @@ export const MISTRAL_MEDIUM_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": false,
+    "ap-southeast-2": false,
     "europe-west1": true,
   },
 };
@@ -96,6 +98,7 @@ export const MISTRAL_MEDIUM_3_5_MODEL_CONFIG: ModelConfigurationType = {
   supportsResponseFormat: true,
   regionalAvailability: {
     "us-central1": false,
+    "ap-southeast-2": false,
     "europe-west1": true,
   },
 };
@@ -124,6 +127,7 @@ export const MISTRAL_SMALL_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": false,
+    "ap-southeast-2": false,
     "europe-west1": true,
   },
 };
@@ -153,6 +157,7 @@ export const MISTRAL_CODESTRAL_MODEL_CONFIG: ModelConfigurationType = {
   supportsBatchProcessing: true,
   regionalAvailability: {
     "us-central1": false,
+    "ap-southeast-2": false,
     "europe-west1": true,
   },
 };

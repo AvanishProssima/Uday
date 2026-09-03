@@ -56,6 +56,7 @@ export const GPT_3_5_TURBO_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "cl100k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -85,6 +86,7 @@ export const GPT_4_TURBO_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "cl100k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -114,6 +116,7 @@ export const GPT_4O_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -143,6 +146,7 @@ export const GPT_4_1_MINI_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -172,6 +176,7 @@ export const GPT_4_1_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -201,6 +206,7 @@ export const GPT_4O_20240806_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -231,6 +237,7 @@ export const GPT_4O_MINI_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -296,6 +303,7 @@ export const GPT_5_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "r50k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -328,6 +336,7 @@ export const GPT_5_1_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "r50k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -361,6 +370,7 @@ export const GPT_5_2_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "r50k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -395,6 +405,7 @@ export const GPT_5_4_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "r50k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -429,6 +440,7 @@ export const GPT_5_5_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "r50k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -466,6 +478,7 @@ export const GPT_5_6_SOL_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "r50k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -503,6 +516,7 @@ export const GPT_5_6_TERRA_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "r50k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -540,6 +554,7 @@ export const GPT_5_6_LUNA_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "r50k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -575,6 +590,7 @@ export const GPT_5_4_MINI_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "r50k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -609,6 +625,7 @@ export const GPT_5_4_NANO_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "r50k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -642,6 +659,7 @@ export const GPT_5_MINI_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "r50k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -674,6 +692,7 @@ export const GPT_5_NANO_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "r50k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -706,6 +725,7 @@ export const O1_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -735,6 +755,7 @@ export const O1_MINI_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -767,6 +788,7 @@ export const O3_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -799,6 +821,7 @@ export const O3_MINI_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };
@@ -830,6 +853,7 @@ export const O4_MINI_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": true,
   },
 };

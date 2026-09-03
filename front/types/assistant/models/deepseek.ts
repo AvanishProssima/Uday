@@ -28,6 +28,7 @@ export const DEEPSEEK_CHAT_MODEL_CONFIG: ModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
     "europe-west1": false,
   },
 };
