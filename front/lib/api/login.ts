@@ -174,9 +174,10 @@ export async function performLogin(
       if (
         workspaceRegionRes.isOk() &&
         workspaceRegionRes.value &&
-        workspaceRegionRes.value !== currentRegion &&
         // D6: a cached pre-flip lookup resolves to the legacy us-central1
-        // stamp — same deployment, not a redirect target.
+        // stamp — same deployment, not a redirect target. (The negation
+        // already entails a different value: equality is "same logical
+        // region".)
         !isSameLogicalRegion(workspaceRegionRes.value, currentRegion)
       ) {
         logger.info(

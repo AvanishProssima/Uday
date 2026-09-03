@@ -364,11 +364,9 @@ export async function getWorkspaceRegionRedirect(
     // D6: cache entries written before the ap-southeast-2 flip carry the
     // legacy us-central1 stamp; both values are THIS deployment — redirecting
     // (and resolving the other region's URL) would 500 the auth-context
-    // route for up to a cache TTL after the flip.
-    if (
-      targetRegion !== currentRegion &&
-      !isSameLogicalRegion(targetRegion, currentRegion)
-    ) {
+    // route for up to a cache TTL after the flip. (The negation already
+    // entails a different value: equality is "same logical region".)
+    if (!isSameLogicalRegion(targetRegion, currentRegion)) {
       const targetUrl = config.getRegionUrl(targetRegion);
       return {
         region: targetRegion,
