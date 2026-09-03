@@ -25,6 +25,7 @@ import config from "@app/lib/api/config";
 import fileStorageConfig from "@app/lib/file_storage/config";
 import productionChecksConfig from "@app/lib/production_checks/config";
 import logger from "@app/logger/logger";
+import { isRegionType, SUPPORTED_REGIONS } from "@app/types/region";
 import { isDevelopment } from "@app/types/shared/env";
 import { EnvironmentConfig } from "@app/types/shared/utils/config";
 
@@ -308,11 +309,22 @@ function buildChecks(): Check[] {
     // audit O7/W2-2): each of these throwing getters lives on a request or
     // boot path that shallow health checks never touch. ---
     {
-      // App-level region union (us-central1|europe-west1), read by
-      // getCurrentRegion() with NO fallback — login-callback + LLM paths.
+      // App-level region union (D6): ap-southeast-2 on the AWS prod
+      // deployment; the GCP values remain for local dev + legacy data.
+      // Read by getCurrentRegion() with NO fallback — login-callback + LLM
+      // paths. The probe asserts the value is a legal union member so a
+      // typo'd region fails the boot check instead of surfacing later as a
+      // bad cast on the login/LLM paths.
       envVar: "REGION",
       critical: true,
-      probe: () => EnvironmentConfig.getEnvVariable("REGION"),
+      probe: () => {
+        const region = EnvironmentConfig.getEnvVariable("REGION");
+        if (!isRegionType(region)) {
+          throw new Error(
+            `REGION must be one of ${SUPPORTED_REGIONS.join("|")}`
+          );
+        }
+      },
     },
     {
       // Self-hosted Temporal (C5): workers/clients 500 or idle without it.
