@@ -530,12 +530,15 @@ resource "aws_service_discovery_service" "d2" {
 locals {
   ecr_registry = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.region}.amazonaws.com"
 
-  # Single sources for the two values used in more than one literal below:
-  # the public zone (cookie domain derives from it; the Hostinger CNAMEs and
-  # ACM SANs live against it) and the app-level region union value (GCP-
-  # flavored until D6; read by BOTH the connectors and front task defs).
-  app_domain = "prossimatech.com"
-  app_region = "us-central1"
+  # Single sources for the public zone (cookie domain derives from it; the
+  # Hostinger CNAMEs and ACM SANs live against it) and the app-level region
+  # union values (D6): the FRONT family runs the honest AWS region; the
+  # CONNECTORS family keeps the GCP value - its REGION is a webhook-router
+  # sharding key with its own union copy in the connectors workspace, and
+  # flipping it needs the webhook-router entry audit (D6 follow-up).
+  app_domain   = "prossimatech.com"
+  app_region   = "us-central1"
+  front_region = "ap-southeast-2"
 
   # C7 (#50): the public-asset delivery hostname (CloudFront + OAC,
   # cloudfront.tf) - a parent-zone name like connectors (#112: Hostinger
@@ -790,8 +793,10 @@ locals {
     # Same ElastiCache handshake contract as the front family
     # (connectors/src/types/shared/redis_client.ts mirrors redis_tls.ts).
     { name = "REDIS_TLS_CA", value = file("${path.module}/certs/amazon-root-cas.pem") },
-    # REGION is the app-level region union (GCP-flavored until D6):
-    # us-central1 matches current .env; it keys config paths, not AWS.
+    # REGION is the connectors-side region key: it feeds the webhook-router
+    # config sync (region-keyed entries) and keys config paths, not AWS.
+    # Deliberately still the GCP value - the D6 follow-up owns that flip
+    # and the webhook-router read-path audit it requires.
     { name = "REGION", value = local.app_region },
     # The 2 D0 buckets, wired via the purpose->env-var pair (s3.tf).
     { name = local.connectors_buckets["tmp-sync"], value = aws_s3_bucket.connectors["tmp-sync"].id },
@@ -1393,13 +1398,14 @@ locals {
       # the official global bundle).
       { name = "REDIS_TLS_CA", value = file("${path.module}/certs/amazon-root-cas.pem") },
       { name = "AWS_REGION", value = var.region },
-      # REGION (app-level, GCP-flavored union "us-central1"|"europe-west1")
-      # is NOT AWS_REGION: getCurrentRegion() (front/lib/api/regions/config.ts)
+      # REGION (app-level union; D6 set it to the honest AWS region) is NOT
+      # AWS_REGION: getCurrentRegion() (front/lib/api/regions/config.ts)
       # reads it with NO fallback and throws - it is on the login-callback
       # and LLM paths, so tasks pass shallow health checks while login/chat
-      # 500 without it. us-central1 matches the connectors task def + the
-      # current .env; D6 owns the region-model rework.
-      { name = "REGION", value = local.app_region },
+      # 500 without it. The connectors family keeps the GCP value (its
+      # REGION is a webhook-router sharding key; D6 follow-up owns that
+      # flip). Code tolerates both values - rollback is this one local.
+      { name = "REGION", value = local.front_region },
       { name = "ELASTICSEARCH_URL", value = "https://${aws_opensearch_domain.app.endpoint}" },
       { name = "ELASTICSEARCH_USERNAME", value = var.opensearch_master_username },
       # WorkOS plain config (public values, stable - not secret material):
