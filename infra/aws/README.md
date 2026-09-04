@@ -2166,3 +2166,75 @@ Lambda; `bash infra/aws/scripts/test_temporal_canary.sh` (9 scenarios,
 PATH/sys.path-stubbed, no AWS); the EventBridge pattern proven with
 `aws events test-event-pattern` against the incident's exact stop strings;
 and a real `./tf.sh plan` whose delta is EXACTLY the D7 surface.
+
+## Phase D8 — Datadog logs (+APM) on every service (`ecs_app.tf`)
+
+Every D2-family service ships its container stdout/stderr to Datadog via
+FireLens, generalizing the temporal pattern (PR #84) — see the `(4b)` locals
+in `ecs_app.tf`:
+
+- The **app container** logs with driver `awsfirelens`; options carry
+  `Name = "datadog"` (the literal key `Name` is REQUIRED by FireLens config
+  generation — a lowercase `name` fails every task launch with "missing
+  output key Name", the 2026-09-04 connectors crash-loop) and
+  `apikey = "$${DD_API_KEY}"`, resolved by fluent-bit from the ROUTER's env.
+- The **log_router** (`aws-for-fluent-bit:stable`) owns the
+  `firelensConfiguration`; its own logs go to the family's EXISTING
+  CloudWatch group under a `firelens/` stream prefix (reusing the group the
+  execution role already owns = zero IAM changes for logging; the
+  console-default `/ecs/ecs-aws-firelens-sidecar-container` NAME would
+  have needed new grants). That name is NOT unused — temporal's own router
+  writes there (PR #84 adopted the out-of-band group into Terraform as
+  `aws_cloudwatch_log_group.temporal_firelens`); do not delete it.
+- The **datadog-agent** sidecar rides front-api, front-workers, connectors,
+  connectors-workers (APM + live process metrics; `essential = false` —
+  monitoring must never take a service down). core/oauth/tika/litellm are
+  logs-only.
+- The **front pair** also activates dd-trace: `DD_API_KEY` (from the shared
+  datadog secret) + `DD_ENV`/`DD_SERVICE`. The D4-hardened lazy tracer loads
+  only when the key is present; removing the `datadog_tracer_secret` concat
+  from the two front task defs disables it again.
+- The key lives in `prossima-prod-secret-datadog` (never in task-def text);
+  the migrate/diag/bootstrap families deliberately carry NOTHING of this.
+
+**Where logs live now:** app stdout → Datadog ONLY (temporal precedent);
+the router's own diagnostics → CloudWatch `firelens/log_router/<task>` in
+each family group; the agent's → `datadog-agent/<task>`. The app's old CW
+streams stop growing but remain readable (30-day retention).
+
+### Key rotation (operator)
+
+One source value feeds BOTH datadog secrets (temporal's and the shared one):
+
+```bash
+# 1. Rotate in the Datadog UI (Organization Settings → API Keys → New).
+# 2. Put the new key in the operator file, then repopulate:
+#    DD_API_KEY=<new> >> .env.aws-prod-d2.local   (edit, keep one entry)
+./scripts/populate_d2_secrets.sh          # updates temporal-datadog + datadog
+# 3. Re-roll every datadog-carrying service (9 incl. temporal). NOTE:
+#    deploy_gate.sh roll does NOT know temporal (not in its KNOWN_SERVICES)
+#    - roll that one with the raw command:
+for s in tika litellm oauth core connectors-workers connectors \
+         front-api front-workers; do
+  ./scripts/deploy_gate.sh roll "$s"
+done
+aws ecs update-service --cluster prossima-prod-ecs --service prossima-prod-temporal \
+  --force-new-deployment
+```
+
+Until step 3 runs, live tasks keep the OLD key (ECS resolves at start);
+a rejected key shows up as fluent-bit `[error]` retry lines in the
+`firelens/` CW streams, not as task failures.
+
+### Staged rollout / rollback (the 2026-09-04 flow)
+
+Apply task defs targeted (`aws_secretsmanager_secret.d2` +
+`aws_iam_role_policy.d2_execution` + the 8 `aws_ecs_task_definition`s — NOT
+the services), then roll one family at a time with
+`aws ecs update-service --task-definition <family>:<new-revision>` +
+`aws ecs wait services-stable`, lowest-risk first (tika → litellm → oauth →
+core → connectors-workers → connectors → front-api → front-workers).
+Between rolls, check the service events for placement errors and the new
+`firelens/log_router/...` CW stream for fluent-bit `[error]` lines.
+Rollback for any family = point the service back at its previous revision
+(one `update-service` — the old task keeps serving throughout every roll).

@@ -2,6 +2,54 @@
 
 # Work history
 
+## D8 DATADOG EVERYWHERE — live emergency, then the Terraform rollout (added 2026-09-04)
+
+**The 2026-09-04 connectors incident (fixed live first):** a console-made
+`prossima-prod-connectors:6` Datadog attempt crash-looped EVERY task with
+`InternalError: ... missing output key Name which is required for fireLens
+configuration of type fluentbit` — root cause: the `datadog-agent`
+container carried an `awsfirelens` logConfiguration whose options had
+`name` (LOWERCASE — invisible to the generator) instead of `Name`; the
+agent must carry NO awsfirelens config at all (it is a destination, not a
+routed producer). Hand-fixed via the copy→edit→register flow as :7, which
+exposed the SECOND bug: the router logged to the console-default
+`/ecs/ecs-aws-firelens-sidecar-container` group the execution role cannot
+write (logs:CreateLogStream AccessDenied — the C5 trap). :8 pointed the
+router's own logs at the family's OWN group under a `firelens/` prefix =
+zero IAM change. **That group NAME is temporal's TF-managed group (PR #84
+adopted it) — never delete it.**
+
+**The D8 rollout (all 8 D2 families, branch `ws-4/d8-datadog-firelens`):**
+reusable `(4b)` locals in ecs_app.tf — app containers log `awsfirelens`
+(`Name=datadog`, `apikey=$${DD_API_KEY}`), per-family `log_router`
+(fluent-bit, own-group firelens/ prefix, non-blocking 25m, essential=true),
+`datadog-agent` sidecar essential=FALSE on front-api/front-workers/
+connectors/connectors-workers (monitoring must never kill a service);
+core/oauth/tika/litellm logs-only. Key in `prossima-prod-secret-datadog`
+(d2_secrets map; populate script `datadog` family reads the SAME
+DD_API_KEY source as temporal's — rotation stays single-point). Front pair
+activates dd-trace (DD_API_KEY via secrets + DD_ENV/DD_SERVICE — the D4
+lazy tracer). Exec-role `secrets` lists all gained `datadog`. Targeted
+saved-plan apply (9 add/6 change/8 destroy = defs+policies+secret ONLY —
+zero DB/datastore), then 8 staged `update-service` rolls
+(tika→litellm→oauth→core→connectors-workers→connectors→front-api→
+front-workers), each waited stable + firelens stream checked. End state:
+9/9 services RUNNING, public healthz 200, webhooks 401-gate OK,
+front-workers memory 43-51% (alarm line 85). Migrate/diag/bootstrap
+families deliberately carry NOTHING.
+
+**Gotchas:** `mode`/`max-buffer-size` in an APP container's awsfirelens
+options are NOT docker-consumed (unlike awslogs) - they poison the
+fluent-bit OUTPUT section (renders output:null, router exit 255; live
+tika :3 task 60c138b4) - review R3 attempted and reverted same day.
+`describe-log-streams` refuses `--log-stream-name-prefix` +
+`--order-by LastEventTime` together (sort in JMESPath instead); task-def
+container JSON renders `(known after apply)` in plans when it embeds a
+not-yet-created secret ARN (verify shapes post-register instead); source
+without `set -a` does NOT export TF_VAR_* to the terraform child; the
+migration gate was deliberately SKIPPED for this logging-only change (no
+image/schema delta — reasoning recorded on the PR).
+
 ## D7 ALARMS LIVE — every leg of the outage now pages (added 2026-09-02, final)
 
 **#155 CLOSED on live evidence; the alarms half of #19 done.** PRs #156
