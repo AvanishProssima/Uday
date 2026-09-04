@@ -116,6 +116,17 @@ locals {
       name = "${local.name_prefix}-secret-litellm"
       # LITELLM_MASTER_KEY
     }
+    # D8: the shared Datadog API key - ONE secret read by EVERY service
+    # family's log_router (fluent-bit resolves ${DD_API_KEY} placeholders in
+    # awsfirelens options) and by the datadog-agent sidecars + the front
+    # app containers' tracer activation. Same shell/no-version contract;
+    # populated from the SAME DD_API_KEY source value as the temporal
+    # family's secret (temporal.tf keeps its own - it predates this one;
+    # rotation updates BOTH via one populate run).
+    datadog = {
+      name = "${local.name_prefix}-secret-datadog"
+      # DD_API_KEY
+    }
   }
 }
 
@@ -292,22 +303,22 @@ locals {
     front = {
       images     = ["dust/front-api", "dust/front-workers"]
       log_groups = ["/aws/ecs/${local.name_prefix}-front-api", "/aws/ecs/${local.name_prefix}-front-workers"]
-      secrets    = ["front"]
+      secrets    = ["front", "datadog"]
     }
-    # core: TWO secrets since D4 (#16) - the core-migrate run-task (init_db)
+    # core: TWO app secrets since D4 (#16) - the core-migrate run-task (init_db)
     # initializes BOTH stores, so the core execution role also reads the oauth
     # family secret (exactly one extra key: OAUTH_DATABASE_URI).
-    core       = { images = ["dust/core"], log_groups = ["/aws/ecs/${local.name_prefix}-core"], secrets = ["core", "oauth"] }
-    oauth      = { images = ["dust/oauth"], log_groups = ["/aws/ecs/${local.name_prefix}-oauth"], secrets = ["oauth"] }
-    connectors = { images = ["dust/connectors"], log_groups = ["/aws/ecs/${local.name_prefix}-connectors", "/aws/ecs/${local.name_prefix}-connectors-workers"], secrets = ["connectors"] }
-    # tika: thin upstream image, no app secrets - but the execution role
-    # still needs ECR pull (granted repo-wide) + the awslogs group.
-    tika = { images = ["dust/tika"], log_groups = ["/aws/ecs/${local.name_prefix}-tika"], secrets = [] }
+    core       = { images = ["dust/core"], log_groups = ["/aws/ecs/${local.name_prefix}-core"], secrets = ["core", "oauth", "datadog"] }
+    oauth      = { images = ["dust/oauth"], log_groups = ["/aws/ecs/${local.name_prefix}-oauth"], secrets = ["oauth", "datadog"] }
+    connectors = { images = ["dust/connectors"], log_groups = ["/aws/ecs/${local.name_prefix}-connectors", "/aws/ecs/${local.name_prefix}-connectors-workers"], secrets = ["connectors", "datadog"] }
+    # tika: thin upstream image, no APP secrets - but D8 gave it a log_router,
+    # so its execution role reads the shared datadog secret (exactly one key).
+    tika = { images = ["dust/tika"], log_groups = ["/aws/ecs/${local.name_prefix}-tika"], secrets = ["datadog"] }
     # D5 (#17): litellm thin build - ONE app secret (the master key family).
     litellm = {
       images     = ["dust/litellm"]
       log_groups = ["/aws/ecs/${local.name_prefix}-litellm"]
-      secrets    = ["litellm"]
+      secrets    = ["litellm", "datadog"]
     }
   }
 }
@@ -603,6 +614,142 @@ locals {
 # at start - the loud bootstrap gate). OPTIONAL script keys are deliberately
 # NOT referenced here.
 
+# (4b) Datadog over FireLens - shared building blocks (D8). The pattern is
+# the temporal one (temporal.tf, PR #84), generalized to every service
+# family:
+#   - the APP container logs with driver awsfirelens; fluent-bit resolves
+#     ${DD_API_KEY} from the ROUTER's env (its ECS secrets block), so the
+#     key never appears in task-def text (the 2026-09-04 connectors :6/:8
+#     revisions embedded it in plaintext - codified away here);
+#   - the log_router (aws-for-fluent-bit) owns firelensConfiguration and
+#     writes ITS OWN logs to the family's EXISTING CloudWatch group under a
+#     firelens/ stream prefix - reusing the group the execution role already
+#     owns means ZERO IAM changes for logging (the console-default
+#     /ecs/ecs-aws-firelens-sidecar-container group would need new grants:
+#     the 2026-09-04 connectors launch failure);
+#   - app stdout goes to Datadog ONLY (temporal precedent): CloudWatch keeps
+#     the firelens/ router streams; the app's own CW streams stop growing.
+#   - the datadog-agent sidecar (APM + live process metrics) rides only the
+#     families decided in D8: both front tasks, both connectors tasks. It is
+#     deliberately essential=FALSE: monitoring must never take a service
+#     down (an agent crash stops traces/metrics, the task keeps serving);
+#     the log_router stays essential=TRUE per the FireLens contract - a dead
+#     router silently loses logs, so the task is replaced instead.
+locals {
+  # Families whose task defs carry the datadog-agent sidecar (APM + process
+  # metrics). core/oauth (Rust, no dd-trace), tika (upstream JVM), litellm
+  # (upstream python proxy) are logs-only.
+  datadog_agent_families = toset(["front-api", "front-workers", "connectors", "connectors-workers"])
+
+  # The app container's awsfirelens logConfiguration (identical for every
+  # family - only the router differs, by log group). "Name" MUST be exactly
+  # this key: FireLens config generation requires it to select the output
+  # plugin (the 2026-09-04 incident: a lowercase "name" on the
+  # datadog-agent container failed EVERY task launch with "missing output
+  # key Name"). agent containers carry NO awsfirelens config at all.
+  datadog_firelens_log = {
+    for fam, svc in local.d2_services : fam => {
+      logDriver = "awsfirelens"
+      options = {
+        Name     = "datadog"
+        Host     = "http-intake.logs.datadoghq.com"
+        TLS      = "on"
+        provider = "ecs"
+        apikey   = "$${DD_API_KEY}"
+      }
+    }
+  }
+
+  # The log_router container, one per family (log group is the only per-
+  # family part). No awslogs-create-group: the family group is a MANAGED
+  # aws_cloudwatch_log_group.d2 resource (the C5 lesson - no create-group
+  # permission grants, no unbounded groups). Non-blocking with a 25MB
+  # buffer: a slow Datadog intake must never stall the app's stdout.
+  datadog_log_router = {
+    for fam, svc in local.d2_services : fam => {
+      name      = "log_router"
+      image     = "public.ecr.aws/aws-observability/aws-for-fluent-bit:stable"
+      essential = true
+
+      firelensConfiguration = {
+        type = "fluentbit"
+      }
+
+      # Explicit empties - the ECS API returns these normalized fields on
+      # every register (#128). See the app containers' sibling notes.
+      environment    = []
+      portMappings   = []
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
+
+      # Resolves the ${DD_API_KEY} placeholder in the app container's
+      # awsfirelens options (FireLens secret substitution reads the ROUTER's
+      # environment, not the app's).
+      secrets = [
+        { name = "DD_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["datadog"].arn}:DD_API_KEY::" },
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2[fam].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "firelens"
+          mode                  = "non-blocking"
+          max-buffer-size       = "25m"
+        }
+      }
+    }
+  }
+
+  # The datadog-agent sidecar (only datadog_agent_families). Same env
+  # contract as the temporal agent (ECS_FARGATE autodiscovery + APM on +
+  # the site). Its OWN logs go to the family group (datadog-agent/ prefix)
+  # so "traces not arriving" is debuggable from CloudWatch.
+  datadog_agent = {
+    for fam in local.datadog_agent_families : fam => {
+      name      = "datadog-agent"
+      image     = "public.ecr.aws/datadog/agent:latest"
+      essential = false
+
+      environment = [
+        { name = "ECS_FARGATE", value = "true" },
+        { name = "DD_APM_ENABLED", value = "true" },
+        { name = "DD_SITE", value = "datadoghq.com" },
+      ]
+
+      # Explicit empties - the ECS API returns these normalized fields on
+      # every register (#128).
+      portMappings   = []
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
+
+      secrets = [
+        { name = "DD_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["datadog"].arn}:DD_API_KEY::" },
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.d2[fam].name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "datadog-agent"
+        }
+      }
+    }
+  }
+
+  # The front app containers' tracer activation: front/lib/api/config.ts
+  # getOptionalDatadogApiKey() reads plain env DD_API_KEY and the D4-hardened
+  # tracer (lazy Proxy, noop degradation) loads dd-trace exactly when it is
+  # present. NOT in d2_front_common_secrets on purpose: this key comes from
+  # the shared datadog secret, not the front family payload (rotation stays
+  # single-point; the contract test checks the datadog family).
+  datadog_tracer_secret = { name = "DD_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["datadog"].arn}:DD_API_KEY::" }
+}
+
 resource "aws_ecs_task_definition" "core" {
   family                   = "${local.name_prefix}-core"
   requires_compatibilities = ["FARGATE"]
@@ -692,15 +839,11 @@ resource "aws_ecs_task_definition" "core" {
         { name = "REDIS_URI", valueFrom = "${aws_secretsmanager_secret.d2["core"].arn}:REDIS_URI::" },
       ]
 
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.d2["core"].name
-          awslogs-region        = var.region
-          awslogs-stream-prefix = "core"
-        }
-      }
+      # D8: app stdout ships to Datadog via the log_router (see (4b)); the
+      # family's CW group keeps only the router's own firelens/ streams.
+      logConfiguration = local.datadog_firelens_log["core"]
     },
+    local.datadog_log_router["core"],
   ])
 
   tags = merge(local.common_tags, {
@@ -762,15 +905,10 @@ resource "aws_ecs_task_definition" "oauth" {
         { name = "REDIS_URI", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:REDIS_URI::" },
       ]
 
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.d2["oauth"].name
-          awslogs-region        = var.region
-          awslogs-stream-prefix = "oauth"
-        }
-      }
+      # D8: Datadog via the log_router (see (4b)) - logs-only family.
+      logConfiguration = local.datadog_firelens_log["oauth"]
     },
+    local.datadog_log_router["oauth"],
   ])
 
   tags = merge(local.common_tags, {
@@ -875,15 +1013,15 @@ resource "aws_ecs_task_definition" "connectors" {
 
       secrets = local.d2_connectors_common_secrets
 
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.d2["connectors"].name
-          awslogs-region        = var.region
-          awslogs-stream-prefix = "connectors"
-        }
-      }
+      # D8: Datadog via the log_router (see (4b)). This codifies the shape
+      # hot-fixed live on 2026-09-04 (revisions :7/:8, after the console-made
+      # :6 crash-looped) with TWO improvements: the apikey placeholder +
+      # Secrets Manager (the live :6/:8 revisions carry it in plaintext), and
+      # the agent at essential=false.
+      logConfiguration = local.datadog_firelens_log["connectors"]
     },
+    local.datadog_agent["connectors"],
+    local.datadog_log_router["connectors"],
   ])
 
   tags = merge(local.common_tags, {
@@ -1118,15 +1256,11 @@ resource "aws_ecs_task_definition" "connectors_workers" {
         startPeriod = 60
       }
 
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.d2["connectors-workers"].name
-          awslogs-region        = var.region
-          awslogs-stream-prefix = "workers"
-        }
-      }
+      # D8: Datadog via the log_router + agent sidecar (see (4b)).
+      logConfiguration = local.datadog_firelens_log["connectors-workers"]
     },
+    local.datadog_agent["connectors-workers"],
+    local.datadog_log_router["connectors-workers"],
   ])
 
   tags = merge(local.common_tags, {
@@ -1207,15 +1341,11 @@ resource "aws_ecs_task_definition" "tika" {
         startPeriod = 60
       }
 
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.d2["tika"].name
-          awslogs-region        = var.region
-          awslogs-stream-prefix = "tika"
-        }
-      }
+      # D8: Datadog via the log_router (see (4b)) - logs-only family (no
+      # app secrets, no agent: upstream JVM image, nothing to trace).
+      logConfiguration = local.datadog_firelens_log["tika"]
     },
+    local.datadog_log_router["tika"],
   ])
 
   tags = merge(local.common_tags, {
@@ -1309,15 +1439,10 @@ resource "aws_ecs_task_definition" "litellm" {
         { name = "LITELLM_MASTER_KEY", valueFrom = "${aws_secretsmanager_secret.d2["litellm"].arn}:LITELLM_MASTER_KEY::" },
       ]
 
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.d2["litellm"].name
-          awslogs-region        = var.region
-          awslogs-stream-prefix = "litellm"
-        }
-      }
+      # D8: Datadog via the log_router (see (4b)) - logs-only family.
+      logConfiguration = local.datadog_firelens_log["litellm"]
     },
+    local.datadog_log_router["litellm"],
   ])
 
   tags = merge(local.common_tags, {
@@ -1543,25 +1668,27 @@ resource "aws_ecs_task_definition" "front_api" {
       # the ALB pulls the target at drain start (the alb.tf D2 contract).
       stopTimeout = 120
 
+      # D8: DD tracer activation - the D4-hardened lazy tracer loads dd-trace
+      # exactly when DD_API_KEY is present (see (4b) datadog_tracer_secret).
+      # DD_ENV/DD_SERVICE tag traces; the agent sidecar in this same task
+      # receives them on localhost:8126 (awsvpc shares the network namespace).
       environment = concat(
         [
           { name = "PORT", value = "3000" },
           { name = "HOSTNAME", value = "0.0.0.0" },
+          { name = "DD_ENV", value = "production" },
+          { name = "DD_SERVICE", value = "front-api" },
         ],
         local.d2_front_common_env,
       )
 
-      secrets = local.d2_front_common_secrets
+      secrets = concat(local.d2_front_common_secrets, [local.datadog_tracer_secret])
 
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.d2["front-api"].name
-          awslogs-region        = var.region
-          awslogs-stream-prefix = "front-api"
-        }
-      }
+      # D8: Datadog via the log_router + agent sidecar (see (4b)).
+      logConfiguration = local.datadog_firelens_log["front-api"]
     },
+    local.datadog_agent["front-api"],
+    local.datadog_log_router["front-api"],
   ])
 
   tags = merge(local.common_tags, {
@@ -1608,10 +1735,15 @@ resource "aws_ecs_task_definition" "front_workers" {
       # activities (audit L2). NOT on front-api (its own sizing).
       environment = concat(
         local.d2_front_common_env,
-        [{ name = "NODE_OPTIONS", value = "--max-old-space-size=3072" }]
+        [
+          { name = "NODE_OPTIONS", value = "--max-old-space-size=3072" },
+          # D8: DD tracer activation (see front-api's note + (4b)).
+          { name = "DD_ENV", value = "production" },
+          { name = "DD_SERVICE", value = "front-workers" },
+        ]
       )
 
-      secrets = local.d2_front_common_secrets
+      secrets = concat(local.d2_front_common_secrets, [local.datadog_tracer_secret])
 
       # Trivial liveness proof for a process with no HTTP surface: pid 1
       # (node) alive = healthy. Temporal worker registration is the real
@@ -1624,15 +1756,11 @@ resource "aws_ecs_task_definition" "front_workers" {
         startPeriod = 60
       }
 
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.d2["front-workers"].name
-          awslogs-region        = var.region
-          awslogs-stream-prefix = "workers"
-        }
-      }
+      # D8: Datadog via the log_router + agent sidecar (see (4b)).
+      logConfiguration = local.datadog_firelens_log["front-workers"]
     },
+    local.datadog_agent["front-workers"],
+    local.datadog_log_router["front-workers"],
   ])
 
   tags = merge(local.common_tags, {

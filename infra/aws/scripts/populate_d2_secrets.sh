@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Phase D2 - populate the 6 runtime Secrets Manager secrets (ecs_app.tf).
+# Phase D2 - populate the 7 runtime Secrets Manager secrets (ecs_app.tf).
 #
 # Reads ONLY gitignored operator files + terraform outputs; NEVER prints a
 # value (dry-run prints key NAMES + sources only); writes each payload to a
@@ -268,6 +268,13 @@ secrets["oauth"] = (p, m)
 p, m = build("temporal-datadog", ["DD_API_KEY"], [])
 secrets["temporal-datadog"] = (p, m)
 
+# D8: the SHARED datadog secret (ecs_app.tf d2_secrets["datadog"]) - the
+# same source value as temporal's, so key rotation stays single-point: ONE
+# DD_API_KEY edit + one script run updates BOTH secrets, then a re-roll of
+# the datadog-carrying services picks it up.
+p, m = build("datadog", ["DD_API_KEY"], [])
+secrets["datadog"] = (p, m)
+
 # D5 (#17): the LiteLLM proxy's own family (ecs_app.tf d2_secrets["litellm"])
 # - exactly one key, same source value as the front family's bearer key.
 p, m = build("litellm", ["LITELLM_MASTER_KEY"], [])
@@ -299,7 +306,7 @@ python3 -c "$PY" || exit 1
 # Matches ${local.name_prefix}-secret-* in ecs_app.tf; overridable via env
 # so a renamed prefix never silently diverges the script from state.
 PREFIX="${D2_SECRET_PREFIX:-prossima-prod-secret}"
-for name in front core oauth connectors temporal-datadog litellm; do
+for name in front core oauth connectors temporal-datadog litellm datadog; do
   COUNT=$(wc -l < "$TMPDIR_D2/manifest-$name.txt")
   echo ""
   echo "== $PREFIX-$name : $COUNT keys =="
