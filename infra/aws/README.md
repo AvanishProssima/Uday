@@ -2182,8 +2182,10 @@ in `ecs_app.tf`:
   `firelensConfiguration`; its own logs go to the family's EXISTING
   CloudWatch group under a `firelens/` stream prefix (reusing the group the
   execution role already owns = zero IAM changes for logging; the
-  console-default `/ecs/ecs-aws-firelens-sidecar-container` group would need
-  new grants — that group now sits unused and is safe to delete).
+  console-default `/ecs/ecs-aws-firelens-sidecar-container` NAME would
+  have needed new grants). That name is NOT unused — temporal's own router
+  writes there (PR #84 adopted the out-of-band group into Terraform as
+  `aws_cloudwatch_log_group.temporal_firelens`); do not delete it.
 - The **datadog-agent** sidecar rides front-api, front-workers, connectors,
   connectors-workers (APM + live process metrics; `essential = false` —
   monitoring must never take a service down). core/oauth/tika/litellm are
