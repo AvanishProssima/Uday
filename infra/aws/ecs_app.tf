@@ -675,6 +675,11 @@ locals {
         type = "fluentbit"
       }
 
+      # The ECS API stores user "0" for firelens log_router containers on
+      # every register - capture it so config == API shape (#128; same as
+      # temporal.tf's router).
+      user = "0"
+
       # Explicit empties - the ECS API returns these normalized fields on
       # every register (#128). See the app containers' sibling notes.
       environment    = []
@@ -773,6 +778,7 @@ resource "aws_ecs_task_definition" "core" {
       portMappings = [
         {
           containerPort = 3001
+          hostPort      = 3001
           protocol      = "tcp"
         },
       ]
@@ -841,6 +847,12 @@ resource "aws_ecs_task_definition" "core" {
 
       # D8: app stdout ships to Datadog via the log_router (see (4b)); the
       # family's CW group keeps only the router's own firelens/ streams.
+      # Explicit empties - the ECS API returns these normalized fields on
+      # every register (#128).
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
+
       logConfiguration = local.datadog_firelens_log["core"]
     },
     local.datadog_log_router["core"],
@@ -875,6 +887,7 @@ resource "aws_ecs_task_definition" "oauth" {
       portMappings = [
         {
           containerPort = 3006
+          hostPort      = 3006
           protocol      = "tcp"
         },
       ]
@@ -906,6 +919,12 @@ resource "aws_ecs_task_definition" "oauth" {
       ]
 
       # D8: Datadog via the log_router (see (4b)) - logs-only family.
+      # Explicit empties - the ECS API returns these normalized fields on
+      # every register (#128).
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
+
       logConfiguration = local.datadog_firelens_log["oauth"]
     },
     local.datadog_log_router["oauth"],
@@ -998,6 +1017,7 @@ resource "aws_ecs_task_definition" "connectors" {
       portMappings = [
         {
           containerPort = 3002
+          hostPort      = 3002
           protocol      = "tcp"
         },
       ]
@@ -1326,6 +1346,7 @@ resource "aws_ecs_task_definition" "tika" {
       portMappings = [
         {
           containerPort = 9998
+          hostPort      = 9998
           protocol      = "tcp"
         },
       ]
@@ -1343,6 +1364,13 @@ resource "aws_ecs_task_definition" "tika" {
 
       # D8: Datadog via the log_router (see (4b)) - logs-only family (no
       # app secrets, no agent: upstream JVM image, nothing to trace).
+      environment = []
+      # Explicit empties - the ECS API returns these normalized fields on
+      # every register (#128).
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
+
       logConfiguration = local.datadog_firelens_log["tika"]
     },
     local.datadog_log_router["tika"],
@@ -1418,6 +1446,7 @@ resource "aws_ecs_task_definition" "litellm" {
       portMappings = [
         {
           containerPort = 4000
+          hostPort      = 4000
           protocol      = "tcp"
         },
       ]
@@ -1440,6 +1469,12 @@ resource "aws_ecs_task_definition" "litellm" {
       ]
 
       # D8: Datadog via the log_router (see (4b)) - logs-only family.
+      # Explicit empties - the ECS API returns these normalized fields on
+      # every register (#128).
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
+
       logConfiguration = local.datadog_firelens_log["litellm"]
     },
     local.datadog_log_router["litellm"],
@@ -1658,6 +1693,7 @@ resource "aws_ecs_task_definition" "front_api" {
       portMappings = [
         {
           containerPort = 3000
+          hostPort      = 3000
           protocol      = "tcp"
         },
       ]
@@ -1685,6 +1721,12 @@ resource "aws_ecs_task_definition" "front_api" {
       secrets = concat(local.d2_front_common_secrets, [local.datadog_tracer_secret])
 
       # D8: Datadog via the log_router + agent sidecar (see (4b)).
+      # Explicit empties - the ECS API returns these normalized fields on
+      # every register (#128).
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
+
       logConfiguration = local.datadog_firelens_log["front-api"]
     },
     local.datadog_agent["front-api"],
@@ -1757,6 +1799,12 @@ resource "aws_ecs_task_definition" "front_workers" {
       }
 
       # D8: Datadog via the log_router + agent sidecar (see (4b)).
+      # Explicit empties - the ECS API returns these normalized fields on
+      # every register (#128).
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
+
       logConfiguration = local.datadog_firelens_log["front-workers"]
     },
     local.datadog_agent["front-workers"],
