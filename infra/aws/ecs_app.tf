@@ -648,22 +648,22 @@ locals {
   # plugin (the 2026-09-04 incident: a lowercase "name" on the
   # datadog-agent container failed EVERY task launch with "missing output
   # key Name"). agent containers carry NO awsfirelens config at all.
-  # mode/max-buffer-size are DOCKER-level keys (FireLens strips them from
-  # the output plugin config): the app's stdout writes go through a 25MB
-  # in-memory buffer FIRST, so a slow Datadog intake can never stall the
-  # application - under sustained backpressure logs are DROPPED, which is
-  # the deliberate availability-over-completeness trade (review R3).
+  # NO mode/max-buffer-size HERE (live-verified 2026-09-04, review R3
+  # attempt reverted): unlike awslogs, the ECS agent does NOT consume these
+  # docker-level keys for awsfirelens - they pass into the fluent-bit
+  # OUTPUT section, which this generator mangles to output:null and the
+  # router exits 255 (task 60c138b4, tika :3). Backpressure protection is
+  # the router-side buffers + fluent-bit's own retry pipeline (temporal's
+  # proven shape). Revisit only with a router-image upgrade.
   datadog_firelens_log = {
     for fam, svc in local.d2_services : fam => {
       logDriver = "awsfirelens"
       options = {
-        Name            = "datadog"
-        Host            = "http-intake.logs.datadoghq.com"
-        TLS             = "on"
-        provider        = "ecs"
-        apikey          = "$${DD_API_KEY}"
-        mode            = "non-blocking"
-        max-buffer-size = "25m"
+        Name     = "datadog"
+        Host     = "http-intake.logs.datadoghq.com"
+        TLS      = "on"
+        provider = "ecs"
+        apikey   = "$${DD_API_KEY}"
       }
     }
   }

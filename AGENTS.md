@@ -38,7 +38,11 @@ front-workers), each waited stable + firelens stream checked. End state:
 front-workers memory 43-51% (alarm line 85). Migrate/diag/bootstrap
 families deliberately carry NOTHING.
 
-**Gotchas:** `describe-log-streams` refuses `--log-stream-name-prefix` +
+**Gotchas:** `mode`/`max-buffer-size` in an APP container's awsfirelens
+options are NOT docker-consumed (unlike awslogs) - they poison the
+fluent-bit OUTPUT section (renders output:null, router exit 255; live
+tika :3 task 60c138b4) - review R3 attempted and reverted same day.
+`describe-log-streams` refuses `--log-stream-name-prefix` +
 `--order-by LastEventTime` together (sort in JMESPath instead); task-def
 container JSON renders `(known after apply)` in plans when it embeds a
 not-yet-created secret ARN (verify shapes post-register instead); source
