@@ -2211,11 +2211,15 @@ One source value feeds BOTH datadog secrets (temporal's and the shared one):
 # 2. Put the new key in the operator file, then repopulate:
 #    DD_API_KEY=<new> >> .env.aws-prod-d2.local   (edit, keep one entry)
 ./scripts/populate_d2_secrets.sh          # updates temporal-datadog + datadog
-# 3. Re-roll every datadog-carrying service (9 incl. temporal):
+# 3. Re-roll every datadog-carrying service (9 incl. temporal). NOTE:
+#    deploy_gate.sh roll does NOT know temporal (not in its KNOWN_SERVICES)
+#    - roll that one with the raw command:
 for s in tika litellm oauth core connectors-workers connectors \
-         front-api front-workers temporal; do
-  ./scripts/deploy_gate.sh roll "$s"     # or update-service --force-new-deployment
+         front-api front-workers; do
+  ./scripts/deploy_gate.sh roll "$s"
 done
+aws ecs update-service --cluster prossima-prod-ecs --service prossima-prod-temporal \
+  --force-new-deployment
 ```
 
 Until step 3 runs, live tasks keep the OLD key (ECS resolves at start);

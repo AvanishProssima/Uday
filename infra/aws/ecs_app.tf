@@ -344,8 +344,9 @@ resource "aws_iam_role_policy" "d2_execution" {
   policy = jsonencode({
     Version = "2012-10-17"
     # The secret statement is appended ONLY for families that inject at least
-    # one (secrets != []): tika (#104) is a thin upstream image with no app
-    # secrets and must not hold GetSecretValue on any family's secret.
+    # one (secrets != []). Since D8 every family injects the shared datadog
+    # key, so all six read exactly that; tika (#104) reads NO app family
+    # secret - its only grant is the datadog one its log_router needs.
     Statement = concat(
       [
         {
@@ -647,15 +648,22 @@ locals {
   # plugin (the 2026-09-04 incident: a lowercase "name" on the
   # datadog-agent container failed EVERY task launch with "missing output
   # key Name"). agent containers carry NO awsfirelens config at all.
+  # mode/max-buffer-size are DOCKER-level keys (FireLens strips them from
+  # the output plugin config): the app's stdout writes go through a 25MB
+  # in-memory buffer FIRST, so a slow Datadog intake can never stall the
+  # application - under sustained backpressure logs are DROPPED, which is
+  # the deliberate availability-over-completeness trade (review R3).
   datadog_firelens_log = {
     for fam, svc in local.d2_services : fam => {
       logDriver = "awsfirelens"
       options = {
-        Name     = "datadog"
-        Host     = "http-intake.logs.datadoghq.com"
-        TLS      = "on"
-        provider = "ecs"
-        apikey   = "$${DD_API_KEY}"
+        Name            = "datadog"
+        Host            = "http-intake.logs.datadoghq.com"
+        TLS             = "on"
+        provider        = "ecs"
+        apikey          = "$${DD_API_KEY}"
+        mode            = "non-blocking"
+        max-buffer-size = "25m"
       }
     }
   }
