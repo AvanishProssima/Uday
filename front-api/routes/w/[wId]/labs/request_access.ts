@@ -55,9 +55,9 @@ app.post(
   ${escape(emailMessage)}`;
 
     const result = await sendEmailWithTemplate({
-      to: "support@dust.tt",
+      to: "support@prossimatech.com",
       from: config.getSupportEmailAddress(),
-      subject: `[Dust] Labs Feature Request: ${featureName} from ${emailRequester}`,
+      subject: `[Uday] Labs Feature Request: ${featureName} from ${emailRequester}`,
       replyTo: emailRequester,
       body,
     });

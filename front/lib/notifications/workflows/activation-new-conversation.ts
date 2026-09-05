@@ -175,7 +175,7 @@ export const activationNewConversationWorkflow = workflow(
         });
 
         return {
-          subject: `[Dust] ${details.subject}`,
+          subject: `[Uday] ${details.subject}`,
           body,
         };
       },

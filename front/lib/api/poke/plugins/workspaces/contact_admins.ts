@@ -47,7 +47,7 @@ export const contactAdminsPlugin = createPlugin({
     gmailComposeUrl.searchParams.set("view", "cm");
     gmailComposeUrl.searchParams.set("fs", "1");
     gmailComposeUrl.searchParams.set("to", adminEmails.join(","));
-    gmailComposeUrl.searchParams.set("su", "[Dust]");
+    gmailComposeUrl.searchParams.set("su", "[Uday]");
 
     return new Ok({
       display: "textWithLink",

@@ -284,7 +284,7 @@ export const agentMessageFeedbackWorkflow = workflow(
         });
 
         return {
-          subject: `[Dust] ${feedbacks.length} feedback${feedbacks.length > 1 ? "s" : ""} on your agents (👍 ${positiveCount} - 👎 ${negativeCount})`,
+          subject: `[Uday] ${feedbacks.length} feedback${feedbacks.length > 1 ? "s" : ""} on your agents (👍 ${positiveCount} - 👎 ${negativeCount})`,
           body,
         };
       },

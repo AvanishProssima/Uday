@@ -34,7 +34,7 @@ export const balanceThresholdReachedWorkflow = workflow(
   BALANCE_THRESHOLD_REACHED_TRIGGER_ID,
   async ({ step, payload, subscriber }) => {
     await step.email("balance-threshold-reached-email", async () => {
-      const subject = `[Dust] Credit balance alert - your workspace balance dropped below ${formatCredits(
+      const subject = `[Uday] Credit balance alert - your workspace balance dropped below ${formatCredits(
         payload.balanceThresholdCredits
       )} credits`;
 
@@ -43,7 +43,7 @@ export const balanceThresholdReachedWorkflow = workflow(
           ? `\nRemaining balance: ${formatCredits(payload.remainingBalanceCredits)} credits`
           : "";
       const purchaseLine = payload.isEnterprise
-        ? `To avoid running out of credits, please reach out to your Dust representative.`
+        ? `To avoid running out of credits, please reach out to your Uday representative.`
         : `To avoid running out of credits, you can purchase more from your workspace usage page.`;
       const content =
         `Your workspace's remaining credit balance has dropped below the threshold you configured.\n` +

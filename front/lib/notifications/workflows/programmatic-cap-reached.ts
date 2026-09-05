@@ -38,8 +38,8 @@ export const programmaticCapReachedWorkflow = workflow(
           : "";
 
       const subject = payload.isBlocked
-        ? `[Dust] Your workspace has reached its programmatic API credit cap in ${payload.workspaceName}`
-        : `[Dust] Your workspace has used 80% of its programmatic API credit cap in ${payload.workspaceName}`;
+        ? `[Uday] Your workspace has reached its programmatic API credit cap in ${payload.workspaceName}`
+        : `[Uday] Your workspace has used 80% of its programmatic API credit cap in ${payload.workspaceName}`;
 
       const content = payload.isBlocked
         ? `Your workspace "${payload.workspaceName}" has exhausted its monthly programmatic API credit cap${capLine}.\nProgrammatic API calls are now blocked until the billing cycle resets or the cap is raised.`

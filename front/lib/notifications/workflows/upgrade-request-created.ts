@@ -63,8 +63,8 @@ export const upgradeRequestCreatedWorkflow = workflow(
 
         const subject =
           count > 1
-            ? `[Dust] ${count} members requested a spend-limit upgrade`
-            : `[Dust] ${requesters[0]} requested a spend-limit upgrade`;
+            ? `[Uday] ${count} members requested a spend-limit upgrade`
+            : `[Uday] ${requesters[0]} requested a spend-limit upgrade`;
 
         const intro =
           count > 1

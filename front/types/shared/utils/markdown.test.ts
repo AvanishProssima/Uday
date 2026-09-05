@@ -23,7 +23,7 @@ describe("stripMarkdown", () => {
   });
 
   it("replaces agent mentions with @name", () => {
-    expect(stripMarkdown(":mention[Dust]{sId=abc123}")).toBe("@Dust");
+    expect(stripMarkdown(":mention[Uday]{sId=abc123}")).toBe("@Uday");
   });
 
   it("replaces user mentions with @name", () => {
