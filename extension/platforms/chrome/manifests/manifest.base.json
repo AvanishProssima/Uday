@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Dust",
+  "name": "Uday",
   "version": "0.1.13",
   "description": "Get more done, faster, with the power of your agents at your fingertips.",
   "icons": {
@@ -13,7 +13,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Dust ⇧⌘E"
+    "default_title": "Uday ⇧⌘E"
   },
   "commands": {
     "_execute_action": {

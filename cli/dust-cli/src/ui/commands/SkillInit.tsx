@@ -6,30 +6,30 @@ import path from "path";
 import type { FC } from "react";
 import React, { useCallback, useState } from "react";
 
-const SKILL_NAME = "dust";
+const SKILL_NAME = "uday";
 
 const SKILL_CONTENT = `---
 name: ${SKILL_NAME}
-description: Call a Dust agent to get information, perform actions, or answer questions using the company's connected tools and knowledge bases.
+description: Call a Uday agent to get information, perform actions, or answer questions using the company's connected tools and knowledge bases.
 ---
 
-## What is Dust?
+## What is Uday?
 
-Dust (https://dust.tt) is an AI agent platform that connects to a company's internal tools and knowledge bases (Slack, Notion, Google Drive, GitHub, etc.). It provides specialized AI agents that have context on the company's data and can perform actions on behalf of users. The Dust CLI allows you to interact with these agents programmatically.
+Uday is an AI agent platform that connects to a company's internal tools and knowledge bases (Slack, Notion, Google Drive, GitHub, etc.). It provides specialized AI agents that have context on the company's data and can perform actions on behalf of users. The Uday CLI (\`dust\`) allows you to interact with these agents programmatically.
 
 ## Non-interactive usage
 
-Send a message to a Dust agent and get a JSON response:
+Send a message to a Uday agent and get a JSON response:
 
 \`\`\`bash
 dust chat -a <agent-name> -m "<message>"
 \`\`\`
 
-If no specific agent is needed, route the question to the default \`dust\` agent. Otherwise, use the agent name given by the user.
+If no specific agent is needed, route the question to the default \`uday\` agent. Otherwise, use the agent name given by the user.
 
 \`\`\`bash
-# Use the default "dust" agent for general questions
-dust chat -a dust -m "What are the main topics discussed in #engineering this week?"
+# Use the default "uday" agent for general questions
+dust chat -a uday -m "What are the main topics discussed in #engineering this week?"
 
 # Use a specific agent when one is specified
 dust chat -a issueBot -m "Create an issue for: login page returns 500 on Safari"

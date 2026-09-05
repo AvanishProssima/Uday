@@ -5,14 +5,14 @@ import React from "react";
 const Help: FC = () => {
   return (
     <Box flexDirection="column">
-      <Text bold>Dust CLI</Text>
-      <Text>A command-line interface for interacting with Dust.</Text>
+      <Text bold>Uday CLI</Text>
+      <Text>A command-line interface for interacting with Uday.</Text>
       <Box marginTop={1}>
         <Text>Commands:</Text>
       </Box>
       <Box marginLeft={2}>
         <Text>
-          <Text bold>login</Text> Authenticate with Dust
+          <Text bold>login</Text> Authenticate with Uday
         </Text>
       </Box>
       <Box marginLeft={2}>
@@ -27,7 +27,7 @@ const Help: FC = () => {
       </Box>
       <Box marginLeft={2}>
         <Text>
-          <Text bold>chat</Text> Chat with a Dust agent (default)
+          <Text bold>chat</Text> Chat with a Uday agent (default)
         </Text>
       </Box>
       <Box marginLeft={2}>

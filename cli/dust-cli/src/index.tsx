@@ -77,7 +77,7 @@ const cli = meow({
     },
     key: {
       type: "string",
-      description: "Dust API key for headless authentication",
+      description: "Uday API key for headless authentication",
     },
     workspaceId: {
       type: "string",

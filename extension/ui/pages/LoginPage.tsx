@@ -61,7 +61,7 @@ export const LoginPage = () => {
           </div>
           {authError && authError.code === "user_not_found" && (
             <div className="text-md text-center">
-              Please sign up on the web to start using Dust extension.
+              Please sign up on the web to start using the Uday extension.
             </div>
           )}
           {authError && authError.code !== "user_not_found" && (
@@ -97,7 +97,7 @@ export const LoginPage = () => {
           </div>
         </div>
         <p className="text-muted-foreground mx-auto max-w-[300px] text-center">
-          By signing in, you agree to Dust's{" "}
+          By signing in, you agree to Uday's{" "}
           <Link to={TERMS_OF_USE_URL} target="_blank" className="underline">
             Terms of Use
           </Link>{" "}
@@ -122,7 +122,7 @@ export const LoginPage = () => {
         <div className="flex h-screen flex-col items-center justify-center gap-2 text-center">
           <Page.SectionHeader title="You are not a member of any workspace." />
           <Button
-            label="Sign up on Dust"
+            label="Sign up on Uday"
             onClick={() => {
               window.open("https://dust.tt", "_blank");
             }}
@@ -155,7 +155,7 @@ export const LoginPage = () => {
           {authError.code === "user_not_found" ? (
             <>
               <Button
-                label="Sign up on Dust"
+                label="Sign up on Uday"
                 onClick={() => {
                   window.open("https://dust.tt", "_blank");
                 }}
@@ -185,7 +185,7 @@ export const LoginPage = () => {
       )}
     >
       <div className="flex h-screen flex-col items-center justify-center text-center">
-        <Page.SectionHeader title="Something unexpected occurred. Please try logging in again. If the problem persists, contact us at support@dust.tt." />
+        <Page.SectionHeader title="Something unexpected occurred. Please try logging in again. If the problem persists, contact us at support@prossimatech.com." />
         <Button label="Logout" onClick={() => handleLogout()} />
       </div>
     </div>

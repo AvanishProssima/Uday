@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Dust",
+  "name": "Uday",
   "version": "0.1.13",
   "description": "Get more done, faster, with the power of your agents at your fingertips.",
   "icons": {
@@ -14,7 +14,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Dust ⇧⌘E"
+    "default_title": "Uday ⇧⌘E"
   },
   "commands": {
     "_execute_sidebar_action": {
@@ -26,7 +26,7 @@
   },
   "sidebar_action": {
     "default_panel": "main.html",
-    "default_title": "Dust",
+    "default_title": "Uday",
     "open_at_install": true,
     "default_icon": {
       "16": "images/dust16.png",
