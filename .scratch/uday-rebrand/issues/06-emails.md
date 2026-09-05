@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — brand constant + app shell (the shared name constant the layout consumes).
 
-**Status:** ready-for-agent
+**Status:** done (implemented on ws-4/uday-rebrand)
 
 - [ ] Email layout title + locally-hosted logo render Uday
 - [ ] Zero "[Dust]" subject prefixes remain in production email paths

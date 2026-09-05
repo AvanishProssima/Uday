@@ -4,7 +4,7 @@
 
 **Blocked by:** None — can start immediately.
 
-**Status:** ready-for-agent
+**Status:** done (implemented on ws-4/uday-rebrand)
 
 - [ ] Onboarding/auth/join flows read "Uday" end-to-end (join, invite, no-workspace, verify, subscribe, trial, login-error, maintenance)
 - [ ] Billing/limit/trial/credit surfaces say "Subscribe to Uday" / "Check Uday plans" etc.

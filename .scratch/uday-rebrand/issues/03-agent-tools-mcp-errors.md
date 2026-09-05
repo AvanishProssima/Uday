@@ -4,7 +4,7 @@
 
 **Blocked by:** None — can start immediately.
 
-**Status:** ready-for-agent
+**Status:** done (implemented on ws-4/uday-rebrand)
 
 - [ ] MCP server instruction text describes "Uday" (workspace/conversation/pod/skill definitions); wire name unchanged
 - [ ] All injected "Sent via …" footers across Slack/Teams/Drive read "on Uday"

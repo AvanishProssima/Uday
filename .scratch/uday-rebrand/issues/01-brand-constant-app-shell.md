@@ -4,7 +4,7 @@
 
 **Blocked by:** None — can start immediately.
 
-**Status:** ready-for-agent
+**Status:** done (implemented on ws-4/uday-rebrand)
 
 - [ ] Every browser-title template renders "Uday — …" (app, onboarding, conversation, pod, skill create/edit/manage, labs, transcripts, email-validation pages)
 - [ ] front-spa index.html `<title>` and apple-mobile-web-app-title say "Uday"

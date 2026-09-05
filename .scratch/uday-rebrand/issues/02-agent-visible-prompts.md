@@ -4,7 +4,7 @@
 
 **Blocked by:** None — can start immediately.
 
-**Status:** ready-for-agent
+**Status:** done (implemented on ws-4/uday-rebrand)
 
 - [ ] No global-agent prompt/description instructs the agent it was created by/named Dust; default agent self-description reads "You are Uday, an AI agent that…"
 - [ ] Onboarding/pod-kickoff builders produce Uday copy (welcome title, quick replies, feature mentions)

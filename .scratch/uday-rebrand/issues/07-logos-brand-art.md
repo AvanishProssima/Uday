@@ -4,7 +4,7 @@
 
 **Blocked by:** Operator input — the logo files (SVG preferred for derivation; PNG accepted), plus a statement of any brand color if variants need recoloring.
 
-**Status:** blocked (awaiting operator assets)
+**Status:** blocked (awaiting operator assets — provide SVG+PNG logo to proceed; everything else in Phase 1 is code-complete)
 
 - [ ] Design-system logo components render the Uday mark in all variants; zero references to the old logo components remain
 - [ ] PWA icons + favicon present and referenced (no 404 favicon)

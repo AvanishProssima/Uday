@@ -4,7 +4,7 @@
 
 **Blocked by:** None — can start immediately.
 
-**Status:** ready-for-agent
+**Status:** done (implemented on ws-4/uday-rebrand)
 
 - [ ] Extension manifests: display name/action title "Uday"; add-on IDs unchanged
 - [ ] Extension UI copy (login, helper text, MCP instruction) says Uday; support email swapped
