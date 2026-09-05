@@ -841,7 +841,7 @@ const CREDITS_EXHAUSTED_ERROR_TITLE = "Workspace out of credits";
 
 export function creditsExhaustedMessage(auth: Authenticator): string {
   return auth.isAdmin()
-    ? "Your workspace has run out of credits. Please purchase more credits to continue using Dust."
+    ? "Your workspace has run out of credits. Please purchase more credits to continue using Uday."
     : "Your workspace has run out of credits. Please contact your administrator to purchase more credits.";
 }
 

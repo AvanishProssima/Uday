@@ -648,7 +648,7 @@ export const GOOGLE_DRIVE_WRITE_TOOLS_METADATA = [
   {
     name: "upload_file",
     description:
-      "Upload a file from the Dust conversation to Google Drive. Optionally specify a folder to upload into.",
+      "Upload a file from the Uday conversation to Google Drive. Optionally specify a folder to upload into.",
     schema: {
       fileId: z
         .string()

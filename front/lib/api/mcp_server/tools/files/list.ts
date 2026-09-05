@@ -17,7 +17,7 @@ export function registerFilesListTool(server: McpServer) {
     "files_list",
     {
       description:
-        "List files in the Dust file system. Returns scoped paths (e.g. `conversation-<id>/chart.png`, `pod-<id>/spec.md`), content types, and sizes. " +
+        "List files in the Uday file system. Returns scoped paths (e.g. `conversation-<id>/chart.png`, `pod-<id>/spec.md`), content types, and sizes. " +
         "Some files have a `*.processed.<ext>` sibling with extracted text or transcripts for binary sources. " +
         "Requires an explicit conversation_id or pod_id.",
       inputSchema,

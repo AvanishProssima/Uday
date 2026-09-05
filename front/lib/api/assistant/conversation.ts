@@ -2573,7 +2573,7 @@ async function checkMessagesLimit(
           api_error: {
             type: "rate_limit_error",
             message:
-              "This API key has reached its credit spend limit. Please increase the limit in the Developers > API Keys section of the Dust dashboard.",
+              "This API key has reached its credit spend limit. Please increase the limit in the Developers > API Keys section of the Uday dashboard.",
           },
         });
       }

@@ -479,7 +479,13 @@ export async function resolveAgentConfigurationIdByName(
   agentName: string
 ): Promise<string | null> {
   const normalizedAgentName = agentName.trim().toLowerCase();
-  if (normalizedAgentName === "dust" || normalizedAgentName === "dust agent") {
+  if (
+    normalizedAgentName === "uday" ||
+    normalizedAgentName === "uday agent" ||
+    // Legacy aliases kept so pre-rebrand MCP clients keep resolving.
+    normalizedAgentName === "dust" ||
+    normalizedAgentName === "dust agent"
+  ) {
     return GLOBAL_AGENTS_SID.DUST;
   }
 

@@ -170,8 +170,8 @@ export const mcpServerAuthMiddleware = createMiddleware<{
         organization_missing:
           "Access token is missing a WorkOS organization (org_id claim)",
         workspace_not_found:
-          "Access token organization does not match a Dust workspace",
-        user_not_found: "Dust user not found for access token",
+          "Access token organization does not match a Uday workspace",
+        user_not_found: "Uday user not found for access token",
         not_a_member: "User is not a member of the selected workspace",
         invalid_token_payload: "Access token payload is invalid",
       };

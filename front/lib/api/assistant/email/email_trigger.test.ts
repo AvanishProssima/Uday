@@ -230,7 +230,7 @@ describe("splitThreadContent", () => {
     const { userMessage, restOfThread } = await splitThreadContent(
       "Can you go deeper on point 2?\n" +
         "\n" +
-        "On Mon, Jun 8, 2026 at 10:12 AM agent (Dust agent)\n" +
+        "On Mon, Jun 8, 2026 at 10:12 AM agent (Uday agent)\n" +
         "<agent@dust.team> wrote:\n" +
         "> Here is my answer.\n"
     );

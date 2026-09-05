@@ -65,7 +65,7 @@ export default async function createServer(
         "run_dust_app"
       )
     ) {
-      throw new Error("Invalid Dust app run agent configuration");
+      throw new Error("Invalid Uday app run agent configuration");
     }
 
     const { app, schema } = await prepareAppContext(
@@ -83,8 +83,8 @@ export default async function createServer(
       schema: convertDatasetSchemaToZodRawShape(schema),
       stake: "never_ask",
       displayLabels: {
-        running: "Listing Dust App configuration",
-        done: "List Dust App configuration",
+        running: "Listing Uday App configuration",
+        done: "List Uday App configuration",
       },
       toolCostCategory: "basic",
       freeUsage: false,
@@ -92,7 +92,7 @@ export default async function createServer(
         return new Ok([
           {
             type: "text",
-            text: "Successfully list Dust App configuration",
+            text: "Successfully list Uday App configuration",
           },
         ]);
       },
@@ -110,7 +110,7 @@ export default async function createServer(
         "run_dust_app"
       )
     ) {
-      throw new Error("Invalid Dust app run tool configuration");
+      throw new Error("Invalid Uday app run tool configuration");
     }
 
     const { app, schema, appConfig } = await prepareAppContext(
@@ -128,8 +128,8 @@ export default async function createServer(
       schema: convertDatasetSchemaToZodRawShape(schema),
       stake: "never_ask",
       displayLabels: {
-        running: "Running Dust app",
-        done: "Run Dust app",
+        running: "Running Uday app",
+        done: "Run Uday app",
       },
       toolCostCategory: "basic",
       freeUsage: false,
@@ -239,15 +239,15 @@ export default async function createServer(
 
     const toolDefinition: ToolDefinition = {
       name: "run_dust_app",
-      description: "Run a Dust App with specified parameters.",
+      description: "Run a Uday App with specified parameters.",
       schema: {
         dustApp:
           ConfigurableToolInputSchemas[INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_APP],
       },
       stake: "never_ask",
       displayLabels: {
-        running: "Running Dust app",
-        done: "Run Dust app",
+        running: "Running Uday app",
+        done: "Run Uday app",
       },
       toolCostCategory: "basic",
       freeUsage: false,
@@ -255,7 +255,7 @@ export default async function createServer(
         return new Ok([
           {
             type: "text",
-            text: "Successfully saved Dust App configuration",
+            text: "Successfully saved Uday App configuration",
           },
         ]);
       },

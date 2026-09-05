@@ -12,15 +12,15 @@ import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
 export const RUN_DUST_APP_TOOLS_METADATA = [
   {
     name: "run_dust_app",
-    description: "Run a Dust App with specified parameters.",
+    description: "Run a Uday App with specified parameters.",
     schema: {
       dustApp:
         ConfigurableToolInputSchemas[INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_APP],
     },
     stake: "never_ask",
     displayLabels: {
-      running: "Running Dust app",
-      done: "Run Dust app",
+      running: "Running Uday app",
+      done: "Run Uday app",
     },
     toolCostCategory: "basic",
     freeUsage: false,
@@ -31,7 +31,7 @@ export const RUN_DUST_APP_SERVER = {
   serverInfo: {
     name: "run_dust_app" as const,
     version: "1.0.0",
-    description: "Run Dust Apps with specified parameters.",
+    description: "Run Uday Apps with specified parameters.",
     icon: "CommandLineIcon" as const,
     authorization: null,
     documentationUrl: null,

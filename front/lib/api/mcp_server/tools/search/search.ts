@@ -54,7 +54,7 @@ export function registerSearchTool(server: McpServer) {
     "search",
     {
       description:
-        "Semantic search across all globally accessible spaces in Dust. Returns matching document chunks ranked by relevance.",
+        "Semantic search across all globally accessible spaces in Uday. Returns matching document chunks ranked by relevance.",
       inputSchema,
     },
     async (

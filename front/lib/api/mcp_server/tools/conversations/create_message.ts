@@ -8,7 +8,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { mcpError, mcpJsonResponse } from "../response";
 
-const DEFAULT_AGENT_NAME = "Dust";
+const DEFAULT_AGENT_NAME = "Uday";
 
 const inputSchema = {
   conversationId: z
