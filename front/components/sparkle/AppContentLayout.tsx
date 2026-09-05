@@ -11,6 +11,7 @@ import { useDocumentTitle } from "@app/hooks/useDocumentTitle";
 import { useHashParam } from "@app/hooks/useHashParams";
 import { useAuth, useWorkspace } from "@app/lib/auth/AuthContext";
 import { MOBILE_DOCUMENT_SCROLL_CLASSES } from "@app/lib/documentScrollLayoutClasses";
+import { PRODUCT_NAME } from "@app/lib/product";
 import { useIsMobile } from "@app/lib/swr/useIsMobile";
 import { FULL_SCREEN_HASH_PARAM } from "@app/types/conversation_side_panel";
 import { isAdmin } from "@app/types/user";
@@ -88,7 +89,7 @@ export function AppContentLayout({ children }: AppContentLayoutProps) {
 
   const hasTitleBar = !!title || hasTitle;
   // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-  useDocumentTitle(pageTitle || `Dust - ${owner.name}`);
+  useDocumentTitle(pageTitle || `${PRODUCT_NAME} - ${owner.name}`);
   useAppKeyboardShortcuts(owner);
   const { isNavigationBarOpen, setIsNavigationBarOpen } =
     useDesktopNavigation();

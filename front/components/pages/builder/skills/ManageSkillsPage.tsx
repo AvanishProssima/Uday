@@ -20,6 +20,7 @@ import {
   useFeatureFlags,
   useWorkspace,
 } from "@app/lib/auth/AuthContext";
+import { PRODUCT_NAME } from "@app/lib/product";
 import { isDustProvidedSkill, SKILL_ICON } from "@app/lib/skill";
 import { useWorkspacePermissions } from "@app/lib/swr/permissions";
 import {
@@ -326,7 +327,7 @@ export function ManageSkillsPage() {
   );
 
   useSetContentWidth("wide");
-  useSetPageTitle("Dust - Manage Skills");
+  useSetPageTitle(`${PRODUCT_NAME} - Manage Skills`);
   useSetNavChildren(navChildren);
 
   return (

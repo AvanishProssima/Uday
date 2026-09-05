@@ -21,6 +21,7 @@ import { useActiveConversationId } from "@app/hooks/useActiveConversationId";
 import type { AuthContextValue } from "@app/lib/auth/AuthContext";
 import { ONBOARDING_CONVERSATION_ENABLED } from "@app/lib/onboarding";
 import { useAppRouter } from "@app/lib/platform";
+import { PRODUCT_NAME } from "@app/lib/product";
 import { useIsMobile } from "@app/lib/swr/useIsMobile";
 import type {
   ConversationError,
@@ -89,8 +90,8 @@ const ConversationLayoutContent = ({
   };
 
   const pageTitle = conversation
-    ? `Dust - ${getConversationDisplayTitle(conversation)}`
-    : "Dust - New Conversation";
+    ? `${PRODUCT_NAME} - ${getConversationDisplayTitle(conversation)}`
+    : `${PRODUCT_NAME} - New Conversation`;
 
   useSetHasTitle(!!activeConversationId);
   useSetPageTitle(pageTitle);

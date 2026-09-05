@@ -9,6 +9,7 @@ import {
 } from "@app/components/sparkle/AppLayoutContext";
 import { useActivePodId } from "@app/hooks/useActivePodId";
 import type { AuthContextValue } from "@app/lib/auth/AuthContext";
+import { PRODUCT_NAME } from "@app/lib/product";
 import { useSpaceInfo } from "@app/lib/swr/spaces";
 import type { LightWorkspaceType } from "@app/types/user";
 import type { ReactNode } from "react";
@@ -27,7 +28,9 @@ export function PodLayout({ children, owner, user }: PodLayoutProps) {
     spaceId: activePodId,
   });
 
-  const pageTitle = spaceInfo ? `Dust - ${spaceInfo.name}` : "Dust";
+  const pageTitle = spaceInfo
+    ? `${PRODUCT_NAME} - ${spaceInfo.name}`
+    : PRODUCT_NAME;
 
   useSetHasTitle(!!activePodId);
   useSetPageTitle(pageTitle);

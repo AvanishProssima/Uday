@@ -10,6 +10,7 @@ import {
   useFeatureFlags,
   useWorkspace,
 } from "@app/lib/auth/AuthContext";
+import { PRODUCT_NAME } from "@app/lib/product";
 import type { LabsFeatureItemType } from "@app/types/labs";
 import type { WhitelistableFeature } from "@app/types/shared/feature_flags";
 import { Beaker02, ContextItem, Eye, Icon, Page } from "@dust-tt/sparkle";
@@ -47,7 +48,7 @@ export function LabsPage() {
   );
 
   useSetContentWidth("centered");
-  useSetPageTitle("Dust - Exploratory features");
+  useSetPageTitle(`${PRODUCT_NAME} - Exploratory features`);
   useSetNavChildren(navChildren);
 
   return (

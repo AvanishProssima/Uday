@@ -1,7 +1,7 @@
 {
-  "name": "Dust",
-  "short_name": "Dust",
-  "description": "Multiplayer AI for human-agent collaboration",
+  "name": "Uday",
+  "short_name": "Uday",
+  "description": "AI agents for your workspace",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

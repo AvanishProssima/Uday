@@ -1,5 +1,6 @@
 import config from "@app/lib/api/config";
 import { useSearchParam } from "@app/lib/platform";
+import { PRODUCT_NAME } from "@app/lib/product";
 import { Button, DustLogoSquare, Icon, Page, Spinner } from "@dust-tt/sparkle";
 import { useEffect, useRef, useState } from "react";
 
@@ -58,7 +59,7 @@ function ConfirmView({ token }: ConfirmViewProps) {
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    document.title = "Processing... - Dust";
+    document.title = `Processing... - ${PRODUCT_NAME}`;
   }, []);
 
   useEffect(() => {
@@ -124,7 +125,7 @@ function ResultView({ status, conversationId, workspaceId }: ResultViewProps) {
         : status === "rejected"
           ? "Rejected"
           : "Validation";
-    document.title = `${titlePrefix} - Dust`;
+    document.title = `${titlePrefix} - ${PRODUCT_NAME}`;
   }, [status]);
 
   useEffect(() => {
@@ -192,7 +193,7 @@ interface ErrorViewProps {
 
 function ErrorView({ errorType }: ErrorViewProps) {
   useEffect(() => {
-    document.title = "Validation Error - Dust";
+    document.title = `Validation Error - ${PRODUCT_NAME}`;
   }, []);
 
   const { title, message } = getErrorContent(errorType);
