@@ -54,7 +54,7 @@ function UncaughtPodErrorFallback() {
       title="Something unexpected happened"
       message={[
         "Try refreshing the page to continue.",
-        "Still having trouble? Reach out at support@prossimatech.com",
+        "Still having trouble? Reach out at ashish@prossimatech.com",
       ]}
     />
   );

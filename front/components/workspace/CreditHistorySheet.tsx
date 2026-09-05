@@ -90,7 +90,7 @@ export function CreditHistorySheet({
             <p className="text-sm text-muted-foreground">
               For older credits,{" "}
               <LinkWrapper
-                href="mailto:support@prossimatech.com"
+                href="mailto:ashish@prossimatech.com"
                 className="underline"
               >
                 contact support

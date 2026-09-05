@@ -594,7 +594,7 @@ export function getEmailBlacklistedAgentIds({
       type: "invalid_email_blacklist_metadata",
       message:
         "Email interactions with agents are temporarily unavailable for this workspace. " +
-        "Please contact Uday support at support@prossimatech.com.",
+        "Please contact Uday support at ashish@prossimatech.com.",
     });
   }
 
@@ -790,7 +790,7 @@ export async function triggerFromEmail(
     return new Err({
       type: "unexpected_error",
       message:
-        "An unexpected error occurred. Please try again or contact us at support@prossimatech.com.",
+        "An unexpected error occurred. Please try again or contact us at ashish@prossimatech.com.",
     });
   }
 

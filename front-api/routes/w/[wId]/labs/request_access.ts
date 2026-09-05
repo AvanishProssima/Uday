@@ -55,7 +55,7 @@ app.post(
   ${escape(emailMessage)}`;
 
     const result = await sendEmailWithTemplate({
-      to: "support@prossimatech.com",
+      to: "ashish@prossimatech.com",
       from: config.getSupportEmailAddress(),
       subject: `[Uday] Labs Feature Request: ${featureName} from ${emailRequester}`,
       replyTo: emailRequester,

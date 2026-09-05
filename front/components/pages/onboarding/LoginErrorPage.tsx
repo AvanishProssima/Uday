@@ -20,7 +20,7 @@ function getErrorMessage(domain: string | null, reason: string | null) {
           is not authorized to join this workspace.
           <br />
           Please contact your workspace admin to get access or contact us at
-          support@prossimatech.com for assistance.
+          ashish@prossimatech.com for assistance.
         </p>
       </>
     );
@@ -37,7 +37,7 @@ function getErrorMessage(domain: string | null, reason: string | null) {
             <br />
             To gain access, please ask your workspace administrator to add you
             or, your domain. <br />
-            Need more help? Email us at support@prossimatech.com.
+            Need more help? Email us at ashish@prossimatech.com.
           </p>
         </>
       );
@@ -101,7 +101,7 @@ function getErrorMessage(domain: string | null, reason: string | null) {
             To gain access, please ask your workspace administrator to add you
             or.
             <br />
-            Need more help? Email us at support@prossimatech.com.
+            Need more help? Email us at ashish@prossimatech.com.
           </p>
         </>
       );
@@ -117,7 +117,7 @@ function getErrorMessage(domain: string | null, reason: string | null) {
             Please verify your email or contact your workspace administrator for
             assistance.
             <br />
-            Need more help? Email us at support@prossimatech.com.
+            Need more help? Email us at ashish@prossimatech.com.
           </p>
         </>
       );
@@ -131,7 +131,7 @@ function getErrorMessage(domain: string | null, reason: string | null) {
             <br />
             Contact your workspace administrator to update your role.
             <br />
-            Need more help? Email us at support@prossimatech.com.
+            Need more help? Email us at ashish@prossimatech.com.
           </p>
         </>
       );
@@ -141,7 +141,7 @@ function getErrorMessage(domain: string | null, reason: string | null) {
         <>
           {headerNode}
           <p className={defaultErrorMessageClassName}>
-            Please contact us at support@prossimatech.com for assistance.
+            Please contact us at ashish@prossimatech.com for assistance.
           </p>
         </>
       );

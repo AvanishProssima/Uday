@@ -107,10 +107,10 @@ function RecentWebhookRequestsContent({
             <br />
             Contact{" "}
             <LinkWrapper
-              href="mailto:support@prossimatech.com?subject=Increase%20Webhook%20Trigger%20Rate%20Limit"
+              href="mailto:ashish@prossimatech.com?subject=Increase%20Webhook%20Trigger%20Rate%20Limit"
               className="underline"
             >
-              support@prossimatech.com
+              ashish@prossimatech.com
             </LinkWrapper>{" "}
             to increase the rate limit for this trigger.
           </p>

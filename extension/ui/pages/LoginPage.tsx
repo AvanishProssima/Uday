@@ -185,7 +185,7 @@ export const LoginPage = () => {
       )}
     >
       <div className="flex h-screen flex-col items-center justify-center text-center">
-        <Page.SectionHeader title="Something unexpected occurred. Please try logging in again. If the problem persists, contact us at support@prossimatech.com." />
+        <Page.SectionHeader title="Something unexpected occurred. Please try logging in again. If the problem persists, contact us at ashish@prossimatech.com." />
         <Button label="Logout" onClick={() => handleLogout()} />
       </div>
     </div>

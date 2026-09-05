@@ -33,7 +33,7 @@ documented keep-list.
 5. As a workspace member, when a skill prompt or tool description is injected into an agent, I want it to speak of "Uday" (workspaces, projects, support), so that agents never tell me about a product called Dust.
 6. As a Slack/Teams/Google Drive/Microsoft Teams user, when an agent posts on my behalf, I want the footer to read "Sent via <agent> on Uday", so that the posting product is named correctly.
 7. As an admin, when I read billing, limit, and credit dialogs, I want them to say "Uday" ("Subscribe to Uday", "Check Uday plans"), so that purchase decisions feel anchored in my product.
-8. As a user hitting a sync error, I want support pointers to go to support@prossimatech.com, so that I reach the team that actually operates my instance.
+8. As a user hitting a sync error, I want support pointers to go to ashish@prossimatech.com, so that I reach the team that actually operates my instance.
 9. As a user receiving any notification email, I want the subject prefixed "[Uday]", the title "An email from Uday about …", the From name "Uday team", and a Uday-hosted logo, so that mail is unmistakably from my product.
 10. As a user installing the PWA, I want the app name "Uday" and tagline "AI agents for your workspace", so that my home screen shows the right identity.
 11. As a user sharing a conversation or frame, I want the social preview to carry og:site_name "Uday", so that recipients see the right brand.

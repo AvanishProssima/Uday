@@ -19,7 +19,7 @@ describe("support code-defined skill", () => {
       icon: "ActionHandHeartIcon",
       mcpServers: [{ name: WEB_SEARCH_BROWSE_SERVER_NAME }],
     });
-    expect(support?.instructions).toContain("support@prossimatech.com");
+    expect(support?.instructions).toContain("ashish@prossimatech.com");
     expect(support?.instructions).toContain("Mandatory first step");
     expect(support?.instructions).toContain("Hard non-commit rules");
     expect(support?.instructions).toContain(

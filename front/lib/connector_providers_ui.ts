@@ -140,7 +140,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
       "Grant tailored access to your organization's Confluence shared spaces.",
     limitations:
       "Uday indexes pages in selected global spaces without any view restrictions. If a page, or its parent pages, have view restrictions, it won't be indexed.",
-    mismatchError: `You cannot select another Confluence Domain.\nPlease contact us at support@prossimatech.com if you initially selected the wrong Domain.`,
+    mismatchError: `You cannot select another Confluence Domain.\nPlease contact us at ashish@prossimatech.com if you initially selected the wrong Domain.`,
     guideLink: "https://docs.dust.tt/docs/confluence-connection",
     selectLabel: "Select pages",
     getLogoComponent: () => {
@@ -157,7 +157,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     description:
       "Authorize granular access to your company's Notion workspace, by top-level pages.",
     limitations: "External files and content behind links are not indexed.",
-    mismatchError: `You cannot select another Notion Workspace.\nPlease contact us at support@prossimatech.com if you initially selected a wrong Workspace.`,
+    mismatchError: `You cannot select another Notion Workspace.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong Workspace.`,
     guideLink: "https://docs.dust.tt/docs/notion-connection",
     selectLabel: "Synchronized content",
     getLogoComponent: () => {
@@ -174,8 +174,8 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     description:
       "Authorize granular access to your company's Google Drive, by drives and folders. Supported files include GDocs, GSlides, and .txt files. Email us for .pdf indexing.",
     limitations:
-      "Files with empty text content or with more than 750KB of extracted text are ignored. By default, PDF files are not indexed. Email us at support@prossimatech.com to enable PDF indexing.",
-    mismatchError: `You cannot select another Google Drive Domain.\nPlease contact us at support@prossimatech.com if you initially selected a wrong shared Drive.`,
+      "Files with empty text content or with more than 750KB of extracted text are ignored. By default, PDF files are not indexed. Email us at ashish@prossimatech.com to enable PDF indexing.",
+    mismatchError: `You cannot select another Google Drive Domain.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong shared Drive.`,
     guideLink: "https://docs.dust.tt/docs/google-drive-connection",
     selectLabel: "Select folders and files",
     getLogoComponent: () => {
@@ -196,7 +196,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     description:
       "Authorize granular access to your Slack workspace on a channel-by-channel basis.",
     limitations: "External files and content behind links are not indexed.",
-    mismatchError: `You cannot select another Slack Team.\nPlease contact us at support@prossimatech.com if you initially selected the wrong Team.`,
+    mismatchError: `You cannot select another Slack Team.\nPlease contact us at ashish@prossimatech.com if you initially selected the wrong Team.`,
     guideLink: "https://docs.dust.tt/docs/slack-connection",
     selectLabel: "Select channels",
     getLogoComponent: () => {
@@ -218,7 +218,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     permissionsDisabledPlaceholder: "N/A",
     description: "N/A",
     limitations: "N/A",
-    mismatchError: `You cannot select another Slack Team.\nPlease contact us at support@prossimatech.com if you initially selected the wrong Team.`,
+    mismatchError: `You cannot select another Slack Team.\nPlease contact us at ashish@prossimatech.com if you initially selected the wrong Team.`,
     guideLink: "https://docs.dust.tt/docs/slack-connection",
     selectLabel: "N/A",
     getLogoComponent: () => {
@@ -257,8 +257,8 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     description:
       "Authorize access to your company's GitHub on a repository-by-repository basis. Uday can access Issues, Discussions, and Pull Request threads. Code indexing can be controlled on-demand.",
     limitations:
-      "Uday gathers data from issues, discussions, and pull-requests (top-level discussion, but not in-code comments). It synchronizes your code only if enabled. At this time, Uday cannot sync code repositories over 10GB. Please contact support@prossimatech.com if you need to sync larger repositories.",
-    mismatchError: `You cannot select another GitHub Organization.\nPlease contact us at support@prossimatech.com if you initially selected a wrong Organization or if you completely uninstalled the GitHub app.`,
+      "Uday gathers data from issues, discussions, and pull-requests (top-level discussion, but not in-code comments). It synchronizes your code only if enabled. At this time, Uday cannot sync code repositories over 10GB. Please contact ashish@prossimatech.com if you need to sync larger repositories.",
+    mismatchError: `You cannot select another GitHub Organization.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong Organization or if you completely uninstalled the GitHub app.`,
     guideLink: "https://docs.dust.tt/docs/github-connection",
     selectLabel: "Authorized content",
     getLogoComponent: (isDark?: boolean) => {
@@ -277,7 +277,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
       "Authorize granular access to your Intercom workspace. Access your Conversations at the Team level and Help Center Articles at the main Collection level.",
     limitations:
       "Uday will index only the conversations from the selected Teams that were initiated within the past 90 days and concluded (marked as closed). For the Help Center data, Uday will index every Article published within a selected Collection.",
-    mismatchError: `You cannot select another Intercom Workspace.\nPlease contact us at support@prossimatech.com if you initially selected a wrong Workspace.`,
+    mismatchError: `You cannot select another Intercom Workspace.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong Workspace.`,
     guideLink: "https://docs.dust.tt/docs/intercom-connection",
     selectLabel: "Select pages",
     getLogoComponent: () => {
@@ -296,7 +296,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
       "Authorize Uday to access a Microsoft account and index shared documents stored in SharePoint, OneDrive, and Office365.",
     limitations:
       "Uday will only index documents accessible to the account used when making the connection. Only organizational accounts are supported (Sharepoint). At the time, OneDrive cannot be synced.",
-    mismatchError: `You cannot select another Microsoft account.\nPlease contact us at support@prossimatech.com if you initially selected a wrong account.`,
+    mismatchError: `You cannot select another Microsoft account.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong account.`,
     guideLink: "https://docs.dust.tt/docs/microsoft-connection",
     selectLabel: "Select folders and files",
     emptyNodeLabel: "Select the folder to enable file synchronization.",
@@ -320,7 +320,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     description:
       "Enable your Microsoft Teams bot integration to interact with Uday directly from Teams.",
     limitations: "Bot must be enabled in organization settings.",
-    mismatchError: `You cannot select another Microsoft tenant.\nPlease contact us at support@prossimatech.com if you initially selected a wrong tenant.`,
+    mismatchError: `You cannot select another Microsoft tenant.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong tenant.`,
     guideLink: "https://docs.dust.tt/docs/dust-in-teams",
     selectLabel: "Bot configuration",
     getLogoComponent: () => {
@@ -371,7 +371,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
       "Authorize access to Zendesk for indexing tickets from your support center and articles from your help center.",
     limitations:
       "Uday will index the content accessible to the authorized account only. Attachments are not indexed.",
-    mismatchError: `You cannot select another Zendesk Workspace.\nPlease contact us at support@prossimatech.com if you initially selected a wrong Workspace.`,
+    mismatchError: `You cannot select another Zendesk Workspace.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong Workspace.`,
     guideLink: "https://docs.dust.tt/docs/zendesk-connection",
     getLogoComponent: (isDark?: boolean) => {
       return isDark ? ZendeskWhiteLogo : ZendeskLogo;

@@ -142,7 +142,7 @@ export function SpaceLayout({ children }: SpaceLayoutProps) {
             <DialogContainer>
               {isEnterprise
                 ? "We're going to make changes to data permissions spaces soon and are limiting the creation of spaces for that reason. Reach out to us to learn more."
-                : "The maximum number of spaces for this workspace has been reached. Please reach out at support@prossimatech.com to learn more."}
+                : "The maximum number of spaces for this workspace has been reached. Please reach out at ashish@prossimatech.com to learn more."}
             </DialogContainer>
             <DialogFooter
               rightButtonProps={{

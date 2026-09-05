@@ -216,7 +216,7 @@ export async function updateConnectorConnectionId(
 
   return {
     success: false,
-    error: `Failed to update the permissions of the Data Source. Please retry to reconnect, or contact support@prossimatech.com for assistance if the problem persists.`,
+    error: `Failed to update the permissions of the Data Source. Please retry to reconnect, or contact ashish@prossimatech.com for assistance if the problem persists.`,
   };
 }
 
@@ -643,10 +643,10 @@ function DataSourceDeletionModal({
               Removing a connection permanently deletes its synced data and may
               break agents or spaces that rely on it. Contact{" "}
               <Hoverable
-                href="mailto:support@prossimatech.com"
+                href="mailto:ashish@prossimatech.com"
                 variant="highlight"
               >
-                support@prossimatech.com
+                ashish@prossimatech.com
               </Hoverable>{" "}
               to be assisted with the removal of this connection.
             </ContentMessage>

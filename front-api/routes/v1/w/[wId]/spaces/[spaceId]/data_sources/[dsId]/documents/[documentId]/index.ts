@@ -481,7 +481,7 @@ app.post(
             `Data sources document upload size is limited to ` +
             `${plan.limits.dataSources.documents.sizeMb}MB on your current plan. ` +
             `You are attempting to upload ${fullText.length} bytes. ` +
-            `Contact support@prossimatech.com if you want to increase it.`,
+            `Contact ashish@prossimatech.com if you want to increase it.`,
         },
       });
     }
