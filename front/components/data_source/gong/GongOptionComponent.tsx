@@ -492,7 +492,8 @@ export function GongOptionComponent({
               <br />
               {/* The procedure to follow to backfill existing transcripts is a full sync. */}
               Only new transcripts will be affected, please contact us at
-              support@dust.tt if you need to update the existing transcripts.
+              support@prossimatech.com if you need to update the existing
+              transcripts.
             </div>
           </ContextItem.Description>
         </ContextItem>
@@ -521,7 +522,8 @@ export function GongOptionComponent({
               associated to each call transcript.
               <br />
               Only new transcripts will be affected, please contact us at
-              support@dust.tt if you need to update the existing transcripts.
+              support@prossimatech.com if you need to update the existing
+              transcripts.
             </div>
           </ContextItem.Description>
         </ContextItem>

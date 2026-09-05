@@ -50,7 +50,7 @@ const PLAN_TYPE_FILTER_LABELS: Record<PokePlanTypeFilter, string> = {
   business: "Business",
   free: "Free",
   friends_and_family: "Friends & Family",
-  dust: "Dust",
+  dust: "Uday",
 };
 
 interface WorkspaceListProps {

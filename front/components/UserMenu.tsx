@@ -104,7 +104,7 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
         label: "Help",
         pictureUrl:
           "https://dust.tt/static/systemavatar/helper_avatar_full.png",
-        description: "Help on how to use Dust",
+        description: "Help on how to use Uday",
       });
     } else {
       void router.push(
@@ -290,7 +290,7 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
             <DropdownMenuSubTrigger label="Help" icon={Heart} />
             <DropdownMenuPortal>
               <DropdownMenuSubContent>
-                <DropdownMenuLabel label="Learn about Dust" />
+                <DropdownMenuLabel label="Learn about Uday" />
                 <DropdownMenuItem
                   label="Guides & Documentation"
                   icon={BookOpen01}
@@ -337,7 +337,7 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
             </DropdownMenuPortal>
           </DropdownMenuSub>
           <DropdownMenuItem
-            label="Dust Academy"
+            label="Academy"
             icon={BookOpen01}
             href="https://dust.tt/academy"
             target="_blank"

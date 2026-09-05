@@ -50,7 +50,7 @@ export function UpgradePlanDialog({
             onClick: onClose,
           }}
           rightButtonProps={{
-            label: "Check Dust plans",
+            label: "Check Uday plans",
             variant: "primary",
             disabled: !canManageBilling,
             tooltip: canManageBilling

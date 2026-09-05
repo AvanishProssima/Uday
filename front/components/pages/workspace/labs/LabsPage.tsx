@@ -24,7 +24,7 @@ const LABS_FEATURES: LabsFeatureItemType[] = [
     visibleWithoutAccess: true,
     icon: Eye,
     description:
-      "Receive meeting minutes processed by email automatically and store them in a Dust Folder.",
+      "Receive meeting minutes processed by email automatically and store them in a Uday folder.",
   },
 ];
 

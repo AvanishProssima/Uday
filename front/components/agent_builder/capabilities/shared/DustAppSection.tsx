@@ -151,7 +151,7 @@ export function DustAppSection() {
 
   return (
     <ConfigurationSectionContainer
-      title="Select a Dust App"
+      title="Select a Uday App"
       error={fieldState.error?.message}
     >
       <div className="flex h-full flex-col gap-3">
@@ -163,7 +163,7 @@ export function DustAppSection() {
             rel="noreferrer"
             className="font-bold"
           >
-            Dust Application
+            Uday Application
           </a>{" "}
           of your design before replying. The output of the app (last block) is
           injected in context for the model to generate an answer.
@@ -226,7 +226,7 @@ export function DustAppSection() {
           <div className="flex flex-1 items-center justify-center">
             <div className="px-4 text-center">
               <div className="mb-2 text-lg font-medium text-foreground">
-                No Dust Apps available for this space
+                No Uday Apps available for this space
               </div>
               <div className="max-w-sm text-muted-foreground">
                 Create one or ask your admin to install apps from other spaces.

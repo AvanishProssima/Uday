@@ -126,7 +126,7 @@ export function SubscriptionEndBanner({
       {isAdmin && !isEnterprise && (
         <Button
           href={ctaHref}
-          label={isTrial ? "Subscribe to Dust" : "Resume subscription"}
+          label={isTrial ? "Subscribe to Uday" : "Resume subscription"}
           className="hover:opacity-90 hover:bg-transparent"
           variant="ghost-secondary"
           size="sm"

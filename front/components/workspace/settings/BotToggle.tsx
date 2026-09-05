@@ -140,7 +140,7 @@ export function BotToggle({
       sendNotification({
         type: "error",
         title: `Failed to reconnect ${name}.`,
-        description: `Could not reconnect the Dust ${name}.`,
+        description: `Could not reconnect the Uday ${name}.`,
       });
     } else {
       const updateRes = await updateConnectorConnectionId(

@@ -178,8 +178,8 @@ function getLimitPromptForCode(
 
       if (isFreeTrialPhonePlan(subscription.plan.code)) {
         return {
-          title: "Dust trial message limit reached",
-          validateLabel: isAdmin ? "Subscribe to Dust" : "Ok",
+          title: "Uday trial message limit reached",
+          validateLabel: isAdmin ? "Subscribe to Uday" : "Ok",
           onValidate: isAdmin
             ? () => {
                 void router.push(`/w/${owner.sId}/subscription`);
@@ -189,7 +189,7 @@ function getLimitPromptForCode(
             <>
               <Page.P>
                 You have reached the message limit under the trial. You can
-                subscribe to a paid plan to continue using Dust.
+                subscribe to a paid plan to continue using Uday.
               </Page.P>
             </>
           ),
@@ -206,7 +206,7 @@ function getLimitPromptForCode(
           children: (
             <>
               <Page.P>
-                We limit usage of Dust during the trial. You've reached your
+                We limit usage of Uday during the trial. You've reached your
                 limit for today.
               </Page.P>
               <p className="text-sm font-normal text-muted-foreground">
@@ -286,7 +286,7 @@ function getLimitPromptForCode(
           <>
             <Page.P>
               {isAdmin
-                ? "Your workspace has run out of credits. Please purchase more credits to continue using Dust."
+                ? "Your workspace has run out of credits. Please purchase more credits to continue using Uday."
                 : "Your workspace has run out of credits. Please contact your administrator to purchase more credits."}
             </Page.P>
           </>

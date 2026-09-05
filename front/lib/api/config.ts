@@ -116,8 +116,8 @@ const config = {
   },
   getSupportEmailAddress: (): { name: string; email: string } => {
     return {
-      name: "Dust team",
-      email: "support@dust.tt",
+      name: "Uday team",
+      email: "support@prossimatech.com",
     };
   },
   getInvitationEmailTemplate: (): string => {

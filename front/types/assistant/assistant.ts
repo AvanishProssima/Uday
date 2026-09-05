@@ -222,7 +222,7 @@ export function getGlobalAgentAuthorName(agentId: string): string {
     case GLOBAL_AGENTS_SID.NOOP:
       return "Noop";
     default:
-      return "Dust";
+      return "Uday";
   }
 }
 

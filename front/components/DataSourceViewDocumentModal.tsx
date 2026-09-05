@@ -137,8 +137,8 @@ export default function DataSourceViewDocumentModal({
                       </li>
                       <li>
                         Otherwise, this is unexpected. Please contact
-                        support@dust.tt for assistance on synchronizing the
-                        document.
+                        support@prossimatech.com for assistance on synchronizing
+                        the document.
                       </li>
                     </ul>
                   </span>

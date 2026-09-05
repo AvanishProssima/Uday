@@ -28,7 +28,7 @@ import { useCallback, useMemo, useState } from "react";
 
 type PurchaseState = "idle" | "processing" | "success" | "redirect" | "error";
 
-const SUPPORT_EMAIL = "support@dust.tt";
+const SUPPORT_EMAIL = "support@prossimatech.com";
 
 // Minimum purchase amount in microUsd ($1).
 const LIMIT_EXHAUSTED_THRESHOLD_MICRO_USD = 1_000_000;

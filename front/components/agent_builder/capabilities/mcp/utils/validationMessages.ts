@@ -8,8 +8,8 @@ export const VALIDATION_MESSAGES = {
     invalid: "Please select a valid child agent",
   },
   dustApp: {
-    required: "Please select a Dust app",
-    invalid: "Selected Dust app is not valid",
+    required: "Please select a Uday app",
+    invalid: "Selected Uday app is not valid",
   },
   name: {
     empty: "The name cannot be empty.",

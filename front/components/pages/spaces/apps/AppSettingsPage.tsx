@@ -89,7 +89,7 @@ export function AppSettingsPage() {
         setIsDeleting(false);
         const err = (await res.json()) as { error: APIError };
         window.alert(
-          `Failed to delete the app (contact support@dust.tt for assistance) (internal error: type=${err.error.type} message=${err.error.message})`
+          `Failed to delete the app (contact support@prossimatech.com for assistance) (internal error: type=${err.error.type} message=${err.error.message})`
         );
       }
       return true;
@@ -125,7 +125,7 @@ export function AppSettingsPage() {
       setIsUpdating(false);
       const err = (await res.json()) as { error: APIError };
       window.alert(
-        `Failed to update the app (contact support@dust.tt for assistance) (internal error: type=${err.error.type} message=${err.error.message})`
+        `Failed to update the app (contact support@prossimatech.com for assistance) (internal error: type=${err.error.type} message=${err.error.message})`
       );
     }
   };

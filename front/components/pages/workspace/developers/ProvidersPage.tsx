@@ -95,7 +95,7 @@ export function Providers({ owner }: ProvidersProps) {
           <div>
             <Page.SectionHeader
               title="Model Providers"
-              description="Model providers available to your Dust apps."
+              description="Model providers available to your Uday apps."
             />
             <ul role="list" className="divide-y divide-separator pt-4">
               {filteredProviders.map((provider) => (
@@ -116,7 +116,7 @@ export function Providers({ owner }: ProvidersProps) {
           <div>
             <Page.SectionHeader
               title="Service Providers"
-              description="Service providers enable your Dust Apps to query external data or write to external services."
+              description="Service providers enable your Uday Apps to query external data or write to external services."
             />
             <ul role="list" className="divide-y divide-separator pt-4">
               {serviceProviders.map((provider) => (
@@ -198,7 +198,7 @@ export function ProvidersPage() {
       <Page.Header
         title="App Credentials"
         icon={Shapes}
-        description="Configure model and service providers to enable advanced capabilities in your Apps. Note: These providers are not used by Dust agents at all, but are required for running your own custom Dust Apps."
+        description="Configure model and service providers to enable advanced capabilities in your Apps. Note: These providers are not used by Uday agents at all, but are required for running your own custom Uday Apps."
       />
       <Page.Vertical align="stretch" gap="md">
         <Providers owner={owner} />

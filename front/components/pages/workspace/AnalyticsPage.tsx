@@ -90,7 +90,7 @@ export function AnalyticsPage() {
           </div>
         }
         icon={BarChart01}
-        description="Track how your team uses Dust"
+        description="Track how your team uses Uday"
       />
       <WorkspaceAnalyticsOverviewCards
         workspaceId={owner.sId}

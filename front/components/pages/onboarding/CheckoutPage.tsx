@@ -801,10 +801,10 @@ function RightPane({
                 <br />
                 If the issue persists, contact us at{" "}
                 <a
-                  href="mailto:support@dust.tt"
+                  href="mailto:support@prossimatech.com"
                   className="text-primary underline"
                 >
-                  support@dust.tt
+                  support@prossimatech.com
                 </a>
                 .
               </>
@@ -880,10 +880,10 @@ function RightPane({
                   <br />
                   If the issue persists, contact us at{" "}
                   <a
-                    href="mailto:support@dust.tt"
+                    href="mailto:support@prossimatech.com"
                     className="text-primary underline"
                   >
-                    support@dust.tt
+                    support@prossimatech.com
                   </a>
                   .
                 </>
@@ -913,10 +913,10 @@ function RightPane({
                   <br />
                   If the issue persists, contact us at{" "}
                   <a
-                    href="mailto:support@dust.tt"
+                    href="mailto:support@prossimatech.com"
                     className="text-primary underline"
                   >
-                    support@dust.tt
+                    support@prossimatech.com
                   </a>
                   .
                 </>

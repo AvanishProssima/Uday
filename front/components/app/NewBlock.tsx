@@ -118,7 +118,7 @@ export default function NewBlock({
       typeNames: ["input"],
       name: "Input",
       description:
-        "Select a dataset of inputs used for the design your Dust app. Each element in the dataset kicks off a separate parallel execution of the Dust app.",
+        "Select a dataset of inputs used for the design your Dust app. Each element in the dataset kicks off a separate parallel execution of the Uday app.",
     });
   }
 

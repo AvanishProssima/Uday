@@ -42,14 +42,14 @@ function DomainAutoJoinModal({
   const validateLabel = domainAutoJoinEnabled ? "De-activate" : "Activate";
   const validateVariant = domainAutoJoinEnabled ? "warning" : "primary";
   const description = domainAutoJoinEnabled ? (
-    "New members will need to be invited in order to gain access to your Dust Workspace."
+    "New members will need to be invited in order to gain access to your Uday Workspace."
   ) : (
     <span>
       Anyone with a{" "}
       <span className="font-bold">
         {workspaceVerifiedDomains.map((d) => `"@${d.domain}"`).join(", ")}
       </span>{" "}
-      email will have access to your Dust Workspace.
+      email will have access to your Uday Workspace.
     </span>
   );
 
@@ -171,7 +171,7 @@ export function AutoJoinToggle({
               <Page.H variant="h5">Auto-join Workspace</Page.H>
             </div>
             <Page.P variant="secondary">
-              Allow your team members to access your Dust workspace when they
+              Allow your team members to access your Uday workspace when they
               authenticate with
               {domains.length > 0
                 ? domains.map((d) => `" @${d.domain}"`).join(", ")

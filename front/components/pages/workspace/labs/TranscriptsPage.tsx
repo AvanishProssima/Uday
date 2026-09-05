@@ -138,7 +138,7 @@ export function TranscriptsPage() {
             <Page.Header
               title="Meeting transcripts processing"
               icon={BookOpen01}
-              description="Receive meeting minutes processed by email automatically and store them in a Dust Folder."
+              description="Receive meeting minutes processed by email automatically and store them in a Uday folder."
             />
             <Page.Layout direction="vertical">
               <ProviderSelection

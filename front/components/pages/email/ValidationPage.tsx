@@ -212,7 +212,7 @@ function ErrorView({ errorType }: ErrorViewProps) {
               <p className="text-base text-primary-100">{message}</p>
             </div>
             <a href="/">
-              <Button variant="outline" label="Back to Dust" size="sm" />
+              <Button variant="outline" label="Back to Uday" size="sm" />
             </a>
           </div>
         </div>
@@ -227,7 +227,7 @@ function getErrorContent(errorType: string) {
       return {
         title: "Link Expired",
         message:
-          "This approval link has expired. Please request a new validation email or approve the tool directly in Dust.",
+          "This approval link has expired. Please request a new validation email or approve the tool directly in Uday.",
       };
     case "invalid":
       return {
@@ -262,7 +262,7 @@ function getStatusContent(status: ValidationStatus) {
       return {
         title: "Link Expired",
         message:
-          "This approval link has expired. Please request a new validation email or approve the tool directly in Dust.",
+          "This approval link has expired. Please request a new validation email or approve the tool directly in Uday.",
         color: "text-warning-500",
       };
     case "invalid":

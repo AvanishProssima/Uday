@@ -196,7 +196,7 @@ export function SecretsPage() {
         <Page.Header
           title="Developer Secrets"
           icon={Brackets}
-          description="Secrets usable in Dust apps or MCP servers to safely store sensitive data."
+          description="Secrets usable in Uday apps or MCP servers to safely store sensitive data."
         />{" "}
         <Page.Vertical align="stretch" gap="md">
           <Page.Horizontal align="stretch">

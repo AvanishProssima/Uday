@@ -58,7 +58,7 @@ export const AGENT_MANAGER_TABS = [
   {
     id: "global",
     label: "Default",
-    description: "Default agents provided by Dust.",
+    description: "Default agents provided by Uday.",
   },
   {
     id: "archived",

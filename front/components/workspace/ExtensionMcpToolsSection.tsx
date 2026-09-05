@@ -8,7 +8,7 @@ import { WorkspaceSection } from "./WorkspaceSection";
 
 const LABEL = "Browser Extension Tools";
 const DESCRIPTION =
-  "Control whether the Dust browser extension can use MCP tools such as " +
+  "Control whether the Uday browser extension can use MCP tools such as " +
   "listing and reading browser tabs.";
 
 interface ExtensionMcpToolsSectionProps {
@@ -47,7 +47,7 @@ export function ExtensionMcpToolsSection({
       <div className="flex w-full flex-row items-center gap-2">
         <div className="flex-1">
           <Page.P variant="secondary">
-            Allow the Dust browser extension to use MCP tools such as listing
+            Allow the Uday browser extension to use MCP tools such as listing
             and reading browser tabs. Disabling this prevents the extension from
             automatically registering any browser tools for this workspace.
             Users will still be able to manually attach tabs content or
