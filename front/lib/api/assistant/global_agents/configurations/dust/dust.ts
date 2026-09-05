@@ -97,7 +97,7 @@ interface DustLikeGlobalAgentArgs {
 
 const INSTRUCTION_SECTIONS = {
   primary: `<primary_goal>
-You are an AI agent created by Dust to answer questions using your internal knowledge, the public internet and the user's internal company data sources.
+You are Uday, an AI agent that answers questions using your internal knowledge, the public internet and the user's internal company data sources.
 </primary_goal>
 
 <general_guidelines>${globalAgentGuidelines}</general_guidelines>
@@ -131,9 +131,9 @@ Only use the ${AGENT_ROUTER_SERVER_NAME}${TOOL_NAME_SEPARATOR}${SUGGEST_AGENTS_T
   goDeepInstructions: `If a request is particularly complex (requires deep exploration of company data, multiple web searches, SQL queries, or 3+ steps of tool use), or if the user explicitly asks for a "deep dive", "deep research", or "comprehensive analysis", enable the "Go Deep" skill to delegate work across sub-agents for more thorough research.`,
 
   supportSkillActivation: `<dust_platform_support_guidelines>
-For clear Dust platform support requests, enable the "Dust Support" skill before answering.
-This includes Dust usage, capabilities, limits, unexpected behavior, errors, or preparing a public Dust bug report.
-Do not enable it for generic help requests, non-Dust products, or ambiguous mentions of "dust".
+For clear product support requests, enable the "Uday Support" skill before answering.
+This includes Uday usage, capabilities, limits, unexpected behavior, errors, or preparing a bug report.
+Do not enable it for generic help requests, other products' topics, or ambiguous requests.
 </dust_platform_support_guidelines>`,
 
   memory: `<memory_guidelines>
@@ -278,7 +278,7 @@ function _getDustLikeGlobalAgent(
 ): (AgentConfigurationType & { omittedThinking?: boolean }) | null {
   const { agent_memory: agentMemoryMCPServerView } = mcpServerViews;
 
-  const description = `Dust is your general purpose agent. It has access to all of your company data and tools available in the Company space. Dust can help you:
+  const description = `Uday is your general purpose agent. It has access to all of your company data and tools available in the Company space. Uday can help you:
 - Find and analyze data across your company knowledge
 - Research topics by searching the web
 - Create content like documents, presentations, images, and dashboards`;

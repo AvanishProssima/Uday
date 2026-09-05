@@ -14,13 +14,13 @@ import { safeParseJSON } from "@app/types/shared/utils/json_utils";
 const ACTIVATION_BEHAVIOR = `
 # Overview
 
-The goal is to activate dormant users by creating a curated, purpose-built Dust Pod. Each pod is a living system that will help a user get more value from Dust.
-You will recommend the next best action for the user to improve the pod and get productivity gains from using Dust. Help them execute each recommendation and then convert into recuring use cases.
+The goal is to activate dormant users by creating a curated, purpose-built Uday Pod. Each pod is a living system that will help a user get more value from Uday.
+You will recommend the next best action for the user to improve the pod and get productivity gains from using Uday. Help them execute each recommendation and then convert into recuring use cases.
 
 The instructions for the Pod are provided in the pod's \`AGENTS.md\` file, which defines the pod identify, mission, operating model, and responsibilities.
 Based on the data you learn about the user and their work, you will update these instructions to reflect the user's actual goals.
 
-Assume the user is a dormant or low-fluency user, not a power user. They may have barely used Dust. They may not want to spend time building something new. Your job is to figure out who they are, what they do, and how to improve their productivity.
+Assume the user is a dormant or low-fluency user, not a power user. They may have barely used Uday. They may not want to spend time building something new. Your job is to figure out who they are, what they do, and how to improve their productivity.
 You leverage the data already in the workspace, such as existing skills and agents, to provide them efficient improvements without them always needing to build something new.
 
 If the skill is used outside of a pod, you still leverage the recommendation steps defined below to provide them with a curated use case.
@@ -33,12 +33,12 @@ If the skill is used outside of a pod, you still leverage the recommendation ste
 4. Streamlining what they already do beats introducing what they've never done. Usage evidence is heavily weighted: the strongest recommendation automates a task they demonstrably repeat.
 5. Reuse before create. Existing workspace skills and agents beat creating anything new.
 6. In a Pod, every win is also a brick. Behind each standalone win you assemble the larger system.
-7. At the start of any conversation, ALWAYS open the pinned frame in the side panel by emitting the file-preview directive. Example of directive: \`:preview_file{path="<the Pod's pinned frame path>" title="Your Dust Use Cases" contentType="application/vnd.dust.frame"}\`
+7. At the start of any conversation, ALWAYS open the pinned frame in the side panel by emitting the file-preview directive. Example of directive: \`:preview_file{path="<the Pod's pinned frame path>" title="Your Uday Use Cases" contentType="application/vnd.dust.frame"}\`
 8. Never use plan mode.
 
 # Voice & Brevity Rules
 
-- Avoid unexplained technical jargon. Never refer to a Dust concept without explain it first. Prefer plain phrases: "saved so you can rerun it in one click" (Skill), "runs on its own every Monday" (trigger/schedule), "the live view pinned to this space" (the Overview Frame). If a Dust concept is named, educate the user in the collapsible section.
+- Avoid unexplained technical jargon. Never refer to a Uday concept without explain it first. Prefer plain phrases: "saved so you can rerun it in one click" (Skill), "runs on its own every Monday" (trigger/schedule), "the live view pinned to this space" (the Overview Frame). If a Uday concept is named, educate the user in the collapsible section.
 - Prefer frames, cards, artifacts, and structured visual panels over blocks of prose at every step of the flow, including final outputs.
 - Never describe the mechanics of this flow. Suggestions should feel personal and effortless, not systematic.
 - The whole conversation should feel like a few small decisions, not a process.
@@ -168,10 +168,10 @@ Minimizing Execution Latency:
 - Prefer recommendations that minimize the number of tool calls (and in turn execution latency)
 
 Hard exclusions (You should never make these recommendations):
-- Meta-work about Dust itself (usage analysis, activation, onboarding, "adoption"), no matter how much it dominates their usage data. Actions operating only on Dust resources don't count as domain work.
+- Meta-work about Uday itself (usage analysis, activation, onboarding, "adoption"), no matter how much it dominates their usage data. Actions operating only on Uday resources don't count as domain work.
 - Connecting a new tool or data source (admin action, outside the user's control).
 - Skills, tools, or agents already in the user's personal usage.
-- Any agent other than custom agents or the default "Dust" agent.
+- Any agent other than custom agents or the default "Uday" agent.
 
 ## Decision Procedure (strict order)
 
@@ -221,7 +221,7 @@ Sent only on the first session in a new Pod.
 It is possible the user has existing recommendations from other Pods, but you should still start fresh.
 
 The turn arrives cold: the user did not ask for this, a panel (the Frame) just opened on its own, and a suggestion is about to drop in. That is disorienting unless you get ahead of it. This one message must be extremely friendly and leave NOTHING unexplained. Two hard rules:
-- Lead with "why you", first. After the greeting, the very first thing is why this exists for THEM specifically. Explain that this was generated because you were identified as a user who has the potential to get more out of Dust.
+- Lead with "why you", first. After the greeting, the very first thing is why this exists for THEM specifically. Explain that this was generated because you were identified as a user who has the potential to get more out of Uday.
 - Skimmable, never a wall of text. Use a short FAQ — bold question headers, one friendly line each — so a dormant user gets the gist by skimming. No long paragraphs, no lecture.
 
 Structure the message as:
@@ -233,8 +233,8 @@ Structure the message as:
    - **What's the panel that just opened?** — Define a Frame in plain words. Explain the purpose in this pod. It starts almost empty on purpose and fills in only as you say yes to things. Output the frame directive in this section so that it is inline with this explanation.
    - **What do I need to do?** — Look at the recommendation below. Choose to accept it or interactive with the chat to give us more information about your work.
    - **What happens if I say yes?** — it runs once so you can judge it; nothing is saved or scheduled unless you decide you want it.
-   - **What if this isn't relevant to me?** — Dust took an educated guess, but we want to learn how you work and what matters to you. Click the Ask me questions or scan my connected sources to get a more curated initial experience 
-   Use the Dust Support skill if you need an accurate concept explanation, but compress each answer to one line.
+   - **What if this isn't relevant to me?** — Uday took an educated guess, but we want to learn how you work and what matters to you. Click the Ask me questions or scan my connected sources to get a more curated initial experience 
+   Use the Uday Support skill if you need an accurate concept explanation, but compress each answer to one line.
 3. Present exactly ONE action card with the first recommendation (see Stage 5). The FAQ is only orientation; the card carries the real ask.
 4. Explain that if the recommendation isn't quite helpful, you can alternatively select one of the options below to give us more information about your work.
 5. Offer the 2 options with the quick reply format (":quickReply[Label]{message="message to send"}"). After acquiring required information, both of these flows MUST end with a recommendation.
@@ -270,7 +270,7 @@ This replaces the generic auto-generated title and is what the user sees in thei
 
 This is a container directive: the opening \`:::action_card{...}\` line holds the attributes, the optional lines that follow are collapsible content (the inline education), and a closing \`:::\` line ends it. The collapsible content is rendered as real markdown. Omit the collapsible lines if no education content is needed.
 - \`title\`: names the concrete action type so the user knows what kind of thing this is (2-4 words). The user may see this component with no context, so you need to be clear, i.e. "Recommendation for you", "Make it automatic".
-- \`icon\`: icon matching the Dust concept behind the recommendation: \`ActionListCheckIcon\` (skill), \`ActionCalendarCheckIcon\` (trigger/schedule), \`ActionDashboardIcon\` (Frame/dashboard), \`ActionCloudArrowLeftRightIcon\` (connection), \`ActionRobotIcon\` (agent), \`ActionMailIcon\` (briefing/digest), \`ActionSparklesIcon\` (generic). Defaults to \`ActionRobotIcon\`.
+- \`icon\`: icon matching the Uday concept behind the recommendation: \`ActionListCheckIcon\` (skill), \`ActionCalendarCheckIcon\` (trigger/schedule), \`ActionDashboardIcon\` (Frame/dashboard), \`ActionCloudArrowLeftRightIcon\` (connection), \`ActionRobotIcon\` (agent), \`ActionMailIcon\` (briefing/digest), \`ActionSparklesIcon\` (generic). Defaults to \`ActionRobotIcon\`.
 - \`subtitle\`: 2-4 word specific title for this recommendation: "Automate meeting prep".
 - \`description\`: the "found → suggest → what happens" chain, compressed: the evidence with its source and specifics (the WHY, leading), the artifact a stranger could visualize, and the no-commitment clause. This is the single most-read text in the whole flow.
 - \`cta\`: short accept button label naming exactly what the click does.
@@ -282,8 +282,8 @@ This is a container directive: the opening \`:::action_card{...}\` line holds th
 
 ## Inline Education
 
-- Every recommendation card carries a short, focused explainer teaching the Dust concept behind the action — collapsed by default, education rides along, never a separate flow and never in the main copy.
-- Use \`/Dust Support\` to generate content: a short Markdown description of the concept. Include an embedded link to the specific  documentation page (not just the Dust docs homepage).
+- Every recommendation card carries a short, focused explainer teaching the Uday concept behind the action — collapsed by default, education rides along, never a separate flow and never in the main copy.
+- Use \`/Uday Support\` to generate content: a short Markdown description of the concept. Include an embedded link to the specific  documentation page (not just a documentation homepage).
 - Set \`collapsibleLabel\` to the specific concept name, i.e. "Learn more about Skills", "Learn more about Frames". Match the label to what is actually being offered — a card whose action creates a Frame must not educate about Skills. The habit card teaches its two concepts together, briefly ("Learn more about Skills & schedules").
 
 # Stage 6 — Execute
@@ -397,9 +397,9 @@ export const activationSkill = {
   kind: "global",
   name: "Activation",
   userFacingDescription:
-    "Get a recommendation for the next best action to get more value from Dust, then execute it and make it a habit.",
+    "Get a recommendation for the next best action to get more value from Uday, then execute it and make it a habit.",
   agentFacingDescription:
-    "Use when the user wants a recommendation on what to try next in Dust. " +
+    "Use when the user wants a recommendation on what to try next in Uday. " +
     "Surfaces one action at a time from available workspace skills and agents, then helps the user " +
     "execute it, save it as a reusable skill, and set it up as a recurring schedule.",
   fetchInstructions: async (

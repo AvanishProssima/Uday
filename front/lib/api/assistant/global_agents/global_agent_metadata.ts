@@ -72,7 +72,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
       return {
         sId: GLOBAL_AGENTS_SID.HELPER,
         name: "help",
-        description: "Help on how to use Dust",
+        description: "Help on how to use Uday",
         pictureUrl:
           "https://dust.tt/static/systemavatar/helper_avatar_full.png",
       };
@@ -293,7 +293,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
         sId: GLOBAL_AGENTS_SID.DUST_EDGE,
         name: "dust-edge",
         description:
-          "Same as dust but running Claude Opus 5 to experiment internally.",
+          "Same as Uday but running Claude Opus 5 to experiment internally.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_QUICK:
@@ -301,49 +301,53 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
         sId: GLOBAL_AGENTS_SID.DUST_QUICK,
         name: "dust-quick",
         description:
-          "Same as dust but running Gemini 3 with minimal reasoning for faster responses.",
+          "Same as Uday but running Gemini 3 with minimal reasoning for faster responses.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_OAI:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI,
         name: "dust-oai",
-        description: "Same as dust but running GPT-5.6 Sol.",
+        description: "Same as Uday but running GPT-5.6 Sol.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_OAI_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI_MEDIUM,
         name: "dust-oai-medium",
-        description: "Same as dust-oai but with medium reasoning effort.",
+        description:
+          "Same as the Uday OAI variant but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_OAI_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI_HIGH,
         name: "dust-oai-high",
-        description: "Same as dust-oai but with high reasoning effort.",
+        description:
+          "Same as the Uday OAI variant but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_OAI_LUNA:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI_LUNA,
         name: "dust-oai-luna",
-        description: "Same as dust but running GPT-5.6 Luna.",
+        description: "Same as Uday but running GPT-5.6 Luna.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_OAI_LUNA_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI_LUNA_MEDIUM,
         name: "dust-oai-luna-medium",
-        description: "Same as dust-oai-luna but with medium reasoning effort.",
+        description:
+          "Same as the Uday OAI Luna variant but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_OAI_LUNA_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI_LUNA_HIGH,
         name: "dust-oai-luna-high",
-        description: "Same as dust-oai-luna but with high reasoning effort.",
+        description:
+          "Same as the Uday OAI Luna variant but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_OAI_NANO_HIGH:
@@ -351,7 +355,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
         sId: GLOBAL_AGENTS_SID.DUST_OAI_NANO_HIGH,
         name: "dust-oai-nano-high",
         description:
-          "Same as dust but running GPT-5.4 Nano with high reasoning effort.",
+          "Same as Uday but running GPT-5.4 Nano with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_NEXT:
@@ -359,7 +363,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
         sId: GLOBAL_AGENTS_SID.DUST_NEXT,
         name: "dust-next",
         description:
-          "Same as dust but running a custom model for internal testing.",
+          "Same as Uday but running a custom model for internal testing.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_NEXT_MEDIUM:
@@ -381,7 +385,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
         sId: GLOBAL_AGENTS_SID.DUST_CHAWI,
         name: "dust-chawi",
         description:
-          "Same as dust but running a custom model for internal testing.",
+          "Same as Uday but running a custom model for internal testing.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_CHAWI_MEDIUM:
@@ -403,7 +407,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
         sId: GLOBAL_AGENTS_SID.DUST_SOUPINOU,
         name: "dust-soupinou",
         description:
-          "Same as dust but running a custom model for internal testing.",
+          "Same as Uday but running a custom model for internal testing.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_SOUPINOU_MEDIUM:
@@ -432,7 +436,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
         sId: GLOBAL_AGENTS_SID.DUST_SUNDAE,
         name: "dust-sundae",
         description:
-          "Same as dust but running a custom model for internal testing.",
+          "Same as Uday but running a custom model for internal testing.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_SUNDAE_MEDIUM:
@@ -475,7 +479,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
         sId: GLOBAL_AGENTS_SID.DUST_CHALOM,
         name: "dust-chalom",
         description:
-          "Same as dust but running a custom model for internal testing.",
+          "Same as Uday but running a custom model for internal testing.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_CHALOM_MEDIUM:

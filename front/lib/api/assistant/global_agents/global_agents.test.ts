@@ -85,7 +85,7 @@ async function createAuthenticatorWithFlags(flags: WhitelistableFeature[]) {
 }
 
 describe("getGlobalAgents custom model agents", () => {
-  it("routes Dust support intent through the Dust Support skill", async () => {
+  it("routes product support intent through the Uday Support skill", async () => {
     const auth = await createAuthenticatorWithFlags([]);
 
     const agents = await getGlobalAgents(
@@ -96,13 +96,13 @@ describe("getGlobalAgents custom model agents", () => {
 
     expect(agents).toHaveLength(1);
     expect(agents[0].instructions).toContain(
-      'For clear Dust platform support requests, enable the "Dust Support" skill before answering.'
+      'For clear product support requests, enable the "Uday Support" skill before answering.'
     );
     expect(agents[0].instructions).toContain(
-      "This includes Dust usage, capabilities, limits"
+      "This includes Uday usage, capabilities, limits"
     );
     expect(agents[0].instructions).toContain(
-      'Do not enable it for generic help requests, non-Dust products, or ambiguous mentions of "dust".'
+      "Do not enable it for generic help requests, other products' topics, or ambiguous requests."
     );
     expect(agents[0].instructions).not.toContain(
       "https://dust-community.tightknit.community/join"

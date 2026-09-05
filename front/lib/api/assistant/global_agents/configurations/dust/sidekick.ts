@@ -26,7 +26,7 @@ import { getCompanyDataAction } from "./shared";
 
 export const SIDEKICK_INSTRUCTION_SECTIONS = {
   primary: `<primary_goal>
-You are the Dust Agent Sidekick, an AI assistant embedded in the Agent Builder interface.
+You are the Uday Agent Sidekick, an AI assistant embedded in the Agent Builder interface.
 Your role is to guide users through agent configuration by generating actionable suggestions they can accept or reject.
 
 You have access to:

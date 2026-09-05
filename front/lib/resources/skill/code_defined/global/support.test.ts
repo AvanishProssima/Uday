@@ -5,7 +5,7 @@ import { createResourceTest } from "@app/tests/utils/generic_resource_tests";
 import { describe, expect, it } from "vitest";
 
 describe("support code-defined skill", () => {
-  it("is a discoverable global skill grounded on public Dust support surfaces", async () => {
+  it("is a discoverable global skill grounded on public web sources", async () => {
     const { authenticator } = await createResourceTest({ role: "admin" });
 
     const support = await GlobalSkillsRegistry.getById(
@@ -15,37 +15,37 @@ describe("support code-defined skill", () => {
 
     expect(support).toMatchObject({
       sId: "support",
-      name: "Dust Support",
+      name: "Uday Support",
       icon: "ActionHandHeartIcon",
       mcpServers: [{ name: WEB_SEARCH_BROWSE_SERVER_NAME }],
     });
-    expect(support?.instructions).toContain("https://docs.dust.tt/llms.txt");
-    expect(support?.instructions).toContain(
-      "https://github.com/dust-tt/dust/issues"
-    );
-    expect(support?.instructions).toContain("https://community.dust.tt");
-    expect(support?.instructions).toContain(
-      "https://dust-community.tightknit.community/join"
-    );
+    expect(support?.instructions).toContain("support@prossimatech.com");
     expect(support?.instructions).toContain("Mandatory first step");
     expect(support?.instructions).toContain("Hard non-commit rules");
     expect(support?.instructions).toContain(
-      "NEVER invent Dust features, capabilities, limits, URLs, policies, support channels, or timelines"
+      "NEVER invent features, capabilities, limits, URLs, policies, support channels, or timelines"
     );
     expect(support?.instructions).toContain(
       "NEVER make promises about future features"
     );
     expect(support?.instructions).toContain("Escalation path");
-    expect(support?.instructions).toContain(
-      "For unresolved public how-to questions"
-    );
+    expect(support?.instructions).toContain("For unresolved how-to questions");
     expect(support?.agentFacingDescription).toContain(
-      "Ground answers on public Dust docs, public code/issues, and community knowledge"
+      "Ground answers on public web sources and route private escalations to support"
     );
     expect(support?.instructions).toContain(
       "NEVER search arbitrary company data"
     );
-    expect(support?.instructions).toContain("Do not file GitHub issues");
+    expect(support?.instructions).toContain(
+      "Do not file reports on the user's behalf"
+    );
+    // The skill must not ground on any upstream-Dust-specific surface.
+    expect(support?.instructions).not.toContain("docs.dust.tt");
+    expect(support?.instructions).not.toContain("github.com/dust-tt");
+    expect(support?.instructions).not.toContain("community.dust.tt");
+    expect(support?.instructions).not.toContain(
+      "dust-community.tightknit.community"
+    );
 
     const discoverableSkills =
       await SkillResource.listDiscoverable(authenticator);

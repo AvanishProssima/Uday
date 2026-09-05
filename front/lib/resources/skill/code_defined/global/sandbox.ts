@@ -350,7 +350,7 @@ async function buildSandboxInstructions(
   const manifest = createToolManifest(toolsResult.value);
   const compactManifest = toolManifestToCompactText(manifest);
   const dustToolDetailsSection = buildToolDetailsSection(
-    "Dust",
+    "Uday",
     toolsResult.value.filter((tool) => tool.isDustTool)
   );
 
@@ -369,7 +369,7 @@ ${compactManifest}
 Versions are shown when pinned. Installing packages in the sandbox is NOT
 possible. Call \`describe_toolset\` for full descriptions and usage metadata.
 System tools include standard preinstalled command-line utilities and
-non-standard helpers provided by Dust.
+non-standard helpers provided by Uday.
 
 ${dustToolDetailsSection}Run \`<command> --help\` for detailed modes and flags. Use ONLY the tools listed
 above, NOTHING ELSE.
