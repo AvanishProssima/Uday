@@ -95,7 +95,7 @@ import {
 const PENDING_AGENT_PLACEHOLDER_NAME = "__PENDING__";
 const PENDING_AGENT_PLACEHOLDER_DESCRIPTION = "";
 const PENDING_AGENT_PLACEHOLDER_PICTURE_URL =
-  "https://dust.tt/static/systemavatar/dust_avatar_full.png";
+  "/static/systemavatar/uday_avatar_full.png";
 
 /**
  * Creates a pending agent configuration.

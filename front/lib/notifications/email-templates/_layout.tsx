@@ -37,7 +37,7 @@ export const EmailLayout = ({
               style={{ margin: "0 auto", border: "0px" }}
               width={96}
               height={24}
-              src={`${config.getAppUrl()}/static/landing/logos/dust/Dust_Logo.png`}
+              src={`${config.getAppUrl()}/static/landing/logos/uday/Uday_Logo.png`}
             />
           </a>
         </div>

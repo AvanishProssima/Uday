@@ -102,8 +102,7 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
         type: "agent",
         id: GLOBAL_AGENTS_SID.HELPER,
         label: "Help",
-        pictureUrl:
-          "https://dust.tt/static/systemavatar/helper_avatar_full.png",
+        pictureUrl: "/static/systemavatar/helper_avatar_full.png",
         description: "Help on how to use Uday",
       });
     } else {
