@@ -2053,7 +2053,7 @@ describe("postUserMessage", () => {
     const expectedDustMentionPrefix = serializeMention({
       id: GLOBAL_AGENTS_SID.DUST,
       type: "agent",
-      label: "dust",
+      label: "Uday",
     });
 
     it("prepends serialized @dust and persists the mention for web origin", async () => {
