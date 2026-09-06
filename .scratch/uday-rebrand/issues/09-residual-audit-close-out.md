@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02, 03, 04, 05, 06, 07, 08.
 
-**Status:** ready-for-agent
+**Status:** done (implemented on ws-4/uday-rebrand; audit CLEAN)
 
 - [ ] Audit script committed; source + built-bundle scans produce zero non-keep-list hits
 - [ ] Keep-list documented (what stays "dust" and why)

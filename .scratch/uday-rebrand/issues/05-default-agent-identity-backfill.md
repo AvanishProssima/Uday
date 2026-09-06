@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 — agent prompts (identity copy consistent); 07 — logos & brand art (the Uday avatar asset this backfill points to).
 
-**Status:** ready-for-agent
+**Status:** done (implemented on ws-4/uday-rebrand; audit CLEAN)
 
 - [ ] Seed code stamps display name "Uday" + local avatar URL for fresh workspaces
 - [ ] Backfill script updates existing default-agent rows' display name + avatar URL only; slugs/sIds/config untouched
