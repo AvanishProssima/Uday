@@ -27,6 +27,11 @@ on:
           - us
         default: "us"
         required: true
+      skip_slack:
+        description: "Skip Slack notifications (no Slack secrets configured)"
+        type: boolean
+        default: false
+        required: false
   workflow_call:
     inputs:
       app:
