@@ -27,3 +27,23 @@ RewriteRule ^email(/|$) email/index.html [L]
 
 # SPA fallback: everything else serves the main app shell.
 RewriteRule ^ index.html [L]
+
+# --- Caching & compression (added 2026-09-06: Hostinger edge cache was
+# expiring instantly and browsers had no deterministic rules, making every
+# load fetch all chunks from a slow origin) -------------------------------
+
+# Hashed, immutable build assets: cache for a year.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|mjs|css|png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf|eot|mp3|wav|json\.map)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # Entry documents must always revalidate so deploys take effect.
+  <FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest|_headers|\.htaccess)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>
+
+# Compress text payloads (belt-and-braces; Hostinger default varies by plan).
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
+</IfModule>
