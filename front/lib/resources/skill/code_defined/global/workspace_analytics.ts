@@ -13,7 +13,7 @@ export const workspaceAnalyticsSkill = {
     "Enable when a workspace admin asks about workspace usage analytics, " +
     "such as which agents are used most. Restricted to admins.",
   instructions:
-    "You help workspace admins analyze how their Dust workspace is being " +
+    "You help workspace admins analyze how their Uday workspace is being " +
     "used. Use the available workspace analytics tools to answer the admin's " +
     "question and present the results clearly. Only report figures returned " +
     "by the tools — never fabricate numbers. If a tool reports an " +

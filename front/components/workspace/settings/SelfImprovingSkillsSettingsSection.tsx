@@ -82,7 +82,7 @@ export function SelfImprovingSkillsSettingsSection({
             />
           }
         >
-          <ContextItem.Description description="Allow Dust to analyze conversations to improve your workspace's skills. Dust does not use conversations to train models." />
+          <ContextItem.Description description="Allow Uday to analyze conversations to improve your workspace's skills. Uday does not use conversations to train models." />
         </ContextItem>
         <SelfImprovingBatchModeToggle owner={owner} />
         <SelfImprovingCapItem owner={owner} onCapSaved={onCapSaved} />

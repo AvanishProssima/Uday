@@ -271,7 +271,7 @@ const Auth: FC<AuthProps> = ({ force = false, apiKey, wId }) => {
     const dustClient = dustClientRes.value;
     if (!dustClient) {
       setError(
-        "Failed to get Dust client. Try authenticating again using `dust login`."
+        "Failed to get Uday client. Try authenticating again using `dust login`."
       );
       return;
     }
@@ -303,7 +303,7 @@ const Auth: FC<AuthProps> = ({ force = false, apiKey, wId }) => {
       // Store a default region for API key auth
       await TokenStorage.saveRegion("us-central1");
 
-      // Reset the dust client to use the new tokens
+      // Reset the client to use the new tokens
       resetDustClient();
 
       // For headless auth, we don't validate with .me endpoint

@@ -65,7 +65,7 @@ app.get("/", ensureIsManager(), validate("query", QuerySchema), async (ctx) => {
   ctx.header("Content-Type", "text/csv");
   ctx.header(
     "Content-Disposition",
-    `attachment; filename="dust_agents_by_credits_last_${days}_days.csv"`
+    `attachment; filename="uday_agents_by_credits_last_${days}_days.csv"`
   );
   return ctx.body(rowsToCsv(CSV_HEADERS, rows));
 });

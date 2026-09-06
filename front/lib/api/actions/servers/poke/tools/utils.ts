@@ -40,7 +40,7 @@ export async function enforcePokeSecurityGates(
   if (!auth.isDustSuperUser()) {
     return new Err(
       new MCPError(
-        "Access denied: poke tools require Dust super user privileges."
+        "Access denied: poke tools require Uday super user privileges."
       )
     );
   }
@@ -48,7 +48,7 @@ export async function enforcePokeSecurityGates(
   if (!isDustWorkspace(callerWorkspace)) {
     return new Err(
       new MCPError(
-        "Access denied: poke tools can only be used from a Dust-internal workspace."
+        "Access denied: poke tools can only be used from a Uday-internal workspace."
       )
     );
   }

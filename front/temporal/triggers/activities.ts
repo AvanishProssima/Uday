@@ -508,7 +508,7 @@ export async function runWakeUpActivity({
     context: {
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC",
       username: "dust_system",
-      fullName: "Dust System",
+      fullName: "Uday System",
       email: null,
       profilePictureUrl: null,
       origin: "wakeup",

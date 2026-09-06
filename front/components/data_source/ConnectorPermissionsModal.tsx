@@ -216,7 +216,7 @@ export async function updateConnectorConnectionId(
 
   return {
     success: false,
-    error: `Failed to update the permissions of the Data Source. Please retry to reconnect, or contact support@dust.tt for assistance if the problem persists.`,
+    error: `Failed to update the permissions of the Data Source. Please retry to reconnect, or contact ashish@prossimatech.com for assistance if the problem persists.`,
   };
 }
 
@@ -383,7 +383,7 @@ function UpdateConnectionOAuthModal({
                 icon={InformationCircleIcon}
               >
                 You are using a legacy way to connect your Slack workspace to
-                Dust. Starting December 2025, all Slack connections require
+                Uday. Starting December 2025, all Slack connections require
                 customers to create their own Slack app. This change ensures
                 optimal performance and reliable real-time syncing.
                 <br />
@@ -410,7 +410,7 @@ function UpdateConnectionOAuthModal({
                 Important
               </div>
               <div className="copy-sm p-4 text-info-900">
-                <b>Editing</b> can break the existing data structure in Dust and
+                <b>Editing</b> can break the existing data structure in Uday and
                 Agents using them.
               </div>
 
@@ -465,7 +465,7 @@ function UpdateConnectionOAuthModal({
               icon={InformationCircleIcon}
             >
               Editing permission rights with a different account will likely
-              break the existing data structure in Dust and Agents using them.
+              break the existing data structure in Uday and Agents using them.
               {connectorUIConfiguration.guideLink && (
                 <div>
                   Read our{" "}
@@ -642,8 +642,11 @@ function DataSourceDeletionModal({
             >
               Removing a connection permanently deletes its synced data and may
               break agents or spaces that rely on it. Contact{" "}
-              <Hoverable href="mailto:support@dust.tt" variant="highlight">
-                support@dust.tt
+              <Hoverable
+                href="mailto:ashish@prossimatech.com"
+                variant="highlight"
+              >
+                ashish@prossimatech.com
               </Hoverable>{" "}
               to be assisted with the removal of this connection.
             </ContentMessage>

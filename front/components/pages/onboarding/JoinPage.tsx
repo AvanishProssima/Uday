@@ -109,23 +109,14 @@ export function JoinPage() {
             ) : (
               <p>
                 You've been invited to join{" "}
-                <strong>{workspace.name}'s workspace on Dust</strong>.
+                <strong>{workspace.name}'s workspace on Uday</strong>.
               </p>
             )}
           </div>
 
           <p>
-            Dust is a platform giving you access to the best AI agents. It's
-            easy to use and it's a great place for teams to collaborate. Learn
-            more about Dust on{" "}
-            <Hoverable
-              href="https://dust.tt"
-              variant="highlight"
-              target="_blank"
-            >
-              our website
-            </Hoverable>
-            .
+            Uday is a platform giving you access to the best AI agents. It's
+            easy to use and it's a great place for teams to collaborate.
           </p>
         </div>
 
@@ -140,7 +131,7 @@ export function JoinPage() {
         </div>
         <div className="flex flex-col gap-3 pb-20">
           <p>
-            By signing up, you accept Dust's{" "}
+            By signing up, you accept Uday's{" "}
             <Hoverable
               href="https://dust.tt/terms"
               variant="highlight"

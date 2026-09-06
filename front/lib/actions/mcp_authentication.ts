@@ -131,8 +131,8 @@ export class MCPServerRequiresAdminAuthenticationError extends Error {
   ) {
     super(
       reason === "setup"
-        ? `MCP server ${mcpServerId} requires your admin(s) to set up the workspace connection on Dust.`
-        : `MCP server ${mcpServerId} requires your admin(s) to reconnect the workspace connection on Dust.`
+        ? `MCP server ${mcpServerId} requires your admin(s) to set up the workspace connection on Uday.`
+        : `MCP server ${mcpServerId} requires your admin(s) to reconnect the workspace connection on Uday.`
     );
     this.name = MCPServerRequiresAdminAuthenticationErrorName;
     this.mcpServerId = mcpServerId;

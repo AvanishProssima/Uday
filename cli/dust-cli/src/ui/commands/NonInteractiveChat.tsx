@@ -68,7 +68,7 @@ const NonInteractiveChat: FC<NonInteractiveChatProps> = ({
           return;
         }
 
-        // Get dust client
+        // Get the client
         const dustClientRes = await getDustClient();
         if (dustClientRes.isErr()) {
           setError(

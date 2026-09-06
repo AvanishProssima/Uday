@@ -12,6 +12,7 @@ import { useSendNotification } from "@app/hooks/useNotification";
 import { useFeatureFlags, useWorkspace } from "@app/lib/auth/AuthContext";
 import { clientFetch } from "@app/lib/egress/client";
 import { useAppRouter } from "@app/lib/platform";
+import { PRODUCT_NAME } from "@app/lib/product";
 import { useAgentConfigurations } from "@app/lib/swr/assistants";
 import { useDataSourceViews } from "@app/lib/swr/data_source_views";
 import { useLabsTranscriptsConfiguration } from "@app/lib/swr/labs";
@@ -111,7 +112,7 @@ export function TranscriptsPage() {
   );
 
   useSetContentWidth("centered");
-  useSetPageTitle("Dust - Transcripts processing");
+  useSetPageTitle(`${PRODUCT_NAME} - Transcripts processing`);
   useSetNavChildren(navChildren);
 
   return (
@@ -137,7 +138,7 @@ export function TranscriptsPage() {
             <Page.Header
               title="Meeting transcripts processing"
               icon={BookOpen01}
-              description="Receive meeting minutes processed by email automatically and store them in a Dust Folder."
+              description="Receive meeting minutes processed by email automatically and store them in a Uday folder."
             />
             <Page.Layout direction="vertical">
               <ProviderSelection

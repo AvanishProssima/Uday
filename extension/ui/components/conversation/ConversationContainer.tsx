@@ -22,7 +22,7 @@ interface ConversationContainerProps {
 const SUGGESTIONS = {
   formHelper: {
     id: "form_helper",
-    title: "Fill forms with Dust extension",
+    title: "Fill forms with the Uday extension",
     description:
       "No more copy-pasting. Fill out forms directly from your agents.",
   },

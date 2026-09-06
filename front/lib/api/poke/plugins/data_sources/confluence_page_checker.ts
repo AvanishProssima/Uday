@@ -85,7 +85,7 @@ export const confluencePageCheckerPlugin = createPlugin({
 
       return new Ok({
         display: "markdown",
-        value: `Title: ${response.title}\nStatus: ${response.status}\nExists in Dust: ${
+        value: `Title: ${response.title}\nStatus: ${response.status}\nExists in Uday: ${
           response.existsInDust
         }\nhasReadRestrictions: ${response.hasReadRestrictions}\nhasChildren: ${
           response.hasChildren

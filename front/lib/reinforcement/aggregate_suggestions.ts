@@ -261,15 +261,15 @@ function buildReinforcedSkillInitialMessage(
   const builderUrl = getSkillBuilderRoute(workspaceId, skillId);
   const variants: Array<{ intro: string; outro: string }> = [
     {
-      intro: `Dust has analyzed conversations in your workspace that use the ${skillName} skill and found suggestions to improve it:`,
+      intro: `Uday has analyzed conversations in your workspace that use the ${skillName} skill and found suggestions to improve it:`,
       outro: `You can view and apply these suggestions by going to the [skill builder](${builderUrl}).`,
     },
     {
-      intro: `Based on recent conversations, Dust has identified ways to enhance the ${skillName} skill:`,
+      intro: `Based on recent conversations, Uday has identified ways to enhance the ${skillName} skill:`,
       outro: `Head over to the [skill builder](${builderUrl}) to review and apply these improvements.`,
     },
     {
-      intro: `Dust has reviewed how the ${skillName} skill is being used and has new improvement suggestions:`,
+      intro: `Uday has reviewed how the ${skillName} skill is being used and has new improvement suggestions:`,
       outro: `Check them out in the [skill builder](${builderUrl}) and apply the ones you like.`,
     },
   ];

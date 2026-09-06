@@ -16,14 +16,14 @@ function createServer(
   if (!auth.isDustSuperUser()) {
     server.tool(
       "poke_not_available",
-      "Poke tools require Dust super user privileges.",
+      "Poke tools require Uday super user privileges.",
       {},
       async () => ({
         isError: true,
         content: [
           {
             type: "text",
-            text: "Access denied: poke tools require Dust super user privileges.",
+            text: "Access denied: poke tools require Uday super user privileges.",
           },
         ],
       })

@@ -133,7 +133,7 @@ impl Block for Curl {
 
         if url.contains("https://dust.tt") || url.contains("https://www.dust.tt") {
             Err(anyhow!(
-                "Curl block cannot be used for reentrant calls to Dust"
+                "Curl block cannot be used for reentrant calls to Uday"
             ))?;
         }
 

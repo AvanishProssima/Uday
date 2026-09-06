@@ -39,7 +39,7 @@ export const ROLES_DATA: Record<
   },
   builder: {
     description:
-      "Can use, create agents and manage folders, websites and dust apps in the company space.",
+      "Can use, create agents and manage folders, websites and Uday apps in the company space.",
     color: "info",
   },
   user: {

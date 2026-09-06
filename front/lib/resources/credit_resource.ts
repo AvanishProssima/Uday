@@ -299,7 +299,7 @@ export class CreditResource extends BaseResource<CreditModel> {
 
   /**
    * Consume a given amount of credits, allowing for over-consumption.
-   * This is because users consume credits after Dust has spent the tokens,
+   * This is because users consume credits after Uday has spent the tokens,
    * so it's not possible to preemptively block consumption.
    *
    * Over-consumption should however stay minimal

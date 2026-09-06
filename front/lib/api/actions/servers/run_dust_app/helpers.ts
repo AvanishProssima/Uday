@@ -111,9 +111,9 @@ export async function prepareAppContext(
         dustAppConfiguration: actionConfig.dustAppConfiguration,
         appId: actionConfig.dustAppConfiguration?.appId,
       },
-      "[run_dust_app] Missing Dust app ID"
+      "[run_dust_app] Missing Uday app ID"
     );
-    throw new Error("Missing Dust app ID");
+    throw new Error("Missing Uday app ID");
   }
 
   const app = await AppResource.fetchById(
@@ -131,9 +131,9 @@ export async function prepareAppContext(
         appId: actionConfig.dustAppConfiguration.appId,
         actionConfig,
       },
-      "[run_dust_app] Could not find Dust app"
+      "[run_dust_app] Could not find Uday app"
     );
-    throw new Error("Could not find Dust app");
+    throw new Error("Could not find Uday app");
   }
 
   const parsedSpec = app.parseSavedSpecification();

@@ -191,9 +191,9 @@ export function RemoteMCPServerConfigurationSection({
           {(authMethod === "oauth-dynamic" ||
             defaultServerConfig?.authMethod === "oauth-dynamic") && (
             <div className="text-xs text-muted-foreground">
-              Dust will automatically discover if OAuth authentication is
+              Uday will automatically discover if OAuth authentication is
               required. If OAuth is not needed, the server will be accessed
-              without authentication. Otherwise, Dust will try to use dynamic
+              without authentication. Otherwise, Uday will try to use dynamic
               client registration to get the OAuth credentials.
             </div>
           )}

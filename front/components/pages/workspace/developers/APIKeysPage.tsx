@@ -78,7 +78,7 @@ export function APIKeys({ owner }: APIKeysProps) {
           sendNotification({
             title: "API Key Created",
             description:
-              "Your API key will remain visible for 10 minutes only. You can use it to authenticate with the Dust API.",
+              "Your API key will remain visible for 10 minutes only. You can use it to authenticate with the Uday API.",
             type: "success",
           });
           return;
@@ -247,7 +247,7 @@ export function APIKeysPage() {
         <Page.Header
           title="API Keys"
           icon={Lock01}
-          description="API Keys allow you to securely connect to Dust from other applications and work with your data programmatically."
+          description="API Keys allow you to securely connect to Uday from other applications and work with your data programmatically."
         />
         <Page.Vertical align="stretch" gap="md">
           <APIKeys owner={owner} />

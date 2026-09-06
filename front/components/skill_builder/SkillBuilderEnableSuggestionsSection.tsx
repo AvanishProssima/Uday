@@ -48,7 +48,7 @@ export function SkillBuilderEnableSuggestionsSection({
         />
         <span className="text-sm text-foreground">Self-improve</span>
         <Tooltip
-          label="Dust will analyze how this skill is used and suggest improvements to its instructions over time."
+          label="Uday will analyze how this skill is used and suggest improvements to its instructions over time."
           trigger={<InfoCircle className="text-muted-foreground h-4 w-4" />}
         />
       </div>

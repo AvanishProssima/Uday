@@ -67,7 +67,7 @@ function getMaintenancePageInfo(code: string): MaintenancePageInfo {
             <p className="text-sm italic text-primary-300">
               If this persists for an extended period,
               <br />
-              please contact us at support@dust.tt
+              please contact us at ashish@prossimatech.com
             </p>
           </>
         ),

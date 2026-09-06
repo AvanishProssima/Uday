@@ -56,7 +56,7 @@ const openAndWaitForPopup = async <T>(
         }
       } catch (e) {
         // Ignore errors accessing popup location (cross-origin)
-        console.log("[Dust Auth] Error accessing popup location:", e);
+        console.log("[Uday Auth] Error accessing popup location:", e);
       }
     }, POPUP_CONFIG.CHECK_INTERVAL_MS);
   });

@@ -152,7 +152,7 @@ export const podAddedAsMemberWorkflow = workflow(
           },
         });
         return {
-          subject: `[Dust] You were added to Pod '${details.podName}'`,
+          subject: `[Uday] You were added to Pod '${details.podName}'`,
           body,
         };
       },

@@ -50,7 +50,7 @@ export function GongConnection({
         </>
       ) : (
         <Page.P>
-          Please connect to Gong in the Connection Admin section so Dust can
+          Please connect to Gong in the Connection Admin section so Uday can
           access your meeting transcripts before processing them.
         </Page.P>
       )}

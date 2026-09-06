@@ -326,12 +326,12 @@ export function FeedbackSelector({
                         <div className="flex flex-col">
                           <Label htmlFor="share-conversation">
                             {isGlobalAgent
-                              ? "Share conversation with the Dust team"
+                              ? "Share conversation with the Uday team"
                               : "Share conversation with the agent’s editors"}
                           </Label>
                           <span className="text-xs text-muted-foreground">
                             {isGlobalAgent
-                              ? `Helps the Dust team improve @${agentName}`
+                              ? `Helps the Uday team improve @${agentName}`
                               : "Helps editors improve the agent"}
                           </span>
                         </div>

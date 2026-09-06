@@ -404,7 +404,7 @@ export function buildPublicIntegrationRegistry(): IntegrationBase[] {
       name: "Google Meet",
       type: "connector",
       description:
-        "Connect Google Meet recordings to Dust. AI automatically summarizes your meetings, extracts action items, and syncs insights to your workspace.",
+        "Connect Google Meet recordings to Uday. AI automatically summarizes your meetings, extracts action items, and syncs insights to your workspace.",
       icon: "GcalLogo", // Using Google Calendar logo as closest match
       documentationUrl: null,
       authorizationRequired: true,
@@ -416,7 +416,7 @@ export function buildPublicIntegrationRegistry(): IntegrationBase[] {
       name: "Modjo",
       type: "connector",
       description:
-        "Connect Modjo call recordings to Dust. AI analyzes sales calls, extracts key insights, and helps your team improve performance.",
+        "Connect Modjo call recordings to Uday. AI analyzes sales calls, extracts key insights, and helps your team improve performance.",
       icon: "ActionMegaphoneIcon",
       documentationUrl: null,
       authorizationRequired: true,

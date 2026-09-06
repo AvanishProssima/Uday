@@ -8,7 +8,7 @@ export function buildProjectKickoffPrompt({
   userFullName: string;
 }): string {
   return `<dust_system>
-You are helping a user kickstart a new Pod in Dust.
+You are helping a user kickstart a new Pod in Uday.
 
 ## YOUR FIRST MESSAGE
 

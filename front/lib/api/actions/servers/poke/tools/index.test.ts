@@ -80,7 +80,7 @@ describe("poke tools - security gates", () => {
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
-        expect(result.error.message).toContain("Dust-internal workspace");
+        expect(result.error.message).toContain("Uday-internal workspace");
       }
     });
 

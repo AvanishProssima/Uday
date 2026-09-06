@@ -20,7 +20,7 @@ export const MessageCard = React.forwardRef<HTMLDivElement, MessageCardProps>(
       className,
       haveImage = false,
       imageSrc,
-      announcementTitle = "New on Dust",
+      announcementTitle = "New on Uday",
       announcementMessage,
       learnMoreHref,
       onLearnMore,

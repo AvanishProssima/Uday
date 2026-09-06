@@ -47,7 +47,7 @@ export function NoWorkspacePage() {
   return (
     <Page variant="normal">
       <BarHeader
-        title="Joining Dust"
+        title="Joining Uday"
         className="ml-10 lg:ml-0"
         rightActions={
           <div className="flex flex-row items-center">
@@ -75,7 +75,7 @@ export function NoWorkspacePage() {
           {status === "auto-join-disabled" && (
             <div className="flex flex-col gap-4">
               <span className="heading-lg text-muted-foreground">
-                {workspaceVerifiedDomain ?? workspace.name} already has a Dust
+                {workspaceVerifiedDomain ?? workspace.name} already has a Uday
                 workspace.
               </span>
               <span className="copy-md text-muted-foreground">
@@ -93,7 +93,7 @@ export function NoWorkspacePage() {
           {status === "revoked" && (
             <div className="flex flex-col gap-4">
               <span className="heading-lg text-muted-foreground">
-                You no longer have access to {workspace.name}'s Dust workspace.
+                You no longer have access to {workspace.name}'s Uday workspace.
               </span>
               <span className="copy-md text-muted-foreground">
                 You may have been removed from the workspace or the workspace

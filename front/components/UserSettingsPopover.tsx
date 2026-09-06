@@ -250,7 +250,7 @@ function UsageSection({ owner, onClose, visible }: UsageSectionProps) {
   return (
     <SectionContent
       title="Usage"
-      description="Manage the usage of your Dust workspace"
+      description="Manage the usage of your Uday workspace"
     >
       {isCreditBased && (
         <section className="flex flex-col gap-2 rounded-lg bg-muted-background p-4">
@@ -689,7 +689,7 @@ function NotificationsSection({ owner }: { owner: WorkspaceType }) {
   return (
     <SectionContent
       title="Notifications"
-      description="Control how and when Dust notifies you"
+      description="Control how and when Uday notifies you"
       footer={
         <Button
           label="Save"

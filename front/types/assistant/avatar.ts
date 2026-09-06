@@ -1,5 +1,4 @@
-export const DUST_AVATAR_URL =
-  "https://dust.tt/static/systemavatar/dust_avatar_full.png";
+export const DUST_AVATAR_URL = "/static/systemavatar/uday_avatar_full.png";
 
 // If you update these colors or shades, also update the safelist pattern
 // in front & sparkle tailwind.config.js to keep avatar backgrounds in the CSS output.

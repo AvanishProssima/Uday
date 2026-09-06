@@ -7,24 +7,12 @@ const SvgDustLogoSquareLayer1 = (props: SVGProps<SVGSVGElement>) => (
     width="1em"
     height="1em"
     fill="none"
-    viewBox="0 0 48 48"
+    viewBox="0 0 1024 1024"
     {...props}
   >
-    <path fill="#FFAA0D" d="M36 24H24v24h12z" />
-    <path
-      fill="#9FDBFF"
-      fillRule="evenodd"
-      d="M0 48V36h12a6 6 0 0 1 0 12z"
-      clipRule="evenodd"
-    />
-    <path
-      fill="#E2F78C"
-      d="M12 24c6.627 0 12-5.373 12-12S18.627 0 12 0 0 5.373 0 12s5.373 12 12 12"
-    />
-    <path
-      fill="#FFC3DF"
-      d="M36 24c6.627 0 12-5.373 12-12S42.627 0 36 0 24 5.373 24 12s5.373 12 12 12"
-    />
+    <path d="M497 202H527V270H497V202Z" fill="#FFFFFF" />
+    <path d="M343 279L365 257L415 307L393 329L343 279Z" fill="#FFFFFF" />
+    <path d="M659 257L681 279L631 329L609 307L659 257Z" fill="#FFFFFF" />
   </svg>
 );
 export default SvgDustLogoSquareLayer1;

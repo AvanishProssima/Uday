@@ -131,7 +131,7 @@ export type LatestMessageSummary = {
 };
 
 const shouldByPassPrivateByDefaultUrlRestriction = (auth: Authenticator) => {
-  // Dust super users (poke admins) can always access conversations regardless of participant
+  // Uday super users (poke admins) can always access conversations regardless of participant
   // restrictions — they need this to debug triggered conversations that have no human participant.
   if (auth.isDustSuperUser()) {
     return true;
@@ -1016,7 +1016,7 @@ export class ConversationResource extends BaseResource<ConversationModel> {
 
     // For all participant-restricted conversations, check if the user is a participant. A userless
     // authenticator (e.g. a userless sandbox token driven by a non-human actor, or a session/oauth
-    // request with no matching Dust user) can never be a participant, so it sees none of them. This
+    // request with no matching Uday user) can never be a participant, so it sees none of them. This
     // mirrors the null-user handling in canUserAccessPrivateByDefaultConversation.
     const user = auth.user();
     const participations = user

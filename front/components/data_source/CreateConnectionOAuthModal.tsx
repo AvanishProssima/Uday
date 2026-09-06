@@ -83,7 +83,7 @@ export function CreateConnectionOAuthModal({
                       <strong>Disclosure</strong>
                     </div>
                     <div className="copy-sm font-normal text-muted-foreground">
-                      Dust's use of information received from the Google APIs
+                      Uday's use of information received from the Google APIs
                       will adhere to{" "}
                       <Hoverable
                         variant="highlight"
@@ -102,7 +102,7 @@ export function CreateConnectionOAuthModal({
                     <div className="copy-sm font-normal text-muted-foreground">
                       By connecting Google Drive, you acknowledge and agree that
                       within your Google Drive, the data contained in the files
-                      and folders that you choose to synchronize with Dust will
+                      and folders that you choose to synchronize with Uday will
                       be transmitted to third-party entities, including but not
                       limited to Artificial Intelligence (AI) model providers,
                       for the purpose of processing and analysis. This process

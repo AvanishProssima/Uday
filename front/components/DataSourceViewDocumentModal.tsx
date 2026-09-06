@@ -132,13 +132,13 @@ export default function DataSourceViewDocumentModal({
                       <li>
                         if the document is a spreadsheet, this is expected.
                         Spreadsheets do not expose raw contents. They are made
-                        available in Dust via the `Table Query` action in
+                        available in Uday via the `Table Query` action in
                         assistants.
                       </li>
                       <li>
                         Otherwise, this is unexpected. Please contact
-                        support@dust.tt for assistance on synchronizing the
-                        document.
+                        ashish@prossimatech.com for assistance on synchronizing
+                        the document.
                       </li>
                     </ul>
                   </span>

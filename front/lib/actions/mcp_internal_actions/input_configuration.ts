@@ -254,7 +254,7 @@ function generateConfiguredInput({
         : null;
 
       if (!appId) {
-        throw new Error("Invalid Dust App configuration");
+        throw new Error("Invalid Uday App configuration");
       }
 
       return { appId, mimeType };

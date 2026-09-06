@@ -4,7 +4,7 @@
   "engines": {
     "node": ">=24.16.0"
   },
-  "description": "A command-line interface for interacting with Dust.",
+  "description": "A command-line interface for interacting with Uday.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {

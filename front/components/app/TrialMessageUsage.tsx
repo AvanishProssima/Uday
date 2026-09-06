@@ -86,7 +86,7 @@ export function TrialMessageUsage({
             href={`/w/${workspaceId}/subscription`}
             className="no-underline"
           >
-            <Button label="Subscribe to Dust" variant="primary" />
+            <Button label="Subscribe to Uday" variant="primary" />
           </LinkWrapper>
         </div>
       )}

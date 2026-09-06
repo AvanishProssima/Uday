@@ -33,7 +33,7 @@ export function GoogleDriveConnection({
       ) : (
         <>
           <Page.P>
-            Connect to Google Drive so Dust can access 'My Drive' where your
+            Connect to Google Drive so Uday can access 'My Drive' where your
             meeting transcripts are stored.
           </Page.P>
           <div>

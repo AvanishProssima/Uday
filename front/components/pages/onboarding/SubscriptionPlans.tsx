@@ -172,7 +172,7 @@ export function FreePlanCard({ onStartFree }: FreePlanCardProps) {
       credits={FREE_SEAT_LIFETIME_AWU_CREDITS.toLocaleString()}
       creditsLabel="credits"
       priceLabel="One-time · never expires"
-      features={["Credits never reset", "Full access to every Dust feature"]}
+      features={["Credits never reset", "Full access to every Uday feature"]}
       footnote="One-time phone verification required"
       action={
         <Button
@@ -219,7 +219,7 @@ export function PaidPlanCards({
         credits={PRO_SEAT_MONTHLY_AWU_CREDITS.toLocaleString()}
         creditsLabel="credits/mo"
         priceLabel={`${getPriceAsString({ currency, priceInCents: proSeatCost * 100 })}/seat/mo · billed ${period}`}
-        features={["Refills every month", "Full access to every Dust feature"]}
+        features={["Refills every month", "Full access to every Uday feature"]}
         action={
           <Button
             className="w-full"
@@ -243,7 +243,7 @@ export function PaidPlanCards({
         credits={MAX_SEAT_MONTHLY_AWU_CREDITS.toLocaleString()}
         creditsLabel="credits/mo"
         priceLabel={`${getPriceAsString({ currency, priceInCents: maxSeatCost * 100 })}/seat/mo · billed ${period}`}
-        features={["Refills every month", "Full access to every Dust feature"]}
+        features={["Refills every month", "Full access to every Uday feature"]}
         action={
           <Button
             className="w-full"

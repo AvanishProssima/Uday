@@ -171,7 +171,7 @@ export function WebhookEditionFilters({
           </p>
           <TextArea
             id="webhook-filter-description"
-            placeholder='Describe the conditions (e.g "Pull requests by John on dust repository")'
+            placeholder='Describe the conditions (e.g "Pull requests by John on a repository")'
             rows={3}
             value={naturalDescriptionValue ?? ""}
             disabled={!isEditor}
@@ -205,7 +205,7 @@ export function WebhookEditionFilters({
             title="Payload filtering Syntax"
           >
             This trigger uses a custom webhook without an integrated provider.
-            As a result, Dust is unable to automatically generate a payload
+            As a result, Uday is unable to automatically generate a payload
             filter. You can manually write a filter expression using our syntax
             to specify conditions on your webhook's payload.
             <br />

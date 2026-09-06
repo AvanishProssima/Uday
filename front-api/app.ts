@@ -91,7 +91,7 @@ honoApp.use("*", requestLogger);
 honoApp.use("*", cors);
 honoApp.use("*", spaRedirect);
 
-// Dust as MCP Server — inbound from remote clients (Inspector, Cursor, etc.).
+// Uday as MCP Server — inbound from remote clients (Inspector, Cursor, etc.).
 // Mounted at root level so /.well-known/* and /mcp are not under /api/.
 honoApp.route("/mcp", mcpApp);
 honoApp.route("/", mcpWellKnownApp);

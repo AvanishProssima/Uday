@@ -303,7 +303,7 @@ export async function startAgentForProjectTask(
     "Read the attached file in full for more instructions.";
 
   // Use the explicitly requested agent if provided, otherwise fall back to the
-  // pod/workspace default agent for tasks (resolves to @dust when none applies).
+  // pod/workspace default agent for tasks (resolves to the default agent when none applies).
   const resolvedAgentConfigurationId =
     agentConfigurationId ?? (await resolveDefaultAgentIdForTask(auth, space));
 

@@ -97,7 +97,7 @@ const App: FC<AppProps> = ({ cli }) => {
   }, []);
 
   if (flags.version) {
-    return <Text>Dust CLI v{CLI_VERSION}</Text>;
+    return <Text>Uday CLI v{CLI_VERSION}</Text>;
   }
 
   if (flags.help) {

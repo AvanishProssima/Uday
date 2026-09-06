@@ -1200,8 +1200,8 @@ impl Embedder for OpenAIEmbedder {
         }
 
         // BYOK workspaces pass OPENAI_EMBEDDING_API_KEY in credentials (separate from
-        // OPENAI_API_KEY to avoid Dust apps accidentally using their LLM key for embedding).
-        // Non-BYOK and Dust apps fall back to the CORE_DATA_SOURCES_OPENAI_API_KEY env var.
+        // OPENAI_API_KEY to avoid Uday apps accidentally using their LLM key for embedding).
+        // Non-BYOK and Uday apps fall back to the CORE_DATA_SOURCES_OPENAI_API_KEY env var.
         if let Some(embedding_key) = credentials.get("OPENAI_EMBEDDING_API_KEY") {
             self.api_key = Some(embedding_key.clone());
             // TODO(BYOK): add support openai EU host

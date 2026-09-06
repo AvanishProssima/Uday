@@ -283,7 +283,7 @@ export const ensureSlackNotificationsReady = async (
   const isChannelConfigured = await isNovuSlackChannelConfigured(subscriberId);
 
   // If the slack channel is not configured, we attempt to configure it automatically.
-  // This will fail if the Dust Slack Bot is not configured for the workspace.
+  // This will fail if the Uday Slack Bot is not configured for the workspace.
   if (!isChannelConfigured) {
     const { success } = await configureNovuSlackChannelForUser(
       subscriberId,

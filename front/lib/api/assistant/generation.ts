@@ -133,7 +133,7 @@ function constructPlatformSpecificContextSection({
 
   return (
     "# PLATFORM-SPECIFIC CONTEXT\n\n" +
-    "This conversation is connected to a Dust client that can provide platform-specific context through tools. " +
+    "This conversation is connected to a Uday client that can provide platform-specific context through tools. " +
     "When the user refers to local, visible, or current platform context, look for tools that could be relevant " +
     "to the user's inquiry before asking the user to paste it.\n"
   );

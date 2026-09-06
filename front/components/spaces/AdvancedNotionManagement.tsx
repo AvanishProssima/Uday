@@ -316,7 +316,7 @@ export function AdvancedNotionManagement({
       <div className="mb-8 border-b pb-6">
         <div className="heading-md p-1">Check Notion URL Status</div>
         <div className="text-element-700 p-1 text-sm">
-          Check if a URL exists in Notion and whether it's synced to Dust
+          Check if a URL exists in Notion and whether it's synced to Uday
         </div>
 
         <div className="p-1">
@@ -363,7 +363,7 @@ export function AdvancedNotionManagement({
                 )}
               </div>
               <div>
-                <span className="font-medium">Dust:</span>{" "}
+                <span className="font-medium">Uday:</span>{" "}
                 {urlStatus.dust.synced ? (
                   <>
                     <Icon

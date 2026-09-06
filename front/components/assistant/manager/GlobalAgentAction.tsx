@@ -70,7 +70,7 @@ export function GlobalAgentAction({
                   onClick: () => setShowDisabledFreeWorkspacePopup(null),
                 }}
                 rightButtonProps={{
-                  label: "Check Dust plans",
+                  label: "Check Uday plans",
                   variant: "primary",
                   onClick: () => {
                     void router.push(`/w/${owner.sId}/subscription`);

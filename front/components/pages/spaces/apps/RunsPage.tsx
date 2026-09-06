@@ -210,7 +210,7 @@ export function RunsPage() {
               <p>No runs found</p>
               {runType == "local" ? (
                 <p className="mt-2">
-                  Runs triggered from Dust will appear here.
+                  Runs triggered from Uday will appear here.
                 </p>
               ) : (
                 <p className="mt-2">Runs triggered by API will appear here.</p>

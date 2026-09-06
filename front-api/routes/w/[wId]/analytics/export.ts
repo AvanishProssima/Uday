@@ -81,7 +81,7 @@ app.get("/", ensureIsManager(), validate("query", QuerySchema), async (ctx) => {
   ctx.header("Content-Type", "text/csv");
   ctx.header(
     "Content-Disposition",
-    `attachment; filename="dust_${table}_${startDate}_${endDate}.csv"`
+    `attachment; filename="uday_${table}_${startDate}_${endDate}.csv"`
   );
   return ctx.body(stringifyExportTableAsCsv(result.value));
 });

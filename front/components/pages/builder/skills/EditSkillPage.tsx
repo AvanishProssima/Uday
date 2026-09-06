@@ -4,6 +4,7 @@ import { SkillBuilderProvider } from "@app/components/skill_builder/SkillBuilder
 import { useDocumentTitle } from "@app/hooks/useDocumentTitle";
 import { useAuth, useWorkspace } from "@app/lib/auth/AuthContext";
 import { useRequiredPathParam } from "@app/lib/platform";
+import { PRODUCT_NAME } from "@app/lib/product";
 import { useSkill } from "@app/lib/swr/skill_configurations";
 import { Spinner } from "@dust-tt/sparkle";
 
@@ -18,7 +19,9 @@ export function EditSkillPage() {
     withRelations: true,
   });
 
-  useDocumentTitle(skill ? `Dust - ${skill.name}` : "Dust - Skill");
+  useDocumentTitle(
+    skill ? `${PRODUCT_NAME} - ${skill.name}` : `${PRODUCT_NAME} - Skill`
+  );
 
   const isNotFound =
     isSkillError ||

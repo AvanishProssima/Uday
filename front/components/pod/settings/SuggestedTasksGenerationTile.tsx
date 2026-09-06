@@ -17,12 +17,12 @@ import {
 import { useCallback, useContext, useRef, useState } from "react";
 
 const SUGGEST_TASKS_TOOLTIP =
-  "When this is on, Dust periodically reviews this Pod's conversations and connected sources and adds suggested tasks. Turn it off if you only want tasks you create yourself.";
+  "When this is on, Uday periodically reviews this Pod's conversations and connected sources and adds suggested tasks. Turn it off if you only want tasks you create yourself.";
 
 const SUGGEST_TASKS_TOOLTIP_NON_EDITOR = `${SUGGEST_TASKS_TOOLTIP} Only Pod editors can change this.`;
 
 const LAST_SCAN_NEVER_TOOLTIP =
-  "Dust has not run an automatic scan for task suggestions for this Pod yet.";
+  "Uday has not run an automatic scan for task suggestions for this Pod yet.";
 
 // Static chip hoisted out of the component so it isn't recreated every render.
 const EXPERIMENTAL_CHIP = (

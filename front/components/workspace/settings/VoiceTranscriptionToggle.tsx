@@ -37,7 +37,7 @@ export function VoiceTranscriptionToggle({ owner }: { owner: WorkspaceType }) {
   return (
     <ContextItem
       title={LABEL}
-      subElement="Allow voice transcription in Dust conversations"
+      subElement="Allow voice transcription in Uday conversations"
       visual={<Microphone01 className="h-6 w-6" />}
       hasSeparatorIfLast={true}
       action={

@@ -101,7 +101,7 @@ export const SCOPE_INFO: Record<
     shortLabel: "Default",
     label: "Default Agent",
     color: "primary",
-    text: "Default agents provided by Dust.",
+    text: "Default agents provided by Uday.",
   },
   hidden: {
     shortLabel: "Not published",

@@ -48,8 +48,8 @@ export function MessagingAppToggles({ owner }: MessagingAppTogglesProps) {
         name="Slack Bot"
         description={
           hasAdminGovernanceFeature
-            ? "Control whether the Dust Bot can be used in Slack."
-            : "Use Dust Agents in Slack with the Dust Slack app"
+            ? "Control whether the Uday Bot can be used in Slack."
+            : "Use Uday Agents in Slack with the Uday Slack app"
         }
         visual={<SlackLogo className="h-6 w-6" />}
         documentationUrl="https://docs.dust.tt/docs/slack"
@@ -67,8 +67,8 @@ export function MessagingAppToggles({ owner }: MessagingAppTogglesProps) {
         name="Microsoft Teams Bot"
         description={
           hasAdminGovernanceFeature
-            ? "Control whether the Dust Bot can be used in Microsoft Teams."
-            : "Use Dust Agents in Teams with the Dust Microsoft Teams Bot"
+            ? "Control whether the Uday Bot can be used in Microsoft Teams."
+            : "Use Uday Agents in Teams with the Uday Microsoft Teams Bot"
         }
         visual={<MicrosoftLogo className="h-6 w-6" />}
         documentationUrl="https://docs.dust.tt/docs/dust-in-teams"
@@ -87,8 +87,8 @@ export function MessagingAppToggles({ owner }: MessagingAppTogglesProps) {
           name="Discord Bot"
           description={
             hasAdminGovernanceFeature
-              ? "Control whether the Dust Bot can be used in Discord."
-              : "Use Dust Agents in Discord with the Dust Discord app"
+              ? "Control whether the Uday Bot can be used in Discord."
+              : "Use Uday Agents in Discord with the Uday Discord app"
           }
           visual={<DiscordLogo className="h-6 w-6" />}
         />

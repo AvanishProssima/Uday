@@ -27,7 +27,7 @@ export function WorkspaceDefaultAgentPicker({
   const dustAgent =
     agentConfigurations.find((a) => a.sId === GLOBAL_AGENTS_SID.DUST) ?? null;
 
-  // Fall back to @dust when the configured default agent isn't available (e.g.
+  // Fall back to the default agent when the configured default agent isn't available (e.g.
   // unpublished/deleted). `agentConfigurations` only contains viewable agents.
   const displayedDefaultAgent =
     (workspaceDefaultAgentId &&
@@ -35,16 +35,16 @@ export function WorkspaceDefaultAgentPicker({
     dustAgent;
 
   const saveDefaultAgent = async (agentId: string | null) => {
-    // Selecting dust clears the stored workspaceDefaultAgentId in the DB.
+    // Selecting the default agent clears the stored workspaceDefaultAgentId in the DB.
     const nextAgentId = agentId === GLOBAL_AGENTS_SID.DUST ? null : agentId;
 
     // Warn about the implications of using another default agent before
-    // switching. Resetting back to @dust needs no confirmation.
+    // switching. Resetting to the default agent needs no confirmation.
     if (nextAgentId) {
       const confirmed = await confirm({
         title: "Warning",
         message:
-          "@dust is designed to give your users the best experience by default. A custom default agent may not handle every request as reliably. Do you want to set it as the workspace default anyway?",
+          "@Uday is designed to give your users the best experience by default. A custom default agent may not handle every request as reliably. Do you want to set it as the workspace default anyway?",
         validateVariant: "warning",
         validateLabel: "Yes",
         cancelLabel: "No",
@@ -86,7 +86,7 @@ export function WorkspaceDefaultAgentPicker({
                     )
                   : Robot
               }
-              label={displayedDefaultAgent?.name ?? "@dust"}
+              label={displayedDefaultAgent?.name ?? "@Uday"}
             />
           }
         />

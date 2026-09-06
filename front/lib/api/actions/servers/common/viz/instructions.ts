@@ -5,7 +5,7 @@ export const VIZ_REACT_COMPONENT_GUIDELINES = `
 - The generated component should always be exported as default.
 - All code must be wrapped in a proper React function component - never generate standalone JSX outside a component.
 - When displaying text with < or > symbols in JSX, use HTML entities: &lt; for < and &gt; for >, or wrap in curly braces like {"< 100"}.
-- Outbound network requests (fetch, XHR, WebSocket) are blocked. connect-src is restricted to the Dust service only. External images can be rendered via <img src="https://..."> tags.
+- Outbound network requests (fetch, XHR, WebSocket) are blocked. connect-src is restricted to the Uday service only. External images can be rendered via <img src="https://..."> tags.
 - External links: All anchor tags (<a>) with external URLs must include target="_blank" attribute since content is rendered inside an iframe.
 - Supported React features:
   - React elements, e.g. \`<strong>Hello World!</strong>\`.

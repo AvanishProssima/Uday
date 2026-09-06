@@ -20,6 +20,7 @@ import {
   useFeatureFlags,
   useWorkspace,
 } from "@app/lib/auth/AuthContext";
+import { PRODUCT_NAME } from "@app/lib/product";
 import { isDustProvidedSkill, SKILL_ICON } from "@app/lib/skill";
 import { useWorkspacePermissions } from "@app/lib/swr/permissions";
 import {
@@ -66,7 +67,7 @@ const SKILL_MANAGER_TABS = [
   {
     id: "default",
     label: "Default",
-    description: "Default skills provided by Dust.",
+    description: "Default skills provided by Uday.",
   },
   {
     id: "archived",
@@ -326,7 +327,7 @@ export function ManageSkillsPage() {
   );
 
   useSetContentWidth("wide");
-  useSetPageTitle("Dust - Manage Skills");
+  useSetPageTitle(`${PRODUCT_NAME} - Manage Skills`);
   useSetNavChildren(navChildren);
 
   return (

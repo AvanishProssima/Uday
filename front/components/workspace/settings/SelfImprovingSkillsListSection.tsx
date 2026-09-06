@@ -116,7 +116,7 @@ function getColumns(
               visual: editor.image,
               isRounded: true,
             }))
-          : [{ name: "Dust", visual: DUST_AVATAR_URL, isRounded: false }];
+          : [{ name: "Uday", visual: DUST_AVATAR_URL, isRounded: false }];
         return (
           <DataTable.CellContent avatarStack={{ items, nbVisibleItems: 4 }} />
         );

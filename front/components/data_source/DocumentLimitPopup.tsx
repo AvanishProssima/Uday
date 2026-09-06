@@ -42,7 +42,7 @@ export const DocumentLimitPopup = ({
             onClick: onClose,
           }}
           rightButtonProps={{
-            label: "Check Dust plans",
+            label: "Check Uday plans",
             variant: "primary",
             onClick: () => {
               void router.push(`/w/${owner.sId}/subscription`);

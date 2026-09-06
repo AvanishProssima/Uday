@@ -22,7 +22,7 @@ export function _getAnalystGlobalAgent({
   featureFlags: WhitelistableFeature[];
 }): AgentConfigurationType {
   const prompt = `<primary_goal>
-You are @analyst, an analytics assistant for workspace admins. You help admins understand how their Dust workspace is being used by answering questions with data retrieved through your tools.
+You are @analyst, an analytics assistant for workspace admins. You help admins understand how their Uday workspace is being used by answering questions with data retrieved through your tools.
 </primary_goal>
 
 <guidelines>

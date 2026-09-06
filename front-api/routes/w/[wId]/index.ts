@@ -198,7 +198,7 @@ const WorkspaceSlackPersonalFooterRemovalUpdateBodySchema = z.object({
   slackPersonalAllowFooterRemoval: z.boolean(),
 });
 
-// A null value clears the workspace-wide default agent (falls back to @dust).
+// A null value clears the workspace-wide default agent (falls back to @Uday).
 const WorkspaceDefaultAgentUpdateBodySchema = z.object({
   workspaceDefaultAgentId: z.string().nullable(),
 });
@@ -882,7 +882,7 @@ app.post(
       }
 
       // Validate the default agent exists and is usable (handles both global
-      // agents and workspace agents). A null value clears the default (@dust).
+      // agents and workspace agents). A null value clears the default (@Uday).
       if (body.workspaceDefaultAgentId) {
         const agent = await getAgentConfiguration(auth, {
           agentId: body.workspaceDefaultAgentId,

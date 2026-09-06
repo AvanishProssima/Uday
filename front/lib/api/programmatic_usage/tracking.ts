@@ -71,9 +71,9 @@ export async function checkProgrammaticUsageLimits(
   if (hasNoCredits) {
     const message = isAdmin
       ? "Your workspace has run out of programmatic usage credits. " +
-        "Please purchase more credits in the Developers > Credits section of the Dust dashboard."
+        "Please purchase more credits in the Developers > Credits section of the Uday dashboard."
       : "Your workspace has run out of programmatic usage credits. " +
-        "Please ask a Dust workspace admin to purchase more credits.";
+        "Please ask a Uday workspace admin to purchase more credits.";
     return new Err(
       new ProgrammaticUsageLimitError("credits_exhausted", message)
     );
@@ -89,9 +89,9 @@ export async function checkProgrammaticUsageLimits(
     if (keyCapReached) {
       const message = isAdmin
         ? "This API key has reached its monthly usage cap. " +
-          "Please increase the cap in the Developers > API Keys section of the Dust dashboard."
+          "Please increase the cap in the Developers > API Keys section of the Uday dashboard."
         : "This API key has reached its monthly usage cap. " +
-          "Please ask a Dust workspace admin to increase the cap.";
+          "Please ask a Uday workspace admin to increase the cap.";
       return new Err(
         new ProgrammaticUsageLimitError("rate_limit_error", message)
       );
@@ -105,7 +105,7 @@ export async function checkProgrammaticUsageLimits(
       ? "Your workspace has reached its daily programmatic usage cap. " +
         "The cap will reset at midnight UTC, or you can increase it in admin settings."
       : "Your workspace has reached its daily programmatic usage cap. " +
-        "Please contact your Dust workspace admin.";
+        "Please contact your Uday workspace admin.";
     return new Err(
       new ProgrammaticUsageLimitError("rate_limit_error", message)
     );

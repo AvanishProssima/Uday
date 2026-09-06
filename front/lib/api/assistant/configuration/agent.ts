@@ -95,7 +95,7 @@ import {
 const PENDING_AGENT_PLACEHOLDER_NAME = "__PENDING__";
 const PENDING_AGENT_PLACEHOLDER_DESCRIPTION = "";
 const PENDING_AGENT_PLACEHOLDER_PICTURE_URL =
-  "https://dust.tt/static/systemavatar/dust_avatar_full.png";
+  "/static/systemavatar/uday_avatar_full.png";
 
 /**
  * Creates a pending agent configuration.
@@ -479,7 +479,13 @@ export async function resolveAgentConfigurationIdByName(
   agentName: string
 ): Promise<string | null> {
   const normalizedAgentName = agentName.trim().toLowerCase();
-  if (normalizedAgentName === "dust" || normalizedAgentName === "dust agent") {
+  if (
+    normalizedAgentName === "uday" ||
+    normalizedAgentName === "uday agent" ||
+    // Legacy aliases kept so pre-rebrand MCP clients keep resolving.
+    normalizedAgentName === "dust" ||
+    normalizedAgentName === "dust agent"
+  ) {
     return GLOBAL_AGENTS_SID.DUST;
   }
 

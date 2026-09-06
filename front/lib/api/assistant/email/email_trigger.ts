@@ -364,8 +364,8 @@ export function makeUserNotFoundEmailTriggerError(
   return {
     type: "user_not_found",
     message:
-      `Failed to match a valid Dust user for email: ${email}. ` +
-      `Please sign up for Dust at https://dust.tt to interact with assistants over email.`,
+      `Failed to match a valid Uday user for email: ${email}. ` +
+      `Please sign up at ${config.getAppUrl()} to interact with assistants over email.`,
   };
 }
 
@@ -375,8 +375,8 @@ export function makeWorkspaceNotFoundEmailTriggerError(
   return {
     type: "workspace_not_found",
     message:
-      `Failed to match a valid Dust workspace associated with email: ${email}. ` +
-      `Please sign up for Dust at https://dust.tt to interact with agents over email.`,
+      `Failed to match a valid Uday workspace associated with email: ${email}. ` +
+      `Please sign up at ${config.getAppUrl()} to interact with agents over email.`,
   };
 }
 
@@ -594,7 +594,7 @@ export function getEmailBlacklistedAgentIds({
       type: "invalid_email_blacklist_metadata",
       message:
         "Email interactions with agents are temporarily unavailable for this workspace. " +
-        "Please contact Dust support.",
+        "Please contact Uday support at ashish@prossimatech.com.",
     });
   }
 
@@ -790,7 +790,7 @@ export async function triggerFromEmail(
     return new Err({
       type: "unexpected_error",
       message:
-        "An unexpected error occurred. Please try again or contact us at support@dust.tt.",
+        "An unexpected error occurred. Please try again or contact us at ashish@prossimatech.com.",
     });
   }
 
@@ -1058,7 +1058,7 @@ export async function sendToolValidationEmail({
     agentName: agentConfiguration.name,
   });
 
-  const name = `${agentConfiguration.name} (Dust agent)`;
+  const name = `${agentConfiguration.name} (Uday agent)`;
   const sender = `${agentConfiguration.name}@${ASSISTANT_EMAIL_SUBDOMAIN}`;
 
   const subject = email.subject
@@ -1120,7 +1120,7 @@ export async function sendToolValidationEmail({
       <p><strong>@${sanitizeHtml(agentConfiguration.name, { allowedTags: [], allowedAttributes: {} })}</strong> needs permission to use the following tool(s):</p>
       ${actionBlocks.join("")}
       <p style="color: #666; margin-top: 16px;">Links expire in 24 hours.</p>
-      <p><a href="${conversationUrl}" style="color: #2563eb;">View conversation in Dust</a></p>
+      <p><a href="${conversationUrl}" style="color: #2563eb;">View conversation in Uday</a></p>
     </div>
   `;
 
@@ -1179,8 +1179,8 @@ export async function replyToEmail({
   recipient: string;
 }) {
   const name = agentConfiguration
-    ? `${agentConfiguration.name} (Dust agent)`
-    : "Dust agent";
+    ? `${agentConfiguration.name} (Uday agent)`
+    : "Uday agent";
   const sender = agentConfiguration
     ? `${agentConfiguration.name}@${ASSISTANT_EMAIL_SUBDOMAIN}`
     : `assistants@${ASSISTANT_EMAIL_SUBDOMAIN}`;

@@ -100,7 +100,7 @@ app.patch(
     }
 
     // Validate the default agent exists and is usable (handles both global agents like
-    // "claude-4.5-sonnet" and workspace agents). A null value clears the default (@dust).
+    // "claude-4.5-sonnet" and workspace agents). A null value clears the default (the default agent).
     // Gated behind the pod_default_agent feature flag.
     if (defaultAgentEnabled && body.defaultAgentId) {
       const agent = await getAgentConfiguration(auth, {

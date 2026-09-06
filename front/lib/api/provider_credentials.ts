@@ -24,12 +24,12 @@ export const MISSING_EMBEDDING_API_KEY_ERROR_MESSAGE =
 /**
  * Returns LLM credentials for the workspace.
  *
- * - Non-BYOK workspaces: returns Dust-managed keys from environment variables.
+ * - Non-BYOK workspaces: returns system-managed keys from environment variables.
  * - BYOK workspaces: resolves customer-provided keys from OAuth credentials.
- *   - For BYOK_TRANSITIONING plan, fallback on Dust-managed keys if customer keys are not provided.
+ *   - For BYOK_TRANSITIONING plan, fallback on system-managed keys if customer keys are not provided.
  *   - For all others, do not fallback.
  *
- * `OPENAI_EMBEDDING_API_KEY` is set separately from `OPENAI_API_KEY` so Dust apps
+ * `OPENAI_EMBEDDING_API_KEY` is set separately from `OPENAI_API_KEY` so Uday apps
  * don't accidentally use the customer's LLM key for embeddings.
  *
  * By default, BYOK workspaces must have `OPENAI_EMBEDDING_API_KEY` configured
@@ -101,7 +101,7 @@ export async function getLlmCredentials(
   const providerCredentials =
     await ProviderCredentialResource.listByWorkspace(auth);
 
-  // Use healthy keys only and fallback on Dust keys for this specific plan only
+  // Use healthy keys only and fallback on system keys for this specific plan only
   if (isByokTransitioningPlan(plan)) {
     const healthyCredentials = mapOauthCredentialsToLlmCredentials(
       providerCredentials

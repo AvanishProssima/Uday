@@ -508,7 +508,7 @@ export const AddConnectionMenu = ({
             <DialogHeader>
               <DialogTitle>Coming Soon!</DialogTitle>
               <DialogDescription>
-                Please email us at support@dust.tt for early access.
+                Please email us at ashish@prossimatech.com for early access.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter
@@ -527,7 +527,7 @@ export const AddConnectionMenu = ({
                 variant: "highlight",
                 onClick: () => {
                   window.open(
-                    `mailto:support@dust.tt?subject=Early access to the ${showPreviewPopupForProvider.connector} connection`
+                    `mailto:ashish@prossimatech.com?subject=Early access to the ${showPreviewPopupForProvider.connector} connection`
                   );
                 },
               }}

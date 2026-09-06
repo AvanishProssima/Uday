@@ -234,7 +234,7 @@ describe("sendFrameOtpEmail", () => {
     expect(sendEmailWithTemplate).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "user@example.com",
-        from: { name: "Dust team", email: "support@dust.tt" },
+        from: { name: "Uday team", email: "ashish@prossimatech.com" },
         subject: "Your Dust login code",
       })
     );

@@ -32,11 +32,11 @@ const app = workspaceApp();
 /** @ignoreswagger */
 app.get(
   "/",
-  // Dust app secrets are part of Dust app administration.
+  // Uday app secrets are part of Uday app administration.
   ensureHasWorkspacePermission(
     "admin",
     "dust_app",
-    "You do not have permission to manage Dust app secrets."
+    "You do not have permission to manage Uday app secrets."
   ),
   async (ctx): HandlerResult<GetDustAppSecretsResponseBody> => {
     const auth = ctx.get("auth");

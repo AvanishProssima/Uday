@@ -93,7 +93,7 @@ export function ProcessingConfiguration({
     <Page.Layout direction="vertical">
       <Page.SectionHeader
         title="Process transcripts automatically"
-        description="After each transcribed meeting, Dust will run the agent you selected and send you the result by email."
+        description="After each transcribed meeting, Uday will run the agent you selected and send you the result by email."
       />
       <Page.Layout direction="vertical">
         <Page.Layout direction="vertical">

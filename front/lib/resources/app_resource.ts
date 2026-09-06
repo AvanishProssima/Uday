@@ -159,10 +159,10 @@ export class AppResource extends ResourceWithSpace<AppModel> {
       dustAPIProjectId: string;
     }
   ): Promise<Result<AppResource, Error>> {
-    // Only dust super users can clone apps. Authenticator has no write permissions
+    // Only super users can clone apps. Authenticator has no write permissions
     // on the target workspace.
     if (!auth.isDustSuperUser()) {
-      throw new Error("Only dust super users can clone apps");
+      throw new Error("Only Uday super users can clone apps");
     }
 
     if (targetWorkspace.id !== targetSpace.workspaceId) {

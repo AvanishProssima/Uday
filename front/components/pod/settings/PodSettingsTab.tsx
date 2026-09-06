@@ -118,7 +118,7 @@ export function PodSettingsTab({
 
   // Default agent for new conversations started in this pod. Stored on pod metadata
   // (shared across pod members). Resolved downstream in `useHandleMentions`, falling
-  // back to @dust.
+  // back to @Uday.
   const { agentConfigurations, isLoading: isAgentConfigurationsLoading } =
     useUnifiedAgentConfigurations({
       workspaceId: owner.sId,
@@ -126,7 +126,7 @@ export function PodSettingsTab({
   const dustAgent =
     agentConfigurations.find((a) => a.sId === GLOBAL_AGENTS_SID.DUST) ?? null;
   // When the pod has no default set, new conversations inherit the workspace
-  // default agent, else then @dust.
+  // default agent, else then @Uday.
   const isInheritingWorkspaceDefault =
     hasWorkspaceDefaultAgentFeature && !podMetadata?.defaultAgentId;
   const resolvedDefaultAgentId = resolveDefaultAgentId({
@@ -135,7 +135,7 @@ export function PodSettingsTab({
     hasWorkspaceDefaultAgentFeature,
     hasPodDefaultAgentFeature: hasFeature("pod_default_agent"),
   });
-  // Fall back to @dust when the default agent isn't available to the
+  // Fall back to @Uday when the default agent isn't available to the
   // current user (e.g. unpublished/deleted). This is the agent shown in the
   // input bar and pod settings.
   const displayedDefaultAgent =
@@ -144,7 +144,7 @@ export function PodSettingsTab({
     dustAgent;
   // The configured default may be an agent the current user can't access (e.g.
   // an unpublished agent). `agentConfigurations` only contains viewable agents,
-  // so when the stored default is missing it falls back to @dust for this user.
+  // so when the stored default is missing it falls back to @Uday for this user.
   // Surface the same notice as the conversations input bar.
   const isDefaultAgentUnavailable =
     !isAgentConfigurationsLoading &&
@@ -155,12 +155,12 @@ export function PodSettingsTab({
   const saveDefaultAgent = useCallback(
     async (agentId: string | null) => {
       // Warn about the implications of using another default agentbefore switching.
-      // Resetting back to @dust needs no confirmation.
+      // Resetting back to @Uday needs no confirmation.
       if (agentId && agentId !== GLOBAL_AGENTS_SID.DUST) {
         const confirmed = await confirm({
           title: "Warning",
           message:
-            "@dust is designed to give your users the best experience by default. A custom default agent may not handle every request as reliably. Do you want to set it as the default anyway?",
+            "@Uday is designed to give your users the best experience by default. A custom default agent may not handle every request as reliably. Do you want to set it as the default anyway?",
           validateVariant: "warning",
           validateLabel: "Yes",
           cancelLabel: "No",
@@ -253,8 +253,8 @@ export function PodSettingsTab({
       tabIndex={interactive ? 0 : -1}
       aria-label={
         isInheritingWorkspaceDefault
-          ? `Default Agent: ${displayedDefaultAgent?.name ?? "Dust"} (workspace default)`
-          : `Default Agent: ${displayedDefaultAgent?.name ?? "Dust"}`
+          ? `Default Agent: ${displayedDefaultAgent?.name ?? "Uday"} (workspace default)`
+          : `Default Agent: ${displayedDefaultAgent?.name ?? "Uday"}`
       }
       aria-disabled={!interactive}
       className={cn(
@@ -266,7 +266,7 @@ export function PodSettingsTab({
     >
       <Avatar size="xs" visual={displayedDefaultAgent?.pictureUrl} />
       <span className="grow truncate notranslate">
-        {displayedDefaultAgent?.name ?? "Dust"}
+        {displayedDefaultAgent?.name ?? "Uday"}
         {isInheritingWorkspaceDefault && (
           <span className="ml-1 text-muted-foreground">
             · Workspace default
@@ -291,7 +291,7 @@ export function PodSettingsTab({
               <Icon visual={InfoCircle} size="xs" />
             </span>
           }
-          label="This Pod's default agent isn't available to you, so @dust is used instead. Contact the editor of the pod for more information."
+          label="This Pod's default agent isn't available to you, so @Uday is used instead. Contact the editor of the pod for more information."
         />
       )}
       {interactive && (

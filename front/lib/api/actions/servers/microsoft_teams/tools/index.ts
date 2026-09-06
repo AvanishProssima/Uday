@@ -539,7 +539,7 @@ const handlers: ToolHandlers<typeof MICROSOFT_TEAMS_TOOLS_METADATA> = {
           config.getAppUrl()
         );
         const agentName = runContext.agentConfiguration.name;
-        const footerMessage = `<em>Sent via <a href="${agentUrl}">${agentName} Agent</a> on Dust</em>`;
+        const footerMessage = `<em>Sent via <a href="${agentUrl}">${agentName} Agent</a> on Uday</em>`;
         finalContent = `${messageContent}<br/><br/>${footerMessage}`;
       }
 

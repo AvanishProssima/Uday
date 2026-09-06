@@ -58,7 +58,7 @@
       {
         "user": {
           "sId": "SeedUMsg04",
-          "content": ":mention[Dust]{sId=dust} Can you help me understand how to use this tool?"
+          "content": ":mention[Uday]{sId=dust} Can you help me understand how to use this tool?"
         },
         "agent": {
           "sId": "SeedAMsg04",
@@ -75,7 +75,7 @@
       {
         "user": {
           "sId": "SeedUMsg05",
-          "content": ":mention[Dust]{sId=dust} What can you help me with today?"
+          "content": ":mention[Uday]{sId=dust} What can you help me with today?"
         },
         "agent": {
           "sId": "SeedAMsg05",

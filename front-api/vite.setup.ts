@@ -32,7 +32,7 @@ vi.mock("@app/lib/api/config", async (importOriginal) => {
     getPokeAppUrl: () => "http://localhost:3000/poke",
     getSendgridApiKey: () => "SG.test",
     getSupportEmailAddress: () => ({
-      name: "Dust team",
+      name: "Uday team",
       email: "test@dust.tt",
     }),
     getVizJwtSecret: () => "test-secret",

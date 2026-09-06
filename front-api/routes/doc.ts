@@ -16,7 +16,7 @@ app.get("/", (ctx) => {
       definition: {
         openapi: "3.0.0",
         info: {
-          title: "Dust Swagger",
+          title: "Uday Swagger",
           version: "0.1.0",
         },
       },

@@ -122,7 +122,7 @@ export function MicrosoftOAuthExtraConfig({
           />
           <div className="flex flex-col gap-1">
             <div className="text-sm font-medium text-slate-700">
-              Selected SharePoint sites Dust will have access to (one per line).
+              Selected SharePoint sites Uday will have access to (one per line).
             </div>
             <TextArea
               placeholder={

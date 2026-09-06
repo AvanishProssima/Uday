@@ -48,7 +48,7 @@ export const FirefoxExtensionWrapper = ({
             <DustLogo width={256} height={64} />
             <Page.Header title="New version ready" />
             <Page.P>
-              Install the latest version to keep using Dust. <br />
+              Install the latest version to keep using Uday. <br />
               Relaunch from toolbar.
             </Page.P>
             <Button

@@ -1509,7 +1509,7 @@ describe("DUST_APP mime type", () => {
         rawInputs,
         actionConfiguration: config,
       });
-    }).toThrow("Invalid Dust App configuration");
+    }).toThrow("Invalid Uday App configuration");
   });
 });
 

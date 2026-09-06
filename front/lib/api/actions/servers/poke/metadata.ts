@@ -55,7 +55,7 @@ export const POKE_TOOLS_METADATA = [
   {
     name: GET_WORKSPACE_METADATA_TOOL_NAME,
     description:
-      "Fetch metadata for a target Dust workspace. Requires Dust super user privileges.",
+      "Fetch metadata for a target Uday workspace. Requires Uday super user privileges.",
     schema: {
       workspace_id: z
         .string()
@@ -407,7 +407,7 @@ export const POKE_SERVER = {
     name: "poke",
     version: "1.0.0",
     description:
-      "Dust-internal tools for cross-workspace data access (poke). Requires super user privileges.",
+      "Uday-internal tools for cross-workspace data access (poke). Requires super user privileges.",
     authorization: null,
     icon: "ActionLightbulbIcon",
     documentationUrl: null,

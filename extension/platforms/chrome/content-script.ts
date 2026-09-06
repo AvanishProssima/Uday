@@ -1,4 +1,4 @@
-// Content script that injects a sidebar with iframe containing the Dust extension
+// Content script that injects a sidebar with iframe containing the Uday extension
 
 const DEFAULT_SIDEBAR_WIDTH = 450;
 const MIN_SIDEBAR_WIDTH = 300;
@@ -395,7 +395,7 @@ async function init(): Promise<void> {
       sidebarWidth = result[STORAGE_KEY_WIDTH] as number;
     }
   } catch (error) {
-    console.error("[Dust Content Script] Error initializing:", error);
+    console.error("[Uday Content Script] Error initializing:", error);
   }
 }
 

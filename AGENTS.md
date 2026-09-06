@@ -2,6 +2,64 @@
 
 # Work history
 
+## DUST→UDAY PHASE 1 COMPLETE (branding only) — every user/agent-visible surface says Uday (added 2026-09-06, final)
+
+**Branch `ws-4/uday-rebrand` (worktree /home/dust/dust-d2), 11 commits.** The
+matt-pocock flow ran end-to-end: spec + 9 tickets in `.scratch/uday-rebrand/`
+(T01-T09 ALL done), each ticket gated by tsgo/biome/vitest; the branch-wide
+gate is `scripts/audit-uday-rebrand.py` — greps SOURCE + the BUILT front-spa
+bundles for user-visible "Dust", strips a documented keep-list (Phase-2
+identifiers, wire contracts, upstream URLs), exits 0 only when clean. FINAL
+STATE: **AUDIT CLEAN** on both scans; full front suite green (3 shards; the
+only failures were 5s-timeout contention artifacts — all 556 affected tests
+pass sequentially).
+
+**What shipped:** PRODUCT_NAME constant (front/lib/product.ts) behind every
+templated title; agent prompts/skills/tools/errors say Uday (incl. "You are
+Uday", "Uday Support" skill with Dust sources stripped + negative tests);
+agent-name resolver accepts BOTH uday+dust aliases (legacy MCP clients keep
+working); the DEFAULT agent's display name is "Uday" (virtual — resolved from
+code, no DB write needed); T04/T06 UI + email sweeps (subjects `[Uday]`,
+From "Uday team" <ashish@prossimatech.com>, self-hosted email logo, billing
+links → own app origin); T07 logo system built from the operator's two SVGs
+(udaya-app-icon-05-clear-inverse + -07-linkedin-blue): 14 sparkle components
+rewritten (names KEPT — Phase 2), PWA icons, favicon.png (index.html link
+fixed from the 404 .ico), extension icons, avatars (33 dust.tt URLs → local,
+uday_avatar_full.png + black helper), OG images, PDF footer inline SVG;
+T05 `front/scripts/backfill_uday_identity.ts` (dry-run default, --execute,
+idempotent) rewrites persisted dust.tt pictureUrls on agent rows; T08
+extension/CLI (manifests, login, README, skill scaffold; bin `dust` KEPT);
+T09 fixed ~90 more strings the bundle audit caught (sub-app HTML titles,
+FairUsageModal, tier descriptions, SSO warnings, analytics export filenames
+uday_*.csv client+server, frame-share emails, PDF "Created with Uday",
+browser notification titles, hubspot forms...).
+
+**KEPT deliberately (Phase 2 / decisions):** DUST_* env vars, @dust-tt
+packages (a sweep DID corrupt one import @Uday-tt/sparkle — caught by the
+vite build, fixed; grep @Uday to verify), DB slugs/sIds (dust, dust-high,
+dust-chawi...), MCP server wire `name: "Dust"`, `<dust_system>` tag,
+application/vnd.dust.* MIMEs, __dust_id, cookies (_dust_aid, dust_frame_
+session), WorkOS claim ns, docs.dust.tt/legal/academy links, community
+Slack, store IDs, marketing/ + x/ trees, front/mailing archives, applied
+migrations, `dust` CLI bin, eslint `dust/*` rules, ECR dust/* namespace.
+
+**GOTCHAS:** (a) 3 parallel vitest shards on ONE test DB race in globalSetup
+(constraint-drop collisions) — CI gives each shard its own DB; local: create
+dust_front_test_shard{1,2,3} (or run sequentially). (b) 5s-timeout failures
+under host load (vite build + biome + shards concurrently) are CONTENTION,
+not regressions — always re-run failures sequentially before diagnosing.
+(c) rg line output includes the FILE PATH — keep-patterns anchored to ^ fail;
+URL patterns must run BEFORE short forms like \bdust-tt\b or they eat the
+prefix and leave the slug. (d) emoji/word-list bundles contain "inDUSTrial"
+— the audit keep-list handles it. (e) support identity = ashish@prossimatech
+com (63 sites; a second variant support@dust.com existed — both swept).
+
+**OPERATOR STILL OWES:** create the ashish@prossimatech.com mailbox (mail
+flows once it exists); SendGrid invitation template content; extension store
+listings; after merge+deploy run `npx tsx scripts/backfill_uday_identity.ts`
+(dry-run first) in front/; Phase 2 (identifiers) unpitched — the audit
+keep-list IS its scope document.
+
 ## D8 DATADOG EVERYWHERE — live emergency, then the Terraform rollout (added 2026-09-04)
 
 **The 2026-09-04 connectors incident (fixed live first):** a console-made

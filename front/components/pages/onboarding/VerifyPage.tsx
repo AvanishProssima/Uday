@@ -711,7 +711,7 @@ function WelcomeStep({ credits, onStartBuilding }: WelcomeStepProps) {
             className="text-highlight-500"
           />
           <h1 className="text-4xl font-bold text-foreground">
-            You're in. Welcome to Dust.
+            You're in. Welcome to Uday.
           </h1>
           <p className="text-lg text-muted-foreground">
             You've got{" "}

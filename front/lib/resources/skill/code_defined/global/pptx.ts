@@ -237,7 +237,7 @@ failure this skill exists to prevent. Two hard rules:
 
 With no template, *you* are the design system, so the deck's coherence is your
 responsibility. Before building, **derive the design from the user and their
-context** (the way Dust support pins down a request) rather than inventing it
+context** (the way Uday Support pins down a request) rather than inventing it
 ad hoc, slide by slide:
 
 - **Audience & purpose.** Who reads it, to decide what (pitch, board update,

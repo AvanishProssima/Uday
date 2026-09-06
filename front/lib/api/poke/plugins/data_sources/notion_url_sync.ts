@@ -14,11 +14,11 @@ export const notionUrlSyncPlugin = createPlugin({
   manifest: {
     id: "notion-url-sync",
     name: "Notion URLs sync/delete",
-    description: "Sync or delete a Notion URL to Dust",
+    description: "Sync or delete a Notion URL to Uday",
     resourceTypes: ["data_sources"],
     warning:
-      "Sync URLs: Use if a page or database is available on Notion, but not on Dust, to force the sync.\n" +
-      "Delete URLs: Use if a page or database is removed from Notion, but still visible on Dust.",
+      "Sync URLs: Use if a page or database is available on Notion, but not on Uday, to force the sync.\n" +
+      "Delete URLs: Use if a page or database is removed from Notion, but still visible on Uday.",
     args: {
       operation: {
         type: "enum",
@@ -166,7 +166,7 @@ export async function syncNotionUrls({
           url,
           timestamp: Date.now(),
           success: false,
-          error: new Error("Unreachable: Invalid response from dust API"),
+          error: new Error("Unreachable: Invalid response from the API"),
         };
       }
 

@@ -153,7 +153,7 @@ export function WorkspaceUserCreditsTable({
   }
   const csvDownload = useDownloadCsv({
     url: `/api/w/${workspaceId}/analytics/user-credits?${exportParams.toString()}`,
-    filename: `dust_users_by_credits_last_${period}_days.csv`,
+    filename: `uday_users_by_credits_last_${period}_days.csv`,
     disabled:
       isUserCreditsLoading ||
       Boolean(isUserCreditsError) ||

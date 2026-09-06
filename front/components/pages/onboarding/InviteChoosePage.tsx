@@ -39,7 +39,7 @@ export function InviteChoosePage() {
 
   return (
     <Page variant="normal">
-      <BarHeader title="Joining Dust" className="ml-10 lg:ml-0" />
+      <BarHeader title="Joining Uday" className="ml-10 lg:ml-0" />
       <div className="mx-auto mt-40 flex max-w-2xl flex-col gap-8">
         <div className="flex flex-col gap-2">
           <div className="items-left justify-left flex flex-row">

@@ -89,7 +89,7 @@ export const MODEL_PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
           >
             here
           </a>
-          &nbsp;(you can create a new key specifically for Dust).
+          &nbsp;(you can create a new key specifically for Uday).
         </p>
         <p className="mt-2">
           We'll never use your API key for anything other than to run your apps.
@@ -112,7 +112,7 @@ export const MODEL_PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
           >
             here
           </a>
-          &nbsp;(you can create a new key specifically for Dust).
+          &nbsp;(you can create a new key specifically for Uday).
         </p>
         <p className="mt-2">
           We'll never use your API key for anything other than to run your apps.
@@ -135,7 +135,7 @@ export const MODEL_PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
           >
             here
           </a>
-          &nbsp;(you can create a new key specifically for Dust).
+          &nbsp;(you can create a new key specifically for Uday).
         </p>
         <p className="mt-2">
           We'll never use your API key for anything other than to run your apps.

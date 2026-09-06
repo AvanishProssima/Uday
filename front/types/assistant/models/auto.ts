@@ -220,7 +220,7 @@ function makeMetaModelConfig(
 export const AUTO_MODEL_CONFIG: StaticModelConfigurationType =
   makeMetaModelConfig(AUTO_MODEL_ID, {
     displayName: "Auto",
-    description: "Let's Dust select the best model for the task.",
+    description: "Let Uday select the best model for the task.",
   });
 
 export const AUTO_FAST_MODEL_CONFIG: StaticModelConfigurationType =

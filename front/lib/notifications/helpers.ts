@@ -577,7 +577,7 @@ const activationRecommendationSpecification: AgentActionSpecification = {
   },
 };
 
-// A proactive recommendation email surfaces a conversation a Dust agent
+// A proactive recommendation email surfaces a conversation a Uday agent
 // prepared for the user. We generate two pieces in a single LLM call: a short
 // "purpose" phrase for the intro line and a 1-2 sentence "summary" of the
 // recommendation content.
@@ -645,7 +645,7 @@ const generateActivationRecommendation = async ({
 
   const prompt =
     `# Task\n` +
-    `A Dust agent proactively prepared a recommendation for ${userFullName}. Based on the recommendation card and conversation below, produce two things: a short "purpose" phrase and a 1-2 sentence "summary".\n\n` +
+    `A Uday agent proactively prepared a recommendation for ${userFullName}. Based on the recommendation card and conversation below, produce two things: a short "purpose" phrase and a 1-2 sentence "summary".\n\n` +
     `# purpose\n` +
     `- Completes the sentence: "We put something together to help ___."\n` +
     `- Start with a lowercase verb, no trailing period, at most ~12 words.\n` +
@@ -657,7 +657,7 @@ const generateActivationRecommendation = async ({
     `- Only include information actually present in the conversation.\n\n` +
     `# Example\n` +
     `purpose: "help your team simplify weekly reporting"\n` +
-    `summary: "It covers three practical workflows you can try first, including where Dust can gather information, summarize updates, and prepare a report for review."`;
+    `summary: "It covers three practical workflows you can try first, including where Uday can gather information, summarize updates, and prepare a report for review."`;
 
   const renderedMessages = renderConversationAsText(conversation, {
     includeTimestamps: true,

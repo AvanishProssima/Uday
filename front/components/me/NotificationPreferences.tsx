@@ -249,7 +249,7 @@ export function NotificationPreferences({
 
       <SettingsList.Row
         title="In-app popup"
-        description="Show a popup inside Dust"
+        description="Show a popup inside Uday"
         action={
           <SliderToggle
             selected={isInAppEnabled}

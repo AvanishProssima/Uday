@@ -10,29 +10,32 @@ const SvgDustLogo = (props: SVGProps<SVGSVGElement>) => (
     viewBox="0 0 96 24"
     {...props}
   >
-    <path fill="#FFAA0D" d="M84 0H72v24h12z" />
-    <path
-      fill="#E2F78C"
-      d="M12 24c6.627 0 12-5.373 12-12S18.627 0 12 0 0 5.373 0 12s5.373 12 12 12"
-    />
-    <path
-      fill="#FFC3DF"
-      d="M36 24c6.627 0 12-5.373 12-12S42.627 0 36 0 24 5.373 24 12s5.373 12 12 12"
-    />
-    <path fill="#418B5C" d="M12 0H0v24h12z" />
-    <path fill="#E14322" d="M48 0H24v12h24z" />
-    <path
-      fill="#3B82F6"
-      fillRule="evenodd"
-      d="M60 12a6 6 0 0 1 0-12h36v12z"
-      clipRule="evenodd"
-    />
-    <path
-      fill="#9FDBFF"
-      fillRule="evenodd"
-      d="M48 24V12h12a6 6 0 0 1 0 12z"
-      clipRule="evenodd"
-    />
+    <rect x="36" width="24" height="24" rx="5.5" fill="#0A66C2" />
+    <g transform="translate(36,0) scale(0.0234375)">
+      <path d="M497 202H527V270H497V202Z" fill="#FFFFFF" />
+      <path d="M343 279L365 257L415 307L393 329L343 279Z" fill="#FFFFFF" />
+      <path d="M659 257L681 279L631 329L609 307L659 257Z" fill="#FFFFFF" />
+      <path
+        d="M286 536C286 409 384 312 512 312C640 312 738 409 738 536H286Z"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M240 552H382V598C382 675 433 727 512 727C591 727 642 675 642 598V552H784V603C784 759 673 864 512 864C351 864 240 759 240 603V552Z"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M364 573H660"
+        stroke="#0A66C2"
+        stroke-width="58"
+        stroke-linecap="round"
+      />
+      <path
+        d="M427 650H597"
+        stroke="#0A66C2"
+        stroke-width="46"
+        stroke-linecap="round"
+      />
+    </g>
   </svg>
 );
 export default SvgDustLogo;

@@ -231,7 +231,7 @@ function PokeSearchCommandUI({
                   <span className="font-mono">dts_abc123</span>
                 </div>
                 <div>
-                  <span className="font-medium">Dust API project ID:</span>{" "}
+                  <span className="font-medium">Uday API project ID:</span>{" "}
                   <span className="font-mono">123456</span>
                 </div>
                 <div>

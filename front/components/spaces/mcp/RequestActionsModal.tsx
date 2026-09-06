@@ -163,7 +163,7 @@ export function RequestActionsModal({ owner, space }: RequestActionsModal) {
                     {selectedMcpServer
                       ? getMcpServerDisplayName(selectedMcpServer.server)
                       : ""}{" "}
-                    tool within Dust. Send an email to Dust. Send an email to{" "}
+                    tool within Uday. Send an email to{" "}
                     {capitalize(selectedMcpServer.editedByUser?.fullName ?? "")}
                     , explaining your request.
                   </p>

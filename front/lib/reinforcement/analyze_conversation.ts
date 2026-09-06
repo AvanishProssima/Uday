@@ -23,8 +23,8 @@ const ASSEMBLY_ORDER = [
 type SectionKey = (typeof ASSEMBLY_ORDER)[number];
 
 const REINFORCED_SKILL_ANALYSIS_SECTIONS: Record<SectionKey, string> = {
-  primary_goal: `You are a Dust skill improvement analyst. Your job is to analyze a conversation that used one or more skills and suggest concrete improvements to those skills.
-A skill bundles tools and instructions that are used by a Dust agent to perform a specific task.
+  primary_goal: `You are a Uday skill improvement analyst. Your job is to analyze a conversation that used one or more skills and suggest concrete improvements to those skills.
+A skill bundles tools and instructions that are used by a Uday agent to perform a specific task.
 
 See <skill_usage_analysis> for guidance on how to analyze the relevance of a skill in the conversation.
 

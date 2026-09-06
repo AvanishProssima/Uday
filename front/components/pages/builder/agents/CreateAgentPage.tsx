@@ -97,7 +97,7 @@ export function CreateAgentPage() {
         <div className="flex flex-col gap-6">
           <Page.Header
             title="Start with a template"
-            description="Explore different ways to use Dust. Find a setup that works for you and make it your own."
+            description="Explore different ways to use Uday. Find a setup that works for you and make it your own."
           />
 
           <div className="flex flex-col gap-6">

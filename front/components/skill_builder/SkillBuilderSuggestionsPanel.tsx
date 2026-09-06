@@ -116,7 +116,7 @@ export function SkillBuilderSuggestionsPanel({
           Suggestions
         </h2>
         <p className="text-sm text-muted-foreground">
-          Dust continuously analyses conversations using this skill to suggest
+          Uday continuously analyses conversations using this skill to suggest
           improvements.
         </p>
       </div>

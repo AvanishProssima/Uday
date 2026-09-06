@@ -258,14 +258,14 @@ const getEmailSubject = (
       new Set(conversations.map((c) => c.projectName).filter(Boolean))
     );
     if (uniqueProjectNames.length === 1) {
-      return `[Dust] New conversation${pluralize(conversations.length)} in '${uniqueProjectNames[0]}'`;
+      return `[Uday] New conversation${pluralize(conversations.length)} in '${uniqueProjectNames[0]}'`;
     }
-    return `[Dust] New conversations in your Pods`;
+    return `[Uday] New conversations in your Pods`;
   }
   if (conversations.length === 1) {
-    return `[Dust] ${conversations[0]?.title ?? "New unread message(s) in conversation"}`;
+    return `[Uday] ${conversations[0]?.title ?? "New unread message(s) in conversation"}`;
   }
-  return `[Dust] New unread messages in ${conversations.length} conversations`;
+  return `[Uday] New unread messages in ${conversations.length} conversations`;
 };
 
 export const getMessagePreviewText = (

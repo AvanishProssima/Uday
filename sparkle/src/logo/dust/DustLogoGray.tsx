@@ -10,19 +10,19 @@ const SvgDustLogoGray = (props: SVGProps<SVGSVGElement>) => (
     viewBox="0 0 96 24"
     {...props}
   >
-    <path
-      fill="#27303F"
-      fillOpacity={0.7}
-      fillRule="evenodd"
-      d="M12 24c6.627 0 12-5.373 12-12 0 6.627 5.373 12 12 12s12-5.373 12-12v12h12a6 6 0 0 0 0-12H48c0-6.627-5.373-12-12-12S24 5.373 24 12c0-6.627-5.373-12-12-12S0 5.373 0 12s5.373 12 12 12m72-12H72v12h12z"
-      clipRule="evenodd"
-    />
-    <path
-      fill="#27303F"
-      fillRule="evenodd"
-      d="M0 0h12v24H0zm24 0h24v12H24zm36 12h36V0H60a6 6 0 0 0 0 12"
-      clipRule="evenodd"
-    />
+    <g transform="translate(36,0) scale(0.0234375)">
+      <path d="M497 202H527V270H497V202Z" fill="#6B7280" />
+      <path d="M343 279L365 257L415 307L393 329L343 279Z" fill="#6B7280" />
+      <path d="M659 257L681 279L631 329L609 307L659 257Z" fill="#6B7280" />
+      <path
+        d="M286 536C286 409 384 312 512 312C640 312 738 409 738 536H286Z"
+        fill="#6B7280"
+      />
+      <path
+        d="M240 552H382V598C382 675 433 727 512 727C591 727 642 675 642 598V552H784V603C784 759 673 864 512 864C351 864 240 759 240 603V552Z"
+        fill="#6B7280"
+      />
+    </g>
   </svg>
 );
 export default SvgDustLogoGray;

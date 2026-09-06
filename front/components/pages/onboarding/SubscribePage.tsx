@@ -73,7 +73,7 @@ function CPSubscribePage() {
     return (
       <>
         <BarHeader
-          title="Joining Dust"
+          title="Joining Uday"
           className="ml-10 lg:ml-0"
           rightActions={
             user && (
@@ -210,7 +210,7 @@ function LegacySubscribePage() {
   return (
     <>
       <BarHeader
-        title="Joining Dust"
+        title="Joining Uday"
         className="ml-10 lg:ml-0"
         rightActions={
           <>
@@ -250,7 +250,7 @@ function LegacySubscribePage() {
                       </span>
                     </Page.P>
                     <Page.P>
-                      To continue using Dust after your trial ends, subscribe to
+                      To continue using Uday after your trial ends, subscribe to
                       a paid plan. Select your preferred billing option to get
                       started.
                     </Page.P>

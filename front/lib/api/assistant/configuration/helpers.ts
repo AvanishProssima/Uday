@@ -50,8 +50,11 @@ export function getModelForAgentConfiguration(
 export async function isSelfHostedImageWithValidContentType(
   pictureUrl: string
 ) {
-  // Accept static Dust avatars.
-  if (pictureUrl.startsWith("https://dust.tt/static/")) {
+  // Accept system-provided avatars (legacy upstream URLs and local paths).
+  if (
+    pictureUrl.startsWith("https://dust.tt/static/") ||
+    pictureUrl.startsWith("/static/")
+  ) {
     return true;
   }
 

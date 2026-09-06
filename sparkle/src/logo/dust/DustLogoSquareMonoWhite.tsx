@@ -7,15 +7,44 @@ const SvgDustLogoSquareMonoWhite = (props: SVGProps<SVGSVGElement>) => (
     width="1em"
     height="1em"
     fill="none"
-    viewBox="0 0 48 48"
+    viewBox="0 0 1024 1024"
     {...props}
   >
-    <path
-      fill="#fff"
-      fillRule="evenodd"
-      d="M12 24c6.627 0 12-5.373 12-12 0 6.627 5.373 12 12 12zm0 12a6 6 0 0 1 0-12H0V0h12c6.627 0 12 5.373 12 12V0h24v12c0 6.627-5.373 12-12 12h12v12H36v12H24V36zm0 0a6 6 0 0 1 0 12H0V36z"
-      clipRule="evenodd"
-    />
+    <mask
+      id="uday-cut-sqmw"
+      maskUnits="userSpaceOnUse"
+      x="0"
+      y="0"
+      width="1024"
+      height="1024"
+    >
+      <rect width="1024" height="1024" fill="white" />
+      <path
+        d="M364 573H660"
+        stroke="black"
+        stroke-width="58"
+        stroke-linecap="round"
+      />
+      <path
+        d="M427 650H597"
+        stroke="black"
+        stroke-width="46"
+        stroke-linecap="round"
+      />
+    </mask>
+    <g mask="url(#uday-cut-sqmw)">
+      <path d="M497 202H527V270H497V202Z" fill="#FFFFFF" />
+      <path d="M343 279L365 257L415 307L393 329L343 279Z" fill="#FFFFFF" />
+      <path d="M659 257L681 279L631 329L609 307L659 257Z" fill="#FFFFFF" />
+      <path
+        d="M286 536C286 409 384 312 512 312C640 312 738 409 738 536H286Z"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M240 552H382V598C382 675 433 727 512 727C591 727 642 675 642 598V552H784V603C784 759 673 864 512 864C351 864 240 759 240 603V552Z"
+        fill="#FFFFFF"
+      />
+    </g>
   </svg>
 );
 export default SvgDustLogoSquareMonoWhite;

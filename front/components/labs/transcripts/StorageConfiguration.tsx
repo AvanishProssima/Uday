@@ -163,7 +163,7 @@ export function StorageConfiguration({
     <Page.Layout direction="vertical">
       <Page.SectionHeader
         title="Store transcripts"
-        description="After each transcribed meeting, store the full transcript in a Dust folder for later use."
+        description="After each transcribed meeting, store the full transcript in a Uday folder for later use."
       />
       {transcriptsConfiguration.isDefaultWorkspaceConfiguration && (
         <ContentMessage

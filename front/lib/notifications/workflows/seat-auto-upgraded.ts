@@ -64,8 +64,8 @@ export const seatAutoUpgradedWorkflow = workflow(
 
         const subject =
           count > 1
-            ? `[Dust] ${count} members were auto-upgraded to higher seats`
-            : `[Dust] ${formatMember(members[0])} was auto-upgraded to a ${members[0].newSeatType} seat`;
+            ? `[Uday] ${count} members were auto-upgraded to higher seats`
+            : `[Uday] ${formatMember(members[0])} was auto-upgraded to a ${members[0].newSeatType} seat`;
 
         const intro =
           count > 1

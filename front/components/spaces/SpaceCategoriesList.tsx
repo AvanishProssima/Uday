@@ -182,7 +182,7 @@ export const SpaceCategoriesList = ({
               disabled={!canAdministrateApps || !canWriteInSpace}
               href={`/w/${owner.sId}/spaces/${space.sId}/categories/apps?modal=apps`}
               icon={Terminal}
-              label="Create a Dust App"
+              label="Create a Uday App"
             />
           )}
           <DropdownMenuItem

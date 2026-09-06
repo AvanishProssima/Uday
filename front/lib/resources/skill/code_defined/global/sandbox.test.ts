@@ -32,7 +32,7 @@ describe("sandboxSkill", () => {
     expect(nodeTools).toContain("typescript");
     expect(nodeTools).toContain("tsx");
     expect(instructions).toContain("`describe_toolset`");
-    expect(instructions).toContain("Dust tool details:");
+    expect(instructions).toContain("Uday tool details:");
     expect(instructions).toContain("- `apply_patch`:");
     expect(instructions).toContain("- `dsbx`: Dust CLI");
     expect(instructions.indexOf("- `apply_patch`:")).toBeLessThan(

@@ -323,8 +323,8 @@ export function WorkspaceUsageChart({
         : `/api/w/${workspaceId}/analytics/active-users-export?days=${period}`,
     filename:
       displayMode === "activity"
-        ? `dust_activity_last_${period}_days.csv`
-        : `dust_active_users_last_${period}_days.csv`,
+        ? `uday_activity_last_${period}_days.csv`
+        : `uday_active_users_last_${period}_days.csv`,
     disabled: isLoading || isError || data.length === 0,
   });
 

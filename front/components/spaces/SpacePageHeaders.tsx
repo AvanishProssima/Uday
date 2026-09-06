@@ -29,7 +29,7 @@ export function SpacePageHeader({
       if (category === "managed" && !dataSourceView) {
         return (
           <>
-            Here you can authorize Connections and control what data Dust can
+            Here you can authorize Connections and control what data Uday can
             access. Once connected, data can be distributed to Open Spaces
             (accessible to all workspace members) or Restricted Spaces (limited
             access). <br />

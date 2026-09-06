@@ -53,7 +53,7 @@ export const APIKeyCreationSheet = ({
           <div className="mt-4">
             <p className="text-sm text-muted-foreground">
               Your API key will remain visible for 10 minutes only. You can use
-              it to authenticate with the Dust API.
+              it to authenticate with the Uday API.
             </p>
             <br />
             <div className="mt-4">

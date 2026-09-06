@@ -756,8 +756,8 @@ function ZendeskTicketCheck({
               <Tooltip
                 label={
                   ticketDetails.isTicketOnDb
-                    ? "The ticket is synced with Dust."
-                    : "The ticket is not synced with Dust."
+                    ? "The ticket is synced with Uday."
+                    : "The ticket is not synced with Uday."
                 }
                 className="max-w-md"
                 trigger={
@@ -787,7 +787,7 @@ function ZendeskTicketCheck({
                 <Tooltip
                   label={
                     ticketDetails.shouldSyncTicket.reason ??
-                    "Looking at its state, the ticket should be synced with Dust."
+                    "Looking at its state, the ticket should be synced with Uday."
                   }
                   className="max-w-md"
                   trigger={

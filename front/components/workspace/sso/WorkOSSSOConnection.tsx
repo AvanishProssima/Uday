@@ -210,7 +210,7 @@ function DisableWorkOSSSOConnectionModal({
         </DialogHeader>
         <DialogContainer>
           Anyone with an {ssoStatus.connection.type} account won't be able to
-          access your Dust workspace anymore.
+          access your Uday workspace anymore.
         </DialogContainer>
         <DialogFooter
           leftButtonProps={{

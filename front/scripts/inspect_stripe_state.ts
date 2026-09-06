@@ -51,7 +51,7 @@ async function inspectFromEvent(eventId: string, logger: any) {
   const dustSubscription =
     await SubscriptionResource.fetchByStripeId(stripeSubscriptionId);
   if (!dustSubscription) {
-    logger.warn("Dust Subscription not found");
+    logger.warn("Uday Subscription not found");
     return;
   }
 
@@ -62,7 +62,7 @@ async function inspectFromEvent(eventId: string, logger: any) {
   }
 
   logger.info(`Workspace sId: ${workspace.sId}, name: ${workspace.name}`);
-  logger.info(`Dust Subscription status: ${dustSubscription.status}`);
+  logger.info(`Uday Subscription status: ${dustSubscription.status}`);
   logger.info(
     `Customer status: ${await getCustomerPaymentStatus(stripeSubscription)}`
   );

@@ -189,7 +189,7 @@ app.post(
       });
     }
 
-    // Reorder all keys as Dust API expects them ordered.
+    // Reorder all keys as the API expects them ordered.
     const data = body.dataset.data.map((d: any) => {
       return Object.keys(d)
         .sort()

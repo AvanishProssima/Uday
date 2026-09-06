@@ -38,7 +38,7 @@ if (rootElement) {
       </React.StrictMode>
     );
   } catch (error) {
-    logger.error({ err: error }, "Error rendering Dust app.");
+    logger.error({ err: error }, "Error rendering Uday app.");
   }
 } else {
   logger.error("Root element not found.");
