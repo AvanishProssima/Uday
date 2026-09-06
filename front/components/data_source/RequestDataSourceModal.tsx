@@ -164,7 +164,7 @@ export function RequestDataSourceModal({
                   {capitalize(selectedDataSource.editedByUser?.fullName ?? "")}{" "}
                   is the administrator for the{" "}
                   {getDisplayNameForDataSource(selectedDataSource)} connection
-                  within Dust. Send an email to{" "}
+                  within Uday. Send an email to{" "}
                   {capitalize(selectedDataSource.editedByUser?.fullName ?? "")},
                   explaining your request.
                 </p>

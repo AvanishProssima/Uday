@@ -126,7 +126,7 @@ mcpWellKnownApp.get(
 );
 
 // Browser MCP clients in local dev exchange authorization codes via fetch;
-// proxy token/registration endpoints so CORS is handled by Dust instead of AuthKit.
+// proxy token/registration endpoints so CORS is handled by Uday instead of AuthKit.
 if (shouldUseProxy()) {
   mcpWellKnownApp.post("/oauth2/token", async (c) =>
     proxyOAuthPostRequest(c, getWorkOSAuthKitOAuthTokenUrl())

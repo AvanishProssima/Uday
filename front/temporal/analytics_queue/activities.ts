@@ -236,7 +236,7 @@ export async function storeAgentAnalytics(
     : [];
 
   // Resolve API key name from stored ID, falling back to auth context if key was deleted.
-  // System keys are Dust-internal plumbing (Slack bot, connectors, ...), not
+  // System keys are system-internal plumbing (Slack bot, connectors, ...), not
   // workspace API usage: leave api_key_name unset so those messages report as
   // "Not API" in analytics.
   let apiKeyName: string | undefined;

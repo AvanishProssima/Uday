@@ -7,7 +7,7 @@ const EMOJI_URL_REGEXP = /\/emojis\/bg-([^/]*)\/([^/]*)\/([^/.]*)/;
 export type AvatarBackgroundColorType = `bg-${string}`;
 
 /**
- * This helper extracts emojis and background color from a Dust url.
+ * This helper extracts emojis and background color from a system avatar url.
  * URL structure is defined as such:
  * https://{host}/emojis/bg-{backgroundColor}/{id}/{unified}.
  */

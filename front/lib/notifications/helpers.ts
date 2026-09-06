@@ -577,7 +577,7 @@ const activationRecommendationSpecification: AgentActionSpecification = {
   },
 };
 
-// A proactive recommendation email surfaces a conversation a Dust agent
+// A proactive recommendation email surfaces a conversation a Uday agent
 // prepared for the user. We generate two pieces in a single LLM call: a short
 // "purpose" phrase for the intro line and a 1-2 sentence "summary" of the
 // recommendation content.

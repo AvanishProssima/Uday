@@ -110,13 +110,13 @@ describe("getToolDisplayLabels", () => {
     ["gdrive-abc123", "Google Drive file"],
     ["gdrive-sharedWithMe", "Google Drive shared with me"],
     ["notion-unknown", "Notion orphaned resources"],
-    ["project-context-folder", "Dust project context"],
+    ["project-context-folder", "Uday project context"],
     ["intercom-teams-12", "Intercom conversations"],
     ["intercom-team-12-team_abc", "Intercom team"],
     ["zendesk-brand-12-34", "Zendesk brand"],
     ["microsoft-anything-opaque", "Microsoft content"],
     ["gong-transcript-folder-12", "Gong transcripts"],
-    ["dpd_1234567890abcdef", "Dust project folder"],
+    ["dpd_1234567890abcdef", "Uday project folder"],
   ])("uses provider labels for data source file node ID %s", (nodeId, target) => {
     expect(
       getToolDisplayLabels({

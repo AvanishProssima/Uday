@@ -122,7 +122,7 @@ export function WorkspaceSourceChart({
 
   const csvDownload = useDownloadCsv({
     url: `/api/w/${workspaceId}/analytics/source-export?days=${period}`,
-    filename: `dust_sources_last_${period}_days.csv`,
+    filename: `uday_sources_last_${period}_days.csv`,
     disabled:
       isContextOriginLoading || isContextOriginError || data.length === 0,
   });

@@ -13,7 +13,7 @@
   },
   "sidebar_action": {
     "default_panel": "main.html",
-    "default_title": "Dust",
+    "default_title": "Uday",
     "open_at_install": true,
     "default_icon": {
       "16": "images/dust16green.png",

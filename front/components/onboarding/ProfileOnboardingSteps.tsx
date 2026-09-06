@@ -195,7 +195,7 @@ export function FavoritePlatformsStep({
     <div className="flex h-full flex-col gap-8 pt-4 md:justify-center md:pt-0">
       <Page.Header title="What are your favorite platforms?" />
       <p className="text-muted-foreground">
-        Dust works at full potential when it can play with your knowledge and
+        Uday works at full potential when it can play with your knowledge and
         help with your tools. Do you recognise some of these?
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

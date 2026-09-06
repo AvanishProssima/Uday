@@ -68,7 +68,7 @@ export function SharedFramePage() {
     : "";
 
   useDocumentTitle(
-    humanFriendlyTitle ? `${humanFriendlyTitle} - Powered by Dust` : "Dust"
+    humanFriendlyTitle ? `${humanFriendlyTitle} - Powered by Uday` : "Uday"
   );
 
   // Set favicon and meta tags for sharing/SEO.
@@ -121,7 +121,7 @@ export function SharedFramePage() {
       property: "og:image",
       content: shareMetadata.ogImageUrl ?? "/static/og/ic.png",
     });
-    addMeta({ property: "og:site_name", content: "Dust" });
+    addMeta({ property: "og:site_name", content: "Uday" });
     addMeta({ property: "og:url", content: shareMetadata.shareUrl });
     addMeta({
       property: "og:image:alt",

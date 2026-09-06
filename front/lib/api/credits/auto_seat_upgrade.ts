@@ -244,7 +244,7 @@ export async function maybeAutoUpgradeSeat({
   void emitAuditLogEventDirect({
     workspace: lightWorkspace,
     action: "membership.seat_auto_upgraded",
-    actor: { type: "system", id: "auto-seat-upgrade", name: "Dust" },
+    actor: { type: "system", id: "auto-seat-upgrade", name: "Uday" },
     targets: [
       buildAuditLogTarget("workspace", lightWorkspace),
       buildAuditLogTarget("user", {

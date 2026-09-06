@@ -441,7 +441,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
       return {
         sId: GLOBAL_AGENTS_SID.DUST_PISTACHE,
         name: "dust-pistache",
-        description: "Same as dust but running GLM-5.2.",
+        description: "Same as Uday but running GLM-5.2.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_PISTACHE_MEDIUM:
@@ -484,7 +484,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
       return {
         sId: GLOBAL_AGENTS_SID.DUST_LIONEL,
         name: "dust-lionel",
-        description: "Same as dust but running Claude Fable 5.",
+        description: "Same as Uday but running Claude Fable 5.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_LIONEL_MEDIUM:
@@ -505,7 +505,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GOOG,
         name: "dust-goog",
-        description: "Same as dust but running Gemini 3.5 Flash.",
+        description: "Same as Uday but running Gemini 3.5 Flash.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GOOG_MEDIUM:
@@ -526,14 +526,14 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GOOG_LITE,
         name: "dust-goog-lite",
-        description: "Same as dust but running Gemini 3.1 Flash Lite.",
+        description: "Same as Uday but running Gemini 3.1 Flash Lite.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GOOG_PRO:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GOOG_PRO,
         name: "dust-goog-pro",
-        description: "Same as dust but running Gemini 3.1 Pro.",
+        description: "Same as Uday but running Gemini 3.1 Pro.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GOOG_PRO_MEDIUM:
@@ -554,7 +554,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
       return {
         sId: GLOBAL_AGENTS_SID.DUST_ANT,
         name: "dust-ant",
-        description: "Same as dust but running Claude Opus 5.",
+        description: "Same as Uday but running Claude Opus 5.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM:
@@ -592,7 +592,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
         sId: GLOBAL_AGENTS_SID.DUST_ANT_SONNET_EDGE,
         name: "dust-ant-sonnet-edge",
         description:
-          "Same as dust but running Claude Sonnet 5 to experiment internally.",
+          "Same as Uday but running Claude Sonnet 5 to experiment internally.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_ANT_SONNET_EDGE_LIGHT:
@@ -607,21 +607,21 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
       return {
         sId: GLOBAL_AGENTS_SID.DUST_HAIKU,
         name: "dust-haiku",
-        description: "Same as dust but running Claude 4.5 Haiku.",
+        description: "Same as Uday but running Claude 4.5 Haiku.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_LIGHT:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_LIGHT,
         name: "dust-light",
-        description: "Same as dust but running Claude Sonnet 4.6.",
+        description: "Same as Uday but running Claude Sonnet 4.6.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_KIMI:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_KIMI,
         name: "dust-kimi",
-        description: "Same as dust but running Kimi K3.",
+        description: "Same as Uday but running Kimi K3.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_KIMI_MEDIUM:
@@ -642,7 +642,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GLM,
         name: "dust-glm",
-        description: "Same as dust but running GLM-5.",
+        description: "Same as Uday but running GLM-5.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GLM_MEDIUM:
@@ -663,7 +663,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
       return {
         sId: GLOBAL_AGENTS_SID.DUST_MINIMAX,
         name: "dust-minimax",
-        description: "Same as dust but running MiniMax M2.5.",
+        description: "Same as Uday but running MiniMax M2.5.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_MINIMAX_MEDIUM:
@@ -684,7 +684,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
       return {
         sId: GLOBAL_AGENTS_SID.DUST_DEEPSEEK,
         name: "dust-deepseek",
-        description: "Same as dust but running DeepSeek V4 Pro.",
+        description: "Same as Uday but running DeepSeek V4 Pro.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_NONE:
@@ -692,7 +692,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
         sId: GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_NONE,
         name: "dust-mistral-medium-none",
         description:
-          "Same as dust but running Mistral Medium 3.5 with no reasoning effort.",
+          "Same as Uday but running Mistral Medium 3.5 with no reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_HIGH:
@@ -700,7 +700,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
         sId: GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_HIGH,
         name: "dust-mistral-medium-high",
         description:
-          "Same as dust but running Mistral Medium 3.5 with high reasoning effort.",
+          "Same as Uday but running Mistral Medium 3.5 with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_QUICK_MEDIUM:

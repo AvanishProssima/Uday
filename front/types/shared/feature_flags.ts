@@ -50,11 +50,12 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   },
   dust_agent_gpt_5_6_luna_default: {
     description:
-      "Use GPT 5.6 Luna (high reasoning) as the default model for the @dust agent",
+      "Use GPT 5.6 Luna (high reasoning) as the default model for the default agent",
     stage: "on_demand",
   },
   dust_agent_sonnet_5_default: {
-    description: "Use Claude Sonnet 5 as the default model for the @dust agent",
+    description:
+      "Use Claude Sonnet 5 as the default model for the default agent",
     stage: "dust_only",
   },
   notion_private_integration: {
@@ -183,7 +184,7 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
     stage: "dust_only",
   },
   legacy_dust_apps: {
-    description: "Access to legacy Dust Apps (editor and associated tools)",
+    description: "Access to legacy Uday Apps (editor and associated tools)",
     stage: "on_demand",
   },
   power_bi_mcp: {
@@ -259,7 +260,7 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   },
   use_dust_keys: {
     description:
-      "Force BYOK workspaces to use Dust-managed keys instead of customer-provided keys",
+      "Force BYOK workspaces to use system-managed keys instead of customer-provided keys",
     // Not really on_demand but we want to be able to enable it for customers
     stage: "on_demand",
   },
@@ -340,7 +341,7 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
 export type FeatureFlagStage = "dust_only" | "rolling_out" | "on_demand";
 
 export const FEATURE_FLAG_STAGE_LABELS: Record<FeatureFlagStage, string> = {
-  dust_only: "Dust-only",
+  dust_only: "Uday-only",
   rolling_out: "Rolling out",
   on_demand: "On demand",
 };

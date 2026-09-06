@@ -1,7 +1,7 @@
 {
   "name": "@dust-tt/extension",
   "version": "0.1.13",
-  "description": "Dust Chrome Extension",
+  "description": "Uday Chrome Extension",
   "scripts": {
     "clean": "rm -rf build/*",
     "dev:chrome": "tsx run/watch.ts --platform=chrome --mode=development",

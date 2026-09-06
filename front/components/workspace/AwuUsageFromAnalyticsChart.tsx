@@ -624,7 +624,7 @@ export function BaseAwuUsageFromAnalyticsChart({
       filter,
       effectiveEnabledKeys,
     }),
-    filename: `dust_credit_usage_last_${days}_days.csv`,
+    filename: `uday_credit_usage_last_${days}_days.csv`,
     disabled: isAwuUsageLoading || !!isAwuUsageError || chartData.length === 0,
   });
 

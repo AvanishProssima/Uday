@@ -306,7 +306,7 @@ export function WorkspaceToolUsageChart({
 
   const csvDownload = useDownloadCsv({
     url: `/api/w/${workspaceId}/analytics/tool-usage-export?days=${period}`,
-    filename: `dust_tool_usage_last_${period}_days.csv`,
+    filename: `uday_tool_usage_last_${period}_days.csv`,
     disabled: isToolsLoading || hasError || data.length === 0,
   });
 

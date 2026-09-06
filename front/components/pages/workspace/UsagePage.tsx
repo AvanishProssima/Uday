@@ -1066,7 +1066,7 @@ export function UsagePage() {
                       )}
                       {isEnterprise && (
                         <span className="copy-sm text-muted-foreground">
-                          Contact your Dust sales representative to buy credits
+                          Contact your Uday sales representative to buy credits
                         </span>
                       )}
                     </>

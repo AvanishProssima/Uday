@@ -47,7 +47,7 @@ pub async fn init_check() -> Result<PathBuf> {
     let index_path = current_dir.join("index.dust");
     if !index_path.exists().await {
         Err(anyhow::anyhow!(
-            "Not a Dust directory (index.dust not found in {})",
+            "Not a Uday directory (index.dust not found in {})",
             current_dir.display()
         ))?
     }
@@ -55,7 +55,7 @@ pub async fn init_check() -> Result<PathBuf> {
     let store_path = current_dir.join("store.sqlite");
     if !store_path.exists().await {
         Err(anyhow::anyhow!(
-            "Not a Dust directory (store.sqlite not found in {})",
+            "Not a Uday directory (store.sqlite not found in {})",
             current_dir.display()
         ))?
     }

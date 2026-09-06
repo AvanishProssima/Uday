@@ -19,7 +19,7 @@ export const slackIndexBotMessagesPlugin = createPlugin({
     id: "slack-index-bot-messages",
     name: "Whitelist Slack bot message indexing",
     description:
-      "Whitelist a Slack bot or workflow so its messages are indexed and searchable in Dust",
+      "Whitelist a Slack bot or workflow so its messages are indexed and searchable in Uday",
     resourceTypes: ["data_sources"],
     args: {
       botName: {
@@ -85,7 +85,7 @@ export const slackWhitelistBotPlugin = createPlugin({
     id: "slack-whitelist-bot-summoning",
     name: "Whitelist Slack bot agent summoning",
     description:
-      "Whitelist a Slack bot or workflow so it can summon dust agents",
+      "Whitelist a Slack bot or workflow so it can summon Uday agents",
     resourceTypes: ["data_sources"],
     args: {
       botName: {

@@ -41,7 +41,7 @@ export function useDustMcpServerSettings({
       });
 
       if (!res.ok) {
-        throw new Error("Failed to update Dust MCP server settings");
+        throw new Error("Failed to update Uday MCP server settings");
       }
 
       setSettings(nextSettings);
@@ -53,7 +53,7 @@ export function useDustMcpServerSettings({
     } catch (error) {
       sendNotification({
         type: "error",
-        title: "Failed to update Dust MCP server settings",
+        title: "Failed to update Uday MCP server settings",
         description: normalizeError(error).message,
       });
       return false;

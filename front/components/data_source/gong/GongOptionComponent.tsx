@@ -487,7 +487,7 @@ export function GongOptionComponent({
         >
           <ContextItem.Description>
             <div className="text-muted-foreground">
-              If activated, Dust will sync the list of keyword and smart
+              If activated, Uday will sync the list of keyword and smart
               trackers associated to each call transcript.
               <br />
               {/* The procedure to follow to backfill existing transcripts is a full sync. */}
@@ -518,7 +518,7 @@ export function GongOptionComponent({
         >
           <ContextItem.Description>
             <div className="text-muted-foreground">
-              If activated, Dust will sync the account names from CRM context
+              If activated, Uday will sync the account names from CRM context
               associated to each call transcript.
               <br />
               Only new transcripts will be affected, please contact us at

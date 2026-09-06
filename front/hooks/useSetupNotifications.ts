@@ -103,7 +103,7 @@ export const useSetupNotifications = () => {
               tag: notification.result.id,
               icon:
                 notification.result.avatar ??
-                `${dustFacingUrl}/static/landing/logos/dust/Dust_LogoSquare.svg`,
+                `${dustFacingUrl}/static/landing/logos/uday/Uday_LogoSquare.svg`,
               onClick: async () => {
                 if (notification.result.primaryAction?.redirect) {
                   const url = notification.result.primaryAction.redirect.url;

@@ -113,7 +113,7 @@ const editorsColumn = {
       : // Only Dust-managed skills should have no editors
         [
           {
-            name: "Dust",
+            name: "Uday",
             visual: DUST_AVATAR_URL,
             isRounded: false,
           },

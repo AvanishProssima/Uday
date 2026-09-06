@@ -423,7 +423,7 @@ describe("mergeConversationBranch", () => {
     expect(mergedStepContents.length).toBe(1);
     expect(mergedStepContents[0].type).toBe("text_content");
     expect((mergedStepContents[0].value as any).value).toBe(
-      "> From :mention[dust]{sId=dust}\n\nfirst\nfinal answer"
+      "> From :mention[Uday]{sId=dust}\n\nfirst\nfinal answer"
     );
 
     const updatedBranch = await ConversationBranchModel.findOne({

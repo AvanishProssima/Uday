@@ -67,7 +67,7 @@ const SKILL_MANAGER_TABS = [
   {
     id: "default",
     label: "Default",
-    description: "Default skills provided by Dust.",
+    description: "Default skills provided by Uday.",
   },
   {
     id: "archived",

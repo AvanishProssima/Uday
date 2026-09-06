@@ -100,7 +100,7 @@ export function areRestrictedModelsAllowedForPublishedAgents(
  * A pod-level default agent takes precedence over the workspace-level default agent.
  *
  * Returns the resolved agent sId, or `null` when no default applies (callers then
- * fall back to @dust). ).
+ * fall back to the default agent). ).
  */
 export function resolveDefaultAgentId({
   owner,

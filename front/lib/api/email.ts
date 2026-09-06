@@ -127,7 +127,7 @@ export async function sendAdminDataDeletionEmail({
       <p>If you have any questions about Uday, simply reply to this email.</p>
       ${isLast ? "<p>This is our last message before data deletion.</p>" : ""}`
         : `
-      <p>You're receiving this as Admin of the Dust workspace ${workspaceName}. You recently canceled your Uday subscription.</p>
+      <p>You're receiving this as Admin of the Uday workspace ${workspaceName}. You recently canceled your Uday subscription.</p>
       <p>To protect your privacy and maintain the highest security standards, your data will be permanently deleted in ${remainingDays} days.</p>
       <p>To keep your data, please resubscribe within the next ${remainingDays} days to recover your account. After this period, data recovery will not be possible.</p>
       <p>If you have any questions about Uday, simply reply to this email.</p>

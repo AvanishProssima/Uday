@@ -7,7 +7,7 @@ import { GLOBAL_AGENTS_SID } from "@app/types/assistant/assistant";
 
 // Resolves the agent a conversation started in this pod should kick off with
 // when the caller didn't pick one explicitly: the pod's configured default
-// agent, else @dust.
+// agent, else the default agent.
 export async function resolvePodDefaultAgentId(
   auth: Authenticator,
   space: SpaceResource

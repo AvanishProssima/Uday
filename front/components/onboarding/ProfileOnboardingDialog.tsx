@@ -75,7 +75,7 @@ function ProfileOnboardingDialogContent({
         isAlertDialog
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
-        <DialogTitle className="sr-only">Welcome to Dust</DialogTitle>
+        <DialogTitle className="sr-only">Welcome to Uday</DialogTitle>
         <div className="flex-1 overflow-y-auto px-12 py-8">
           {form.isWelcomeDataLoading ? (
             <div className="flex h-full items-center justify-center">

@@ -1,10 +1,10 @@
-# Dust CLI
+# Uday CLI
 
-A command-line interface for interacting with Dust.
+A command-line interface for interacting with Uday.
 
 ## Installation
 
-To install the Dust CLI globally, run:
+To install the Uday CLI globally, run:
 
 ```bash
 npm install -g @dust-tt/dust-cli
@@ -12,7 +12,7 @@ npm install -g @dust-tt/dust-cli
 
 ### Linux
 
-Dust CLI depends on [`keytar`](https://www.npmjs.com/package/keytar) for storing credentials. On
+Uday CLI depends on [`keytar`](https://www.npmjs.com/package/keytar) for storing credentials. On
 Linux, `keytar` requires `libsecret` to be installed.
 
 Depending on your distribution, you will need to run the following command:
@@ -23,7 +23,7 @@ Depending on your distribution, you will need to run the following command:
 
 ## Usage
 
-The Dust CLI allows you to manage your Dust authentication session and chat with Dust agents.
+The Uday CLI allows you to manage your Uday authentication session and chat with Uday agents.
 
 ```bash
 dust [command] [options]
@@ -33,16 +33,16 @@ When no command is provided, the `chat` command will be used by default.
 
 ### Commands
 
-- **`login`**: Authenticate with your Dust account.
+- **`login`**: Authenticate with your Uday account.
   - `dust login`
   - `dust login --force`: Force re-authentication even if already logged in.
 - **`status`**: Check your current authentication status.
   - `dust status`
-- **`logout`**: Log out from your Dust account.
+- **`logout`**: Log out from your Uday account.
   - `dust logout`
-- **`skill:init`**: Install the dust skill for coding CLIs (Claude Code, Codex).
+- **`skill:init`**: Install the Uday skill for coding CLIs (Claude Code, Codex).
   - `dust skill:init`
-- **`chat`**: Chat with a Dust agent (default command).
+- **`chat`**: Chat with a Uday agent (default command).
   - `dust chat` or simply `dust`
   - Optional: `--sId <sId>` or `-s <sId>` to specify the agent sId to use directly
   - Optional: `--auto` to automatically accept all file edit operations without prompting
@@ -51,7 +51,7 @@ When no command is provided, the `chat` command will be used by default.
 
 ### Headless Authentication
 
-The Dust CLI supports headless authentication for automated workflows and CI/CD environments. This allows you to authenticate without interactive prompts by providing credentials via environment variables or command-line arguments.
+The Uday CLI supports headless authentication for automated workflows and CI/CD environments. This allows you to authenticate without interactive prompts by providing credentials via environment variables or command-line arguments.
 
 #### Usage
 
@@ -97,7 +97,7 @@ export DUST_WORKSPACE_ID="ws_abc123"
 # Chat with headless auth
 dust chat
 
-# Install the dust skill
+# Install the Uday skill
 dust skill:init
 
 # Use with specific agent
@@ -110,7 +110,7 @@ dust chat --sId 1234567890
 # Chat with headless auth
 dust chat --wId ws_abc123 --api-key sk_your_api_key_here
 
-# Install the dust skill with headless auth
+# Install the Uday skill with headless auth
 dust skill:init --wId ws_abc123 --api-key sk_your_api_key_here
 
 # Use with specific agent
@@ -152,7 +152,7 @@ While chatting with an agent, you can use these commands by typing them with a f
 
 ## Examples
 
-- `dust` (starts a chat with a Dust agent)
+- `dust` (starts a chat with a Uday agent)
 - `dust login`
 - `dust skill:init`
 - `dust chat`

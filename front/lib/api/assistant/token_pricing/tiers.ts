@@ -36,7 +36,7 @@ export const MODELS_TIERS: readonly ModelsTierDefinition[] = [
     id: 1,
     name: "cost_efficient",
     description:
-      "Cost efficient models sacrificing on performance to cut on price while remaining acceptable to use Dust with.",
+      "Cost efficient models sacrificing on performance to cut on price while remaining acceptable to use Uday with.",
   },
   {
     id: 2,

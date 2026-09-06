@@ -13,7 +13,7 @@ const MANUAL_ACTION_SOUND_LOCK_NAME = "dust:manual-action-sound";
 
 function showNotification(): void {
   if (Notification.permission === "granted") {
-    new Notification("Dust — Action required", {
+    new Notification("Uday — Action required", {
       body: "A manual action requires your approval.",
       icon: "/favicon.ico",
     });

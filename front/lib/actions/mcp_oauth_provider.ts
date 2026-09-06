@@ -49,9 +49,9 @@ export class MCPOAuthProvider implements OAuthClientProvider {
 
     return {
       redirect_uris: [finalizeUriForProvider("mcp")],
-      client_name: "Dust",
+      client_name: "Uday",
       ...informationalUris,
-      contacts: ["support@dust.com"],
+      contacts: ["ashish@prossimatech.com"],
       software_id: "dust",
       token_endpoint_auth_method: "none",
       grant_types: ["authorization_code", "refresh_token"],

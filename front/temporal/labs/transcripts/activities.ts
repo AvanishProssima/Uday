@@ -649,7 +649,7 @@ export async function processTranscriptActivity(
               text-decoration: none;
               border-radius: 0.75rem;
               font-weight: bold;">
-      Open this conversation in Dust
+      Open this conversation in Uday
     </a>
   </div>`,
     });

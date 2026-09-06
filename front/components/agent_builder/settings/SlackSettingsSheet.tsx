@@ -303,7 +303,7 @@ export function SlackSettingsSheet({
             <div className="text-sm font-normal text-foreground">
               Set this agent as the default agent on one or several of your
               Slack channels. It will answer by default when the{" "}
-              <span className="font-bold">@Dust</span> Slack bot is mentioned in
+              <span className="font-bold">@Uday</span> Slack bot is mentioned in
               these channels.
             </div>
             {!isAdmin(owner) && (

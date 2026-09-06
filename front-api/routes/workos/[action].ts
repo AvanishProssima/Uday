@@ -643,7 +643,7 @@ async function handleCallback(ctx: Context) {
             "workspace",
             loginFailedAuth.getNonNullableWorkspace()
           ),
-          // Follow the member.invited pattern: when we don't have a Dust
+          // Follow the member.invited pattern: when we don't have a Uday
           // UserResource (the user may never have signed up here), use the
           // email as the user target's sId.
           buildAuditLogTarget("user", {

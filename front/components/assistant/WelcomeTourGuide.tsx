@@ -199,7 +199,7 @@ export function WelcomeTourGuide({
             workspace.
           </div>
           <div className="copy-base px-3 text-muted-foreground">
-            Discover the basics of Dust in {canCreateAgent ? "3" : "2"} steps.
+            Discover the basics of Uday in {canCreateAgent ? "3" : "2"} steps.
           </div>
         </>
       ),

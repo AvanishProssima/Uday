@@ -87,7 +87,7 @@ app.get(
     const wIdTarget = ctx.req.query("wIdTarget");
     if (wIdTarget && session) {
       // Override `owner` when fetching runs created with an API key from
-      // another workspace. Dust super users only.
+      // another workspace. Super users only.
       const target = await Authenticator.fromSuperUserSession(
         session,
         wIdTarget
@@ -97,7 +97,7 @@ app.get(
           status_code: 404,
           api_error: {
             type: "workspace_auth_error",
-            message: "wIdTarget is only available to Dust super users.",
+            message: "wIdTarget is only available to Uday super users.",
           },
         });
       }

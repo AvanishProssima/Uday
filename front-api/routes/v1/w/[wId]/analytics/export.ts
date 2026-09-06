@@ -152,7 +152,7 @@ app.get("/", ensureIsBuilder(), async (ctx) => {
   ctx.header("Content-Type", "text/csv");
   ctx.header(
     "Content-Disposition",
-    `attachment; filename="dust_${q.data.table}_${q.data.startDate}_${q.data.endDate}.csv"`
+    `attachment; filename="uday_${q.data.table}_${q.data.startDate}_${q.data.endDate}.csv"`
   );
   return ctx.body(stringifyExportTableAsCsv(result.value));
 });

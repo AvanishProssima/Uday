@@ -52,7 +52,7 @@ const POD_INTRO =
 
 // The loop. Full sub on Day 1; shortSub in the decayed collapsed version.
 const HOW_IT_WORKS = [
-  { title: "Dust suggests", icon: "sparkles", tint: "indigo", sub: "One idea at a time, drawn from how you actually work. Never a list.", shortSub: "one idea at a time" },
+  { title: "Uday suggests", icon: "sparkles", tint: "indigo", sub: "One idea at a time, drawn from how you actually work. Never a list.", shortSub: "one idea at a time" },
   { title: "You say yes", icon: "chat", tint: "violet", sub: "In the chat, in your own words. Nothing runs without your ok.", shortSub: "in the chat, in your own words" },
   { title: "It runs for you", icon: "calendar", tint: "sky", sub: "On a schedule you pick. You don't do anything.", shortSub: "on a schedule you pick" },
   { title: "Results land here", icon: "inbox", tint: "emerald", sub: "This page becomes the front page of everything running for you.", shortSub: "one card per finding" },
@@ -176,7 +176,7 @@ function DayOneView() {
         <div className="flex flex-col items-center gap-3 text-center">
           <Kicker>Your pod</Kicker>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            One place where Dust works for you, {USER.name}.
+            One place where Uday works for you, {USER.name}.
           </h1>
           <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
             {POD_INTRO}
@@ -395,7 +395,7 @@ function BannerDay1() {
       <div>
         <Kicker>Your pod</Kicker>
         <p className="mt-1 text-sm font-semibold leading-snug text-foreground">
-          One place where Dust works for you, {USER.name}.
+          One place where Uday works for you, {USER.name}.
         </p>
       </div>
       <div className="flex flex-col gap-2">

@@ -41,7 +41,8 @@ export const SubscribePage = () => {
             <Page.H variant="h4">Almost there!</Page.H>
           </div>
           <div className="text-center text-lg">
-            Subscribe to start using Dust agent from anywhere in your browser.
+            Subscribe to start using your Uday agent from anywhere in your
+            browser.
           </div>
 
           {regionInfo && (

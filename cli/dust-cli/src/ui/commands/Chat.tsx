@@ -718,7 +718,7 @@ const CliChat: FC<CliChatProps> = ({
 
       setCurrentConversationId(convId);
       const items = buildConversationItemsFromHistory(convRes.value, {
-        name: selectedAgent?.name ?? "dust",
+        name: selectedAgent?.name ?? "Uday",
         description: selectedAgent?.description ?? "",
       });
 
@@ -851,7 +851,7 @@ const CliChat: FC<CliChatProps> = ({
     ]);
   }, [agentSearch, allAgents, selectedAgent]);
 
-  // Auto-select @dust agent when no agent/sId/search is specified
+  // Auto-select the default agent when no agent/sId/search is specified
   useEffect(() => {
     if (selectedAgent || requestedAgentId || agentSearch) {
       return;

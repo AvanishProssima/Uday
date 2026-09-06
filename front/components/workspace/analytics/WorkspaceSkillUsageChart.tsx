@@ -315,7 +315,7 @@ export function WorkspaceSkillUsageChart({
 
   const csvDownload = useDownloadCsv({
     url: `/api/w/${workspaceId}/analytics/skill-usage-export?days=${period}`,
-    filename: `dust_skill_usage_last_${period}_days.csv`,
+    filename: `uday_skill_usage_last_${period}_days.csv`,
     disabled: isSkillsLoading || hasError || data.length === 0,
   });
 

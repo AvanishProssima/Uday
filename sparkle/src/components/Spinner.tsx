@@ -183,7 +183,7 @@ function ShapesSpinnerSVG({
 }
 
 // ─── Tri spinner (legacy Lottie animation) ───────────────────────────────────
-// The original Dust spinner, kept available under type="tri". It renders the
+// The original legacy spinner, kept available under type="tri". It renders the
 // pre-CSS Lottie worm animation (spinnerLight / spinnerDark), recoloring the
 // stroke for custom color variants.
 

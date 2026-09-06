@@ -170,7 +170,7 @@ function CancelFreeTrialDialog({
           <DialogTitle>Cancel subscription</DialogTitle>
           <DialogDescription>
             All your workspace data will be deleted and you will lose access to
-            your Dust workspace.
+            your Uday workspace.
           </DialogDescription>
         </DialogHeader>
         <DialogContainer>

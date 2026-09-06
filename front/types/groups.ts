@@ -15,7 +15,7 @@ import { isRoleType } from "./user";
  * to provisioned groups whose membership is synced from an external identity
  * provider). They come in two flavors depending on how the group was created:
  *
- * regular_auto group: Created implicitly by Dust (e.g. agent editors, space
+ * regular_auto group: Created implicitly by Uday (e.g. agent editors, space
  * members).
  *
  * regular_manual group: Created manually by the user via the UI. They can be used

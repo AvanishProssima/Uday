@@ -199,7 +199,7 @@ export function WorkspaceAgentCreditsTable({
   }
   const csvDownload = useDownloadCsv({
     url: `/api/w/${workspaceId}/analytics/agent-credits?${exportParams.toString()}`,
-    filename: `dust_agents_by_credits_last_${period}_days.csv`,
+    filename: `uday_agents_by_credits_last_${period}_days.csv`,
     disabled:
       isAgentCreditsLoading ||
       Boolean(isAgentCreditsError) ||

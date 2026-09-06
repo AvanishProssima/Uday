@@ -93,7 +93,7 @@ app.get("/", ensureIsManager(), validate("query", QuerySchema), async (ctx) => {
   ctx.header("Content-Type", "text/csv");
   ctx.header(
     "Content-Disposition",
-    `attachment; filename="dust_tool_usage_last_${days}_days.csv"`
+    `attachment; filename="uday_tool_usage_last_${days}_days.csv"`
   );
   return ctx.body(csv);
 });

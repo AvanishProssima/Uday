@@ -310,7 +310,7 @@ app.post(
               },
             });
           } catch (err) {
-            logger.error({ error: err }, "Error streaming from Dust API");
+            logger.error({ error: err }, "Error streaming from Uday API");
           }
         });
       }
@@ -326,7 +326,7 @@ app.post(
           traces = result.traces;
           dustRunId = result.dustRunId;
         } catch (err) {
-          logger.error({ error: err }, "Error streaming from Dust API");
+          logger.error({ error: err }, "Error streaming from Uday API");
           throw err;
         }
 
@@ -423,7 +423,7 @@ app.post(
               collectTraces: false,
             });
           } catch (err) {
-            logger.error({ error: err }, "Error streaming from Dust API");
+            logger.error({ error: err }, "Error streaming from Uday API");
           }
         })();
 

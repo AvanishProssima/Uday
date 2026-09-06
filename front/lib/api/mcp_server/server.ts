@@ -4,9 +4,9 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Icon } from "@modelcontextprotocol/sdk/types.js";
 
 const DUST_LOGO_SQUARE_SVG_PATH =
-  "/static/landing/logos/dust/Dust_LogoSquare.svg";
+  "/static/landing/logos/uday/Uday_LogoSquare.svg";
 const DUST_LOGO_SQUARE_PNG_PATH =
-  "/static/landing/logos/dust/Dust_LogoSquare.png";
+  "/static/landing/logos/uday/Uday_LogoSquare.png";
 
 function getDustMcpServerIcons(): Icon[] {
   const appUrl = config.getAppUrl();

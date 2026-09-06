@@ -24,7 +24,7 @@ export class ProjectMetadataModel extends WorkspaceAwareModel<ProjectMetadataMod
   declare description: string | null;
   /** Scoped path to a project frame file, e.g. `project/banner.html`. */
   declare pinnedFramePath: CreationOptional<string | null>;
-  /** sId of the agent pre-selected for new conversations in this pod. Null = @dust. */
+  /** sId of the agent pre-selected for new conversations in this pod. Null = default agent. */
   declare defaultAgentId: CreationOptional<string | null>;
   declare defaultSkillsIds: CreationOptional<string[] | null>;
   declare provisioningSource: CreationOptional<ProvisioningSource | null>;

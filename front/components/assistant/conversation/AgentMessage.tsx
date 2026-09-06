@@ -176,7 +176,7 @@ function PrunedContextChip() {
         </div>
         <div className="flex flex-col gap-2 text-justify text-sm text-muted-foreground">
           <p>
-            Dust had to trim part of the tool output used to generate this
+            Uday had to trim part of the tool output used to generate this
             message to fit the model&apos;s context window. This usually happens
             when a search or other tool returns more data than the model can
             process at once.

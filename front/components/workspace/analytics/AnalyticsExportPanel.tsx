@@ -62,7 +62,7 @@ export function AnalyticsExportPanel({
 
   const csvDownload = useDownloadCsv({
     url: `/api/w/${workspaceId}/analytics/export?table=${table}&startDate=${start}&endDate=${end}`,
-    filename: `dust_${table}_${start}_${end}.csv`,
+    filename: `uday_${table}_${start}_${end}.csv`,
   });
 
   const selectedLabel =

@@ -586,7 +586,7 @@ export default function DatasetView({
                   generate the inputs to your app when run from an Agent.
                   <span className="font-medium text-warning-500">
                     {" "}
-                    (JSON inputs are only supported when using Dust Apps through
+                    (JSON inputs are only supported when using Uday Apps through
                     the API and not through agent actions)
                   </span>
                 </p>

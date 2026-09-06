@@ -129,7 +129,7 @@ export function decodeHtmlEntities(text: string): string {
 
 /**
  * Turns message content (user or agent) into plain text for previews and
- * notifications. Resolves Dust-specific directives, then strips standard
+ * notifications. Resolves product-specific directives, then strips standard
  * markdown. Citations (`:cite[…]`) are left intact.
  */
 export function stripMarkdown(text: string): string {

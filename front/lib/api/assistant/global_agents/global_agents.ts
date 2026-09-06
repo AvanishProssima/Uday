@@ -976,7 +976,7 @@ const RETIRED_GLOBAL_AGENTS_SID = [
   GLOBAL_AGENTS_SID.DUST_QUICK_MEDIUM,
   GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM_OMITTED,
   GLOBAL_AGENTS_SID.DUST_ANT_HIGH_OMITTED,
-  // Custom-model dust-* agents whose eval models were removed from the infra
+  // Custom-model default-agent variants whose eval models were removed from the infra
   // config. Kept callable for past conversations; may be revived in the future.
   GLOBAL_AGENTS_SID.DUST_SUNDAE,
   GLOBAL_AGENTS_SID.DUST_SUNDAE_MEDIUM,

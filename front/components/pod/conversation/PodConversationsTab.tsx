@@ -107,14 +107,14 @@ export function PodConversationsTab({
     podId: podInfo.sId,
   });
   // This pod's default agent, applied to new conversations started here. Resolved
-  // downstream in `useHandleMentions`, falling back to @dust.
+  // downstream in `useHandleMentions`, falling back to the default agent.
   const { podMetadata, isPodMetadataLoading } = usePodMetadata({
     workspaceId: owner.sId,
     podId: podInfo.sId,
   });
 
   // Unless a pod default is explicitly set, fall back to the workspace-wide default
-  // agent. The final fallback to @dust happens in `useHandleMentions`.
+  // agent. The final fallback to the default agent happens in `useHandleMentions`.
   const defaultAgentId = resolveDefaultAgentId({
     owner,
     podDefaultAgentId: podMetadata?.defaultAgentId,

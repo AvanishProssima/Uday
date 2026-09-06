@@ -61,7 +61,7 @@ export function CreditsDataTable({
   stripeSubscription,
   loadOnInit,
 }: CreditsDataTableProps) {
-  // Get the billing cycle start day from Stripe subscription, fallback to Dust subscription
+  // Get the billing cycle start day from Stripe subscription, fallback to Uday subscription
   const getBillingCycleStartDay = (): number | null => {
     if (stripeSubscription?.current_period_start) {
       return new Date(stripeSubscription.current_period_start * 1000).getDate();

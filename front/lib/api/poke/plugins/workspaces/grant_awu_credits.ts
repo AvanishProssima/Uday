@@ -224,7 +224,7 @@ export const grantAwuCreditsPlugin = createPlugin({
         amount: amountCredits,
         startingAt: startDate.toISOString(),
         endingBefore: expirationDate.toISOString(),
-        name: `Credits granted by Dust representative: ${amountCredits.toLocaleString()} credits`,
+        name: `Credits granted by Uday representative: ${amountCredits.toLocaleString()} credits`,
         idempotencyKey,
         priority: AWU_PRIORITY_PURCHASED_COMMIT,
         applicableProductTags: ["usage"],
@@ -297,10 +297,10 @@ export const grantAwuCreditsPlugin = createPlugin({
     }
 
     const commitName = validatedArgs.setPrice
-      ? `Commits added by Dust representative: ${amountCredits.toLocaleString()} credits (manual price)`
+      ? `Commits added by Uday representative: ${amountCredits.toLocaleString()} credits (manual price)`
       : discountPercent > 0
-        ? `Commits added by Dust representative: ${amountCredits.toLocaleString()} credits (${discountPercent}% discount)`
-        : `Commits added by Dust representative: ${amountCredits.toLocaleString()} credits`;
+        ? `Commits added by Uday representative: ${amountCredits.toLocaleString()} credits (${discountPercent}% discount)`
+        : `Commits added by Uday representative: ${amountCredits.toLocaleString()} credits`;
 
     const result = await createMetronomeCommit({
       metronomeCustomerId,

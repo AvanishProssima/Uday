@@ -223,7 +223,7 @@ function serializeMetadata(
  * Enabled when the `audit_logs` feature flag is set or the plan allows it,
  * unless the workspace kill switch (`metadata.disableAuditLogs`) is on.
  * The kill switch suppresses both the audit logs UI and event emission, and
- * can be flipped by workspace admins or by Dust admins via poke.
+ * can be flipped by workspace admins or by system admins via poke.
  */
 export async function isAuditLogsEnabled(
   auth: Authenticator

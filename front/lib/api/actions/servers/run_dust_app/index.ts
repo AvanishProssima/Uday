@@ -181,7 +181,7 @@ export default async function createServer(
 
         if (runRes.isErr()) {
           return new Err(
-            new MCPError(`Error running Dust app: ${runRes.error.message}`)
+            new MCPError(`Error running Uday app: ${runRes.error.message}`)
           );
         }
 
@@ -191,7 +191,7 @@ export default async function createServer(
         for await (const event of eventStream) {
           if (event.type === "error") {
             return new Err(
-              new MCPError(`Error running Dust app: ${event.content.message}`)
+              new MCPError(`Error running Uday app: ${event.content.message}`)
             );
           }
 

@@ -180,7 +180,7 @@ export const CACHE_RESOURCE_REGISTRY: CacheResourceDefinition[] = [
   },
   {
     id: "dust_status",
-    label: "Dust status",
+    label: "Uday status",
     fnName: "getDustStatus",
     params: [
       {

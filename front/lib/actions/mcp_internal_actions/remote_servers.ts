@@ -1629,7 +1629,7 @@ export const DEFAULT_REMOTE_MCP_SERVERS: DefaultRemoteMCPServerConfig[] = [
     icon: "PraizLogo",
     documentationUrl: "https://docs.dust.tt/docs/remote-mcp-server",
     connectionInstructions:
-      "Praiz uses OAuth. You will be prompted to sign in with your Praiz account and approve the requested scopes directly from the Dust chat.",
+      "Praiz uses OAuth. You will be prompted to sign in with your Praiz account and approve the requested scopes directly from the Uday chat.",
     authMethod: "oauth-dynamic",
     toolStakes: {
       search: "never_ask",

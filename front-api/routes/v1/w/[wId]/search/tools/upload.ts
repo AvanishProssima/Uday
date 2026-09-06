@@ -25,7 +25,7 @@ const app = publicApiApp();
  * /api/v1/w/{wId}/search/tools/upload:
  *   post:
  *     summary: Upload a tool file
- *     description: Download and upload a file from a tool (MCP server) to Dust
+ *     description: Download and upload a file from a tool (MCP server) to Uday
  *     tags:
  *       - Search
  *     parameters:

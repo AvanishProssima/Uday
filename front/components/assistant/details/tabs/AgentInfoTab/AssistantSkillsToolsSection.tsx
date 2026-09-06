@@ -61,7 +61,7 @@ const HIDDEN_DUST_ACTIONS = [
   "data_warehouses",
 ] as const;
 
-// Since Dust is configured with one search for all, plus individual searches for each managed data source,
+// Since Uday is configured with one search for all, plus individual searches for each managed data source,
 // we hide these additional searches from the user in the UI to avoid displaying the same data source twice.
 // We use the `hidden_dust_search_` prefix to identify these additional searches.
 function isHiddenDustAction(action: MCPServerConfigurationType): boolean {
