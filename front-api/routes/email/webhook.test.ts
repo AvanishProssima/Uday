@@ -161,7 +161,9 @@ describe("POST /api/email/webhook", () => {
       expect(sendEmailToRecipients).toHaveBeenCalledOnce()
     );
     const [{ message }] = vi.mocked(sendEmailToRecipients).mock.calls[0];
-    expect(message.html).toContain("Failed to match a valid Dust user");
+    expect(message.html).toContain(
+      "Failed to match a valid Uday user for email: unknown-sender@example.com"
+    );
   });
 
   it("ignores an invalid source error header on a relayed request", async () => {
@@ -175,7 +177,9 @@ describe("POST /api/email/webhook", () => {
       expect(sendEmailToRecipients).toHaveBeenCalledOnce()
     );
     const [{ message }] = vi.mocked(sendEmailToRecipients).mock.calls[0];
-    expect(message.html).toContain("Failed to match a valid Dust user");
+    expect(message.html).toContain(
+      "Failed to match a valid Uday user for email: unknown-sender@example.com"
+    );
   });
 
   it("keeps the local error on a relayed request when it is at least as informative", async () => {
