@@ -18,6 +18,7 @@ export function providerToProfile(
     case "google_ai_studio":
       return "gemini";
     case "anthropic":
+    case "bedrock":
     case "mistral":
     case "deepseek":
     case "xai":

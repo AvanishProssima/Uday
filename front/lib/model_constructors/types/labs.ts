@@ -7,6 +7,7 @@ export const FIREWORKS_LAB = "fireworks" as const;
 export const MOONSHOT_AI_LAB = "moonshot_ai" as const;
 export const Z_AI_LAB = "z_ai" as const;
 export const XAI_LAB = "xai" as const;
+export const BEDROCK_LAB = "bedrock" as const;
 export const NOOP_LAB = "noop" as const;
 
 export const LABS = [
@@ -18,6 +19,7 @@ export const LABS = [
   MOONSHOT_AI_LAB,
   Z_AI_LAB,
   XAI_LAB,
+  BEDROCK_LAB,
   NOOP_LAB,
 ] as const;
 export type Lab = (typeof LABS)[number];

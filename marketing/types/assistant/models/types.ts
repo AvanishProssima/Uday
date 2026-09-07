@@ -13,6 +13,7 @@ export type ModelProviderIdType =
   | "deepseek"
   | "fireworks"
   | "xai"
+  | "bedrock"
   | "noop";
 
 export type EmbeddingProviderIdType = "openai" | "mistral" | "google_ai_studio";

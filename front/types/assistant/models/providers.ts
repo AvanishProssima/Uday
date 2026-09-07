@@ -22,6 +22,7 @@ export const MODEL_PROVIDER_IDS = [
   "deepseek",
   "fireworks",
   "xai",
+  "bedrock",
   "noop",
   "auto",
   "auto_fast",
@@ -53,6 +54,8 @@ export function getProviderDisplayName(
       return "Fireworks";
     case "xai":
       return "xAI";
+    case "bedrock":
+      return "Bedrock";
     case "noop":
       return "noop";
     case "auto":
@@ -67,7 +70,15 @@ export function getProviderDisplayName(
  * MODEL MAKERS IDS
  */
 
-export const MODEL_MAKER_ONLY_IDS = ["zai", "moonshot", "minimax"] as const;
+export const MODEL_MAKER_ONLY_IDS = [
+  "zai",
+  "moonshot",
+  "minimax",
+  "amazon",
+  "qwen",
+  "nvidia",
+  "google",
+] as const;
 
 export const MODEL_MAKER_IDS = [
   ...MODEL_PROVIDER_IDS,
@@ -88,6 +99,14 @@ export function getModelMakerDisplayName(makerId: ModelMakerIdType): string {
       return "Moonshot AI";
     case "minimax":
       return "MiniMax";
+    case "amazon":
+      return "Amazon";
+    case "qwen":
+      return "Qwen";
+    case "nvidia":
+      return "NVIDIA";
+    case "google":
+      return "Google";
     default:
       return getProviderDisplayName(makerId);
   }

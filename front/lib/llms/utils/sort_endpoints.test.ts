@@ -332,14 +332,51 @@ describe("sortEndpointsByPreferredRegion", () => {
       "anthropic/claude-opus-4-7/global/litellm",
       "anthropic/claude-opus-4-8/global/litellm",
       "anthropic/claude-opus-5/global/litellm",
+      "anthropic/claude-sonnet-4-5-20250929/global/litellm",
       "anthropic/claude-sonnet-4-6/global/litellm",
       "anthropic/claude-sonnet-5/global/litellm",
+      "bedrock/devstral-2-123b/global/litellm",
+      "bedrock/gemma-3-12b/global/litellm",
+      "bedrock/gemma-3-27b/global/litellm",
+      "bedrock/gemma-3-4b/global/litellm",
+      "bedrock/glm-4-7-flash/global/litellm",
+      "bedrock/glm-4-7/global/litellm",
+      "bedrock/glm-5/global/litellm",
+      "bedrock/gpt-oss-120b/global/litellm",
+      "bedrock/gpt-oss-20b/global/litellm",
+      "bedrock/kimi-k2-thinking/global/litellm",
+      "bedrock/kimi-k2p5/global/litellm",
+      "bedrock/magistral-small-2509/global/litellm",
+      "bedrock/minimax-m2/global/litellm",
+      "bedrock/minimax-m2p1/global/litellm",
+      "bedrock/minimax-m2p5/global/litellm",
+      "bedrock/ministral-3-14b/global/litellm",
+      "bedrock/ministral-3-3b/global/litellm",
+      "bedrock/ministral-3-8b/global/litellm",
+      "bedrock/mistral-7b-instruct/global/litellm",
+      "bedrock/mistral-large-2402/global/litellm",
+      "bedrock/mixtral-8x7b/global/litellm",
+      "bedrock/nemotron-nano-12b-v2/global/litellm",
+      "bedrock/nemotron-nano-3-30b/global/litellm",
+      "bedrock/nemotron-nano-9b-v2/global/litellm",
+      "bedrock/nemotron-super-3-120b/global/litellm",
+      "bedrock/nova-2-lite/global/litellm",
+      "bedrock/nova-lite/global/litellm",
+      "bedrock/nova-micro/global/litellm",
+      "bedrock/nova-pro/global/litellm",
+      "bedrock/qwen3-235b-a22b/global/litellm",
+      "bedrock/qwen3-32b/global/litellm",
+      "bedrock/qwen3-coder-30b/global/litellm",
+      "bedrock/qwen3-coder-480b/global/litellm",
+      "bedrock/qwen3-coder-next/global/litellm",
+      "bedrock/qwen3-next-80b/global/litellm",
+      "bedrock/qwen3-vl-235b/global/litellm",
       "deepseek/deepseek-chat/global/litellm",
       "deepseek/deepseek-v3p2/global/litellm",
       "mistral/mistral-large-latest/global/litellm",
     ].sort();
 
-    it("registers exactly the 11 deployed-proxy LiteLLM endpoints", () => {
+    it("registers exactly the 48 deployed-proxy LiteLLM endpoints", () => {
       const litellmEndpointIds = Object.entries(STREAM_ENDPOINTS)
         .filter(([, endpoint]) => isLitellmHost(endpoint.host))
         .map(([id]) => id)
@@ -348,7 +385,7 @@ describe("sortEndpointsByPreferredRegion", () => {
       expect(litellmEndpointIds).toEqual(EXPECTED_LITELLM_ENDPOINT_IDS);
     });
 
-    it("registers the same 11 ids on the dust side (DUST_STREAM_ENDPOINTS)", () => {
+    it("registers the same 48 ids on the dust side (DUST_STREAM_ENDPOINTS)", () => {
       // The dust registry's keys are type-constrained to STREAM_ENDPOINTS'
       // ids (Record<StreamEndpointId, ...> satisfies), but a wrong class
       // under a key — or a future weakening of that constraint — would not
