@@ -49,6 +49,44 @@ export const GROK_4_5 = "grok-4.5" as const;
 export const NOOP_MODEL = "noop" as const;
 
 // Include a few examples for now
+export const NOVAPRO = "nova-pro" as const;
+export const NOVALITE = "nova-lite" as const;
+export const NOVAMICRO = "nova-micro" as const;
+export const NOVA2LITE = "nova-2-lite" as const;
+export const GEMMA34B = "gemma-3-4b" as const;
+export const GEMMA312B = "gemma-3-12b" as const;
+export const GEMMA327B = "gemma-3-27b" as const;
+export const MINIMAXM2 = "minimax-m2" as const;
+export const MINIMAXM2P1 = "minimax-m2p1" as const;
+export const MINIMAXM2P5 = "minimax-m2p5" as const;
+export const DEVSTRAL2123B = "devstral-2-123b" as const;
+export const MAGISTRALSMALL2509 = "magistral-small-2509" as const;
+export const MINISTRAL33B = "ministral-3-3b" as const;
+export const MINISTRAL38B = "ministral-3-8b" as const;
+export const MINISTRAL314B = "ministral-3-14b" as const;
+export const MISTRAL7BINSTRUCT = "mistral-7b-instruct" as const;
+export const MISTRALLARGE2402 = "mistral-large-2402" as const;
+export const MIXTRAL8X7B = "mixtral-8x7b" as const;
+export const KIMIK2THINKING = "kimi-k2-thinking" as const;
+export const KIMIK2P5 = "kimi-k2p5" as const;
+export const NEMOTRONNANO12BV2 = "nemotron-nano-12b-v2" as const;
+export const NEMOTRONNANO330B = "nemotron-nano-3-30b" as const;
+export const NEMOTRONNANO9BV2 = "nemotron-nano-9b-v2" as const;
+export const NEMOTRONSUPER3120B = "nemotron-super-3-120b" as const;
+export const GPTOSS120B = "gpt-oss-120b" as const;
+export const GPTOSS20B = "gpt-oss-20b" as const;
+export const QWEN3235BA22B = "qwen3-235b-a22b" as const;
+export const QWEN332B = "qwen3-32b" as const;
+export const QWEN3CODER30B = "qwen3-coder-30b" as const;
+export const QWEN3CODER480B = "qwen3-coder-480b" as const;
+export const QWEN3CODERNEXT = "qwen3-coder-next" as const;
+export const QWEN3NEXT80B = "qwen3-next-80b" as const;
+export const QWEN3VL235B = "qwen3-vl-235b" as const;
+export const GLM47 = "glm-4-7" as const;
+export const GLM47FLASH = "glm-4-7-flash" as const;
+export const GLM5 = "glm-5" as const;
+export const CLAUDE_SONNET_4_5_20250929 = "claude-sonnet-4-5-20250929" as const;
+
 export const MODELS = [
   GPT_5_6_SOL,
   GPT_5_6_TERRA,
@@ -90,6 +128,43 @@ export const MODELS = [
   GLM_5,
   GLM_5P2,
   GROK_4_5,
+  NOVAPRO,
+  NOVALITE,
+  NOVAMICRO,
+  NOVA2LITE,
+  GEMMA34B,
+  GEMMA312B,
+  GEMMA327B,
+  MINIMAXM2,
+  MINIMAXM2P1,
+  MINIMAXM2P5,
+  DEVSTRAL2123B,
+  MAGISTRALSMALL2509,
+  MINISTRAL33B,
+  MINISTRAL38B,
+  MINISTRAL314B,
+  MISTRAL7BINSTRUCT,
+  MISTRALLARGE2402,
+  MIXTRAL8X7B,
+  KIMIK2THINKING,
+  KIMIK2P5,
+  NEMOTRONNANO12BV2,
+  NEMOTRONNANO330B,
+  NEMOTRONNANO9BV2,
+  NEMOTRONSUPER3120B,
+  GPTOSS120B,
+  GPTOSS20B,
+  QWEN3235BA22B,
+  QWEN332B,
+  QWEN3CODER30B,
+  QWEN3CODER480B,
+  QWEN3CODERNEXT,
+  QWEN3NEXT80B,
+  QWEN3VL235B,
+  GLM47,
+  GLM47FLASH,
+  GLM5,
+  CLAUDE_SONNET_4_5_20250929,
   NOOP_MODEL,
 ] as const;
 

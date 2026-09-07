@@ -131,6 +131,7 @@ function passthroughProviderToLab(
     case "anthropic":
     case "mistral":
     case "deepseek":
+    case "bedrock":
     case "noop":
       return provider;
     default:
@@ -150,6 +151,7 @@ function labToPassthroughProvider(
     case "anthropic":
     case "mistral":
     case "deepseek":
+    case "bedrock":
     case "noop":
       return lab;
     default:
@@ -933,6 +935,8 @@ const LAB_TO_PROVIDER_ID: Record<Lab, ModelProviderIdType> = {
   // Should never happen
   moonshot_ai: "fireworks",
   z_ai: "fireworks",
+
+  bedrock: "bedrock",
 };
 
 /**

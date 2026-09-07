@@ -1,5 +1,11 @@
 export { USED_MODEL_CONFIGS } from "@app/components/providers/model_configs";
 
+import {
+  AmazonLogo,
+  BedrockLogo,
+  NvidiaLogo,
+  QwenLogo,
+} from "@app/components/providers/provider_logos";
 import { getModelConfigByModelId } from "@app/lib/llms/model_configurations";
 import type { SUPPORTED_MODEL_CONFIGS } from "@app/types/assistant/models/models";
 import { getModelMaker } from "@app/types/assistant/models/providers";
@@ -51,6 +57,9 @@ const MODEL_PROVIDER_LOGOS: ModelProviderLogos = {
   xai: {
     light: GrokLogo,
   },
+  bedrock: {
+    light: BedrockLogo,
+  },
   noop: {
     light: DustLogo,
   },
@@ -86,6 +95,14 @@ export const getModelMakerLogo = (
       return MoonshotLogo;
     case "minimax":
       return MinimaxLogo;
+    case "amazon":
+      return AmazonLogo;
+    case "qwen":
+      return QwenLogo;
+    case "nvidia":
+      return NvidiaLogo;
+    case "google":
+      return GeminiLogo;
     default:
       return getModelProviderLogo(makerId, isDark);
   }

@@ -93,6 +93,8 @@ const PROVIDER_ID_TO_LAB: Record<ModelProviderIdType, Lab | null> = {
   auto: null,
   auto_fast: null,
   auto_complex: null,
+
+  bedrock: "bedrock",
 };
 
 const PROVIDER_ID_TO_HOST: Record<ModelProviderIdType, Host | null> = {
@@ -107,6 +109,8 @@ const PROVIDER_ID_TO_HOST: Record<ModelProviderIdType, Host | null> = {
   auto: null,
   auto_fast: null,
   auto_complex: null,
+
+  bedrock: "litellm",
 };
 
 // Whitelisting is keyed on the legacy provider id, which conflates a model's

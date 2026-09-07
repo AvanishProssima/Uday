@@ -238,6 +238,7 @@ const USERFACING_CLIENT_ID: Record<ModelProviderIdType, string> = {
   openai: "OpenAI",
   mistral: "Mistral",
   deepseek: "Deepseek",
+  bedrock: "Bedrock",
   fireworks: "Fireworks",
   xai: "xAI",
   google_ai_studio: "Google AI Studio",

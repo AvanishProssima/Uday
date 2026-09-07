@@ -640,6 +640,151 @@ export const MODEL_PRICING: Record<string, PricingEntry> = {
   ...CURRENT_MODEL_PRICING,
   ...IMAGE_MODEL_PRICING,
   ...LEGACY_MODEL_PRICING,
+
+  "nova-pro": {
+    input: 0.84,
+    output: 3.36,
+  },
+  "nova-lite": {
+    input: 0.063,
+    output: 0.252,
+  },
+  "nova-micro": {
+    input: 0.037,
+    output: 0.148,
+  },
+  "nova-2-lite": {
+    input: 0.32,
+    output: 2.63,
+  },
+  "gemma-3-4b": {
+    input: 0.0412,
+    output: 0.0824,
+  },
+  "gemma-3-12b": {
+    input: 0.0927,
+    output: 0.2987,
+  },
+  "gemma-3-27b": {
+    input: 0.2369,
+    output: 0.3914,
+  },
+  "minimax-m2": {
+    input: 0.309,
+    output: 1.236,
+  },
+  "minimax-m2p1": {
+    input: 0.31,
+    output: 1.24,
+  },
+  "minimax-m2p5": {
+    input: 0.31,
+    output: 1.24,
+  },
+  "devstral-2-123b": {
+    input: 0.41,
+    output: 2.06,
+  },
+  "magistral-small-2509": {
+    input: 0.515,
+    output: 1.545,
+  },
+  "ministral-3-3b": {
+    input: 0.103,
+    output: 0.103,
+  },
+  "ministral-3-8b": {
+    input: 0.1545,
+    output: 0.1545,
+  },
+  "ministral-3-14b": {
+    input: 0.206,
+    output: 0.206,
+  },
+  "mistral-7b-instruct": {
+    input: 0.2,
+    output: 0.26,
+  },
+  "mistral-large-2402": {
+    input: 5.2,
+    output: 15.6,
+  },
+  "mixtral-8x7b": {
+    input: 0.59,
+    output: 0.91,
+  },
+  "kimi-k2-thinking": {
+    input: 0.618,
+    output: 2.575,
+  },
+  "kimi-k2p5": {
+    input: 0.62,
+    output: 3.09,
+  },
+  "nemotron-nano-12b-v2": {
+    input: 0.206,
+    output: 0.618,
+  },
+  "nemotron-nano-3-30b": {
+    input: 0.0618,
+    output: 0.2472,
+  },
+  "nemotron-nano-9b-v2": {
+    input: 0.0618,
+    output: 0.2369,
+  },
+  "nemotron-super-3-120b": {
+    input: 0.15,
+    output: 0.67,
+  },
+  "gpt-oss-120b": {
+    input: 0.1545,
+    output: 0.618,
+  },
+  "gpt-oss-20b": {
+    input: 0.0721,
+    output: 0.309,
+  },
+  "qwen3-235b-a22b": {
+    input: 0.2266,
+    output: 0.9064,
+  },
+  "qwen3-32b": {
+    input: 0.1545,
+    output: 0.618,
+  },
+  "qwen3-coder-30b": {
+    input: 0.1545,
+    output: 0.618,
+  },
+  "qwen3-coder-480b": {
+    input: 0.4635,
+    output: 1.854,
+  },
+  "qwen3-coder-next": {
+    input: 0.52,
+    output: 1.24,
+  },
+  "qwen3-next-80b": {
+    input: 0.1442,
+    output: 1.236,
+  },
+  "qwen3-vl-235b": {
+    input: 0.5459,
+    output: 2.7398,
+  },
+  "glm-4-7": {
+    input: 0.62,
+    output: 2.27,
+  },
+  "glm-4-7-flash": {
+    input: 0.07,
+    output: 0.41,
+  },
+  "glm-5": {
+    input: 1.03,
+    output: 3.3,
+  },
 };
 
 // If model is not found in the MODEL_PRICING, use the default pricing.

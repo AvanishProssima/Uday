@@ -198,4 +198,189 @@ export const SUPPORTED_MODEL_CONFIGS: ReadonlyArray<ModelConfig> = [
     displayName: "Noop",
     providerId: "noop",
   },
+  {
+    modelId: "nova-pro",
+    displayName: "Nova Pro",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "nova-lite",
+    displayName: "Nova Lite",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "nova-micro",
+    displayName: "Nova Micro",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "nova-2-lite",
+    displayName: "Nova 2 Lite",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "gemma-3-4b",
+    displayName: "Gemma 3 4B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "gemma-3-12b",
+    displayName: "Gemma 3 12B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "gemma-3-27b",
+    displayName: "Gemma 3 27B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "minimax-m2",
+    displayName: "MiniMax M2",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "minimax-m2p1",
+    displayName: "MiniMax M2.1",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "minimax-m2p5",
+    displayName: "MiniMax M2.5",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "devstral-2-123b",
+    displayName: "Devstral 2 123B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "magistral-small-2509",
+    displayName: "Magistral Small",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "ministral-3-3b",
+    displayName: "Ministral 3 3B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "ministral-3-8b",
+    displayName: "Ministral 3 8B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "ministral-3-14b",
+    displayName: "Ministral 3 14B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "mistral-7b-instruct",
+    displayName: "Mistral 7B Instruct",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "mistral-large-2402",
+    displayName: "Mistral Large 2 (2402)",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "mixtral-8x7b",
+    displayName: "Mixtral 8x7B Instruct",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "kimi-k2-thinking",
+    displayName: "Kimi K2 Thinking",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "kimi-k2p5",
+    displayName: "Kimi K2.5",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "nemotron-nano-12b-v2",
+    displayName: "Nemotron Nano 12B v2",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "nemotron-nano-3-30b",
+    displayName: "Nemotron Nano 3 30B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "nemotron-nano-9b-v2",
+    displayName: "Nemotron Nano 9B v2",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "nemotron-super-3-120b",
+    displayName: "Nemotron Super 3 120B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "gpt-oss-120b",
+    displayName: "GPT-OSS 120B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "gpt-oss-20b",
+    displayName: "GPT-OSS 20B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "qwen3-235b-a22b",
+    displayName: "Qwen3 235B A22B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "qwen3-32b",
+    displayName: "Qwen3 32B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "qwen3-coder-30b",
+    displayName: "Qwen3 Coder 30B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "qwen3-coder-480b",
+    displayName: "Qwen3 Coder 480B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "qwen3-coder-next",
+    displayName: "Qwen3 Coder Next",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "qwen3-next-80b",
+    displayName: "Qwen3 Next 80B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "qwen3-vl-235b",
+    displayName: "Qwen3 VL 235B",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "glm-4-7",
+    displayName: "GLM 4.7",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "glm-4-7-flash",
+    displayName: "GLM 4.7 Flash",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "glm-5",
+    displayName: "GLM 5",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "claude-sonnet-4-5-20250929",
+    displayName: "Claude 4.5 Sonnet",
+    providerId: "anthropic",
+  },
 ];

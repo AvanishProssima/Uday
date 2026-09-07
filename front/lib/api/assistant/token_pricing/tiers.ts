@@ -419,4 +419,113 @@ export const STATIC_MODEL_TIERS: StaticModelTiersLookup = {
   auto_complex: {
     none: "balanced",
   },
+
+  "nova-pro": {
+    none: "premium",
+  },
+  "nova-lite": {
+    none: "cost_efficient",
+  },
+  "nova-micro": {
+    none: "cost_efficient",
+  },
+  "nova-2-lite": {
+    none: "premium",
+  },
+  "gemma-3-4b": {
+    none: "cost_efficient",
+  },
+  "gemma-3-12b": {
+    none: "cost_efficient",
+  },
+  "gemma-3-27b": {
+    none: "cost_efficient",
+  },
+  "minimax-m2": {
+    none: "balanced",
+  },
+  "minimax-m2p1": {
+    none: "balanced",
+  },
+  "minimax-m2p5": {
+    none: "balanced",
+  },
+  "devstral-2-123b": {
+    none: "balanced",
+  },
+  "magistral-small-2509": {
+    none: "balanced",
+  },
+  "ministral-3-3b": {
+    none: "cost_efficient",
+  },
+  "ministral-3-8b": {
+    none: "cost_efficient",
+  },
+  "ministral-3-14b": {
+    none: "cost_efficient",
+  },
+  "mistral-7b-instruct": {
+    none: "cost_efficient",
+  },
+  "mistral-large-2402": {
+    none: "premium",
+  },
+  "mixtral-8x7b": {
+    none: "balanced",
+  },
+  "kimi-k2-thinking": {
+    none: "balanced",
+  },
+  "kimi-k2p5": {
+    none: "premium",
+  },
+  "nemotron-nano-12b-v2": {
+    none: "cost_efficient",
+  },
+  "nemotron-nano-3-30b": {
+    none: "cost_efficient",
+  },
+  "nemotron-nano-9b-v2": {
+    none: "cost_efficient",
+  },
+  "nemotron-super-3-120b": {
+    none: "cost_efficient",
+  },
+  "gpt-oss-120b": {
+    none: "cost_efficient",
+  },
+  "gpt-oss-20b": {
+    none: "cost_efficient",
+  },
+  "qwen3-235b-a22b": {
+    none: "balanced",
+  },
+  "qwen3-32b": {
+    none: "cost_efficient",
+  },
+  "qwen3-coder-30b": {
+    none: "cost_efficient",
+  },
+  "qwen3-coder-480b": {
+    none: "balanced",
+  },
+  "qwen3-coder-next": {
+    none: "balanced",
+  },
+  "qwen3-next-80b": {
+    none: "balanced",
+  },
+  "qwen3-vl-235b": {
+    none: "premium",
+  },
+  "glm-4-7": {
+    none: "balanced",
+  },
+  "glm-4-7-flash": {
+    none: "cost_efficient",
+  },
+  "glm-5": {
+    none: "premium",
+  },
 } satisfies StaticModelTiersMap;
