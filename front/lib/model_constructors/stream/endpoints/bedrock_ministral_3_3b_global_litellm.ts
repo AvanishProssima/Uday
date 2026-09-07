@@ -6,7 +6,8 @@ import { GLOBAL } from "@app/lib/model_constructors/types/regions";
 
 // Bedrock-hosted Ministral 3 3B (mistral.ministral-3-3b-instruct) via the LiteLLM proxy, ap-southeast-2.
 // Live-verified 2026-09-07: Bedrock Converse completion OK (T1 probe).
-// Pricing: AWS Price List ap-southeast-2 on-demand standard tier (USD/1M).
+// Pricing: AWS Price List bulk API, AmazonBedrock offer, ap-southeast-2
+// on-demand standard tier (USD/1M): https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/ap-southeast-2/index.csv
 export class BedrockMinistral33bGlobalLiteLLMStream extends WithMinistral33bConfig(
   LiteLLMStream
 ) {

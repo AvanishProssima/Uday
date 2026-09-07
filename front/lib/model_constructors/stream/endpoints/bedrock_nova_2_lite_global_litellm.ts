@@ -6,7 +6,8 @@ import { GLOBAL } from "@app/lib/model_constructors/types/regions";
 
 // Bedrock-hosted Nova 2 Lite (global.amazon.nova-2-lite-v1:0) via the LiteLLM proxy, ap-southeast-2.
 // Live-verified 2026-09-07: Bedrock Converse completion OK (T1 probe).
-// Pricing: AWS Price List ap-southeast-2 on-demand standard tier (USD/1M).
+// Pricing: AWS Price List bulk API, AmazonBedrock offer, ap-southeast-2
+// on-demand standard tier (USD/1M): https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/ap-southeast-2/index.csv
 export class BedrockNova2LiteGlobalLiteLLMStream extends WithNova2LiteConfig(
   LiteLLMStream
 ) {

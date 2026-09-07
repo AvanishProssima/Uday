@@ -1,7 +1,7 @@
 import { bedrockConfigSchema } from "@app/lib/model_constructors/providers/bedrock/inputConfig";
 import { QWEN3CODERNEXT } from "@app/lib/model_constructors/types/models";
 
-// AWS model card (verified 2026-09-07): qwen.qwen3-coder-next — 256_000 context, 16_000 max output.
+// AWS model card https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-coder-next.html (verified 2026-09-07): qwen.qwen3-coder-next — 256_000 context, 16_000 max output.
 const CONTEXT_SIZE = 256_000;
 const MAX_OUTPUT_TOKENS = 16_000;
 

@@ -376,7 +376,7 @@ describe("sortEndpointsByPreferredRegion", () => {
       "mistral/mistral-large-latest/global/litellm",
     ].sort();
 
-    it("registers exactly the 47 deployed-proxy LiteLLM endpoints", () => {
+    it("registers exactly the 48 deployed-proxy LiteLLM endpoints", () => {
       const litellmEndpointIds = Object.entries(STREAM_ENDPOINTS)
         .filter(([, endpoint]) => isLitellmHost(endpoint.host))
         .map(([id]) => id)
@@ -385,7 +385,7 @@ describe("sortEndpointsByPreferredRegion", () => {
       expect(litellmEndpointIds).toEqual(EXPECTED_LITELLM_ENDPOINT_IDS);
     });
 
-    it("registers the same 47 ids on the dust side (DUST_STREAM_ENDPOINTS)", () => {
+    it("registers the same 48 ids on the dust side (DUST_STREAM_ENDPOINTS)", () => {
       // The dust registry's keys are type-constrained to STREAM_ENDPOINTS'
       // ids (Record<StreamEndpointId, ...> satisfies), but a wrong class
       // under a key — or a future weakening of that constraint — would not

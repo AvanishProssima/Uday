@@ -48,7 +48,7 @@ export const GROK_4_5 = "grok-4.5" as const;
 // consumption). Served by the in-process noop endpoint, not an external API.
 export const NOOP_MODEL = "noop" as const;
 
-// Include a few examples for now
+// One const per static model id (the model_constructors vocabulary).
 export const NOVAPRO = "nova-pro" as const;
 export const NOVALITE = "nova-lite" as const;
 export const NOVAMICRO = "nova-micro" as const;

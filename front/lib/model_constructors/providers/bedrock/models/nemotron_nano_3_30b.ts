@@ -1,7 +1,7 @@
 import { bedrockConfigSchema } from "@app/lib/model_constructors/providers/bedrock/inputConfig";
 import { NEMOTRONNANO330B } from "@app/lib/model_constructors/types/models";
 
-// AWS model card (verified 2026-09-07): nvidia.nemotron-nano-3-30b — 256_000 context, 8_000 max output.
+// AWS model card https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nemotron-nano-3-30b.html (verified 2026-09-07): nvidia.nemotron-nano-3-30b — 256_000 context, 8_000 max output.
 const CONTEXT_SIZE = 256_000;
 const MAX_OUTPUT_TOKENS = 8_000;
 

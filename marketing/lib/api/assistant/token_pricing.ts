@@ -641,6 +641,9 @@ export const MODEL_PRICING: Record<string, PricingEntry> = {
   ...IMAGE_MODEL_PRICING,
   ...LEGACY_MODEL_PRICING,
 
+  // Bedrock expansion 2026-09-07: entries below are priced from the AWS Price
+  // List bulk API (AmazonBedrock offer, ap-southeast-2 on-demand standard
+  // tier): https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/ap-southeast-2/index.csv
   "nova-pro": {
     input: 0.84,
     output: 3.36,

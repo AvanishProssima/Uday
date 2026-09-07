@@ -6,7 +6,8 @@ import { GLOBAL } from "@app/lib/model_constructors/types/regions";
 
 // Bedrock-hosted Qwen3 Coder 30B (qwen.qwen3-coder-30b-a3b-v1:0) via the LiteLLM proxy, ap-southeast-2.
 // Live-verified 2026-09-07: Bedrock Converse completion OK (T1 probe).
-// Pricing: AWS Price List ap-southeast-2 on-demand standard tier (USD/1M).
+// Pricing: AWS Price List bulk API, AmazonBedrock offer, ap-southeast-2
+// on-demand standard tier (USD/1M): https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/ap-southeast-2/index.csv
 export class BedrockQwen3Coder30bGlobalLiteLLMStream extends WithQwen3Coder30bConfig(
   LiteLLMStream
 ) {
