@@ -235,7 +235,7 @@ describe("sendFrameOtpEmail", () => {
       expect.objectContaining({
         to: "user@example.com",
         from: { name: "Uday team", email: "ashish@prossimatech.com" },
-        subject: "Your Dust login code",
+        subject: "Your Uday login code",
       })
     );
 
