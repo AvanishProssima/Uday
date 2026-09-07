@@ -96,10 +96,13 @@ locals {
       name = "${local.name_prefix}-secret-oauth"
       # OAUTH_DATABASE_URI, OAUTH_ENCRYPTION_KEY, REDIS_URI +
       # OAUTH_GITHUB_APP_CLIENT_ID / OAUTH_GITHUB_APP_PRIVATE_KEY (GitHub App,
-      # the first wired provider - 2026-09-07). Other providers follow the
-      # same enabling pattern: add the key to the populate script's oauth
-      # family AND a task-def secrets entry (ECS secrets blocks are static,
-      # so a provider is wired one at a time, never a dynamic set).
+      # the first wired provider - 2026-09-07) +
+      # OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID /
+      # OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY (the write-tools
+      # GitHub App, same day). Other providers follow the same enabling
+      # pattern: add the key to the populate script's oauth family AND a
+      # task-def secrets entry (ECS secrets blocks are static, so a provider
+      # is wired one at a time, never a dynamic set).
     }
     connectors = {
       name = "${local.name_prefix}-secret-connectors"
@@ -911,18 +914,18 @@ resource "aws_ecs_task_definition" "oauth" {
         },
       ]
 
-      # GitHub App private key: core's github provider reads the PEM from a
-      # FILE PATH (OAUTH_GITHUB_APP_PRIVATE_KEY_PATH, core/src/oauth/
-      # providers/github.rs - jsonwebtoken needs the key material) but ECS
-      # secrets inject env VARS only. The wrapper materializes the injected
-      # PEM to /tmp, points the PATH var at it, drops the raw secret from
-      # the process env, then execs - same no-rebuild pattern as the core
-      # Qdrant CA wrapper (see above). The lazy_static initializes on the
-      # FIRST github flow, so a missing/invalid PEM 500s that provider only,
-      # never boot or other providers.
+      # GitHub App private keys (both apps): core's github provider reads
+      # each PEM from a FILE PATH (OAUTH_GITHUB_APP(_PLATFORM_ACTIONS)?
+      # _PRIVATE_KEY_PATH, core/src/oauth/providers/github.rs - jsonwebtoken
+      # needs the key material) but ECS secrets inject env VARS only. The
+      # wrapper materializes each injected PEM to /tmp, points the PATH var
+      # at it, drops the raw secrets from the process env, then execs - the
+      # no-rebuild pattern of the core Qdrant CA wrapper (see above). Each
+      # lazy_static initializes on that app's FIRST flow, so a missing or
+      # invalid PEM 500s that use case only, never boot.
       entrypoint = ["/bin/sh", "-c"]
       command = [
-        "printf '%s' \"$OAUTH_GITHUB_APP_PRIVATE_KEY\" > /tmp/github_app_private_key.pem && export OAUTH_GITHUB_APP_PRIVATE_KEY_PATH=/tmp/github_app_private_key.pem && unset OAUTH_GITHUB_APP_PRIVATE_KEY && exec oauth",
+        "printf '%s' \"$OAUTH_GITHUB_APP_PRIVATE_KEY\" > /tmp/github_app_private_key.pem && export OAUTH_GITHUB_APP_PRIVATE_KEY_PATH=/tmp/github_app_private_key.pem && unset OAUTH_GITHUB_APP_PRIVATE_KEY && printf '%s' \"$OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY\" > /tmp/github_app_platform_actions_private_key.pem && export OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_PATH=/tmp/github_app_platform_actions_private_key.pem && unset OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY && exec oauth",
       ]
 
       environment = [
@@ -955,6 +958,12 @@ resource "aws_ecs_task_definition" "oauth" {
         # script's oauth family (sources: .env.aws-prod-github.local).
         { name = "OAUTH_GITHUB_APP_CLIENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_GITHUB_APP_CLIENT_ID::" },
         { name = "OAUTH_GITHUB_APP_PRIVATE_KEY", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_GITHUB_APP_PRIVATE_KEY::" },
+        # platform_actions GitHub App (the assistant's WRITE tools - issues
+        # / PR reviews): same pair, separate app so the read-only
+        # data-source connector stays read-only (sources:
+        # .env.aws-prod-github-actions.local).
+        { name = "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID::" },
+        { name = "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY::" },
       ]
 
       # D8: Datadog via the log_router (see (4b)) - logs-only family.
@@ -1640,6 +1649,11 @@ locals {
       # ride the oauth family secret (oauth task def). Lazy getter: an
       # absent slug 500s only the GitHub setup route, never boot.
       { name = "OAUTH_GITHUB_APP", value = "prossimaai-uday" },
+      # platform_actions GitHub App slug (getOAuthGithubAppPlatformActions -
+      # the assistant's write-tools flow builds github.com/apps/<slug>/
+      # installations/new). Same public-slug contract as above; a second app
+      # so the data-source app stays read-only.
+      { name = "OAUTH_GITHUB_APP_PLATFORM_ACTIONS", value = "prossimaai-uday-capabilities" },
       { name = "TEMPORAL_ADDRESS", value = local.temporal_address_dns },
       { name = "TEMPORAL_MTLS", value = "off" },
       { name = "TEMPORAL_NAMESPACE", value = "default" },

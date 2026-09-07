@@ -25,6 +25,14 @@
 #                                  .pem, base64 -w0 wrapped to keep the file
 #                                  KEY=VALUE-parsable; decoded + PEM-checked
 #                                  here before it enters the payload).
+#   .env.aws-prod-github-actions.local
+#                                  Second GitHub App (platform_actions use
+#                                  case - the assistant's write tools):
+#                                  OAUTH_GITHUB_APP_PLATFORM_ACTIONS_SLUG
+#                                  (reference only, lives as front env),
+#                                  OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID,
+#                                  OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_B64
+#                                  (same wrap/check contract as above).
 #
 # Redis URIs are COMPOSED here (no app composes URIs from parts):
 #   rediss://default:<token>@<terraform output endpoint>
@@ -135,6 +143,7 @@ for name in (
     ".env", ".env.aws-prod-d2.local", ".env.aws-prod-rds.local",
     ".env.aws-prod-opensearch.local", ".env.aws-prod-qdrant.local",
     ".env.aws-prod-redis.local", ".env.aws-prod-github.local",
+    ".env.aws-prod-github-actions.local",
 ):
     path = os.path.join(root, name)
     if os.path.exists(path) and (stat.S_IMODE(os.stat(path).st_mode) & 0o077):
@@ -143,6 +152,7 @@ for name in (
 env_dev   = load(".env", True)
 env_d2    = load(".env.aws-prod-d2.local", False)   # per-key overrides
 env_github= load(".env.aws-prod-github.local", False)  # GitHub App (oauth family)
+env_github_actions = load(".env.aws-prod-github-actions.local", False)  # platform-actions GitHub App
 rds       = load(".env.aws-prod-rds.local", True)
 opensearch= load(".env.aws-prod-opensearch.local", True)
 qdrant    = load(".env.aws-prod-qdrant.local", True)
@@ -217,6 +227,22 @@ def from_github_pem(k):
         sys.exit("FATAL: OAUTH_GITHUB_APP_PRIVATE_KEY_B64 does not decode to a PEM private key")
     return pem, ".env.aws-prod-github.local (B64-decoded)"
 
+# platform_actions GitHub App - same wrap/check contract, separate file/keys.
+def from_github_actions(k):
+    return env_github_actions.get(k), ".env.aws-prod-github-actions.local"
+def from_github_actions_pem(k):
+    b64 = env_github_actions.get("OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_B64")
+    if not b64:
+        return None, ".env.aws-prod-github-actions.local"
+    import base64
+    try:
+        pem = base64.b64decode(b64, validate=True).decode("ascii")
+    except Exception as e:
+        sys.exit(f"FATAL: OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_B64 is not valid base64/ascii: {e}")
+    if not pem.startswith("-----BEGIN") or "PRIVATE KEY-----" not in pem:
+        sys.exit("FATAL: OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_B64 does not decode to a PEM private key")
+    return pem, ".env.aws-prod-github-actions.local (B64-decoded)"
+
 REQUIRED_FRONT = [
     "FRONT_DATABASE_URI", "CONNECTORS_DATABASE_URI", "CORE_DATABASE_URI",
     "FRONT_DATABASE_READ_REPLICA_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",
@@ -273,6 +299,10 @@ def build(secret, required, optional):
             add(k, from_github)
         elif k == "OAUTH_GITHUB_APP_PRIVATE_KEY":
             add(k, from_github_pem)
+        elif k == "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID":
+            add(k, from_github_actions)
+        elif k == "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY":
+            add(k, from_github_actions_pem)
         else:
             add(k, val)
     if errors:
@@ -295,7 +325,12 @@ p, m = build("oauth",
      # GitHub App (2026-09-07, first wired OAuth provider): JWT iss + signing
      # key for the installation-token exchange (github.rs). The slug is NOT
      # here - it is plain front task-def env (public value).
-     "OAUTH_GITHUB_APP_CLIENT_ID", "OAUTH_GITHUB_APP_PRIVATE_KEY"], [])
+     "OAUTH_GITHUB_APP_CLIENT_ID", "OAUTH_GITHUB_APP_PRIVATE_KEY",
+     # platform_actions GitHub App (same day): the assistant's WRITE tools
+     # (issues / PR reviews). Separate app so the read-only data-source
+     # connector stays read-only. Slug likewise plain front env.
+     "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID",
+     "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY"], [])
 # Other providers follow the same one-at-a-time pattern: add the key here
 # AND a task-def secrets entry (ECS secrets blocks are static - never a
 # dynamic per-provider set).
