@@ -74,6 +74,7 @@ Production Grade/GLM5.2-*-Prompt.md
 .env.aws-prod-opensearch.local
 .env.aws-prod-qdrant.local
 .env.aws-prod-d2.local
+.env.aws-prod-github.local
 
 # Terraform saved plans can embed sensitive values — never commit them
 # (PR #82 review: plan files are protect-and-delete artifacts)

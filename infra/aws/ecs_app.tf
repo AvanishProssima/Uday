@@ -94,11 +94,12 @@ locals {
     }
     oauth = {
       name = "${local.name_prefix}-secret-oauth"
-      # OAUTH_DATABASE_URI, OAUTH_ENCRYPTION_KEY, REDIS_URI.
-      # Provider client secrets (OAUTH_*_CLIENT_SECRET) are deliberately NOT
-      # here: ECS secrets blocks are static, so a dynamic per-provider set
-      # cannot be referenced safely. Enabling a provider = add the key to the
-      # populate script AND a task-def secrets entry (D7 pattern).
+      # OAUTH_DATABASE_URI, OAUTH_ENCRYPTION_KEY, REDIS_URI +
+      # OAUTH_GITHUB_APP_CLIENT_ID / OAUTH_GITHUB_APP_PRIVATE_KEY (GitHub App,
+      # the first wired provider - 2026-09-07). Other providers follow the
+      # same enabling pattern: add the key to the populate script's oauth
+      # family AND a task-def secrets entry (ECS secrets blocks are static,
+      # so a provider is wired one at a time, never a dynamic set).
     }
     connectors = {
       name = "${local.name_prefix}-secret-connectors"
@@ -910,6 +911,20 @@ resource "aws_ecs_task_definition" "oauth" {
         },
       ]
 
+      # GitHub App private key: core's github provider reads the PEM from a
+      # FILE PATH (OAUTH_GITHUB_APP_PRIVATE_KEY_PATH, core/src/oauth/
+      # providers/github.rs - jsonwebtoken needs the key material) but ECS
+      # secrets inject env VARS only. The wrapper materializes the injected
+      # PEM to /tmp, points the PATH var at it, drops the raw secret from
+      # the process env, then execs - same no-rebuild pattern as the core
+      # Qdrant CA wrapper (see above). The lazy_static initializes on the
+      # FIRST github flow, so a missing/invalid PEM 500s that provider only,
+      # never boot or other providers.
+      entrypoint = ["/bin/sh", "-c"]
+      command = [
+        "printf '%s' \"$OAUTH_GITHUB_APP_PRIVATE_KEY\" > /tmp/github_app_private_key.pem && export OAUTH_GITHUB_APP_PRIVATE_KEY_PATH=/tmp/github_app_private_key.pem && unset OAUTH_GITHUB_APP_PRIVATE_KEY && exec oauth",
+      ]
+
       environment = [
         { name = "OAUTH_PORT", value = "3006" },
         { name = "RUST_LOG", value = "info" },
@@ -934,6 +949,12 @@ resource "aws_ecs_task_definition" "oauth" {
         { name = "OAUTH_DATABASE_URI", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_DATABASE_URI::" },
         { name = "OAUTH_ENCRYPTION_KEY", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_ENCRYPTION_KEY::" },
         { name = "REDIS_URI", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:REDIS_URI::" },
+        # GitHub App (D2-7 provider-enablement pattern): the client ID is
+        # the JWT `iss` (github.rs), the private key signs the installation
+        # token exchange. Both land in Secrets Manager via the populate
+        # script's oauth family (sources: .env.aws-prod-github.local).
+        { name = "OAUTH_GITHUB_APP_CLIENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_GITHUB_APP_CLIENT_ID::" },
+        { name = "OAUTH_GITHUB_APP_PRIVATE_KEY", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_GITHUB_APP_PRIVATE_KEY::" },
       ]
 
       # D8: Datadog via the log_router (see (4b)) - logs-only family.
@@ -1611,6 +1632,14 @@ locals {
       { name = "CORE_API", value = local.cloudmap.core },
       { name = "CONNECTORS_API", value = local.cloudmap.connectors },
       { name = "OAUTH_API", value = local.cloudmap.oauth },
+      # GitHub App slug (first wired OAuth provider, per the D2-7 procedure
+      # in the file header): getOAuthGithubApp() builds the connector's
+      # install URL github.com/apps/<slug>/installations/new (front/lib/
+      # api/oauth/providers/github.ts). Public by design - the slug appears
+      # in every install URL users visit; the app's client ID + private key
+      # ride the oauth family secret (oauth task def). Lazy getter: an
+      # absent slug 500s only the GitHub setup route, never boot.
+      { name = "OAUTH_GITHUB_APP", value = "prossimaai-uday" },
       { name = "TEMPORAL_ADDRESS", value = local.temporal_address_dns },
       { name = "TEMPORAL_MTLS", value = "off" },
       { name = "TEMPORAL_NAMESPACE", value = "default" },

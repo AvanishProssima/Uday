@@ -17,6 +17,14 @@
 #                                  wins per-key over .env; REQUIRED for the
 #                                  prod URLs / WorkOS identifiers that .env
 #                                  does not carry (it is dev-shaped).
+#   .env.aws-prod-github.local     GitHub App (2026-09-07, first OAuth
+#                                  provider): OAUTH_GITHUB_APP_SLUG (front
+#                                  env reference - plain task-def env, not a
+#                                  secret), OAUTH_GITHUB_APP_CLIENT_ID, and
+#                                  OAUTH_GITHUB_APP_PRIVATE_KEY_B64 (the app
+#                                  .pem, base64 -w0 wrapped to keep the file
+#                                  KEY=VALUE-parsable; decoded + PEM-checked
+#                                  here before it enters the payload).
 #
 # Redis URIs are COMPOSED here (no app composes URIs from parts):
 #   rediss://default:<token>@<terraform output endpoint>
@@ -126,7 +134,7 @@ def load(name, required_file):
 for name in (
     ".env", ".env.aws-prod-d2.local", ".env.aws-prod-rds.local",
     ".env.aws-prod-opensearch.local", ".env.aws-prod-qdrant.local",
-    ".env.aws-prod-redis.local",
+    ".env.aws-prod-redis.local", ".env.aws-prod-github.local",
 ):
     path = os.path.join(root, name)
     if os.path.exists(path) and (stat.S_IMODE(os.stat(path).st_mode) & 0o077):
@@ -134,6 +142,7 @@ for name in (
 
 env_dev   = load(".env", True)
 env_d2    = load(".env.aws-prod-d2.local", False)   # per-key overrides
+env_github= load(".env.aws-prod-github.local", False)  # GitHub App (oauth family)
 rds       = load(".env.aws-prod-rds.local", True)
 opensearch= load(".env.aws-prod-opensearch.local", True)
 qdrant    = load(".env.aws-prod-qdrant.local", True)
@@ -190,6 +199,24 @@ def composed(k):   return {"REDIS_URI": REDIS_URI, "REDIS_CACHE_URI": REDIS_CACH
 # keeps rotation single-point.
 def from_litellm_master(k): return val("LITELLM_MASTER_KEY")
 
+# GitHub App (oauth family): the PEM rides the operator file base64-wrapped
+# (multi-line values cannot live in a KEY=VALUE file); decode + sanity-check
+# HERE so a truncated/corrupted paste fails the run, not the oauth task at
+# first github flow (github.rs unwraps with no diagnostic).
+def from_github(k): return env_github.get(k), ".env.aws-prod-github.local"
+def from_github_pem(k):
+    b64 = env_github.get("OAUTH_GITHUB_APP_PRIVATE_KEY_B64")
+    if not b64:
+        return None, ".env.aws-prod-github.local"
+    import base64
+    try:
+        pem = base64.b64decode(b64, validate=True).decode("ascii")
+    except Exception as e:
+        sys.exit(f"FATAL: OAUTH_GITHUB_APP_PRIVATE_KEY_B64 is not valid base64/ascii: {e}")
+    if not pem.startswith("-----BEGIN") or "PRIVATE KEY-----" not in pem:
+        sys.exit("FATAL: OAUTH_GITHUB_APP_PRIVATE_KEY_B64 does not decode to a PEM private key")
+    return pem, ".env.aws-prod-github.local (B64-decoded)"
+
 REQUIRED_FRONT = [
     "FRONT_DATABASE_URI", "CONNECTORS_DATABASE_URI", "CORE_DATABASE_URI",
     "FRONT_DATABASE_READ_REPLICA_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",
@@ -242,6 +269,10 @@ def build(secret, required, optional):
             add(k, from_qd)
         elif k == "DUST_MANAGED_LITELLM_API_KEY":
             add(k, from_litellm_master)
+        elif k == "OAUTH_GITHUB_APP_CLIENT_ID":
+            add(k, from_github)
+        elif k == "OAUTH_GITHUB_APP_PRIVATE_KEY":
+            add(k, from_github_pem)
         else:
             add(k, val)
     if errors:
@@ -259,10 +290,15 @@ p, m = build("core",
     ["CORE_DATABASE_URI", "ELASTICSEARCH_PASSWORD", "QDRANT_CLUSTER_0_API_KEY", "REDIS_URI"], [])
 secrets["core"] = (p, m)
 
-p, m = build("oauth", ["OAUTH_DATABASE_URI", "OAUTH_ENCRYPTION_KEY", "REDIS_URI"], [])
-# Provider client secrets (OAUTH_*_CLIENT_SECRET) are deliberately NOT
-# wired: ECS secrets blocks are static and the per-provider set is dynamic.
-# Enabling a provider = add the key here AND a task-def secrets entry.
+p, m = build("oauth",
+    ["OAUTH_DATABASE_URI", "OAUTH_ENCRYPTION_KEY", "REDIS_URI",
+     # GitHub App (2026-09-07, first wired OAuth provider): JWT iss + signing
+     # key for the installation-token exchange (github.rs). The slug is NOT
+     # here - it is plain front task-def env (public value).
+     "OAUTH_GITHUB_APP_CLIENT_ID", "OAUTH_GITHUB_APP_PRIVATE_KEY"], [])
+# Other providers follow the same one-at-a-time pattern: add the key here
+# AND a task-def secrets entry (ECS secrets blocks are static - never a
+# dynamic per-provider set).
 secrets["oauth"] = (p, m)
 
 p, m = build("temporal-datadog", ["DD_API_KEY"], [])
