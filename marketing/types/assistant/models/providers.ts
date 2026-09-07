@@ -8,6 +8,7 @@ export const MODEL_PROVIDER_IDS = [
   "deepseek",
   "fireworks",
   "xai",
+  "bedrock",
   "noop",
 ] as const;
 
@@ -19,6 +20,7 @@ const PROVIDER_DISPLAY_NAMES: Record<ModelProviderIdType, string> = {
   deepseek: "DeepSeek",
   fireworks: "Fireworks",
   xai: "xAI",
+  bedrock: "Bedrock",
   noop: "Noop",
 };
 
