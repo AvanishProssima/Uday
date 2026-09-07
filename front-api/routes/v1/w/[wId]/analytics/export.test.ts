@@ -304,7 +304,7 @@ describe("GET /api/v1/w/[wId]/analytics/export", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("text/csv");
     expect(response.headers.get("Content-Disposition")).toContain(
-      "dust_usage_metrics_2024-06-01_2024-06-30.csv"
+      "uday_usage_metrics_2024-06-01_2024-06-30.csv"
     );
     const csv = await response.text();
     expect(csv).toContain("date,messages,conversations,activeUsers");

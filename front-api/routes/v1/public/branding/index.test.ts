@@ -1,3 +1,4 @@
+import { BRANDING_DEFAULT_ASSET_PATHS } from "@app/lib/api/workspace_branding/paths";
 import { getPrivateUploadBucket } from "@app/lib/file_storage";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
 import { Err, Ok } from "@app/types/shared/result";
@@ -31,7 +32,9 @@ describe("GET /api/v1/public/branding/:wId/:asset", () => {
     const res = await getBrandingAsset("unknown-workspace", "logo");
 
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toContain("DustHorizontalIcon");
+    expect(res.headers.get("location")).toContain(
+      BRANDING_DEFAULT_ASSET_PATHS.logo
+    );
   });
 
   it("redirects to the default asset for a non-entitled workspace", async () => {
@@ -40,7 +43,9 @@ describe("GET /api/v1/public/branding/:wId/:asset", () => {
     const res = await getBrandingAsset(workspace.sId, "logo");
 
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toContain("DustHorizontalIcon");
+    expect(res.headers.get("location")).toContain(
+      BRANDING_DEFAULT_ASSET_PATHS.logo
+    );
   });
 
   it("redirects to the default asset when no custom asset is uploaded", async () => {
@@ -50,7 +55,9 @@ describe("GET /api/v1/public/branding/:wId/:asset", () => {
     const res = await getBrandingAsset(workspace.sId, "logo");
 
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toContain("DustHorizontalIcon");
+    expect(res.headers.get("location")).toContain(
+      BRANDING_DEFAULT_ASSET_PATHS.logo
+    );
   });
 
   it("serves the asset bytes with correct headers when a custom asset exists", async () => {
