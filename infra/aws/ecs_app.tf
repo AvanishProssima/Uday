@@ -286,6 +286,16 @@ resource "aws_iam_role_policy" "d2_litellm_task_bedrock" {
           # DESTINATION region (live denial: ap-southeast-4 foundation-model).
           "arn:aws:bedrock:ap-southeast-4:::foundation-model/*",
           "arn:aws:bedrock:ap-southeast-4:*:foundation-model/*",
+          # LIVE-VERIFIED 2026-09-07: GLOBAL models (nova-2-lite class) are
+          # served through the `global.*` inference profiles and authorize
+          # against an EMPTY-REGION foundation-model ARN — none of the
+          # in-region shapes above match it (live denial through the deployed
+          # proxy: "not authorized to perform: bedrock:InvokeModel on
+          # resource: arn:aws:bedrock:::foundation-model/amazon.nova-2-lite-v1:0"
+          # while the same id invokes OK under an admin role). Both shapes,
+          # same doctrine as the in-region pair above.
+          "arn:aws:bedrock:::foundation-model/*",
+          "arn:aws:bedrock::*:foundation-model/*",
         ]
       },
     ]
