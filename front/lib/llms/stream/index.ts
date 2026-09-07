@@ -19,9 +19,46 @@ import { DustAnthropicClaudeOpusFourDotSixGlobalLiteLLMStream } from "@app/lib/l
 import { DustAnthropicClaudeSonnetFiveEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_eu_agent_platform";
 import { DustAnthropicClaudeSonnetFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_global_anthropic";
 import { DustAnthropicClaudeSonnetFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_global_litellm";
+import { DustAnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_five_global_litellm";
 import { DustAnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_eu_agent_platform";
 import { DustAnthropicClaudeSonnetFourDotSixGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_anthropic";
 import { DustAnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_litellm";
+import { DustBedrockDevstral2123bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_devstral_2_123b_global_litellm";
+import { DustBedrockGemma34bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gemma_3_4b_global_litellm";
+import { DustBedrockGemma312bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gemma_3_12b_global_litellm";
+import { DustBedrockGemma327bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gemma_3_27b_global_litellm";
+import { DustBedrockGlm47FlashGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_glm_4_7_flash_global_litellm";
+import { DustBedrockGlm47GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_glm_4_7_global_litellm";
+import { DustBedrockGlm5GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_glm_5_global_litellm";
+import { DustBedrockGptOss20bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gpt_oss_20b_global_litellm";
+import { DustBedrockGptOss120bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gpt_oss_120b_global_litellm";
+import { DustBedrockKimiK2ThinkingGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_kimi_k2_thinking_global_litellm";
+import { DustBedrockKimiK2p5GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_kimi_k2p5_global_litellm";
+import { DustBedrockMagistralSmall2509GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_magistral_small_2509_global_litellm";
+import { DustBedrockMinimaxM2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_minimax_m2_global_litellm";
+import { DustBedrockMinimaxM2p1GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_minimax_m2p1_global_litellm";
+import { DustBedrockMinimaxM2p5GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_minimax_m2p5_global_litellm";
+import { DustBedrockMinistral33bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_ministral_3_3b_global_litellm";
+import { DustBedrockMinistral38bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_ministral_3_8b_global_litellm";
+import { DustBedrockMinistral314bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_ministral_3_14b_global_litellm";
+import { DustBedrockMistral7bInstructGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_mistral_7b_instruct_global_litellm";
+import { DustBedrockMistralLarge2402GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_mistral_large_2402_global_litellm";
+import { DustBedrockMixtral8x7bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_mixtral_8x7b_global_litellm";
+import { DustBedrockNemotronNano330bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_nano_3_30b_global_litellm";
+import { DustBedrockNemotronNano9bV2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_nano_9b_v2_global_litellm";
+import { DustBedrockNemotronNano12bV2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_nano_12b_v2_global_litellm";
+import { DustBedrockNemotronSuper3120bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_super_3_120b_global_litellm";
+import { DustBedrockNova2LiteGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nova_2_lite_global_litellm";
+import { DustBedrockNovaLiteGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nova_lite_global_litellm";
+import { DustBedrockNovaMicroGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nova_micro_global_litellm";
+import { DustBedrockNovaProGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nova_pro_global_litellm";
+import { DustBedrockQwen332bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_32b_global_litellm";
+import { DustBedrockQwen3235bA22bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_235b_a22b_global_litellm";
+import { DustBedrockQwen3Coder30bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_coder_30b_global_litellm";
+import { DustBedrockQwen3Coder480bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_coder_480b_global_litellm";
+import { DustBedrockQwen3CoderNextGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_coder_next_global_litellm";
+import { DustBedrockQwen3Next80bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_next_80b_global_litellm";
+import { DustBedrockQwen3Vl235bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_vl_235b_global_litellm";
 import { DustDeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_deepseek";
 import { DustDeepSeekDeepSeekChatGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_litellm";
 import { DustDeepSeekDeepSeekV3P2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v3p2_global_litellm";
@@ -231,6 +268,78 @@ export const DUST_STREAM_ENDPOINTS = {
     DustOpenAIGptFiveGlobalOpenAIResponsesStream,
   [DustXaiGrokFourDotFiveGlobalXaiStream.id]:
     DustXaiGrokFourDotFiveGlobalXaiStream,
+  [DustBedrockNovaProGlobalLiteLLMStream.id]:
+    DustBedrockNovaProGlobalLiteLLMStream,
+  [DustBedrockNovaLiteGlobalLiteLLMStream.id]:
+    DustBedrockNovaLiteGlobalLiteLLMStream,
+  [DustBedrockNovaMicroGlobalLiteLLMStream.id]:
+    DustBedrockNovaMicroGlobalLiteLLMStream,
+  [DustBedrockNova2LiteGlobalLiteLLMStream.id]:
+    DustBedrockNova2LiteGlobalLiteLLMStream,
+  [DustBedrockGemma34bGlobalLiteLLMStream.id]:
+    DustBedrockGemma34bGlobalLiteLLMStream,
+  [DustBedrockGemma312bGlobalLiteLLMStream.id]:
+    DustBedrockGemma312bGlobalLiteLLMStream,
+  [DustBedrockGemma327bGlobalLiteLLMStream.id]:
+    DustBedrockGemma327bGlobalLiteLLMStream,
+  [DustBedrockMinimaxM2GlobalLiteLLMStream.id]:
+    DustBedrockMinimaxM2GlobalLiteLLMStream,
+  [DustBedrockMinimaxM2p1GlobalLiteLLMStream.id]:
+    DustBedrockMinimaxM2p1GlobalLiteLLMStream,
+  [DustBedrockMinimaxM2p5GlobalLiteLLMStream.id]:
+    DustBedrockMinimaxM2p5GlobalLiteLLMStream,
+  [DustBedrockDevstral2123bGlobalLiteLLMStream.id]:
+    DustBedrockDevstral2123bGlobalLiteLLMStream,
+  [DustBedrockMagistralSmall2509GlobalLiteLLMStream.id]:
+    DustBedrockMagistralSmall2509GlobalLiteLLMStream,
+  [DustBedrockMinistral33bGlobalLiteLLMStream.id]:
+    DustBedrockMinistral33bGlobalLiteLLMStream,
+  [DustBedrockMinistral38bGlobalLiteLLMStream.id]:
+    DustBedrockMinistral38bGlobalLiteLLMStream,
+  [DustBedrockMinistral314bGlobalLiteLLMStream.id]:
+    DustBedrockMinistral314bGlobalLiteLLMStream,
+  [DustBedrockMistral7bInstructGlobalLiteLLMStream.id]:
+    DustBedrockMistral7bInstructGlobalLiteLLMStream,
+  [DustBedrockMistralLarge2402GlobalLiteLLMStream.id]:
+    DustBedrockMistralLarge2402GlobalLiteLLMStream,
+  [DustBedrockMixtral8x7bGlobalLiteLLMStream.id]:
+    DustBedrockMixtral8x7bGlobalLiteLLMStream,
+  [DustBedrockKimiK2ThinkingGlobalLiteLLMStream.id]:
+    DustBedrockKimiK2ThinkingGlobalLiteLLMStream,
+  [DustBedrockKimiK2p5GlobalLiteLLMStream.id]:
+    DustBedrockKimiK2p5GlobalLiteLLMStream,
+  [DustBedrockNemotronNano12bV2GlobalLiteLLMStream.id]:
+    DustBedrockNemotronNano12bV2GlobalLiteLLMStream,
+  [DustBedrockNemotronNano330bGlobalLiteLLMStream.id]:
+    DustBedrockNemotronNano330bGlobalLiteLLMStream,
+  [DustBedrockNemotronNano9bV2GlobalLiteLLMStream.id]:
+    DustBedrockNemotronNano9bV2GlobalLiteLLMStream,
+  [DustBedrockNemotronSuper3120bGlobalLiteLLMStream.id]:
+    DustBedrockNemotronSuper3120bGlobalLiteLLMStream,
+  [DustBedrockGptOss120bGlobalLiteLLMStream.id]:
+    DustBedrockGptOss120bGlobalLiteLLMStream,
+  [DustBedrockGptOss20bGlobalLiteLLMStream.id]:
+    DustBedrockGptOss20bGlobalLiteLLMStream,
+  [DustBedrockQwen3235bA22bGlobalLiteLLMStream.id]:
+    DustBedrockQwen3235bA22bGlobalLiteLLMStream,
+  [DustBedrockQwen332bGlobalLiteLLMStream.id]:
+    DustBedrockQwen332bGlobalLiteLLMStream,
+  [DustBedrockQwen3Coder30bGlobalLiteLLMStream.id]:
+    DustBedrockQwen3Coder30bGlobalLiteLLMStream,
+  [DustBedrockQwen3Coder480bGlobalLiteLLMStream.id]:
+    DustBedrockQwen3Coder480bGlobalLiteLLMStream,
+  [DustBedrockQwen3CoderNextGlobalLiteLLMStream.id]:
+    DustBedrockQwen3CoderNextGlobalLiteLLMStream,
+  [DustBedrockQwen3Next80bGlobalLiteLLMStream.id]:
+    DustBedrockQwen3Next80bGlobalLiteLLMStream,
+  [DustBedrockQwen3Vl235bGlobalLiteLLMStream.id]:
+    DustBedrockQwen3Vl235bGlobalLiteLLMStream,
+  [DustBedrockGlm47GlobalLiteLLMStream.id]: DustBedrockGlm47GlobalLiteLLMStream,
+  [DustBedrockGlm47FlashGlobalLiteLLMStream.id]:
+    DustBedrockGlm47FlashGlobalLiteLLMStream,
+  [DustBedrockGlm5GlobalLiteLLMStream.id]: DustBedrockGlm5GlobalLiteLLMStream,
+  [DustAnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream.id]:
+    DustAnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream,
 } as const satisfies Record<StreamEndpointId, DustStreamEndpointConstructor>;
 
 export function getStreamEndpoints(

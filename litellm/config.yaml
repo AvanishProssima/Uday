@@ -41,6 +41,16 @@
 # codestral-latest, deepseek-v4-pro) have no Bedrock equivalent in this region.
 # They stay on their native host via the fallback mechanism (when no LiteLLM
 # endpoint is registered, the native endpoint is already first in the sort).
+# EXPANSION 2026-09-07: 37 additions below (36 bedrock-provider models + the
+# au.-profiled claude-sonnet-4-5-20250929). Every added alias was LIVE-PROBED
+# via Bedrock Converse in the deploy account before registration.
+# Probed but EXCLUDED — account-gated ("not available for this account"):
+#   openai.gpt-5.6-luna, openai.gpt-5.6-sol, openai.gpt-5.6-terra, xai.grok-4.6
+# Not chat models (modality): twelvelabs.pegasus, mistral.voxtral-*,
+#   openai.gpt-oss-safeguard-*
+# Not servable from ap-southeast-2 (no in-region id, no profile path):
+#   meta.llama*, deepseek.r1, mistral.mistral-small-2402, mistral.pixtral-large
+#
 # Do NOT add entries with unverified ids — they 404/ValidationException at
 # request time.
 # -----------------------------------------------------------------------------
@@ -102,6 +112,174 @@ model_list:
   - model_name: deepseek-v3p2
     litellm_params:
       model: bedrock/deepseek.v3.2
+      aws_region_name: ap-southeast-2
+
+  # ---- Amazon (Nova) — 4 models (live-probed 2026-09-07) ----
+  - model_name: nova-pro
+    litellm_params:
+      model: bedrock/amazon.nova-pro-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: nova-lite
+    litellm_params:
+      model: bedrock/amazon.nova-lite-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: nova-micro
+    litellm_params:
+      model: bedrock/amazon.nova-micro-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: nova-2-lite
+    litellm_params:
+      model: bedrock/global.amazon.nova-2-lite-v1:0
+      aws_region_name: ap-southeast-2
+
+  # ---- Google (Gemma 3) — 3 models (live-probed 2026-09-07) ----
+  - model_name: gemma-3-4b
+    litellm_params:
+      model: bedrock/google.gemma-3-4b-it
+      aws_region_name: ap-southeast-2
+  - model_name: gemma-3-12b
+    litellm_params:
+      model: bedrock/google.gemma-3-12b-it
+      aws_region_name: ap-southeast-2
+  - model_name: gemma-3-27b
+    litellm_params:
+      model: bedrock/google.gemma-3-27b-it
+      aws_region_name: ap-southeast-2
+
+  # ---- MiniMax — 3 models (live-probed 2026-09-07) ----
+  - model_name: minimax-m2
+    litellm_params:
+      model: bedrock/minimax.minimax-m2
+      aws_region_name: ap-southeast-2
+  - model_name: minimax-m2p1
+    litellm_params:
+      model: bedrock/minimax.minimax-m2.1
+      aws_region_name: ap-southeast-2
+  - model_name: minimax-m2p5
+    litellm_params:
+      model: bedrock/minimax.minimax-m2.5
+      aws_region_name: ap-southeast-2
+
+  # ---- Mistral AI — 8 models (live-probed 2026-09-07) ----
+  - model_name: devstral-2-123b
+    litellm_params:
+      model: bedrock/mistral.devstral-2-123b
+      aws_region_name: ap-southeast-2
+  - model_name: magistral-small-2509
+    litellm_params:
+      model: bedrock/mistral.magistral-small-2509
+      aws_region_name: ap-southeast-2
+  - model_name: ministral-3-3b
+    litellm_params:
+      model: bedrock/mistral.ministral-3-3b-instruct
+      aws_region_name: ap-southeast-2
+  - model_name: ministral-3-8b
+    litellm_params:
+      model: bedrock/mistral.ministral-3-8b-instruct
+      aws_region_name: ap-southeast-2
+  - model_name: ministral-3-14b
+    litellm_params:
+      model: bedrock/mistral.ministral-3-14b-instruct
+      aws_region_name: ap-southeast-2
+  - model_name: mistral-7b-instruct
+    litellm_params:
+      model: bedrock/mistral.mistral-7b-instruct-v0:2
+      aws_region_name: ap-southeast-2
+  - model_name: mistral-large-2402
+    litellm_params:
+      model: bedrock/mistral.mistral-large-2402-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: mixtral-8x7b
+    litellm_params:
+      model: bedrock/mistral.mixtral-8x7b-instruct-v0:1
+      aws_region_name: ap-southeast-2
+
+  # ---- Moonshot AI (Kimi) — 2 models (live-probed 2026-09-07) ----
+  - model_name: kimi-k2-thinking
+    litellm_params:
+      model: bedrock/moonshot.kimi-k2-thinking
+      aws_region_name: ap-southeast-2
+  - model_name: kimi-k2p5
+    litellm_params:
+      model: bedrock/moonshotai.kimi-k2.5
+      aws_region_name: ap-southeast-2
+
+  # ---- NVIDIA (Nemotron) — 4 models (live-probed 2026-09-07) ----
+  - model_name: nemotron-nano-12b-v2
+    litellm_params:
+      model: bedrock/nvidia.nemotron-nano-12b-v2
+      aws_region_name: ap-southeast-2
+  - model_name: nemotron-nano-3-30b
+    litellm_params:
+      model: bedrock/nvidia.nemotron-nano-3-30b
+      aws_region_name: ap-southeast-2
+  - model_name: nemotron-nano-9b-v2
+    litellm_params:
+      model: bedrock/nvidia.nemotron-nano-9b-v2
+      aws_region_name: ap-southeast-2
+  - model_name: nemotron-super-3-120b
+    litellm_params:
+      model: bedrock/nvidia.nemotron-super-3-120b
+      aws_region_name: ap-southeast-2
+
+  # ---- OpenAI (GPT-OSS) — 2 models (live-probed 2026-09-07) ----
+  - model_name: gpt-oss-120b
+    litellm_params:
+      model: bedrock/openai.gpt-oss-120b-1:0
+      aws_region_name: ap-southeast-2
+  - model_name: gpt-oss-20b
+    litellm_params:
+      model: bedrock/openai.gpt-oss-20b-1:0
+      aws_region_name: ap-southeast-2
+
+  # ---- Qwen — 7 models (live-probed 2026-09-07) ----
+  - model_name: qwen3-235b-a22b
+    litellm_params:
+      model: bedrock/qwen.qwen3-235b-a22b-2507-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: qwen3-32b
+    litellm_params:
+      model: bedrock/qwen.qwen3-32b-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: qwen3-coder-30b
+    litellm_params:
+      model: bedrock/qwen.qwen3-coder-30b-a3b-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: qwen3-coder-480b
+    litellm_params:
+      model: bedrock/qwen.qwen3-coder-480b-a35b-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: qwen3-coder-next
+    litellm_params:
+      model: bedrock/qwen.qwen3-coder-next
+      aws_region_name: ap-southeast-2
+  - model_name: qwen3-next-80b
+    litellm_params:
+      model: bedrock/qwen.qwen3-next-80b-a3b
+      aws_region_name: ap-southeast-2
+  - model_name: qwen3-vl-235b
+    litellm_params:
+      model: bedrock/qwen.qwen3-vl-235b-a22b
+      aws_region_name: ap-southeast-2
+
+  # ---- Z.ai (GLM) — 3 models (live-probed 2026-09-07) ----
+  - model_name: glm-4-7
+    litellm_params:
+      model: bedrock/zai.glm-4.7
+      aws_region_name: ap-southeast-2
+  - model_name: glm-4-7-flash
+    litellm_params:
+      model: bedrock/zai.glm-4.7-flash
+      aws_region_name: ap-southeast-2
+  - model_name: glm-5
+    litellm_params:
+      model: bedrock/zai.glm-5
+      aws_region_name: ap-southeast-2
+
+  # ---- Anthropic addition — au. profile (live-probed 2026-09-07) ----
+  - model_name: claude-sonnet-4-5-20250929
+    litellm_params:
+      model: bedrock/au.anthropic.claude-sonnet-4-5-20250929-v1:0
       aws_region_name: ap-southeast-2
 
 general_settings:

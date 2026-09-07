@@ -23,9 +23,46 @@ import { AnthropicClaudeOpusFourDotSixGlobalLiteLLMStream } from "@app/lib/model
 import { AnthropicClaudeSonnetFiveEuropeAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_five_eu_agent_platform";
 import { AnthropicClaudeSonnetFiveGlobalAnthropicStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_five_global_anthropic";
 import { AnthropicClaudeSonnetFiveGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_five_global_litellm";
+import { AnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_four_dot_five_global_litellm";
 import { AnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_four_dot_six_eu_agent_platform";
 import { AnthropicClaudeSonnetFourDotSixGlobalAnthropicStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_anthropic";
 import { AnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_litellm";
+import { BedrockDevstral2123bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_devstral_2_123b_global_litellm";
+import { BedrockGemma34bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_gemma_3_4b_global_litellm";
+import { BedrockGemma312bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_gemma_3_12b_global_litellm";
+import { BedrockGemma327bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_gemma_3_27b_global_litellm";
+import { BedrockGlm47FlashGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_glm_4_7_flash_global_litellm";
+import { BedrockGlm47GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_glm_4_7_global_litellm";
+import { BedrockGlm5GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_glm_5_global_litellm";
+import { BedrockGptOss20bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_gpt_oss_20b_global_litellm";
+import { BedrockGptOss120bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_gpt_oss_120b_global_litellm";
+import { BedrockKimiK2ThinkingGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_kimi_k2_thinking_global_litellm";
+import { BedrockKimiK2p5GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_kimi_k2p5_global_litellm";
+import { BedrockMagistralSmall2509GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_magistral_small_2509_global_litellm";
+import { BedrockMinimaxM2GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_minimax_m2_global_litellm";
+import { BedrockMinimaxM2p1GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_minimax_m2p1_global_litellm";
+import { BedrockMinimaxM2p5GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_minimax_m2p5_global_litellm";
+import { BedrockMinistral33bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_ministral_3_3b_global_litellm";
+import { BedrockMinistral38bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_ministral_3_8b_global_litellm";
+import { BedrockMinistral314bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_ministral_3_14b_global_litellm";
+import { BedrockMistral7bInstructGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_mistral_7b_instruct_global_litellm";
+import { BedrockMistralLarge2402GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_mistral_large_2402_global_litellm";
+import { BedrockMixtral8x7bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_mixtral_8x7b_global_litellm";
+import { BedrockNemotronNano330bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_nemotron_nano_3_30b_global_litellm";
+import { BedrockNemotronNano9bV2GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_nemotron_nano_9b_v2_global_litellm";
+import { BedrockNemotronNano12bV2GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_nemotron_nano_12b_v2_global_litellm";
+import { BedrockNemotronSuper3120bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_nemotron_super_3_120b_global_litellm";
+import { BedrockNova2LiteGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_nova_2_lite_global_litellm";
+import { BedrockNovaLiteGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_nova_lite_global_litellm";
+import { BedrockNovaMicroGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_nova_micro_global_litellm";
+import { BedrockNovaProGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_nova_pro_global_litellm";
+import { BedrockQwen332bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_qwen3_32b_global_litellm";
+import { BedrockQwen3235bA22bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_qwen3_235b_a22b_global_litellm";
+import { BedrockQwen3Coder30bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_qwen3_coder_30b_global_litellm";
+import { BedrockQwen3Coder480bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_qwen3_coder_480b_global_litellm";
+import { BedrockQwen3CoderNextGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_qwen3_coder_next_global_litellm";
+import { BedrockQwen3Next80bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_qwen3_next_80b_global_litellm";
+import { BedrockQwen3Vl235bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_qwen3_vl_235b_global_litellm";
 import { DeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_deepseek";
 import { DeepSeekDeepSeekChatGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_litellm";
 import { DeepSeekDeepSeekV3P2GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_v3p2_global_litellm";
@@ -95,9 +132,46 @@ import { AnthropicClaudeOpusFourDotSixGlobalLiteLLMStreamSetup } from "@app/lib/
 import { AnthropicClaudeSonnetFiveEuropeAgentPlatformStreamSetup } from "@app/lib/model_constructors/test/endpoints/anthropic_claude_sonnet_five_eu_agent_platform.test";
 import { AnthropicClaudeSonnetFiveGlobalAnthropicStreamSetup } from "@app/lib/model_constructors/test/endpoints/anthropic_claude_sonnet_five_global_anthropic.test";
 import { AnthropicClaudeSonnetFiveGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/anthropic_claude_sonnet_five_global_litellm.test";
+import { AnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/anthropic_claude_sonnet_four_dot_five_global_litellm.test";
 import { AnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStreamSetup } from "@app/lib/model_constructors/test/endpoints/anthropic_claude_sonnet_four_dot_six_eu_agent_platform.test";
 import { AnthropicClaudeSonnetFourDotSixGlobalAnthropicStreamSetup } from "@app/lib/model_constructors/test/endpoints/anthropic_claude_sonnet_four_dot_six_global_anthropic.test";
 import { AnthropicClaudeSonnetFourDotSixGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/anthropic_claude_sonnet_four_dot_six_global_litellm.test";
+import { BedrockDevstral2123bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_devstral_2_123b_global_litellm.test";
+import { BedrockGemma34bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_gemma_3_4b_global_litellm.test";
+import { BedrockGemma312bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_gemma_3_12b_global_litellm.test";
+import { BedrockGemma327bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_gemma_3_27b_global_litellm.test";
+import { BedrockGlm47FlashGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_glm_4_7_flash_global_litellm.test";
+import { BedrockGlm47GlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_glm_4_7_global_litellm.test";
+import { BedrockGlm5GlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_glm_5_global_litellm.test";
+import { BedrockGptOss20bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_gpt_oss_20b_global_litellm.test";
+import { BedrockGptOss120bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_gpt_oss_120b_global_litellm.test";
+import { BedrockKimiK2ThinkingGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_kimi_k2_thinking_global_litellm.test";
+import { BedrockKimiK2p5GlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_kimi_k2p5_global_litellm.test";
+import { BedrockMagistralSmall2509GlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_magistral_small_2509_global_litellm.test";
+import { BedrockMinimaxM2GlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_minimax_m2_global_litellm.test";
+import { BedrockMinimaxM2p1GlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_minimax_m2p1_global_litellm.test";
+import { BedrockMinimaxM2p5GlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_minimax_m2p5_global_litellm.test";
+import { BedrockMinistral33bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_ministral_3_3b_global_litellm.test";
+import { BedrockMinistral38bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_ministral_3_8b_global_litellm.test";
+import { BedrockMinistral314bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_ministral_3_14b_global_litellm.test";
+import { BedrockMistral7bInstructGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_mistral_7b_instruct_global_litellm.test";
+import { BedrockMistralLarge2402GlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_mistral_large_2402_global_litellm.test";
+import { BedrockMixtral8x7bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_mixtral_8x7b_global_litellm.test";
+import { BedrockNemotronNano330bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_nemotron_nano_3_30b_global_litellm.test";
+import { BedrockNemotronNano9bV2GlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_nemotron_nano_9b_v2_global_litellm.test";
+import { BedrockNemotronNano12bV2GlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_nemotron_nano_12b_v2_global_litellm.test";
+import { BedrockNemotronSuper3120bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_nemotron_super_3_120b_global_litellm.test";
+import { BedrockNova2LiteGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_nova_2_lite_global_litellm.test";
+import { BedrockNovaLiteGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_nova_lite_global_litellm.test";
+import { BedrockNovaMicroGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_nova_micro_global_litellm.test";
+import { BedrockNovaProGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_nova_pro_global_litellm.test";
+import { BedrockQwen332bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_qwen3_32b_global_litellm.test";
+import { BedrockQwen3235bA22bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_qwen3_235b_a22b_global_litellm.test";
+import { BedrockQwen3Coder30bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_qwen3_coder_30b_global_litellm.test";
+import { BedrockQwen3Coder480bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_qwen3_coder_480b_global_litellm.test";
+import { BedrockQwen3CoderNextGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_qwen3_coder_next_global_litellm.test";
+import { BedrockQwen3Next80bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_qwen3_next_80b_global_litellm.test";
+import { BedrockQwen3Vl235bGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/bedrock_qwen3_vl_235b_global_litellm.test";
 import { DeepSeekDeepSeekChatGlobalDeepseekStreamSetup } from "@app/lib/model_constructors/test/endpoints/deepseek_deepseek_chat_global_deepseek.test";
 import { DeepSeekDeepSeekChatGlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/deepseek_deepseek_chat_global_litellm.test";
 import { DeepSeekDeepSeekV3P2GlobalLiteLLMStreamSetup } from "@app/lib/model_constructors/test/endpoints/deepseek_deepseek_v3p2_global_litellm.test";
@@ -293,4 +367,76 @@ export const STREAM_ENDPOINT_SETUPS = {
     OpenAIGptFiveGlobalOpenAIResponsesStreamSetup,
   [XaiGrokFourDotFiveGlobalXaiStream.id]:
     XaiGrokFourDotFiveGlobalXaiStreamSetup,
+  [BedrockNovaProGlobalLiteLLMStream.id]:
+    BedrockNovaProGlobalLiteLLMStreamSetup,
+  [BedrockNovaLiteGlobalLiteLLMStream.id]:
+    BedrockNovaLiteGlobalLiteLLMStreamSetup,
+  [BedrockNovaMicroGlobalLiteLLMStream.id]:
+    BedrockNovaMicroGlobalLiteLLMStreamSetup,
+  [BedrockNova2LiteGlobalLiteLLMStream.id]:
+    BedrockNova2LiteGlobalLiteLLMStreamSetup,
+  [BedrockGemma34bGlobalLiteLLMStream.id]:
+    BedrockGemma34bGlobalLiteLLMStreamSetup,
+  [BedrockGemma312bGlobalLiteLLMStream.id]:
+    BedrockGemma312bGlobalLiteLLMStreamSetup,
+  [BedrockGemma327bGlobalLiteLLMStream.id]:
+    BedrockGemma327bGlobalLiteLLMStreamSetup,
+  [BedrockMinimaxM2GlobalLiteLLMStream.id]:
+    BedrockMinimaxM2GlobalLiteLLMStreamSetup,
+  [BedrockMinimaxM2p1GlobalLiteLLMStream.id]:
+    BedrockMinimaxM2p1GlobalLiteLLMStreamSetup,
+  [BedrockMinimaxM2p5GlobalLiteLLMStream.id]:
+    BedrockMinimaxM2p5GlobalLiteLLMStreamSetup,
+  [BedrockDevstral2123bGlobalLiteLLMStream.id]:
+    BedrockDevstral2123bGlobalLiteLLMStreamSetup,
+  [BedrockMagistralSmall2509GlobalLiteLLMStream.id]:
+    BedrockMagistralSmall2509GlobalLiteLLMStreamSetup,
+  [BedrockMinistral33bGlobalLiteLLMStream.id]:
+    BedrockMinistral33bGlobalLiteLLMStreamSetup,
+  [BedrockMinistral38bGlobalLiteLLMStream.id]:
+    BedrockMinistral38bGlobalLiteLLMStreamSetup,
+  [BedrockMinistral314bGlobalLiteLLMStream.id]:
+    BedrockMinistral314bGlobalLiteLLMStreamSetup,
+  [BedrockMistral7bInstructGlobalLiteLLMStream.id]:
+    BedrockMistral7bInstructGlobalLiteLLMStreamSetup,
+  [BedrockMistralLarge2402GlobalLiteLLMStream.id]:
+    BedrockMistralLarge2402GlobalLiteLLMStreamSetup,
+  [BedrockMixtral8x7bGlobalLiteLLMStream.id]:
+    BedrockMixtral8x7bGlobalLiteLLMStreamSetup,
+  [BedrockKimiK2ThinkingGlobalLiteLLMStream.id]:
+    BedrockKimiK2ThinkingGlobalLiteLLMStreamSetup,
+  [BedrockKimiK2p5GlobalLiteLLMStream.id]:
+    BedrockKimiK2p5GlobalLiteLLMStreamSetup,
+  [BedrockNemotronNano12bV2GlobalLiteLLMStream.id]:
+    BedrockNemotronNano12bV2GlobalLiteLLMStreamSetup,
+  [BedrockNemotronNano330bGlobalLiteLLMStream.id]:
+    BedrockNemotronNano330bGlobalLiteLLMStreamSetup,
+  [BedrockNemotronNano9bV2GlobalLiteLLMStream.id]:
+    BedrockNemotronNano9bV2GlobalLiteLLMStreamSetup,
+  [BedrockNemotronSuper3120bGlobalLiteLLMStream.id]:
+    BedrockNemotronSuper3120bGlobalLiteLLMStreamSetup,
+  [BedrockGptOss120bGlobalLiteLLMStream.id]:
+    BedrockGptOss120bGlobalLiteLLMStreamSetup,
+  [BedrockGptOss20bGlobalLiteLLMStream.id]:
+    BedrockGptOss20bGlobalLiteLLMStreamSetup,
+  [BedrockQwen3235bA22bGlobalLiteLLMStream.id]:
+    BedrockQwen3235bA22bGlobalLiteLLMStreamSetup,
+  [BedrockQwen332bGlobalLiteLLMStream.id]:
+    BedrockQwen332bGlobalLiteLLMStreamSetup,
+  [BedrockQwen3Coder30bGlobalLiteLLMStream.id]:
+    BedrockQwen3Coder30bGlobalLiteLLMStreamSetup,
+  [BedrockQwen3Coder480bGlobalLiteLLMStream.id]:
+    BedrockQwen3Coder480bGlobalLiteLLMStreamSetup,
+  [BedrockQwen3CoderNextGlobalLiteLLMStream.id]:
+    BedrockQwen3CoderNextGlobalLiteLLMStreamSetup,
+  [BedrockQwen3Next80bGlobalLiteLLMStream.id]:
+    BedrockQwen3Next80bGlobalLiteLLMStreamSetup,
+  [BedrockQwen3Vl235bGlobalLiteLLMStream.id]:
+    BedrockQwen3Vl235bGlobalLiteLLMStreamSetup,
+  [BedrockGlm47GlobalLiteLLMStream.id]: BedrockGlm47GlobalLiteLLMStreamSetup,
+  [BedrockGlm47FlashGlobalLiteLLMStream.id]:
+    BedrockGlm47FlashGlobalLiteLLMStreamSetup,
+  [BedrockGlm5GlobalLiteLLMStream.id]: BedrockGlm5GlobalLiteLLMStreamSetup,
+  [AnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream.id]:
+    AnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStreamSetup,
 } satisfies Record<StreamEndpointId, StreamSetup>;
