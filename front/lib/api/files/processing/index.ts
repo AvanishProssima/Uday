@@ -66,13 +66,31 @@ const extractTextFromFileAndUpload: ProcessingFunction = async (
       { enableOcr: true, logger }
     ).fromStream(readStream, file.contentType);
 
+    // Buffer the extraction before writing: an empty result must never reach
+    // storage as the processed version — it would silently break
+    // search/retrieval over the document (the #173 failure mode), and an
+    // empty success is indistinguishable from a broken pipeline here.
+    const chunks: Buffer[] = [];
+    for await (const chunk of processedStream) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    const extractedContent = Buffer.concat(chunks);
+
+    if (extractedContent.toString("utf-8").trim().length === 0) {
+      return new Err(
+        new Error(
+          `Text extraction returned no text for File ${file.sId} (${file.contentType}). The document may be an image-only scan, or its text layer could not be read.`
+        )
+      );
+    }
+
     const writeStream = file.getWriteStream({
       auth,
       version: "processed",
       overrideContentType: "text/plain",
     });
 
-    await pipeline(processedStream, writeStream);
+    await pipeline(Readable.from(extractedContent), writeStream);
 
     return new Ok(undefined);
   } catch (err) {

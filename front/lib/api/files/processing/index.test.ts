@@ -7,7 +7,35 @@ import {
 import { FileFactory } from "@app/tests/utils/FileFactory";
 import { createResourceTest } from "@app/tests/utils/generic_resource_tests";
 import { fileStorageMock } from "@app/tests/utils/mocks/file_storage";
-import { assert, describe, expect, it, vi } from "vitest";
+import { Readable } from "stream";
+import { assert, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Controls what the (mocked) TextExtraction stream emits, so the extraction
+// tests can cover the empty-result path without a Tika service. Hoisted
+// because the vi.mock factory runs before module-level initializers.
+const extraction = vi.hoisted(() => ({
+  outputChunks: ["$pdfPage: 0\nSYNTHETIC FACTORY LIMITED"],
+}));
+
+vi.mock("@app/types/shared/text_extraction", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@app/types/shared/text_extraction")>();
+  return {
+    ...actual,
+    TextExtraction: class {
+      constructor(
+        _url: string,
+        _options: { enableOcr: boolean; logger: unknown }
+      ) {}
+      async fromStream(
+        _fileStream: Readable,
+        _contentType: string
+      ): Promise<Readable> {
+        return Readable.from(extraction.outputChunks);
+      }
+    },
+  };
+});
 
 // Mock config to provide required env vars.
 vi.mock("@app/lib/api/config", async (importOriginal) => {
@@ -464,5 +492,74 @@ describe("other use cases", () => {
         })
       ).toBe(false);
     });
+  });
+});
+
+// Drives extractTextFromFileAndUpload through the real pipeline with the
+// extraction client stubbed, covering the #173 empty-extraction failure mode.
+describe("text extraction processing (upsert_document / folders_document)", () => {
+  beforeEach(() => {
+    fileStorageMock.reset();
+    extraction.outputChunks = ["$pdfPage: 0\nSYNTHETIC FACTORY LIMITED"];
+  });
+
+  it("stores the extracted text as the processed version", async () => {
+    const { authenticator: auth } = await createResourceTest({
+      role: "admin",
+    });
+
+    const file = await FileFactory.create(auth, null, {
+      contentType: "application/pdf",
+      fileName: "document.pdf",
+      fileSize: 1000,
+      status: "created",
+      useCase: "folders_document",
+    });
+
+    const result = await processAndStoreFile(auth, {
+      file,
+      content: { type: "string", value: "fake pdf bytes" },
+    });
+
+    assert(
+      result.isOk(),
+      `Expected Ok, got: ${result.isErr() ? JSON.stringify(result.error) : ""}`
+    );
+
+    const writes = fileStorageMock.writeStreamCalls;
+    expect(writes).toHaveLength(2);
+    expect(writes[0].contentType).toBe("application/pdf");
+    expect(writes[1].contentType).toBe("text/plain");
+    expect(writes[1].filePath).toContain("processed");
+  });
+
+  it("fails the file on a zero-text extraction, storing no processed version", async () => {
+    extraction.outputChunks = [""];
+
+    const { authenticator: auth } = await createResourceTest({
+      role: "admin",
+    });
+
+    const file = await FileFactory.create(auth, null, {
+      contentType: "application/pdf",
+      fileName: "document.pdf",
+      fileSize: 1000,
+      status: "created",
+      useCase: "folders_document",
+    });
+
+    const result = await processAndStoreFile(auth, {
+      file,
+      content: { type: "string", value: "fake pdf bytes" },
+    });
+
+    // An empty processed version would silently break search/retrieval over
+    // the document (the #173 failure mode) — it must fail the upload.
+    assert(result.isErr());
+    expect(result.error.message).toMatch(/no text/i);
+
+    const writes = fileStorageMock.writeStreamCalls;
+    expect(writes).toHaveLength(1);
+    expect(writes[0].contentType).toBe("application/pdf");
   });
 });
