@@ -17,6 +17,31 @@
 #                                  wins per-key over .env; REQUIRED for the
 #                                  prod URLs / WorkOS identifiers that .env
 #                                  does not carry (it is dev-shaped).
+#   .env.aws-prod-github.local     GitHub App (2026-09-07, first OAuth
+#                                  provider): OAUTH_GITHUB_APP_SLUG (front
+#                                  env reference - plain task-def env, not a
+#                                  secret), OAUTH_GITHUB_APP_CLIENT_ID, and
+#                                  OAUTH_GITHUB_APP_PRIVATE_KEY_B64 (the app
+#                                  .pem, base64 -w0 wrapped to keep the file
+#                                  KEY=VALUE-parsable; decoded + PEM-checked
+#                                  here before it enters the payload).
+#   .env.aws-prod-github-actions.local
+#                                  Second GitHub App (platform_actions use
+#                                  case - the assistant's write tools):
+#                                  OAUTH_GITHUB_APP_PLATFORM_ACTIONS_SLUG
+#                                  (reference only, lives as front env),
+#                                  OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID,
+#                                  OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_B64
+#                                  (same wrap/check contract as above).
+#   .env.aws-prod-gdrive.local     Google Drive OAuth (2026-09-08, third
+#                                  provider): OAUTH_GOOGLE_DRIVE_CLIENT_ID
+#                                  (feeds BOTH family payloads - the front
+#                                  family's authorize-URL getter and the
+#                                  oauth family's token exchange, so the
+#                                  pair can never diverge) and
+#                                  OAUTH_GOOGLE_DRIVE_CLIENT_SECRET (oauth
+#                                  family only). Plain values - no PEM wrap
+#                                  for this provider.
 #
 # Redis URIs are COMPOSED here (no app composes URIs from parts):
 #   rediss://default:<token>@<terraform output endpoint>
@@ -74,7 +99,7 @@ chmod 700 "$TMPDIR_D2"
 export D2_REPO_ROOT="${D2_REPO_ROOT:-$REPO_ROOT}"
 export D2_TMPDIR="$TMPDIR_D2"
 PY=$(cat <<'PYEOF'
-import json, os, re, stat, sys
+import base64, json, os, re, stat, sys
 
 root = os.environ["D2_REPO_ROOT"]
 tmp = os.environ["D2_TMPDIR"]
@@ -126,7 +151,8 @@ def load(name, required_file):
 for name in (
     ".env", ".env.aws-prod-d2.local", ".env.aws-prod-rds.local",
     ".env.aws-prod-opensearch.local", ".env.aws-prod-qdrant.local",
-    ".env.aws-prod-redis.local",
+    ".env.aws-prod-redis.local", ".env.aws-prod-github.local",
+    ".env.aws-prod-github-actions.local", ".env.aws-prod-gdrive.local",
 ):
     path = os.path.join(root, name)
     if os.path.exists(path) and (stat.S_IMODE(os.stat(path).st_mode) & 0o077):
@@ -134,6 +160,9 @@ for name in (
 
 env_dev   = load(".env", True)
 env_d2    = load(".env.aws-prod-d2.local", False)   # per-key overrides
+env_github= load(".env.aws-prod-github.local", False)  # GitHub App (oauth family)
+env_github_actions = load(".env.aws-prod-github-actions.local", False)  # platform-actions GitHub App
+env_gdrive = load(".env.aws-prod-gdrive.local", False)  # Google Drive OAuth (oauth family)
 rds       = load(".env.aws-prod-rds.local", True)
 opensearch= load(".env.aws-prod-opensearch.local", True)
 qdrant    = load(".env.aws-prod-qdrant.local", True)
@@ -190,6 +219,37 @@ def composed(k):   return {"REDIS_URI": REDIS_URI, "REDIS_CACHE_URI": REDIS_CACH
 # keeps rotation single-point.
 def from_litellm_master(k): return val("LITELLM_MASTER_KEY")
 
+# GitHub App (oauth family): the PEM rides the operator file base64-wrapped
+# (multi-line values cannot live in a KEY=VALUE file); decode + sanity-check
+# HERE so a truncated/corrupted paste fails the run, not the oauth task at
+# first github flow (github.rs unwraps with no diagnostic). Shared by both
+# GitHub Apps - one helper, per-app env/key/filename.
+def decode_pem_source(env, b64_key, source):
+    b64 = env.get(b64_key)
+    if not b64:
+        return None, source
+    try:
+        pem = base64.b64decode(b64, validate=True).decode("ascii")
+    except Exception as e:
+        sys.exit(f"FATAL: {b64_key} is not valid base64/ascii: {e}")
+    if not pem.startswith("-----BEGIN") or "PRIVATE KEY-----" not in pem:
+        sys.exit(f"FATAL: {b64_key} does not decode to a PEM private key")
+    return pem, f"{source} (B64-decoded)"
+
+def from_github(k): return env_github.get(k), ".env.aws-prod-github.local"
+def from_github_pem(k):
+    return decode_pem_source(env_github, "OAUTH_GITHUB_APP_PRIVATE_KEY_B64", ".env.aws-prod-github.local")
+
+# platform_actions GitHub App - same wrap/check contract, separate file/keys.
+def from_github_actions(k):
+    return env_github_actions.get(k), ".env.aws-prod-github-actions.local"
+def from_github_actions_pem(k):
+    return decode_pem_source(env_github_actions, "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_B64", ".env.aws-prod-github-actions.local")
+
+# Google Drive OAuth - plain id/secret pair, no PEM wrap.
+def from_gdrive(k):
+    return env_gdrive.get(k), ".env.aws-prod-gdrive.local"
+
 REQUIRED_FRONT = [
     "FRONT_DATABASE_URI", "CONNECTORS_DATABASE_URI", "CORE_DATABASE_URI",
     "FRONT_DATABASE_READ_REPLICA_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",
@@ -209,6 +269,11 @@ REQUIRED_FRONT = [
     # front task-def secrets blocks) - resolved from the SAME source value
     # as the litellm family's LITELLM_MASTER_KEY (see dispatch below).
     "DUST_MANAGED_LITELLM_API_KEY",
+    # Google Drive OAuth (2026-09-08): the client ID builds the authorize
+    # URL - public value, but PAIRED with the oauth family's Drive secret
+    # (one operator file feeds both families via the gdrive dispatch below,
+    # so the pair cannot diverge; WORKOS_CLIENT_ID precedent).
+    "OAUTH_GOOGLE_DRIVE_CLIENT_ID",
 ]
 # NOTE: WORKOS_API_HOSTNAME and WORKOS_SESSION_COOKIE_DOMAIN are plain
 # task-def env in ecs_app.tf (public config, not secrets) - do NOT add them
@@ -242,6 +307,16 @@ def build(secret, required, optional):
             add(k, from_qd)
         elif k == "DUST_MANAGED_LITELLM_API_KEY":
             add(k, from_litellm_master)
+        elif k == "OAUTH_GITHUB_APP_CLIENT_ID":
+            add(k, from_github)
+        elif k == "OAUTH_GITHUB_APP_PRIVATE_KEY":
+            add(k, from_github_pem)
+        elif k == "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID":
+            add(k, from_github_actions)
+        elif k == "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY":
+            add(k, from_github_actions_pem)
+        elif k in ("OAUTH_GOOGLE_DRIVE_CLIENT_ID", "OAUTH_GOOGLE_DRIVE_CLIENT_SECRET"):
+            add(k, from_gdrive)
         else:
             add(k, val)
     if errors:
@@ -259,10 +334,24 @@ p, m = build("core",
     ["CORE_DATABASE_URI", "ELASTICSEARCH_PASSWORD", "QDRANT_CLUSTER_0_API_KEY", "REDIS_URI"], [])
 secrets["core"] = (p, m)
 
-p, m = build("oauth", ["OAUTH_DATABASE_URI", "OAUTH_ENCRYPTION_KEY", "REDIS_URI"], [])
-# Provider client secrets (OAUTH_*_CLIENT_SECRET) are deliberately NOT
-# wired: ECS secrets blocks are static and the per-provider set is dynamic.
-# Enabling a provider = add the key here AND a task-def secrets entry.
+p, m = build("oauth",
+    ["OAUTH_DATABASE_URI", "OAUTH_ENCRYPTION_KEY", "REDIS_URI",
+     # GitHub App (2026-09-07, first wired OAuth provider): JWT iss + signing
+     # key for the installation-token exchange (github.rs). The slug is NOT
+     # here - it is plain front task-def env (public value).
+     "OAUTH_GITHUB_APP_CLIENT_ID", "OAUTH_GITHUB_APP_PRIVATE_KEY",
+     # platform_actions GitHub App (same day): the assistant's WRITE tools
+     # (issues / PR reviews). Separate app so the read-only data-source
+     # connector stays read-only. Slug likewise plain front env.
+     "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID",
+     "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY",
+     # Google Drive OAuth (2026-09-08): plain client-id/secret pair (no PEM,
+     # no webhook - delta-poll sync). The picker API key is PUBLIC browser
+     # material and rides plain front env, not this secret.
+     "OAUTH_GOOGLE_DRIVE_CLIENT_ID", "OAUTH_GOOGLE_DRIVE_CLIENT_SECRET"], [])
+# Other providers follow the same one-at-a-time pattern: add the key here
+# AND a task-def secrets entry (ECS secrets blocks are static - never a
+# dynamic per-provider set).
 secrets["oauth"] = (p, m)
 
 p, m = build("temporal-datadog", ["DD_API_KEY"], [])
