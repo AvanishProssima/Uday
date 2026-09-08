@@ -964,6 +964,11 @@ resource "aws_ecs_task_definition" "oauth" {
         # .env.aws-prod-github-actions.local).
         { name = "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID::" },
         { name = "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY::" },
+        # Google Drive OAuth (2026-09-08): plain id/secret exchange, no PEM
+        # wrapper, no webhook (delta-poll sync) (source:
+        # .env.aws-prod-gdrive.local).
+        { name = "OAUTH_GOOGLE_DRIVE_CLIENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_GOOGLE_DRIVE_CLIENT_ID::" },
+        { name = "OAUTH_GOOGLE_DRIVE_CLIENT_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["oauth"].arn}:OAUTH_GOOGLE_DRIVE_CLIENT_SECRET::" },
       ]
 
       # D8: Datadog via the log_router (see (4b)) - logs-only family.
@@ -1654,6 +1659,14 @@ locals {
       # installations/new). Same public-slug contract as above; a second app
       # so the data-source app stays read-only.
       { name = "OAUTH_GITHUB_APP_PLATFORM_ACTIONS", value = "prossimaai-uday-capabilities" },
+      # Google Drive (2026-09-08): the client ID builds the accounts.google
+      # .com authorize URL (public - it appears in every consent URL); the
+      # Picker key is a PUBLIC browser key the folder-selection UI loads
+      # (front-api /google_drive/picker_token). The client SECRET is the
+      # only Drive secret and rides the oauth family shell. Both are lazy
+      # getters: absent values 500 the Drive setup/picker routes only.
+      { name = "OAUTH_GOOGLE_DRIVE_CLIENT_ID", value = "1008992785046-vbni5r5tfr8o8frkacse7jh5i21h3ln7.apps.googleusercontent.com" },
+      { name = "GOOGLE_DRIVE_PICKER_API_KEY", value = "AIzaSyC2ujFHTJFnFNcpcy7E3kyXERze6imNU_Q" },
       { name = "TEMPORAL_ADDRESS", value = local.temporal_address_dns },
       { name = "TEMPORAL_MTLS", value = "off" },
       { name = "TEMPORAL_NAMESPACE", value = "default" },

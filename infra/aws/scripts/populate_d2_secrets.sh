@@ -143,7 +143,7 @@ for name in (
     ".env", ".env.aws-prod-d2.local", ".env.aws-prod-rds.local",
     ".env.aws-prod-opensearch.local", ".env.aws-prod-qdrant.local",
     ".env.aws-prod-redis.local", ".env.aws-prod-github.local",
-    ".env.aws-prod-github-actions.local",
+    ".env.aws-prod-github-actions.local", ".env.aws-prod-gdrive.local",
 ):
     path = os.path.join(root, name)
     if os.path.exists(path) and (stat.S_IMODE(os.stat(path).st_mode) & 0o077):
@@ -153,6 +153,7 @@ env_dev   = load(".env", True)
 env_d2    = load(".env.aws-prod-d2.local", False)   # per-key overrides
 env_github= load(".env.aws-prod-github.local", False)  # GitHub App (oauth family)
 env_github_actions = load(".env.aws-prod-github-actions.local", False)  # platform-actions GitHub App
+env_gdrive = load(".env.aws-prod-gdrive.local", False)  # Google Drive OAuth (oauth family)
 rds       = load(".env.aws-prod-rds.local", True)
 opensearch= load(".env.aws-prod-opensearch.local", True)
 qdrant    = load(".env.aws-prod-qdrant.local", True)
@@ -230,6 +231,8 @@ def from_github_pem(k):
 # platform_actions GitHub App - same wrap/check contract, separate file/keys.
 def from_github_actions(k):
     return env_github_actions.get(k), ".env.aws-prod-github-actions.local"
+def from_gdrive(k):
+    return env_gdrive.get(k), ".env.aws-prod-gdrive.local"
 def from_github_actions_pem(k):
     b64 = env_github_actions.get("OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_B64")
     if not b64:
@@ -303,6 +306,8 @@ def build(secret, required, optional):
             add(k, from_github_actions)
         elif k == "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY":
             add(k, from_github_actions_pem)
+        elif k in ("OAUTH_GOOGLE_DRIVE_CLIENT_ID", "OAUTH_GOOGLE_DRIVE_CLIENT_SECRET"):
+            add(k, from_gdrive)
         else:
             add(k, val)
     if errors:
@@ -330,7 +335,11 @@ p, m = build("oauth",
      # (issues / PR reviews). Separate app so the read-only data-source
      # connector stays read-only. Slug likewise plain front env.
      "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID",
-     "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY"], [])
+     "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY",
+     # Google Drive OAuth (2026-09-08): plain client-id/secret pair (no PEM,
+     # no webhook - delta-poll sync). The picker API key is PUBLIC browser
+     # material and rides plain front env, not this secret.
+     "OAUTH_GOOGLE_DRIVE_CLIENT_ID", "OAUTH_GOOGLE_DRIVE_CLIENT_SECRET"], [])
 # Other providers follow the same one-at-a-time pattern: add the key here
 # AND a task-def secrets entry (ECS secrets blocks are static - never a
 # dynamic per-provider set).
