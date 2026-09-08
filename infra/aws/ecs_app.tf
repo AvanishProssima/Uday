@@ -103,7 +103,11 @@ locals {
       # the first wired provider - 2026-09-07) +
       # OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID /
       # OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY (the write-tools
-      # GitHub App, same day). Other providers follow the same enabling
+      # GitHub App, same day) + OAUTH_GOOGLE_DRIVE_CLIENT_ID /
+      # OAUTH_GOOGLE_DRIVE_CLIENT_SECRET (Google Drive, 2026-09-08 - the
+      # client id ALSO rides the front family: the one gdrive operator
+      # file feeds both, so the authorize/token pair cannot diverge).
+      # Other providers follow the same enabling
       # pattern: add the key to the populate script's oauth family AND a
       # task-def secrets entry (ECS secrets blocks are static, so a provider
       # is wired one at a time, never a dynamic set).
