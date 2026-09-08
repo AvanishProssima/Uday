@@ -14,6 +14,8 @@ import { getFilePreviewDirectiveInstruction } from "@app/lib/markdown/file_previ
 import logger from "@app/logger/logger";
 import { Err, Ok } from "@app/types/shared/result";
 import {
+  collectExtractionOutput,
+  isEmptyTextExtraction,
   isTextExtractionSupportedContentType,
   TextExtraction,
 } from "@app/types/shared/text_extraction";
@@ -93,11 +95,9 @@ export async function extractTextHandler(
     );
   }
 
-  const chunks: Buffer[] = [];
+  let extractedContent: Buffer;
   try {
-    for await (const chunk of extractedStream) {
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-    }
+    extractedContent = await collectExtractionOutput(extractedStream);
   } catch (err) {
     return new Err(
       new MCPError(
@@ -107,10 +107,9 @@ export async function extractTextHandler(
     );
   }
 
-  const extractedContent = Buffer.concat(chunks);
   const outputPath = deriveExtractedPath(path);
 
-  if (extractedContent.toString("utf-8").trim().length === 0) {
+  if (isEmptyTextExtraction(extractedContent)) {
     // An empty success is indistinguishable from a broken extraction pipeline
     // (#173: the model read a 0-byte file and answered with no document
     // content), so it must surface as an error instead of a written file.

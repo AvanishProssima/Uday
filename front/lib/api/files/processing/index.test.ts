@@ -7,35 +7,11 @@ import {
 import { FileFactory } from "@app/tests/utils/FileFactory";
 import { createResourceTest } from "@app/tests/utils/generic_resource_tests";
 import { fileStorageMock } from "@app/tests/utils/mocks/file_storage";
-import { Readable } from "stream";
+import { textExtractionMock } from "@app/tests/utils/mocks/text_extraction";
 import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Controls what the (mocked) TextExtraction stream emits, so the extraction
-// tests can cover the empty-result path without a Tika service. Hoisted
-// because the vi.mock factory runs before module-level initializers.
-const extraction = vi.hoisted(() => ({
-  outputChunks: ["$pdfPage: 0\nSYNTHETIC FACTORY LIMITED"],
-}));
-
-vi.mock("@app/types/shared/text_extraction", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@app/types/shared/text_extraction")>();
-  return {
-    ...actual,
-    TextExtraction: class {
-      constructor(
-        _url: string,
-        _options: { enableOcr: boolean; logger: unknown }
-      ) {}
-      async fromStream(
-        _fileStream: Readable,
-        _contentType: string
-      ): Promise<Readable> {
-        return Readable.from(extraction.outputChunks);
-      }
-    },
-  };
-});
+// The extraction client is the globally-registered singleton mock
+// (vite.setup.ts); tests control its output through textExtractionMock.
 
 // Mock config to provide required env vars.
 vi.mock("@app/lib/api/config", async (importOriginal) => {
@@ -500,7 +476,10 @@ describe("other use cases", () => {
 describe("text extraction processing (upsert_document / folders_document)", () => {
   beforeEach(() => {
     fileStorageMock.reset();
-    extraction.outputChunks = ["$pdfPage: 0\nSYNTHETIC FACTORY LIMITED"];
+    textExtractionMock.reset();
+    textExtractionMock.setOutputChunks([
+      "$pdfPage: 0\nSYNTHETIC FACTORY LIMITED",
+    ]);
   });
 
   it("stores the extracted text as the processed version", async () => {
@@ -534,7 +513,7 @@ describe("text extraction processing (upsert_document / folders_document)", () =
   });
 
   it("fails the file on a zero-text extraction, storing no processed version", async () => {
-    extraction.outputChunks = [""];
+    textExtractionMock.setOutputChunks([""]);
 
     const { authenticator: auth } = await createResourceTest({
       role: "admin",

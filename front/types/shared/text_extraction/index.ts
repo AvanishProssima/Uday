@@ -91,6 +91,26 @@ function handlerForContentType(contentType: SupportedContentTypes): Handler {
   return contentTypeConfig[contentType]?.handler ?? DEFAULT_HANDLER;
 }
 
+// Collects an extraction stream into its full text output. The consumers that
+// must verify non-emptiness before persisting (the extract_text tool, upload
+// processing) buffer through this — an empty success is the #173 failure mode.
+export async function collectExtractionOutput(
+  stream: Readable
+): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
+}
+
+// Whitespace-only extraction output counts as no text: the transform streams
+// emit nothing for a page-less document, and the text handler returns bare
+// newlines for a text-less one.
+export function isEmptyTextExtraction(output: Buffer): boolean {
+  return output.toString("utf-8").trim().length === 0;
+}
+
 export class TextExtraction {
   constructor(
     readonly url: string,
@@ -146,7 +166,10 @@ export class TextExtraction {
 
     const expectedContentType = HANDLER_RESPONSE_CONTENT_TYPES[handler];
     const responseContentType = response.headers.get("content-type") ?? "";
-    if (!responseContentType.toLowerCase().startsWith(expectedContentType)) {
+    const mediaType = (responseContentType.split(";")[0] ?? "")
+      .trim()
+      .toLowerCase();
+    if (mediaType !== expectedContentType) {
       // A format mismatch here means the response would be parsed as the
       // wrong handler's output — historically the silently-empty-extraction
       // failure mode, so it must throw instead of reaching the transforms.

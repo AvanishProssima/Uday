@@ -1,8 +1,8 @@
 import { Readable } from "stream";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { TABLE_PREFIX } from "../../files";
 
-import { TextExtraction } from "./index";
+import type { TextExtraction } from "./index";
 
 const logger = {
   error: () => {},
@@ -10,6 +10,16 @@ const logger = {
   trace: () => {},
   warn: () => {},
 };
+
+// This suite tests the REAL client, so it must load the actual module even
+// under the default vitest config, where vite.setup.ts globally mocks
+// @app/types/shared/text_extraction for the rest of the suite.
+let TextExtractionClass: typeof TextExtraction;
+
+beforeAll(async () => {
+  ({ TextExtraction: TextExtractionClass } =
+    await vi.importActual<typeof import("./index")>("./index"));
+});
 
 const EXTRACTION_URL = "http://tika.test:9998";
 
@@ -92,7 +102,7 @@ function pdfStream(): Readable {
 }
 
 function client(enableOcr: boolean): TextExtraction {
-  return new TextExtraction(EXTRACTION_URL, { enableOcr, logger });
+  return new TextExtractionClass(EXTRACTION_URL, { enableOcr, logger });
 }
 
 afterEach(() => {

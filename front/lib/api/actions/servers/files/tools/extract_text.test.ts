@@ -4,36 +4,12 @@ import {
   setupProjectConversation,
 } from "@app/tests/utils/conversation_test_factories";
 import { fileStorageMock } from "@app/tests/utils/mocks/file_storage";
+import { textExtractionMock } from "@app/tests/utils/mocks/text_extraction";
 import assert from "assert";
-import { Readable } from "stream";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Controls what the (mocked) TextExtraction stream emits, so tests can
-// exercise the empty-result path without a Tika service. Hoisted because the
-// vi.mock factory runs before module-level initializers.
-const extraction = vi.hoisted(() => ({
-  outputChunks: ["$pdfPage: 0\nSYNTHETIC FACTORY LIMITED"],
-}));
-
-vi.mock("@app/types/shared/text_extraction", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@app/types/shared/text_extraction")>();
-  return {
-    ...actual,
-    TextExtraction: class {
-      constructor(
-        _url: string,
-        _options: { enableOcr: boolean; logger: unknown }
-      ) {}
-      async fromStream(
-        _fileStream: Readable,
-        _contentType: string
-      ): Promise<Readable> {
-        return Readable.from(extraction.outputChunks);
-      }
-    },
-  };
-});
+// The extraction client is the globally-registered singleton mock
+// (vite.setup.ts); tests control its output through textExtractionMock.
 
 // Mock config to provide required env vars (same pattern as the
 // file-processing suite).
@@ -51,7 +27,10 @@ vi.mock("@app/lib/api/config", async (importOriginal) => {
 describe("extractTextHandler", () => {
   beforeEach(() => {
     fileStorageMock.reset();
-    extraction.outputChunks = ["$pdfPage: 0\nSYNTHETIC FACTORY LIMITED"];
+    textExtractionMock.reset();
+    textExtractionMock.setOutputChunks([
+      "$pdfPage: 0\nSYNTHETIC FACTORY LIMITED",
+    ]);
     fileStorageMock.setFileExists(() => true);
     fileStorageMock.setFileMetadata((filePath) =>
       filePath.endsWith(".pdf")
@@ -86,7 +65,7 @@ describe("extractTextHandler", () => {
   });
 
   it("fails loud on a zero-text extraction: tracked error, no file written", async () => {
-    extraction.outputChunks = [""];
+    textExtractionMock.setOutputChunks([""]);
     const { auth, conversation } = await setupProjectConversation();
 
     const result = await extractTextHandler(
@@ -106,7 +85,7 @@ describe("extractTextHandler", () => {
   });
 
   it("fails loud when the extraction produces only whitespace", async () => {
-    extraction.outputChunks = ["\n\n", "  "];
+    textExtractionMock.setOutputChunks(["\n\n", "  "]);
     const { auth, conversation } = await setupProjectConversation();
 
     const result = await extractTextHandler(
