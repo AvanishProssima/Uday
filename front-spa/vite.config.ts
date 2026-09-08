@@ -246,6 +246,20 @@ export default defineConfig(({ mode }) => {
 
   const appDefinition = apps[appName];
 
+  // The SPA is statically hosted cross-origin from the API (Hostinger/Cloudflare
+  // vs api.<domain>): RegionContext's DEFAULT_URL (VITE_DUST_API_URL) is what
+  // makes clientFetch rewrite relative /api URLs to the API origin. An unset
+  // value bakes "" and every API call silently hits the static host (which
+  // answers 200 with the SPA fallback HTML) — the app spins forever. Dev serve
+  // keeps a proxy-free pass-through, so only production builds fail loud.
+  if (mode === "production" && !env.VITE_DUST_API_URL) {
+    throw new Error(
+      "VITE_DUST_API_URL is not set: production SPA builds bake it into RegionContext as the API base URL. " +
+        "Source the environment config first (CI: .github/configs/*/.env.<env> + the NEXT_PUBLIC_*→VITE_* mapping in deploy-spa.yaml; " +
+        "local: source .github/configs/us-central1/.env.prossima and map NEXT_PUBLIC_DUST_API_URL→VITE_DUST_API_URL)."
+    );
+  }
+
   // Map NEXT_PUBLIC_* env vars to process.env.NEXT_PUBLIC_* for compatibility
   const envVarDefines: Record<string, string> = {};
   for (const key of Object.keys(env)) {
