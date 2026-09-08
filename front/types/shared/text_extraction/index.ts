@@ -29,9 +29,11 @@ const supportedContentTypes = [
 
 type SupportedContentTypes = (typeof supportedContentTypes)[number];
 
+type Handler = "html" | "text";
+
 type ContentTypeConfig = {
   [key in SupportedContentTypes]?: {
-    handler: "html" | "text";
+    handler: Handler;
     transformer: "document" | "csv";
     selector: string;
   };
@@ -71,7 +73,23 @@ export function isTextExtractionSupportedContentType(
   return supportedContentTypes.includes(contentType as SupportedContentTypes);
 }
 
+const DEFAULT_HANDLER: Handler = "text";
+
 const DEFAULT_TIMEOUT_IN_MS = 300000;
+
+// The response content type each handler endpoint must serve. Tika decides
+// the format by endpoint path (/tika/html, /tika/text), never by negotiation:
+// the base /tika/ endpoint serves text/plain under Accept */* since Tika 4.0,
+// which the HTML transform silently discards page-less — every extraction
+// came back empty until this was pinned to the handler endpoints (#173).
+const HANDLER_RESPONSE_CONTENT_TYPES: Record<Handler, string> = {
+  html: "text/html",
+  text: "text/plain",
+};
+
+function handlerForContentType(contentType: SupportedContentTypes): Handler {
+  return contentTypeConfig[contentType]?.handler ?? DEFAULT_HANDLER;
+}
 
 export class TextExtraction {
   constructor(
@@ -94,8 +112,10 @@ export class TextExtraction {
     fileStream: Readable,
     contentType: SupportedContentTypes
   ): Promise<Readable> {
+    const handler = handlerForContentType(contentType);
+
     // eslint-disable-next-line no-restricted-globals
-    const response = await fetch(`${this.url}/tika/`, {
+    const response = await fetch(`${this.url}/tika/${handler}`, {
       method: "PUT",
       headers: {
         "Content-Type": contentType,
@@ -122,6 +142,17 @@ export class TextExtraction {
 
     if (!response.body) {
       throw new Error("Response body is null");
+    }
+
+    const expectedContentType = HANDLER_RESPONSE_CONTENT_TYPES[handler];
+    const responseContentType = response.headers.get("content-type") ?? "";
+    if (!responseContentType.toLowerCase().startsWith(expectedContentType)) {
+      // A format mismatch here means the response would be parsed as the
+      // wrong handler's output — historically the silently-empty-extraction
+      // failure mode, so it must throw instead of reaching the transforms.
+      throw new Error(
+        `Text extraction failed: unexpected response content type "${responseContentType}" from the Tika ${handler} endpoint (expected "${expectedContentType}").`
+      );
     }
 
     const responseStream = readableStreamToReadable(response.body);
