@@ -33,6 +33,15 @@
 #                                  OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID,
 #                                  OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_B64
 #                                  (same wrap/check contract as above).
+#   .env.aws-prod-gdrive.local     Google Drive OAuth (2026-09-08, third
+#                                  provider): OAUTH_GOOGLE_DRIVE_CLIENT_ID
+#                                  (feeds BOTH family payloads - the front
+#                                  family's authorize-URL getter and the
+#                                  oauth family's token exchange, so the
+#                                  pair can never diverge) and
+#                                  OAUTH_GOOGLE_DRIVE_CLIENT_SECRET (oauth
+#                                  family only). Plain values - no PEM wrap
+#                                  for this provider.
 #
 # Redis URIs are COMPOSED here (no app composes URIs from parts):
 #   rediss://default:<token>@<terraform output endpoint>
@@ -90,7 +99,7 @@ chmod 700 "$TMPDIR_D2"
 export D2_REPO_ROOT="${D2_REPO_ROOT:-$REPO_ROOT}"
 export D2_TMPDIR="$TMPDIR_D2"
 PY=$(cat <<'PYEOF'
-import json, os, re, stat, sys
+import base64, json, os, re, stat, sys
 
 root = os.environ["D2_REPO_ROOT"]
 tmp = os.environ["D2_TMPDIR"]
@@ -213,38 +222,33 @@ def from_litellm_master(k): return val("LITELLM_MASTER_KEY")
 # GitHub App (oauth family): the PEM rides the operator file base64-wrapped
 # (multi-line values cannot live in a KEY=VALUE file); decode + sanity-check
 # HERE so a truncated/corrupted paste fails the run, not the oauth task at
-# first github flow (github.rs unwraps with no diagnostic).
-def from_github(k): return env_github.get(k), ".env.aws-prod-github.local"
-def from_github_pem(k):
-    b64 = env_github.get("OAUTH_GITHUB_APP_PRIVATE_KEY_B64")
+# first github flow (github.rs unwraps with no diagnostic). Shared by both
+# GitHub Apps - one helper, per-app env/key/filename.
+def decode_pem_source(env, b64_key, source):
+    b64 = env.get(b64_key)
     if not b64:
-        return None, ".env.aws-prod-github.local"
-    import base64
+        return None, source
     try:
         pem = base64.b64decode(b64, validate=True).decode("ascii")
     except Exception as e:
-        sys.exit(f"FATAL: OAUTH_GITHUB_APP_PRIVATE_KEY_B64 is not valid base64/ascii: {e}")
+        sys.exit(f"FATAL: {b64_key} is not valid base64/ascii: {e}")
     if not pem.startswith("-----BEGIN") or "PRIVATE KEY-----" not in pem:
-        sys.exit("FATAL: OAUTH_GITHUB_APP_PRIVATE_KEY_B64 does not decode to a PEM private key")
-    return pem, ".env.aws-prod-github.local (B64-decoded)"
+        sys.exit(f"FATAL: {b64_key} does not decode to a PEM private key")
+    return pem, f"{source} (B64-decoded)"
+
+def from_github(k): return env_github.get(k), ".env.aws-prod-github.local"
+def from_github_pem(k):
+    return decode_pem_source(env_github, "OAUTH_GITHUB_APP_PRIVATE_KEY_B64", ".env.aws-prod-github.local")
 
 # platform_actions GitHub App - same wrap/check contract, separate file/keys.
 def from_github_actions(k):
     return env_github_actions.get(k), ".env.aws-prod-github-actions.local"
+def from_github_actions_pem(k):
+    return decode_pem_source(env_github_actions, "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_B64", ".env.aws-prod-github-actions.local")
+
+# Google Drive OAuth - plain id/secret pair, no PEM wrap.
 def from_gdrive(k):
     return env_gdrive.get(k), ".env.aws-prod-gdrive.local"
-def from_github_actions_pem(k):
-    b64 = env_github_actions.get("OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_B64")
-    if not b64:
-        return None, ".env.aws-prod-github-actions.local"
-    import base64
-    try:
-        pem = base64.b64decode(b64, validate=True).decode("ascii")
-    except Exception as e:
-        sys.exit(f"FATAL: OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_B64 is not valid base64/ascii: {e}")
-    if not pem.startswith("-----BEGIN") or "PRIVATE KEY-----" not in pem:
-        sys.exit("FATAL: OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_B64 does not decode to a PEM private key")
-    return pem, ".env.aws-prod-github-actions.local (B64-decoded)"
 
 REQUIRED_FRONT = [
     "FRONT_DATABASE_URI", "CONNECTORS_DATABASE_URI", "CORE_DATABASE_URI",
