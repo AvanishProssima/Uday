@@ -87,10 +87,6 @@ const HANDLER_RESPONSE_CONTENT_TYPES: Record<Handler, string> = {
   text: "text/plain",
 };
 
-function handlerForContentType(contentType: SupportedContentTypes): Handler {
-  return contentTypeConfig[contentType]?.handler ?? DEFAULT_HANDLER;
-}
-
 // Collects an extraction stream into its full text output. The consumers that
 // must verify non-emptiness before persisting (the extract_text tool, upload
 // processing) buffer through this — an empty success is the #173 failure mode.
@@ -132,7 +128,8 @@ export class TextExtraction {
     fileStream: Readable,
     contentType: SupportedContentTypes
   ): Promise<Readable> {
-    const handler = handlerForContentType(contentType);
+    const config = contentTypeConfig[contentType];
+    const handler = config?.handler ?? DEFAULT_HANDLER;
 
     // eslint-disable-next-line no-restricted-globals
     const response = await fetch(`${this.url}/tika/${handler}`, {
@@ -166,9 +163,7 @@ export class TextExtraction {
 
     const expectedContentType = HANDLER_RESPONSE_CONTENT_TYPES[handler];
     const responseContentType = response.headers.get("content-type") ?? "";
-    const mediaType = (responseContentType.split(";")[0] ?? "")
-      .trim()
-      .toLowerCase();
+    const mediaType = responseContentType.split(";")[0].trim().toLowerCase();
     if (mediaType !== expectedContentType) {
       // A format mismatch here means the response would be parsed as the
       // wrong handler's output — historically the silently-empty-extraction
@@ -180,13 +175,11 @@ export class TextExtraction {
 
     const responseStream = readableStreamToReadable(response.body);
 
-    const config = contentTypeConfig[contentType];
-
     if (config) {
       const { transformer, selector } = config;
       switch (transformer) {
         case "document": {
-          const prefix = pagePrefixesPerMimeType[contentType];
+          const prefix = pagePrefixesPerMimeType[contentType] ?? "";
           return transformStream(responseStream, prefix, selector);
         }
         case "csv": {

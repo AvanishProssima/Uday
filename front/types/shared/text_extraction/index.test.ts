@@ -180,6 +180,32 @@ describe("TextExtraction.fromStream", () => {
     });
   });
 
+  describe("PPT legacy (html handler, no page prefix entry)", () => {
+    it("emits slide text without an undefined page prefix", async () => {
+      stubTika((url: string) => {
+        if (url === `${EXTRACTION_URL}/tika/html`) {
+          return tikaResponse(
+            '<html xmlns="http://www.w3.org/1999/xhtml"><body><div class="slide-content"><p>Legacy slide text</p></div></body></html>',
+            "text/html;charset=utf-8"
+          );
+        }
+        return undefined;
+      });
+
+      const output = await collectStream(
+        await client(true).fromStream(
+          Readable.from([Buffer.from("synthetic ppt bytes")]),
+          "application/vnd.ms-powerpoint"
+        )
+      );
+
+      // application/vnd.ms-powerpoint has no pagePrefixesPerMimeType entry —
+      // the fallback must be an empty prefix, not "undefined".
+      expect(output).toContain("Legacy slide text");
+      expect(output).not.toContain("undefined");
+    });
+  });
+
   describe("XLSX (csv transformer)", () => {
     it("requests the /tika/html endpoint and emits CSV-shaped output", async () => {
       stubTika((url: string) => {

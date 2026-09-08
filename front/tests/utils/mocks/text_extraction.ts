@@ -30,7 +30,10 @@ class TextExtractionMock {
       url: string,
       options: { enableOcr: boolean; logger: unknown }
     ) => {
-      fromStream: ReturnType<typeof vi.fn>;
+      fromStream: (
+        fileStream: Readable,
+        contentType: string
+      ) => Promise<Readable>;
     };
   } {
     const mock = this;
@@ -40,7 +43,12 @@ class TextExtractionMock {
         _options: { enableOcr: boolean; logger: unknown }
       ) {}
 
-      fromStream = vi.fn(async () => Readable.from(mock._outputChunks));
+      async fromStream(
+        _fileStream: Readable,
+        _contentType: string
+      ): Promise<Readable> {
+        return Readable.from(mock._outputChunks);
+      }
     }
     return {
       isTextExtractionSupportedContentType: vi.fn().mockReturnValue(true),
