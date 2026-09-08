@@ -79,6 +79,10 @@ locals {
       #   master key - same value as the litellm family's LITELLM_MASTER_KEY;
       #   wired into the task-def secrets blocks with the D5 endpoint
       #   registration).
+      #   OAUTH_GOOGLE_DRIVE_CLIENT_ID (Google Drive authorize URL - public
+      #   value, but PAIRED with the oauth family's Drive client secret: the
+      #   one gdrive operator file feeds BOTH families, so the authorize-URL
+      #   /token-exchange pair cannot diverge on client recreation).
       # (Optional keys the script may also carry - unreferenced, inert until
       # a task-def secrets entry exists: E2B_DOMAIN,
       # VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET,
@@ -920,12 +924,18 @@ resource "aws_ecs_task_definition" "oauth" {
       # needs the key material) but ECS secrets inject env VARS only. The
       # wrapper materializes each injected PEM to /tmp, points the PATH var
       # at it, drops the raw secrets from the process env, then execs - the
-      # no-rebuild pattern of the core Qdrant CA wrapper (see above). Each
-      # lazy_static initializes on that app's FIRST flow, so a missing or
-      # invalid PEM 500s that use case only, never boot.
+      # no-rebuild pattern of the core Qdrant CA wrapper (see above). umask
+      # 077: the two PEM files are the plaintext keys at rest in the task,
+      # created 0600 to match the populate script's fail-closed posture on
+      # world-readable source files. Each lazy_static initializes on that
+      # app's FIRST flow, never at boot; a missing or invalid PEM is an
+      # oauth-side PANIC inside that request's handler (the unwrap chain),
+      # user-visibly a 500 of that flow alone - the front setup routes gate
+      # first (their getters read the front-env slugs, which fail before
+      # oauth is ever called).
       entrypoint = ["/bin/sh", "-c"]
       command = [
-        "printf '%s' \"$OAUTH_GITHUB_APP_PRIVATE_KEY\" > /tmp/github_app_private_key.pem && export OAUTH_GITHUB_APP_PRIVATE_KEY_PATH=/tmp/github_app_private_key.pem && unset OAUTH_GITHUB_APP_PRIVATE_KEY && printf '%s' \"$OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY\" > /tmp/github_app_platform_actions_private_key.pem && export OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_PATH=/tmp/github_app_platform_actions_private_key.pem && unset OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY && exec oauth",
+        "umask 077 && printf '%s' \"$OAUTH_GITHUB_APP_PRIVATE_KEY\" > /tmp/github_app_private_key.pem && export OAUTH_GITHUB_APP_PRIVATE_KEY_PATH=/tmp/github_app_private_key.pem && unset OAUTH_GITHUB_APP_PRIVATE_KEY && printf '%s' \"$OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY\" > /tmp/github_app_platform_actions_private_key.pem && export OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY_PATH=/tmp/github_app_platform_actions_private_key.pem && unset OAUTH_GITHUB_APP_PLATFORM_ACTIONS_PRIVATE_KEY && exec oauth",
       ]
 
       environment = [
@@ -1659,13 +1669,16 @@ locals {
       # installations/new). Same public-slug contract as above; a second app
       # so the data-source app stays read-only.
       { name = "OAUTH_GITHUB_APP_PLATFORM_ACTIONS", value = "prossimaai-uday-capabilities" },
-      # Google Drive (2026-09-08): the client ID builds the accounts.google
-      # .com authorize URL (public - it appears in every consent URL); the
-      # Picker key is a PUBLIC browser key the folder-selection UI loads
-      # (front-api /google_drive/picker_token). The client SECRET is the
-      # only Drive secret and rides the oauth family shell. Both are lazy
-      # getters: absent values 500 the Drive setup/picker routes only.
-      { name = "OAUTH_GOOGLE_DRIVE_CLIENT_ID", value = "1008992785046-vbni5r5tfr8o8frkacse7jh5i21h3ln7.apps.googleusercontent.com" },
+      # Google Drive (2026-09-08): the Picker key is a PUBLIC browser key the
+      # folder-selection UI loads (front-api /google_drive/picker_token) -
+      # safe as a TF literal ONLY with the Google-console REFERRER
+      # RESTRICTION applied to the key (an operator-side setting nothing
+      # here enforces; do not copy this pattern for an unrestricted key).
+      # The Drive client ID + client secret ride the SECRETS instead (front
+      # family here + oauth family, both resolved from the one
+      # .env.aws-prod-gdrive.local operator file - the pair can never
+      # diverge); both are lazy getters: absent values 500 the Drive
+      # setup/picker routes only, never boot.
       { name = "GOOGLE_DRIVE_PICKER_API_KEY", value = "AIzaSyC2ujFHTJFnFNcpcy7E3kyXERze6imNU_Q" },
       { name = "TEMPORAL_ADDRESS", value = local.temporal_address_dns },
       { name = "TEMPORAL_MTLS", value = "off" },
@@ -1739,6 +1752,13 @@ locals {
     { name = "DUST_DEVELOPERS_SECRETS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_DEVELOPERS_SECRETS_SECRET::" },
     { name = "DUST_MCP_SERVER_CREDENTIALS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MCP_SERVER_CREDENTIALS_SECRET::" },
     { name = "DUST_INVITE_TOKEN_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_INVITE_TOKEN_SECRET::" },
+    # Google Drive OAuth client ID (2026-09-08, review round 1): builds the
+    # consent URL. A public value, but PAIRED with the oauth family's Drive
+    # client secret - both families resolve from the ONE gdrive operator
+    # file via the populate script, so recreating the Google OAuth client
+    # updates both sides together (WORKOS_CLIENT_ID precedent; the PR-1 TF
+    # literal was the divergence hazard this replaces).
+    { name = "OAUTH_GOOGLE_DRIVE_CLIENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:OAUTH_GOOGLE_DRIVE_CLIENT_ID::" },
   ]
 }
 

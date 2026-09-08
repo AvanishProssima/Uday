@@ -269,6 +269,11 @@ REQUIRED_FRONT = [
     # front task-def secrets blocks) - resolved from the SAME source value
     # as the litellm family's LITELLM_MASTER_KEY (see dispatch below).
     "DUST_MANAGED_LITELLM_API_KEY",
+    # Google Drive OAuth (2026-09-08): the client ID builds the authorize
+    # URL - public value, but PAIRED with the oauth family's Drive secret
+    # (one operator file feeds both families via the gdrive dispatch below,
+    # so the pair cannot diverge; WORKOS_CLIENT_ID precedent).
+    "OAUTH_GOOGLE_DRIVE_CLIENT_ID",
 ]
 # NOTE: WORKOS_API_HOSTNAME and WORKOS_SESSION_COOKIE_DOMAIN are plain
 # task-def env in ecs_app.tf (public config, not secrets) - do NOT add them
