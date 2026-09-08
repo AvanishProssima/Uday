@@ -29,9 +29,11 @@ const supportedContentTypes = [
 
 type SupportedContentTypes = (typeof supportedContentTypes)[number];
 
+type Handler = "html" | "text";
+
 type ContentTypeConfig = {
   [key in SupportedContentTypes]?: {
-    handler: "html" | "text";
+    handler: Handler;
     transformer: "document" | "csv";
     selector: string;
   };
@@ -71,7 +73,39 @@ export function isTextExtractionSupportedContentType(
   return supportedContentTypes.includes(contentType as SupportedContentTypes);
 }
 
+const DEFAULT_HANDLER: Handler = "text";
+
 const DEFAULT_TIMEOUT_IN_MS = 300000;
+
+// The response content type each handler endpoint must serve. Tika decides
+// the format by endpoint path (/tika/html, /tika/text), never by negotiation:
+// the base /tika/ endpoint serves text/plain under Accept */* since Tika 4.0,
+// which the HTML transform silently discards page-less — every extraction
+// came back empty until this was pinned to the handler endpoints (#173).
+const HANDLER_RESPONSE_CONTENT_TYPES: Record<Handler, string> = {
+  html: "text/html",
+  text: "text/plain",
+};
+
+// Collects an extraction stream into its full text output. The consumers that
+// must verify non-emptiness before persisting (the extract_text tool, upload
+// processing) buffer through this — an empty success is the #173 failure mode.
+export async function collectExtractionOutput(
+  stream: Readable
+): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
+}
+
+// Whitespace-only extraction output counts as no text: the transform streams
+// emit nothing for a page-less document, and the text handler returns bare
+// newlines for a text-less one.
+export function isEmptyTextExtraction(output: Buffer): boolean {
+  return output.toString("utf-8").trim().length === 0;
+}
 
 export class TextExtraction {
   constructor(
@@ -94,8 +128,11 @@ export class TextExtraction {
     fileStream: Readable,
     contentType: SupportedContentTypes
   ): Promise<Readable> {
+    const config = contentTypeConfig[contentType];
+    const handler = config?.handler ?? DEFAULT_HANDLER;
+
     // eslint-disable-next-line no-restricted-globals
-    const response = await fetch(`${this.url}/tika/`, {
+    const response = await fetch(`${this.url}/tika/${handler}`, {
       method: "PUT",
       headers: {
         "Content-Type": contentType,
@@ -124,15 +161,25 @@ export class TextExtraction {
       throw new Error("Response body is null");
     }
 
-    const responseStream = readableStreamToReadable(response.body);
+    const expectedContentType = HANDLER_RESPONSE_CONTENT_TYPES[handler];
+    const responseContentType = response.headers.get("content-type") ?? "";
+    const mediaType = responseContentType.split(";")[0].trim().toLowerCase();
+    if (mediaType !== expectedContentType) {
+      // A format mismatch here means the response would be parsed as the
+      // wrong handler's output — historically the silently-empty-extraction
+      // failure mode, so it must throw instead of reaching the transforms.
+      throw new Error(
+        `Text extraction failed: unexpected response content type "${responseContentType}" from the Tika ${handler} endpoint (expected "${expectedContentType}").`
+      );
+    }
 
-    const config = contentTypeConfig[contentType];
+    const responseStream = readableStreamToReadable(response.body);
 
     if (config) {
       const { transformer, selector } = config;
       switch (transformer) {
         case "document": {
-          const prefix = pagePrefixesPerMimeType[contentType];
+          const prefix = pagePrefixesPerMimeType[contentType] ?? "";
           return transformStream(responseStream, prefix, selector);
         }
         case "csv": {

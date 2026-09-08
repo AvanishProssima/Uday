@@ -176,11 +176,17 @@ vi.mock("@app/lib/file_storage", async () => {
 });
 
 // Mock TextExtraction (Tika) - must be at module level to avoid connecting to Tika.
+// Partial mock: the real module's pure helpers (collectExtractionOutput,
+// isEmptyTextExtraction, ...) stay real; only the HTTP-touching pieces are
+// replaced (same shape as the file_storage mock above).
 vi.mock("@app/types/shared/text_extraction", async () => {
+  const actual = await vi.importActual<
+    typeof import("@app/types/shared/text_extraction")
+  >("@app/types/shared/text_extraction");
   const { mockTextExtraction } = await import(
     "@app/tests/utils/mocks/text_extraction"
   );
-  return mockTextExtraction();
+  return { ...actual, ...mockTextExtraction() };
 });
 
 // Mock sandbox provider - must be at module level
