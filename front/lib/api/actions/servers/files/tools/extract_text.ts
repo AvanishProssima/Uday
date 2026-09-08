@@ -110,6 +110,18 @@ export async function extractTextHandler(
   const extractedContent = Buffer.concat(chunks);
   const outputPath = deriveExtractedPath(path);
 
+  if (extractedContent.toString("utf-8").trim().length === 0) {
+    // An empty success is indistinguishable from a broken extraction pipeline
+    // (#173: the model read a 0-byte file and answered with no document
+    // content), so it must surface as an error instead of a written file.
+    return new Err(
+      new MCPError(
+        `Text extraction returned no text for \`${path}\`. The document may be an image-only scan, or its text layer could not be read.`,
+        { tracked: true }
+      )
+    );
+  }
+
   const writeResult = await dustFs.write(
     outputPath,
     extractedContent,
