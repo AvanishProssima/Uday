@@ -13,10 +13,6 @@ const AVATAR_IMG_MAX_SIZE_PIXELS = 256;
 const BRANDING_LOGO_MAX_SIZE_PIXELS = 512;
 const BRANDING_FAVICON_MAX_SIZE_PIXELS = 256;
 
-// Content types sharp can decode but not encode: their processed version is
-// PNG (same treatment as SVG rasterization).
-const PNG_CONVERTING_CONTENT_TYPES = new Set(["image/bmp"]);
-
 function getMaxSizePixels(file: FileResource): number {
   if (file.useCase === "avatar") {
     return AVATAR_IMG_MAX_SIZE_PIXELS;
@@ -126,25 +122,24 @@ async function resizeRasterImage(
     );
   }
 
-  // Formats sharp can decode but not encode convert to PNG, like the SVG path.
-  const convertToPng = PNG_CONVERTING_CONTENT_TYPES.has(file.contentType);
-
   try {
+    // Sharp's prebuilt binaries decode jpeg/png/gif/webp (and encode them), so
+    // the processed version keeps the input format. BMP/ICO are NOT decodable
+    // by these prebuilds: small ones never reach this resize branch (ICO is
+    // capped at 256px by the format; small BMPs take the copy path above), and
+    // an oversized BMP fails loudly at sharp's decoder here.
     const readStream = file.getReadStream({ auth, version: "original" });
     const writeStream = file.getWriteStream({
       auth,
       version: "processed",
-      overrideContentType: convertToPng ? "image/png" : undefined,
-    });
-
-    const resize = sharp().resize(maxSizePixels, maxSizePixels, {
-      fit: "inside",
-      withoutEnlargement: true,
     });
 
     await pipeline(
       readStream,
-      convertToPng ? resize.png() : resize,
+      sharp().resize(maxSizePixels, maxSizePixels, {
+        fit: "inside",
+        withoutEnlargement: true,
+      }),
       writeStream
     );
     return new Ok(undefined);
