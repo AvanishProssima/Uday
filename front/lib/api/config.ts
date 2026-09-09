@@ -276,6 +276,12 @@ const config = {
   getEgressProxyTlsName: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("EGRESS_PROXY_TLS_NAME");
   },
+  getBrowserlessBaseUrl: (): string => {
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("BROWSERLESS_BASE_URL") ??
+      "https://production-sfo.browserless.io"
+    );
+  },
   getEgressPolicyBucket: (): string => {
     return EnvironmentConfig.getEnvVariable("EGRESS_PROXY_POLICY_BUCKET");
   },

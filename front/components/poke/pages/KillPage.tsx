@@ -16,6 +16,7 @@ import {
   CloudArrowLeftRight,
   CreditCard01,
   Fire,
+  Globe02,
   OpenaiLogo,
   PauseCircle,
   RefreshCw02,
@@ -61,6 +62,12 @@ const KILL_SWITCH_DEFINITIONS: Record<KillSwitchType, KillSwitchDefinition> = {
     description:
       "Disable Firecrawl for web browsing and use Spider.cloud instead.",
     icon: Fire,
+  },
+  global_disable_browserless: {
+    title: "Browserless",
+    description:
+      "Disable the Browserless browser-based web browsing provider and fall back to the static scrapers.",
+    icon: Globe02,
   },
   global_dust_agents_fallback: {
     title: "Uday Agents Fallback Provider",

@@ -29,9 +29,11 @@ import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import {
   browseUrls,
   isBrowseScrapeSuccessResponse,
+  resolveBrowseProvider,
 } from "@app/lib/utils/webbrowse";
 import { webSearch } from "@app/lib/utils/websearch";
 import logger from "@app/logger/logger";
+import { dustManagedServiceCredentials } from "@app/types/api/credentials";
 import { GPT_4O_MODEL_CONFIG } from "@app/types/assistant/models/openai";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
@@ -130,27 +132,30 @@ async function handleWebbrowser(
     isLightServerSideMCPToolConfiguration(toolConfiguration) &&
     toolConfiguration.additionalConfiguration[USE_SUMMARY_SWITCH] === true;
 
-  const isFirecrawlDisabled = await KillSwitchResource.isKillSwitchEnabled(
-    "global_disable_firecrawl"
-  );
+  const [isFirecrawlDisabled, isBrowserlessDisabled] = await Promise.all([
+    KillSwitchResource.isKillSwitchEnabled("global_disable_firecrawl"),
+    KillSwitchResource.isKillSwitchEnabled("global_disable_browserless"),
+  ]);
+  const managedCredentials = dustManagedServiceCredentials();
 
   const rawBrowseProvider = (
     (extra.auth.getNonNullableWorkspace().metadata as WorkspaceMetadata) ?? {}
   ).webBrowseProvider;
-  if (
-    rawBrowseProvider !== undefined &&
-    !isWebBrowseProvider(rawBrowseProvider)
-  ) {
+  const { provider: browsingProvider, invalidOverride } = resolveBrowseProvider(
+    {
+      rawBrowseProvider,
+      isValidProvider: isWebBrowseProvider,
+      isFirecrawlDisabled,
+      isBrowserlessDisabled,
+      hasBrowserlessCredentials: managedCredentials.BROWSERLESS_API_KEY !== "",
+    }
+  );
+  if (invalidOverride) {
     logger.warn(
       { rawBrowseProvider },
       "Invalid webBrowseProvider in workspace metadata"
     );
   }
-  const browsingProvider = isWebBrowseProvider(rawBrowseProvider)
-    ? rawBrowseProvider
-    : isFirecrawlDisabled
-      ? "spider"
-      : "firecrawl";
 
   const results = await browseUrls(urls, 8, "markdown", {
     screenshotMode,

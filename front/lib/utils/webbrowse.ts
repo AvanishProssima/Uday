@@ -1,10 +1,19 @@
 import { extractTextFromBuffer } from "@app/lib/actions/mcp_internal_actions/utils/attachment_processing";
+import config from "@app/lib/api/config";
+import type { WebBrowseProvider } from "@app/lib/api/workspace";
 import { clientFetch } from "@app/lib/egress/client";
 import { untrustedFetch } from "@app/lib/egress/server";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import logger from "@app/logger/logger";
 import { dustManagedServiceCredentials } from "@app/types/api/credentials";
+import { assertNever } from "@app/types/shared/utils/assert_never";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
+import {
+  isNumber,
+  isRecord,
+  isString,
+  isStringArray,
+} from "@app/types/shared/utils/general";
 import type {
   ErrorResponse,
   ScrapeParams,
@@ -16,6 +25,12 @@ import Exa from "exa-js";
 const credentials = dustManagedServiceCredentials();
 
 const SPIDER_API_BASE_URL = "https://api.spider.cloud";
+
+// Per-strategy-attempt timeout sent to browserless smart-scrape; the overall
+// abort below leaves room for its escalating strategy chain
+// (http-fetch → http-proxy → browser → browser-captcha).
+const BROWSERLESS_ATTEMPT_TIMEOUT_MS = 30_000;
+const BROWSERLESS_REQUEST_TIMEOUT_MS = 120_000;
 
 const BINARY_CONTENT_TYPE_PREFIXES = [
   "image/",
@@ -113,7 +128,7 @@ const fetchPdf = async (
     if (extractionResult.isErr()) {
       logger.error(
         { url, error: extractionResult.error },
-        "[Firecrawl] Text extraction failed"
+        "[WebBrowse] PDF text extraction failed"
       );
       return {
         error: `Failed to extract text from PDF: ${extractionResult.error}`,
@@ -124,7 +139,7 @@ const fetchPdf = async (
 
     logger.info(
       { url, textLength: extractionResult.value.length },
-      "[Firecrawl] Successfully extracted text from PDF"
+      "[WebBrowse] Successfully extracted text from PDF"
     );
 
     return {
@@ -135,7 +150,7 @@ const fetchPdf = async (
       url,
     };
   } catch (error) {
-    logger.error({ url, error }, "[Firecrawl] Unexpected error");
+    logger.error({ url, error }, "[WebBrowse] PDF download unexpected error");
     return {
       error: normalizeError(error).message,
       status: 500,
@@ -145,8 +160,9 @@ const fetchPdf = async (
 };
 
 /**
- * Makes a HEAD request to check if the URL points to binary content
- * Returns null if the check fails (to allow proceeding with scraping)
+ * Makes a HEAD request to check if the URL points to binary content.
+ * Returns null if the check itself fails - the caller then FAILS CLOSED
+ * (per-URL "unable to check" error) rather than scraping blind.
  */
 const checkForBinaryContent = async (
   url: string
@@ -204,6 +220,85 @@ export function isBrowseScrapeSuccessResponse(
   return "markdown" in response || "html" in response;
 }
 
+/**
+ * Provider-agnostic pre-checks, run before any browse provider is invoked:
+ * binary content is rejected outright, and PDFs are extracted through the
+ * local Tika pipeline rather than a remote scrape.
+ *
+ * Returns null when the URL should proceed to the selected provider.
+ */
+export const performPreBrowseChecks = async (
+  url: string
+): Promise<BrowseScrapeSuccessResponse | BrowseScrapeErrorResponse | null> => {
+  const binaryCheck = await checkForBinaryContent(url);
+  if (!binaryCheck) {
+    return {
+      error: `Unable to check url's content type before scraping, skipping.`,
+      status: 500,
+      url,
+    };
+  }
+  if (binaryCheck.isBinary) {
+    logger.info({ url, binaryCheck }, "[WebBrowse] Skipping binary content");
+
+    return {
+      error: `Scrapping: Binary content detected (Content-Type: ${binaryCheck.contentType}), not supported.`,
+      status: binaryCheck.status,
+      url,
+    };
+  }
+
+  if (isPdfContent(binaryCheck.contentType, url)) {
+    logger.info(
+      { url },
+      "[WebBrowse] PDF detected, extracting directly via Tika"
+    );
+    return fetchPdf(url);
+  }
+
+  return null;
+};
+
+export type BrowseProviderResolution = {
+  provider: WebBrowseProvider;
+  invalidOverride: boolean;
+};
+
+/**
+ * Pure browse-provider resolution shared by the webbrowser tool handler:
+ * a valid workspace override always wins; otherwise browserless (the
+ * real-browser provider) is selected whenever it is configured and not
+ * kill-switched; deployments without the browserless key keep the
+ * historical firecrawl default with its spider kill-switch fallback.
+ * `invalidOverride` flags a set-but-invalid workspace value so the caller
+ * can warn (kept out of this function to stay side-effect free).
+ */
+export const resolveBrowseProvider = ({
+  rawBrowseProvider,
+  isValidProvider,
+  isFirecrawlDisabled,
+  isBrowserlessDisabled,
+  hasBrowserlessCredentials,
+}: {
+  rawBrowseProvider: unknown;
+  isValidProvider: (value: unknown) => value is WebBrowseProvider;
+  isFirecrawlDisabled: boolean;
+  isBrowserlessDisabled: boolean;
+  hasBrowserlessCredentials: boolean;
+}): BrowseProviderResolution => {
+  if (isValidProvider(rawBrowseProvider)) {
+    return { provider: rawBrowseProvider, invalidOverride: false };
+  }
+  const invalidOverride = rawBrowseProvider !== undefined;
+  if (hasBrowserlessCredentials && !isBrowserlessDisabled) {
+    return { provider: "browserless", invalidOverride };
+  }
+  return {
+    provider: isFirecrawlDisabled ? "spider" : "firecrawl",
+    invalidOverride,
+  };
+};
+
 type SpiderScrapeResultMetadata = {
   title?: string;
   description?: string;
@@ -249,39 +344,6 @@ const browseUrlFirecrawl = async (
     throw new Error(
       "util/webbrowse: a DUST_MANAGED_FIRECRAWL_API_KEY is required"
     );
-  }
-
-  // Check if the URL points to binary content before attempting to scrape
-  const binaryCheck = await checkForBinaryContent(url);
-  if (!binaryCheck) {
-    return {
-      error: `Unable to check url's content type before scraping, skipping.`,
-      status: 500,
-      url,
-    };
-  }
-  if (binaryCheck.isBinary) {
-    logger.info(
-      {
-        url,
-        binaryCheck,
-      },
-      "[Firecrawl] Skipping binary content"
-    );
-
-    return {
-      error: `Scrapping: Binary content detected (Content-Type: ${binaryCheck.contentType}), not supported.`,
-      status: binaryCheck.status,
-      url,
-    };
-  }
-
-  if (isPdfContent(binaryCheck.contentType, url)) {
-    logger.info(
-      { url },
-      "[Firecrawl] PDF detected, extracting directly via Tika"
-    );
-    return fetchPdf(url);
   }
 
   const fc = new FirecrawlApp({
@@ -666,6 +728,210 @@ const browseUrlExa = async (
   };
 };
 
+type SmartScrapeResponse = {
+  ok: boolean;
+  statusCode: number | null;
+  content: string | object | null;
+  message: string | null;
+  screenshot: string | null;
+  markdown: string | null;
+  links: string[] | null;
+  strategy: string | null;
+};
+
+const isSmartScrapeResponse = (
+  value: unknown
+): value is SmartScrapeResponse => {
+  if (typeof value !== "object" || value === null || !isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.ok === "boolean" &&
+    (value.statusCode === null || isNumber(value.statusCode)) &&
+    (value.message === null || isString(value.message)) &&
+    (value.screenshot === null || isString(value.screenshot)) &&
+    (value.markdown === null || isString(value.markdown)) &&
+    (value.links === null || isStringArray(value.links)) &&
+    (value.strategy === null || isString(value.strategy)) &&
+    (value.content === null ||
+      isString(value.content) ||
+      (typeof value.content === "object" && !Array.isArray(value.content)))
+  );
+};
+
+/**
+ * Browser-based alternative to browse a single URL, using browserless's
+ * smart-scrape API: the service escalates from a plain HTTP fetch through a
+ * proxied fetch to a real headless browser (with its own anti-bot handling),
+ * which is what renders JavaScript-gated pages static scrapers cannot read.
+ *
+ * NOTE: smart-scrape returns a single screenshot; the viewport/fullPage
+ * distinction is not supported (documented runbook limitation).
+ */
+const browseUrlBrowserless = async (
+  url: string,
+  format: "markdown" | "html" = "markdown",
+  options?: {
+    screenshotMode?: "none" | "viewport" | "fullPage";
+    links?: boolean;
+  }
+): Promise<BrowseScrapeSuccessResponse | BrowseScrapeErrorResponse> => {
+  if (!credentials.BROWSERLESS_API_KEY) {
+    throw new Error(
+      "util/webbrowse: a DUST_MANAGED_BROWSERLESS_API_KEY is required"
+    );
+  }
+  const apiKey = credentials.BROWSERLESS_API_KEY;
+
+  const formats: string[] = [format === "html" ? "html" : "markdown"];
+  if (options?.screenshotMode && options.screenshotMode !== "none") {
+    formats.push("screenshot");
+  }
+  if (options?.links) {
+    formats.push("links");
+  }
+
+  // The token travels as a query parameter because that is the only auth
+  // smart-scrape documents; error text is redacted so a request URL echoed
+  // by a failure can never leak the token into results or logs.
+  const requestUrl =
+    `${config.getBrowserlessBaseUrl()}/smart-scrape` +
+    `?token=${encodeURIComponent(apiKey)}` +
+    `&timeout=${BROWSERLESS_ATTEMPT_TIMEOUT_MS}`;
+  const redactToken = (message: string): string =>
+    message.split(apiKey).join("[redacted]");
+
+  let response: Response;
+  try {
+    response = await clientFetch(requestUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url,
+        formats,
+        proxy: "residential",
+      }),
+      signal: AbortSignal.timeout(BROWSERLESS_REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const message = redactToken(normalizeError(error).message);
+    logger.error(
+      { url, message },
+      "[Browserless] Network or fetch error while scraping URL"
+    );
+    return {
+      error: message,
+      status: 500,
+      url,
+    };
+  }
+
+  if (!response.ok) {
+    let message = `HTTP ${response.status}`;
+    let errorBody: unknown = null;
+    try {
+      errorBody = await response.json();
+    } catch {
+      // Non-JSON error body: the status-based message stands.
+    }
+    if (
+      typeof errorBody === "object" &&
+      errorBody !== null &&
+      isRecord(errorBody) &&
+      isString(errorBody.message)
+    ) {
+      message = redactToken(errorBody.message);
+    }
+    logger.error(
+      { url, status: response.status, message },
+      "[Browserless] Scrape request failed"
+    );
+    return {
+      error: `Browserless scrape failed: ${message}`,
+      status: response.status,
+      url,
+    };
+  }
+
+  let json: unknown;
+  try {
+    json = await response.json();
+  } catch (error) {
+    const message = redactToken(normalizeError(error).message);
+    logger.error(
+      { url, message },
+      "[Browserless] Failed to parse JSON response"
+    );
+    return {
+      error: message,
+      status: response.status || 500,
+      url,
+    };
+  }
+
+  if (!isSmartScrapeResponse(json)) {
+    logger.error({ url }, "[Browserless] Unexpected response shape");
+    return {
+      error: "Unknown error: Unexpected response from Browserless",
+      status: 500,
+      url,
+    };
+  }
+
+  if (!json.ok) {
+    logger.error(
+      { url, statusCode: json.statusCode, message: json.message },
+      "[Browserless] Scrape did not succeed"
+    );
+    return {
+      error: json.message ?? "Unknown error: Browserless scrape failed",
+      status: json.statusCode ?? 500,
+      url,
+    };
+  }
+
+  logger.info({ url, strategy: json.strategy }, "[Browserless] Scraped URL");
+
+  const screenshots =
+    typeof json.screenshot === "string" ? [json.screenshot] : undefined;
+  const links = json.links ?? undefined;
+
+  // Key presence mirrors the Firecrawl mapping: the markdown/html key is
+  // always set on success (possibly undefined) so the shared
+  // isBrowseScrapeSuccessResponse guard accepts screenshot-only results.
+  if (format === "html" && isString(json.content)) {
+    return {
+      html: json.content,
+      screenshots,
+      links,
+      title: undefined,
+      description: undefined,
+      status: json.statusCode ?? 200,
+      url,
+    };
+  }
+  if (
+    format === "markdown" &&
+    (isString(json.markdown) || (screenshots && screenshots.length > 0))
+  ) {
+    return {
+      markdown: isString(json.markdown) ? json.markdown : undefined,
+      screenshots,
+      links,
+      title: undefined,
+      description: undefined,
+      status: json.statusCode ?? 200,
+      url,
+    };
+  }
+
+  return {
+    error: "Unknown error: No content found in the Browserless response",
+    status: json.statusCode ?? 500,
+    url,
+  };
+};
+
 /**
  * Processes multiple URLs concurrently in chunks
  */
@@ -676,7 +942,7 @@ export const browseUrls = async (
   options?: {
     screenshotMode?: "none" | "viewport" | "fullPage";
     links?: boolean;
-    provider?: "firecrawl" | "spider" | "exa";
+    provider?: WebBrowseProvider;
   }
 ): Promise<Array<BrowseScrapeSuccessResponse | BrowseScrapeErrorResponse>> => {
   const provider = options?.provider ?? "firecrawl";
@@ -690,13 +956,22 @@ export const browseUrls = async (
     urls,
     async (url) => {
       logger.info({ url, provider }, "Browsing URL");
-      if (provider === "spider") {
-        return browseUrlSpider(url, format, options);
+      const preCheck = await performPreBrowseChecks(url);
+      if (preCheck) {
+        return preCheck;
       }
-      if (provider === "exa") {
-        return browseUrlExa(url, format, options);
+      switch (provider) {
+        case "browserless":
+          return browseUrlBrowserless(url, format, options);
+        case "exa":
+          return browseUrlExa(url, format, options);
+        case "firecrawl":
+          return browseUrlFirecrawl(url, format, options);
+        case "spider":
+          return browseUrlSpider(url, format, options);
+        default:
+          return assertNever(provider);
       }
-      return browseUrlFirecrawl(url, format, options);
     },
     { concurrency: chunkSize }
   );
