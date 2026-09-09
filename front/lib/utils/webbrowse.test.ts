@@ -453,7 +453,7 @@ describe("browseUrlBrowserless (via browseUrls dispatch)", () => {
     }
   });
 
-  it("returns screenshots alone when no markdown came back", async () => {
+  it("falls back to the rendered HTML when no markdown came back", async () => {
     htmlHead();
     clientFetchMock.mockResolvedValue(
       smartScrapeOk({ markdown: null, screenshot: "c2NyZWVuc2hvdA==" })
@@ -468,8 +468,27 @@ describe("browseUrlBrowserless (via browseUrls dispatch)", () => {
 
     expect(result && isBrowseScrapeSuccessResponse(result)).toBe(true);
     if (result && isBrowseScrapeSuccessResponse(result)) {
-      expect(result.markdown).toBeUndefined();
+      expect(result.markdown).toBe("<html></html>");
       expect(result.screenshots).toEqual(["c2NyZWVuc2hvdA=="]);
+    }
+  });
+
+  it("errors when a successful scrape carries no text at all", async () => {
+    htmlHead();
+    clientFetchMock.mockResolvedValue(
+      smartScrapeOk({ markdown: null, content: null })
+    );
+
+    const [result] = await browseUrls(
+      ["https://example.com/empty"],
+      8,
+      "markdown",
+      { provider: "browserless" }
+    );
+
+    expect(result && !isBrowseScrapeSuccessResponse(result)).toBeTruthy();
+    if (result && !isBrowseScrapeSuccessResponse(result)) {
+      expect(result.error).toContain("No content found");
     }
   });
 });

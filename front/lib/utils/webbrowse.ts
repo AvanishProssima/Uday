@@ -919,10 +919,19 @@ const browseUrlBrowserless = async (
   }
   if (
     format === "markdown" &&
-    (isString(json.markdown) || (screenshots && screenshots.length > 0))
+    (isString(json.markdown) ||
+      isString(json.content) ||
+      (screenshots && screenshots.length > 0))
   ) {
     return {
-      markdown: isString(json.markdown) ? json.markdown : undefined,
+      // smart-scrape's markdown conversion can yield null on pages it
+      // rendered fine (the HTML sits in `content`) — serving that HTML
+      // beats a false "no content" error for the caller.
+      markdown: isString(json.markdown)
+        ? json.markdown
+        : isString(json.content)
+          ? json.content
+          : undefined,
       screenshots,
       links,
       title: undefined,

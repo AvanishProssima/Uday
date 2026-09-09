@@ -2261,14 +2261,33 @@ DEFAULT browse provider** — one key enables the capability fleet-wide.
    (`DUST_MANAGED_BROWSERLESS_API_KEY=...`) and run
    `infra/aws/scripts/populate_d2_secrets.sh --dry-run` to confirm the
    front payload picks it up, then run it for real.
-3. Apply the task-def change (the `d2["front"]` secrets binding) via the
-   usual saved-plan flow, then roll the front family
-   (`front-api` + `front-workers`) per the D2 staged-roll runbook.
+3. Apply via the **targeted** saved-plan flow (an untargeted apply also
+   rolls whatever pending drift main carries — e.g. the oauth family's
+   umask hardening at the time of writing):
+
+   ```sh
+   ./tf.sh plan -out=browserless.tfplan \
+     -target='aws_ecs_task_definition.front_api' \
+     -target='aws_ecs_task_definition.front_workers' \
+     -target='aws_ecs_task_definition.front_migrate' \
+     -target='aws_ecs_service.front_api' \
+     -target='aws_ecs_service.front_workers'
+   ./tf.sh apply browserless.tfplan
+   ```
+
+   Task defs AND services both: services pin task-def ARNs — targeting
+   task defs alone never activates the new revision (D2 runbook rule).
+4. Roll the front family (`front-api` + `front-workers`) per the D2
+   staged-roll runbook and verify.
 
 **Do not apply step 3 before step 2.** An absent value fails the task at
 secret resolution (the loud bootstrap gate, by design), and a stand-in
 value is worse: it flips every browse to browserless, which then 401s
-per-URL. The REAL token must be in the secret before the binding goes live.
+per-URL. The REAL token must be in the secret before the binding goes
+live. The binding rides `d2_front_common_secrets`, so **three** task defs
+are gated on the populated key — `front-api`, `front-workers`, and
+`front-migrate` (a migration task started pre-population fails at secret
+resolution too).
 
 ### Operating
 
