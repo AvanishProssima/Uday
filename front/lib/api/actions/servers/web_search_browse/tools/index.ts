@@ -28,7 +28,9 @@ import { tokenCountForTexts } from "@app/lib/tokenization";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import {
   browseUrls,
+  isBrowserlessConfigured,
   isBrowseScrapeSuccessResponse,
+  resolveBrowseProvider,
 } from "@app/lib/utils/webbrowse";
 import { webSearch } from "@app/lib/utils/websearch";
 import logger from "@app/logger/logger";
@@ -130,27 +132,33 @@ async function handleWebbrowser(
     isLightServerSideMCPToolConfiguration(toolConfiguration) &&
     toolConfiguration.additionalConfiguration[USE_SUMMARY_SWITCH] === true;
 
+  // Sequential on purpose: GEN14 keeps DB-backed helpers out of Promise.all,
+  // and the second lookup is a single indexed read (~ms).
   const isFirecrawlDisabled = await KillSwitchResource.isKillSwitchEnabled(
     "global_disable_firecrawl"
+  );
+  const isBrowserlessDisabled = await KillSwitchResource.isKillSwitchEnabled(
+    "global_disable_browserless"
   );
 
   const rawBrowseProvider = (
     (extra.auth.getNonNullableWorkspace().metadata as WorkspaceMetadata) ?? {}
   ).webBrowseProvider;
-  if (
-    rawBrowseProvider !== undefined &&
-    !isWebBrowseProvider(rawBrowseProvider)
-  ) {
+  const { provider: browsingProvider, invalidOverride } = resolveBrowseProvider(
+    {
+      rawBrowseProvider,
+      isValidProvider: isWebBrowseProvider,
+      isFirecrawlDisabled,
+      isBrowserlessDisabled,
+      hasBrowserlessCredentials: isBrowserlessConfigured(),
+    }
+  );
+  if (invalidOverride) {
     logger.warn(
       { rawBrowseProvider },
       "Invalid webBrowseProvider in workspace metadata"
     );
   }
-  const browsingProvider = isWebBrowseProvider(rawBrowseProvider)
-    ? rawBrowseProvider
-    : isFirecrawlDisabled
-      ? "spider"
-      : "firecrawl";
 
   const results = await browseUrls(urls, 8, "markdown", {
     screenshotMode,

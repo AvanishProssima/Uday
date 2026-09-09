@@ -528,7 +528,12 @@ type WorkspaceKillSwitchValue =
 export const WEB_SEARCH_PROVIDERS = ["exa", "firecrawl"] as const;
 export type WebSearchProvider = (typeof WEB_SEARCH_PROVIDERS)[number];
 
-export const WEB_BROWSE_PROVIDERS = ["exa", "firecrawl", "spider"] as const;
+export const WEB_BROWSE_PROVIDERS = [
+  "browserless",
+  "exa",
+  "firecrawl",
+  "spider",
+] as const;
 export type WebBrowseProvider = (typeof WEB_BROWSE_PROVIDERS)[number];
 
 export function isWebSearchProvider(

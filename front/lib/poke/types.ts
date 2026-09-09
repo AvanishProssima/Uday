@@ -4,6 +4,7 @@ export const KILL_SWITCH_TYPES = [
   "global_blacklist_anthropic",
   "global_blacklist_openai",
   "global_disable_firecrawl",
+  "global_disable_browserless",
   "global_dust_agents_fallback",
   "global_disable_metronome_billing",
   "pause_upsert_queue",

@@ -2238,3 +2238,82 @@ Between rolls, check the service events for placement errors and the new
 `firelens/log_router/...` CW stream for fluent-bit `[error]` lines.
 Rollback for any family = point the service back at its previous revision
 (one `update-service` — the old task keeps serving throughout every roll).
+
+## Browserless — browser-based browsing for the `webbrowser` tool (#182)
+
+The assistant's `webbrowser` tool (internal MCP server `web_search_&_browse`)
+gained a fourth browse provider, **browserless** (`/smart-scrape` REST API).
+Unlike the static scrapers (firecrawl/spider/exa), browserless renders pages
+in a real headless browser — the capability needed for JavaScript-gated
+sites (the ireps.gov.in class: JS-built POST navigation, anti-bot walls).
+The API key rides the front family's secret as
+`DUST_MANAGED_BROWSERLESS_API_KEY`; **when present, browserless becomes the
+DEFAULT browse provider** — one key enables the capability fleet-wide.
+
+### Enabling (order matters)
+
+1. Sign up at <https://browserless.io> and copy the API token from
+   <https://browserless.io/account/>. Free tier: 2 concurrent browsers,
+   1,000 units/mo (1 unit ≈ 30s browser time); smart-scrape's default
+   residential proxy meters 6 units/MB. Paid ladder: $25 (20k units) /
+   $140 / $350 per month.
+2. Add the token to `.env.aws-prod-d2.local`
+   (`DUST_MANAGED_BROWSERLESS_API_KEY=...`) and run
+   `infra/aws/scripts/populate_d2_secrets.sh --dry-run` to confirm the
+   front payload picks it up, then run it for real.
+3. Apply via the **targeted** saved-plan flow (an untargeted apply also
+   rolls whatever pending drift main carries — e.g. the oauth family's
+   umask hardening at the time of writing):
+
+   ```sh
+   ./tf.sh plan -out=browserless.tfplan \
+     -target='aws_ecs_task_definition.front_api' \
+     -target='aws_ecs_task_definition.front_workers' \
+     -target='aws_ecs_task_definition.front_migrate' \
+     -target='aws_ecs_service.front_api' \
+     -target='aws_ecs_service.front_workers'
+   ./tf.sh apply browserless.tfplan
+   ```
+
+   Task defs AND services both: services pin task-def ARNs — targeting
+   task defs alone never activates the new revision (D2 runbook rule).
+4. Roll the front family (`front-api` + `front-workers`) per the D2
+   staged-roll runbook and verify.
+
+**Do not apply step 3 before step 2.** An absent value fails the task at
+secret resolution (the loud bootstrap gate, by design), and a stand-in
+value is worse: it flips every browse to browserless, which then 401s
+per-URL. The REAL token must be in the secret before the binding goes
+live. The binding rides `d2_front_common_secrets`, so **three** task defs
+are gated on the populated key — `front-api`, `front-workers`, and
+`front-migrate` (a migration task started pre-population fails at secret
+resolution too).
+
+### Operating
+
+- Emergency off: poke → kill switches → **Browserless**
+  (`global_disable_browserless`) — browsing falls back to the historical
+  firecrawl default (or spider under `global_disable_firecrawl`).
+- Per-workspace pin: workspace metadata `webBrowseProvider` (poke plugin)
+  still wins over the default for workspaces that want firecrawl/exa/spider.
+- Endpoint override: `BROWSERLESS_BASE_URL` (plain task-def env, unset by
+  default — the code defaults to `https://production-sfo.browserless.io`).
+  Add a `d2_front_common_env` entry only when pointing elsewhere (e.g. a
+  future self-hosted instance or different region). The per-attempt scrape
+  timeout is likewise configurable via `BROWSERLESS_ATTEMPT_TIMEOUT_MS`
+  (default 30000; the abort budget is 4x that, covering smart-scrape's
+  strategy chain).
+- Costs are per smart-scrape call; multi-URL browses (the tool accepts up
+  to 16 URLs) multiply them. The free tier's 2-concurrent cap queues
+  excess requests rather than erroring — sanity-check a multi-URL browse
+  after enabling.
+- Known limitation: smart-scrape returns a single screenshot; the tool's
+  `fullPage` screenshot mode is treated as a plain screenshot (no
+  full-page capture via browserless).
+- Post-deploy probe (#186): ask an agent to browse
+   `https://ireps.gov.in/` and a deep page such as
+   `/eps/admin/AnnonumousAction.do?param=first&listType=liveAuction`;
+   workers logs should show `[Browserless] Scraped URL` with the strategy
+   that won. CAPTCHA+OTP-gated pages remain unreadable by design — that
+   requires an authenticated-session capability (future work), never a
+   scraper.
