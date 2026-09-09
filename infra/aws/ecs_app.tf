@@ -83,6 +83,9 @@ locals {
       #   value, but PAIRED with the oauth family's Drive client secret: the
       #   one gdrive operator file feeds BOTH families, so the authorize-URL
       #   /token-exchange pair cannot diverge on client recreation).
+      #   DUST_MANAGED_BROWSERLESS_API_KEY (#182: webbrowser's browser-based
+      #   browse provider - default when present; the REAL token must be
+      #   populated first, a stand-in 401s every browse).
       # (Optional keys the script may also carry - unreferenced, inert until
       # a task-def secrets entry exists: E2B_DOMAIN,
       # VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET,
@@ -1763,6 +1766,17 @@ locals {
     # updates both sides together (WORKOS_CLIENT_ID precedent; the PR-1 TF
     # literal was the divergence hazard this replaces).
     { name = "OAUTH_GOOGLE_DRIVE_CLIENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:OAUTH_GOOGLE_DRIVE_CLIENT_ID::" },
+    # Browserless (#182): the webbrowser tool's browser-based browse
+    # provider (smart-scrape). Present => browserless becomes the DEFAULT
+    # browse provider (a workspace metadata override and the
+    # global_disable_browserless kill-switch still win). The REAL token must
+    # be populated BEFORE this binding goes live: an absent value fails the
+    # task at secret resolution (the intended loud bootstrap gate), while a
+    # stand-in value flips every browse to browserless and 401s per-URL.
+    # Optional endpoint override BROWSERLESS_BASE_URL is deliberately NOT
+    # set here (the code defaults to production-sfo.browserless.io); add a
+    # plain d2_front_common_env entry only when pointing elsewhere.
+    { name = "DUST_MANAGED_BROWSERLESS_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MANAGED_BROWSERLESS_API_KEY::" },
   ]
 }
 

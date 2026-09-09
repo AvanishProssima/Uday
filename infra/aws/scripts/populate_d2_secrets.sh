@@ -274,6 +274,12 @@ REQUIRED_FRONT = [
     # (one operator file feeds both families via the gdrive dispatch below,
     # so the pair cannot diverge; WORKOS_CLIENT_ID precedent).
     "OAUTH_GOOGLE_DRIVE_CLIENT_ID",
+    # Browserless (2026-09-09, #182): the webbrowser tool's browser-based
+    # browse provider (smart-scrape) - present => DEFAULT browse provider.
+    # REQUIRED because the front task-def secrets blocks reference it
+    # (check_d2_secret_contract.sh); populate the REAL token BEFORE the
+    # task-def apply - a stand-in 401s every browse (README #182).
+    "DUST_MANAGED_BROWSERLESS_API_KEY",
 ]
 # NOTE: WORKOS_API_HOSTNAME and WORKOS_SESSION_COOKIE_DOMAIN are plain
 # task-def env in ecs_app.tf (public config, not secrets) - do NOT add them
