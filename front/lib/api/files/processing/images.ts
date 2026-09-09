@@ -1,8 +1,6 @@
-import { ImageConverter } from "@app/lib/api/files/processing/image_converter";
 import type { Authenticator } from "@app/lib/auth";
 import type { FileResource } from "@app/lib/resources/file_resource";
 import logger from "@app/logger/logger";
-import { extensionsForContentType } from "@app/types/files";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
@@ -14,6 +12,10 @@ const CONVERSATION_IMG_MAX_SIZE_PIXELS = 1538;
 const AVATAR_IMG_MAX_SIZE_PIXELS = 256;
 const BRANDING_LOGO_MAX_SIZE_PIXELS = 512;
 const BRANDING_FAVICON_MAX_SIZE_PIXELS = 256;
+
+// Content types sharp can decode but not encode: their processed version is
+// PNG (same treatment as SVG rasterization).
+const PNG_CONVERTING_CONTENT_TYPES = new Set(["image/bmp"]);
 
 function getMaxSizePixels(file: FileResource): number {
   if (file.useCase === "avatar") {
@@ -124,32 +126,27 @@ async function resizeRasterImage(
     );
   }
 
-  const format = extensionsForContentType(file.contentType)[0].replace(".", "");
-  const resizeOptions = { format, maxSizePixels };
-
-  const converter = new ImageConverter();
-  const resizeResult = await converter.resizeImage(
-    await file.getSignedUrlForInlineView(auth),
-    resizeOptions
-  );
-
-  if (resizeResult.isErr()) {
-    logger.error(
-      {
-        fileModelId: file.id,
-        workspaceId: auth.workspace()?.sId,
-        err: resizeResult.error,
-      },
-      "Failed to resize image."
-    );
-    return new Err(
-      new Error(`Failed resizing image. ${resizeResult.error.message}`)
-    );
-  }
+  // Formats sharp can decode but not encode convert to PNG, like the SVG path.
+  const convertToPng = PNG_CONVERTING_CONTENT_TYPES.has(file.contentType);
 
   try {
-    const writeStream = file.getWriteStream({ auth, version: "processed" });
-    await pipeline(resizeResult.value, writeStream);
+    const readStream = file.getReadStream({ auth, version: "original" });
+    const writeStream = file.getWriteStream({
+      auth,
+      version: "processed",
+      overrideContentType: convertToPng ? "image/png" : undefined,
+    });
+
+    const resize = sharp().resize(maxSizePixels, maxSizePixels, {
+      fit: "inside",
+      withoutEnlargement: true,
+    });
+
+    await pipeline(
+      readStream,
+      convertToPng ? resize.png() : resize,
+      writeStream
+    );
     return new Ok(undefined);
   } catch (err) {
     return new Err(

@@ -49,7 +49,8 @@ class FileStorageMock {
   private _metadataForPath: (
     filePath: string
   ) => { contentType: string; size: string } | null = () => null;
-  private _contentForPath: (filePath: string) => string | null = () => null;
+  private _contentForPath: (filePath: string) => string | Buffer | null = () =>
+    null;
   private _sortedFileVersions: (filePath: string) => MockFileVersion[] | null =
     () => null;
   private _copyFileShouldFail: (src: string, dest: string) => boolean = () =>
@@ -102,9 +103,10 @@ class FileStorageMock {
 
   /**
    * Controls what `file(path).createReadStream()` streams, keyed by the GCS path.
-   * Return null to fall back to the default empty stream. Reset between tests via `reset()`.
+   * Accepts strings or Buffers (binary round-trips losslessly). Return null to
+   * fall back to the default empty (ended) stream. Reset between tests via `reset()`.
    */
-  setFileContent(fn: (filePath: string) => string | null): void {
+  setFileContent(fn: (filePath: string) => string | Buffer | null): void {
     this._contentForPath = fn;
   }
 
@@ -203,9 +205,15 @@ class FileStorageMock {
         this._readStreamCalls.push(filePath ?? "unknown");
         const content = this._contentForPath(filePath ?? "");
         if (content !== null) {
-          return Readable.from([Buffer.from(content, "utf8")]);
+          return Readable.from([
+            Buffer.isBuffer(content) ? content : Buffer.from(content, "utf8"),
+          ]);
         }
-        return new PassThrough();
+        // An empty stream that ends immediately: consumers see EOF instead of
+        // hanging on a PassThrough nobody ever writes to.
+        const empty = new PassThrough();
+        empty.end();
+        return empty;
       }),
       createWriteStream: vi
         .fn()
