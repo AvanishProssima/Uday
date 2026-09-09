@@ -487,6 +487,22 @@ resource "aws_iam_policy" "core_task_s3" {
         )
       },
       {
+        # Conversation file uploads live in the (private-)uploads buckets and
+        # CORE reads them back for table validation/upsert
+        # (tableValidateCSVContent / upsertTable). On GCS core's service
+        # account read project-wide; the S3 port scopes buckets per service,
+        # so this read grant must be explicit (#181: every conversation
+        # CSV/XLSX upload failed AccessDenied at core's s3:GetObject).
+        # Read-only: core never writes user uploads (front owns the writes).
+        Sid    = "UploadBucketsReadOnly"
+        Effect = "Allow"
+        Action = ["s3:GetObject"]
+        Resource = [
+          for k in ["uploads", "private-uploads"] :
+          "${aws_s3_bucket.app[k].arn}/*"
+        ]
+      },
+      {
         Sid      = "FoundationKmsForSseS3"
         Effect   = "Allow"
         Action   = ["kms:Decrypt", "kms:GenerateDataKey"]
