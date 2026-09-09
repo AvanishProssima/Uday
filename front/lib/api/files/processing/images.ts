@@ -1,8 +1,6 @@
-import { ImageConverter } from "@app/lib/api/files/processing/image_converter";
 import type { Authenticator } from "@app/lib/auth";
 import type { FileResource } from "@app/lib/resources/file_resource";
 import logger from "@app/logger/logger";
-import { extensionsForContentType } from "@app/types/files";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
@@ -124,32 +122,26 @@ async function resizeRasterImage(
     );
   }
 
-  const format = extensionsForContentType(file.contentType)[0].replace(".", "");
-  const resizeOptions = { format, maxSizePixels };
-
-  const converter = new ImageConverter();
-  const resizeResult = await converter.resizeImage(
-    await file.getSignedUrlForInlineView(auth),
-    resizeOptions
-  );
-
-  if (resizeResult.isErr()) {
-    logger.error(
-      {
-        fileModelId: file.id,
-        workspaceId: auth.workspace()?.sId,
-        err: resizeResult.error,
-      },
-      "Failed to resize image."
-    );
-    return new Err(
-      new Error(`Failed resizing image. ${resizeResult.error.message}`)
-    );
-  }
-
   try {
-    const writeStream = file.getWriteStream({ auth, version: "processed" });
-    await pipeline(resizeResult.value, writeStream);
+    // Sharp's prebuilt binaries decode jpeg/png/gif/webp (and encode them), so
+    // the processed version keeps the input format. BMP/ICO are NOT decodable
+    // by these prebuilds: small ones never reach this resize branch (ICO is
+    // capped at 256px by the format; small BMPs take the copy path above), and
+    // an oversized BMP fails loudly at sharp's decoder here.
+    const readStream = file.getReadStream({ auth, version: "original" });
+    const writeStream = file.getWriteStream({
+      auth,
+      version: "processed",
+    });
+
+    await pipeline(
+      readStream,
+      sharp().resize(maxSizePixels, maxSizePixels, {
+        fit: "inside",
+        withoutEnlargement: true,
+      }),
+      writeStream
+    );
     return new Ok(undefined);
   } catch (err) {
     return new Err(

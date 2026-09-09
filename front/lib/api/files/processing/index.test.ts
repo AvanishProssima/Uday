@@ -8,10 +8,31 @@ import { FileFactory } from "@app/tests/utils/FileFactory";
 import { createResourceTest } from "@app/tests/utils/generic_resource_tests";
 import { fileStorageMock } from "@app/tests/utils/mocks/file_storage";
 import { textExtractionMock } from "@app/tests/utils/mocks/text_extraction";
-import { assert, beforeEach, describe, expect, it, vi } from "vitest";
+import assert from "assert";
+import sharp from "sharp";
+import { Readable } from "stream";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The extraction client is the globally-registered singleton mock
 // (vite.setup.ts); tests control its output through textExtractionMock.
+
+// Tracks calls into the transcription service so the unconfigured-skip test
+// can assert the transcriber is never invoked. Hoisted (vi.mock factory runs
+// before module-level initializers).
+const transcription = vi.hoisted(() => ({ called: 0 }));
+
+vi.mock("@app/lib/utils/transcribe_service", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@app/lib/utils/transcribe_service")>();
+  const { Err } = await import("@app/types/shared/result");
+  return {
+    ...actual,
+    transcribeFile: vi.fn(async () => {
+      transcription.called++;
+      return new Err(new Error("transcription unavailable (test stub)"));
+    }),
+  };
+});
 
 // Mock config to provide required env vars.
 vi.mock("@app/lib/api/config", async (importOriginal) => {
@@ -540,5 +561,128 @@ describe("text extraction processing (upsert_document / folders_document)", () =
     const writes = fileStorageMock.writeStreamCalls;
     expect(writes).toHaveLength(1);
     expect(writes[0].contentType).toBe("application/pdf");
+  });
+});
+
+// Drives the image resize path with real sharp-synthesized rasters and the
+// audio path with the transcription service stubbed (#181).
+describe("image resize processing (#181)", () => {
+  beforeEach(() => {
+    fileStorageMock.reset();
+  });
+
+  it("resizes a >1538px conversation image to a processed version", async () => {
+    const { authenticator: auth } = await createResourceTest({
+      role: "admin",
+    });
+
+    // Forces the resize path (max 1538px) — the imgproxy-dependent code this
+    // replaces failed every such upload in production.
+    const jpeg = await sharp({
+      create: { width: 2000, height: 1500, channels: 3, background: "red" },
+    })
+      .jpeg()
+      .toBuffer();
+
+    const file = await FileFactory.create(auth, null, {
+      contentType: "image/jpeg",
+      fileName: "photo.jpg",
+      fileSize: jpeg.byteLength,
+      status: "created",
+      useCase: "conversation",
+    });
+    fileStorageMock.setFileContent((fp) =>
+      fp.includes(`${file.sId}/original`) ? jpeg : null
+    );
+
+    const result = await processAndStoreFile(auth, {
+      file,
+      content: { type: "readable", value: Readable.from([jpeg]) },
+    });
+
+    assert(
+      result.isOk(),
+      `Expected Ok, got: ${result.isErr() ? JSON.stringify(result.error) : ""}`
+    );
+
+    const writes = fileStorageMock.writeStreamCalls;
+    expect(writes).toHaveLength(2);
+    expect(writes[0].contentType).toBe("image/jpeg");
+    expect(writes[1].contentType).toBe("image/jpeg");
+  });
+
+  it("copies a small conversation image without resizing", async () => {
+    const { authenticator: auth } = await createResourceTest({
+      role: "admin",
+    });
+
+    const png = await sharp({
+      create: { width: 400, height: 300, channels: 4, background: "blue" },
+    })
+      .png()
+      .toBuffer();
+
+    const file = await FileFactory.create(auth, null, {
+      contentType: "image/png",
+      fileName: "small.png",
+      fileSize: png.byteLength,
+      status: "created",
+      useCase: "conversation",
+    });
+    fileStorageMock.setFileContent((fp) =>
+      fp.includes(`${file.sId}/original`) ? png : null
+    );
+
+    const result = await processAndStoreFile(auth, {
+      file,
+      content: { type: "readable", value: Readable.from([png]) },
+    });
+
+    assert(
+      result.isOk(),
+      `Expected Ok, got: ${result.isErr() ? JSON.stringify(result.error) : ""}`
+    );
+    expect(fileStorageMock.writeStreamCalls).toHaveLength(2);
+  });
+});
+
+describe("audio transcription processing (#181)", () => {
+  beforeEach(() => {
+    fileStorageMock.reset();
+    transcription.called = 0;
+  });
+
+  it("skips transcription when the managed ElevenLabs key is unconfigured", async () => {
+    // DUST_MANAGED_ELEVENLABS_API_KEY is unset in the test environment: the
+    // upload must succeed (original stored) without ever calling the
+    // transcription service — in production the unconfigured provider failed
+    // the whole upload (#181).
+    const { authenticator: auth } = await createResourceTest({
+      role: "admin",
+    });
+
+    const audio = Buffer.from("fake mp3 bytes");
+    const file = await FileFactory.create(auth, null, {
+      contentType: "audio/mpeg",
+      fileName: "note.mp3",
+      fileSize: audio.byteLength,
+      status: "created",
+      useCase: "conversation",
+    });
+    fileStorageMock.setFileContent((fp) =>
+      fp.includes(`${file.sId}/original`) ? audio : null
+    );
+
+    const result = await processAndStoreFile(auth, {
+      file,
+      content: { type: "readable", value: Readable.from([audio]) },
+    });
+
+    assert(
+      result.isOk(),
+      `Expected Ok, got: ${result.isErr() ? JSON.stringify(result.error) : ""}`
+    );
+    expect(transcription.called).toBe(0);
+    expect(fileStorageMock.writeStreamCalls).toHaveLength(1);
   });
 });

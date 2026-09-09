@@ -16,6 +16,7 @@ import { withRetryOnTransientGCSError } from "@app/lib/file_storage";
 import type { FileResource } from "@app/lib/resources/file_resource";
 import { transcribeFile } from "@app/lib/utils/transcribe_service";
 import logger from "@app/logger/logger";
+import { dustManagedServiceCredentials } from "@app/types/api/credentials";
 import type {
   AllSupportedFileContentType,
   FileUseCase,
@@ -122,6 +123,20 @@ export const extractTextFromAudioAndUpload: ProcessingFunction = async (
   if (
     auth.getNonNullableWorkspace().metadata?.allowVoiceTranscription === false
   ) {
+    return new Ok(undefined);
+  }
+
+  // Skip transcription when no managed transcription provider is configured
+  // (self-hosted deployments without an ElevenLabs key): store the original
+  // rather than failing the whole upload (#181).
+  if (!dustManagedServiceCredentials().ELEVENLABS_API_KEY) {
+    logger.warn(
+      {
+        fileModelId: file.id,
+        workspaceId: auth.workspace()?.sId,
+      },
+      "DUST_MANAGED_ELEVENLABS_API_KEY is not set: skipping audio transcription."
+    );
     return new Ok(undefined);
   }
 
