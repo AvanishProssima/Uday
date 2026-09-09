@@ -2280,7 +2280,10 @@ per-URL. The REAL token must be in the secret before the binding goes live.
 - Endpoint override: `BROWSERLESS_BASE_URL` (plain task-def env, unset by
   default — the code defaults to `https://production-sfo.browserless.io`).
   Add a `d2_front_common_env` entry only when pointing elsewhere (e.g. a
-  future self-hosted instance or different region).
+  future self-hosted instance or different region). The per-attempt scrape
+  timeout is likewise configurable via `BROWSERLESS_ATTEMPT_TIMEOUT_MS`
+  (default 30000; the abort budget is 4x that, covering smart-scrape's
+  strategy chain).
 - Costs are per smart-scrape call; multi-URL browses (the tool accepts up
   to 16 URLs) multiply them. The free tier's 2-concurrent cap queues
   excess requests rather than erroring — sanity-check a multi-URL browse

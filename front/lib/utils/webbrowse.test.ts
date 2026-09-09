@@ -57,10 +57,10 @@ vi.mock("@mendable/firecrawl-js", () => {
 const fakeResponse = ({
   ok = true,
   status = 200,
-  contentType = null as string | null,
-  contentLength = null as string | null,
-  body = null as ArrayBuffer | null,
-  json = null as unknown,
+  contentType = null,
+  contentLength = null,
+  body = null,
+  json = null,
 }: {
   ok?: boolean;
   status?: number;
@@ -85,7 +85,13 @@ const fakeResponse = ({
 
 describe("resolveBrowseProvider", () => {
   // Mirrors the workspace allowlist predicate the handler injects; kept
-  // local so this suite stays DB-free and independent of lib/api/workspace.
+  // local so this suite stays DB-free and independent of lib/api/workspace
+  // (whose import graph reads FRONT_DATABASE_URI at module load). The real
+  // allowlist cannot drift from this union unnoticed: WEB_BROWSE_PROVIDERS
+  // feeds WebBrowseProvider, which the exhaustive dispatch switch in
+  // browseUrls and resolveBrowseProvider's return type both compile against
+  // (assertNever) — adding/removing a provider is a compile error until
+  // every site agrees.
   const isProvider = (
     v: unknown
   ): v is "browserless" | "exa" | "firecrawl" | "spider" =>

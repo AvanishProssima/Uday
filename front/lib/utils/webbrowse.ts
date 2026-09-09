@@ -26,11 +26,13 @@ const credentials = dustManagedServiceCredentials();
 
 const SPIDER_API_BASE_URL = "https://api.spider.cloud";
 
-// Per-strategy-attempt timeout sent to browserless smart-scrape; the overall
-// abort below leaves room for its escalating strategy chain
-// (http-fetch → http-proxy → browser → browser-captcha).
-const BROWSERLESS_ATTEMPT_TIMEOUT_MS = 30_000;
-const BROWSERLESS_REQUEST_TIMEOUT_MS = 120_000;
+/**
+ * Single source of truth for "the browserless provider is configured" —
+ * the handler's provider resolution and the provider function's own guard
+ * both read this instead of re-deriving it from the credentials map.
+ */
+export const isBrowserlessConfigured = (): boolean =>
+  credentials.BROWSERLESS_API_KEY !== "";
 
 const BINARY_CONTENT_TYPE_PREFIXES = [
   "image/",
@@ -188,7 +190,7 @@ const checkForBinaryContent = async (
       { error, url },
       "Failed to check for binary content with HEAD request"
     );
-    // Return null to allow proceeding with scraping if HEAD request fails
+    // Probe failed: null makes the caller fail closed for this URL.
     return null;
   }
 };
@@ -776,14 +778,14 @@ const browseUrlBrowserless = async (
     links?: boolean;
   }
 ): Promise<BrowseScrapeSuccessResponse | BrowseScrapeErrorResponse> => {
-  if (!credentials.BROWSERLESS_API_KEY) {
+  const apiKey = credentials.BROWSERLESS_API_KEY;
+  if (!apiKey) {
     throw new Error(
       "util/webbrowse: a DUST_MANAGED_BROWSERLESS_API_KEY is required"
     );
   }
-  const apiKey = credentials.BROWSERLESS_API_KEY;
 
-  const formats: string[] = [format === "html" ? "html" : "markdown"];
+  const formats: string[] = [format];
   if (options?.screenshotMode && options.screenshotMode !== "none") {
     formats.push("screenshot");
   }
@@ -793,11 +795,16 @@ const browseUrlBrowserless = async (
 
   // The token travels as a query parameter because that is the only auth
   // smart-scrape documents; error text is redacted so a request URL echoed
-  // by a failure can never leak the token into results or logs.
+  // by a failure can never leak the token into results or logs. The
+  // per-attempt timeout is configuration; the abort signal carries 4x that
+  // budget so smart-scrape's escalating strategy chain
+  // (http-fetch → http-proxy → browser → browser-captcha) is never cut
+  // mid-run by our own deadline.
+  const attemptTimeoutMs = config.getBrowserlessAttemptTimeoutMs();
   const requestUrl =
     `${config.getBrowserlessBaseUrl()}/smart-scrape` +
     `?token=${encodeURIComponent(apiKey)}` +
-    `&timeout=${BROWSERLESS_ATTEMPT_TIMEOUT_MS}`;
+    `&timeout=${attemptTimeoutMs}`;
   const redactToken = (message: string): string =>
     message.split(apiKey).join("[redacted]");
 
@@ -811,7 +818,7 @@ const browseUrlBrowserless = async (
         formats,
         proxy: "residential",
       }),
-      signal: AbortSignal.timeout(BROWSERLESS_REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(attemptTimeoutMs * 4),
     });
   } catch (error) {
     const message = redactToken(normalizeError(error).message);

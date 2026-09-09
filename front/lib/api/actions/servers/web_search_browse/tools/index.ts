@@ -28,12 +28,12 @@ import { tokenCountForTexts } from "@app/lib/tokenization";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import {
   browseUrls,
+  isBrowserlessConfigured,
   isBrowseScrapeSuccessResponse,
   resolveBrowseProvider,
 } from "@app/lib/utils/webbrowse";
 import { webSearch } from "@app/lib/utils/websearch";
 import logger from "@app/logger/logger";
-import { dustManagedServiceCredentials } from "@app/types/api/credentials";
 import { GPT_4O_MODEL_CONFIG } from "@app/types/assistant/models/openai";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
@@ -132,11 +132,14 @@ async function handleWebbrowser(
     isLightServerSideMCPToolConfiguration(toolConfiguration) &&
     toolConfiguration.additionalConfiguration[USE_SUMMARY_SWITCH] === true;
 
-  const [isFirecrawlDisabled, isBrowserlessDisabled] = await Promise.all([
-    KillSwitchResource.isKillSwitchEnabled("global_disable_firecrawl"),
-    KillSwitchResource.isKillSwitchEnabled("global_disable_browserless"),
-  ]);
-  const managedCredentials = dustManagedServiceCredentials();
+  // Sequential on purpose: GEN14 keeps DB-backed helpers out of Promise.all,
+  // and the second lookup is a single indexed read (~ms).
+  const isFirecrawlDisabled = await KillSwitchResource.isKillSwitchEnabled(
+    "global_disable_firecrawl"
+  );
+  const isBrowserlessDisabled = await KillSwitchResource.isKillSwitchEnabled(
+    "global_disable_browserless"
+  );
 
   const rawBrowseProvider = (
     (extra.auth.getNonNullableWorkspace().metadata as WorkspaceMetadata) ?? {}
@@ -147,7 +150,7 @@ async function handleWebbrowser(
       isValidProvider: isWebBrowseProvider,
       isFirecrawlDisabled,
       isBrowserlessDisabled,
-      hasBrowserlessCredentials: managedCredentials.BROWSERLESS_API_KEY !== "",
+      hasBrowserlessCredentials: isBrowserlessConfigured(),
     }
   );
   if (invalidOverride) {

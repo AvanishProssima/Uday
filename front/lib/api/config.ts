@@ -282,6 +282,21 @@ const config = {
       "https://production-sfo.browserless.io"
     );
   },
+  getBrowserlessAttemptTimeoutMs: (): number => {
+    const value =
+      EnvironmentConfig.getOptionalEnvVariable(
+        "BROWSERLESS_ATTEMPT_TIMEOUT_MS"
+      ) ?? "30000";
+    const timeoutMs = Number.parseInt(value, 10);
+
+    if (Number.isNaN(timeoutMs) || timeoutMs <= 0) {
+      throw new Error(
+        "BROWSERLESS_ATTEMPT_TIMEOUT_MS must be a positive integer"
+      );
+    }
+
+    return timeoutMs;
+  },
   getEgressPolicyBucket: (): string => {
     return EnvironmentConfig.getEnvVariable("EGRESS_PROXY_POLICY_BUCKET");
   },
