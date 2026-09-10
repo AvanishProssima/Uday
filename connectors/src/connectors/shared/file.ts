@@ -152,12 +152,16 @@ export async function handleTextExtraction(
   }).fromBuffer(Buffer.from(data), mimeType);
 
   if (pageRes.isErr()) {
-    localLogger.warn(
+    // Logged at error level with a stable message: an extraction failure
+    // means the document is ingested WITHOUT text — invisible to the user
+    // (#180's two-week silent data-loss class) and only discoverable via
+    // logs, so log-based signals must be able to see it.
+    localLogger.error(
       {
         error: pageRes.error,
         mimeType: mimeType,
       },
-      "Error while converting file to text"
+      "Text extraction failed - document skipped"
     );
     // We don't know what to do with files that fails to be converted to text.
     // So we log the error and skip the file.
@@ -172,6 +176,17 @@ export async function handleTextExtraction(
   const kbPerPage =
     pagesCount > 0 ? Math.round(fileSizeBytes / 1024 / pagesCount) : 0;
 
+  if (pages.length === 0) {
+    // Zero pages means the extraction produced no text (whitespace-only
+    // output, or a selector that matched nothing) — same visible-skip class
+    // as an extraction error above.
+    localLogger.error(
+      { mimeType, fileSizeBytes },
+      "Text extraction produced no pages - document skipped"
+    );
+    return new Err(new Error("no_pages_extracted"));
+  }
+
   localLogger.info(
     {
       mimeType,
@@ -182,18 +197,16 @@ export async function handleTextExtraction(
     "Successfully converted file to text"
   );
 
-  return pages.length > 0
-    ? new Ok({
-        prefix: null,
-        content: null,
-        sections: pages.map((page) => ({
-          prefix: prefix
-            ? `\n${prefix}: ${page.pageNumber}/${pages.length}\n`
-            : null,
-          // Collapse consecutive line breaks as they do not have much semantic meaning and cause overhead in chunking.
-          content: page.content.replace(/\n{5,}/g, "\n\n"),
-          sections: [],
-        })),
-      })
-    : new Err(new Error("no_pages_extracted"));
+  return new Ok({
+    prefix: null,
+    content: null,
+    sections: pages.map((page) => ({
+      prefix: prefix
+        ? `\n${prefix}: ${page.pageNumber}/${pages.length}\n`
+        : null,
+      // Collapse consecutive line breaks as they do not have much semantic meaning and cause overhead in chunking.
+      content: page.content.replace(/\n{5,}/g, "\n\n"),
+      sections: [],
+    })),
+  });
 }

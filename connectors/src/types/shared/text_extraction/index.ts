@@ -1,27 +1,9 @@
-//import { PassThrough, Transform } from "node:stream";
-
 import type { LoggerInterface, Result } from "@dust-tt/client";
-import { assertNever, Err, Ok } from "@dust-tt/client";
-import { isLeft } from "fp-ts/Either";
+import { Err, Ok } from "@dust-tt/client";
 import { Parser } from "htmlparser2";
-import * as t from "io-ts";
-import * as reporter from "io-ts-reporters";
 import { Readable } from "stream";
 
 import { withRetries } from "../retries";
-import type { RequestInitWithDuplex } from "../utils/streams";
-import { readableStreamToReadable } from "../utils/streams";
-import { transformStream } from "./transform";
-import { transformStreamToCSV } from "./transformToCSV";
-
-// Define the codec for the response.
-const TikaResponseCodec = t.type({
-  "Content-Type": t.string,
-  "X-TIKA:content": t.string,
-});
-
-// Define the type for the decoded response
-type TikaResponse = t.TypeOf<typeof TikaResponseCodec>;
 
 interface PageContent {
   pageNumber: number;
@@ -48,10 +30,17 @@ const supportedContentTypes = [
 
 type SupportedContentTypes = (typeof supportedContentTypes)[number];
 
+type Handler = "html" | "text";
+
 type ContentTypeConfig = {
   [key in SupportedContentTypes]?: {
-    handler: "html" | "text";
-    transformer: "document" | "csv";
+    handler: Handler;
+    // How the HTML handler's output is split into pages:
+    // - "divClass": pages are <div class={selector}> blocks (pdf "page",
+    //   pptx "slide-content") — Tika's structural markup for those formats.
+    // - "tag": a page STARTS at each <{selector}> open tag and runs to the
+    //   next one (spreadsheets: <h1> sheet titles each head a table).
+    selectorMode: "divClass" | "tag";
     selector: string;
   };
 };
@@ -59,28 +48,28 @@ type ContentTypeConfig = {
 const contentTypeConfig: ContentTypeConfig = {
   "application/pdf": {
     handler: "html",
+    selectorMode: "divClass",
     selector: "page",
-    transformer: "document",
   },
   "application/vnd.ms-powerpoint": {
     handler: "html",
+    selectorMode: "divClass",
     selector: "slide-content",
-    transformer: "document",
   },
   "application/vnd.openxmlformats-officedocument.presentationml.presentation": {
     handler: "html",
+    selectorMode: "divClass",
     selector: "slide-content",
-    transformer: "document",
   },
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
     handler: "html",
+    selectorMode: "tag",
     selector: "h1",
-    transformer: "csv",
   },
   "application/vnd.ms-excel": {
     handler: "html",
+    selectorMode: "tag",
     selector: "h1",
-    transformer: "csv",
   },
 };
 
@@ -92,6 +81,19 @@ export function isTextExtractionSupportedContentType(
 
 const DEFAULT_HANDLER = "text";
 const DEFAULT_TIMEOUT_IN_MS = 60000;
+
+// Tika 4.0's handler endpoints are single-@Produces: /tika/html serves
+// text/html and /tika/text serves text/plain, and both 406 any Accept header
+// demanding a different media type (the ≤3.x application/json envelope moved
+// to /tika/json/{handler} with renamed keys — wire-verified 2026-09-08,
+// issue #180). The format is therefore pinned by ENDPOINT PATH, never by
+// content negotiation, and the response media type is validated against
+// this map: a mismatch means the body would be parsed as the wrong handler's
+// output — the silent-empty-extraction failure mode (issues #173/#180).
+const HANDLER_RESPONSE_CONTENT_TYPES: Record<Handler, string> = {
+  html: "text/html",
+  text: "text/plain",
+};
 
 export class TextExtraction {
   constructor(
@@ -119,83 +121,18 @@ export class TextExtraction {
       return response;
     }
 
-    return this.processResponse(response.value);
+    return this.processContent(response.value, contentType);
   }
 
-  // Method to extract text from a stream.
-  async fromStream(
-    fileStream: Readable,
-    contentType: SupportedContentTypes
-  ): Promise<Readable> {
-    const response = await withRetries(
-      this.options.logger,
-      ({
-        url,
-        additionalHeaders,
-        contentType,
-        fileStream,
-      }: {
-        url: string;
-        additionalHeaders: HeadersInit;
-        contentType: SupportedContentTypes;
-        fileStream: Readable;
-      }) =>
-        fetch(`${url}/tika/`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": contentType,
-            ...additionalHeaders,
-          },
-          body: Readable.toWeb(fileStream),
-          duplex: "half",
-        } as RequestInitWithDuplex),
-      {
-        retries: 3,
-        delayBetweenRetriesMs: 1000,
-      }
-    )({
-      url: this.url,
-      additionalHeaders: this.getAdditionalHeaders(),
-      contentType,
-      fileStream,
-    });
-
-    if (!response.body) {
-      throw new Error("Response body is null");
-    }
-
-    const responseStream = readableStreamToReadable(response.body);
-
-    const config = contentTypeConfig[contentType];
-
-    if (config) {
-      const { transformer, selector } = config;
-      switch (transformer) {
-        case "document": {
-          const prefix = pagePrefixesPerMimeType[contentType] ?? "";
-          return transformStream(responseStream, prefix, selector);
-        }
-        case "csv": {
-          return transformStreamToCSV(responseStream, selector);
-        }
-        default:
-          assertNever(transformer);
-      }
-    }
-
-    return responseStream;
-  }
-
-  // Query the Tika server and return the response data.
+  // Query the Tika server and return the handler's native output.
   private async queryTika(
     fileBuffer: Buffer,
     contentType: SupportedContentTypes
-  ): Promise<Result<TikaResponse, Error>> {
+  ): Promise<Result<string, Error>> {
     // Determine the handler type based on the content type.
     // The HTML handler preserves the structural information of the document
     // like page structure, etc. The text handler does not.
-    const handlerType =
-      contentTypeConfig[contentType]?.handler ?? DEFAULT_HANDLER;
+    const handler = contentTypeConfig[contentType]?.handler ?? DEFAULT_HANDLER;
 
     try {
       const response = await withRetries(
@@ -203,23 +140,26 @@ export class TextExtraction {
         ({
           url,
           additionalHeaders,
-          handlerType,
+          handler,
           contentType,
           fileBuffer,
         }: {
           url: string;
           additionalHeaders: HeadersInit;
-          handlerType: string;
+          handler: Handler;
           contentType: SupportedContentTypes;
           fileBuffer: Buffer;
         }) =>
-          fetch(`${url}/tika/${handlerType}`, {
+          fetch(`${url}/tika/${handler}`, {
             method: "PUT",
             headers: {
-              Accept: "application/json",
               "Content-Type": contentType,
               ...additionalHeaders,
             },
+            // Client-side timeout matching the Tika server-side timeout
+            // (X-Tika-Timeout-Millis). Acts as a safety net if Tika hangs or
+            // is unreachable.
+            signal: AbortSignal.timeout(DEFAULT_TIMEOUT_IN_MS),
             // @ts-expect-error -- migration to tsgo
             body: fileBuffer,
           }),
@@ -230,7 +170,7 @@ export class TextExtraction {
       )({
         url: this.url,
         additionalHeaders: this.getAdditionalHeaders(),
-        handlerType,
+        handler,
         contentType,
         fileBuffer,
       });
@@ -239,14 +179,20 @@ export class TextExtraction {
         return new Err(new Error(`HTTP error status: ${response.status}`));
       }
 
-      const data = await response.json();
-      const decodedReponse = TikaResponseCodec.decode(data);
-      if (isLeft(decodedReponse)) {
-        const pathError = reporter.formatValidationErrors(decodedReponse.left);
-        return new Err(new Error(`Invalid response format: ${pathError}`));
+      const responseContentType = response.headers.get("content-type") ?? "";
+      const mediaType = (responseContentType.split(";")[0] ?? "")
+        .trim()
+        .toLowerCase();
+      const expectedContentType = HANDLER_RESPONSE_CONTENT_TYPES[handler];
+      if (mediaType !== expectedContentType) {
+        return new Err(
+          new Error(
+            `unexpected response content type "${responseContentType}" from the Tika ${handler} endpoint (expected "${expectedContentType}")`
+          )
+        );
       }
 
-      return new Ok(decodedReponse.right);
+      return new Ok(await response.text());
     } catch (err) {
       this.options.logger.error({ error: err }, "Error while extracting text");
 
@@ -257,54 +203,80 @@ export class TextExtraction {
     }
   }
 
-  // Process the Tika response and return an array of PageContent.
-  private processResponse(
-    response: TikaResponse
+  // Process the extracted content and return an array of PageContent.
+  private processContent(
+    content: string,
+    contentType: SupportedContentTypes
   ): Promise<Result<PageContent[], Error>> {
-    const contentType = response["Content-Type"];
-
-    const pageSelector =
-      contentTypeConfig[contentType as SupportedContentTypes]?.selector;
-    if (pageSelector) {
-      return this.processContentBySelector(response, pageSelector);
+    const config = contentTypeConfig[contentType];
+    if (config) {
+      return this.processContentBySelector(
+        content,
+        config.selector,
+        config.selectorMode
+      );
     }
 
-    return this.processDefaultResponse(response);
+    return this.processDefaultContent(content);
   }
 
-  // Generic function to process response using a page selector.
+  // Split the extracted HTML content into pages guided by the selector.
   private processContentBySelector(
-    response: TikaResponse,
-    contentSelector: string
+    content: string,
+    contentSelector: string,
+    selectorMode: "divClass" | "tag"
   ): Promise<Result<PageContent[], Error>> {
-    const html = response["X-TIKA:content"];
-
-    const stream = Readable.from(html);
+    const stream = Readable.from(content);
 
     // This logic extract the content of the page based on the selector.
     // We use a streaming parser to avoid loading the entire content in memory.
     return new Promise<Result<PageContent[], Error>>((resolve) => {
-      const contentDivs: PageContent[] = [];
+      const pages: PageContent[] = [];
       let currentPageContent = "";
       let insidePage = false;
       let pageNumber = 0;
       let pageDepth = 0;
 
+      const startPage = () => {
+        insidePage = true;
+        pageNumber++;
+        currentPageContent = "";
+        pageDepth = 1;
+      };
+
+      const finalizePage = () => {
+        insidePage = false;
+        if (currentPageContent.trim()) {
+          pages.push({
+            pageNumber: pageNumber,
+            content: currentPageContent.trim(),
+          });
+        }
+        currentPageContent = "";
+      };
+
       const parser = new Parser(
         {
           onopentag(name, attribs) {
-            // Check if the current tag is the page selector.
-            // If it is, we are inside a page.
-            // This assumes that we don't have nested pages.
-            if (name === "div" && attribs.class === contentSelector) {
-              insidePage = true;
-              pageNumber++;
-              currentPageContent = "";
-              pageDepth = 1;
-            } else if (insidePage) {
-              // If we are inside a page, increment the page depth to handle nested divs.
-              // This is required to know when we are done with the page.
-              pageDepth++;
+            if (selectorMode === "divClass") {
+              // Check if the current tag is the page selector.
+              // If it is, we are inside a page.
+              // This assumes that we don't have nested pages.
+              if (name === "div" && attribs.class === contentSelector) {
+                startPage();
+              } else if (insidePage) {
+                // If we are inside a page, increment the page depth to handle nested divs.
+                // This is required to know when we are done with the page.
+                pageDepth++;
+              }
+            } else if (name === contentSelector) {
+              // Tag mode: a selector tag starts a new page, finalizing the
+              // previous one — a spreadsheet's <h1> sheet titles each head
+              // the table that follows them.
+              if (insidePage) {
+                finalizePage();
+              }
+              startPage();
             }
           },
           ontext(text) {
@@ -314,20 +286,14 @@ export class TextExtraction {
             }
           },
           onclosetag() {
+            if (selectorMode !== "divClass" || !insidePage) {
+              return;
+            }
             // If we are inside a page, decrement the page depth.
-            if (insidePage) {
-              pageDepth--;
-              // If the page depth is 0, we are done with the page.
-              if (pageDepth === 0) {
-                insidePage = false;
-                if (currentPageContent.trim()) {
-                  contentDivs.push({
-                    pageNumber: pageNumber,
-                    content: currentPageContent.trim(),
-                  });
-                }
-                currentPageContent = "";
-              }
+            pageDepth--;
+            // If the page depth is 0, we are done with the page.
+            if (pageDepth === 0) {
+              finalizePage();
             }
           },
           onerror(err) {
@@ -343,7 +309,11 @@ export class TextExtraction {
 
       stream.on("end", () => {
         parser.end();
-        return resolve(new Ok(contentDivs));
+        // In tag mode the last page runs to the end of the document.
+        if (insidePage) {
+          finalizePage();
+        }
+        return resolve(new Ok(pages));
       });
 
       stream.on("error", (err) => {
@@ -352,15 +322,17 @@ export class TextExtraction {
     });
   }
 
-  // Process default response.
-  private processDefaultResponse(
-    response: TikaResponse
+  // Process default content.
+  private processDefaultContent(
+    content: string
   ): Promise<Result<PageContent[], Error>> {
-    const content = response["X-TIKA:content"];
+    const trimmed = content.trim();
 
-    // Treat the entire content as a single page.
+    // Whitespace-only output counts as no text: zero pages lets the caller
+    // fail loud (its no_pages_extracted error) instead of ingesting an empty
+    // document — mirrors front's isEmptyTextExtraction contract (#173).
     return Promise.resolve(
-      new Ok([{ pageNumber: 1, content: content.trim() }])
+      trimmed ? new Ok([{ pageNumber: 1, content: trimmed }]) : new Ok([])
     );
   }
 }
