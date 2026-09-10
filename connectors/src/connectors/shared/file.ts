@@ -176,16 +176,6 @@ export async function handleTextExtraction(
   const kbPerPage =
     pagesCount > 0 ? Math.round(fileSizeBytes / 1024 / pagesCount) : 0;
 
-  localLogger.info(
-    {
-      mimeType,
-      pagesCount,
-      fileSizeBytes,
-      kbPerPage,
-    },
-    "Successfully converted file to text"
-  );
-
   if (pages.length === 0) {
     // Zero pages means the extraction produced no text (whitespace-only
     // output, or a selector that matched nothing) — same visible-skip class
@@ -196,6 +186,16 @@ export async function handleTextExtraction(
     );
     return new Err(new Error("no_pages_extracted"));
   }
+
+  localLogger.info(
+    {
+      mimeType,
+      pagesCount,
+      fileSizeBytes,
+      kbPerPage,
+    },
+    "Successfully converted file to text"
+  );
 
   return new Ok({
     prefix: null,

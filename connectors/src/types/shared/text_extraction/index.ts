@@ -231,7 +231,7 @@ export class TextExtraction {
     // This logic extract the content of the page based on the selector.
     // We use a streaming parser to avoid loading the entire content in memory.
     return new Promise<Result<PageContent[], Error>>((resolve) => {
-      const contentDivs: PageContent[] = [];
+      const pages: PageContent[] = [];
       let currentPageContent = "";
       let insidePage = false;
       let pageNumber = 0;
@@ -247,7 +247,7 @@ export class TextExtraction {
       const finalizePage = () => {
         insidePage = false;
         if (currentPageContent.trim()) {
-          contentDivs.push({
+          pages.push({
             pageNumber: pageNumber,
             content: currentPageContent.trim(),
           });
@@ -313,7 +313,7 @@ export class TextExtraction {
         if (insidePage) {
           finalizePage();
         }
-        return resolve(new Ok(contentDivs));
+        return resolve(new Ok(pages));
       });
 
       stream.on("error", (err) => {
