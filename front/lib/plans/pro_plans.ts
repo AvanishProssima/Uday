@@ -2,6 +2,7 @@ import { PlanModel } from "@app/lib/models/plan";
 import {
   FREE_BYOK_PLAN_CODE,
   FREE_BYOK_TRANSITIONING_PLAN_CODE,
+  PRO_PLAN_120_CODE,
   PRO_PLAN_SEAT_29_CODE,
   PRO_PLAN_SEAT_39_CODE,
 } from "@app/lib/plans/plan_codes";
@@ -29,6 +30,53 @@ export type PlanAttributes = Omit<
  */
 
 const PRO_PLANS_DATA: PlanAttributes[] = [];
+
+/**
+ * The $120/mo tier (operator decision 2026-09-10). Limits mirror
+ * PRO_PLAN_SEAT_29 (the most permissive Pro shape); the only intentional
+ * difference is the per-user workspace-count cap (10 vs 2 — see
+ * lib/plans/workspace_limits.ts). Exported standalone so
+ * scripts/grant_pro_plan_120.ts can seed the row in production, where
+ * `upsertProPlans` (dev/test-only seeding) never runs.
+ */
+export const PRO_PLAN_120_DATA: PlanAttributes = {
+  code: PRO_PLAN_120_CODE,
+  name: "Pro Max",
+  maxMessages: -1,
+  maxMessagesTimeframe: "lifetime",
+  maxAwuCredits: -1,
+  maxAwuCreditsTimeframe: "lifetime",
+  isDeepDiveAllowed: true,
+  maxImagesPerWeek: 100,
+  maxUsersInWorkspace: 1000,
+  maxFreeUsersInWorkspace: -1,
+  maxLifetimeFreeUsersInWorkspace: -1,
+  maxVaultsInWorkspace: 10,
+  isSlackbotAllowed: true,
+  isManagedSlackAllowed: true,
+  isManagedConfluenceAllowed: true,
+  isManagedNotionAllowed: true,
+  isManagedGoogleDriveAllowed: true,
+  isManagedGithubAllowed: true,
+  isManagedIntercomAllowed: true,
+  isManagedWebCrawlerAllowed: true,
+  isManagedSalesforceAllowed: false,
+  isSSOAllowed: false,
+  isSCIMAllowed: false,
+  isAuditLogsAllowed: false,
+  maxConnectionsCount: -1,
+  maxDataSourcesCount: -1,
+  maxDataSourcesDocumentsCount: -1,
+  maxDataSourcesDocumentsSizeMb: 2,
+  trialPeriodDays: 14,
+  canUseProduct: true,
+  isByok: false,
+  hasAdvancedModelAccess: false,
+};
+
+if (isDevelopment() || isTest()) {
+  PRO_PLANS_DATA.push(PRO_PLAN_120_DATA);
+}
 
 if (isDevelopment() || isTest()) {
   PRO_PLANS_DATA.push({

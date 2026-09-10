@@ -14,15 +14,16 @@ import {
   sendOnboardingConversation,
   showDebugTools,
 } from "@app/lib/development";
+import { clientFetch } from "@app/lib/egress/client";
 import { serializeMention } from "@app/lib/mentions/format";
 import { ConversationsUpdatedEvent } from "@app/lib/notifications/events";
 import { useAppRouter } from "@app/lib/platform";
+import { useUser } from "@app/lib/swr/user";
 import { getConversationRoute } from "@app/lib/utils/router";
 import { GLOBAL_AGENTS_SID } from "@app/types/assistant/assistant";
 import type { AgentMention, MentionType } from "@app/types/assistant/mentions";
 import { isAgentMention } from "@app/types/assistant/mentions";
 import type { SubscriptionType } from "@app/types/plan";
-import { isDevelopment } from "@app/types/shared/env";
 import type { UserTypeWithWorkspaces, WorkspaceType } from "@app/types/user";
 import {
   isOnlyAdmin,
@@ -57,6 +58,7 @@ import {
   MessageChatCircle,
   MessagePlusCircle,
   MessageTextCircle01,
+  Plus,
   Separator,
   Shapes,
   SlackLogo,
@@ -213,17 +215,49 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
     [owner, sendNotification, featureFlags, router]
   );
 
-  // Check if user has multiple workspaces (from WorkOS orgs, or in dev
-  // mode from local DB workspaces as fallback).
-  const hasMultipleWorkspaces = useMemo(() => {
-    const hasMultipleOrgs =
-      !!user.organizations && user.organizations.length > 1;
-    const hasMultipleLocalWorkspaces =
-      isDevelopment() &&
-      !user.organizations?.length &&
-      user.workspaces.length > 1;
-    return hasMultipleOrgs || hasMultipleLocalWorkspaces;
-  }, [user]);
+  // Workspaces/organizations come from GET /api/user (the workspace auth
+  // context's user object does not carry them). While it loads, fall back to
+  // the prop — the section simply stays hidden until the data arrives.
+  const { user: fetchedUser, mutateUser } = useUser();
+  const userWithWorkspaces = fetchedUser ?? user;
+  const organizations = userWithWorkspaces.organizations ?? [];
+  const workspaces = userWithWorkspaces.workspaces ?? [];
+
+  const hasMultipleWorkspaces =
+    organizations.length > 1 || workspaces.length > 1;
+
+  const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
+  const handleCreateWorkspace = useMemo(
+    () => async () => {
+      setIsCreatingWorkspace(true);
+      try {
+        const response = await clientFetch("/api/create-new-workspace", {
+          method: "POST",
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok) {
+          const description =
+            body?.api_error?.message ?? "Failed to create the workspace.";
+          sendNotification({
+            title: "Error !",
+            description,
+            type: "error",
+          });
+          return;
+        }
+        await mutateUser();
+        const sId: string | undefined = body?.sId;
+        if (sId) {
+          void router.push(`/w/${sId}/`);
+        } else {
+          window.location.reload();
+        }
+      } finally {
+        setIsCreatingWorkspace(false);
+      }
+    },
+    [mutateUser, router, sendNotification]
+  );
 
   return (
     <>
@@ -277,13 +311,20 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
           sideOffset={8}
           className="w-64"
         >
+          <DropdownMenuLabel label="Workspace" />
           {hasMultipleWorkspaces && (
-            <>
-              <DropdownMenuLabel label="Workspace" />
-              <WorkspacePickerRadioGroup user={user} workspace={owner} />
-              <Separator className="my-1" />
-            </>
+            <WorkspacePickerRadioGroup
+              user={userWithWorkspaces}
+              workspace={owner}
+            />
           )}
+          <DropdownMenuItem
+            label="Create workspace"
+            icon={Plus}
+            disabled={isCreatingWorkspace}
+            onClick={() => void handleCreateWorkspace()}
+          />
+          <Separator className="my-1" />
 
           <DropdownMenuSub>
             <DropdownMenuSubTrigger label="Help" icon={Heart} />

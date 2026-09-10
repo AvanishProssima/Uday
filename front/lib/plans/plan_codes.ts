@@ -11,6 +11,12 @@ export const FREE_TRIAL_PHONE_PLAN_CODE = "FREE_TRIAL_PHONE_PLAN";
 export const PRO_PLAN_SEAT_29_CODE = "PRO_PLAN_SEAT_29";
 export const PRO_PLAN_LARGE_FILES_CODE = "PRO_PLAN_LARGE_FILES";
 export const PRO_PLAN_SEAT_39_CODE = "PRO_PLAN_SEAT_39";
+// The $120/mo tier (operator decision 2026-09-10): a backend-granted Pro-class
+// plan with no Stripe checkout — this deployment has no payment provider wired,
+// so it is assigned via scripts/grant_pro_plan_120.ts or Poké. Distinguished
+// from the $30/mo PRO_PLAN_SEAT_29 by the per-user workspace-count limit
+// (see lib/plans/workspace_limits.ts).
+export const PRO_PLAN_120_CODE = "PRO_PLAN_120";
 
 // Legacy pro plans (kept for the legacy Pro → Business migration).
 export const PRO_PLAN_LARGE_FILES_10SPACES_CODE =
