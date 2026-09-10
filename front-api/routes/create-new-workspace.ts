@@ -43,27 +43,38 @@ createNewWorkspaceApp.post("/", async (ctx) => {
   }
 
   // Per-user workspace-count cap by paid tier (operator decision 2026-09-10):
-  // 1 by default, 2 on the $30/mo tier, 10 on the $120/mo tier. The tier is
-  // the highest across the user's seats and their workspaces' subscription
-  // plans — see lib/plans/workspace_limits.ts.
+  // 1 by default, 2 on the $30/mo tier, 10 on the $120/mo tier — see
+  // lib/plans/workspace_limits.ts.
+  //
+  // The cap counts the workspaces the user OWNS (admin role) — the ones this
+  // endpoint creates (as admin); workspaces they were merely invited into
+  // neither consume the quota nor contribute their plan to the entitlement (a
+  // paid plan belongs to the workspace's admins, not to every member). Paid
+  // SEATS still count from any membership: a seat is the member's own
+  // purchase.
   const { memberships } = await MembershipResource.getActiveMemberships({
     users: [u],
   });
   const tiers: WorkspaceCountTier[] = memberships.map((m) =>
     workspaceCountTierForSeatType(m.seatType)
   );
-  for (const membership of memberships) {
+  const ownedWorkspaceIds = new Set(
+    memberships.filter((m) => m.role === "admin").map((m) => m.workspaceId)
+  );
+  for (const workspaceId of ownedWorkspaceIds) {
     const subscription =
-      await SubscriptionResource.fetchActiveByWorkspaceModelId(
-        membership.workspaceId
-      );
+      await SubscriptionResource.fetchActiveByWorkspaceModelId(workspaceId);
     if (subscription) {
       tiers.push(workspaceCountTierForPlanCode(subscription.getPlan().code));
     }
   }
   const maxWorkspaces = maxWorkspacesForTier(highestWorkspaceCountTier(tiers));
 
-  if (user.workspaces.length >= maxWorkspaces) {
+  const ownedWorkspacesCount = user.workspaces.filter(
+    (ws) => ws.role === "admin"
+  ).length;
+
+  if (ownedWorkspacesCount >= maxWorkspaces) {
     return apiError(ctx, {
       status_code: 400,
       api_error: {

@@ -22,7 +22,9 @@ import { isMembershipSeatType, SEAT_TYPE_ORDER } from "@app/types/memberships";
  *      operator grants backend-only — the only paid path in a deployment with
  *      no payment provider).
  * Taking the max keeps both grant paths meaningful regardless of which one is
- * in use.
+ * in use. (The create-new-workspace route further scopes the plan signal and
+ * the quota count to workspaces the user administers — a paid plan belongs to
+ * the workspace's admins, not to invited members.)
  */
 export const WORKSPACE_COUNT_LIMITS = {
   free: 1,
