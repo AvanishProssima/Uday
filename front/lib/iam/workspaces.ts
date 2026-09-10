@@ -6,6 +6,7 @@ import type { SessionWithUser } from "@app/lib/iam/provider";
 import { PlanModel } from "@app/lib/models/plan";
 import {
   FREE_BYOK_PLAN_CODE,
+  FREE_UPGRADED_PLAN_CODE,
   isCreditPricedFreePlan,
   isFreePlan,
   isUpgraded,
@@ -31,10 +32,16 @@ export async function createWorkspace(
   return createWorkspaceInternal({
     name: externalUser.nickname,
     isBusiness: false,
-    // Local-dev convenience: default new workspaces to a Free BYOK plan so they
-    // can use the product immediately (canUseProduct=true) without going through
-    // the Persona/Twilio/Metronome phone-verification paywall. Prod is unchanged.
-    planCode: isDevelopment() ? FREE_BYOK_PLAN_CODE : null,
+    // Every new workspace must land on a usable plan — a subscription-less
+    // workspace breaks the auth context (`subscription.plan` reads) and the
+    // SPA paywall. This deployment has no payment provider wired (the
+    // Metronome trial-start flow cannot run), so new workspaces start on the
+    // Free Trial plan (canUseProduct=true, unlimited members) in prod — or
+    // Free BYOK in dev, which skips the Persona/Twilio phone-verification
+    // paywall — until an operator grants a paid plan. The per-user workspace
+    // COUNT is capped separately by the creator's tier (see
+    // lib/plans/workspace_limits.ts and the create-new-workspace route).
+    planCode: isDevelopment() ? FREE_BYOK_PLAN_CODE : FREE_UPGRADED_PLAN_CODE,
     endDate: null,
     utmParams,
   });

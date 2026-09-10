@@ -1,6 +1,5 @@
 import config from "@app/lib/api/config";
 import { useAppRouter } from "@app/lib/platform";
-import { isDevelopment } from "@app/types/shared/env";
 import type {
   LightWorkspaceType,
   UserTypeWithWorkspaces,
@@ -30,55 +29,64 @@ export const WorkspacePickerRadioGroup = ({
 }: WorkspacePickerRadioGroupProps) => {
   const router = useAppRouter();
 
-  const organizations = user.organizations;
-  const hasOrganizations = organizations && organizations.length > 0;
+  const organizations = user.organizations ?? [];
+  // Workspaces reached directly by id. A workspace with a matching WorkOS org
+  // row is switched to through the org login (preserves any SSO enforcement);
+  // every other workspace (e.g. one created through the app's own
+  // create-workspace flow, which has no org until an upgraded plan is
+  // granted) is reached by direct navigation.
+  const orgExternalIds = new Set(
+    organizations
+      .map((org) => org.externalId)
+      .filter((externalId): externalId is string => !!externalId)
+  );
+  const directWorkspaces = (user.workspaces ?? []).filter(
+    (ws) => !orgExternalIds.has(ws.sId)
+  );
 
   return (
     <DropdownMenuRadioGroup value={workspace.sId}>
-      {hasOrganizations
-        ? organizations.map((org) => {
-            return (
-              <DropdownMenuRadioItem
-                key={org.id}
-                // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-                value={org.externalId || ""}
-                onClick={async () => {
-                  if (org.externalId && org.externalId !== workspace.sId) {
-                    if (onSelectOrganization) {
-                      onSelectOrganization(org.id);
-                    } else {
-                      await router.push(
-                        `${config.getApiBaseUrl()}/api/workos/login?organizationId=${org.id}`
-                      );
-                    }
-                  }
-                }}
-              >
-                {org.name}
-              </DropdownMenuRadioItem>
-            );
-          })
-        : isDevelopment()
-          ? user.workspaces.map((ws) => {
-              return (
-                <DropdownMenuRadioItem
-                  key={ws.sId}
-                  value={ws.sId}
-                  onClick={async () => {
-                    if (ws.sId !== workspace.sId) {
-                      if (onSelectWorkspace) {
-                        onSelectWorkspace(ws.sId);
-                      } else {
-                        await router.push(`/w/${ws.sId}/`);
-                      }
-                    }
-                  }}
-                >
-                  {ws.name}
-                </DropdownMenuRadioItem>
-              );
-            })
-          : null}
+      {organizations.map((org) => {
+        return (
+          <DropdownMenuRadioItem
+            key={org.id}
+            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+            value={org.externalId || ""}
+            onClick={async () => {
+              if (org.externalId && org.externalId !== workspace.sId) {
+                if (onSelectOrganization) {
+                  onSelectOrganization(org.id);
+                } else {
+                  await router.push(
+                    `${config.getApiBaseUrl()}/api/workos/login?organizationId=${org.id}`
+                  );
+                }
+              }
+            }}
+          >
+            {org.name}
+          </DropdownMenuRadioItem>
+        );
+      })}
+      {directWorkspaces.map((ws) => {
+        return (
+          <DropdownMenuRadioItem
+            key={ws.sId}
+            value={ws.sId}
+            onClick={async () => {
+              if (ws.sId !== workspace.sId) {
+                if (onSelectWorkspace) {
+                  onSelectWorkspace(ws.sId);
+                } else {
+                  await router.push(`/w/${ws.sId}/`);
+                }
+              }
+            }}
+          >
+            {ws.name}
+          </DropdownMenuRadioItem>
+        );
+      })}
     </DropdownMenuRadioGroup>
   );
 };

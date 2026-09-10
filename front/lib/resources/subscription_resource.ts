@@ -29,6 +29,7 @@ import {
   isWhitelistedBusinessPlan,
   POKE_PLAN_CODE_MATCHERS,
   POKE_PLAN_TYPE_FILTERS,
+  PRO_PLAN_120_CODE,
   PRO_PLAN_SEAT_39_CODE,
 } from "@app/lib/plans/plan_codes";
 import { renderPlanFromModel } from "@app/lib/plans/renderers";
@@ -1092,7 +1093,10 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
 
     // Upgrade to Pro is allowed only if the workspace is already subscribed to a Pro plan.
     // This is a way to change the plan limitations but stay on Pro.
-    if (isProPlanPrefix(newPlan.code)) {
+    // PRO_PLAN_120 is excepted: it is the backend-only $120/mo tier (no Stripe
+    // checkout exists for it), so it is granted straight through the
+    // backend-only swap below.
+    if (isProPlanPrefix(newPlan.code) && newPlan.code !== PRO_PLAN_120_CODE) {
       if (
         !activeSubscription ||
         !activeSubscription.sId ||
