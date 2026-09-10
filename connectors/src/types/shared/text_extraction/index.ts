@@ -30,10 +30,17 @@ const supportedContentTypes = [
 
 type SupportedContentTypes = (typeof supportedContentTypes)[number];
 
+type Handler = "html" | "text";
+
 type ContentTypeConfig = {
   [key in SupportedContentTypes]?: {
-    handler: "html" | "text";
-    transformer: "document" | "csv";
+    handler: Handler;
+    // How the HTML handler's output is split into pages:
+    // - "divClass": pages are <div class={selector}> blocks (pdf "page",
+    //   pptx "slide-content") — Tika's structural markup for those formats.
+    // - "tag": a page STARTS at each <{selector}> open tag and runs to the
+    //   next one (spreadsheets: <h1> sheet titles each head a table).
+    selectorMode: "divClass" | "tag";
     selector: string;
   };
 };
@@ -41,28 +48,28 @@ type ContentTypeConfig = {
 const contentTypeConfig: ContentTypeConfig = {
   "application/pdf": {
     handler: "html",
+    selectorMode: "divClass",
     selector: "page",
-    transformer: "document",
   },
   "application/vnd.ms-powerpoint": {
     handler: "html",
+    selectorMode: "divClass",
     selector: "slide-content",
-    transformer: "document",
   },
   "application/vnd.openxmlformats-officedocument.presentationml.presentation": {
     handler: "html",
+    selectorMode: "divClass",
     selector: "slide-content",
-    transformer: "document",
   },
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
     handler: "html",
+    selectorMode: "tag",
     selector: "h1",
-    transformer: "csv",
   },
   "application/vnd.ms-excel": {
     handler: "html",
+    selectorMode: "tag",
     selector: "h1",
-    transformer: "csv",
   },
 };
 
@@ -83,7 +90,7 @@ const DEFAULT_TIMEOUT_IN_MS = 60000;
 // content negotiation, and the response media type is validated against
 // this map: a mismatch means the body would be parsed as the wrong handler's
 // output — the silent-empty-extraction failure mode (issues #173/#180).
-const HANDLER_RESPONSE_CONTENT_TYPES: Record<"html" | "text", string> = {
+const HANDLER_RESPONSE_CONTENT_TYPES: Record<Handler, string> = {
   html: "text/html",
   text: "text/plain",
 };
@@ -114,7 +121,7 @@ export class TextExtraction {
       return response;
     }
 
-    return this.processResponse(response.value, contentType);
+    return this.processContent(response.value, contentType);
   }
 
   // Query the Tika server and return the handler's native output.
@@ -139,7 +146,7 @@ export class TextExtraction {
         }: {
           url: string;
           additionalHeaders: HeadersInit;
-          handler: "html" | "text";
+          handler: Handler;
           contentType: SupportedContentTypes;
           fileBuffer: Buffer;
         }) =>
@@ -197,22 +204,27 @@ export class TextExtraction {
   }
 
   // Process the extracted content and return an array of PageContent.
-  private processResponse(
+  private processContent(
     content: string,
     contentType: SupportedContentTypes
   ): Promise<Result<PageContent[], Error>> {
-    const pageSelector = contentTypeConfig[contentType]?.selector;
-    if (pageSelector) {
-      return this.processContentBySelector(content, pageSelector);
+    const config = contentTypeConfig[contentType];
+    if (config) {
+      return this.processContentBySelector(
+        content,
+        config.selector,
+        config.selectorMode
+      );
     }
 
-    return this.processDefaultResponse(content);
+    return this.processDefaultContent(content);
   }
 
-  // Generic function to process content using a page selector.
+  // Split the extracted HTML content into pages guided by the selector.
   private processContentBySelector(
     content: string,
-    contentSelector: string
+    contentSelector: string,
+    selectorMode: "divClass" | "tag"
   ): Promise<Result<PageContent[], Error>> {
     const stream = Readable.from(content);
 
@@ -225,21 +237,46 @@ export class TextExtraction {
       let pageNumber = 0;
       let pageDepth = 0;
 
+      const startPage = () => {
+        insidePage = true;
+        pageNumber++;
+        currentPageContent = "";
+        pageDepth = 1;
+      };
+
+      const finalizePage = () => {
+        insidePage = false;
+        if (currentPageContent.trim()) {
+          contentDivs.push({
+            pageNumber: pageNumber,
+            content: currentPageContent.trim(),
+          });
+        }
+        currentPageContent = "";
+      };
+
       const parser = new Parser(
         {
           onopentag(name, attribs) {
-            // Check if the current tag is the page selector.
-            // If it is, we are inside a page.
-            // This assumes that we don't have nested pages.
-            if (name === "div" && attribs.class === contentSelector) {
-              insidePage = true;
-              pageNumber++;
-              currentPageContent = "";
-              pageDepth = 1;
-            } else if (insidePage) {
-              // If we are inside a page, increment the page depth to handle nested divs.
-              // This is required to know when we are done with the page.
-              pageDepth++;
+            if (selectorMode === "divClass") {
+              // Check if the current tag is the page selector.
+              // If it is, we are inside a page.
+              // This assumes that we don't have nested pages.
+              if (name === "div" && attribs.class === contentSelector) {
+                startPage();
+              } else if (insidePage) {
+                // If we are inside a page, increment the page depth to handle nested divs.
+                // This is required to know when we are done with the page.
+                pageDepth++;
+              }
+            } else if (name === contentSelector) {
+              // Tag mode: a selector tag starts a new page, finalizing the
+              // previous one — a spreadsheet's <h1> sheet titles each head
+              // the table that follows them.
+              if (insidePage) {
+                finalizePage();
+              }
+              startPage();
             }
           },
           ontext(text) {
@@ -249,20 +286,14 @@ export class TextExtraction {
             }
           },
           onclosetag() {
+            if (selectorMode !== "divClass" || !insidePage) {
+              return;
+            }
             // If we are inside a page, decrement the page depth.
-            if (insidePage) {
-              pageDepth--;
-              // If the page depth is 0, we are done with the page.
-              if (pageDepth === 0) {
-                insidePage = false;
-                if (currentPageContent.trim()) {
-                  contentDivs.push({
-                    pageNumber: pageNumber,
-                    content: currentPageContent.trim(),
-                  });
-                }
-                currentPageContent = "";
-              }
+            pageDepth--;
+            // If the page depth is 0, we are done with the page.
+            if (pageDepth === 0) {
+              finalizePage();
             }
           },
           onerror(err) {
@@ -278,6 +309,10 @@ export class TextExtraction {
 
       stream.on("end", () => {
         parser.end();
+        // In tag mode the last page runs to the end of the document.
+        if (insidePage) {
+          finalizePage();
+        }
         return resolve(new Ok(contentDivs));
       });
 
@@ -287,8 +322,8 @@ export class TextExtraction {
     });
   }
 
-  // Process default response.
-  private processDefaultResponse(
+  // Process default content.
+  private processDefaultContent(
     content: string
   ): Promise<Result<PageContent[], Error>> {
     const trimmed = content.trim();

@@ -14,17 +14,22 @@ const PDF_HTML_HANDLER_OUTPUT = `<html><head><meta name="pdf:PDFVersion" content
 <div class="page"><p>Total: $12,480.00 AUD</p><p>Payment terms: Net 30</p></div>
 </body></html>`;
 
+// Tika's HTML output for spreadsheets: <h1> sheet titles each head the
+// table that follows them (the tag-mode selector shape).
+const XLSX_HTML_HANDLER_OUTPUT = `<html><head><meta name="dc:title" content="orders.xlsx"/></head><body>
+<h1>Orders</h1><table><tr><td>PO 123</td><td>$10.00</td></tr><tr><td>PO 124</td><td>$20.00</td></tr></table>
+<h1>Returns</h1><table><tr><td>RMA 9</td><td>refunded</td></tr></table>
+</body></html>`;
+
 const DOCX_TEXT_HANDLER_OUTPUT = `Purchase order summary\nVendor contact: accounts@acme.example\n`;
 
 function makeLogger(): LoggerInterface {
   return {
     error: vi.fn(),
-    warn: vi.fn(),
     info: vi.fn(),
-    debug: vi.fn(),
     trace: vi.fn(),
-    fatal: vi.fn(),
-  } as unknown as LoggerInterface;
+    warn: vi.fn(),
+  };
 }
 
 type Tika40StubOptions = {
@@ -40,35 +45,30 @@ type Tika40StubOptions = {
 // everything.
 function tika40FetchStub(opts: Tika40StubOptions) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input));
-    const path = url.pathname;
+    const path = new URL(String(input)).pathname;
     const accept = new Headers(init?.headers).get("accept");
 
+    if (path !== "/tika/html" && path !== "/tika/text") {
+      throw new Error(`tika40FetchStub: unexpected request ${path}`);
+    }
+
+    if (opts.always406 || (accept && accept.includes("application/json"))) {
+      return new Response("{}", {
+        status: 406,
+        statusText: "Not Acceptable",
+      });
+    }
+
     if (path === "/tika/html") {
-      if (opts.always406 || (accept && accept.includes("application/json"))) {
-        return new Response("{}", {
-          status: 406,
-          statusText: "Not Acceptable",
-        });
-      }
       return new Response(opts.html ?? "", {
         status: 200,
         headers: { "content-type": "text/html" },
       });
     }
-    if (path === "/tika/text") {
-      if (opts.always406 || (accept && accept.includes("application/json"))) {
-        return new Response("{}", {
-          status: 406,
-          statusText: "Not Acceptable",
-        });
-      }
-      return new Response(opts.text ?? "", {
-        status: 200,
-        headers: { "content-type": "text/plain" },
-      });
-    }
-    throw new Error(`tika40FetchStub: unexpected request ${path}`);
+    return new Response(opts.text ?? "", {
+      status: 200,
+      headers: { "content-type": "text/plain" },
+    });
   });
 }
 
@@ -105,10 +105,11 @@ describe("TextExtraction.fromBuffer against Tika 4.0 handler endpoints", () => {
     // The wire contract: the request pinned the html handler endpoint and
     // did NOT send Accept: application/json (Tika 4.0 406s that shape).
     expect(fetchStub).toHaveBeenCalledTimes(1);
-    const [calledUrl, init] = fetchStub.mock.calls[0] as unknown as [
-      RequestInfo | URL,
-      RequestInit,
-    ];
+    const call = fetchStub.mock.calls.at(0);
+    if (!call) {
+      throw new Error("expected exactly one fetch call");
+    }
+    const [calledUrl, init] = call;
     expect(String(calledUrl)).toBe("http://tika.test/tika/html");
     const headers = new Headers(init?.headers);
     expect(headers.get("accept")).toBe(null);
@@ -134,7 +135,32 @@ describe("TextExtraction.fromBuffer against Tika 4.0 handler endpoints", () => {
       expect(res.value[0]?.content).toContain("accounts@acme.example");
     }
 
-    expect(fetchStub.mock.calls[0]?.[0]).toBe("http://tika.test/tika/text");
+    expect(fetchStub.mock.calls.at(0)?.[0]).toBe("http://tika.test/tika/text");
+  });
+
+  it("XLSX (html handler, tag selector): each <h1> sheet title starts a page carrying its table's text", async () => {
+    const fetchStub = tika40FetchStub({ html: XLSX_HTML_HANDLER_OUTPUT });
+    vi.stubGlobal("fetch", fetchStub);
+
+    const res = await makeClient().fromBuffer(
+      Buffer.from("fake xlsx"),
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+
+    expect(res.isErr()).toBe(false);
+    if (res.isOk()) {
+      expect(res.value.length).toBe(2);
+      expect(res.value[0]?.pageNumber).toBe(1);
+      expect(res.value[0]?.content).toContain("Orders");
+      expect(res.value[0]?.content).toContain("PO 123");
+      expect(res.value[0]?.content).toContain("PO 124");
+      expect(res.value[0]?.content).not.toContain("RMA 9");
+      expect(res.value[1]?.pageNumber).toBe(2);
+      expect(res.value[1]?.content).toContain("Returns");
+      expect(res.value[1]?.content).toContain("RMA 9");
+    }
+
+    expect(fetchStub.mock.calls.at(0)?.[0]).toBe("http://tika.test/tika/html");
   });
 
   it("a handler response with the WRONG content type errors loudly (the historical silent-empty failure mode)", async () => {
