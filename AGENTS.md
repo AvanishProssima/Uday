@@ -2,6 +2,91 @@
 
 # Work history
 
+## PRE-PHASE-E BATCH 1 COMPLETE — #180 fixed, PR #192 reviewed + MERGED (added 2026-09-10, later)
+
+**Connectors Tika 4.0 406 fix** (branch `ws-4/tika4-connectors-406`, 3 commits
+`684a6f8`+`09d98f5`+`54f1781`): queryTika now pins format by ENDPOINT PATH
+(no Accept header), validates response media type (html→text/html,
+text→text/plain; mismatch = loud Err), whitespace-only → zero pages →
+consumer's no_pages_extracted; **XLSX/XLS tag-mode selectors** (selectorMode
+divClass|tag — h1 sheet titles head tables; the review round caught that
+div-class-only matching would have kept spreadsheets at zero pages);
+error-level skip logs in handleTextExtraction; dead fromStream + transform
+modules deleted (net -453 lines); AbortSignal matching X-Tika-Timeout-Millis.
+Tests: truthful-Tika-4.0 fetch stub (406s Accept:application/json exactly like
+prod) — 4/6 red first, then green; new DB-free
+`connectors/vitest.text-extraction.config.mjs`.
+
+**Pre-merge gate (per operator instruction):** fresh two-axis review (both
+axes PASS, cosmetics closed in `54f1781`), full connectors suite DISPATCHED
+onto the PR branch (run 34518586534 — the `tests` check skips on unlabeled
+PRs by design; workflow_dispatch is the ungated lever) = SUCCESS; verdict
+comment posted; MERGED 19:14Z; merged-tree suite on main green; build-aws
+pushed dust/connectors + core/egress-proxy/tika/litellm. **#180 stays open
+for its live leg**: deploy connectors via the gate, re-run a Drive sync with
+a PDF, confirm text lands (new error-level logs surface residual skips).
+
+## PRE-PHASE-E TRIAGE: BATCH 0 — 9 issues closed on LIVE re-verification; every plan delta attributed (added 2026-09-10)
+
+**Goal: empty the pre-E backlog before Phase E. Full issue-by-issue trace +
+ordered close-out plan first (22 pre-E issues classified into evidence-closes /
+operator tails / decision / code work), then Batch 0 executed.** CLOSED
+(live-verified same day, evidence comments on each; epic #1 lines updated):
+**#65, #8, #57, #12, #2, #4, #5, #19, #17, + #18** (D6 regions — caught in
+the post-close board check: fully landed via reviewed commits ac87c22/R3/R5,
+`REGION=ap-southeast-2` deployed on front-api:19, `isMainRegion()` true for
+it; simply never closed). New operator ticket **#191**
+carries #17's tail (Anthropic-on-Bedrock AWS Marketplace binding — payment
+instrument + one claude-sonnet-4-6 playground invoke; lights up the 3 proven
+Claude proxy legs with zero code changes).
+
+**Live evidence captured (2026-09-10, deploy-role sweep):** 9/9 ECS services
+RUNNING on cluster `prossima-prod-ecs` (NOTE: cluster name — `prossima-prod`
+404s); both redis replication groups available; `front-api:19`/`connectors:11`
+carry REDIS_URI/REDIS_CACHE_URI/REDIS_TLS_CA + STORAGE_BACKEND=s3 +
+TEMPORAL_MTLS=off; 9/9 C6 buckets versioning+PAB; **159,099 data-sources
+objects / 148 private-uploads / 386 llm-traces = live S3 app-write proof
+(#12's "8/8 smoke" superseded by production traffic; `uploads` public bucket
+legitimately 0 objects)**; 8/8 ECR repos with lifecycle policies, 7 rebuilt
+same-day on merge 6fef5a5; build-aws 6/6 green; 16/16 alarms OK; root MFA=1 +
+strong password policy (#2's last DoD legs).
+
+**tf.sh plan (2026-09-10): 8 add/3 change/8 destroy — ZERO unexplained
+drift.** All 19 deltas attributed: (1) qdrant primary/secondary instances +
+volume attachments = the #128/C4 AL2023-AMI-moved class (staged-replacement
+decision still open); (2) front-api/front-workers/front-migrate task defs +
+3 services = the MERGED #185 browserless secret refs awaiting #186's operator
+roll (populate key FIRST — a stand-in 401s every browse); (3) oauth task def
++ service = the MERGED `umask 077` private-key hardening (`37b4a61`)
+awaiting its roll — recommend batching (2)+(3) into the #186 session.
+
+**REMAINING PRE-E (the ordered plan):** #180 connectors Tika 406 FIRST
+(silent data-loss: `queryTika` sends `Accept: application/json` to Tika 4.0
+single-@Produces handler endpoints → 406 → warn+skip → Drive/Microsoft PDF+
+Office ingestion has produced NO extracted text since tika went live; dead
+`fromStream` carries the bare-/tika/ bug too — fix mirrors front's
+endpoint-pinned client) → one Rust+TF train #137+#138+#132 (db_ready
+cancel_token; SIGTERM→503 drain flag; desired_count=2 decision — recommend
+static 2, all services currently 1/1) → #71 makeScript execute:false lies
+(helpers.ts:59 runs worker unconditionally; create_elasticsearch_index.ts
+never reads the flag) → #134 then #135. Operator parallel track: #178 (ONE
+browser chat with the real PO PDF → closes #173), #186 (browserless account
++ roll → closes #182), #7 replica DECISION (replica never created:
+db_create_read_replica=false, all *_READ_REPLICA_URI alias the primary —
+amend-and-close recommended with a documented promotion trigger). Phase F
+(#27-#32) + E6 (#26) deliberately NOT in scope.
+
+**Gotchas:** this host's awscli v2 2.31.35 breaks on `s3api
+list-objects-v2`/`--query` with some shapes ("badly formed help string") —
+`aws s3 ls --recursive | wc -l` works; ECS cluster is `prossima-prod-ecs`,
+services are `prossima-prod-<family>` (bare names return `[]` silently);
+`describe-log-groups` with JMESPath `contains` 500s on null — dump JSON and
+filter in python; MODELS_DEBUG has exactly ONE emission site
+(front-api/routes/w/[wId]/models.ts:14 — a route log, NOT boot; zero 7d hits
+is expected, the live chat is the model-resolution proof); closing comments
+posted via `gh issue close --comment "$(cat file)"` (quoted — safe with
+backticks).
+
 ## DUST→UDAY PHASE 1 COMPLETE (branding only) — every user/agent-visible surface says Uday (added 2026-09-06, final)
 
 **Branch `ws-4/uday-rebrand` (worktree /home/dust/dust-d2), 11 commits.** The
