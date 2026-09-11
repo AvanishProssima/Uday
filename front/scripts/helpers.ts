@@ -84,8 +84,8 @@ export function makeScript<T extends ArgumentSpecs>(
         );
       }
 
-      // Flagless, the worker only runs unless this script asked the harness
-      // to enforce the skip (#71).
+      // Flagless: the worker runs UNLESS this script asked the harness to
+      // enforce the skip (#71).
       if (args.execute || !options.skipWithoutExecute) {
         await worker(args as InferArgs<T & { execute: boolean }>, scriptLogger);
       }

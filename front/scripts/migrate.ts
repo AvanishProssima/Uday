@@ -39,6 +39,5 @@ makeScript(
       name,
     });
     await frontSequelize.close();
-  },
-  { skipWithoutExecute: true }
+  }
 );

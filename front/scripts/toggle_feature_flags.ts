@@ -109,6 +109,5 @@ makeScript(
         );
       }
     }
-  },
-  { skipWithoutExecute: true }
+  }
 );

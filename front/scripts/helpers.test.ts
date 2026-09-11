@@ -16,7 +16,11 @@ import { makeScript } from "./helpers";
 let sequence: string[] = [];
 
 function setupArgv(argv: string[]) {
+  const originalArgv = process.argv;
   process.argv = ["node", "script.ts", ...argv];
+  return () => {
+    process.argv = originalArgv;
+  };
 }
 
 async function runScript(
@@ -45,7 +49,7 @@ async function runScript(
     });
   const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
   const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-  setupArgv(argv);
+  const restoreArgv = setupArgv(argv);
 
   makeScript({}, worker, options);
 
@@ -65,6 +69,7 @@ async function runScript(
   warnSpy.mockRestore();
   logSpy.mockRestore();
   errorSpy.mockRestore();
+  restoreArgv();
   return { exitCode, warnings };
 }
 

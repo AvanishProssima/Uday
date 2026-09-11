@@ -11,17 +11,23 @@ import { describe, expect, it } from "vitest";
 // flagless, they mutated production state, and the "Script was not
 // executed" warning printed after the damage.
 //
-// Detection is deliberately code-pattern-based (args.execute access or an
-// execute-destructuring parameter). A comment-only mention of execute does
-// not count — which is the point: a script that only MENTIONS the flag in
-// prose while its worker ignores it is exactly the bug class.
+// Detection is deliberately code-pattern-based: `args.execute` access or an
+// execute-destructuring parameter (single- or two-param arrow form). Known
+// residuals, both fail-SAFE for previews: a comment-only mention of execute
+// does not count (the point — prose mentioning the flag while the worker
+// ignores it is the bug class); and detection is whole-file, so a HELPER
+// destructuring execute while the makeScript worker ignores it would
+// classify as reader and suppress the skip requirement. The latter would
+// keep that script's historical (buggy) behavior — visible via this test
+// NOT flagging it, so re-audit manually when adding execute-taking helpers
+// alongside makeScript.
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 function readsExecute(content: string): boolean {
   return (
     /args\.execute/.test(content) ||
-    /\(\s*\{[^}]*\bexecute\b[^}]*\}\s*,/.test(content)
+    /\(\s*\{[^}]*\bexecute\b[^}]*\}\s*(?:,|\))/.test(content)
   );
 }
 
