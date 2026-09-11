@@ -2,6 +2,47 @@
 
 # Work history
 
+## PRE-PHASE-E BATCH 2 COMPLETE — #132/#137/#138 fixed, PR #193 reviewed + MERGED + deployed live (added 2026-09-11)
+
+**The Rust+TF deploy train** (branch `ws-4/d3-followups-ha`, commits `61cad73`
+docs + `02e31b7` impl + `a4af118` review docs; PR #193 merged 06:08Z after
+two-axis PASS + dispatched core/connectors full suites on the branch). **#137**
+db_ready: tokio-postgres's documented timeout pattern — cancel server-side
+(over the pool's TLS mode via `cancel_query(make_rustls_connector()|NoTls)`;
+NOTE: the method is `cancel_query(tls)`, NOT `cancel()`, in this feature set)
+then drive the original future to completion so the connection returns at a
+ReadyForQuery boundary; checkout also deadline-bounded (the review's
+black-hole test caught v1 missing it — bb8's default connection timeout is
+30s). test_on_check_out RESOLVED: bb8 0.8.6 defaults it ON and
+bb8-postgres's is_valid = real simple_query("") per checkout — backstop left
+on deliberately. **#138** drain-aware /ready: `dust::utils` process-static
+SHUTTING_DOWN flag + shutting_down_response() (front-api contract shape);
+SIGTERM marks BEFORE draining on core-api/oauth; connectors got
+lib/shutdown_signal.ts wired into /ready + gracefulShutdown (SIGINT path
+too). **#132** core+oauth desired_count=2 (static; autoscaling stays F2).
+
+**Live leg executed same session:** saved-plan targeted apply
+(-target core-service + oauth-taskdef + oauth-service = 1 add/2 change/1
+destroy; the oauth task-def replacement WAS the pending `umask 077`
+hardening 37b4a61 riding along — now live on oauth:9) → gate pre-deploy 3/3
+→ roll core/oauth/connectors → stable → post-deploy 2/2 → re-rolled
+oauth/connectors after a pull-vs-push overlap → **core 2/2 + oauth 2/2
+RUNNING HEALTHY on post-#193 digests, connectors TG /ready healthy, app
+digests == ECR :latest**. #137/#138/#132 CLOSED on that evidence; #180
+commented (fix deployed, digest-proven; only the Drive-sync PDF probe
+remains).
+
+**Gotchas:** describe-tasks `containers[0]` ORDER IS NOT STABLE once a task
+has firelens/datadog sidecars — one oauth task's [0] was the datadog-agent
+(a digest absent from dust/oauth → ImageNotFoundException is the tell);
+ALWAYS match containers by `name`. build-aws pushes :latest per-component
+as each job finishes — a roll that overlaps the run's tail can mix old/new
+:latest across tasks; re-roll after "completed success" converges them. A
+dispatched full suite on the branch is the pre-merge lever (the
+pull_request-triggered core run can paths-skip even when core/** changed —
+the dispatch doesn't). tf.sh apply takes the saved-plan FILE path
+(-out=plan then apply plan; targeted plan built with -target=...= forms).
+
 ## PRE-PHASE-E BATCH 1 COMPLETE — #180 fixed, PR #192 reviewed + MERGED (added 2026-09-10, later)
 
 **Connectors Tika 4.0 406 fix** (branch `ws-4/tika4-connectors-406`, 3 commits
