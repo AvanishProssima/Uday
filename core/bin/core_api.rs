@@ -59,8 +59,10 @@ async fn index() -> &'static str {
 /// through it the Cloud Map ECS-health feed) stops routing to this task.
 async fn ready(State(state): State<Arc<APIState>>) -> (StatusCode, Json<ReadyStatus>) {
     // Drain-awareness (#138): once SIGTERM opens the stop window this task
-    // must stop presenting ready — the ECS health check (and through it the
-    // Cloud Map feed) stops routing here while in-flight requests drain.
+    // must stop presenting ready — the ECS health check (and the Cloud Map
+    // feed it drives) stops routing here while in-flight requests drain.
+    // Direct /ready pollers see the 503 immediately; Cloud Map
+    // deregistration at stop remains the actual traffic-removal mechanism.
     if is_shutting_down() {
         return shutting_down_response();
     }

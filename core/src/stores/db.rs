@@ -191,9 +191,14 @@ impl DbPool {
 /// a clean ReadyForQuery boundary before it goes back to the pool. Both
 /// follow-up stages carry the same deadline as the probe itself — a server
 /// too unresponsive to answer the cancel within the budget leaves the
-/// connection dropped mid-query (accepted residual: the pool is already
-/// starved in that state, and every subsequent checkout fails loudly
-/// rather than corrupting results).
+/// connection dropped mid-query. Residual safety net: bb8's
+/// `test_on_check_out` DEFAULTS TO TRUE (bb8 0.8.6, api.rs Builder) and
+/// bb8-postgres's `is_valid` runs a real `simple_query("")` round-trip, so
+/// a connection that did go back poisoned would be caught and replaced at
+/// its next checkout — this fix exists to avoid exactly that
+/// discard-and-reconnect churn during the moments the database is already
+/// struggling. `test_on_check_out` is deliberately left ON for that
+/// backstop (the spec's "consider" item, resolved).
 pub async fn db_ready(pool: &DbPool, timeout: Duration) -> Result<(), &'static str> {
     // The checkout carries the same deadline as the query: a starved pool
     // must fail the probe promptly, not after bb8's (much longer)
