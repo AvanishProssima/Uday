@@ -1583,8 +1583,16 @@ Every `/ready` probe emits its duration + outcome (`ok` | `error` |
   drain path (front-api's probe emits that one too).
 - **core-api / oauth** (D8 gave them logs-only datadog, no sidecar): a
   stable structured log line — `readiness_probe` with fields
-  `service`, `dependency`, `outcome`, `duration_ms`. Chart it with a
-  CloudWatch Logs Insights query:
+  `service`, `dependency`, `outcome`, `duration_ms`.
+
+  **Where the lines land (D8 firelens shape):** the app containers' logs
+  ship DIRECTLY to Datadog via the firelens router — the
+  `/aws/ecs/prossima-prod-*` CloudWatch groups carry only the ROUTER's
+  own logs. The trend query for core/oauth is therefore a Datadog log
+  query, e.g. `message:"readiness_probe" service:(core OR oauth)` grouped
+  by service/outcome, with avg/max `duration_ms` facets for the slowness
+  trend. The CloudWatch Logs Insights equivalent — valid only for a
+  future family whose app logs route to CloudWatch instead of Datadog:
 
   ```
   fields @timestamp, service, dependency, outcome, duration_ms
@@ -1601,9 +1609,8 @@ Every `/ready` probe emits its duration + outcome (`ok` | `error` |
   samples are the #138 drain window — SIGTERM was seen, no dependency was
   probed, `dependency=none`.)
 
-  Run it against `/aws/ecs/prossima-prod-core` and
-  `/aws/ecs/prossima-prod-oauth`. The gating decisions for #135 (which
-  dependency should 503 vs merely report) read straight off this table.
+  The gating decisions for #135 (which dependency should 503 vs merely
+  report) read straight off these tables.
 
 ### Readiness probes (`/ready` — D3 #15): apply ORDER matters
 
