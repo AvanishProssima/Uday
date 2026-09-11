@@ -1,6 +1,5 @@
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
 import { describe, expect, it } from "vitest";
 
 // #71 tripwire: every makeScript consumer must pair its execute handling
@@ -22,7 +21,12 @@ import { describe, expect, it } from "vitest";
 // NOT flagging it, so re-audit manually when adding execute-taking helpers
 // alongside makeScript.
 
-const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
+// NOTE: resolved from process.cwd() (the front/ workspace root under both
+// this config and the default CI suite), NOT fileURLToPath(import.meta.url)
+// — the default vite SSR transform breaks that named import (the PR #148
+// class; the junit reporter also misattributes the resulting failure to
+// node_modules/thread-stream, which hid the culprit on the first CI run).
+const SCRIPTS_DIR = path.resolve(process.cwd(), "scripts");
 
 function readsExecute(content: string): boolean {
   return (
