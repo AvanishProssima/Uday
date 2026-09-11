@@ -1606,6 +1606,13 @@ locals {
     [
       { name = "NODE_ENV", value = "production" },
       { name = "STORAGE_BACKEND", value = "s3" },
+      # Browserless (#182): the smart-scrape strategy chain (fetch → proxy →
+      # browser) plus screenshot rendering needs more than the 30s code
+      # default on slow sites - the ireps.gov.in screenshot leg measured
+      # 31.7s live (408 at exactly the default budget, 200 at 90s). The
+      # abort budget is 4x this value, so 90s keeps the escalation chain
+      # un-cut while bounding the wait.
+      { name = "BROWSERLESS_ATTEMPT_TIMEOUT_MS", value = "90000" },
       # C7 (#50): public-asset delivery origin (CloudFront + OAC in front of
       # the C6 uploads bucket - local.public_urls.assets, cloudfront.tf).
       # The avatar serializers' publicUrl() returns URLs off this base; when
