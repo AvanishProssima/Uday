@@ -8,8 +8,8 @@ use crate::{
     },
     stores::db::db_ready,
     utils::{
-        error_response, is_shutting_down, ready_response, shutting_down_response, APIResponse,
-        ReadyStatus,
+        emit_readiness_probe, error_response, is_shutting_down, ready_response,
+        shutting_down_response, APIResponse, ReadyStatus,
     },
 };
 use anyhow::{anyhow, Result};
@@ -50,6 +50,9 @@ async fn ready(State(state): State<Arc<OAuthState>>) -> (StatusCode, Json<ReadyS
     // must stop presenting ready — the ECS health check (and the Cloud Map
     // feed it drives) stops routing here while in-flight requests drain.
     if is_shutting_down() {
+        // #134: drain-window probes emit outcome=shutdown (dependency=none
+        // — nothing was probed), mirroring front-api's shutdown emission.
+        emit_readiness_probe("oauth", "none", "shutdown", Duration::ZERO);
         return shutting_down_response();
     }
     let mut failed: Vec<&'static str> = Vec::new();

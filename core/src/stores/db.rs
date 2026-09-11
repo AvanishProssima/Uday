@@ -240,13 +240,17 @@ pub async fn db_ready(
         }
         Err(_) => {
             tracing::warn!("readiness probe: database ping timed out");
+            // Emitted BEFORE the #137 cleanup stages on purpose: the
+            // duration metric tracks probe slowness, and the cancel +
+            // drive-to-completion budgets (up to 2x the deadline) are
+            // connection hygiene, not probe time.
+            emit_readiness_probe(service, "database", "timeout", started.elapsed());
             // Cancel the server-side query first (it rides its own
             // connection to the database, hence its own deadline).
             let _ = tokio::time::timeout(timeout, pool.cancel_inflight_query(&conn)).await;
             // Drive the original query to completion so the connection
             // returns to the pool at a protocol boundary, not mid-query.
             let _ = tokio::time::timeout(timeout, &mut ping).await;
-            emit_readiness_probe(service, "database", "timeout", started.elapsed());
             Err("database")
         }
     }

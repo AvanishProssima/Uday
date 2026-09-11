@@ -11,9 +11,10 @@ import { getStatsDClient } from "@connectors/types/shared/statsd";
  * probe leaves a live timer on the event loop.
  *
  * #134: every probe emits its duration + outcome (ok | error | timeout),
- * service- and dependency-tagged, on the metric names front-api's healthz
- * probe established. Emission is best-effort — a broken metrics client
- * must never fail the probe itself.
+ * service- and dependency-tagged. The duration metric name is the one
+ * front-api's healthz probe established; the outcome counter is new.
+ * Emission is best-effort — a broken metrics client must never fail the
+ * probe itself.
  */
 export async function raceProbe(
   probe: Promise<unknown>,

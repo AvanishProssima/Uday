@@ -15,8 +15,8 @@ use dust::api::{
 use dust::{
     api::api_state::APIState,
     utils::{
-        is_shutting_down, mark_shutting_down, ready_response, shutting_down_response,
-        CoreRequestMakeSpan, CoreRequestOnResponse, ReadyStatus,
+        emit_readiness_probe, is_shutting_down, mark_shutting_down, ready_response,
+        shutting_down_response, CoreRequestMakeSpan, CoreRequestOnResponse, ReadyStatus,
     },
 };
 use dust::{
@@ -64,6 +64,11 @@ async fn ready(State(state): State<Arc<APIState>>) -> (StatusCode, Json<ReadySta
     // Direct /ready pollers see the 503 immediately; Cloud Map
     // deregistration at stop remains the actual traffic-removal mechanism.
     if is_shutting_down() {
+        // #134: the drain window is a probe outcome too — front-api emits
+        // on its shutdown path; outcome=shutdown with dependency=none (no
+        // dependency was probed) keeps the trend table complete during
+        // deploys.
+        emit_readiness_probe("core", "none", "shutdown", Duration::ZERO);
         return shutting_down_response();
     }
     let mut failed: Vec<&'static str> = Vec::new();

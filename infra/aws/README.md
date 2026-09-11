@@ -1577,9 +1577,10 @@ Every `/ready` probe emits its duration + outcome (`ok` | `error` |
 `timeout`), service- and dependency-tagged:
 
 - **connectors** (has the datadog-agent sidecar): StatsD metrics
-  `healthz.ready.duration_ms` (distribution) and `healthz.ready.outcome`
-  (counter) with tags `{service, dependency, outcome}` — same metric names
-  front-api's healthz probe uses, so one dashboard covers all three.
+  `healthz.ready.duration_ms` (distribution — the name front-api's probe
+  established) and `healthz.ready.outcome` (counter — new), tags
+  `{service, dependency, outcome}`, plus `healthz.ready.shutdown` on the
+  drain path (front-api's probe emits that one too).
 - **core-api / oauth** (D8 gave them logs-only datadog, no sidecar): a
   stable structured log line — `readiness_probe` with fields
   `service`, `dependency`, `outcome`, `duration_ms`. Chart it with a
@@ -1587,12 +1588,18 @@ Every `/ready` probe emits its duration + outcome (`ok` | `error` |
 
   ```
   fields @timestamp, service, dependency, outcome, duration_ms
-  | filter msg = "readiness_probe"
+  | filter message = "readiness_probe"
   | filter service in ["core", "oauth"]
   | stats avg(duration_ms) as avgMs, max(duration_ms) as maxMs,
-         sum(outcome = "error") as errors, sum(outcome = "timeout") as timeouts
+         sum(outcome = "error") as errors, sum(outcome = "timeout") as timeouts,
+         sum(outcome = "shutdown") as drains
     by service, bin(5m)
   ```
+
+  (core/oauth log JSON via `tracing_subscriber` fmt-json: the message is
+  the `message` key and the probe fields are top-level. `outcome=shutdown`
+  samples are the #138 drain window — SIGTERM was seen, no dependency was
+  probed, `dependency=none`.)
 
   Run it against `/aws/ecs/prossima-prod-core` and
   `/aws/ecs/prossima-prod-oauth`. The gating decisions for #135 (which

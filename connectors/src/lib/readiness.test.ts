@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { raceProbe } from "./readiness";
 
 // #134: every probe emits its duration + outcome (ok | error | timeout),
-// service- and dependency-tagged, on the same metric names front-api's
-// healthz probe established (healthz.ready.duration_ms /
-// healthz.ready.outcome). The statsd client is mocked at the module
-// boundary — raceProbe's contract includes the emission.
+// service- and dependency-tagged — healthz.ready.duration_ms (the name
+// front-api's probe established) + healthz.ready.outcome (new). The
+// statsd client is mocked at the module boundary — raceProbe's contract
+// includes the emission.
 const statsd = vi.hoisted(() => ({
   distribution: vi.fn(),
   increment: vi.fn(),
