@@ -68,5 +68,6 @@ makeScript(
     console.log(`Workspace ID: ${workspaceModelId}`);
     console.log(`Resource ID: ${resourceModelId}`);
     console.log(`Generated sId: ${sId}`);
-  }
+  },
+  { skipWithoutExecute: true }
 );

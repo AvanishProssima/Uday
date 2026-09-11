@@ -22,5 +22,6 @@ makeScript(
     console.log(`sId: ${sId}`);
     console.log(`Workspace ID: ${workspaceModelId}`);
     console.log(`Resource ID: ${resourceModelId}`);
-  }
+  },
+  { skipWithoutExecute: true }
 );

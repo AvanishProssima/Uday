@@ -261,5 +261,6 @@ makeScript(
       tokensUsed,
       prunedContext,
     });
-  }
+  },
+  { skipWithoutExecute: true }
 );

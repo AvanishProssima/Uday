@@ -112,5 +112,6 @@ makeScript(
       },
       "[debug] Result: pro/max members with no live seat balance in Metronome"
     );
-  }
+  },
+  { skipWithoutExecute: true }
 );
