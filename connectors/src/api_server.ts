@@ -26,6 +26,10 @@ import { webhookSlackBotInteractionsAPIHandler } from "@connectors/api/webhooks/
 import { webhookSlackInteractionsAPIHandler } from "@connectors/api/webhooks/webhook_slack_interaction";
 import { webhookTeamsAPIHandler } from "@connectors/api/webhooks/webhook_teams";
 import { raceProbe } from "@connectors/lib/readiness";
+import {
+  isInShutdown,
+  markShuttingDown,
+} from "@connectors/lib/shutdown_signal";
 import logger from "@connectors/logger/logger";
 import { authMiddleware } from "@connectors/middleware/auth";
 import { connectorsSequelize } from "@connectors/resources/storage";
@@ -65,6 +69,14 @@ export function startServer(port: number) {
   // ALB target group health check routes on this - a DB outage answers 503
   // naming the failed dependency instead of a green "OK".
   app.get("/ready", async (_req, res) => {
+    // Drain-awareness (#138): once SIGTERM opens the stop window this task
+    // must stop presenting ready — the ALB target group health check stops
+    // routing here while in-flight requests drain (mirrors front-api's
+    // markShuttingDown contract).
+    if (isInShutdown()) {
+      res.status(503).json({ status: "shutting_down" });
+      return;
+    }
     const READY_PROBE_TIMEOUT_MS = 2000;
     const failed = await raceProbe(
       connectorsSequelize.authenticate(),
@@ -234,6 +246,9 @@ export function startServer(port: number) {
 
   const gracefulShutdown = () => {
     logger.info("[GRACEFUL] Received kill signal, shutting down gracefully.");
+    // Open the drain window FIRST (#138): /ready answers 503 from here on,
+    // before the server starts closing connections below.
+    markShuttingDown();
     server.close(() => {
       logger.info("[GRACEFUL] Closed out remaining connections.");
       process.exit();

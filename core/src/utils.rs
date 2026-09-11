@@ -6,6 +6,7 @@ use hyper::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqids::Sqids;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use std::{io::Write, sync::Arc};
 use tower_http::trace::{MakeSpan, OnResponse};
@@ -266,6 +267,36 @@ pub struct ReadyStatus {
     pub failed: Vec<&'static str>,
 }
 
+/// Process-wide drain flag (D3 follow-up #138): flipped on SIGTERM, read by
+/// the `/ready` probes. Process-scoped on purpose — SIGTERM is
+/// process-scoped — mirroring front-api's module-level `shutdown_signal.ts`
+/// contract: once the stop window opens, the task must stop presenting
+/// ready so the ALB / Cloud Map ECS-health feed stops routing to it.
+static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
+
+/// Mark this process as shutting down (drain window open).
+pub fn mark_shutting_down() {
+    SHUTTING_DOWN.store(true, Ordering::SeqCst);
+}
+
+/// Whether the drain window is open — `/ready` must answer 503 when it is.
+pub fn is_shutting_down() -> bool {
+    SHUTTING_DOWN.load(Ordering::SeqCst)
+}
+
+/// Build the `/ready` response for the drain window (D3 follow-up #138):
+/// always 503 — the task is going away regardless of dependency health, and
+/// in-flight probes must not race a concurrent "ready" answer.
+pub fn shutting_down_response() -> (StatusCode, Json<ReadyStatus>) {
+    (
+        StatusCode::SERVICE_UNAVAILABLE,
+        Json(ReadyStatus {
+            status: "shutting_down",
+            failed: vec![],
+        }),
+    )
+}
+
 /// Build the `/ready` response from a failed-dependency list: 200 when
 /// empty, 503 naming what failed otherwise.
 pub fn ready_response(failed: Vec<&'static str>) -> (StatusCode, Json<ReadyStatus>) {
@@ -290,7 +321,7 @@ pub fn ready_response(failed: Vec<&'static str>) -> (StatusCode, Json<ReadyStatu
 
 #[cfg(test)]
 mod ready_response_tests {
-    use super::{ready_response, ReadyStatus};
+    use super::{ready_response, shutting_down_response, ReadyStatus};
     use axum::response::Json;
     use hyper::StatusCode;
 
@@ -319,6 +350,17 @@ mod ready_response_tests {
                 "status": "unavailable",
                 "failed": ["database", "redis"],
             })
+        );
+    }
+
+    #[test]
+    fn test_shutting_down_response_is_503_with_status_only() {
+        let (status, Json(body)) = shutting_down_response();
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        // Same shape as the front-api contract: status, no dependency list.
+        assert_eq!(
+            encode(&body),
+            serde_json::json!({"status": "shutting_down"})
         );
     }
 }

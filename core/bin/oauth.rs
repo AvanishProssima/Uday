@@ -1,5 +1,6 @@
 use dust::oauth::app;
 use dust::open_telemetry::init_subscribers;
+use dust::utils::mark_shutting_down;
 use tokio::{
     net::TcpListener,
     signal::unix::{signal, SignalKind},
@@ -53,6 +54,10 @@ fn main() {
 
         // Gracefully shut down the server
         info!("[GRACEFUL] SIGTERM received, stopping server...");
+        // Open the drain window FIRST (#138): /ready answers 503 from here
+        // on, so the ECS health check / Cloud Map stop routing to this task
+        // while the server drains in-flight requests below.
+        mark_shutting_down();
         tx1.send(()).ok();
 
         // Wait for the server to shutdown

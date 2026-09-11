@@ -1192,14 +1192,18 @@ resource "aws_lb_listener_rule" "connectors_webhooks" {
 }
 
 # (9) Services on the REUSED C5 cluster. desired_count 1 per service for v1
-# (beta scale; F2 owns blue/green + scaling). depends_on the execution-role
-# POLICY - the C5 first-boot lesson: a task that starts before the secret
-# grant propagates crash-loops on "unable to assume the execution role".
+# (beta scale; F2 owns blue/green + scaling) — EXCEPT core + oauth at 2
+# (#132: single-task core/oauth made every deploy/host event an availability
+# gap and left zero healthy instances during a sustained dependency outage;
+# static 2 chosen over autoscaling — that stays F2's scope). depends_on the
+# execution-role POLICY - the C5 first-boot lesson: a task that starts
+# before the secret grant propagates crash-loops on "unable to assume the
+# execution role".
 resource "aws_ecs_service" "core" {
   name            = "${local.name_prefix}-core"
   cluster         = aws_ecs_cluster.main.id
   task_definition = aws_ecs_task_definition.core.arn
-  desired_count   = 1
+  desired_count   = 2
 
   launch_type = "FARGATE"
 
@@ -1225,7 +1229,7 @@ resource "aws_ecs_service" "oauth" {
   name            = "${local.name_prefix}-oauth"
   cluster         = aws_ecs_cluster.main.id
   task_definition = aws_ecs_task_definition.oauth.arn
-  desired_count   = 1
+  desired_count   = 2
 
   launch_type = "FARGATE"
 

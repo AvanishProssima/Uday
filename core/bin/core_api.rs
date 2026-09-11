@@ -14,7 +14,10 @@ use dust::api::{
 };
 use dust::{
     api::api_state::APIState,
-    utils::{ready_response, CoreRequestMakeSpan, CoreRequestOnResponse, ReadyStatus},
+    utils::{
+        is_shutting_down, mark_shutting_down, ready_response, shutting_down_response,
+        CoreRequestMakeSpan, CoreRequestOnResponse, ReadyStatus,
+    },
 };
 use dust::{
     api_keys::validate_api_key,
@@ -55,6 +58,12 @@ async fn index() -> &'static str {
 /// dependency when the database is unreachable — the ECS health check (and
 /// through it the Cloud Map ECS-health feed) stops routing to this task.
 async fn ready(State(state): State<Arc<APIState>>) -> (StatusCode, Json<ReadyStatus>) {
+    // Drain-awareness (#138): once SIGTERM opens the stop window this task
+    // must stop presenting ready — the ECS health check (and through it the
+    // Cloud Map feed) stops routing here while in-flight requests drain.
+    if is_shutting_down() {
+        return shutting_down_response();
+    }
     let mut failed: Vec<&'static str> = Vec::new();
     if let Err(dependency) = db_ready(state.store.raw_pool(), Duration::from_secs(2)).await {
         failed.push(dependency);
@@ -386,6 +395,10 @@ fn main() {
 
         // Gracefully shut down the server
         info!("[GRACEFUL] SIGTERM received, stopping server...");
+        // Open the drain window FIRST (#138): /ready answers 503 from here
+        // on, so the ALB / Cloud Map stop routing to this task while the
+        // server drains in-flight requests below.
+        mark_shutting_down();
         tx1.send(()).ok();
 
         // Wait for the server to shutdown
