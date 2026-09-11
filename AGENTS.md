@@ -2,6 +2,39 @@
 
 # Work history
 
+## PRE-PHASE-E BATCH 3 COMPLETE — #71 fixed, PR #194 reviewed + MERGED (added 2026-09-11)
+
+**makeScript execute contract** (branch `ws-4/makescript-execute-fix`, commits
+b6b609f + f36cee6 review + ec93d18 AGENTS.md docs + 10f14b7 CI fix; PR #194
+merged 10:21Z). **The design pivoted on the audit**: 88 of 100 makeScript
+scripts READ execute and self-manage dry-run previews — the issue's literal
+"skip the worker when flagless" would have killed 88 previews. Landed: default
+mode keeps invoking the worker flagless but the warning prints BEFORE it
+(truthful "Script dry-run (worker manages it)" wording); new
+`{ skipWithoutExecute: true }` opt-in = harness NEVER invokes the worker
+without --execute; the 12 non-readers migrated (incl.
+create_elasticsearch_index.ts, the named offender);
+`scripts/helpers_audit.test.ts` is the tripwire (reads-execute ⟺ default,
+never-reads ⟹ skip — the bug class fails CI if reborn) +
+`front/vitest.makescript.config.mjs` (DB-free).
+
+**The review round caught a REAL migration defect:** the detector's
+destructure regex required a trailing comma, so single-param `({ execute })
+=>` workers escaped — update_agent_models, toggle_feature_flags,
+disable_feature_flag_all_workspaces, and migrate were wrongly migrated
+(killing their [DRYRUN] previews); reverted to origin/main + regex widened
+(`}\s*(?:,|\))`). Final classification: 88 readers / 12 skip-migrated.
+
+**Gotchas:** front's default vite SSR transform BREAKS the fileURLToPath
+named import — the audit test used it and failed DETERMINISTICALLY in CI
+shard 2 while the dedicated config stayed green locally; fix = process.cwd()
+resolution (the PR #148 class) — and the junit reporter MISATTRIBUTES the
+failure to node_modules/thread-stream/test/ts.test.ts (the #126-era gotcha;
+the error TEXT identifies the real culprit). Always dispatch the full front
+suite on scripts-touching branches (scripts tests run in the DEFAULT suite
+too). Untracked scratch scripts (tmp_audit_models.ts) get caught by dir-
+scanning tests locally but don't exist in CI — keep them out of commits.
+
 ## PRE-PHASE-E BATCH 2 COMPLETE — #132/#137/#138 fixed, PR #193 reviewed + MERGED + deployed live (added 2026-09-11)
 
 **The Rust+TF deploy train** (branch `ws-4/d3-followups-ha`, commits `61cad73`
