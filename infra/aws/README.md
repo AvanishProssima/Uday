@@ -1571,6 +1571,33 @@ in-flight task, run-task refusal, unknown service names) are pinned by
 empty (`require_database_uri` in `core/src/stores/db.rs`) — the pre-D4
 silent no-op (`print!`, exit 0) is gone.
 
+### Readiness probe trends (D3 follow-up #134)
+
+Every `/ready` probe emits its duration + outcome (`ok` | `error` |
+`timeout`), service- and dependency-tagged:
+
+- **connectors** (has the datadog-agent sidecar): StatsD metrics
+  `healthz.ready.duration_ms` (distribution) and `healthz.ready.outcome`
+  (counter) with tags `{service, dependency, outcome}` — same metric names
+  front-api's healthz probe uses, so one dashboard covers all three.
+- **core-api / oauth** (D8 gave them logs-only datadog, no sidecar): a
+  stable structured log line — `readiness_probe` with fields
+  `service`, `dependency`, `outcome`, `duration_ms`. Chart it with a
+  CloudWatch Logs Insights query:
+
+  ```
+  fields @timestamp, service, dependency, outcome, duration_ms
+  | filter msg = "readiness_probe"
+  | filter service in ["core", "oauth"]
+  | stats avg(duration_ms) as avgMs, max(duration_ms) as maxMs,
+         sum(outcome = "error") as errors, sum(outcome = "timeout") as timeouts
+    by service, bin(5m)
+  ```
+
+  Run it against `/aws/ecs/prossima-prod-core` and
+  `/aws/ecs/prossima-prod-oauth`. The gating decisions for #135 (which
+  dependency should 503 vs merely report) read straight off this table.
+
 ### Readiness probes (`/ready` — D3 #15): apply ORDER matters
 
 core-api, oauth, and connectors serve a substantive `/ready` (a real

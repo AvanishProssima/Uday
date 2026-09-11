@@ -67,7 +67,8 @@ async fn ready(State(state): State<Arc<APIState>>) -> (StatusCode, Json<ReadySta
         return shutting_down_response();
     }
     let mut failed: Vec<&'static str> = Vec::new();
-    if let Err(dependency) = db_ready(state.store.raw_pool(), Duration::from_secs(2)).await {
+    if let Err(dependency) = db_ready(state.store.raw_pool(), Duration::from_secs(2), "core").await
+    {
         failed.push(dependency);
     }
     ready_response(failed)

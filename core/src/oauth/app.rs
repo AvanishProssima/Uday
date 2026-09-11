@@ -53,7 +53,8 @@ async fn ready(State(state): State<Arc<OAuthState>>) -> (StatusCode, Json<ReadyS
         return shutting_down_response();
     }
     let mut failed: Vec<&'static str> = Vec::new();
-    if let Err(dependency) = db_ready(state.store.raw_pool(), Duration::from_secs(2)).await {
+    if let Err(dependency) = db_ready(state.store.raw_pool(), Duration::from_secs(2), "oauth").await
+    {
         failed.push(dependency);
     }
     ready_response(failed)

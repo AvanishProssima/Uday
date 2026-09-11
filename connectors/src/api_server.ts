@@ -82,6 +82,8 @@ export function startServer(port: number) {
       connectorsSequelize.authenticate(),
       READY_PROBE_TIMEOUT_MS,
       "database",
+      // #134: tags the probe's duration/outcome emission.
+      "connectors",
       // The probe response stays minimal (dependency name only), but the
       // cause belongs in the logs.
       (error) => logger.warn({ error }, "readiness probe: database ping failed")

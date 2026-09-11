@@ -36,6 +36,8 @@ use bb8_postgres::PostgresConnectionManager;
 use tokio_postgres::Client;
 use tokio_postgres::NoTls;
 
+use crate::utils::emit_readiness_probe;
+
 /// The TLS mode for outbound Postgres connections.
 ///
 /// Mirrors libpq's `sslmode` for the two modes we need. `Prefer` (opportunistic
@@ -199,7 +201,13 @@ impl DbPool {
 /// discard-and-reconnect churn during the moments the database is already
 /// struggling. `test_on_check_out` is deliberately left ON for that
 /// backstop (the spec's "consider" item, resolved).
-pub async fn db_ready(pool: &DbPool, timeout: Duration) -> Result<(), &'static str> {
+pub async fn db_ready(
+    pool: &DbPool,
+    timeout: Duration,
+    service: &'static str,
+) -> Result<(), &'static str> {
+    // #134: every probe emits duration + outcome, service-tagged.
+    let started = std::time::Instant::now();
     // The checkout carries the same deadline as the query: a starved pool
     // must fail the probe promptly, not after bb8's (much longer)
     // connection timeout. A checkout timeout touches no connection, so
@@ -210,18 +218,24 @@ pub async fn db_ready(pool: &DbPool, timeout: Duration) -> Result<(), &'static s
             // The probe RESPONSE stays minimal (dependency name only), but
             // the cause belongs in the logs.
             tracing::warn!(error = %error, "readiness probe: database ping failed");
+            emit_readiness_probe(service, "database", "error", started.elapsed());
             return Err("database");
         }
         Err(_) => {
             tracing::warn!("readiness probe: database checkout timed out");
+            emit_readiness_probe(service, "database", "timeout", started.elapsed());
             return Err("database");
         }
     };
     let mut ping = std::pin::pin!(conn.query("SELECT 1", &[]));
     match tokio::time::timeout(timeout, &mut ping).await {
-        Ok(Ok(_)) => Ok(()),
+        Ok(Ok(_)) => {
+            emit_readiness_probe(service, "database", "ok", started.elapsed());
+            Ok(())
+        }
         Ok(Err(error)) => {
             tracing::warn!(error = %error, "readiness probe: database ping failed");
+            emit_readiness_probe(service, "database", "error", started.elapsed());
             Err("database")
         }
         Err(_) => {
@@ -232,6 +246,7 @@ pub async fn db_ready(pool: &DbPool, timeout: Duration) -> Result<(), &'static s
             // Drive the original query to completion so the connection
             // returns to the pool at a protocol boundary, not mid-query.
             let _ = tokio::time::timeout(timeout, &mut ping).await;
+            emit_readiness_probe(service, "database", "timeout", started.elapsed());
             Err("database")
         }
     }
@@ -345,6 +360,7 @@ impl rustls::client::danger::ServerCertVerifier for NoVerifier {
 mod db_ready_tests {
     use super::{db_ready, DbPool, DbTlsMode};
     use std::time::{Duration, Instant};
+    use tracing_subscriber::prelude::*;
 
     /// A "database" that accepts TCP connections and then never speaks the
     /// postgres protocol: the pool checkout, the server-side cancel, and the
@@ -372,10 +388,92 @@ mod db_ready_tests {
 
         let deadline = Duration::from_millis(100);
         let started = Instant::now();
-        let result = db_ready(&pool, deadline).await;
+        let result = db_ready(&pool, deadline, "core").await;
 
         assert_eq!(result, Err("database"));
         // Three staged budgets (probe + cancel + completion) plus slack.
         assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    /// A minimal recording layer: captures every event's name + fields, so
+    /// the #134 emission is asserted end-to-end through the real tracing
+    /// pipeline (not by re-implementing the emitter in the test).
+    #[derive(Default, Clone)]
+    struct RecordingLayer(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+    struct FieldRecorder(String);
+    impl tracing::field::Visit for FieldRecorder {
+        fn record_str(&mut self, field: &tracing::field::Field, value: &str) {
+            self.0.push_str(&format!(" {}={}", field.name(), value));
+        }
+        fn record_u64(&mut self, field: &tracing::field::Field, value: u64) {
+            self.0.push_str(&format!(" {}={}", field.name(), value));
+        }
+        fn record_i64(&mut self, field: &tracing::field::Field, value: i64) {
+            self.0.push_str(&format!(" {}={}", field.name(), value));
+        }
+        fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+            self.0.push_str(&format!(" {}={:?}", field.name(), value));
+        }
+    }
+
+    impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for RecordingLayer {
+        fn on_event(
+            &self,
+            event: &tracing::Event<'_>,
+            _ctx: tracing_subscriber::layer::Context<'_, S>,
+        ) {
+            let mut recorder = FieldRecorder(String::new());
+            event.record(&mut recorder);
+            self.0
+                .lock()
+                .unwrap()
+                .push(format!("{}|{}", event.metadata().name(), recorder.0));
+        }
+    }
+
+    /// #134: the timeout probe emits its readiness_probe event with the
+    /// service tag, the dependency, the outcome, and a duration.
+    #[tokio::test]
+    async fn test_db_ready_emits_probe_event_with_outcome_and_service() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            loop {
+                if listener.accept().await.is_err() {
+                    return;
+                }
+            }
+        });
+
+        let uri = format!("postgresql://probe@127.0.0.1:{port}/probe");
+        let pool = DbPool::with_tls(&uri, DbTlsMode::Disable)
+            .await
+            .expect("pool builds lazily against a silent server");
+
+        let layer = RecordingLayer::default();
+        let subscriber = tracing_subscriber::registry().with(layer.clone());
+        // set_global_default — NOT set_default: the thread-local form does
+        // not rebuild tracing's process-global callsite-interest cache, so
+        // sibling tests that already evaluated these callsites against the
+        // no-op dispatch leave info-level events short-circuited (an
+        // empirically 5-in-6 flake). The global form rebuilds and is
+        // claimed by exactly ONE test in the suite — this one — so the
+        // claim failing means a second global-setting test appeared.
+        tracing::subscriber::set_global_default(subscriber)
+            .expect("the emission test owns the suite's only global subscriber");
+
+        let result = db_ready(&pool, Duration::from_millis(100), "oauth").await;
+        assert_eq!(result, Err("database"));
+
+        let events = layer.0.lock().unwrap().join("\n");
+        assert!(
+            events.contains("readiness_probe"),
+            "expected a readiness_probe event, got: {events}"
+        );
+        assert!(events.contains("service=oauth"));
+        assert!(events.contains("dependency=database"));
+        assert!(events.contains("outcome=timeout"));
+        assert!(events.contains("duration_ms="));
     }
 }
