@@ -93,5 +93,6 @@ makeScript(
   },
   async ({ eventId }, logger) => {
     await inspectFromEvent(eventId, logger);
-  }
+  },
+  { skipWithoutExecute: true }
 );

@@ -193,5 +193,6 @@ makeScript(
         `${tableId},table,${agent.sId},${agent.name},${agent.editors.join("|")}`
       );
     });
-  }
+  },
+  { skipWithoutExecute: true }
 );

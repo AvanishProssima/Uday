@@ -38,5 +38,6 @@ makeScript(
         "Skill"
       );
     }
-  }
+  },
+  { skipWithoutExecute: true }
 );

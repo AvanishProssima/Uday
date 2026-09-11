@@ -160,5 +160,6 @@ makeScript(
       },
       "Metadata dump complete"
     );
-  }
+  },
+  { skipWithoutExecute: true }
 );

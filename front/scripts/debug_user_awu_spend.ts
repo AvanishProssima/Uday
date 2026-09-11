@@ -444,5 +444,6 @@ makeScript(
       },
       "[debug] Reconciliation — Consumed vs seat ledger"
     );
-  }
+  },
+  { skipWithoutExecute: true }
 );

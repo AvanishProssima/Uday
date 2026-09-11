@@ -40,5 +40,6 @@ makeScript(
         `[DRYRUN]: Would disable feature flag "${flag}" for ${count} workspace(s).`
       );
     }
-  }
+  },
+  { skipWithoutExecute: true }
 );

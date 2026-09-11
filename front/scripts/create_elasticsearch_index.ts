@@ -208,5 +208,6 @@ makeScript(
 
     logger.info(`✅ Alias created: ${indexAlias}`);
     logger.info("🎉 Index creation complete!");
-  }
+  },
+  { skipWithoutExecute: true }
 );

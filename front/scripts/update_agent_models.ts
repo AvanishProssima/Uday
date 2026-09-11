@@ -201,5 +201,6 @@ makeScript(
         { onlyActive, usesResponseFormat }
       );
     }
-  }
+  },
+  { skipWithoutExecute: true }
 );
