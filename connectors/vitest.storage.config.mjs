@@ -22,6 +22,7 @@ export default defineConfig({
     include: [
       "src/lib/file_storage.test.ts",
       "src/lib/readiness.test.ts",
+      "src/lib/shutdown_signal.test.ts",
       "src/lib/webhook_router_config.test.ts",
       "src/connectors/notion/lib/accessibility_check_files.test.ts",
       "src/connectors/microsoft/lib/delta_storage.test.ts",

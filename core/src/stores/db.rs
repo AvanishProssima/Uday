@@ -156,30 +156,82 @@ impl DbPool {
         }
     }
 
-    /// Execute a trivial query against a checked-out connection.
-    async fn ping(&self) -> Result<()> {
-        let conn = self.get().await?;
-        conn.query("SELECT 1", &[]).await?;
-        Ok(())
+    /// Ask the server to cancel the query in flight on `conn`'s connection,
+    /// over the pool's TLS mode (#137: the cancel request rides its own
+    /// connection; the connector is a cheap per-call config object, matching
+    /// [`DbPool::with_tls`]). Errors are deliberately tokio-postgres's — the
+    /// only caller logs-and-discards.
+    async fn cancel_inflight_query(
+        &self,
+        conn: &DbConnection<'_>,
+    ) -> std::result::Result<(), tokio_postgres::Error> {
+        match self {
+            DbPool::Tls(_) => {
+                conn.cancel_token()
+                    .cancel_query(make_rustls_connector())
+                    .await
+            }
+            DbPool::NoTls(_) => conn.cancel_token().cancel_query(NoTls).await,
+        }
     }
 }
 
-/// Readiness probe for a database pool: a REAL query (`SELECT 1`) under a
-/// timeout, shared by the `/ready` endpoints of core-api and oauth (D3 #15).
+/// Readiness probe for a database pool: a real `SELECT 1` under a timeout,
+/// shared by the `/ready` endpoints of core-api and oauth (D3 #15).
 /// Returns `Err("database")` on any failure — connection error, query error,
 /// or timeout alike — so callers can report a failed-dependency list without
 /// leaking error details into unauthenticated probe responses.
+///
+/// Timeout hygiene (#137): dropping a query future mid-flight would return
+/// the connection to the bb8 pool with unread protocol state — the next
+/// checkout can hit a protocol error. Per tokio-postgres's documented
+/// timeout pattern, the timeout path instead CANCELS the server-side query
+/// and then drives the original future to completion: once the cancel is
+/// processed the query resolves (with an error) and the connection sits at
+/// a clean ReadyForQuery boundary before it goes back to the pool. Both
+/// follow-up stages carry the same deadline as the probe itself — a server
+/// too unresponsive to answer the cancel within the budget leaves the
+/// connection dropped mid-query. Residual safety net: bb8's
+/// `test_on_check_out` DEFAULTS TO TRUE (bb8 0.8.6, api.rs Builder) and
+/// bb8-postgres's `is_valid` runs a real `simple_query("")` round-trip, so
+/// a connection that did go back poisoned would be caught and replaced at
+/// its next checkout — this fix exists to avoid exactly that
+/// discard-and-reconnect churn during the moments the database is already
+/// struggling. `test_on_check_out` is deliberately left ON for that
+/// backstop (the spec's "consider" item, resolved).
 pub async fn db_ready(pool: &DbPool, timeout: Duration) -> Result<(), &'static str> {
-    match tokio::time::timeout(timeout, pool.ping()).await {
-        Ok(Ok(())) => Ok(()),
+    // The checkout carries the same deadline as the query: a starved pool
+    // must fail the probe promptly, not after bb8's (much longer)
+    // connection timeout. A checkout timeout touches no connection, so
+    // there is nothing to cancel or drive to completion on that path.
+    let conn = match tokio::time::timeout(timeout, pool.get()).await {
+        Ok(Ok(conn)) => conn,
         Ok(Err(error)) => {
             // The probe RESPONSE stays minimal (dependency name only), but
             // the cause belongs in the logs.
+            tracing::warn!(error = %error, "readiness probe: database ping failed");
+            return Err("database");
+        }
+        Err(_) => {
+            tracing::warn!("readiness probe: database checkout timed out");
+            return Err("database");
+        }
+    };
+    let mut ping = std::pin::pin!(conn.query("SELECT 1", &[]));
+    match tokio::time::timeout(timeout, &mut ping).await {
+        Ok(Ok(_)) => Ok(()),
+        Ok(Err(error)) => {
             tracing::warn!(error = %error, "readiness probe: database ping failed");
             Err("database")
         }
         Err(_) => {
             tracing::warn!("readiness probe: database ping timed out");
+            // Cancel the server-side query first (it rides its own
+            // connection to the database, hence its own deadline).
+            let _ = tokio::time::timeout(timeout, pool.cancel_inflight_query(&conn)).await;
+            // Drive the original query to completion so the connection
+            // returns to the pool at a protocol boundary, not mid-query.
+            let _ = tokio::time::timeout(timeout, &mut ping).await;
             Err("database")
         }
     }
@@ -286,5 +338,44 @@ impl rustls::client::danger::ServerCertVerifier for NoVerifier {
         rustls::crypto::ring::default_provider()
             .signature_verification_algorithms
             .supported_schemes()
+    }
+}
+
+#[cfg(test)]
+mod db_ready_tests {
+    use super::{db_ready, DbPool, DbTlsMode};
+    use std::time::{Duration, Instant};
+
+    /// A "database" that accepts TCP connections and then never speaks the
+    /// postgres protocol: the pool checkout, the server-side cancel, and the
+    /// driven-to-completion query all stall against it. db_ready must still
+    /// return its failure within a small multiple of the probe deadline —
+    /// #137's cancel + drive-to-completion stages each carry their own
+    /// deadline, so an unresponsive server cannot stretch the probe into an
+    /// unbounded hang.
+    #[tokio::test]
+    async fn test_db_ready_returns_promptly_against_a_silent_server() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            loop {
+                if listener.accept().await.is_err() {
+                    return;
+                }
+            }
+        });
+
+        let uri = format!("postgresql://probe@127.0.0.1:{port}/probe");
+        let pool = DbPool::with_tls(&uri, DbTlsMode::Disable)
+            .await
+            .expect("pool builds lazily against a silent server");
+
+        let deadline = Duration::from_millis(100);
+        let started = Instant::now();
+        let result = db_ready(&pool, deadline).await;
+
+        assert_eq!(result, Err("database"));
+        // Three staged budgets (probe + cancel + completion) plus slack.
+        assert!(started.elapsed() < Duration::from_secs(2));
     }
 }

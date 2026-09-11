@@ -7,7 +7,10 @@ use crate::{
         store,
     },
     stores::db::db_ready,
-    utils::{error_response, ready_response, APIResponse, ReadyStatus},
+    utils::{
+        error_response, is_shutting_down, ready_response, shutting_down_response, APIResponse,
+        ReadyStatus,
+    },
 };
 use anyhow::{anyhow, Result};
 use axum::{
@@ -43,6 +46,12 @@ async fn index() -> &'static str {
 /// container health check (and the Cloud Map ECS-health feed) routes on
 /// this - unlike the trivial `/` liveness marker.
 async fn ready(State(state): State<Arc<OAuthState>>) -> (StatusCode, Json<ReadyStatus>) {
+    // Drain-awareness (#138): once SIGTERM opens the stop window this task
+    // must stop presenting ready — the ECS health check (and the Cloud Map
+    // feed it drives) stops routing here while in-flight requests drain.
+    if is_shutting_down() {
+        return shutting_down_response();
+    }
     let mut failed: Vec<&'static str> = Vec::new();
     if let Err(dependency) = db_ready(state.store.raw_pool(), Duration::from_secs(2)).await {
         failed.push(dependency);
