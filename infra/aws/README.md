@@ -2282,6 +2282,15 @@ Rollback for any family = point the service back at its previous revision
 
 ## Browserless — browser-based browsing for the `webbrowser` tool (#182)
 
+> **STATUS: ENABLED IN PRODUCTION (2026-09-12).** The sequence below was
+> executed end-to-end: token validated against the smart-scrape contract
+> first (example.com → 200), secret populated (new version cf304fc2),
+> targeted 5-resource apply, gated roll (front-api :20 / front-workers :19
+> carry the secret ref). Browserless is the DEFAULT browse provider.
+> `BROWSERLESS_ATTEMPT_TIMEOUT_MS=90000` (PR #197): the ireps.gov.in
+> SCREENSHOT render measures ~31.7s — the 30s code default 408'd it; the
+> abort budget is 4x this value.
+
 The assistant's `webbrowser` tool (internal MCP server `web_search_&_browse`)
 gained a fourth browse provider, **browserless** (`/smart-scrape` REST API).
 Unlike the static scrapers (firecrawl/spider/exa), browserless renders pages
@@ -2303,8 +2312,8 @@ DEFAULT browse provider** — one key enables the capability fleet-wide.
    `infra/aws/scripts/populate_d2_secrets.sh --dry-run` to confirm the
    front payload picks it up, then run it for real.
 3. Apply via the **targeted** saved-plan flow (an untargeted apply also
-   rolls whatever pending drift main carries — e.g. the oauth family's
-   umask hardening at the time of writing):
+   rolls whatever pending drift main carries — e.g. the qdrant AMI class
+   at the time of writing):
 
    ```sh
    ./tf.sh plan -out=browserless.tfplan \
