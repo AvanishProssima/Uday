@@ -76,7 +76,7 @@ async fn ready(State(state): State<Arc<APIState>>) -> (StatusCode, Json<ReadySta
     {
         failed.push(dependency);
     }
-    ready_response(failed)
+    ready_response(failed, vec![])
 }
 
 // Misc

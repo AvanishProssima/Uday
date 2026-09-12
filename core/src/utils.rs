@@ -259,12 +259,16 @@ pub fn parse_id(id: &str) -> Result<(String, u64)> {
 }
 
 /// Body of a `/ready` probe (D3 #15): status plus the failed-dependency
-/// list, shared by core-api and oauth.
+/// list, shared by core-api and oauth. The `degraded` list (D3 follow-up
+/// #135) names dependencies that failed but are REPORTING-ONLY — additive,
+/// skipped when empty, and never part of the 200/503 decision.
 #[derive(Serialize)]
 pub struct ReadyStatus {
     pub status: &'static str,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub failed: Vec<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub degraded: Vec<&'static str>,
 }
 
 /// Structured emission for every readiness probe (D3 follow-up #134):
@@ -315,19 +319,32 @@ pub fn shutting_down_response() -> (StatusCode, Json<ReadyStatus>) {
         Json(ReadyStatus {
             status: "shutting_down",
             failed: vec![],
+            degraded: vec![],
         }),
     )
 }
 
-/// Build the `/ready` response from a failed-dependency list: 200 when
-/// empty, 503 naming what failed otherwise.
-pub fn ready_response(failed: Vec<&'static str>) -> (StatusCode, Json<ReadyStatus>) {
+/// Build the `/ready` response from a failed-dependency list and a
+/// degraded-dependency list: 200 when `failed` is empty, 503 naming what
+/// failed otherwise. `degraded` (#135) is REPORTING-ONLY — it appears in
+/// the body so the reporting contract is observable, but it never flips
+/// the status: gating a 30s-interval health check on a dependency whose
+/// blip outlasts nothing would remove healthy tasks from rotation (the
+/// front-api counterweight — one flaky dependency must not take the
+/// service down with it). Promotion of a dependency from `degraded` to
+/// `failed` is a per-dependency decision that requires incident data, per
+/// the gating table in `infra/aws/README.md` ("Readiness probe trends").
+pub fn ready_response(
+    failed: Vec<&'static str>,
+    degraded: Vec<&'static str>,
+) -> (StatusCode, Json<ReadyStatus>) {
     if failed.is_empty() {
         (
             StatusCode::OK,
             Json(ReadyStatus {
                 status: "ready",
                 failed,
+                degraded,
             }),
         )
     } else {
@@ -336,6 +353,7 @@ pub fn ready_response(failed: Vec<&'static str>) -> (StatusCode, Json<ReadyStatu
             Json(ReadyStatus {
                 status: "unavailable",
                 failed,
+                degraded,
             }),
         )
     }
@@ -356,21 +374,52 @@ mod ready_response_tests {
 
     #[test]
     fn test_ready_response_ok_when_nothing_failed() {
-        let (status, Json(body)) = ready_response(vec![]);
+        let (status, Json(body)) = ready_response(vec![], vec![]);
         assert_eq!(status, StatusCode::OK);
-        // The failed list is omitted entirely when empty (skip_serializing_if).
+        // Both lists are omitted entirely when empty (skip_serializing_if) —
+        // the healthy body is byte-identical to the pre-#135 contract.
         assert_eq!(encode(&body), serde_json::json!({"status": "ready"}));
     }
 
     #[test]
     fn test_ready_response_unavailable_names_every_failed_dependency() {
-        let (status, Json(body)) = ready_response(vec!["database", "redis"]);
+        let (status, Json(body)) = ready_response(vec!["database"], vec![]);
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(
             encode(&body),
             serde_json::json!({
                 "status": "unavailable",
-                "failed": ["database", "redis"],
+                "failed": ["database"],
+            })
+        );
+    }
+
+    /// THE #135 gating invariant (the front-api counterweight): a degraded
+    /// dependency — failed but reporting-only — must NEVER flip the status.
+    /// `failed` alone decides 503.
+    #[test]
+    fn test_ready_response_stays_200_when_only_degraded_dependencies() {
+        let (status, Json(body)) = ready_response(vec![], vec!["redis", "elasticsearch"]);
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            encode(&body),
+            serde_json::json!({
+                "status": "ready",
+                "degraded": ["redis", "elasticsearch"],
+            })
+        );
+    }
+
+    #[test]
+    fn test_ready_response_unavailable_lists_failed_and_degraded_separately() {
+        let (status, Json(body)) = ready_response(vec!["database"], vec!["qdrant"]);
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(
+            encode(&body),
+            serde_json::json!({
+                "status": "unavailable",
+                "failed": ["database"],
+                "degraded": ["qdrant"],
             })
         );
     }

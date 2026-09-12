@@ -60,7 +60,7 @@ async fn ready(State(state): State<Arc<OAuthState>>) -> (StatusCode, Json<ReadyS
     {
         failed.push(dependency);
     }
-    ready_response(failed)
+    ready_response(failed, vec![])
 }
 
 #[derive(Deserialize)]
