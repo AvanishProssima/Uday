@@ -1583,7 +1583,9 @@ Every `/ready` probe emits its duration + outcome (`ok` | `error` |
   drain path (front-api's probe emits that one too).
 - **core-api / oauth** (D8 gave them logs-only datadog, no sidecar): a
   stable structured log line — `readiness_probe` with fields
-  `service`, `dependency`, `outcome`, `duration_ms`.
+  `service`, `dependency`, `outcome`, `duration_ms`. The dependency is
+  one of `database` (gating), `redis` | `elasticsearch` | `qdrant`
+  (reporting-only, D3 follow-up #135), or `none` on the drain arm.
 
   **Where the lines land (D8 firelens shape):** the app containers' logs
   ship DIRECTLY to Datadog via the firelens router — the
@@ -1609,8 +1611,35 @@ Every `/ready` probe emits its duration + outcome (`ok` | `error` |
   samples are the #138 drain window — SIGTERM was seen, no dependency was
   probed, `dependency=none`.)
 
-  The gating decisions for #135 (which dependency should 503 vs merely
-  report) read straight off these tables.
+  **Dependency inventory + gating decision (D3 follow-up #135).** The 503
+  predicate on every service is `failed` alone. `degraded` — failed but
+  reporting-only — appears in the additive `degraded` field of the
+  `/ready` body and in the tables below, and NEVER gates:
+
+  | Service | Dependency | Used for | Tier | Probe | Gating |
+  |---|---|---|---|---|---|
+  | core | Postgres | all persistence | hard-fail | `SELECT 1` (D3) | **gates** (unchanged) |
+  | core | Redis (`REDIS_URI`) | table-upsert queue/hash + upsert/truncate locks | degrade — table upserts fail, rest of the API serves | `PING` (#135) | report-only |
+  | core | Elasticsearch | search/nodes indices | degrade — search fails, rest serves | ping `HEAD /` (#135) | report-only |
+  | core | Qdrant | data-source vector storage | degrade — data-source ops fail, rest serves | list-collections (#135) | report-only |
+  | oauth | Postgres | connection/credential store | hard-fail | `SELECT 1` (D3) | **gates** (unchanged) |
+  | oauth | Redis (`REDIS_URI`) | rslock locks: connection finalize + token refresh | degrade — those flows 5xx, auth/CRUD serve | `PING` (#135) | report-only |
+  | front-api | — | check-nothing BY DESIGN — the counterweight | — | none | unchanged |
+  | connectors | Postgres | its only hard local dependency | hard-fail | `/ready` (D3) | **gates** (unchanged) |
+
+  Notes: core's `REDIS_CACHE_URI` cache layer is inert in production (the
+  var is unset on core's task definition — only `REDIS_URI` ships), hence
+  no cache-redis probe. Redis TLS landed long ago (#89) — the old
+  "known-degraded until the TLS crate issue" aside is obsolete; the probe
+  exercises the same TLS-capable client the locks use.
+
+  **Promoting a dependency to gating** is a future per-dependency
+  decision, deliberately not taken here: promote only when these trend
+  tables show sustained failure (beyond the ~5-minute healthCheck retry
+  window) with user-visible impact that in-place recovery does not ride
+  out, AND removing tasks from rotation would help rather than amplify
+  the outage. Every promotion must cite the incident data that motivated
+  it.
 
 ### Readiness probes (`/ready` — D3 #15): apply ORDER matters
 
