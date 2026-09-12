@@ -266,7 +266,12 @@ impl ElasticsearchSearchStore {
 /// Reporting-only readiness probe for Elasticsearch (D3 follow-up #135):
 /// the client's cheapest round-trip (the Ping API, `HEAD /`) within
 /// `timeout`, built through the SAME constructor as the serving store so
-/// TLS/auth behavior is identical.
+/// TLS/auth behavior is identical. Construction rides INSIDE the deadline
+/// with the ping: it is local-only today (Url::parse + transport build),
+/// but the probe must stay bounded by its own deadline even if the
+/// constructor ever gains I/O. A completed round-trip counts as ok only
+/// on 2xx — the transport returns Ok for any HTTP status, and a 401/5xx
+/// Elasticsearch means search is broken: that is degraded, not ready.
 ///
 /// Any missing input ⇒ dependency not configured (local dev) ⇒ skip the
 /// probe entirely: Ok with NO emission (not-configured is not degraded).
@@ -285,22 +290,27 @@ pub async fn elasticsearch_ready(
         _ => return Ok(()),
     };
     let started = std::time::Instant::now();
-    let store = match ElasticsearchSearchStore::new(url, username, password).await {
-        Ok(store) => store,
-        Err(error) => {
-            tracing::warn!(error = %error, "readiness probe: elasticsearch client build failed");
-            emit_readiness_probe(service, "elasticsearch", "error", started.elapsed());
-            return Err("elasticsearch");
+    let mut attempt = std::pin::pin!(async {
+        let store = match ElasticsearchSearchStore::new(url, username, password).await {
+            Ok(store) => store,
+            Err(error) => return Err(("client build failed", error)),
+        };
+        match store.client.ping().send().await {
+            Ok(response) if response.status_code().is_success() => Ok(()),
+            Ok(response) => Err((
+                "ping returned a non-success status",
+                anyhow::anyhow!("HTTP {}", response.status_code()),
+            )),
+            Err(error) => Err(("ping failed", error.into())),
         }
-    };
-    let mut ping = std::pin::pin!(store.client.ping().send());
-    match tokio::time::timeout(timeout, &mut ping).await {
-        Ok(Ok(_)) => {
+    });
+    match tokio::time::timeout(timeout, &mut attempt).await {
+        Ok(Ok(())) => {
             emit_readiness_probe(service, "elasticsearch", "ok", started.elapsed());
             Ok(())
         }
-        Ok(Err(error)) => {
-            tracing::warn!(error = %error, "readiness probe: elasticsearch ping failed");
+        Ok(Err((stage, error))) => {
+            tracing::warn!(error = %error, "readiness probe: elasticsearch {}", stage);
             emit_readiness_probe(service, "elasticsearch", "error", started.elapsed());
             Err("elasticsearch")
         }
@@ -1596,6 +1606,78 @@ mod elasticsearch_ready_tests {
             Some("u"),
             Some("p"),
             Duration::from_millis(100),
+            "core",
+        )
+        .await;
+        assert_eq!(result, Err("elasticsearch"));
+    }
+
+    /// A dumb HTTP server: answers every request with `status_line` and an
+    /// empty body, then closes — enough for the client's HEAD / ping
+    /// round-trip (the request head ends at the blank line; HEAD carries
+    /// no body).
+    async fn http_listener(status_line: &'static str) -> u16 {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    return;
+                };
+                tokio::spawn(async move {
+                    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+                    let mut head = Vec::new();
+                    let mut chunk = [0u8; 1024];
+                    loop {
+                        match socket.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => {
+                                head.extend_from_slice(&chunk[..n]);
+                                if head.windows(4).any(|w| w == b"\r\n\r\n") {
+                                    let response = format!(
+                                        "{status_line}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
+                                    );
+                                    let _ = socket.write_all(response.as_bytes()).await;
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        port
+    }
+
+    #[tokio::test]
+    async fn test_elasticsearch_ready_succeeds_against_a_2xx_server() {
+        let port = http_listener("HTTP/1.1 200 OK").await;
+        let url = format!("http://127.0.0.1:{port}");
+
+        let result = elasticsearch_ready(
+            Some(&url),
+            Some("u"),
+            Some("p"),
+            Duration::from_secs(2),
+            "core",
+        )
+        .await;
+        assert_eq!(result, Ok(()));
+    }
+
+    /// A completed round-trip that is NOT 2xx means Elasticsearch is up
+    /// but unhealthy (or the credentials are wrong) — search would fail,
+    /// so the probe must report error, never ok.
+    #[tokio::test]
+    async fn test_elasticsearch_ready_errors_on_non_2xx_status() {
+        let port = http_listener("HTTP/1.1 503 Service Unavailable").await;
+        let url = format!("http://127.0.0.1:{port}");
+
+        let result = elasticsearch_ready(
+            Some(&url),
+            Some("u"),
+            Some("p"),
+            Duration::from_secs(2),
             "core",
         )
         .await;

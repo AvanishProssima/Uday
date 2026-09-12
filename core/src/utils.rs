@@ -329,11 +329,12 @@ pub fn shutting_down_response() -> (StatusCode, Json<ReadyStatus>) {
 /// failed otherwise. `degraded` (#135) is REPORTING-ONLY — it appears in
 /// the body so the reporting contract is observable, but it never flips
 /// the status: gating a 30s-interval health check on a dependency whose
-/// blip outlasts nothing would remove healthy tasks from rotation (the
-/// front-api counterweight — one flaky dependency must not take the
-/// service down with it). Promotion of a dependency from `degraded` to
-/// `failed` is a per-dependency decision that requires incident data, per
-/// the gating table in `infra/aws/README.md` ("Readiness probe trends").
+/// failures are often transient blips would cycle healthy tasks out of
+/// rotation on every blip (the front-api counterweight — one flaky
+/// dependency must not take the service down with it). Promotion of a
+/// dependency from `degraded` to `failed` is a per-dependency decision
+/// that requires incident data, per the gating table in
+/// `infra/aws/README.md` ("Readiness probe trends").
 pub fn ready_response(
     failed: Vec<&'static str>,
     degraded: Vec<&'static str>,
@@ -383,13 +384,16 @@ mod ready_response_tests {
 
     #[test]
     fn test_ready_response_unavailable_names_every_failed_dependency() {
-        let (status, Json(body)) = ready_response(vec!["database"], vec![]);
+        // Two entries on purpose: the contract names EVERY failed
+        // dependency (this test is about the body shape, not current
+        // gating policy — today no service gates on redis).
+        let (status, Json(body)) = ready_response(vec!["database", "redis"], vec![]);
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(
             encode(&body),
             serde_json::json!({
                 "status": "unavailable",
-                "failed": ["database"],
+                "failed": ["database", "redis"],
             })
         );
     }

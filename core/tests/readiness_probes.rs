@@ -137,6 +137,19 @@ async fn test_reporting_probes_emit_and_skip_silently() {
         elasticsearch_ready(Some("not a url"), Some("u"), Some("p"), deadline, "oauth").await,
         Err("elasticsearch")
     );
+    // Qdrant's error arm needs a refused connection (its client takes a
+    // prebuilt client, not a parseable string): bind, note the port, close.
+    let refused_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let refused_port = refused_listener.local_addr().unwrap().port();
+    drop(refused_listener);
+    let refused_qdrant_client = qdrant_client::Qdrant::new(
+        qdrant_client::config::QdrantConfig::from_url(&format!("http://127.0.0.1:{refused_port}")),
+    )
+    .expect("client constructs without I/O");
+    assert_eq!(
+        qdrant_ready(&refused_qdrant_client, deadline, "core").await,
+        Err("qdrant")
+    );
 
     let events = layer.0.lock().unwrap().clone();
     assert!(
@@ -158,6 +171,10 @@ async fn test_reporting_probes_emit_and_skip_silently() {
     assert!(
         has_probe_event(&events, "oauth", "elasticsearch", "error"),
         "missing oauth elasticsearch error emission in: {events:?}"
+    );
+    assert!(
+        has_probe_event(&events, "core", "qdrant", "error"),
+        "missing core qdrant error emission in: {events:?}"
     );
 
     // Not-configured ⇒ skip with NO new emission.
