@@ -1593,7 +1593,10 @@ Every `/ready` probe emits its duration + outcome (`ok` | `error` |
   own logs. The trend query for core/oauth is therefore a Datadog log
   query, e.g. `message:"readiness_probe" service:(core OR oauth)` grouped
   by service/outcome, with avg/max `duration_ms` facets for the slowness
-  trend. The CloudWatch Logs Insights equivalent — valid only for a
+  trend. (Run it in the Datadog UI: the logs READ API requires a Datadog
+  application key — the repo provisions only the ingestion API key in
+  `prossima-prod-secret-datadog`, which the v2 search endpoint rejects
+  with Unauthorized.) The CloudWatch Logs Insights equivalent — valid only for a
   future family whose app logs route to CloudWatch instead of Datadog:
 
   ```
@@ -1620,7 +1623,7 @@ Every `/ready` probe emits its duration + outcome (`ok` | `error` |
   |---|---|---|---|---|---|
   | core | Postgres | all persistence | hard-fail | `SELECT 1` (D3) | **gates** (unchanged) |
   | core | Redis (`REDIS_URI`) | table-upsert queue/hash + upsert/truncate locks | degrade — table upserts fail, rest of the API serves | `PING` (#135) | report-only |
-  | core | Elasticsearch | search/nodes indices | degrade — search fails, rest serves | ping `HEAD /` (#135) | report-only |
+  | core | Elasticsearch | search/nodes indices | degrade — search fails, rest serves | ping `HEAD /`, 2xx-gated (#135) | report-only |
   | core | Qdrant | data-source vector storage | degrade — data-source ops fail, rest serves | list-collections (#135) | report-only |
   | oauth | Postgres | connection/credential store | hard-fail | `SELECT 1` (D3) | **gates** (unchanged) |
   | oauth | Redis (`REDIS_URI`) | rslock locks: connection finalize + token refresh | degrade — those flows 5xx, auth/CRUD serve | `PING` (#135) | report-only |
@@ -1631,7 +1634,11 @@ Every `/ready` probe emits its duration + outcome (`ok` | `error` |
   var is unset on core's task definition — only `REDIS_URI` ships), hence
   no cache-redis probe. Redis TLS landed long ago (#89) — the old
   "known-degraded until the TLS crate issue" aside is obsolete; the probe
-  exercises the same TLS-capable client the locks use.
+  exercises the same TLS-capable client the locks use. The ES ping counts
+  as ok only on 2xx: the elasticsearch transport returns Ok for ANY HTTP
+  status, and a 401/5xx Elasticsearch means search is broken — an
+  `outcome=error dependency=elasticsearch` row can be exactly that (the
+  status rides the warn log), not a network failure.
 
   **Promoting a dependency to gating** is a future per-dependency
   decision, deliberately not taken here: promote only when these trend
