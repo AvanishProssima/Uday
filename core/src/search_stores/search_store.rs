@@ -15,12 +15,14 @@ use elasticsearch_dsl::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use std::time::Duration;
 use tracing::{error, info};
 use url::Url;
 
 use crate::data_sources::folder::Folder;
 use crate::data_sources::node::NodeESDocument;
 use crate::databases::table::Table;
+use crate::utils::emit_readiness_probe;
 use crate::{
     data_sources::data_source::{DataSourceESDocumentWithStats, Document},
     search_filter::TagsFilter,
@@ -258,6 +260,55 @@ impl ElasticsearchSearchStore {
         let transport = transport_builder.build()?;
         let client = Elasticsearch::new(transport);
         Ok(Self { client })
+    }
+}
+
+/// Reporting-only readiness probe for Elasticsearch (D3 follow-up #135):
+/// the client's cheapest round-trip (the Ping API, `HEAD /`) within
+/// `timeout`, built through the SAME constructor as the serving store so
+/// TLS/auth behavior is identical.
+///
+/// Any missing input ⇒ dependency not configured (local dev) ⇒ skip the
+/// probe entirely: Ok with NO emission (not-configured is not degraded).
+/// core-api `expect`s all three env vars at boot, so a running production
+/// task always has the complete set. Failure is never a gate — the caller
+/// reports it in the `degraded` list only.
+pub async fn elasticsearch_ready(
+    url: Option<&str>,
+    username: Option<&str>,
+    password: Option<&str>,
+    timeout: Duration,
+    service: &'static str,
+) -> Result<(), &'static str> {
+    let (url, username, password) = match (url, username, password) {
+        (Some(url), Some(username), Some(password)) => (url, username, password),
+        _ => return Ok(()),
+    };
+    let started = std::time::Instant::now();
+    let store = match ElasticsearchSearchStore::new(url, username, password).await {
+        Ok(store) => store,
+        Err(error) => {
+            tracing::warn!(error = %error, "readiness probe: elasticsearch client build failed");
+            emit_readiness_probe(service, "elasticsearch", "error", started.elapsed());
+            return Err("elasticsearch");
+        }
+    };
+    let mut ping = std::pin::pin!(store.client.ping().send());
+    match tokio::time::timeout(timeout, &mut ping).await {
+        Ok(Ok(_)) => {
+            emit_readiness_probe(service, "elasticsearch", "ok", started.elapsed());
+            Ok(())
+        }
+        Ok(Err(error)) => {
+            tracing::warn!(error = %error, "readiness probe: elasticsearch ping failed");
+            emit_readiness_probe(service, "elasticsearch", "error", started.elapsed());
+            Err("elasticsearch")
+        }
+        Err(_) => {
+            tracing::warn!("readiness probe: elasticsearch ping timed out");
+            emit_readiness_probe(service, "elasticsearch", "timeout", started.elapsed());
+            Err("elasticsearch")
+        }
     }
 }
 
@@ -1457,4 +1508,85 @@ pub trait Indexable {
 
     // Produce the actual document that will be serialized to ES.
     fn to_document(&self) -> Self::Doc;
+}
+
+#[cfg(test)]
+mod elasticsearch_ready_tests {
+    //! Tests for the #135 reporting-only Elasticsearch probe
+    //! (`elasticsearch_ready`).
+
+    use super::elasticsearch_ready;
+    use std::time::{Duration, Instant};
+
+    /// A server that accepts TCP connections and then never speaks: the
+    /// TLS handshake stalls against it. The probe must still fail within
+    /// a small multiple of its deadline (its own timeout, not the
+    /// transport's).
+    async fn silent_listener() -> u16 {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            loop {
+                if listener.accept().await.is_err() {
+                    return;
+                }
+            }
+        });
+        port
+    }
+
+    #[tokio::test]
+    async fn test_elasticsearch_ready_skips_when_any_input_is_missing() {
+        // Not-configured is not degraded — any missing piece skips the
+        // probe with an immediate Ok.
+        let deadline = Duration::from_millis(100);
+        assert_eq!(
+            elasticsearch_ready(None, None, None, deadline, "core").await,
+            Ok(())
+        );
+        assert_eq!(
+            elasticsearch_ready(Some("https://es"), None, Some("p"), deadline, "core").await,
+            Ok(())
+        );
+        assert_eq!(
+            elasticsearch_ready(None, Some("u"), Some("p"), deadline, "core").await,
+            Ok(())
+        );
+        assert_eq!(
+            elasticsearch_ready(Some("https://es"), Some("u"), None, deadline, "core").await,
+            Ok(())
+        );
+    }
+
+    #[tokio::test]
+    async fn test_elasticsearch_ready_times_out_promptly_against_a_silent_server() {
+        let port = silent_listener().await;
+        let url = format!("https://127.0.0.1:{port}");
+
+        let started = Instant::now();
+        let result = elasticsearch_ready(
+            Some(&url),
+            Some("u"),
+            Some("p"),
+            Duration::from_millis(100),
+            "core",
+        )
+        .await;
+
+        assert_eq!(result, Err("elasticsearch"));
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    #[tokio::test]
+    async fn test_elasticsearch_ready_errors_on_malformed_url() {
+        let result = elasticsearch_ready(
+            Some("not a url"),
+            Some("u"),
+            Some("p"),
+            Duration::from_millis(100),
+            "core",
+        )
+        .await;
+        assert_eq!(result, Err("elasticsearch"));
+    }
 }
