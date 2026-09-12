@@ -9,6 +9,72 @@ are kept for history (they show *why* later decisions changed).
 
 ---
 
+## V2.4 — 2026-09-12 · Pre-E complete: chat live on AWS, full observability+HA posture, readiness policy settled; Phase E is next
+
+Everything between V2.3 and this entry closed the Phase-D engineering board
+and hardened the running platform. The architecture now in production:
+
+- **Chat is LIVE end-to-end on AWS** (2026-09-02, #17/D5): front-api →
+  Temporal workers → **LiteLLM ECS service** (`litellm.prossima.internal:4000`)
+  → Bedrock. Working models: deepseek-chat / deepseek-v3p2 / mistral-large
+  (native bare ids) + the Claude set via **system-defined `au.` cross-region
+  inference profiles** (ap-southeast-2 → ap-southeast-4; both ARN shapes in
+  the task policy). The last Claude blocker is AWS-side — the Marketplace
+  binding → operator ticket **#191**. The workspace default model is
+  deepseek-chat until that lands.
+- **Datadog everywhere (#D8)**: all 8 app families ship logs firelens-direct
+  to Datadog (the `/aws/ecs/prossima-prod-*` CW groups carry only the
+  ROUTER's logs — a query-placement fact that bit #134's docs); the front
+  pair runs dd-trace; connectors has the StatsD agent sidecar. One DD API
+  key in Secrets Manager (`prossima-prod-secret-datadog`) feeds every
+  consumer. NOTE: the Datadog **read** API needs an *application* key the
+  repo does not hold — trend queries are UI-side until one is added.
+- **Alarms + paging live (#19/D7)**: `prossima-prod-alerts` SNS (email
+  confirmed), 16 metric alarms + the essential-container-exit EventBridge
+  page + the Temporal canary Lambda (DescribeNamespace through Cloud Map —
+  the only probe that catches DB-dead-while-RUNNING). Thresholds derived
+  from measured 7-day baselines.
+- **Readiness policy settled (#15/D3 + follow-ups #132/#134/#137/#138/#135)**:
+  every service's `/ready` gates on `failed` ALONE (Postgres); core reports
+  redis/elasticsearch/qdrant and oauth reports redis in an additive
+  `degraded` body field + `readiness_probe` emission rows (service/
+  dependency/outcome/duration_ms) — a reporting dependency can never flip
+  the 503. The per-dependency gating table + promotion triggers live in
+  `infra/aws/README.md` ("Readiness probe trends"). Deployment hygiene:
+  drain-aware `/ready` (SIGTERM → 503 first), cancel-safe `db_ready`,
+  **core+oauth at desired_count=2**. ES ping counts as ok only on 2xx
+  (review-round catch: the transport returns Ok for any HTTP status).
+- **Migration gate (#16/D4)**: `deploy_gate.sh` pre-deploy → roll → wait →
+  post-deploy is the deploy path for every image/task-def change; a failed
+  migration task blocks the roll by construction.
+- **Browserless is the DEFAULT browse provider fleet-wide (#186/#182)**:
+  populated secret + `BROWSERLESS_ATTEMPT_TIMEOUT_MS=90000` (the 408
+  root-cause: markdown+links+screenshot renders measured 31.7s against the
+  30s default). The `webbrowser` MCP tool has four providers
+  (firecrawl/spider/exa static + browserless rendering).
+- **HA baseline**: core 2/2 + oauth 2/2 (static desired_count=2); 9/9 ECS
+  services RUNNING healthy; both redis replication groups available;
+  qdrant 2-node raft on the rotated AL2023 AMI.
+- **Product identity**: the fork rebranded user-visible surfaces to **Uday**
+  (PRODUCT_NAME constant, prompts/skills/UI/email; Phase-2 identifiers —
+  DUST_* env vars, @dust-tt packages, DB slugs — deliberately KEPT; the
+  rebrand audit's keep-list is that scope document).
+- **Pre-E backlog emptied by triage** (Batch 0-5, 2026-09-10/12): closed on
+  live re-verification #65 #8 #57 #12 #2 #4 #5 #19 #17 #18 + #50 #15 #16
+  #128-#138 arcs + #71 (makeScript execute contract) + #180 (Tika 4.0
+  406 — endpoint-pinned format selection; PDF/Office ingestion restored).
+  Open tails are operator-side only: #191 (Marketplace), #186/#182
+  (browserless live-evidence retry), #178/#173 (PO PDF chat), #180 (Drive
+  PDF probe), #7 (replica amend-and-close decision).
+
+**Next per the roadmap: Phase E (sandbox subsystem), entering via E0 #20** —
+the empirical premise gate (Mountpoint-for-S3 survives E2B `betaPause`).
+Zero repo evidence either way (the only verified FUSE survival is gcsfuse,
+which does not transfer); PASS unblocks E1-E6, FAIL reshapes the FUSE choice
+and E5's pod-state durability design. Operator tails run in parallel.
+
+---
+
 ## V2.3 — 2026-08-29 · D2 fully closed; Hostinger app-zone discovery; connectors hostname relocated + multi-cert TLS
 
 **D2 is complete** — 16/16 close-out tickets closed on live evidence

@@ -2,6 +2,55 @@
 
 # Work history
 
+## #135 CLOSED END-TO-END — PR #199 two-axis review + fixes + merge + LIVE ROLL; pre-E board now EMPTY, Phase E next (added 2026-09-12, later)
+
+**The last pre-E engineering ticket executed review→merge→roll→close in one
+session.** PR #199 (`ws-4/d135-multidep-readiness`, merge `68eb9bb`): core
+`/ready` gates on Postgres ALONE and now REPORTS redis/ES/qdrant in an
+additive `degraded` field + the #134 `readiness_probe` emission; oauth
+reports its rslock redis. The fresh two-axis review (tickets
+`.scratch/pr199-review/issues/`) found **the ES probe accepting ANY HTTP
+status as ok** — the elasticsearch transport returns Ok for non-2xx, so a
+401/5xx ES reported healthy while search was broken (redis PONG + qdrant
+tonic-status were already strict); fixed in `f25fff4` with construction
+moved INSIDE the probe deadline + 2xx gate + 503-arm test. Also fixed:
+qdrant error-arm emission assertion, the multi-entry failed-list test
+restored, garbled doc phrase. Gates: lib 101/0, integration 3×, build
+--bins 0; merged-tree core suite + build-aws 8/8 green on `68eb9bb`.
+
+**The live roll (operator-approved):** gate 3/3 → roll core+oauth → stable
+→ post-deploy 2/2 → battery: 4/4 tasks HEALTHY (containers matched BY
+NAME), digests == ECR :latest == :68eb9bb (core `e6bc8c78…`, oauth
+`bfd85ff7…`), alarms 16/16, and DIRECT `/ready` probes via an SSM
+diag-bastion (app-task SG, terminated after): core-api:3001 AND
+oauth.prossima.internal:3006 → **`{"status":"ready"}` HTTP 200 both** —
+`degraded` ABSENT is the positive proof every reporting probe returned Ok
+(a failing probe would name itself while keeping 200). #135 closed on this
+evidence. **The Datadog trend-row check CANNOT run headless: the DD logs
+READ API requires an APPLICATION key** — the repo provisions only the
+ingestion API key (`prossima-prod-secret-datadog`, validated US1); the v2
+search endpoint answers Unauthorized without one. README now says run the
+query in the DD UI. Operator owes: consider adding a DD app key.
+
+**Gotchas:** `gh pr edit` FAILS on this repo with the GraphQL
+"Projects (classic)" deprecation error — PATCH the body via REST
+(`gh api .../pulls/N -X PATCH --input json-file`) instead. The Cloud Map
+name is `oauth.prossima.internal` — NOT `oauth-api` (only core carries
+the `-api` suffix). This host's awscli breaks on `send-command
+--parameters` ("badly formed help string") — the vendored botocore
+(`sys.path.insert(0, "/usr/lib/python3/dist-packages/awscli")`) is the
+documented fix and works. The Bash tool's cwd PERSISTS across calls (a
+`cd` in an earlier command silently re-roots later relative paths —
+`wc infra/aws/README.md` "not found" was this, not a missing file).
+
+**Docs synced same session:** CHANGELOG V2.4 (the V2.3→now arc: chat live,
+D7/D8, readiness policy, browserless default, HA 2/2, Uday rebrand, pre-E
+complete → Phase E via E0); epic #1 phase lines refreshed; infra README
+(ES 2xx note, DD app-key fact). `.junie/guidelines.md` verified in sync
+with `front/CODING_RULES.md`. **NEXT: Phase E, entering via E0 #20 (the
+Mountpoint/betaPause premise gate); operator tails parallel (#191, #186
+retry, #178, #180 probe, #7 amend-and-close).**
+
 ## BROWSERLESS ENABLED LIVE — #186 executed end-to-end; the ireps 408 root-caused + fixed same hour (added 2026-09-12)
 
 **The full #186 runbook executed in one session, with one live incident
