@@ -2,6 +2,80 @@
 
 # Work history
 
+## BROWSERLESS ENABLED LIVE — #186 executed end-to-end; the ireps 408 root-caused + fixed same hour (added 2026-09-12)
+
+**The full #186 runbook executed in one session, with one live incident
+handled.** Step 0 FIRST (the lesson): validated the token against the EXACT
+smart-scrape contract (`POST {base}/smart-scrape?token=…&timeout=30000`,
+body `{url, formats, proxy:"residential"}` — read the shape from
+front/lib/utils/webbrowse.ts:805, don't approximate) on example.com → 200 +
+real markdown. THEN: populate dry-run (front 33 keys) → real populate (new
+secret version cf304fc2, 17:53) → targeted saved-plan apply (5 resources:
+front_api/front_workers/front_migrate defs + 2 services = 3 add/2 change/3
+destroy, delta reviewed) → gate 3/3 (front-migrate booting on the new def
+IS the secret-resolution proof) → roll → stable → post-deploy → wiring
+verified (front-api:20/front-workers:19 carry the secret ref; healthz 200;
+zero error-level logs). **Browserless is the DEFAULT browse provider
+fleet-wide.**
+
+**The operator's first ireps browse → "Error 408".** Isolated by direct
+probes in minutes: homepage markdown-only 200/4.9s; deep .do page
+markdown+links 200/4.0s; **markdown+links+screenshot 408 at exactly the
+30s default — the screenshot render measures 31.7s (200 at a 90s
+budget)**. Fix: `BROWSERLESS_ATTEMPT_TIMEOUT_MS=90000` added to
+d2_front_common_env (PR #197, infra-only, cheap gates, merged + targeted
+apply + gated roll; active def verified carrying 90000). Awaiting the
+operator's retry + the three-site evidence to close #182/#186 (bundled
+with #178's PO chat → closes #173/#178 too).
+
+**Gotchas:** the operator's `read -rs` token staging failed TWICE (empty
+capture — non-interactive execution eats `read`; the sed in the chain
+still deleted the old value) — for operator-held secrets prefer the
+inline-sed-one-liner (token pasted into the command, `history -d -2`
+after) or an editor; ALWAYS length-check the staged value masked before
+populating. tf.sh runs fine from a feature branch post-merge (config is
+what matters, not the ref). `git checkout main` fails on this host (main
+lives in the /home/dust/dust-d2 worktree) — apply from the branch.
+Probe-first (step 0) saved a would-be bad rollout twice now: the old
+staged token was also dead (401) and would have 401'd every browse.
+
+## PRE-PHASE-E BATCH 4 COMPLETE — #134 probe observability, PR #195 + docs PR #196, deployed live (added 2026-09-11)
+
+**Branch `ws-4/probe-observability`** (81b67f2 impl + 230d784 review + AGENTS.md
+docs; PR #195 merged 12:23Z — first-dispatch suites green, ZERO CI reruns per
+operator cost instruction). Every /ready probe emits duration + outcome
+(ok|error|timeout|shutdown), service/dependency-tagged: **connectors**
+raceProbe → StatsD healthz.ready.duration_ms + .outcome (+ the front-api
+shutdown emission on the drain path; delivery via the DD-agent sidecar in
+the shared awsvpc netns on localhost:8125); **core/oauth** db_ready → a
+structured readiness_probe log line on ALL FIVE arms (timeout arm emits
+BEFORE the #137 cleanup so duration_ms isn't inflated) + drain-path
+outcome=shutdown/dependency=none. egress-proxy deferred to E6 (issue's own
+note).
+
+**The tracing test trap (cost real time):** `set_default` does NOT rebuild
+tracing's process-global callsite-interest cache — the emission test flaked
+5-in-6 under sibling-test interference (info-level events short-circuit on
+stale cached-never). `set_global_default` rebuilds; claimed by exactly ONE
+suite test with a tripwire expect. Looped 6/6 deterministic.
+
+**Live-leg discovery (PR #196):** core/oauth APP LOGS SHIP FIRELENS-DIRECT-
+TO-DATADOG — the /aws/ecs/prossima-prod-* CW groups carry ONLY router logs
+(streams firelens/log_router/*). The README's Insights query therefore
+can't see the readiness_probe lines; corrected to point the trend query at
+Datadog logs (Insights kept for future CW-routed families). Verify log
+DESTINATION before writing queries against log groups. Deployed via gate
+(3/3 → roll → stable → 2/2); digests verified == ECR latest.
+
+**Gotchas:** GitHub's close-keyword parser matched "(closes on post-deploy
+live evidence)" in a PR body's Refs line → #134 auto-closed AT MERGE,
+before the live evidence existed — phrase deferrals as "(live-close after
+evidence lands)" to avoid premature auto-closes; post the evidence comment
+afterward either way. A stale origin/main ref + `git checkout origin/main
+-- file` CLOBBERS working-tree edits (restore --staged --worktree, then
+re-apply); `cmd | tail` still eats output lines silently in && chains —
+verify gate results explicitly.
+
 ## PRE-PHASE-E BATCH 3 COMPLETE — #71 fixed, PR #194 reviewed + MERGED (added 2026-09-11)
 
 **makeScript execute contract** (branch `ws-4/makescript-execute-fix`, commits
