@@ -21,12 +21,13 @@ use dust::{
 };
 use dust::{
     api_keys::validate_api_key,
-    data_sources::qdrant::QdrantClients,
+    cache::redis_ready,
+    data_sources::qdrant::{qdrant_ready, QdrantClients, QdrantCluster},
     databases::table_upserts_background_worker::TableUpsertsBackgroundWorker,
     databases_store::{self, object_storage::ObjectStorageDatabasesStore},
     deno::js_executor::JSExecutor,
     open_telemetry::init_subscribers,
-    search_stores::search_store::{ElasticsearchSearchStore, SearchStore},
+    search_stores::search_store::{elasticsearch_ready, ElasticsearchSearchStore, SearchStore},
     stores::{
         db::db_ready,
         postgres,
@@ -57,6 +58,12 @@ async fn index() -> &'static str {
 /// pool within 2s. Unlike `/` (liveness), this answers 503 with the failed
 /// dependency when the database is unreachable — the ECS health check (and
 /// through it the Cloud Map ECS-health feed) stops routing to this task.
+/// The non-DB dependencies (Redis, Elasticsearch, Qdrant — D3 follow-up
+/// #135) are REPORTING-ONLY: probed concurrently after the Postgres gate,
+/// failures land in the additive `degraded` body field and the #134
+/// emission, and can never flip the 503 predicate (the front-api
+/// counterweight: one flaky dependency must not remove tasks from
+/// rotation).
 async fn ready(State(state): State<Arc<APIState>>) -> (StatusCode, Json<ReadyStatus>) {
     // Drain-awareness (#138): once SIGTERM opens the stop window this task
     // must stop presenting ready — the ECS health check (and the Cloud Map
@@ -76,7 +83,42 @@ async fn ready(State(state): State<Arc<APIState>>) -> (StatusCode, Json<ReadySta
     {
         failed.push(dependency);
     }
-    ready_response(failed)
+    // Reporting-only probes (#135): run even when the Postgres gate failed,
+    // so correlated incidents still leave per-dependency trend rows.
+    // CONCURRENT on purpose: worst case 2s (gate) + 2s (slowest probe) =
+    // 4s, inside the 5s ECS healthCheck curl timeout — sequential probing
+    // of four 2s deadlines would exceed it. Env inputs resolve to None in
+    // local dev, where the probes skip silently.
+    let redis_uri = std::env::var("REDIS_URI").ok();
+    let elasticsearch_url = std::env::var("ELASTICSEARCH_URL").ok();
+    let elasticsearch_username = std::env::var("ELASTICSEARCH_USERNAME").ok();
+    let elasticsearch_password = std::env::var("ELASTICSEARCH_PASSWORD").ok();
+    let qdrant_client = state
+        .qdrant_clients
+        .client(QdrantCluster::Cluster0)
+        .raw_client();
+    let (redis, elasticsearch, qdrant) = tokio::join!(
+        redis_ready(redis_uri.as_deref(), Duration::from_secs(2), "core"),
+        elasticsearch_ready(
+            elasticsearch_url.as_deref(),
+            elasticsearch_username.as_deref(),
+            elasticsearch_password.as_deref(),
+            Duration::from_secs(2),
+            "core",
+        ),
+        qdrant_ready(&qdrant_client, Duration::from_secs(2), "core"),
+    );
+    let mut degraded: Vec<&'static str> = Vec::new();
+    if let Err(dependency) = redis {
+        degraded.push(dependency);
+    }
+    if let Err(dependency) = elasticsearch {
+        degraded.push(dependency);
+    }
+    if let Err(dependency) = qdrant {
+        degraded.push(dependency);
+    }
+    ready_response(failed, degraded)
 }
 
 // Misc

@@ -4,7 +4,9 @@ use std::collections::HashMap;
 use std::fmt;
 use std::str::FromStr;
 use std::sync::Arc;
+use std::time::Duration;
 
+use crate::utils::emit_readiness_probe;
 use parking_lot::Mutex;
 use qdrant_client::{
     config::QdrantConfig,
@@ -133,6 +135,39 @@ impl QdrantClients {
         match clients.get(&cluster) {
             Some(client) => client.clone(),
             None => panic!("No qdrant_client for cluster {:?}", cluster),
+        }
+    }
+}
+
+/// Reporting-only readiness probe for Qdrant (D3 follow-up #135): a real
+/// authenticated round-trip (list collections) within `timeout`. Takes the
+/// RAW client so the caller resolves the cluster (core-api: the boot-built
+/// cluster-0 client via `QdrantClients`; `QdrantClients::build` refuses to
+/// boot without the env, so a running core task is always configured).
+/// Failure is never a gate — the caller reports it in the `degraded` list
+/// only. No #137-style cancel stages: the tonic channel is owned by the
+/// client, not a checked-out pool connection.
+pub async fn qdrant_ready(
+    client: &Qdrant,
+    timeout: Duration,
+    service: &'static str,
+) -> Result<(), &'static str> {
+    let started = std::time::Instant::now();
+    let mut list = std::pin::pin!(client.list_collections());
+    match tokio::time::timeout(timeout, &mut list).await {
+        Ok(Ok(_)) => {
+            emit_readiness_probe(service, "qdrant", "ok", started.elapsed());
+            Ok(())
+        }
+        Ok(Err(error)) => {
+            tracing::warn!(error = %error, "readiness probe: qdrant list_collections failed");
+            emit_readiness_probe(service, "qdrant", "error", started.elapsed());
+            Err("qdrant")
+        }
+        Err(_) => {
+            tracing::warn!("readiness probe: qdrant list_collections timed out");
+            emit_readiness_probe(service, "qdrant", "timeout", started.elapsed());
+            Err("qdrant")
         }
     }
 }
@@ -424,5 +459,71 @@ mod tests {
             let key_count = keys.iter().filter(|&&x| x == i).count();
             assert!(key_count >= 128);
         }
+    }
+}
+
+#[cfg(test)]
+mod qdrant_ready_tests {
+    //! Tests for the #135 reporting-only Qdrant probe (`qdrant_ready`).
+
+    use super::qdrant_ready;
+    use qdrant_client::{config::QdrantConfig, Qdrant};
+    use std::time::{Duration, Instant};
+
+    /// A server that accepts connections, HOLDS them open, and never
+    /// speaks: the gRPC/HTTP2 handshake stalls against it. The probe must
+    /// still fail within a small multiple of its deadline (its own
+    /// timeout, not tonic's). The socket is held — dropping an accepted
+    /// connection would error the client's I/O instantly (the error arm,
+    /// not the timeout arm this scenario is about).
+    async fn silent_listener() -> u16 {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    return;
+                };
+                tokio::spawn(async move {
+                    use tokio::io::AsyncReadExt;
+                    let mut buf = [0u8; 1024];
+                    loop {
+                        match socket.read(&mut buf).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(_) => {}
+                        }
+                    }
+                });
+            }
+        });
+        port
+    }
+
+    #[tokio::test]
+    async fn test_qdrant_ready_times_out_promptly_against_a_silent_server() {
+        let port = silent_listener().await;
+        let client = Qdrant::new(QdrantConfig::from_url(&format!("http://127.0.0.1:{port}")))
+            .expect("client constructs without I/O");
+
+        let started = Instant::now();
+        let result = qdrant_ready(&client, Duration::from_millis(100), "core").await;
+
+        assert_eq!(result, Err("qdrant"));
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    #[tokio::test]
+    async fn test_qdrant_ready_errors_when_connection_is_refused() {
+        // Bind, note the port, close: a dial to it fails fast with
+        // connection-refused — the error arm, distinct from the timeout
+        // arm above.
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        drop(listener);
+
+        let client = Qdrant::new(QdrantConfig::from_url(&format!("http://127.0.0.1:{port}")))
+            .expect("client constructs without I/O");
+        let result = qdrant_ready(&client, Duration::from_millis(500), "core").await;
+        assert_eq!(result, Err("qdrant"));
     }
 }
