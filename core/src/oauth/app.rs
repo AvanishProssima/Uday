@@ -1,5 +1,6 @@
 use crate::{
     api_keys::validate_api_key,
+    cache::redis_ready,
     oauth::{
         connection::{self, Connection, ConnectionProvider, MigratedCredentials},
         credential::{Credential, CredentialMetadata, CredentialProvider},
@@ -44,7 +45,11 @@ async fn index() -> &'static str {
 /// Substantive readiness (D3 #15): a real `SELECT 1` through the oauth
 /// store's pool within 2s; 503 names the failed dependency. The ECS
 /// container health check (and the Cloud Map ECS-health feed) routes on
-/// this - unlike the trivial `/` liveness marker.
+/// this - unlike the trivial `/` liveness marker. oauth's one non-DB
+/// dependency (Redis — D3 follow-up #135) is REPORTING-ONLY: it backs the
+/// rslock LockManager guarding connection finalization and token refresh,
+/// its probe failures land in the additive `degraded` body field and the
+/// #134 emission, and it can never flip the 503 predicate.
 async fn ready(State(state): State<Arc<OAuthState>>) -> (StatusCode, Json<ReadyStatus>) {
     // Drain-awareness (#138): once SIGTERM opens the stop window this task
     // must stop presenting ready — the ECS health check (and the Cloud Map
@@ -60,7 +65,18 @@ async fn ready(State(state): State<Arc<OAuthState>>) -> (StatusCode, Json<ReadyS
     {
         failed.push(dependency);
     }
-    ready_response(failed, vec![])
+    // Reporting-only (#135): worst case 2s (gate) + 2s (probe) = 4s, inside
+    // the 5s ECS healthCheck curl timeout. Runs even when the gate failed,
+    // so correlated incidents still leave redis trend rows. REDIS_URI
+    // unset (local dev) skips the probe silently.
+    let redis_uri = std::env::var("REDIS_URI").ok();
+    let mut degraded: Vec<&'static str> = Vec::new();
+    if let Err(dependency) =
+        redis_ready(redis_uri.as_deref(), Duration::from_secs(2), "oauth").await
+    {
+        degraded.push(dependency);
+    }
+    ready_response(failed, degraded)
 }
 
 #[derive(Deserialize)]

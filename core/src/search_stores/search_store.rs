@@ -1518,18 +1518,30 @@ mod elasticsearch_ready_tests {
     use super::elasticsearch_ready;
     use std::time::{Duration, Instant};
 
-    /// A server that accepts TCP connections and then never speaks: the
-    /// TLS handshake stalls against it. The probe must still fail within
-    /// a small multiple of its deadline (its own timeout, not the
-    /// transport's).
+    /// A server that accepts connections, HOLDS them open, and never
+    /// speaks: the TLS handshake stalls against it. The probe must still
+    /// fail within a small multiple of its deadline (its own timeout, not
+    /// the transport's). The socket is held — dropping an accepted
+    /// connection would error the client's I/O instantly (the error arm,
+    /// not the timeout arm this scenario is about).
     async fn silent_listener() -> u16 {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
         tokio::spawn(async move {
             loop {
-                if listener.accept().await.is_err() {
+                let Ok((mut socket, _)) = listener.accept().await else {
                     return;
-                }
+                };
+                tokio::spawn(async move {
+                    use tokio::io::AsyncReadExt;
+                    let mut buf = [0u8; 1024];
+                    loop {
+                        match socket.read(&mut buf).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(_) => {}
+                        }
+                    }
+                });
             }
         });
         port
