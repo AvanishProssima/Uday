@@ -22,9 +22,9 @@ export const WEB_SESSION_TOOLS_METADATA = [
       "JavaScript rendered) and get back its readable content — authenticated " +
       "where a stored login session exists for the page's domain. " +
       "Use this instead of plain fetch when a site blocks bots, needs " +
-      "JavaScript, or needs a login. If the returned page turns out to be a " +
-      "login wall for a configured site, run that site's login relay " +
-      "(web_session_login_start) and fetch again.",
+      "JavaScript, or needs a login. A login_required outcome names the " +
+      "configured site whose session expired — run web_session_login_start " +
+      "for that site, complete the relay, and fetch again.",
     schema: {
       url: z
         .string()

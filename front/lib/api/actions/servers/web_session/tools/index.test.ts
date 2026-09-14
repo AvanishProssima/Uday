@@ -160,6 +160,32 @@ describe("web_session_fetch", () => {
       url: "https://example.com",
     });
     expect(result.isErr()).toBe(true);
+    if (result.isErr()) {
+      expect(result.error.tracked).toBe(false);
+      expect(result.error.message).toContain("Web-session sidecar call failed");
+    }
+  });
+
+  it("maps a login_required outcome to guidance naming the site's relay", async () => {
+    mockedClient.fetch.mockResolvedValue({
+      outcome: "login_required",
+      site: "ireps",
+    });
+    const result = await callTool("web_session_fetch", {
+      url: "https://www.ireps.gov.in/epsn/anonymSearch.do",
+    });
+    expect(result.isOk()).toBe(true);
+    if (result.isOk()) {
+      const parsed = JSON.parse(textOf(result.value)) as {
+        outcome: string;
+        site: string;
+        guidance: string;
+      };
+      expect(parsed.outcome).toBe("login_required");
+      expect(parsed.site).toBe("ireps");
+      expect(parsed.guidance).toContain("web_session_login_start");
+      expect(parsed.guidance).toContain("ireps");
+    }
   });
 });
 
@@ -180,6 +206,20 @@ describe("web_session_status", () => {
     mockedClient.loginStatus.mockRejectedValue(new Error("connect ETIMEDOUT"));
     const result = await callTool("web_session_status", { site: "ireps" });
     expect(result.isErr()).toBe(true);
+  });
+
+  it("adds next-step guidance to the state", async () => {
+    mockedClient.loginStatus.mockResolvedValue({ state: "expired" });
+    const result = await callTool("web_session_status", { site: "ireps" });
+    expect(result.isOk()).toBe(true);
+    if (result.isOk()) {
+      const parsed = JSON.parse(textOf(result.value)) as {
+        state: string;
+        guidance?: string;
+      };
+      expect(parsed.state).toBe("expired");
+      expect(parsed.guidance).toContain("web_session_login_start");
+    }
   });
 });
 
@@ -204,13 +244,33 @@ describe("login relay tools", () => {
     expect(mockedClient.loginStart).toHaveBeenCalledWith("ireps");
   });
 
-  it("login_start degrades to text when no captcha is present", async () => {
+  it("login_start degrades to guided text when no captcha is present", async () => {
     mockedClient.loginStart.mockResolvedValue({ state: "expired" });
     const result = await callTool("web_session_login_start", { site: "ireps" });
     expect(result.isOk()).toBe(true);
     if (result.isOk()) {
       const blocks = result.value as Array<{ type: string }>;
       expect(blocks.some((b) => b.type === "image")).toBe(false);
+      const parsed = JSON.parse(textOf(result.value)) as {
+        state: string;
+        guidance?: string;
+      };
+      expect(parsed.state).toBe("expired");
+      expect(parsed.guidance).toContain("web_session_login_start");
+    }
+  });
+
+  it("login_start on an already-live session says so and points at the fetch", async () => {
+    mockedClient.loginStart.mockResolvedValue({ state: "logged_in" });
+    const result = await callTool("web_session_login_start", { site: "ireps" });
+    expect(result.isOk()).toBe(true);
+    if (result.isOk()) {
+      const parsed = JSON.parse(textOf(result.value)) as {
+        state: string;
+        guidance?: string;
+      };
+      expect(parsed.state).toBe("logged_in");
+      expect(parsed.guidance).toContain("fetch");
     }
   });
 
@@ -290,6 +350,33 @@ describe("login relay tools", () => {
         reason?: string;
       };
       expect(parsed.reason).toBe("captcha mismatch");
+    }
+  });
+
+  it("each login tool returns the tracked:false MCPError when the sidecar is unreachable", async () => {
+    mockedClient.loginStart.mockRejectedValue(
+      new Error("connect ECONNREFUSED")
+    );
+    mockedClient.loginSubmitCaptcha.mockRejectedValue(
+      new Error("connect ECONNREFUSED")
+    );
+    mockedClient.loginSubmitOtp.mockRejectedValue(
+      new Error("connect ECONNREFUSED")
+    );
+
+    for (const [name, params] of [
+      ["web_session_login_start", { site: "ireps" }],
+      ["web_session_login_submit_captcha", { site: "ireps", captchaText: "x" }],
+      ["web_session_login_submit_otp", { site: "ireps", otp: "465558" }],
+    ] as const) {
+      const result = await callTool(name, params);
+      expect(result.isErr(), name).toBe(true);
+      if (result.isErr()) {
+        expect(result.error.tracked, name).toBe(false);
+        expect(result.error.message, name).toContain(
+          "Web-session sidecar call failed"
+        );
+      }
     }
   });
 });

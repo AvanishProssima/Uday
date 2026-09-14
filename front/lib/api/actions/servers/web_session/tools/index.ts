@@ -6,6 +6,7 @@ import type {
 import { buildTools } from "@app/lib/actions/mcp_internal_actions/tool_definition";
 import {
   type WebSessionFetchResponse,
+  type WebSessionImage,
   type WebSessionLoginStartResponse,
   type WebSessionLoginState,
   type WebSessionLoginStatusResponse,
@@ -27,6 +28,18 @@ const MAX_CONTENT_CHARS = 50_000;
 
 const textResult = (payload: unknown): HandlerResult =>
   new Ok([{ type: "text" as const, text: JSON.stringify(payload, null, 2) }]);
+
+// The image block leads so the chat renders the image prominently (captcha,
+// fetch screenshot).
+function imagePlusTextContent(
+  image: WebSessionImage,
+  text: string
+): ToolContent {
+  return [
+    { type: "image" as const, mimeType: image.mimeType, data: image.data },
+    { type: "text" as const, text },
+  ];
+}
 
 const sidecarFailure = (error: unknown): HandlerResult =>
   new Err(
@@ -52,7 +65,12 @@ const guidanceFor = (state: WebSessionLoginState): string | undefined => {
   }
 };
 
-function loginStepResult(res: WebSessionLoginStepResponse): HandlerResult {
+// Every state-carrying response (status, login steps, a login_start that did
+// not produce a captcha) reaches the agent with next-step guidance — the
+// agent should never have to guess what to do from a bare state (#203 story 4).
+function loginStateResult<T extends { state: WebSessionLoginState }>(
+  res: T
+): HandlerResult {
   const guidance = guidanceFor(res.state);
   return textResult(guidance ? { ...res, guidance } : res);
 }
@@ -69,6 +87,16 @@ async function handleFetch(
     if (res.outcome === "error") {
       return textResult(res);
     }
+    if (res.outcome === "login_required") {
+      return textResult({
+        outcome: "login_required",
+        site: res.site,
+        guidance:
+          `A login is required for ${res.site} — start the relay with ` +
+          `web_session_login_start (site: ${res.site}), complete the captcha ` +
+          `and OTP steps with the user, then retry this fetch.`,
+      });
+    }
     const truncated = res.content.length > MAX_CONTENT_CHARS;
     const payload = {
       outcome: "ok" as const,
@@ -80,20 +108,10 @@ async function handleFetch(
           "\n[... truncated — fetch a narrower page or a screenshot]"
         : res.content,
     };
-    const text = {
-      type: "text" as const,
-      text: JSON.stringify(payload, null, 2),
-    };
+    const text = JSON.stringify(payload, null, 2);
     const content: ToolContent = res.screenshot
-      ? [
-          {
-            type: "image" as const,
-            mimeType: res.screenshot.mimeType,
-            data: res.screenshot.data,
-          },
-          text,
-        ]
-      : [text];
+      ? imagePlusTextContent(res.screenshot, text)
+      : [{ type: "text" as const, text }];
     return new Ok(content);
   } catch (error) {
     return sidecarFailure(error);
@@ -107,7 +125,7 @@ async function handleLoginStatus(
   try {
     const res: WebSessionLoginStatusResponse =
       await webSessionClient.loginStatus(site);
-    return textResult(res);
+    return loginStateResult(res);
   } catch (error) {
     return sidecarFailure(error);
   }
@@ -121,30 +139,17 @@ async function handleLoginStart(
     const res: WebSessionLoginStartResponse =
       await webSessionClient.loginStart(site);
     const captcha = res.state === "awaiting_captcha" ? res.captcha : undefined;
-    const text = captcha
-      ? {
-          type: "text" as const,
-          text:
-            "Login captcha ready. Show the image to the user and ask them to " +
-            "type the code, then call web_session_login_submit_captcha with it. " +
-            "No SMS is sent until the captcha is accepted.",
-        }
-      : {
-          type: "text" as const,
-          text: JSON.stringify(res),
-        };
-    // The image block leads so the chat renders the captcha prominently.
-    const content: ToolContent = captcha
-      ? [
-          {
-            type: "image" as const,
-            mimeType: captcha.mimeType,
-            data: captcha.data,
-          },
-          text,
-        ]
-      : [text];
-    return new Ok(content);
+    if (!captcha) {
+      return loginStateResult(res);
+    }
+    return new Ok(
+      imagePlusTextContent(
+        captcha,
+        "Login captcha ready. Show the image to the user and ask them to " +
+          "type the code, then call web_session_login_submit_captcha with it. " +
+          "No SMS is sent until the captcha is accepted."
+      )
+    );
   } catch (error) {
     return sidecarFailure(error);
   }
@@ -157,7 +162,7 @@ async function handleLoginSubmitCaptcha(
   try {
     const res: WebSessionLoginStepResponse =
       await webSessionClient.loginSubmitCaptcha(site, captchaText);
-    return loginStepResult(res);
+    return loginStateResult(res);
   } catch (error) {
     return sidecarFailure(error);
   }
@@ -170,7 +175,7 @@ async function handleLoginSubmitOtp(
   try {
     const res: WebSessionLoginStepResponse =
       await webSessionClient.loginSubmitOtp(site, otp);
-    return loginStepResult(res);
+    return loginStateResult(res);
   } catch (error) {
     return sidecarFailure(error);
   }
