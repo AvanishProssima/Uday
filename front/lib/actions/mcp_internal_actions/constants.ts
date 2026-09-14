@@ -43,6 +43,7 @@ import { HUBSPOT_SERVER } from "@app/lib/api/actions/servers/hubspot/metadata";
 import { IMAGE_GENERATION_SERVER } from "@app/lib/api/actions/servers/image_generation/metadata";
 import { INCLUDE_DATA_SERVER } from "@app/lib/api/actions/servers/include_data/metadata";
 import { INTERACTIVE_CONTENT_SERVER } from "@app/lib/api/actions/servers/interactive_content/metadata";
+import { IREPS_SERVER } from "@app/lib/api/actions/servers/ireps/metadata";
 import { JIRA_SERVER } from "@app/lib/api/actions/servers/jira/metadata";
 import { JIT_TESTING_SERVER } from "@app/lib/api/actions/servers/jit_testing/metadata";
 import { LUMA_SERVER } from "@app/lib/api/actions/servers/luma/metadata";
@@ -188,6 +189,7 @@ export const AVAILABLE_INTERNAL_MCP_SERVER_NAMES = [
   "image_generation",
   "include_data",
   "interactive_content",
+  "ireps",
   "jira",
   "luma",
   "microsoft_drive",
@@ -699,6 +701,23 @@ export const INTERNAL_MCP_SERVERS = ensureUniqueToolNames({
     tools_retry_policies: undefined,
     timeoutMs: undefined,
     metadata: HTTP_CLIENT_SERVER,
+  },
+  // IREPS tender search (#203/#206): session sidecar + human-relayed guest
+  // login. Manual availability + flag-gated so only opted-in workspaces see
+  // the tools; retry-on-interrupt is unsafe (login steps are side-effectful —
+  // a retried captcha submit could burn IREPS's 2-OTP/hour budget).
+  ireps: {
+    id: 1043,
+    availability: "manual",
+    allowMultipleInstances: false,
+    isRestricted: ({ featureFlags }) => {
+      return !featureFlags.includes("ireps_tools");
+    },
+    isPreview: true,
+    tools_arguments_requiring_approval: undefined,
+    tools_retry_policies: undefined,
+    timeoutMs: undefined,
+    metadata: IREPS_SERVER,
   },
   ashby: {
     id: 40,

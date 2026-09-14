@@ -1176,6 +1176,32 @@ exports[`MCP Servers Metadata Snapshot > should have stable tool billing info ac
       "toolCostCategory": "basic",
     },
   },
+  "ireps": {
+    "ireps_get_tender": {
+      "freeUsage": false,
+      "toolCostCategory": "basic",
+    },
+    "ireps_login_start": {
+      "freeUsage": false,
+      "toolCostCategory": "basic",
+    },
+    "ireps_login_status": {
+      "freeUsage": false,
+      "toolCostCategory": "basic",
+    },
+    "ireps_login_submit_captcha": {
+      "freeUsage": false,
+      "toolCostCategory": "basic",
+    },
+    "ireps_login_submit_otp": {
+      "freeUsage": false,
+      "toolCostCategory": "basic",
+    },
+    "ireps_search": {
+      "freeUsage": false,
+      "toolCostCategory": "basic",
+    },
+  },
   "jira": {
     "create_comment": {
       "freeUsage": false,
@@ -2942,6 +2968,14 @@ exports[`MCP Servers Metadata Snapshot > should have stable tool stakes across a
     "rename_interactive_content_file": "never_ask",
     "retrieve_interactive_content_file": "never_ask",
     "revert_interactive_content_file": "never_ask",
+  },
+  "ireps": {
+    "ireps_get_tender": "never_ask",
+    "ireps_login_start": "low",
+    "ireps_login_status": "never_ask",
+    "ireps_login_submit_captcha": "low",
+    "ireps_login_submit_otp": "low",
+    "ireps_search": "never_ask",
   },
   "jira": {
     "create_comment": "low",

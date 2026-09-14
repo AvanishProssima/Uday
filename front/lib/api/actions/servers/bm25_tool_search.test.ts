@@ -6,6 +6,14 @@ import {
 import { describe, expect, it } from "vitest";
 
 const QUERIES: LabeledQuery[] = [
+  {
+    query: "search railway tenders on ireps",
+    expected: "ireps.ireps_search",
+  },
+  {
+    query: "show me the ireps login captcha",
+    expected: "ireps.ireps_login_start",
+  },
   // --- agent_memory ---
   { query: "what do you remember about me", expected: "agent_memory.retrieve" },
   {

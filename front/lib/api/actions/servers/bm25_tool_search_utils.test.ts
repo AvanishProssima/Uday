@@ -30,6 +30,7 @@ import { HUBSPOT_SERVER } from "@app/lib/api/actions/servers/hubspot/metadata";
 import { IMAGE_GENERATION_SERVER } from "@app/lib/api/actions/servers/image_generation/metadata";
 import { INCLUDE_DATA_SERVER } from "@app/lib/api/actions/servers/include_data/metadata";
 import { INTERACTIVE_CONTENT_SERVER } from "@app/lib/api/actions/servers/interactive_content/metadata";
+import { IREPS_SERVER } from "@app/lib/api/actions/servers/ireps/metadata";
 import { JIRA_SERVER } from "@app/lib/api/actions/servers/jira/metadata";
 import { LUMA_SERVER } from "@app/lib/api/actions/servers/luma/metadata";
 import { MICROSOFT_DRIVE_SERVER } from "@app/lib/api/actions/servers/microsoft_drive/metadata";
@@ -191,6 +192,7 @@ const SERVER_SOURCES: Array<{
     name: HTTP_CLIENT_TOOL_NAME,
     tools: HTTP_CLIENT_SERVER.tools.filter((t) => t.name === "send_request"),
   },
+  { name: "ireps", tools: IREPS_SERVER.tools },
   { name: "common_utilities", tools: COMMON_UTILITIES_SERVER.tools },
   { name: "exa_people_and_company", tools: EXA_SERVER.tools },
   { name: "microsoft_excel", tools: MICROSOFT_EXCEL_SERVER.tools },

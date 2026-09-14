@@ -297,8 +297,14 @@ const config = {
 
     return timeoutMs;
   },
+  getIrepsBaseUrl: (): string => {
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("IREPS_BASE_URL") ??
+      "http://ireps.prossima.internal:3010"
+    );
+  },
   getEgressPolicyBucket: (): string => {
-    return EnvironmentConfig.getEnvVariable("EGRESS_PROXY_POLICY_BUCKET");
+    return EnvironmentConfig.getEnvVariable("EGRESS_POLICY_BUCKET");
   },
   getEgressProxyInternalUrl: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable(

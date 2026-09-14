@@ -38,6 +38,7 @@ import { default as hubspotServer } from "@app/lib/api/actions/servers/hubspot";
 import { default as imageGenerationServer } from "@app/lib/api/actions/servers/image_generation";
 import { default as includeDataServer } from "@app/lib/api/actions/servers/include_data";
 import { default as interactiveContentServer } from "@app/lib/api/actions/servers/interactive_content";
+import { default as irepsServer } from "@app/lib/api/actions/servers/ireps";
 import { default as jiraServer } from "@app/lib/api/actions/servers/jira";
 import { default as jitTestingServer } from "@app/lib/api/actions/servers/jit_testing";
 import { default as lumaServer } from "@app/lib/api/actions/servers/luma";
@@ -249,6 +250,8 @@ export async function getInternalMCPServer(
       return vantaServer(auth, toolContext);
     case "http_client":
       return httpClientServer(auth, toolContext);
+    case "ireps":
+      return irepsServer(auth, toolContext);
     case "front":
       return frontServer(auth, toolContext);
     case "zendesk":
