@@ -300,11 +300,13 @@ const config = {
   getIrepsBaseUrl: (): string => {
     return (
       EnvironmentConfig.getOptionalEnvVariable("IREPS_BASE_URL") ??
+      // The #205 ECS family's Cloud Map name — same shape as the
+      // BROWSERLESS_BASE_URL prod default; override per environment.
       "http://ireps.prossima.internal:3010"
     );
   },
   getEgressPolicyBucket: (): string => {
-    return EnvironmentConfig.getEnvVariable("EGRESS_POLICY_BUCKET");
+    return EnvironmentConfig.getEnvVariable("EGRESS_PROXY_POLICY_BUCKET");
   },
   getEgressProxyInternalUrl: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable(

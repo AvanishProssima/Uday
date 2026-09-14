@@ -126,31 +126,30 @@ async function handleLoginStart(
 ): Promise<HandlerResult> {
   try {
     const res: IrepsLoginStartResponse = await irepsClient.loginStart();
-    const text =
-      res.state === "awaiting_captcha" && res.captcha
-        ? {
-            type: "text" as const,
-            text:
-              "IREPS captcha ready. Show the image to the user and ask them to " +
-              "type the code, then call ireps_login_submit_captcha with it. " +
-              "No SMS is sent until the captcha is accepted.",
-          }
-        : {
-            type: "text" as const,
-            text: JSON.stringify(res),
-          };
+    const captcha = res.state === "awaiting_captcha" ? res.captcha : undefined;
+    const text = captcha
+      ? {
+          type: "text" as const,
+          text:
+            "IREPS captcha ready. Show the image to the user and ask them to " +
+            "type the code, then call ireps_login_submit_captcha with it. " +
+            "No SMS is sent until the captcha is accepted.",
+        }
+      : {
+          type: "text" as const,
+          text: JSON.stringify(res),
+        };
     // The image block leads so the chat renders the captcha prominently.
-    const content: ToolContent =
-      res.state === "awaiting_captcha" && res.captcha
-        ? [
-            {
-              type: "image" as const,
-              mimeType: res.captcha.mimeType,
-              data: res.captcha.data,
-            },
-            text,
-          ]
-        : [text];
+    const content: ToolContent = captcha
+      ? [
+          {
+            type: "image" as const,
+            mimeType: captcha.mimeType,
+            data: captcha.data,
+          },
+          text,
+        ]
+      : [text];
     return new Ok(content);
   } catch (error) {
     return sidecarFailure(error);

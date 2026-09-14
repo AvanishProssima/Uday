@@ -258,4 +258,27 @@ describe("login relay tools", () => {
       expect(parsed.reason).toBe("captcha mismatch");
     }
   });
+
+  it("a wrong OTP lands in the login_failed state with its reason", async () => {
+    mockedClient.loginSubmitOtp.mockResolvedValue({
+      state: "login_failed",
+      reason: "invalid otp",
+    });
+    const result = await callTool("ireps_login_submit_otp", { otp: "000000" });
+    expect(result.isOk()).toBe(true);
+    if (result.isOk()) {
+      const parsed = JSON.parse(textOf(result.value)) as {
+        state: string;
+        reason?: string;
+      };
+      expect(parsed.state).toBe("login_failed");
+      expect(parsed.reason).toBe("invalid otp");
+    }
+  });
+
+  it("login tools return the same MCPError when the sidecar is unreachable", async () => {
+    mockedClient.loginStatus.mockRejectedValue(new Error("connect ETIMEDOUT"));
+    const result = await callTool("ireps_login_status", {});
+    expect(result.isErr()).toBe(true);
+  });
 });

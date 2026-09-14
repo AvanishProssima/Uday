@@ -13,6 +13,7 @@ export type IrepsLoginState =
   | "awaiting_captcha"
   | "awaiting_otp"
   | "logged_in"
+  | "login_failed"
   | "expired";
 
 export type IrepsCaptcha = {
