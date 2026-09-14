@@ -2,6 +2,56 @@
 
 # Work history
 
+## MODEL HEALTH VERIFIED + DEFAULT MODEL OFF CLAUDE (PR #201) + OPS-COPILOT RE-POINTED — the "agents broken" diagnosis (added 2026-09-14)
+
+**Operator reported "issues creating agents and selecting custom models." Root
+cause chain (all live-verified): the platform machinery was FINE — the models
+were not.** Live proxy probe (all 48 litellm aliases, one real completion
+each, via SSM diag-bastion + port-forward; results in
+`.scratch/model-check/proxy_probe_results.json`): **39/48 OK** (all 37
+Bedrock-hosted + deepseek/mistral-large, sub-second); **all 9 Claude fail**
+— sonnet-4-6/sonnet-4-5/haiku-4-5/opus-4-6 on the missing Marketplace
+binding (#191 STILL owed), the 5 newest AWS-account-gated. front-api env
+pairing correct (PREFERRED_LLM_HOST/LITELLM_BASE_URL/REGION), running image
+07a33f5 INCLUDED the 37-model registry, litellm ran the expansion image with
+zero config drift, SPA current. The DB told the user's story: new agents
+default to `PREFERRED_LARGE_MODEL_CONFIGS[0]` = claude-sonnet-4-6 (a stuck
+`__PENDING__` row proves the builder default), so every new agent started on
+a broken model; mistral-medium-3-5/-small-latest agents were broken the OTHER
+way (native-only endpoints, no Mistral key provisioned); 6 of 8 chats that
+day failed.
+
+**Fixes shipped same session:** (1) **PR #201** (merge `880455c`): deepseek-chat
+first in `PREFERRED_LARGE_MODEL_CONFIGS` — changes new-agent default, AUTO
+resolution, and the runtime fallback chain (agent's own config still wins;
+Sonnet 4.6 stays second so it self-heals post-#191). Red→green on the
+auto-fallback resolution test; assistant+model_tiers suites 727/727; gated
+deploy front-api/front-workers 3/3 → roll → stable → post-deploy; running
+digests == ECR :latest, healthz 200. (2) **Ops-Copilot re-pointed** via
+versioned DB swap replicating `createOrUpgradeAgentConfiguration` exactly
+(v2 active on mistral-large-latest; group/tag FK rows copied to the new
+version row id; snapshot at `.scratch/model-check/opscopilot_snapshot.json`).
+
+**Gotchas:** (a) manual-id DB inserts leave pg sequences BEHIND — always
+`setval(pg_get_serial_sequence(...), max(id))` after (all 3 were stale);
+(b) the agent-config swap must ARCHIVE the old version BEFORE inserting the
+new active row (partial unique index `agent_configuration_unique_active_name`
+on workspaceId+name WHERE active); (c) `requestedSpaceIds` is a pg ARRAY —
+quote as `'{}'`/`'{"a"}'`, not a JSON string; (d) version-FK tables
+(actions/skills/tags/group_agents) key to the version ROW id, not the sId —
+copy them per new version (suggestions deliberately stay on old rows);
+(e) `rgip.gov.in` is NXDOMAIN — the railways portal is IREPS
+(ireps.gov.in), and its anonymous tender search is disabled SERVER-SIDE
+(menu JS routes Search Tenders → guestLogin.do; anonymSearch.do returns the
+login page) — tender agents must take user-provided exports or a custom
+browser MCP server (the builtin browse tool is scrape-only: no click/type/
+session).
+
+**Next:** operator owes #191 (payment instrument → AWS Marketplace prefs →
+one console invoke of claude-sonnet-4-6 → 4 Claude models light up with
+zero code changes; then re-run the 48-model probe to confirm). Phase E
+still entered via E0 #20.
+
 ## #135 CLOSED END-TO-END — PR #199 two-axis review + fixes + merge + LIVE ROLL; pre-E board now EMPTY, Phase E next (added 2026-09-12, later)
 
 **The last pre-E engineering ticket executed review→merge→roll→close in one
