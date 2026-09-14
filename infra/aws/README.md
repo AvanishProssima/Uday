@@ -1491,7 +1491,7 @@ task defs (services pin task-def ARNs, so such an apply rolls the service).
   post-deploy:
   ```bash
   ./scripts/deploy_gate.sh deploy core oauth connectors connectors-workers \
-    tika litellm ireps front-api front-workers
+    tika litellm web-session front-api front-workers
   ```
   A **subset** roll (`deploy core front-api`, `deploy core`, …) skips any
   post-deploy family whose complete schema-consumer set is not in the roll
@@ -1541,7 +1541,7 @@ task defs (services pin task-def ARNs, so such an apply rolls the service).
      serving the instant the apply returns:
      ```bash
      ./scripts/deploy_gate.sh wait core oauth connectors connectors-workers \
-       tika litellm ireps front-api front-workers
+       tika litellm web-session front-api front-workers
      ```
      List every service the apply could have rolled (stability waits
      return quickly when nothing is moving).

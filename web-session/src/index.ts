@@ -9,7 +9,7 @@ const server = createAppServer(createBrowserlessDriver(cfg));
 server.listen(cfg.port, () => {
   // Localhost log only: config carries the Browserless token.
   log({
-    msg: "ireps sidecar listening",
+    msg: "web-session sidecar listening",
     port: cfg.port,
     browserless: cfg.browserlessBaseUrl,
     proxyCountry: cfg.proxyCountry,

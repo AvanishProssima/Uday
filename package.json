@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "workspaces": [
-    "ireps",
+    "web-session",
     "front",
     "front-api",
     "front-spa",

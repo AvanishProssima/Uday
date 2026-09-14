@@ -83,7 +83,7 @@ locals {
     connectors-workers = aws_ecs_service.connectors_workers
     tika               = aws_ecs_service.tika
     litellm            = aws_ecs_service.litellm
-    ireps              = aws_ecs_service.ireps
+    web-session        = aws_ecs_service.web_session
     front-api          = aws_ecs_service.front_api
     front-workers      = aws_ecs_service.front_workers
     temporal           = aws_ecs_service.temporal
