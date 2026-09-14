@@ -9,6 +9,7 @@ import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
 import type { LightAgentConfigurationType } from "@app/types/assistant/agent";
 import { CLAUDE_SONNET_4_6_DEFAULT_MODEL_CONFIG } from "@app/types/assistant/models/anthropic";
 import { AUTO_MODEL_ID } from "@app/types/assistant/models/auto";
+import { DEEPSEEK_CHAT_MODEL_CONFIG } from "@app/types/assistant/models/deepseek";
 import {
   GPT_5_4_MINI_MODEL_CONFIG,
   GPT_5_5_MODEL_CONFIG,
@@ -343,10 +344,9 @@ describe("resolveModel", () => {
     expect(getAutoModelSpy).not.toHaveBeenCalled();
     expect(modelResolutionMethod).toBe("agent");
     expect(resolvedModel).toEqual({
-      providerId: CLAUDE_SONNET_4_6_DEFAULT_MODEL_CONFIG.providerId,
-      modelId: CLAUDE_SONNET_4_6_DEFAULT_MODEL_CONFIG.modelId,
-      reasoningEffort:
-        CLAUDE_SONNET_4_6_DEFAULT_MODEL_CONFIG.defaultReasoningEffort,
+      providerId: DEEPSEEK_CHAT_MODEL_CONFIG.providerId,
+      modelId: DEEPSEEK_CHAT_MODEL_CONFIG.modelId,
+      reasoningEffort: DEEPSEEK_CHAT_MODEL_CONFIG.defaultReasoningEffort,
     });
   });
 });

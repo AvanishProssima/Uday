@@ -1,4 +1,5 @@
 import { CLAUDE_SONNET_4_6_DEFAULT_MODEL_CONFIG } from "@app/types/assistant/models/anthropic";
+import { DEEPSEEK_CHAT_MODEL_CONFIG } from "@app/types/assistant/models/deepseek";
 import {
   GEMINI_3_1_FLASH_LITE_MODEL_CONFIG,
   GEMINI_3_1_PRO_MODEL_CONFIG,
@@ -19,7 +20,11 @@ import {
 
 // includes options for users who are on cost_efficient caps
 export const PREFERRED_LARGE_MODEL_CONFIGS: ModelConfigurationType[] = [
-  // first will use Sonnet 4.6 light if user is on cost_effective cap
+  // In this deployment Anthropic models are unreachable through the LiteLLM
+  // proxy until the Bedrock Marketplace binding lands (#191), so DeepSeek —
+  // proven live through the proxy — is the preferred default; Sonnet 4.6
+  // stays second (it also serves the cost_effective-cap pick when reachable).
+  DEEPSEEK_CHAT_MODEL_CONFIG,
   CLAUDE_SONNET_4_6_DEFAULT_MODEL_CONFIG,
   GPT_5_5_MODEL_CONFIG,
   GPT_5_6_LUNA_MODEL_CONFIG,
