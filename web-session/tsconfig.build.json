@@ -1,0 +1,7 @@
+{
+  // Emit config (npm run build / the Docker CMD): same checks as
+  // tsconfig.json minus the test files.
+  "extends": "./tsconfig.json",
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts", "dist"]
+}

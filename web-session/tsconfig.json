@@ -1,4 +1,7 @@
 {
+  // Typecheck covers src INCLUDING tests (they escape vitest's transpile-
+  // only runner otherwise). Emitting a build must use tsconfig.build.json,
+  // which excludes the tests from dist.
   "compilerOptions": {
     "target": "ES2022",
     "module": "NodeNext",
@@ -17,5 +20,5 @@
     "sourceMap": true
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.test.ts", "dist"]
+  "exclude": ["dist"]
 }

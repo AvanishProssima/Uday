@@ -9,8 +9,15 @@ import { logError } from "./logger.js";
  * handshake). Login and search endpoints arrive with #207/#208 and keep
  * this file's one-rule routing: parse, delegate, JSON out, never leak
  * secrets into responses or logs.
+ *
+ * `redact` sanitizes whatever the defensive catch below logs (the
+ * production caller passes the Browserless-token redactor); it defaults to
+ * identity so tests and future embedders need no token.
  */
-export function createAppServer(driver: BrowserDriver): Server {
+export function createAppServer(
+  driver: BrowserDriver,
+  redact: (text: string) => string = (text) => text
+): Server {
   return createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://internal");
     const send = (status: number, body: Record<string, unknown>) => {
@@ -48,7 +55,7 @@ export function createAppServer(driver: BrowserDriver): Server {
       // here is a bug and must still answer JSON, not a dangling socket.
       // The message goes to the log only — the HTTP response stays generic
       // so no unexpected throw can ever echo a secret outward.
-      const message = errorText(error);
+      const message = redact(errorText(error));
       logError({
         msg: "server: unhandled route error",
         path: url.pathname,

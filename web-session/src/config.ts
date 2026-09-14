@@ -20,15 +20,20 @@ export type Config = {
 
 const SESSION_TIMEOUT_MAX_MS = 120_000;
 
+// Returns null only when the variable is ABSENT (caller applies the
+// documented default). A present-but-malformed value throws: "5000abc" for
+// a timeout must fail boot, never silently become the default (which would
+// bypass the session-cap guard below).
 function intEnv(name: string, env: NodeJS.ProcessEnv): number | null {
   const raw = env[name];
   if (raw === undefined || raw === "") {
     return null;
   }
-  // Number + isInteger (not parseInt): "5000abc" must fail loud, not
-  // silently parse to 5000.
   const parsed = Number(raw);
-  return Number.isInteger(parsed) ? parsed : null;
+  if (!Number.isInteger(parsed)) {
+    throw new Error(`config: ${name} must be an integer, got: ${raw}`);
+  }
+  return parsed;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {

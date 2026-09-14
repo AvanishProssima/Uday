@@ -1815,6 +1815,13 @@ locals {
       { name = "CORE_API", value = local.cloudmap.core },
       { name = "CONNECTORS_API", value = local.cloudmap.connectors },
       { name = "OAUTH_API", value = local.cloudmap.oauth },
+      # Web-session sidecar (#203/#205): getWebSessionBaseUrl()
+      # (front/lib/api/config.ts) reads this - the web_session internal MCP
+      # server's tools call the sidecar at this origin. The value equals the
+      # getter's code default, so the front revisions this entry creates are
+      # behavior-neutral; it exists so the origin flows from TF like every
+      # sibling endpoint instead of a hardcoded cross-workspace default.
+      { name = "WEB_SESSION_BASE_URL", value = local.cloudmap.web_session },
       # GitHub App slug (first wired OAuth provider, per the D2-7 procedure
       # in the file header): getOAuthGithubApp() builds the connector's
       # install URL github.com/apps/<slug>/installations/new (front/lib/

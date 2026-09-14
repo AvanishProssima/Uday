@@ -16,9 +16,19 @@ export interface BrowserDriver {
   handshake(): Promise<HandshakeResult>;
 }
 
-/** Tokens must never reach logs or API responses — redact on every path out. */
+/**
+ * Tokens must never reach logs or API responses — redact on every path out.
+ * Also covers the percent-encoded form: the token rides the WSS URL query,
+ * and an echoed URL may carry it encoded (encodeURIComponent form) if the
+ * key ever contains encodable characters.
+ */
 export function redactToken(token: string, text: string): string {
-  return text.split(token).join("[redacted]");
+  let redacted = text.split(token).join("[redacted]");
+  const encoded = encodeURIComponent(token);
+  if (encoded !== token) {
+    redacted = redacted.split(encoded).join("[redacted]");
+  }
+  return redacted;
 }
 
 export function errorText(error: unknown): string {

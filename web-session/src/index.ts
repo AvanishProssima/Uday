@@ -1,10 +1,14 @@
 import { createBrowserlessDriver } from "./browserless_driver.js";
 import { loadConfig } from "./config.js";
+import { redactToken } from "./driver.js";
 import { log, logError } from "./logger.js";
 import { createAppServer } from "./server.js";
 
 const cfg = loadConfig();
-const server = createAppServer(createBrowserlessDriver(cfg));
+// Every error path out of the process is filtered through this — a stack
+// or message echoing the WSS URL (token in its query) must land redacted.
+const redact = (text: string) => redactToken(cfg.browserlessApiKey, text);
+const server = createAppServer(createBrowserlessDriver(cfg), redact);
 
 server.listen(cfg.port, () => {
   // Localhost log only: config carries the Browserless token.
@@ -27,6 +31,9 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 
 process.on("uncaughtException", (error) => {
-  logError({ msg: "uncaughtException", error: String(error) });
+  logError({
+    msg: "uncaughtException",
+    error: redact(error instanceof Error ? error.message : String(error)),
+  });
   process.exit(1);
 });
