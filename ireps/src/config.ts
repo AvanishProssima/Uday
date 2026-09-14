@@ -1,6 +1,11 @@
 // Env-driven configuration. Fail loud at boot when a required value is
 // missing (the init_db lesson: a sidecar that boots half-configured turns
 // into a crash loop at first use instead of at deploy).
+//
+// GEN11 deviation (recorded): the repo's shared config module is
+// front-workspace-scoped; this standalone workspace keeps an injected-env,
+// fail-loud loader with the same guarantees instead of a cross-workspace
+// dependency.
 
 export type Config = {
   port: number;
@@ -20,8 +25,10 @@ function intEnv(name: string, env: NodeJS.ProcessEnv): number | null {
   if (raw === undefined || raw === "") {
     return null;
   }
-  const parsed = Number.parseInt(raw, 10);
-  return Number.isFinite(parsed) ? parsed : null;
+  // Number + isInteger (not parseInt): "5000abc" must fail loud, not
+  // silently parse to 5000.
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) ? parsed : null;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {

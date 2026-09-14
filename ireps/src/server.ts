@@ -1,6 +1,8 @@
 import { createServer, type Server } from "node:http";
 
 import type { BrowserDriver } from "./driver.js";
+import { errorText } from "./driver.js";
+import { logError } from "./logger.js";
 
 /**
  * The sidecar's HTTP surface (#205 scope: liveness + a real Browserless
@@ -44,8 +46,15 @@ export function createAppServer(driver: BrowserDriver): Server {
     } catch (error) {
       // Defensive: handlers above return errors in-band; anything thrown
       // here is a bug and must still answer JSON, not a dangling socket.
-      const message = error instanceof Error ? error.message : String(error);
-      return send(500, { status: "error", error: message });
+      // The message goes to the log only — the HTTP response stays generic
+      // so no unexpected throw can ever echo a secret outward.
+      const message = errorText(error);
+      logError({
+        msg: "server: unhandled route error",
+        path: url.pathname,
+        error: message,
+      });
+      return send(500, { status: "error", error: "internal error" });
     }
   });
 }

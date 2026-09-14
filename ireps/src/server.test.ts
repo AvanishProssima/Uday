@@ -97,8 +97,12 @@ describe("unknown routes", () => {
     await withServer(fakeDriver({ ok: true, userAgent: "x" }), async (base) => {
       const res = await fetch(`${base}/nope`);
       expect(res.status).toBe(404);
-      const body = (await res.json()) as { error: string };
-      expect(body.error).toContain("/nope");
+      const body: unknown = await res.json();
+      const error =
+        typeof body === "object" && body !== null && "error" in body
+          ? String((body as Record<string, unknown>).error)
+          : "";
+      expect(error).toContain("/nope");
     });
   });
 });

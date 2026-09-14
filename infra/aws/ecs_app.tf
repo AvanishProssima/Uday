@@ -1718,9 +1718,8 @@ resource "aws_ecs_service" "ireps" {
   depends_on = [aws_iam_role_policy.d2_execution["ireps"]]
 
   tags = merge(local.common_tags, {
-    Name   = "${local.name_prefix}-ireps"
-    Phase  = "D"
-    Github = "203"
+    Name  = "${local.name_prefix}-ireps"
+    Phase = "D"
   })
 }
 
