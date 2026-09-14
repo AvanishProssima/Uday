@@ -1,0 +1,21 @@
+{
+  "name": "@prossima/ireps-sidecar",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "IREPS session sidecar: drives Browserless browser sessions for the IREPS guest-login tender search (spec #203).",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "playwright-core": "1.63.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.12.2",
+    "typescript": "^5.9.2",
+    "vitest": "^4.0.16"
+  }
+}

@@ -131,6 +131,14 @@ locals {
       name = "${local.name_prefix}-secret-litellm"
       # LITELLM_MASTER_KEY
     }
+    # IREPS session sidecar (#203/#205): ONE key - the SAME Browserless token
+    # value as the front family's DUST_MANAGED_BROWSERLESS_API_KEY (one
+    # operator-held source value in .env.aws-prod-d2.local feeds both payload
+    # keys, the LITELLM_MASTER_KEY precedent - rotation stays single-point).
+    ireps = {
+      name = "${local.name_prefix}-secret-ireps"
+      # BROWSERLESS_API_KEY
+    }
     # D8: the shared Datadog API key - ONE secret read by EVERY service
     # family's log_router (fluent-bit resolves ${DD_API_KEY} placeholders in
     # awsfirelens options) and by the datadog-agent sidecars + the front
@@ -172,6 +180,7 @@ locals {
     connectors-workers = { log_group = "/aws/ecs/${local.name_prefix}-connectors-workers" }
     tika               = { log_group = "/aws/ecs/${local.name_prefix}-tika" }
     litellm            = { log_group = "/aws/ecs/${local.name_prefix}-litellm" }
+    ireps              = { log_group = "/aws/ecs/${local.name_prefix}-ireps" }
     front-api          = { log_group = "/aws/ecs/${local.name_prefix}-front-api" }
     front-workers      = { log_group = "/aws/ecs/${local.name_prefix}-front-workers" }
   }
@@ -345,6 +354,14 @@ locals {
       log_groups = ["/aws/ecs/${local.name_prefix}-litellm"]
       secrets    = ["litellm", "datadog"]
     }
+    # IREPS sidecar (#203/#205): own image + ONE app secret (the Browserless
+    # token, same source value as the front family's managed key) + the D8
+    # shared datadog secret for its log_router.
+    ireps = {
+      images     = ["dust/ireps"]
+      log_groups = ["/aws/ecs/${local.name_prefix}-ireps"]
+      secrets    = ["ireps", "datadog"]
+    }
   }
 }
 
@@ -504,6 +521,16 @@ resource "aws_security_group" "d2_app_task" {
     self        = true
   }
 
+  # IREPS sidecar (#203/#205): called by the front family (the ireps internal
+  # MCP server's tools) over ireps.prossima.internal:3010.
+  ingress {
+    description = "Inter-service: ireps 3010 (front family to the IREPS session sidecar via Cloud Map)"
+    from_port   = 3010
+    to_port     = 3010
+    protocol    = "tcp"
+    self        = true
+  }
+
   egress {
     description = "All egress (ECR pull via NAT, DNS, data stores, SaaS APIs)"
     from_port   = 0
@@ -543,7 +570,7 @@ resource "aws_service_discovery_private_dns_namespace" "app" {
 # of DNS answers); the provider marks the old failure_threshold argument
 # deprecated. D3 owns substantive readiness probes.
 resource "aws_service_discovery_service" "d2" {
-  for_each = toset(["core-api", "oauth", "connectors", "front-api", "tika", "temporal", "litellm"])
+  for_each = toset(["core-api", "oauth", "connectors", "front-api", "tika", "temporal", "litellm", "ireps"])
 
   name         = each.value
   namespace_id = aws_service_discovery_private_dns_namespace.app.id
@@ -597,6 +624,9 @@ locals {
     # /chat/completions onto the base - the URL map itself stays bare-origin
     # like the others.
     litellm = "http://litellm.prossima.internal:4000"
+    # IREPS session sidecar (#203): the internal MCP server's tools call it
+    # at this origin (IREPS_BASE_URL on the front family).
+    ireps = "http://ireps.prossima.internal:3010"
   }
 
   # TEMPORAL_ADDRESS is a bare host:port (NOT a URL like the cloudmap map
@@ -1584,6 +1614,113 @@ resource "aws_ecs_service" "litellm" {
   tags = merge(local.common_tags, {
     Name  = "${local.name_prefix}-litellm"
     Phase = "D"
+  })
+}
+
+# (9b) IREPS session sidecar (#203/#205): thin Node service (dust/ireps)
+# that drives short Browserless browser sessions for the IREPS guest-login
+# tender search. No task role - it touches no AWS APIs (egress to
+# Browserless rides the shared NAT path like every SaaS-calling family).
+# The login state machine (#207) and search endpoints (#208) extend this
+# service; #205 ships the skeleton: /healthz (process liveness, the ECS
+# check) and /status (a REAL Browserless handshake - token + proxy proof).
+resource "aws_ecs_task_definition" "ireps" {
+  family                   = "${local.name_prefix}-ireps"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+
+  cpu    = 256
+  memory = 512
+
+  execution_role_arn = aws_iam_role.d2_execution["ireps"].arn
+  task_role_arn      = null
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "ireps"
+      image     = "${local.ecr_registry}/dust/ireps:latest"
+      essential = true
+
+      portMappings = [
+        {
+          containerPort = 3010
+          hostPort      = 3010
+          protocol      = "tcp"
+        },
+      ]
+
+      # Liveness only (/healthz answers without dependencies); /status is the
+      # substantive Browserless handshake, deliberately NOT the ECS check -
+      # a Browserless outage must not kill the task. node's fetch (node 24)
+      # avoids the tika curl lesson.
+      healthCheck = {
+        command     = ["CMD-SHELL", "node -e \"fetch('http://localhost:3010/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 30
+      }
+
+      # Plan-capped session budget stays under Browserless's 120000ms hard
+      # kill (probe evidence 2026-09-14); the sidecar refuses boot on higher.
+      environment = [
+        { name = "PORT", value = "3010" },
+        { name = "BROWSERLESS_SESSION_TIMEOUT_MS", value = "105000" },
+        { name = "BROWSERLESS_PROXY_COUNTRY", value = "in" },
+      ]
+
+      secrets = [
+        { name = "BROWSERLESS_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["ireps"].arn}:BROWSERLESS_API_KEY::" },
+      ]
+
+      # Explicit empties - the ECS API returns these normalized fields on
+      # every register (#128).
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
+
+      logConfiguration = local.datadog_firelens_log["ireps"]
+    },
+    local.datadog_log_router["ireps"],
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-ireps"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_service" "ireps" {
+  name            = "${local.name_prefix}-ireps"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.ireps.arn
+  desired_count   = 1
+
+  launch_type = "FARGATE"
+
+  network_configuration {
+    subnets          = aws_subnet.private[*].id
+    security_groups  = [aws_security_group.d2_app_task.id]
+    assign_public_ip = false
+  }
+
+  # Internal only: no ALB. The Cloud Map name is how the front family
+  # reaches it (the SG self-rule for 3010 is in (5)).
+  service_registries {
+    registry_arn = aws_service_discovery_service.d2["ireps"].arn
+  }
+
+  depends_on = [aws_iam_role_policy.d2_execution["ireps"]]
+
+  tags = merge(local.common_tags, {
+    Name   = "${local.name_prefix}-ireps"
+    Phase  = "D"
+    Github = "203"
   })
 }
 

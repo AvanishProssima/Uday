@@ -1,0 +1,51 @@
+import { createServer, type Server } from "node:http";
+
+import type { BrowserDriver } from "./driver.js";
+
+/**
+ * The sidecar's HTTP surface (#205 scope: liveness + a real Browserless
+ * handshake). Login and search endpoints arrive with #207/#208 and keep
+ * this file's one-rule routing: parse, delegate, JSON out, never leak
+ * secrets into responses or logs.
+ */
+export function createAppServer(driver: BrowserDriver): Server {
+  return createServer(async (req, res) => {
+    const url = new URL(req.url ?? "/", "http://internal");
+    const send = (status: number, body: Record<string, unknown>) => {
+      res.writeHead(status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(body));
+    };
+
+    try {
+      // Liveness: process only, no dependencies — the ECS health check path.
+      if (req.method === "GET" && url.pathname === "/healthz") {
+        return send(200, { status: "ok" });
+      }
+
+      // Readiness-flavored status: proves the Browserless account, token,
+      // and proxy path actually work end to end.
+      if (req.method === "GET" && url.pathname === "/status") {
+        const handshake = await driver.handshake();
+        if (handshake.ok) {
+          return send(200, {
+            status: "ok",
+            browserless: { ok: true, userAgent: handshake.userAgent },
+          });
+        }
+        return send(503, {
+          status: "degraded",
+          browserless: { ok: false, error: handshake.error },
+        });
+      }
+
+      return send(404, {
+        error: `no route: ${req.method ?? "?"} ${url.pathname}`,
+      });
+    } catch (error) {
+      // Defensive: handlers above return errors in-band; anything thrown
+      // here is a bug and must still answer JSON, not a dangling socket.
+      const message = error instanceof Error ? error.message : String(error);
+      return send(500, { status: "error", error: message });
+    }
+  });
+}

@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import { loadConfig } from "./config.js";
+import { type BrowserDriver, type HandshakeResult } from "./driver.js";
+import { createAppServer } from "./server.js";
+
+function fakeDriver(result: HandshakeResult): BrowserDriver {
+  return {
+    async handshake() {
+      return result;
+    },
+  };
+}
+
+async function withServer<T>(
+  driver: BrowserDriver,
+  fn: (base: string) => Promise<T>
+): Promise<T> {
+  const server = createAppServer(driver);
+  await new Promise<void>((resolve) => server.listen(0, () => resolve()));
+  const address = server.address();
+  if (address === null || typeof address === "string") {
+    throw new Error("expected a TCP address");
+  }
+  try {
+    return await fn(`http://127.0.0.1:${address.port}`);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}
+
+describe("config (fail loud at boot)", () => {
+  it("throws when BROWSERLESS_API_KEY is missing", () => {
+    expect(() => loadConfig({})).toThrow(/BROWSERLESS_API_KEY/);
+  });
+
+  it("rejects session timeouts above the plan cap", () => {
+    expect(() =>
+      loadConfig({
+        BROWSERLESS_API_KEY: "tok",
+        BROWSERLESS_SESSION_TIMEOUT_MS: "300000",
+      })
+    ).toThrow(/120000/);
+  });
+
+  it("applies documented defaults", () => {
+    const cfg = loadConfig({ BROWSERLESS_API_KEY: "tok" });
+    expect(cfg.port).toBe(3010);
+    expect(cfg.browserlessBaseUrl).toBe(
+      "https://production-sfo.browserless.io"
+    );
+    expect(cfg.sessionTimeoutMs).toBe(105_000);
+  });
+});
+
+describe("GET /healthz", () => {
+  it("answers 200 ok without touching the driver", async () => {
+    await withServer(fakeDriver({ ok: true, userAgent: "x" }), async (base) => {
+      const res = await fetch(`${base}/healthz`);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ status: "ok" });
+    });
+  });
+});
+
+describe("GET /status", () => {
+  it("reports ok with the handshake's user agent when the driver connects", async () => {
+    await withServer(
+      fakeDriver({ ok: true, userAgent: "Mozilla/5.0 (test)" }),
+      async (base) => {
+        const res = await fetch(`${base}/status`);
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({
+          status: "ok",
+          browserless: { ok: true, userAgent: "Mozilla/5.0 (test)" },
+        });
+      }
+    );
+  });
+
+  it("reports 503 degraded with the driver's redacted error, never a throw", async () => {
+    await withServer(
+      fakeDriver({ ok: false, error: "WebSocket error: 401 [redacted]" }),
+      async (base) => {
+        const res = await fetch(`${base}/status`);
+        expect(res.status).toBe(503);
+        expect(await res.json()).toEqual({
+          status: "degraded",
+          browserless: { ok: false, error: "WebSocket error: 401 [redacted]" },
+        });
+      }
+    );
+  });
+});
+
+describe("unknown routes", () => {
+  it("answers JSON 404", async () => {
+    await withServer(fakeDriver({ ok: true, userAgent: "x" }), async (base) => {
+      const res = await fetch(`${base}/nope`);
+      expect(res.status).toBe(404);
+      const body = (await res.json()) as { error: string };
+      expect(body.error).toContain("/nope");
+    });
+  });
+});

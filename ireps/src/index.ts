@@ -1,0 +1,28 @@
+import { createBrowserlessDriver } from "./browserless_driver.js";
+import { loadConfig } from "./config.js";
+import { createAppServer } from "./server.js";
+
+const cfg = loadConfig();
+const server = createAppServer(createBrowserlessDriver(cfg));
+
+server.listen(cfg.port, () => {
+  // Localhost log only: config carries the Browserless token.
+  console.log(
+    JSON.stringify({
+      msg: "ireps sidecar listening",
+      port: cfg.port,
+      browserless: cfg.browserlessBaseUrl,
+      proxyCountry: cfg.proxyCountry,
+      sessionTimeoutMs: cfg.sessionTimeoutMs,
+    })
+  );
+});
+
+const shutdown = (signal: string) => {
+  console.log(JSON.stringify({ msg: "shutting down", signal }));
+  server.close(() => process.exit(0));
+  // In-flight handshakes get a grace period, then we exit regardless.
+  setTimeout(() => process.exit(0), 10_000).unref();
+};
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
