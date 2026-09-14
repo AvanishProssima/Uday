@@ -297,6 +297,14 @@ const config = {
 
     return timeoutMs;
   },
+  getWebSessionBaseUrl: (): string => {
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("WEB_SESSION_BASE_URL") ??
+      // The web-session ECS family's Cloud Map name (#205) — same shape as
+      // the BROWSERLESS_BASE_URL prod default; override per environment.
+      "http://web-session.prossima.internal:3010"
+    );
+  },
   getEgressPolicyBucket: (): string => {
     return EnvironmentConfig.getEnvVariable("EGRESS_PROXY_POLICY_BUCKET");
   },

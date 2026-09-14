@@ -121,6 +121,11 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
     description: "HTTP Client MCP tool for making external API requests",
     stage: "on_demand",
   },
+  web_session_tools: {
+    description:
+      "Web session MCP tools (authenticated browser fetch + login relay)",
+    stage: "on_demand",
+  },
   index_private_slack_channel: {
     description: "Allow indexing of private Slack channels",
     stage: "on_demand",

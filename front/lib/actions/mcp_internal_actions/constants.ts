@@ -97,6 +97,7 @@ import {
   WEB_SEARCH_BROWSE_SERVER,
   WEB_SEARCH_BROWSE_SERVER_NAME,
 } from "@app/lib/api/actions/servers/web_search_browse/metadata";
+import { WEB_SESSION_SERVER } from "@app/lib/api/actions/servers/web_session/metadata";
 import { WORKDAY_SERVER } from "@app/lib/api/actions/servers/workday/metadata";
 import { WORKSPACE_ANALYTICS_SERVER } from "@app/lib/api/actions/servers/workspace_analytics/metadata";
 import { ZENDESK_SERVER } from "@app/lib/api/actions/servers/zendesk/metadata";
@@ -188,6 +189,7 @@ export const AVAILABLE_INTERNAL_MCP_SERVER_NAMES = [
   "image_generation",
   "include_data",
   "interactive_content",
+  "web_session",
   "jira",
   "luma",
   "microsoft_drive",
@@ -699,6 +701,25 @@ export const INTERNAL_MCP_SERVERS = ensureUniqueToolNames({
     tools_retry_policies: undefined,
     timeoutMs: undefined,
     metadata: HTTP_CLIENT_SERVER,
+  },
+  // Web sessions (#203/#206 as amended): generic authenticated-browser
+  // fetching for any URL + per-site login relays (captcha/OTP shown in
+  // chat; IREPS is the first configured site). Manual availability +
+  // flag-gated so only opted-in workspaces see the tools; retry-on-interrupt
+  // is unsafe (login steps are side-effectful — a retried captcha submit
+  // could burn a site's OTP budget).
+  web_session: {
+    id: 1043,
+    availability: "manual",
+    allowMultipleInstances: false,
+    isRestricted: ({ featureFlags }) => {
+      return !featureFlags.includes("web_session_tools");
+    },
+    isPreview: true,
+    tools_arguments_requiring_approval: undefined,
+    tools_retry_policies: undefined,
+    timeoutMs: undefined,
+    metadata: WEB_SESSION_SERVER,
   },
   ashby: {
     id: 40,

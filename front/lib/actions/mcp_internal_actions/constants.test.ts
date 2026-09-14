@@ -8,6 +8,7 @@
  * - Update snapshot: npm run test:update-internal-mcp-availability-snapshot
  */
 
+import type { WhitelistableFeature } from "@app/types/shared/feature_flags";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -79,6 +80,26 @@ describe("AVAILABLE_INTERNAL_MCP_SERVER_NAMES", () => {
     const unique = [...new Set(names)];
 
     expect(names).toStrictEqual(unique);
+  });
+});
+
+describe("web_session tools feature-flag gate (#206)", () => {
+  const context = (featureFlags: WhitelistableFeature[]) => ({
+    plan: { code: "dummy" } as never,
+    featureFlags,
+    isDeepDiveDisabled: false,
+    isWorkspaceAnalyticsEnabled: false,
+  });
+
+  it("is restricted without the web_session_tools flag and open with it", () => {
+    expect(INTERNAL_MCP_SERVERS.web_session.isRestricted(context([]))).toBe(
+      true
+    );
+    expect(
+      INTERNAL_MCP_SERVERS.web_session.isRestricted(
+        context(["web_session_tools"])
+      )
+    ).toBe(false);
   });
 });
 

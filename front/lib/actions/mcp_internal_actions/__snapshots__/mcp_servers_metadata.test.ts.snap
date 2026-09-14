@@ -2521,6 +2521,28 @@ exports[`MCP Servers Metadata Snapshot > should have stable tool billing info ac
       "toolCostCategory": "basic",
     },
   },
+  "web_session": {
+    "web_session_fetch": {
+      "freeUsage": false,
+      "toolCostCategory": "basic",
+    },
+    "web_session_login_start": {
+      "freeUsage": false,
+      "toolCostCategory": "basic",
+    },
+    "web_session_login_submit_captcha": {
+      "freeUsage": false,
+      "toolCostCategory": "basic",
+    },
+    "web_session_login_submit_otp": {
+      "freeUsage": false,
+      "toolCostCategory": "basic",
+    },
+    "web_session_status": {
+      "freeUsage": false,
+      "toolCostCategory": "basic",
+    },
+  },
   "workday": {
     "get_workers": {
       "freeUsage": false,
@@ -3345,6 +3367,13 @@ exports[`MCP Servers Metadata Snapshot > should have stable tool stakes across a
   "web_search_&_browse": {
     "webbrowser": "never_ask",
     "websearch": "never_ask",
+  },
+  "web_session": {
+    "web_session_fetch": "never_ask",
+    "web_session_login_start": "low",
+    "web_session_login_submit_captcha": "low",
+    "web_session_login_submit_otp": "low",
+    "web_session_status": "never_ask",
   },
   "workday": {
     "get_workers": "never_ask",

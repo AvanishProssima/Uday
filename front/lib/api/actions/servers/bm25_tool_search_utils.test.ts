@@ -63,6 +63,7 @@ import { VAL_TOWN_SERVER } from "@app/lib/api/actions/servers/val_town/metadata"
 import { VANTA_SERVER } from "@app/lib/api/actions/servers/vanta/metadata";
 import { WAKEUPS_SERVER } from "@app/lib/api/actions/servers/wakeups/metadata";
 import { WEB_SEARCH_BROWSE_SERVER } from "@app/lib/api/actions/servers/web_search_browse/metadata";
+import { WEB_SESSION_SERVER } from "@app/lib/api/actions/servers/web_session/metadata";
 import { WORKDAY_SERVER } from "@app/lib/api/actions/servers/workday/metadata";
 import { WORKSPACE_ANALYTICS_SERVER } from "@app/lib/api/actions/servers/workspace_analytics/metadata";
 import { ZENDESK_SERVER } from "@app/lib/api/actions/servers/zendesk/metadata";
@@ -191,6 +192,7 @@ const SERVER_SOURCES: Array<{
     name: HTTP_CLIENT_TOOL_NAME,
     tools: HTTP_CLIENT_SERVER.tools.filter((t) => t.name === "send_request"),
   },
+  { name: "web_session", tools: WEB_SESSION_SERVER.tools },
   { name: "common_utilities", tools: COMMON_UTILITIES_SERVER.tools },
   { name: "exa_people_and_company", tools: EXA_SERVER.tools },
   { name: "microsoft_excel", tools: MICROSOFT_EXCEL_SERVER.tools },
