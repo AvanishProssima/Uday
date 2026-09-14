@@ -83,7 +83,7 @@ describe("AVAILABLE_INTERNAL_MCP_SERVER_NAMES", () => {
   });
 });
 
-describe("ireps tools feature-flag gate (#206)", () => {
+describe("web_session tools feature-flag gate (#206)", () => {
   const context = (featureFlags: WhitelistableFeature[]) => ({
     plan: { code: "dummy" } as never,
     featureFlags,
@@ -91,10 +91,14 @@ describe("ireps tools feature-flag gate (#206)", () => {
     isWorkspaceAnalyticsEnabled: false,
   });
 
-  it("is restricted without the ireps_tools flag and open with it", () => {
-    expect(INTERNAL_MCP_SERVERS.ireps.isRestricted(context([]))).toBe(true);
+  it("is restricted without the web_session_tools flag and open with it", () => {
+    expect(INTERNAL_MCP_SERVERS.web_session.isRestricted(context([]))).toBe(
+      true
+    );
     expect(
-      INTERNAL_MCP_SERVERS.ireps.isRestricted(context(["ireps_tools"]))
+      INTERNAL_MCP_SERVERS.web_session.isRestricted(
+        context(["web_session_tools"])
+      )
     ).toBe(false);
   });
 });

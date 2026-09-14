@@ -83,6 +83,6 @@
     { "name": "clari_copilot", "id": 1030 },
     { "name": "workday", "id": 1038 },
     { "name": "servicenow", "id": 1042 },
-    { "name": "ireps", "id": 1043 }
+    { "name": "web_session", "id": 1043 }
   ]
 }

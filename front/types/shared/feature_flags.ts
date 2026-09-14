@@ -121,9 +121,9 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
     description: "HTTP Client MCP tool for making external API requests",
     stage: "on_demand",
   },
-  ireps_tools: {
+  web_session_tools: {
     description:
-      "IREPS tender search MCP tools (session sidecar + login relay)",
+      "Web session MCP tools (authenticated browser fetch + login relay)",
     stage: "on_demand",
   },
   index_private_slack_channel: {

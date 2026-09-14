@@ -38,7 +38,6 @@ import { default as hubspotServer } from "@app/lib/api/actions/servers/hubspot";
 import { default as imageGenerationServer } from "@app/lib/api/actions/servers/image_generation";
 import { default as includeDataServer } from "@app/lib/api/actions/servers/include_data";
 import { default as interactiveContentServer } from "@app/lib/api/actions/servers/interactive_content";
-import { default as irepsServer } from "@app/lib/api/actions/servers/ireps";
 import { default as jiraServer } from "@app/lib/api/actions/servers/jira";
 import { default as jitTestingServer } from "@app/lib/api/actions/servers/jit_testing";
 import { default as lumaServer } from "@app/lib/api/actions/servers/luma";
@@ -84,6 +83,7 @@ import { default as valtownServer } from "@app/lib/api/actions/servers/val_town"
 import { default as vantaServer } from "@app/lib/api/actions/servers/vanta";
 import { default as wakeupsServer } from "@app/lib/api/actions/servers/wakeups";
 import { default as webSearchBrowseServer } from "@app/lib/api/actions/servers/web_search_browse";
+import { default as webSessionServer } from "@app/lib/api/actions/servers/web_session";
 import { default as workdayServer } from "@app/lib/api/actions/servers/workday";
 import { default as workspaceAnalyticsServer } from "@app/lib/api/actions/servers/workspace_analytics";
 import { default as zendeskServer } from "@app/lib/api/actions/servers/zendesk";
@@ -250,8 +250,8 @@ export async function getInternalMCPServer(
       return vantaServer(auth, toolContext);
     case "http_client":
       return httpClientServer(auth, toolContext);
-    case "ireps":
-      return irepsServer(auth, toolContext);
+    case "web_session":
+      return webSessionServer(auth, toolContext);
     case "front":
       return frontServer(auth, toolContext);
     case "zendesk":
