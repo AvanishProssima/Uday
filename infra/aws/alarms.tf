@@ -72,10 +72,10 @@ resource "aws_sns_topic_subscription" "alerts_email" {
 locals {
   alerts_actions = [aws_sns_topic.alerts.arn]
 
-  # All nine long-running ECS services, keyed by short name and valued by the
+  # All ten long-running ECS services, keyed by short name and valued by the
   # SERVICE RESOURCE (not a string) - the LiveTaskCount dimension reads
   # .name off the resource, so this map cannot drift from reality. temporal
-  # lives in temporal.tf; the other eight in ecs_app.tf.
+  # lives in temporal.tf; the other nine in ecs_app.tf.
   d7_ecs_services = {
     core               = aws_ecs_service.core
     oauth              = aws_ecs_service.oauth
@@ -83,6 +83,7 @@ locals {
     connectors-workers = aws_ecs_service.connectors_workers
     tika               = aws_ecs_service.tika
     litellm            = aws_ecs_service.litellm
+    web-session        = aws_ecs_service.web_session
     front-api          = aws_ecs_service.front_api
     front-workers      = aws_ecs_service.front_workers
     temporal           = aws_ecs_service.temporal

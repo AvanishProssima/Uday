@@ -1,0 +1,21 @@
+{
+  "name": "@prossima/web-session-sidecar",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Web-session sidecar: generic real-browser fetching with persistent per-domain logins and human-relayed site logins (captcha/OTP); IREPS is the first configured site (spec #203, amended).",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "playwright-core": "1.63.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.12.2",
+    "typescript": "^5.9.2",
+    "vitest": "^4.0.16"
+  }
+}

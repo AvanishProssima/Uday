@@ -131,6 +131,15 @@ locals {
       name = "${local.name_prefix}-secret-litellm"
       # LITELLM_MASTER_KEY
     }
+    # Web-session sidecar (#203/#205 as amended): ONE key - the SAME
+    # Browserless token value as the front family's
+    # DUST_MANAGED_BROWSERLESS_API_KEY (one operator-held source value in
+    # .env.aws-prod-d2.local feeds both payload keys, the LITELLM_MASTER_KEY
+    # precedent - rotation stays single-point).
+    web-session = {
+      name = "${local.name_prefix}-secret-web-session"
+      # BROWSERLESS_API_KEY
+    }
     # D8: the shared Datadog API key - ONE secret read by EVERY service
     # family's log_router (fluent-bit resolves ${DD_API_KEY} placeholders in
     # awsfirelens options) and by the datadog-agent sidecars + the front
@@ -172,6 +181,7 @@ locals {
     connectors-workers = { log_group = "/aws/ecs/${local.name_prefix}-connectors-workers" }
     tika               = { log_group = "/aws/ecs/${local.name_prefix}-tika" }
     litellm            = { log_group = "/aws/ecs/${local.name_prefix}-litellm" }
+    web-session        = { log_group = "/aws/ecs/${local.name_prefix}-web-session" }
     front-api          = { log_group = "/aws/ecs/${local.name_prefix}-front-api" }
     front-workers      = { log_group = "/aws/ecs/${local.name_prefix}-front-workers" }
   }
@@ -345,6 +355,14 @@ locals {
       log_groups = ["/aws/ecs/${local.name_prefix}-litellm"]
       secrets    = ["litellm", "datadog"]
     }
+    # Web-session sidecar (#203/#205 as amended): own image + ONE app secret
+    # (the Browserless token, same source value as the front family's managed
+    # key) + the D8 shared datadog secret for its log_router.
+    web-session = {
+      images     = ["dust/web-session"]
+      log_groups = ["/aws/ecs/${local.name_prefix}-web-session"]
+      secrets    = ["web-session", "datadog"]
+    }
   }
 }
 
@@ -504,6 +522,17 @@ resource "aws_security_group" "d2_app_task" {
     self        = true
   }
 
+  # Web-session sidecar (#203/#205 as amended): called by the front family
+  # (the web_session internal MCP server's tools) over
+  # web-session.prossima.internal:3010.
+  ingress {
+    description = "Inter-service: web-session 3010 (front family to the browser-session sidecar via Cloud Map)"
+    from_port   = 3010
+    to_port     = 3010
+    protocol    = "tcp"
+    self        = true
+  }
+
   egress {
     description = "All egress (ECR pull via NAT, DNS, data stores, SaaS APIs)"
     from_port   = 0
@@ -543,7 +572,7 @@ resource "aws_service_discovery_private_dns_namespace" "app" {
 # of DNS answers); the provider marks the old failure_threshold argument
 # deprecated. D3 owns substantive readiness probes.
 resource "aws_service_discovery_service" "d2" {
-  for_each = toset(["core-api", "oauth", "connectors", "front-api", "tika", "temporal", "litellm"])
+  for_each = toset(["core-api", "oauth", "connectors", "front-api", "tika", "temporal", "litellm", "web-session"])
 
   name         = each.value
   namespace_id = aws_service_discovery_private_dns_namespace.app.id
@@ -597,6 +626,10 @@ locals {
     # /chat/completions onto the base - the URL map itself stays bare-origin
     # like the others.
     litellm = "http://litellm.prossima.internal:4000"
+    # Web-session sidecar (#203 as amended): the web_session internal MCP
+    # server's tools call it at this origin (WEB_SESSION_BASE_URL on the
+    # front family).
+    web_session = "http://web-session.prossima.internal:3010"
   }
 
   # TEMPORAL_ADDRESS is a bare host:port (NOT a URL like the cloudmap map
@@ -1587,6 +1620,114 @@ resource "aws_ecs_service" "litellm" {
   })
 }
 
+# (9b) Web-session sidecar (#203/#205 as amended): thin Node service
+# (dust/web-session) that drives short Browserless browser sessions for
+# GENERIC authenticated web fetching - per-domain cookie jars, per-site
+# login-relay adapters (IREPS is the first configured site). No task role -
+# it touches no AWS APIs (egress to Browserless rides the shared NAT path
+# like every SaaS-calling family). The login state machine (#207) and the
+# fetch/search endpoints (#208) extend this service; #205 ships the
+# skeleton: /healthz (process liveness, the ECS check) and /status (a REAL
+# Browserless handshake - token + proxy proof).
+resource "aws_ecs_task_definition" "web_session" {
+  family                   = "${local.name_prefix}-web-session"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+
+  cpu    = 256
+  memory = 512
+
+  execution_role_arn = aws_iam_role.d2_execution["web-session"].arn
+  task_role_arn      = null
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "web-session"
+      image     = "${local.ecr_registry}/dust/web-session:latest"
+      essential = true
+
+      portMappings = [
+        {
+          containerPort = 3010
+          hostPort      = 3010
+          protocol      = "tcp"
+        },
+      ]
+
+      # Liveness only (/healthz answers without dependencies); /status is the
+      # substantive Browserless handshake, deliberately NOT the ECS check -
+      # a Browserless outage must not kill the task. node's fetch (node 24)
+      # avoids the tika curl lesson.
+      healthCheck = {
+        command     = ["CMD-SHELL", "node -e \"fetch('http://localhost:3010/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 30
+      }
+
+      # Plan-capped session budget stays under Browserless's 120000ms hard
+      # kill (probe evidence 2026-09-14); the sidecar refuses boot on higher.
+      environment = [
+        { name = "PORT", value = "3010" },
+        { name = "BROWSERLESS_SESSION_TIMEOUT_MS", value = "105000" },
+        { name = "BROWSERLESS_PROXY_COUNTRY", value = "in" },
+      ]
+
+      secrets = [
+        { name = "BROWSERLESS_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["web-session"].arn}:BROWSERLESS_API_KEY::" },
+      ]
+
+      # Explicit empties - the ECS API returns these normalized fields on
+      # every register (#128).
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
+
+      logConfiguration = local.datadog_firelens_log["web-session"]
+    },
+    local.datadog_log_router["web-session"],
+  ])
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-web-session"
+    Phase = "D"
+  })
+}
+
+resource "aws_ecs_service" "web_session" {
+  name            = "${local.name_prefix}-web-session"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.web_session.arn
+  desired_count   = 1
+
+  launch_type = "FARGATE"
+
+  network_configuration {
+    subnets          = aws_subnet.private[*].id
+    security_groups  = [aws_security_group.d2_app_task.id]
+    assign_public_ip = false
+  }
+
+  # Internal only: no ALB. The Cloud Map name is how the front family
+  # reaches it (the SG self-rule for 3010 is in (5)).
+  service_registries {
+    registry_arn = aws_service_discovery_service.d2["web-session"].arn
+  }
+
+  depends_on = [aws_iam_role_policy.d2_execution["web-session"]]
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-web-session"
+    Phase = "D"
+  })
+}
+
 # (10) front family task definitions. front-api and front-workers are TWO
 # images (two ECR repos, two baked CMDs from the same Dockerfile) sharing ONE
 # secret and ONE env contract - a local keeps them in lockstep.
@@ -1674,6 +1815,13 @@ locals {
       { name = "CORE_API", value = local.cloudmap.core },
       { name = "CONNECTORS_API", value = local.cloudmap.connectors },
       { name = "OAUTH_API", value = local.cloudmap.oauth },
+      # Web-session sidecar (#203/#205): getWebSessionBaseUrl()
+      # (front/lib/api/config.ts) reads this - the web_session internal MCP
+      # server's tools call the sidecar at this origin. The value equals the
+      # getter's code default, so the front revisions this entry creates are
+      # behavior-neutral; it exists so the origin flows from TF like every
+      # sibling endpoint instead of a hardcoded cross-workspace default.
+      { name = "WEB_SESSION_BASE_URL", value = local.cloudmap.web_session },
       # GitHub App slug (first wired OAuth provider, per the D2-7 procedure
       # in the file header): getOAuthGithubApp() builds the connector's
       # install URL github.com/apps/<slug>/installations/new (front/lib/

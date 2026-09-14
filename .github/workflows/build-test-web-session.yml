@@ -1,0 +1,38 @@
+name: Build and test (web-session)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web-session/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-test-web-session.yml"
+  pull_request:
+    paths:
+      - "web-session/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-test-web-session.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: ./.github/actions/setup-node-deps
+      - name: Install workspace dependencies
+        run: npm ci -w web-session --no-audit --no-fund
+      - name: Typecheck
+        run: npm -w web-session run typecheck
+      - name: Tests (fake driver — no browser, no DB, no network)
+        run: npm -w web-session run test
+      - name: Lint (biome)
+        run: npx biome check web-session/
+      - name: Build (tsc → dist, the Docker CMD's artifact)
+        run: npm -w web-session run build

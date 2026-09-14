@@ -20,20 +20,32 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TF_FILE="$SCRIPT_DIR/../ecs_app.tf"
+# temporal.tf carries the one pre-d2-map family (temporal_datadog); its
+# valueFrom refs must be contracted alongside ecs_app.tf.
+TF_FILE_2="$SCRIPT_DIR/../temporal.tf"
 POPULATE="$SCRIPT_DIR/populate_d2_secrets.sh"
 
 PY=$(cat <<'PYEOF'
 import os, re, sys
 
 tf = open(os.environ["D2_TF_FILE"], encoding="utf-8").read()
+if os.path.exists(os.environ.get("D2_TF_FILE_2", "")):
+    tf += open(os.environ["D2_TF_FILE_2"], encoding="utf-8").read()
 pop = open(os.environ["D2_POPULATE_FILE"], encoding="utf-8").read()
 
 # --- Terraform side: every valueFrom key, grouped by secret family --------
 tf_refs = {}  # family -> set(keys)
 for m in re.finditer(
-    r'aws_secretsmanager_secret\.d2\["(\w+)"\]\.arn\}:([A-Z0-9_]+)::', tf
+    r'aws_secretsmanager_secret\.d2\["([\w-]+)"\]\.arn\}:([A-Z0-9_]+)::', tf
 ):
     tf_refs.setdefault(m.group(1), set()).add(m.group(2))
+# Standalone secret resources (e.g. temporal.tf's temporal_datadog, whose
+# name matches the populate family with - vs _): normalize underscores so
+# those families are contracted too instead of silently invisible.
+for m in re.finditer(
+    r'aws_secretsmanager_secret\.(\w+)\.arn\}:([A-Z0-9_]+)::', tf
+):
+    tf_refs.setdefault(m.group(1).replace("_", "-"), set()).add(m.group(2))
 
 # --- Script side: REQUIRED lists -------------------------------------------
 req = {}
@@ -43,7 +55,7 @@ if not m:
     sys.exit("FATAL: REQUIRED_FRONT list not found in populate script")
 req["front"] = set(re.findall(r'"([A-Z0-9_]+)"', m.group(1)))
 # build("<family>", [ ...required... ], [ ...optional... ]) inline calls:
-for m in re.finditer(r'build\("(\w+)",\s*\[(.*?)\]\s*,\s*\[', pop, re.DOTALL):
+for m in re.finditer(r'build\("([\w-]+)",\s*\[(.*?)\]\s*,\s*\[', pop, re.DOTALL):
     req[m.group(1)] = set(re.findall(r'"([A-Z0-9_]+)"', m.group(2)))
 
 # --- Compare (both directions, per family) --------------------------------
@@ -77,4 +89,4 @@ print("D2 secret contract OK: ecs_app.tf secrets blocks == populate-script REQUI
 PYEOF
 )
 
-D2_TF_FILE="$TF_FILE" D2_POPULATE_FILE="$POPULATE" python3 -c "$PY"
+D2_TF_FILE="$TF_FILE" D2_TF_FILE_2="$TF_FILE_2" D2_POPULATE_FILE="$POPULATE" python3 -c "$PY"

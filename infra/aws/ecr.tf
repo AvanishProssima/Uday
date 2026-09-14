@@ -19,6 +19,7 @@ locals {
     "dust/egress-proxy",
     "dust/litellm",
     "dust/tika",
+    "dust/web-session",
   ]
 }
 

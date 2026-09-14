@@ -219,6 +219,12 @@ def composed(k):   return {"REDIS_URI": REDIS_URI, "REDIS_CACHE_URI": REDIS_CACH
 # keeps rotation single-point.
 def from_litellm_master(k): return val("LITELLM_MASTER_KEY")
 
+# Web-session sidecar (#203/#205 as amended): ONE source value feeds two
+# payload keys again - the sidecar's BROWSERLESS_API_KEY IS the front
+# family's managed Browserless token, so rotation stays single-point (same
+# shape as from_litellm_master).
+def from_browserless(k): return val("DUST_MANAGED_BROWSERLESS_API_KEY")
+
 # GitHub App (oauth family): the PEM rides the operator file base64-wrapped
 # (multi-line values cannot live in a KEY=VALUE file); decode + sanity-check
 # HERE so a truncated/corrupted paste fails the run, not the oauth task at
@@ -313,6 +319,8 @@ def build(secret, required, optional):
             add(k, from_qd)
         elif k == "DUST_MANAGED_LITELLM_API_KEY":
             add(k, from_litellm_master)
+        elif k == "BROWSERLESS_API_KEY":
+            add(k, from_browserless)
         elif k == "OAUTH_GITHUB_APP_CLIENT_ID":
             add(k, from_github)
         elif k == "OAUTH_GITHUB_APP_PRIVATE_KEY":
@@ -375,6 +383,11 @@ secrets["datadog"] = (p, m)
 p, m = build("litellm", ["LITELLM_MASTER_KEY"], [])
 secrets["litellm"] = (p, m)
 
+# Web-session sidecar (#203/#205 as amended) - exactly one key, same
+# Browserless source value as the front family's DUST_MANAGED_BROWSERLESS_API_KEY.
+p, m = build("web-session", ["BROWSERLESS_API_KEY"], [])
+secrets["web-session"] = (p, m)
+
 p, m = build("connectors",
     ["CONNECTORS_DATABASE_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",
      "REDIS_URI", "REDIS_CACHE_URI",
@@ -401,7 +414,7 @@ python3 -c "$PY" || exit 1
 # Matches ${local.name_prefix}-secret-* in ecs_app.tf; overridable via env
 # so a renamed prefix never silently diverges the script from state.
 PREFIX="${D2_SECRET_PREFIX:-prossima-prod-secret}"
-for name in front core oauth connectors temporal-datadog litellm datadog; do
+for name in front core oauth connectors temporal-datadog litellm web-session datadog; do
   COUNT=$(wc -l < "$TMPDIR_D2/manifest-$name.txt")
   echo ""
   echo "== $PREFIX-$name : $COUNT keys =="

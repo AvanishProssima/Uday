@@ -21,7 +21,7 @@ infra/aws/
 ├── opensearch.tf     # Phase C3: OpenSearch domain (FGAC master user, CMK, VPC-only, Multi-AZ)
 ├── qdrant.tf         # Phase C4: Qdrant 2-node cluster on EC2 (authenticated, pinned IPs, EBS + AWS Backup)
 ├── temporal.tf       # Phase C5: self-hosted Temporal on ECS (own RDS + own OpenSearch visibility domain)
-├── alarms.tf         # Phase D7: SNS alerts topic, 16 metric alarms, essential-exit EventBridge page, temporal readiness canary
+├── alarms.tf         # Phase D7: SNS alerts topic, 17 metric alarms, essential-exit EventBridge page, temporal readiness canary
 ├── route53.tf        # D1: app.prossimatech.com zone (DORMANT) + ACM certs — app-family (ISSUED, SAN set FROZEN) + dedicated connectors.prossimatech.com (08-29)
 ├── alb.tf            # D1: public ALB — TLS 443 (default app cert + connectors cert via SNI listener_certificate), 80→443 redirect, front-api target group, access logs
 ├── outputs.tf        # exported ids (vpc, subnets, kms, rds endpoints, etc.)
@@ -1491,7 +1491,7 @@ task defs (services pin task-def ARNs, so such an apply rolls the service).
   post-deploy:
   ```bash
   ./scripts/deploy_gate.sh deploy core oauth connectors connectors-workers \
-    tika front-api front-workers
+    tika litellm web-session front-api front-workers
   ```
   A **subset** roll (`deploy core front-api`, `deploy core`, …) skips any
   post-deploy family whose complete schema-consumer set is not in the roll
@@ -1541,7 +1541,7 @@ task defs (services pin task-def ARNs, so such an apply rolls the service).
      serving the instant the apply returns:
      ```bash
      ./scripts/deploy_gate.sh wait core oauth connectors connectors-workers \
-       tika front-api front-workers
+       tika litellm web-session front-api front-workers
      ```
      List every service the apply could have rolled (stability waits
      return quickly when nothing is moving).
@@ -2065,6 +2065,86 @@ keeps serving natively. If deepseek-v3p2 must stay up through a proxy
 outage, the only lever is de-registering it (or a front image where its
 selection is disabled) — there is no native endpoint to fall back to.
 
+## web-session sidecar (#203/#205): first deploy
+
+The browser-session sidecar family (`prossima-prod-web-session`, Cloud Map
+`web-session.prossima.internal:3010`, no public ingress — the front family
+reaches it via `WEB_SESSION_BASE_URL` in `d2_front_common_env`). First
+deploy is the litellm two-stage secrets shape PLUS an ordering constraint
+litellm didn't have: build-aws only builds from `main`, and the GHA push
+role only gets `dust/web-session` rights when this TF lands — so the
+REGISTRY surface must exist before the merge (else the merge build 403s),
+and the SERVICE only after the image exists (else the task cannot pull,
+sits at zero running tasks, and the D7 no-running-task alarm pages mid-
+deploy). Three stages, in order:
+
+Plan inventory for a FRESH plan before any stage: the web-session adds
+(secret shell, log group, execution role + policy, ECR repo + lifecycle,
+task def, service, Cloud Map entry, no-running-task alarm) + the in-place
+SG 3010 self-rule + the in-place GHA push-policy repo-list growth
+(`aws_iam_role_policy.gha_build_push["build-aws.yml"]`) + front task-def
+revisions (the `WEB_SESSION_BASE_URL` env; the value EQUALS the getter's
+code default, so they are behavior-neutral) + front service ARN updates +
+old-revision deregisters. Anything else = drift; stop and reconcile.
+
+1. **Stage A — the secret SHELL only** (populate only `put-secret-value`s —
+   it fails against a missing secret; a service whose secret has no version
+   crash-loops at resolution, the D2 bootstrap lesson):
+   ```bash
+   ./tf.sh plan -out=ws-a.tfplan -target='aws_secretsmanager_secret.d2["web-session"]'
+   chmod 600 ws-a.tfplan        # review: exactly 1 add, then:
+   ./tf.sh apply ws-a.tfplan && rm ws-a.tfplan
+   ```
+
+2. **Stage B — the REGISTRY surface** (pre-merge; authorizes the merge's
+   build-aws push):
+   ```bash
+   ./tf.sh plan -out=ws-b.tfplan \
+     -target='aws_ecr_repository.main["dust/web-session"]' \
+     -target='aws_ecr_lifecycle_policy.main["dust/web-session"]' \
+     -target='aws_iam_role_policy.gha_build_push["build-aws.yml"]'
+   chmod 600 ws-b.tfplan        # review: 2 adds + 1 in-place policy, then:
+   ./tf.sh apply ws-b.tfplan && rm ws-b.tfplan
+   ```
+
+3. **Populate** (ONE key — the SAME Browserless source value as the front
+   family's `DUST_MANAGED_BROWSERLESS_API_KEY`; rotation stays single-point):
+   ```bash
+   cd <repo root>
+   infra/aws/scripts/populate_d2_secrets.sh --dry-run   # expect: web-session: 1 key
+   infra/aws/scripts/populate_d2_secrets.sh
+   ```
+
+4. **MERGE the PR** — build-aws builds + pushes `dust/web-session:latest`
+   (watch the merge commit's Build & Push run; 9/9 components now).
+
+5. **Stage C — the ECS surface** (fresh plan; the task can now pull the
+   image). The front env revisions are deliberately NOT targeted: front
+   picks the env up at its next roll (services pin task-def ARNs —
+   targeting the front defs would roll front now for a behavior-neutral
+   change):
+   ```bash
+   ./tf.sh plan -out=ws-c.tfplan \
+     -target='aws_cloudwatch_log_group.d2["web-session"]' \
+     -target='aws_iam_role.d2_execution["web-session"]' \
+     -target='aws_iam_role_policy.d2_execution["web-session"]' \
+     -target=aws_ecs_task_definition.web_session \
+     -target=aws_ecs_service.web_session \
+     -target='aws_service_discovery_service.d2["web-session"]' \
+     -target=aws_security_group.d2_app_task \
+     -target='aws_cloudwatch_metric_alarm.no_running_task["web-session"]'
+   chmod 600 ws-c.tfplan        # review vs the inventory above, then:
+   ./tf.sh apply ws-c.tfplan && rm ws-c.tfplan
+   ./scripts/deploy_gate.sh wait web-session
+   ```
+
+6. **Verify in-VPC** (SSM bastion in the app-task SG, the D5 pattern):
+   `getent hosts web-session.prossima.internal` resolves to the task ENI IP;
+   `/healthz` → `{"status":"ok"}`; `/status` → `{"status":"ok",
+   "browserless":{"ok":true,...}}`. The /status probe is #205's closing
+   evidence — each call opens a REAL (metered) Browserless session, so run
+   it once, don't loop it.
+
 ## Phase D6 — Region config: single-region ap-southeast-2 (#18)
 
 The front family's tasks run with the honest AWS region
@@ -2146,7 +2226,7 @@ pages flow (the apply-time verification asserts every subscription reaches
 
 | Alarm | Meaning / fires when | Recovery path |
 | --- | --- | --- |
-| `<svc>-no-running-task` (×9 services) | The service has zero running tasks (3 of 5 one-minute `LiveTaskCount` samples < 1; missing data breaches). | `describe-services` + the service's stopped-task reasons; if a deploy was mid-roll, `./scripts/deploy_gate.sh wait <svc>`. |
+| `<svc>-no-running-task` (×10 services) | The service has zero running tasks (3 of 5 one-minute `LiveTaskCount` samples < 1; missing data breaches). | `describe-services` + the service's stopped-task reasons; if a deploy was mid-roll, `./scripts/deploy_gate.sh wait <svc>`. |
 | `rotation-lambda-errors` | The temporal rotation Lambda errored (≥1 in an hour). This protection being dead is what turned a routine rotation into the outage. | Logs at `/aws/lambda/prossima-prod-temporal-rotation-redeploy`; manual force-roll per C5 "Password rotation & recovery". |
 | `front-api-tg-unhealthy` | front-api process down/draining (the TG probes the SHALLOW `/api/healthz/ready` by design). | `describe-target-health`, front-api logs, stopped-task reasons. |
 | `connectors-tg-unhealthy` | The DB-dependent `/ready` is failing — usually the app Postgres. | Probe a connectors task `:3002/ready` in-VPC (503 body names the dependency); then the app DB. |

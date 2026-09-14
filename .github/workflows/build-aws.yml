@@ -29,6 +29,7 @@ on:
           - egress-proxy
           - litellm
           - tika
+          - web-session
   push:
     branches: [main]
 
@@ -54,7 +55,7 @@ jobs:
       - id: set
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            echo 'matrix=["front-api","front-workers","core","connectors","oauth","egress-proxy","litellm","tika"]' >> "$GITHUB_OUTPUT"
+            echo 'matrix=["front-api","front-workers","core","connectors","oauth","egress-proxy","litellm","tika","web-session"]' >> "$GITHUB_OUTPUT"
           else
             # Single dispatched component → one-element matrix.
             echo "matrix=[\"${{ inputs.component }}\"]" >> "$GITHUB_OUTPUT"
@@ -250,6 +251,9 @@ jobs:
             # harmlessly ignored (Docker warns, does not fail).
             litellm)       DOCKERFILE="litellm.Dockerfile" ;;
             tika)          DOCKERFILE="tika.Dockerfile" ;;
+            # Web-session sidecar (#203): our own Node workspace image (not a
+            # thin pinned-digest build) - workspace install + tsc, connectors-style.
+            web-session)   DOCKERFILE="web-session.Dockerfile" ;;
             *) echo "::error::Unknown component ${{ matrix.component }}"; exit 1 ;;
           esac
 
