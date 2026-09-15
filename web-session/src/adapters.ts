@@ -277,7 +277,10 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
       if (verdict) {
         return unrecognizedDialogReply(verdict);
       }
-      const text = await page.text();
+      // text() resolves UNDEFINED on a broken/error page (hit live: a
+      // Browserless proxy-tunnel failure mid-submit crashed here with a
+      // bare TypeError) — coerce, never trust the seam's string promise.
+      const text = (await page.text()) ?? "";
       const mismatch = text.match(
         /(invalid|wrong|not match|expired)[^.]{0,60}/i
       );
@@ -298,7 +301,7 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
       if (loginFormVisible) {
         return false;
       }
-      const text = await page.text();
+      const text = (await page.text()) ?? "";
       return /tender|search/i.test(text);
     },
   };
@@ -367,10 +370,11 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
         reason: "the site showed an error banner",
       };
     }
-    const [text, srcNow] = await Promise.all([
+    const [rawText, srcNow] = await Promise.all([
       page.text(),
       page.getAttribute("img#imgCaptcha", "src"),
     ]);
+    const text = rawText ?? "";
     if (srcNow && captchaSrcAtStart && srcNow !== captchaSrcAtStart) {
       // A fresh captcha means the old attempt was refused — nothing sent,
       // and the start-time image no longer matches the page.

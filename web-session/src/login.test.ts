@@ -507,8 +507,11 @@ class StaticPage implements PageHandle {
     }
     return selector === "#otp" ? this.otpVisible : true;
   }
+  /** Simulate the broken/error page the live tunnel failure produced:
+   * text() resolves undefined despite the seam's string promise. */
+  textReturnsUndefined = false;
   async text(): Promise<string> {
-    return this.pageText;
+    return (this.textReturnsUndefined ? undefined : this.pageText) as string;
   }
   async evaluate<T>(script: string): Promise<T> {
     if (script.includes("getElementById('ver')")) {
@@ -700,6 +703,16 @@ describe("ireps adapter: captcha auto-solve (#ver leak)", () => {
 });
 
 describe("ireps adapter: OTP submit dialog classification", () => {
+  it("a BROKEN page (text() undefined after a tunnel failure) → typed rejection, never a TypeError crash", async () => {
+    const adapter = createIrepsAdapter("9999999999");
+    const page = new StaticPage();
+    page.textReturnsUndefined = true;
+    page.otpVisible = true; // navigation never happened; field still there
+    const out = await adapter.submitOtp(page, "123456");
+    expect(out.accepted).toBe(false);
+    expect(out.reason).toBe("otp rejected");
+  });
+
   it("a wrong-OTP dialog → rejected with the site's own message", async () => {
     const adapter = createIrepsAdapter("9999999999");
     const page = new StaticPage();
