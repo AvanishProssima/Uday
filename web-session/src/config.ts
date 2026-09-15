@@ -16,19 +16,24 @@ export type Config = {
   // stay under it so server-side kills never race our own timeouts.
   sessionTimeoutMs: number;
   handshakeTimeoutMs: number;
+  // The registered mobile for sites whose login needs one (IREPS). Optional
+  // at boot: the site is simply not login-configured until it is set.
+  irepsLoginMobile: string;
+  // How long a live login page stays open between login_start and the
+  // captcha submit — the human-read window. Must stay under the session cap.
+  captchaWindowMs: number;
 };
 
 const SESSION_TIMEOUT_MAX_MS = 120_000;
 
-// Returns null only when the variable is ABSENT (caller applies the
-// documented default). A present-but-malformed value throws: "5000abc" for
-// a timeout must fail boot, never silently become the default (which would
-// bypass the session-cap guard below).
 function intEnv(name: string, env: NodeJS.ProcessEnv): number | null {
   const raw = env[name];
   if (raw === undefined || raw === "") {
     return null;
   }
+  // Number + isInteger (not parseInt): a PRESENT-but-malformed value like
+  // "5000abc" must fail boot loudly, never silently become the default —
+  // the default path would bypass the session-cap guard (#205 round-2).
   const parsed = Number(raw);
   if (!Number.isInteger(parsed)) {
     throw new Error(`config: ${name} must be an integer, got: ${raw}`);
@@ -52,6 +57,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     );
   }
 
+  const captchaWindowMs = intEnv("CAPTCHA_WINDOW_MS", env) ?? 95_000;
+  if (captchaWindowMs < 5_000 || captchaWindowMs > sessionTimeoutMs) {
+    throw new Error(
+      `config: CAPTCHA_WINDOW_MS must be between 5000 and the session budget (${sessionTimeoutMs}), got ${captchaWindowMs}`
+    );
+  }
+
   return {
     port: intEnv("PORT", env) ?? 3010,
     browserlessBaseUrl: (
@@ -62,5 +74,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sessionTimeoutMs,
     handshakeTimeoutMs:
       intEnv("BROWSERLESS_HANDSHAKE_TIMEOUT_MS", env) ?? 30_000,
+    irepsLoginMobile: (env.IREPS_LOGIN_MOBILE ?? "").trim(),
+    captchaWindowMs,
   };
 }

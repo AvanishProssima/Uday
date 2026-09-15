@@ -1,7 +1,14 @@
-import { chromium } from "playwright-core";
+import { chromium, type Browser, type Page } from "playwright-core";
 
 import type { Config } from "./config.js";
-import { type BrowserDriver, errorText, redactToken } from "./driver.js";
+import {
+  type BrowserDriver,
+  errorText,
+  type HandshakeResult,
+  type PageHandle,
+  redactToken,
+  type SessionState,
+} from "./driver.js";
 
 /**
  * Builds the Browserless WSS endpoint. Same account and token as the front
@@ -20,14 +27,45 @@ export function browserlessWsUrl(cfg: Config): string {
   return `${wsOrigin}/chromium/playwright?${params}`;
 }
 
-export function createBrowserlessDriver(cfg: Config): BrowserDriver {
+/** Wraps a Playwright page into the driver-seam PageHandle. */
+function wrapPage(page: Page): PageHandle {
   return {
-    async handshake() {
+    url: () => Promise.resolve(page.url()),
+    title: () => page.title(),
+    goto: (url) =>
+      page
+        .goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 })
+        .then(() => undefined),
+    fill: (selector, value) => page.fill(selector, value, { timeout: 10_000 }),
+    click: (selector) =>
+      page.click(selector, { timeout: 10_000 }).then(() => undefined),
+    getAttribute: (selector, name) => page.getAttribute(selector, name),
+    isVisible: (selector) =>
+      page
+        .locator(selector)
+        .first()
+        .isVisible()
+        .catch(() => false),
+    text: () =>
+      page.evaluate<string>(
+        "() => document.body.innerText.replace(/\\s+/g, ' ')"
+      ),
+    evaluate: <T>(script: string) => page.evaluate<T>(script),
+    waitFor: (ms) => page.waitForTimeout(ms),
+  };
+}
+
+export function createBrowserlessDriver(cfg: Config): BrowserDriver {
+  const connect = (): Promise<Browser> =>
+    chromium.connect({
+      wsEndpoint: browserlessWsUrl(cfg),
+      timeout: cfg.handshakeTimeoutMs,
+    });
+
+  return {
+    async handshake(): Promise<HandshakeResult> {
       try {
-        const browser = await chromium.connect({
-          wsEndpoint: browserlessWsUrl(cfg),
-          timeout: cfg.handshakeTimeoutMs,
-        });
+        const browser = await connect();
         try {
           // The default context inherits proxy/launch settings — a fresh
           // browser.newPage() context would not (the Browserless docs trap).
@@ -46,5 +84,98 @@ export function createBrowserlessDriver(cfg: Config): BrowserDriver {
         };
       }
     },
+
+    async withSession<T>(
+      fn: (
+        page: PageHandle,
+        capture: () => Promise<SessionState | null>
+      ) => Promise<T>,
+      opts?: { storageState?: SessionState | null }
+    ): Promise<T> {
+      try {
+        const browser = await connect();
+        try {
+          const context = opts?.storageState
+            ? await browser.newContext({
+                storageState: toPlaywrightStorageState(opts.storageState),
+              })
+            : (browser.contexts()[0] ?? (await browser.newContext()));
+          const page = await context.newPage();
+          let captured: SessionState | null = null;
+          const capture = async (): Promise<SessionState | null> => {
+            captured = fromPlaywrightStorageState(await context.storageState());
+            return captured;
+          };
+          const result = await fn(wrapPage(page), capture);
+          if (!captured) {
+            captured = fromPlaywrightStorageState(await context.storageState());
+          }
+          try {
+            await page.close();
+          } finally {
+            await browser.close();
+          }
+          return result;
+        } catch (error) {
+          await browser.close().catch(() => {});
+          throw error;
+        }
+      } catch (error) {
+        // Redact AT THE SOURCE: connect/context errors echo the WSS URL
+        // (token in the query string) and everything upstream — relay
+        // reasons, /login responses, logs — trusts this message.
+        throw new Error(redactToken(cfg.browserlessApiKey, errorText(error)), {
+          cause: error,
+        });
+      }
+    },
+  };
+}
+
+// playwright-core does not export its StorageState type from the top level;
+// derive it structurally from the context factory's own parameter.
+type PwStorageState = NonNullable<
+  Parameters<Browser["newContext"]>[0]
+>["storageState"];
+// context.storageState() always returns the object form (the string form is
+// a file path only accepted as an input).
+type PwStorageObject = Extract<PwStorageState, { cookies: unknown }>;
+
+/**
+ * GEN4-safe boundary between our loose SessionState and playwright's strict
+ * storageState: map cookie records field-by-field instead of casting, so a
+ * malformed cookie fails loudly here rather than corrupting a login session.
+ */
+function toPlaywrightStorageState(state: SessionState): PwStorageState {
+  return {
+    cookies: state.cookies.map((c) => ({
+      name: String(c.name ?? ""),
+      value: String(c.value ?? ""),
+      domain: String(c.domain ?? ""),
+      path: String(c.path ?? "/"),
+      expires: typeof c.expires === "number" ? c.expires : -1,
+      httpOnly: c.httpOnly === true,
+      secure: c.secure === true,
+      sameSite:
+        c.sameSite === "Strict" || c.sameSite === "Lax" || c.sameSite === "None"
+          ? c.sameSite
+          : "Lax",
+    })),
+    origins: (state.origins ?? []).map((o) => ({
+      origin: String(o.origin ?? ""),
+      localStorage: Array.isArray(o.localStorage)
+        ? o.localStorage.map((e) => ({
+            name: String((e as Record<string, unknown>).name ?? ""),
+            value: String((e as Record<string, unknown>).value ?? ""),
+          }))
+        : [],
+    })),
+  };
+}
+
+function fromPlaywrightStorageState(state: PwStorageObject): SessionState {
+  return {
+    cookies: state.cookies.map((c) => ({ ...c })),
+    origins: state.origins.map((o) => ({ ...o })),
   };
 }
