@@ -385,7 +385,7 @@ secrets["litellm"] = (p, m)
 
 # Web-session sidecar (#203/#205 as amended) - exactly one key, same
 # Browserless source value as the front family's DUST_MANAGED_BROWSERLESS_API_KEY.
-p, m = build("web-session", ["BROWSERLESS_API_KEY"], [])
+p, m = build("web-session", ["BROWSERLESS_API_KEY", "IREPS_LOGIN_MOBILE"], [])
 secrets["web-session"] = (p, m)
 
 p, m = build("connectors",
