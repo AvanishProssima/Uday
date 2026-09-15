@@ -6,8 +6,11 @@ fetching pages through short [Browserless](https://browserless.io) sessions
 over the India residential sticky proxy, keeping **persistent per-domain
 login sessions** (encrypted cookie jars), and running **per-site login
 relays** where a human completes the login (captcha image + SMS OTP shown in
-the conversation). IREPS is the first configured site, not the product — any
-site with a login adapter works the same way.
+the conversation). When a site leaks its captcha answer into the DOM (IREPS:
+hidden `#ver`), the relay AUTO-SOLVES it — `login_start` goes straight to
+`awaiting_otp` and the human only supplies the OTP. IREPS is the first
+configured site, not the product — any site with a login adapter works the
+same way.
 
 Agent surface: the `web_session` internal MCP tools (front) —
 `web_session_fetch` (any URL, authenticated where a session exists) and the

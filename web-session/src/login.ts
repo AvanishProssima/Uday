@@ -200,7 +200,11 @@ export class LoginRelay {
             // attempt when the hourly budget allows a real Get OTP click.
             if (this.adapter.autoSolveCaptcha && this.consumeOtpBudget()) {
               const outcome = await this.adapter.autoSolveCaptcha(page);
-              if (outcome !== null) {
+              if (outcome === null) {
+                // Auto-solve not possible on this page — nothing was clicked.
+                this.refundOtpBudget();
+                this.reason = undefined;
+              } else {
                 if (outcome.otpSent === false) {
                   this.refundOtpBudget();
                 }
@@ -214,6 +218,14 @@ export class LoginRelay {
                   this.captchaResolve?.(null);
                   return; // nothing to park — the captcha leg is DONE
                 }
+                if (outcome.captchaStale) {
+                  // The page's captcha regenerated — the start-time image is
+                  // stale; never park it for a human retry on the same page.
+                  this.state = "login_failed";
+                  this.reason = outcome.reason;
+                  this.captchaResolve?.(null);
+                  return;
+                }
                 if (outcome.otpSent !== false) {
                   // Unknown outcome: never re-click the same page on a guess.
                   this.state = "login_failed";
@@ -226,10 +238,9 @@ export class LoginRelay {
                 // retry — the captcha image and answer survive a rejected
                 // attempt.
                 this.reason = outcome.reason;
-              } else {
-                // Auto-solve not possible on this page — nothing was clicked.
-                this.refundOtpBudget();
               }
+            } else {
+              this.reason = undefined;
             }
             this.live = {
               page,

@@ -48,6 +48,10 @@ export interface CaptchaSubmitOutcome {
    * throttle) — the relay refunds the hourly budget only on false.
    * Undefined when we could not tell (no dialog, no DOM evidence). */
   otpSent?: boolean;
+  /** The page's captcha REGENERATED (src changed): the image captured at
+   * start is stale — the relay must never hand it to a human retry on the
+   * same page. */
+  captchaStale?: boolean;
 }
 
 export interface SiteAdapter {
@@ -191,15 +195,17 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
     },
 
     async autoSolveCaptcha(page) {
-      const answer = await readCaptchaAnswer(page);
-      if (!answer) {
-        // The site changed its scheme (no leaked #ver) — human relay.
-        return null;
-      }
       try {
+        const answer = await readCaptchaAnswer(page);
+        if (!answer) {
+          // The site changed its scheme (no leaked #ver) — human relay.
+          return null;
+        }
         await page.fill("#verification", answer);
         await page.drainDialogs();
       } catch (error) {
+        // Everything in the try runs BEFORE the Get OTP click: provably
+        // nothing was sent — typed miss so the relay refunds the budget.
         return {
           accepted: false,
           otpSent: false,
@@ -234,9 +240,13 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
       // Without the goto, fill("#otp") targets about:blank and times out.
       await page.goto(IREPS_LOGIN_URL);
       await page.waitFor(2_500);
-      // doGuestSubmit re-runs the CLIENT-SIDE captcha check on every load
-      // and this fresh page's #verification is empty — refill it from the
-      // page's OWN #ver or the submit alerts "Please Enter Verification
+      // Only cookies survive hydration: doGuestSubmit validates #mobileNo
+      // FIRST ("Kindly Enter 'Mobile No.'"), so refill it from config; the
+      // country dial code is server-preselected (91) and survives.
+      await page.fill("#mobileNo", mobile);
+      // doGuestSubmit then re-runs the CLIENT-SIDE captcha check on every
+      // load and this fresh page's #verification is empty — refill it from
+      // the page's OWN #ver or the submit alerts "Please Enter Verification
       // Code." and never fires.
       const answer = await readCaptchaAnswer(page);
       if (answer) {
@@ -362,11 +372,14 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
       page.getAttribute("img#imgCaptcha", "src"),
     ]);
     if (srcNow && captchaSrcAtStart && srcNow !== captchaSrcAtStart) {
-      // A fresh captcha means the old attempt was refused — nothing sent.
+      // A fresh captcha means the old attempt was refused — nothing sent,
+      // and the start-time image no longer matches the page.
       return {
         accepted: false,
         otpSent: false,
-        reason: "captcha rejected (new captcha issued)",
+        captchaStale: true,
+        reason:
+          "captcha rejected — the site issued a new captcha (start again)",
       };
     }
     if (OTP_ACCEPTED.test(text)) {

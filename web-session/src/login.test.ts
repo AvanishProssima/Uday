@@ -127,7 +127,7 @@ function fakeDriver(script: () => Script | null): BrowserDriver & {
 
 function fakeAdapter(
   mobile = "9999999999",
-  auto?: "accepted" | "rejected" | "unknown"
+  auto?: "accepted" | "rejected" | "unknown" | "stale"
 ) {
   let started = false;
   return {
@@ -151,6 +151,14 @@ function fakeAdapter(
                 accepted: false,
                 otpSent: false,
                 reason: "auto: captcha rejected",
+              };
+            }
+            if (auto === "stale") {
+              return {
+                accepted: false,
+                otpSent: false,
+                captchaStale: true,
+                reason: "auto: the site issued a new captcha",
               };
             }
             return { accepted: false, reason: "auto: outcome unknown" };
@@ -190,7 +198,7 @@ function fakeAdapter(
 function newRelay(
   script: () => Script | null,
   captchaWindowMs = 95_000,
-  auto?: "accepted" | "rejected" | "unknown"
+  auto?: "accepted" | "rejected" | "unknown" | "stale"
 ) {
   const driver = fakeDriver(script);
   const relay = new LoginRelay({
@@ -384,6 +392,18 @@ describe("login relay: captcha auto-solve fast path (#ver leak)", () => {
     expect(start.captcha).toBeUndefined();
   });
 
+  it("a STALE-captcha auto attempt fails honestly — no parked page, no stale image", async () => {
+    const { relay } = newRelay(
+      () => ({ kind: "captchaAccepted" }),
+      95_000,
+      "stale"
+    );
+    const start = await relay.start();
+    expect(start.state).toBe("login_failed");
+    expect(start.reason).toContain("new captcha");
+    expect(start.captcha).toBeUndefined();
+  });
+
   it("a provably-rejected auto attempt refunds the budget — repeated auto starts stay free", async () => {
     const { relay } = newRelay(
       () => ({ kind: "captchaAccepted" }),
@@ -445,6 +465,8 @@ class StaticPage implements PageHandle {
   /** The page's leaked captcha answer (#ver); null = the site scheme
    * changed and there is nothing to auto-solve. */
   verValue: string | null = null;
+  /** Make the #ver read itself throw (a pre-click driver failure). */
+  failVerRead = false;
   /** Which banner the site flashes after the Get OTP click (success is
    * SILENT on IREPS — only the banner distinguishes it). */
   bannerAfterClick: "S" | "E" | null = null;
@@ -490,6 +512,9 @@ class StaticPage implements PageHandle {
   }
   async evaluate<T>(script: string): Promise<T> {
     if (script.includes("getElementById('ver')")) {
+      if (this.failVerRead) {
+        throw new Error("evaluate: protocol error");
+      }
       return this.verValue as T;
     }
     this.raisedDialogs.push(...this.scriptedDialogs);
@@ -660,6 +685,18 @@ describe("ireps adapter: captcha auto-solve (#ver leak)", () => {
     expect(out?.accepted).toBe(false);
     expect(out?.otpSent).toBe(false);
   });
+
+  it("a #ver-read THROW is a typed pre-click miss with refund, not a relay-level throw", async () => {
+    const adapter = createIrepsAdapter("9999999999");
+    const page = new StaticPage();
+    await adapter.startLogin(page);
+    page.verValue = "bf87d";
+    page.failVerRead = true;
+    const out = await adapter.autoSolveCaptcha?.(page);
+    expect(out?.accepted).toBe(false);
+    expect(out?.otpSent).toBe(false);
+    expect(out?.reason).toContain("before the otp request");
+  });
 });
 
 describe("ireps adapter: OTP submit dialog classification", () => {
@@ -689,19 +726,37 @@ describe("ireps adapter: OTP submit dialog classification", () => {
     expect(fillAt).toBeGreaterThan(gotoAt);
   });
 
-  it("refills #verification from the fresh page's OWN #ver before submitting — doGuestSubmit re-checks the captcha client-side on every load", async () => {
+  it("refills #mobileNo AND #verification from the fresh page before submitting — doGuestSubmit checks mobile FIRST, then the captcha, on every load", async () => {
     const adapter = createIrepsAdapter("9999999999");
     const page = new StaticPage();
     page.verValue = "ab12c";
     page.otpVisible = false;
     const out = await adapter.submitOtp(page, "123456");
     expect(out.accepted).toBe(true);
+    const mobileFillAt = page.actions.findIndex((a) =>
+      a.startsWith("fill:#mobileNo")
+    );
     const verFillAt = page.actions.indexOf("fill:#verification=ab12c");
     const otpFillAt = page.actions.findIndex((a) => a.startsWith("fill:#otp"));
     const clickAt = page.actions.indexOf("click:submit");
-    expect(verFillAt).toBeGreaterThanOrEqual(0);
+    expect(mobileFillAt).toBeGreaterThanOrEqual(0);
+    expect(verFillAt).toBeGreaterThan(mobileFillAt);
     expect(otpFillAt).toBeGreaterThan(verFillAt);
     expect(clickAt).toBeGreaterThan(otpFillAt);
+  });
+});
+
+describe("ireps adapter: stale-captcha arm (src regenerated)", () => {
+  it("a changed captcha src → provable no-send + captchaStale (never hand the old image to a human)", async () => {
+    const adapter = createIrepsAdapter("9999999999");
+    const page = new StaticPage();
+    await adapter.startLogin(page);
+    page.captchaSrc = "data:image/png;base64,REGENERATED"; // src moved post-start
+    const out = await adapter.submitCaptcha(page, "xyz");
+    expect(out.accepted).toBe(false);
+    expect(out.otpSent).toBe(false);
+    expect(out.captchaStale).toBe(true);
+    expect(out.reason).toContain("new captcha");
   });
 });
 
