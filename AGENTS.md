@@ -2,6 +2,65 @@
 
 # Work history
 
+## WEB-SESSION "CAPTCHA ALWAYS WRONG" FIXED — IREPS answers via JS alert(); PR #224 dialog capture + classification, rolled live (added 2026-09-15, final)
+
+**The user's bug: the agent ALWAYS said "captcha is wrong" — even on the
+click that fired the OTP SMS.** Root cause, live-calibrated on a HELD
+Browserless session (.scratch/ireps-proto/calibrate3.mjs): **IREPS answers
+the Get OTP click with a JS `alert()` and NOTHING else** — captured sample
+`"you have entered wrong verification code."`; captcha src + page text stay
+byte-identical on success AND failure. Playwright silently auto-DISMISSES
+dialogs with no handler, so every DOM heuristic in submitCaptcha was blind
+and every submit fell to the hardcoded "captcha rejected (no OTP step)" arm.
+Same flow, second latent bug: the OTP leg fills #otp on a fresh hydrated
+session that NEVER navigated (about:blank → fill timeout) — unexercised
+because nothing ever got past the captcha wall.
+
+**PR #224 (merge 78ea35f, branch ws-4/ireps-dialog-capture):** driver seam
+gains `PageHandle.drainDialogs()` + a `page.on("dialog")` handler registered
+AT WRAP TIME (accept = user-OK, record, accept-failures LOGGED — a wedged
+dialog stalls the next action tracelessly); adapter classifies via
+`classifyLoginDialog(dialogs)` — order rejected → explicit-not-sent → sent
+→ throttled, each rung protecting the next ("OTP has ALREADY been sent" is
+a SEND not a throttle — the throttle refund would have eaten a real send;
+"could not be sent" must not match the sent regex) — with the SITE'S OWN
+MESSAGE relayed verbatim in `reason`; unrecognized dialogs never guessed
+into success; OTP leg now gotos guestLogin.do before filling; the relay
+REFUNDS the hourly OTP budget on provable no-send (wrong captcha, throttle,
+pre-click failure → typed miss) — misread captchas are free to retry; DOM
+checks demoted to fallbacks; post-click drain window 6s (calibration timing
+through the India residential proxy). Two-axis review (both axes) caught 3
+real spec hazards, all closed in a601130; tests 27→38, typecheck clean.
+
+**CI cost held:** sidecar-only diff → the PR ran ONLY the web-session
+workflow + danger/format cheap gates (twice: impl + review commit);
+no front/** touched → no SPA rebuild needed, the 7901d73 Hostinger tarball
+remains the current SPA artifact.
+
+**Deployed:** build-aws `build-and-push (web-session)` success →
+`deploy_gate.sh roll web-session` → stable → running digest ==
+ECR dust/web-session:latest == `sha256:e3fb7d4184…` → in-VPC
+`/status` via SSM diag-bastion: `{"status":"ok","browserless":{"ok":true}}`
+(bastion terminated; probe script
+`.scratch/ireps-proto/probe_websession_status.py`). Migration gate
+deliberately skipped: image-only, zero schema/task-def delta (the D8
+logging-only precedent class).
+
+**Gotchas:** (a) `jq` is NOT on this host — the assume-role|jq pattern
+silently exports EMPTY creds and update-service then runs on the host's
+default profile → ClusterNotFoundException; use `read -r AK SK TOKEN <<<"$(aws
+sts assume-role … --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]'
+--output text)"`. (b) Dialog handlers must exist BEFORE the dialog fires —
+register at page wrap, drain after the action. (c) IREPS re-sends the SAME
+OTP all day (probe fact) — a user's earlier SMS still works at the OTP step;
+wrong captchas consume nothing server-side. (d) The vitest fakes raise
+dialogs AT the click (evaluate), not before — a pre-scripted dialog gets
+wiped by the adapter's stale-drain.
+
+**Next:** operator re-test in chat (captcha reading stays the human's job —
+two of my OCR readings were wrong, which is the design working); then
+closing evidence on #206/#207; #209 runbook + log audit tail.
+
 ## SENDGRID LIVE END-TO-END — account setup by operator wizard + PR #222 wired, rolled, verified (added 2026-09-15, later)
 
 **Transactional email went live in one session, both halves.** (1) The
