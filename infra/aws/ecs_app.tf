@@ -86,6 +86,10 @@ locals {
       #   DUST_MANAGED_BROWSERLESS_API_KEY (#182: webbrowser's browser-based
       #   browse provider - default when present; the REAL token must be
       #   populated first, a stand-in 401s every browse).
+      #   SENDGRID_API_KEY (2026-09-15: transactional email went live -
+      #   now REQUIRED + referenced by the front secrets blocks, with the
+      #   three SENDGRID_*_TEMPLATE_ID plain env entries in
+      #   d2_front_common_env; source: .env.aws-prod-d2.local).
       # (Optional keys the script may also carry - unreferenced, inert until
       # a task-def secrets entry exists: E2B_DOMAIN,
       # VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET,
@@ -93,10 +97,6 @@ locals {
       # WORKOS_API_HOSTNAME and
       # WORKOS_SESSION_COOKIE_DOMAIN are PLAIN task-def env, not secret
       # payload - see d2_front_common_env.)
-      #   SENDGRID_API_KEY (2026-09-15: transactional email went live -
-      #   now REQUIRED + referenced by the front secrets blocks, with the
-      #   three SENDGRID_*_TEMPLATE_ID plain env entries in
-      #   d2_front_common_env; source: .env.aws-prod-d2.local).
     }
     core = {
       name = "${local.name_prefix}-secret-core"
@@ -1966,7 +1966,10 @@ locals {
     # absent value 500s the email paths only, never boot; REQUIRED here
     # because this block references it (check_d2_secret_contract.sh) - the
     # task would fail AT START on an absent payload key, which is the
-    # intended loud gate. The three SENDGRID_*_TEMPLATE_ID companions ride
+    # intended loud gate (front-migrate shares these locals, so an
+    # unpopulated key also fails the D4 pre-deploy gate - blocking every
+    # deploy, not just front rolls: populate before the task-def apply).
+    # The three SENDGRID_*_TEMPLATE_ID companions ride
     # PLAIN env (d2_front_common_env - public identifiers, not secrets).
     { name = "SENDGRID_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:SENDGRID_API_KEY::" },
   ]
