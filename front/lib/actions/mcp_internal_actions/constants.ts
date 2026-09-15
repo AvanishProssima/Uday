@@ -704,13 +704,15 @@ export const INTERNAL_MCP_SERVERS = ensureUniqueToolNames({
   },
   // Web sessions (#203/#206 as amended): generic authenticated-browser
   // fetching for any URL + per-site login relays (captcha/OTP shown in
-  // chat; IREPS is the first configured site). Manual availability +
-  // flag-gated so only opted-in workspaces see the tools; retry-on-interrupt
-  // is unsafe (login steps are side-effectful — a retried captcha submit
-  // could burn a site's OTP budget).
+  // chat; IREPS is the first configured site). AUTO availability (the
+  // websearch precedent): the platform ensures the workspace view at
+  // runtime — no per-workspace manual add. The feature flag remains the
+  // single rollout gate (isRestricted below); retry-on-interrupt is unsafe
+  // (login steps are side-effectful — a retried captcha submit could burn a
+  // site's OTP budget).
   web_session: {
     id: 1043,
-    availability: "manual",
+    availability: "auto",
     allowMultipleInstances: false,
     isRestricted: ({ featureFlags }) => {
       return !featureFlags.includes("web_session_tools");
