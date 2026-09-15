@@ -220,7 +220,7 @@ export function getMcpServerDisplayName(
 
     const serverConfig = INTERNAL_MCP_SERVERS[res.value.name];
 
-    if (serverConfig.isPreview === true) {
+    if (serverConfig?.isPreview === true) {
       displayName += " (Preview)";
     }
     // Only matches the old internal Notion server; the new official Notion is a remote

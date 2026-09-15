@@ -10,11 +10,16 @@
 
 import type { WhitelistableFeature } from "@app/types/shared/feature_flags";
 import { describe, expect, it } from "vitest";
+import type { InternalMCPServerNameType } from "./constants";
 
 import {
   AVAILABLE_INTERNAL_MCP_SERVER_NAMES,
+  getInternalMCPServerInfo,
+  getInternalMCPServerToolArgumentsRequiringApproval,
+  getInternalMCPServerToolDisplayLabels,
   INTERNAL_MCP_SERVERS,
   LEGACY_INTERNAL_MCP_SERVER_IDS,
+  resolveInternalMCPServerToolStakeLevel,
 } from "./constants";
 import {
   collectInternalToolsByAvailability,
@@ -80,6 +85,28 @@ describe("AVAILABLE_INTERNAL_MCP_SERVER_NAMES", () => {
     const unique = [...new Set(names)];
 
     expect(names).toStrictEqual(unique);
+  });
+});
+
+describe("registry version-skew guards (2026-09-15 incident)", () => {
+  const UNKNOWN = "some_future_server" as InternalMCPServerNameType;
+
+  it("getInternalMCPServerInfo returns a placeholder instead of throwing", () => {
+    const info = getInternalMCPServerInfo(UNKNOWN);
+    expect(info.version).toBe("0.0.0");
+    expect(info.description).toContain("older");
+  });
+
+  it("tool lookup fallbacks never throw on unknown servers", () => {
+    expect(
+      getInternalMCPServerToolArgumentsRequiringApproval(UNKNOWN, "any")
+    ).toBeUndefined();
+    expect(getInternalMCPServerToolDisplayLabels(UNKNOWN)).toBeNull();
+    expect(
+      resolveInternalMCPServerToolStakeLevel(UNKNOWN, {
+        configuredStakeLevel: "low",
+      } as never)
+    ).toBe("low");
   });
 });
 
