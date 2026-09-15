@@ -2,7 +2,55 @@
 
 # Work history
 
-## MODEL HEALTH VERIFIED + DEFAULT MODEL OFF CLAUDE (PR #201) + OPS-COPILOT RE-POINTED — the "agents broken" diagnosis (added 2026-09-14)
+## SENDGRID LIVE END-TO-END — account setup by operator wizard + PR #222 wired, rolled, verified (added 2026-09-15, later)
+
+**Transactional email went live in one session, both halves.** (1) The
+OPERATOR half ran through `.scratch/sendgrid-setup/setup_sendgrid.sh` (the
+/wizard-skill script): API key (Restricted, Mail Send only — the FIRST key
+they created had NO Mail Send scope; /v3/scopes probe caught it, recreate),
+sender verified for the hardcoded From "Uday team"
+<ashish@prossimatech.com>, and the THREE dynamic templates the app requires
+(generic `subject/body/buttonLabel/buttonUrl`, invitation
+`inviterName/workspaceName/inviteLink`, reminder `workspaceName/inviteLink`
+— exact handlebars contracts in email.ts/invitation.ts). Values:
+`SENDGRID_API_KEY` → `.env.aws-prod-d2.local`; template IDs (public d-…
+identifiers) → `.scratch/sendgrid-setup/sendgrid-template-ids.env`.
+(2) The WIRING half: PR #222 (merge `1aaeb00`) — `SENDGRID_API_KEY` moves
+OPTIONAL_FRONT→REQUIRED_FRONT + a `d2_front_common_secrets` entry (front
+family 30→31 keys, contract test green); the three
+`SENDGRID_*_TEMPLATE_ID`s ride PLAIN `d2_front_common_env` (public values,
+WORKOS_API_HOSTNAME precedent) so front-api/front-workers/AND front-migrate
+all carry them. Two-axis review PASS with 3 findings closed in `4d30481`
+(the real one: README's populate count was stale at 28 — ground truth 31
+REQUIRED_FRONT post-PR; live dry-run = 34 manifest keys incl. 3 optionals).
+
+**Deployed verbatim runbook:** populate (front JSON verified live: 34 keys,
+SG.… shape) BEFORE apply → FRESH targeted saved-plan apply (3 replace defs +
+2 service updates, nothing else; plan-JSON-verified: all 4 SendGrid entries
+on the APP containers only, sidecars untouched) → gate pre-deploy 3/3 —
+**front-migrate gating on NEW revision :10 exit-0 IS the secret-resolution
+proof** → roll front-api+front-workers → stable → post-deploy 2/2 → live:
+front-api 1/1 RUNNING on :23, front-workers 1/1 HEALTHY on :22, both task
+defs verified carrying the entries, healthz 200. Operator's final proof:
+one real workspace invitation. Free tier = 100 emails/day; the
+ashish@prossimatech.com MAILBOX (replies/bounces) is still owed.
+
+**Gotchas:** (a) raw v3 `/mail/send` requires `dynamic_template_data`
+INSIDE `personalizations[]` — at the request root it is SILENTLY IGNORED
+(every variable renders blank; static template text still renders — the
+exact symptom). The app is unaffected (@sendgrid/mail nests it correctly);
+the wizard's test-send payload was fixed. (b) The wizard's `ask` prompt:
+Enter with NO saved value stores EMPTY — "press Enter through the stages"
+made the user blank three template IDs; the 400-error body named it. (c)
+This host's DEFAULT aws chain is the MEMBER account (266735844563,
+user avanish-upadhyay) — Secrets Manager/ECS verification needs the
+explicit assume-role env (deploy account 372303522230) in EVERY Bash call;
+symptom is ResourceNotFound/ClusterNotFound, not AccessDenied.
+(d) `describe_log_streams` enum value is `LastEventTime` (not
+LastStreamTime). (e) front-workers' `[env-check]` boot line goes
+FireLens→Datadog — CW group carries only router logs; the RUNNING+HEALTHY
+task on the new revision is the boot-gate proof (start_worker.ts exits 1
+on critical failure).
 
 **Operator reported "issues creating agents and selecting custom models." Root
 cause chain (all live-verified): the platform machinery was FINE — the models
