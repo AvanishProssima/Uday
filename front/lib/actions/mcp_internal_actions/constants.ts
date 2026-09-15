@@ -1380,8 +1380,8 @@ export function isAutoInternalMCPServerName(
   name: InternalMCPServerNameType
 ): name is AutoInternalMCPServerNameType {
   return (
-    INTERNAL_MCP_SERVERS[name].availability === "auto" ||
-    INTERNAL_MCP_SERVERS[name].availability === "auto_hidden_builder"
+    INTERNAL_MCP_SERVERS[name]?.availability === "auto" ||
+    INTERNAL_MCP_SERVERS[name]?.availability === "auto_hidden_builder"
   );
 }
 
@@ -1513,23 +1513,27 @@ export function getInternalMCPServerDisplayedAs(
   return server.metadata.serverInfo.displayedAs;
 }
 
+// Version-skew guards (live incident 2026-09-15): conversation payloads can
+// reference internal servers registered by a NEWER API than this bundle —
+// every registry lookup on the render path must fall back, never throw
+// (an unguarded entry once crashed the whole conversation timeline).
 export function getInternalMCPServerToolArgumentsRequiringApproval(
   name: InternalMCPServerNameType,
   toolName: string
 ): string[] | undefined {
-  const server: InternalMCPServerEntry = INTERNAL_MCP_SERVERS[name];
+  const server: InternalMCPServerEntry | undefined = INTERNAL_MCP_SERVERS[name];
 
-  return server.tools_arguments_requiring_approval?.[toolName];
+  return server?.tools_arguments_requiring_approval?.[toolName];
 }
 
 export function resolveInternalMCPServerToolStakeLevel(
   name: InternalMCPServerNameType,
   params: RuntimeToolStakeLevelCallbackParams
 ): MCPToolStakeLevelType {
-  const server: InternalMCPServerEntry = INTERNAL_MCP_SERVERS[name];
+  const server: InternalMCPServerEntry | undefined = INTERNAL_MCP_SERVERS[name];
 
   return (
-    server.runtimeToolStakeLevelCallback?.(params) ??
+    server?.runtimeToolStakeLevelCallback?.(params) ??
     params.configuredStakeLevel
   );
 }
@@ -1538,6 +1542,9 @@ export function getInternalMCPServerToolDisplayLabels(
   name: InternalMCPServerNameType
 ): Record<string, ToolDisplayLabels> | null {
   const server = INTERNAL_MCP_SERVERS[name];
+  if (!server) {
+    return null;
+  }
   const displayLabelsByTool: Record<string, ToolDisplayLabels> = {};
   let hasDisplayLabels = false;
 
@@ -1558,8 +1565,19 @@ export function getInternalMCPServerToolDisplayLabels(
 export function getInternalMCPServerInfo(
   name: InternalMCPServerNameType
 ): InternalMCPServerDefinitionType {
-  const server: InternalMCPServerEntry = INTERNAL_MCP_SERVERS[name];
+  const server: InternalMCPServerEntry | undefined = INTERNAL_MCP_SERVERS[name];
 
+  if (!server) {
+    return {
+      name,
+      version: "0.0.0",
+      description:
+        "Unknown internal server (this page is older than the server event).",
+      authorization: null,
+      icon: "ActionGlobeAltIcon" as const,
+      documentationUrl: null,
+    };
+  }
   return server.metadata.serverInfo;
 }
 
