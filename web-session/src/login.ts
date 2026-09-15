@@ -140,6 +140,12 @@ export class LoginRelay {
     this.liveSweeper.unref();
   }
 
+  /** Undoes the consumeOtpBudget() charge made by THIS submit — valid only
+   * under the exclusive() mutex, before any other submit can interleave. */
+  private refundOtpBudget(): void {
+    this.otpRequests.pop();
+  }
+
   /** True when the site's hourly OTP budget still allows a request. */
   private consumeOtpBudget(): boolean {
     const now = Date.now();
@@ -263,6 +269,13 @@ export class LoginRelay {
           this.live.page,
           captchaText
         );
+        if (outcome.otpSent === false) {
+          // The site provably did NOT send an OTP (wrong captcha, throttle,
+          // failed-before-the-click): only real sends may consume the hourly
+          // budget — misread captchas are the expected human case and must
+          // stay free to retry.
+          this.refundOtpBudget();
+        }
         const state = await this.live.capture();
         if (state) {
           this.jar.set("state", state);
