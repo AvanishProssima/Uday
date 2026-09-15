@@ -23,6 +23,9 @@ export interface PageHandle {
   text(): Promise<string>;
   /** In-page JS (the DOM-click pattern for pages with duplicate controls). */
   evaluate<T>(script: string): Promise<T>;
+  /** Viewport screenshot as PNG bytes (fullPage deliberately NOT exposed —
+   * giant screenshots blow up model context). */
+  screenshot(): Promise<Buffer>;
   waitFor(ms: number): Promise<void>;
 }
 

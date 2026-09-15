@@ -14,12 +14,25 @@ function fakeDriver(result: HandshakeResult): BrowserDriver {
       return result;
     },
     async withSession<T>(
-      _fn: (
+      fn: (
         page: PageHandle,
         capture: () => Promise<SessionState | null>
       ) => Promise<T>
     ): Promise<T> {
-      throw new Error("not used in these tests");
+      const fakePage = {
+        url: async () => "https://example.com/page",
+        title: async () => "Example",
+        goto: async () => {},
+        fill: async () => {},
+        click: async () => {},
+        getAttribute: async () => null,
+        isVisible: async () => false,
+        text: async () => "example page text",
+        evaluate: async <T>() => undefined as T,
+        screenshot: async () => Buffer.from("png"),
+        waitFor: async () => {},
+      } as PageHandle;
+      return fn(fakePage, async () => null);
     },
   };
 }
