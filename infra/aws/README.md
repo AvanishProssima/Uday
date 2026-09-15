@@ -1936,7 +1936,7 @@ stop and reconcile first.
    ```bash
    cd <repo root>
    openssl rand -hex 32   # append to .env.aws-prod-d2.local as LITELLM_MASTER_KEY= (keep 0600)
-   infra/aws/scripts/populate_d2_secrets.sh --dry-run   # expect litellm: 1 key, front: 28 required (+ optionals if set)
+   infra/aws/scripts/populate_d2_secrets.sh --dry-run   # expect litellm: 1 key, front: 31 required (+ optionals if set)
    infra/aws/scripts/populate_d2_secrets.sh             # put-secret-value x6 (litellm + re-populated front)
    ```
 

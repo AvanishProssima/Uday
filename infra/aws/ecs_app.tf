@@ -86,10 +86,14 @@ locals {
       #   DUST_MANAGED_BROWSERLESS_API_KEY (#182: webbrowser's browser-based
       #   browse provider - default when present; the REAL token must be
       #   populated first, a stand-in 401s every browse).
+      #   SENDGRID_API_KEY (2026-09-15: transactional email went live -
+      #   now REQUIRED + referenced by the front secrets blocks, with the
+      #   three SENDGRID_*_TEMPLATE_ID plain env entries in
+      #   d2_front_common_env; source: .env.aws-prod-d2.local).
       # (Optional keys the script may also carry - unreferenced, inert until
       # a task-def secrets entry exists: E2B_DOMAIN,
       # VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET,
-      # SENDGRID_API_KEY, STRIPE_SECRET_KEY.
+      # STRIPE_SECRET_KEY.
       # WORKOS_API_HOSTNAME and
       # WORKOS_SESSION_COOKIE_DOMAIN are PLAIN task-def env, not secret
       # payload - see d2_front_common_env.)
@@ -1870,6 +1874,22 @@ locals {
       # harmlessly (migrations never call LLMs).
       { name = "LITELLM_BASE_URL", value = "${local.cloudmap.litellm}/v1" },
       { name = "PREFERRED_LLM_HOST", value = "litellm" },
+      # SendGrid transactional email (2026-09-15): the three DYNAMIC
+      # template IDs (d-… public identifiers - NOT secret material, so
+      # plain env like WORKOS_API_HOSTNAME, not the secrets payload; the
+      # API key rides the front family secret instead). The getters
+      # (getGenericEmailTemplate / getInvitationEmailTemplate /
+      # getInvitationReminderEmailTemplate, config.ts) THROW when absent -
+      # lazy: absent values 500 the invitation/email-send paths only,
+      # never boot. Template variables contract (email.ts/invitation.ts):
+      # generic = subject/body/buttonLabel/buttonUrl, invitation =
+      # inviterName/workspaceName/inviteLink, reminder =
+      # workspaceName/inviteLink. IDs are stable per SendGrid template;
+      # replacing one in the SendGrid UI means editing this value + a
+      # targeted apply + front roll.
+      { name = "SENDGRID_GENERIC_EMAIL_TEMPLATE_ID", value = "d-bbf7a4c8f2464a9fbc8aba8721de6703" },
+      { name = "SENDGRID_INVITATION_EMAIL_TEMPLATE_ID", value = "d-a4f201ce92774d6884e3f9dc1069b555" },
+      { name = "SENDGRID_INVITATION_REMINDER_EMAIL_TEMPLATE_ID", value = "d-00d9b519081a4f8398644e634d767b08" },
     ],
     # The 9 app buckets via the C6 purpose->env-var pair (zipmap contract -
     # app_bucket_names x app_bucket_env_vars outputs mirror this).
@@ -1940,6 +1960,18 @@ locals {
     # set here (the code defaults to production-sfo.browserless.io); add a
     # plain d2_front_common_env entry only when pointing elsewhere.
     { name = "DUST_MANAGED_BROWSERLESS_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MANAGED_BROWSERLESS_API_KEY::" },
+    # SendGrid transactional email (2026-09-15): the Web API key (Mail Send
+    # scope only - created Restricted in the operator's SendGrid account).
+    # getSgMailClient() resolves it lazily on first send (email.ts), so an
+    # absent value 500s the email paths only, never boot; REQUIRED here
+    # because this block references it (check_d2_secret_contract.sh) - the
+    # task would fail AT START on an absent payload key, which is the
+    # intended loud gate (front-migrate shares these locals, so an
+    # unpopulated key also fails the D4 pre-deploy gate - blocking every
+    # deploy, not just front rolls: populate before the task-def apply).
+    # The three SENDGRID_*_TEMPLATE_ID companions ride
+    # PLAIN env (d2_front_common_env - public identifiers, not secrets).
+    { name = "SENDGRID_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:SENDGRID_API_KEY::" },
   ]
 }
 
