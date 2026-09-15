@@ -53,20 +53,27 @@ async function captchaFromDataUri(page: PageHandle): Promise<CaptchaImage> {
   return { mimeType, data: src.slice(comma + 1) };
 }
 
-const OTP_ACCEPTED =
-  /enter.{0,20}otp|otp.{0,40}(sent|valid)|please enter today/i;
-const CAPTCHA_REJECTED = /invalid|wrong|not match|mismatch|incorrect/i;
+// Narrow, specific markers — whole-page /invalid/ style regexes false-positive
+// on footer text and would burn the OTP budget on nothing.
+const OTP_ACCEPTED = /please enter today'?s otp/i;
+const CAPTCHA_REJECTED =
+  /invalid (captcha|verification)|wrong (captcha|verification)|captcha.{0,20}not match/i;
 
 export function createIrepsAdapter(mobile: string): SiteAdapter {
   if (!mobile) {
     throw new Error("ireps adapter requires a configured mobile number");
   }
+  let captchaSrcAtStart: string | null = null;
   return {
     async startLogin(page) {
       await page.goto("https://www.ireps.gov.in/epsn/guestLogin.do");
       await page.waitFor(2_500);
       await page.fill("#mobileNo", mobile);
-      return captchaFromDataUri(page);
+      const captcha = await captchaFromDataUri(page);
+      // A REJECTED captcha reloads the form with a NEW captcha image — a
+      // changed src is selector-grade rejection evidence, stronger than text.
+      captchaSrcAtStart = await page.getAttribute("img#imgCaptcha", "src");
+      return captcha;
     },
 
     async submitCaptcha(page, captchaText) {
@@ -77,7 +84,16 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
         `(() => { const b = document.querySelectorAll("input[onclick*='sendOTP']"); const v = Array.from(b).find(x => x.offsetParent) || b[0]; v.click(); })()`
       );
       await page.waitFor(4_000);
-      const text = await page.text();
+      const [text, srcNow] = await Promise.all([
+        page.text(),
+        page.getAttribute("img#imgCaptcha", "src"),
+      ]);
+      if (srcNow && captchaSrcAtStart && srcNow !== captchaSrcAtStart) {
+        return {
+          accepted: false,
+          reason: "captcha rejected (new captcha issued)",
+        };
+      }
       if (OTP_ACCEPTED.test(text)) {
         return { accepted: true };
       }
@@ -94,15 +110,11 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
         `(() => { const b = document.querySelectorAll("#submit"); const v = Array.from(b).find(x => x.offsetParent) || b[0]; v.click(); })()`
       );
       await page.waitFor(5_000);
-      const [title, url, otpVisible] = await Promise.all([
-        page.title(),
-        page.url(),
-        page.isVisible("#otp"),
-      ]);
+      const otpVisible = await page.isVisible("#otp");
       // On success IREPS keeps the guestLogin.do URL but renders the tender
       // search page (probe evidence) — the OTP field disappearing is the
       // stable marker.
-      if (!otpVisible || !/guest/i.test(title)) {
+      if (!otpVisible) {
         return { accepted: true };
       }
       const text = await page.text();
@@ -118,11 +130,16 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
     async isLoggedIn(page) {
       await page.goto("https://www.ireps.gov.in/epsn/guestLogin.do");
       await page.waitFor(2_000);
-      // Expired session: the login form renders again (mobile + captcha).
-      return !(await page.isVisible("#otp")) &&
-        !(await page.isVisible("#mobileNo"))
-        ? true
-        : false;
+      // Positive evidence only: the login form (mobile/captcha fields)
+      // means NOT logged in; a logged-in session renders the tender search
+      // content instead. A blank/error page must read NOT logged in.
+      const loginFormVisible =
+        (await page.isVisible("#mobileNo")) || (await page.isVisible("#otp"));
+      if (loginFormVisible) {
+        return false;
+      }
+      const text = await page.text();
+      return /tender|search/i.test(text);
     },
   };
 }

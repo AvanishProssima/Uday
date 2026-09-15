@@ -162,7 +162,6 @@ function newRelay(script: () => Script | null, captchaWindowMs = 95_000) {
     adapter: fakeAdapter() as never,
     captchaWindowMs,
   });
-  relay.startLiveSweeper();
   return { driver, relay };
 }
 
@@ -355,6 +354,25 @@ describe("HTTP surface (#207 routes)", () => {
         const res = await fetch(`${base}/login/status?site=test`);
         expect(res.status).toBe(200);
         expect(((await res.json()) as { state: string }).state).toBe("none");
+      }
+    );
+  });
+
+  it("POST login routes resolve the site from the BODY (the pinned client's shape)", async () => {
+    await withRelayServer(
+      () => ({ kind: "captchaAccepted" }),
+      async (base) => {
+        // No ?site= in the URL — the client sends {site} in the JSON body.
+        const res = await fetch(`${base}/login/otp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ site: "test", otp: "123456" }),
+        });
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as { state: string; reason?: string };
+        // No captcha in flight: a typed miss, NOT a 404.
+        expect(body.state).toBe("none");
+        expect(body.reason).toContain("not awaiting an otp");
       }
     );
   });

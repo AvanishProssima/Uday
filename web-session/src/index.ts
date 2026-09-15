@@ -1,6 +1,7 @@
 import { createIrepsAdapter } from "./adapters.js";
 import { createBrowserlessDriver } from "./browserless_driver.js";
 import { loadConfig } from "./config.js";
+import { redactToken } from "./driver.js";
 import { LoginRelay } from "./login.js";
 import { log, logError } from "./logger.js";
 import { createAppServer } from "./server.js";
@@ -15,7 +16,6 @@ if (cfg.irepsLoginMobile) {
     adapter: createIrepsAdapter(cfg.irepsLoginMobile),
     captchaWindowMs: cfg.captchaWindowMs,
   });
-  relay.startLiveSweeper();
   relays.set("ireps", relay);
 } else {
   // Not an error: the site is simply not login-configured until the
@@ -48,6 +48,10 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 
 process.on("uncaughtException", (error) => {
-  logError({ msg: "uncaughtException", error: String(error) });
+  // Redacted: any error may echo the WSS URL (token in the query string).
+  logError({
+    msg: "uncaughtException",
+    error: redactToken(cfg.browserlessApiKey, String(error)),
+  });
   process.exit(1);
 });

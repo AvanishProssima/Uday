@@ -54,9 +54,16 @@ export interface BrowserDriver {
   ): Promise<T>;
 }
 
-/** Tokens must never reach logs or API responses — redact on every path out. */
+/** Tokens must never reach logs or API responses — redact on every path
+ * out, in both plain and URL-encoded forms (WSS endpoints carry the token
+ * percent-encoded inside the query string). */
 export function redactToken(token: string, text: string): string {
-  return text.split(token).join("[redacted]");
+  let out = text.split(token).join("[redacted]");
+  const encoded = encodeURIComponent(token);
+  if (encoded !== token) {
+    out = out.split(encoded).join("[redacted]");
+  }
+  return out;
 }
 
 export function errorText(error: unknown): string {

@@ -55,10 +55,10 @@ describe("config (fail loud at boot)", () => {
     ).toThrow(/120000/);
   });
 
-  it("rejects malformed integers instead of silently defaulting", () => {
+  it("throws on malformed integers instead of silently defaulting", () => {
     expect(() =>
       loadConfig({ BROWSERLESS_API_KEY: "tok", PORT: "5000abc" })
-    ).not.toThrow(); // intEnv ignores malformed -> default port (documented)
+    ).toThrow(/PORT must be an integer/);
   });
 
   it("applies documented defaults", () => {

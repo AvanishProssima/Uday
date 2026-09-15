@@ -61,21 +61,22 @@ export function createAppServer(
           url.pathname === "/login/captcha" ||
           url.pathname === "/login/otp")
       ) {
-        const relay = relayFor(url.searchParams.get("site"));
-        if (!relay) {
-          return send(404, { error: "unknown site" });
-        }
+        // The pinned client sends `site` in the JSON BODY (query is only a
+        // convenience for curl) — read the body first, then resolve.
         const body = await readJsonBody(req);
         const site = String(body.site ?? url.searchParams.get("site") ?? "");
         if (!site) {
           return send(400, { error: "missing site" });
         }
+        const relay = relayFor(site);
+        if (!relay) {
+          return send(404, { error: "unknown site" });
+        }
+        // Login outcomes are ALWAYS 200 + typed state — the client contract
+        // has no error schema for these routes, and a non-2xx would throw
+        // client-side instead of surfacing the state to the agent.
         if (url.pathname === "/login/start") {
-          const result = await relay.start();
-          return send(
-            result.captcha ? 200 : result.state === "login_failed" ? 409 : 200,
-            result
-          );
+          return send(200, await relay.start());
         }
         if (url.pathname === "/login/captcha") {
           const captchaText = String(body.captchaText ?? "");

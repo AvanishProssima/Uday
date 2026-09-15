@@ -31,10 +31,14 @@ function intEnv(name: string, env: NodeJS.ProcessEnv): number | null {
   if (raw === undefined || raw === "") {
     return null;
   }
-  // Number + isInteger (not parseInt): "5000abc" must fail loud, not
-  // silently parse to 5000.
+  // Number + isInteger (not parseInt): a PRESENT-but-malformed value like
+  // "5000abc" must fail boot loudly, never silently become the default —
+  // the default path would bypass the session-cap guard (#205 round-2).
   const parsed = Number(raw);
-  return Number.isInteger(parsed) ? parsed : null;
+  if (!Number.isInteger(parsed)) {
+    throw new Error(`config: ${name} must be an integer, got: ${raw}`);
+  }
+  return parsed;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {

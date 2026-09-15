@@ -33,6 +33,9 @@ export interface LoginStatus {
   state: LoginState;
   lastLoggedInAt?: string | null;
   reason?: string;
+  /** The site's hourly OTP budget is spent — surfaced so the agent can tell
+   * the user to wait instead of retrying (the ticket's "warn" half). */
+  otpBudgetExhausted?: boolean;
 }
 
 export interface CaptchaResult extends LoginStatus {
@@ -73,6 +76,7 @@ export class LoginRelay {
     this.site = opts.site;
     this.adapter = opts.adapter;
     this.captchaWindowMs = opts.captchaWindowMs;
+    this.startLiveSweeper();
   }
 
   /** Serializes every mutating relay call per site. */
@@ -87,6 +91,7 @@ export class LoginRelay {
       state: this.state,
       lastLoggedInAt: this.lastLoggedInAt,
       ...(this.reason ? { reason: this.reason } : {}),
+      otpBudgetExhausted: this.otpBudgetExhausted(),
     };
   }
 
@@ -103,7 +108,9 @@ export class LoginRelay {
     resolve?.();
   }
 
-  startLiveSweeper(): void {
+  /** The expiry sweeper starts with the relay — a parked captcha window
+   * must always have a reaper, even if the submit never arrives. */
+  private startLiveSweeper(): void {
     if (this.liveSweeper) {
       return;
     }
@@ -126,8 +133,11 @@ export class LoginRelay {
   /** True when the site's hourly OTP budget still allows a request. */
   private consumeOtpBudget(): boolean {
     const now = Date.now();
-    const oldest = this.otpRequests[0];
-    while (oldest !== undefined && now - oldest > OTP_WINDOW_MS) {
+    while (true) {
+      const oldest = this.otpRequests[0];
+      if (oldest === undefined || now - oldest <= OTP_WINDOW_MS) {
+        break;
+      }
       this.otpRequests.shift();
     }
     if (this.otpRequests.length >= OTP_MAX_PER_WINDOW) {
@@ -256,7 +266,9 @@ export class LoginRelay {
           this.reason = outcome.reason;
         }
       } catch (error) {
-        this.state = "login_failed";
+        // If the sweeper closed the window mid-action the state is already
+        // "none" — keep it and only record what happened.
+        this.state = this.live ? "login_failed" : this.state;
         this.reason = errorText(error);
         logError({
           msg: "login relay captcha submit failed",
