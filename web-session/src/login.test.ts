@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createIrepsAdapter } from "./adapters.js";
+import { type CaptchaSubmitOutcome, createIrepsAdapter } from "./adapters.js";
 import {
   type BrowserDriver,
   type DialogEvent,
@@ -362,6 +362,8 @@ class StaticPage implements PageHandle {
    * click in this adapter, so dialogs raise there, like the real site. */
   scriptedDialogs: DialogEvent[] = [];
   private raisedDialogs: DialogEvent[] = [];
+  /** Make the next fill() throw (a pre-click driver failure). */
+  failNextFill = false;
   otpVisible = true;
   pageText = "";
   captchaSrc = "data:image/png;base64,YWJj";
@@ -375,6 +377,10 @@ class StaticPage implements PageHandle {
     this.actions.push(`goto:${url}`);
   }
   async fill(selector: string): Promise<void> {
+    if (this.failNextFill) {
+      this.failNextFill = false;
+      throw new Error("fill: timeout 10000ms exceeded");
+    }
     this.actions.push(`fill:${selector}`);
   }
   async click(selector: string): Promise<void> {
@@ -407,7 +413,7 @@ class StaticPage implements PageHandle {
 describe("ireps adapter: Get OTP dialog classification", () => {
   async function submitCaptchaWithDialog(
     message: string | null
-  ): Promise<{ accepted: boolean; reason?: string; otpSent?: boolean }> {
+  ): Promise<CaptchaSubmitOutcome> {
     const adapter = createIrepsAdapter("9999999999");
     const page = new StaticPage();
     await adapter.startLogin(page);
@@ -434,6 +440,23 @@ describe("ireps adapter: Get OTP dialog classification", () => {
     expect(out.otpSent).toBe(true);
   });
 
+  it("'OTP has ALREADY been sent' is a SEND, not a throttle — a throttle refund must never eat a real send", async () => {
+    const out = await submitCaptchaWithDialog(
+      "OTP has already been sent to your registered mobile number"
+    );
+    expect(out.accepted).toBe(true);
+    expect(out.otpSent).toBe(true);
+  });
+
+  it("'could not be sent' is a rejection, not a sent match", async () => {
+    const out = await submitCaptchaWithDialog(
+      "Limit exceeded, OTP could not be sent"
+    );
+    expect(out.accepted).toBe(false);
+    expect(out.otpSent).toBe(false);
+    expect(out.reason).toContain("could not be sent");
+  });
+
   it("a throttle dialog → rejected as no-send with the site's words", async () => {
     const out = await submitCaptchaWithDialog(
       "You have already requested OTP two times. Please try after one hour."
@@ -443,7 +466,7 @@ describe("ireps adapter: Get OTP dialog classification", () => {
     expect(out.reason).toContain("already requested OTP");
   });
 
-  it("an unrecognized dialog → honest relay, never guessed success, budget untouched", async () => {
+  it("an unrecognized dialog → honest relay, never guessed success", async () => {
     const out = await submitCaptchaWithDialog("Session validated");
     expect(out.accepted).toBe(false);
     expect(out.reason).toContain("Session validated");
@@ -456,6 +479,17 @@ describe("ireps adapter: Get OTP dialog classification", () => {
     expect(out.accepted).toBe(false);
     expect(out.reason).toMatch(/no answer/);
     expect(out.otpSent).toBeUndefined();
+  });
+
+  it("a failure BEFORE the Get OTP click is a typed miss with a budget refund, not a throw", async () => {
+    const adapter = createIrepsAdapter("9999999999");
+    const page = new StaticPage();
+    await adapter.startLogin(page);
+    page.failNextFill = true;
+    const out = await adapter.submitCaptcha(page, "xyz");
+    expect(out.accepted).toBe(false);
+    expect(out.otpSent).toBe(false);
+    expect(out.reason).toContain("before the otp request");
   });
 });
 

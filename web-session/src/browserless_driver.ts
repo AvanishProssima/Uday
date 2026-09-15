@@ -1,6 +1,7 @@
 import { chromium, type Browser, type Page } from "playwright-core";
 
 import type { Config } from "./config.js";
+import { logError } from "./logger.js";
 import {
   type BrowserDriver,
   type DialogEvent,
@@ -36,7 +37,14 @@ function wrapPage(page: Page): PageHandle {
   // OK and record; adapters drain after the action that triggers them.
   page.on("dialog", (dialog) => {
     dialogs.push({ type: dialog.type(), message: dialog.message() });
-    void dialog.accept().catch(() => {});
+    void dialog.accept().catch((error) => {
+      // A wedged dialog would stall the next page action with no trace —
+      // log it so the stall is explainable from the service logs.
+      logError({
+        msg: "browserless: dialog accept failed",
+        error: errorText(error),
+      });
+    });
   });
   return {
     url: () => Promise.resolve(page.url()),

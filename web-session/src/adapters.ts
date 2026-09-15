@@ -1,4 +1,5 @@
 import type { DialogEvent, PageHandle, SessionState } from "./driver.js";
+import { errorText } from "./driver.js";
 
 /**
  * Site login adapters: the per-site flow definitions behind the login relay.
@@ -61,6 +62,7 @@ export interface SiteAdapter {
 }
 
 const DATA_URI_PREFIX = "data:";
+const IREPS_LOGIN_URL = "https://www.ireps.gov.in/epsn/guestLogin.do";
 
 async function captchaFromDataUri(page: PageHandle): Promise<CaptchaImage> {
   const src = await page.getAttribute("img#imgCaptcha", "src");
@@ -80,15 +82,23 @@ const CAPTCHA_REJECTED =
   /invalid (captcha|verification)|wrong (captcha|verification)|captcha.{0,20}not match/i;
 
 // --- Dialog classification (the PRIMARY outcome signal) ---------------------
-// Order matters: a plain negative wording beats a throttle phrase ("invalid
-// otp, try again" is a rejection, not a throttle), and everything unmatched
-// is "unknown" — never guessed into success.
+// Order matters, and each rung exists to protect the one below it:
+//   rejected (negative wording) → "invalid otp, try again" must not read as
+//     a throttle;
+//   not-sent (explicit send failure) → "otp could not be sent" must not
+//     match the sent pattern below;
+//   sent (a real send) → "OTP has ALREADY been sent" IS a send and must not
+//     read as a throttle (the refund on throttle would then eat a real one);
+//   throttled (the site refused to send) — everything else is "unknown",
+//   never guessed into success.
 const DIALOG_REJECTED =
   /\b(wrong|invalid|incorrect|not\s*match|mismatch|expired)\b/i;
-const DIALOG_THROTTLED =
-  /\b(already|limit|exceed|maximum|try\s+(?:after|later|again)|wait\s+for)\b/i;
+const DIALOG_NOT_SENT =
+  /\b(?:not|cannot|could\s+not|failed\s+to|unable\s+to)\s+(?:be\s+)?(?:sent|generated?)\b/i;
 const DIALOG_OTP_SENT =
   /\b(?:otp|password)\b[^.]{0,80}\b(?:has\s+been\s+)?(?:sent|generated?)\b|\b(?:sent|generated?)\b[^.]{0,60}\b(?:otp|to\s+your\s+(?:registered\s+)?mobile)\b/i;
+const DIALOG_THROTTLED =
+  /\b(already|limit|exceed|maximum|try\s+(?:after|later|again)|wait\s+for)\b/i;
 
 export type LoginDialogVerdict =
   | { kind: "rejected"; message: string }
@@ -106,16 +116,29 @@ export function classifyLoginDialog(
     return null;
   }
   const message = last.message.trim();
-  if (DIALOG_REJECTED.test(message)) {
+  if (DIALOG_REJECTED.test(message) || DIALOG_NOT_SENT.test(message)) {
     return { kind: "rejected", message };
-  }
-  if (DIALOG_THROTTLED.test(message)) {
-    return { kind: "throttled", message };
   }
   if (DIALOG_OTP_SENT.test(message)) {
     return { kind: "sent", message };
   }
+  if (DIALOG_THROTTLED.test(message)) {
+    return { kind: "throttled", message };
+  }
   return { kind: "unknown", message };
+}
+
+/** The shared shape for a dialog we could not classify: relay the site's own
+ * words verbatim, never guess progress — the human can read them and
+ * arbitrate. */
+function unrecognizedDialogReply(verdict: LoginDialogVerdict): {
+  accepted: false;
+  reason: string;
+} {
+  return {
+    accepted: false,
+    reason: `the site said: "${verdict.message}" (unrecognized reply — not treated as success)`,
+  };
 }
 
 export function createIrepsAdapter(mobile: string): SiteAdapter {
@@ -126,7 +149,7 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
   return {
     loginDomain: "ireps.gov.in",
     async startLogin(page) {
-      await page.goto("https://www.ireps.gov.in/epsn/guestLogin.do");
+      await page.goto(IREPS_LOGIN_URL);
       await page.waitFor(2_500);
       await page.fill("#mobileNo", mobile);
       const captcha = await captchaFromDataUri(page);
@@ -137,16 +160,29 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
     },
 
     async submitCaptcha(page, captchaText) {
-      await page.fill("#verification", captchaText);
-      // The page has been parked since startLogin — discard anything its JS
-      // raised in the meantime so only dialogs from THIS click classify.
-      await page.drainDialogs();
+      try {
+        await page.fill("#verification", captchaText);
+        // The page has been parked since startLogin — discard anything its
+        // JS raised in the meantime so only dialogs from THIS click classify.
+        await page.drainDialogs();
+      } catch (error) {
+        // Failed BEFORE the Get OTP click: provably nothing was sent — a
+        // typed miss (not a throw) so the relay refunds the budget.
+        return {
+          accepted: false,
+          otpSent: false,
+          reason: `captcha submit failed before the otp request: ${errorText(error)}`,
+        };
+      }
       // DOM-click: the page embeds duplicate copies of the form and the
       // first locator match is usually a hidden one (probe step5c).
       await page.evaluate(
         `(() => { const b = document.querySelectorAll("input[onclick*='sendOTP']"); const v = Array.from(b).find(x => x.offsetParent) || b[0]; v.click(); })()`
       );
-      await page.waitFor(4_000);
+      // 6s, not less: calibration measured the alert arriving through the
+      // India residential proxy after several seconds; draining too early
+      // would fall to the no-answer arm and burn an OTP slot on nothing.
+      await page.waitFor(6_000);
       // Dialogs first — IREPS answers here and NEVER in the DOM.
       const verdict = classifyLoginDialog(await page.drainDialogs());
       if (verdict) {
@@ -165,13 +201,14 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
               otpSent: false,
               reason: `no otp was sent: "${verdict.message}"`,
             };
-          default:
-            // Relay the site's own words but never guess progress on an
-            // unrecognized reply — the human can read it and arbitrate.
-            return {
-              accepted: false,
-              reason: `the site said: "${verdict.message}" (unrecognized reply — not treated as success)`,
-            };
+          case "unknown":
+            return unrecognizedDialogReply(verdict);
+          default: {
+            const exhaustive: never = verdict;
+            throw new Error(
+              `unhandled dialog verdict: ${JSON.stringify(exhaustive)}`
+            );
+          }
         }
       }
       const [text, srcNow] = await Promise.all([
@@ -179,8 +216,10 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
         page.getAttribute("img#imgCaptcha", "src"),
       ]);
       if (srcNow && captchaSrcAtStart && srcNow !== captchaSrcAtStart) {
+        // A fresh captcha means the old attempt was refused — nothing sent.
         return {
           accepted: false,
+          otpSent: false,
           reason: "captcha rejected (new captcha issued)",
         };
       }
@@ -195,7 +234,7 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
       return {
         accepted: false,
         reason:
-          "captcha rejected (the site gave no answer — no dialog, no page change)",
+          "captcha outcome unknown (the site gave no answer — no dialog, no page change)",
       };
     },
 
@@ -204,7 +243,7 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
       // navigate to the login page first — the hydrated JSESSIONID carries
       // the server-side captcha step, so the page renders the OTP form.
       // Without the goto, fill("#otp") targets about:blank and times out.
-      await page.goto("https://www.ireps.gov.in/epsn/guestLogin.do");
+      await page.goto(IREPS_LOGIN_URL);
       await page.waitFor(2_500);
       await page.fill("#otp", otp);
       await page.evaluate(
@@ -229,10 +268,7 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
         return { accepted: true };
       }
       if (verdict) {
-        return {
-          accepted: false,
-          reason: `the site said: "${verdict.message}" (unrecognized reply — not treated as success)`,
-        };
+        return unrecognizedDialogReply(verdict);
       }
       const text = await page.text();
       const mismatch = text.match(
@@ -245,7 +281,7 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
     },
 
     async isLoggedIn(page) {
-      await page.goto("https://www.ireps.gov.in/epsn/guestLogin.do");
+      await page.goto(IREPS_LOGIN_URL);
       await page.waitFor(2_000);
       // Positive evidence only: the login form (mobile/captcha fields)
       // means NOT logged in; a logged-in session renders the tender search
