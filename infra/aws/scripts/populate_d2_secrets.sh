@@ -286,6 +286,13 @@ REQUIRED_FRONT = [
     # (check_d2_secret_contract.sh); populate the REAL token BEFORE the
     # task-def apply - a stand-in 401s every browse (README #182).
     "DUST_MANAGED_BROWSERLESS_API_KEY",
+    # SendGrid transactional email (2026-09-15): the Web API key (Mail Send
+    # scope). REQUIRED because the front task-def secrets blocks reference it
+    # (check_d2_secret_contract.sh) - populate the REAL key (SG.…) from
+    # .env.aws-prod-d2.local BEFORE the task-def apply: an absent key fails
+    # the front tasks at secret resolution (loud, by design). The three
+    # SENDGRID_*_TEMPLATE_ID values are plain task-def env, not payload.
+    "SENDGRID_API_KEY",
 ]
 # NOTE: WORKOS_API_HOSTNAME and WORKOS_SESSION_COOKIE_DOMAIN are plain
 # task-def env in ecs_app.tf (public config, not secrets) - do NOT add them
@@ -295,7 +302,7 @@ REQUIRED_FRONT = [
 OPTIONAL_FRONT = [
     "E2B_DOMAIN",
     "VIZ_JWT_SECRET", "DUST_SANDBOX_JWT_SECRET",
-    "DUST_AUTH_REDIRECT_BASE_URL", "SENDGRID_API_KEY", "STRIPE_SECRET_KEY",
+    "DUST_AUTH_REDIRECT_BASE_URL", "STRIPE_SECRET_KEY",
 ]
 def build(secret, required, optional):
     payload, manifest, errors = {}, [], []
