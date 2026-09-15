@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 
-import type { BrowserDriver } from "./driver.js";
+import type { BrowserDriver, PageHandle } from "./driver.js";
 import { errorText } from "./driver.js";
 import { type LoginRelay, type LoginStatus } from "./login.js";
 import { logError } from "./logger.js";
@@ -90,6 +90,70 @@ export function createAppServer(
           return send(400, { error: "otp must be 4-6 digits" });
         }
         return send(200, await relay.submitOtp(otp));
+      }
+
+      // ---- fetch (#208) — any URL through a real browser session --------
+      if (req.method === "POST" && url.pathname === "/fetch") {
+        const body = await readJsonBody(req);
+        const rawUrl = String(body.url ?? "");
+        let parsed: URL;
+        try {
+          parsed = new URL(rawUrl);
+        } catch {
+          return send(400, { outcome: "error", error: "invalid url" });
+        }
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          return send(400, { outcome: "error", error: "only http(s) urls" });
+        }
+        const wantScreenshot = body.screenshot === true;
+
+        // Hydrate the stored session when the URL belongs to a configured
+        // site that has one; otherwise a bare session (the fetch itself runs
+        // from Browserless's egress, never from inside the VPC).
+        const relay = [...relays.values()].find(
+          (r) =>
+            r.hasSession() &&
+            (parsed.hostname === r.domain ||
+              parsed.hostname.endsWith(`.${r.domain}`))
+        );
+        const sessionUsed = relay !== undefined;
+        try {
+          const result = await (relay
+            ? relay.withLoginSession(runFetch)
+            : driver.withSession((page) => runFetch(page)));
+          return send(200, result);
+
+          async function runFetch(
+            page: PageHandle
+          ): Promise<Record<string, unknown>> {
+            await page.goto(parsed.toString());
+            await page.waitFor(2_000);
+            const [title, content] = await Promise.all([
+              page.title(),
+              page.text(),
+            ]);
+            const payload: Record<string, unknown> = {
+              outcome: "ok",
+              url: await page.url(),
+              title,
+              content,
+              sessionUsed,
+            };
+            if (wantScreenshot) {
+              const png = await page.screenshot();
+              payload.screenshot = {
+                mimeType: "image/png",
+                data: png.toString("base64"),
+              };
+            }
+            return payload;
+          }
+        } catch (error) {
+          return send(200, {
+            outcome: "error",
+            error: errorText(error),
+          });
+        }
       }
 
       return send(404, {

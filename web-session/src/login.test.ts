@@ -79,6 +79,9 @@ class FakePage implements PageHandle {
   async evaluate<T>(): Promise<T> {
     return undefined as T;
   }
+  async screenshot(): Promise<Buffer> {
+    return Buffer.from("fake-png-bytes");
+  }
   async waitFor(): Promise<void> {}
 }
 
@@ -375,6 +378,58 @@ describe("HTTP surface (#207 routes)", () => {
         expect(body.reason).toContain("not awaiting an otp");
       }
     );
+  });
+
+  it("POST /fetch returns page content, title, and sessionUsed", async () => {
+    const driver = fakeDriver(() => ({ kind: "loggedIn" }));
+    const server = createAppServer(driver, new Map());
+    await new Promise<void>((resolve) => server.listen(0, () => resolve()));
+    const addr = server.address();
+    if (addr === null || typeof addr === "string") {
+      throw new Error("tcp expected");
+    }
+    const base = `http://127.0.0.1:${addr.port}`;
+    try {
+      const res = await fetch(`${base}/fetch`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: "https://example.com/page" }),
+      });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        outcome: string;
+        sessionUsed: boolean;
+        content: string;
+      };
+      expect(body.outcome).toBe("ok");
+      expect(body.sessionUsed).toBe(false);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it("POST /fetch validates the url shape and protocol", async () => {
+    const driver = fakeDriver(() => null);
+    const server = createAppServer(driver, new Map());
+    await new Promise<void>((resolve) => server.listen(0, () => resolve()));
+    const addr = server.address();
+    if (addr === null || typeof addr === "string") {
+      throw new Error("tcp expected");
+    }
+    const base = `http://127.0.0.1:${addr.port}`;
+    try {
+      for (const bad of ["not a url", "ftp://example.com/x"]) {
+        const res = await fetch(`${base}/fetch`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: bad }),
+        });
+        expect(res.status).toBe(400);
+        expect(((await res.json()) as { error: string }).error).toBeTruthy();
+      }
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 
   it("unknown site answers 404", async () => {

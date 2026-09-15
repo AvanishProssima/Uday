@@ -51,6 +51,7 @@ function wrapPage(page: Page): PageHandle {
         "() => document.body.innerText.replace(/\\s+/g, ' ')"
       ),
     evaluate: <T>(script: string) => page.evaluate<T>(script),
+    screenshot: () => page.screenshot({ type: "png" }) as Promise<Buffer>,
     waitFor: (ms) => page.waitForTimeout(ms),
   };
 }

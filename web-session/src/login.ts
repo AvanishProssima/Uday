@@ -100,6 +100,16 @@ export class LoginRelay {
     return this.jar.get("state") ?? null;
   }
 
+  /** The site's login domain (suffix match target for URL hydration). */
+  get domain(): string {
+    return this.adapter.loginDomain;
+  }
+
+  /** True when this relay holds a stored session worth hydrating. */
+  hasSession(): boolean {
+    return this.jar.has("state");
+  }
+
   /** Drops the live window; resolves the parked browser session cleanly. */
   private closeLive(): void {
     this.live = null;

@@ -18,6 +18,9 @@ export interface CaptchaImage {
 }
 
 export interface SiteAdapter {
+  /** The domain whose URLs hydrate this site's stored session (suffix
+   * match, subdomain-inclusive). */
+  readonly loginDomain: string;
   /** Opens the login page and prepares it for the captcha (fills mobile etc). */
   startLogin(page: PageHandle): Promise<CaptchaImage>;
   /**
@@ -65,6 +68,7 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
   }
   let captchaSrcAtStart: string | null = null;
   return {
+    loginDomain: "ireps.gov.in",
     async startLogin(page) {
       await page.goto("https://www.ireps.gov.in/epsn/guestLogin.do");
       await page.waitFor(2_500);
