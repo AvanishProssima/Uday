@@ -3,6 +3,7 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import type { Config } from "./config.js";
 import {
   type BrowserDriver,
+  type DialogEvent,
   errorText,
   type HandshakeResult,
   type PageHandle,
@@ -29,6 +30,14 @@ export function browserlessWsUrl(cfg: Config): string {
 
 /** Wraps a Playwright page into the driver-seam PageHandle. */
 function wrapPage(page: Page): PageHandle {
+  const dialogs: DialogEvent[] = [];
+  // Playwright auto-DISMISSES dialogs with no handler — the site's answer
+  // would vanish unseen (the IREPS bug class). Accept like a user clicking
+  // OK and record; adapters drain after the action that triggers them.
+  page.on("dialog", (dialog) => {
+    dialogs.push({ type: dialog.type(), message: dialog.message() });
+    void dialog.accept().catch(() => {});
+  });
   return {
     url: () => Promise.resolve(page.url()),
     title: () => page.title(),
@@ -51,6 +60,11 @@ function wrapPage(page: Page): PageHandle {
         "() => document.body.innerText.replace(/\\s+/g, ' ')"
       ),
     evaluate: <T>(script: string) => page.evaluate<T>(script),
+    drainDialogs: async () => {
+      const out = [...dialogs];
+      dialogs.length = 0;
+      return out;
+    },
     screenshot: () => page.screenshot({ type: "png" }) as Promise<Buffer>,
     waitFor: (ms) => page.waitForTimeout(ms),
   };

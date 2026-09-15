@@ -1,4 +1,4 @@
-import type { PageHandle, SessionState } from "./driver.js";
+import type { DialogEvent, PageHandle, SessionState } from "./driver.js";
 
 /**
  * Site login adapters: the per-site flow definitions behind the login relay.
@@ -10,11 +10,28 @@ import type { PageHandle, SessionState } from "./driver.js";
  * "Get OTP" is input[onclick*=sendOTP], and OTP submits against the same
  * server-side session (JSESSIONID) — which is what makes the per-request
  * hydrated pattern work for the OTP leg.
+ *
+ * Calibration fact (2026-09-15, .scratch/ireps-proto calibrate3): IREPS
+ * answers the Get OTP click with a JS alert() and NOTHING else — captcha
+ * src and page text stay byte-identical on success AND failure (the one
+ * captured sample: "you have entered wrong verification code."). Dialogs
+ * are therefore the PRIMARY outcome signal; the DOM checks below are
+ * fallbacks kept only for robustness if the site ever changes.
  */
 
 export interface CaptchaImage {
   mimeType: string;
   data: string; // base64
+}
+
+export interface CaptchaSubmitOutcome {
+  accepted: boolean;
+  reason?: string;
+  /** True when the site provably accepted the Get OTP request (an SMS is
+   * on its way); false when it provably did NOT send (wrong captcha,
+   * throttle) — the relay refunds the hourly budget only on false.
+   * Undefined when we could not tell (no dialog, no DOM evidence). */
+  otpSent?: boolean;
 }
 
 export interface SiteAdapter {
@@ -30,7 +47,7 @@ export interface SiteAdapter {
   submitCaptcha(
     page: PageHandle,
     captchaText: string
-  ): Promise<{ accepted: boolean; reason?: string }>;
+  ): Promise<CaptchaSubmitOutcome>;
   /** Submits the OTP on a freshly hydrated session. */
   submitOtp(
     page: PageHandle,
@@ -62,6 +79,45 @@ const OTP_ACCEPTED = /please enter today'?s otp/i;
 const CAPTCHA_REJECTED =
   /invalid (captcha|verification)|wrong (captcha|verification)|captcha.{0,20}not match/i;
 
+// --- Dialog classification (the PRIMARY outcome signal) ---------------------
+// Order matters: a plain negative wording beats a throttle phrase ("invalid
+// otp, try again" is a rejection, not a throttle), and everything unmatched
+// is "unknown" — never guessed into success.
+const DIALOG_REJECTED =
+  /\b(wrong|invalid|incorrect|not\s*match|mismatch|expired)\b/i;
+const DIALOG_THROTTLED =
+  /\b(already|limit|exceed|maximum|try\s+(?:after|later|again)|wait\s+for)\b/i;
+const DIALOG_OTP_SENT =
+  /\b(?:otp|password)\b[^.]{0,80}\b(?:has\s+been\s+)?(?:sent|generated?)\b|\b(?:sent|generated?)\b[^.]{0,60}\b(?:otp|to\s+your\s+(?:registered\s+)?mobile)\b/i;
+
+export type LoginDialogVerdict =
+  | { kind: "rejected"; message: string }
+  | { kind: "throttled"; message: string }
+  | { kind: "sent"; message: string }
+  | { kind: "unknown"; message: string };
+
+/** Classifies the LAST dialog a site raised (the final word on the action).
+ * Null when no dialog was captured — the caller falls back to DOM evidence. */
+export function classifyLoginDialog(
+  dialogs: DialogEvent[]
+): LoginDialogVerdict | null {
+  const last = dialogs[dialogs.length - 1];
+  if (!last) {
+    return null;
+  }
+  const message = last.message.trim();
+  if (DIALOG_REJECTED.test(message)) {
+    return { kind: "rejected", message };
+  }
+  if (DIALOG_THROTTLED.test(message)) {
+    return { kind: "throttled", message };
+  }
+  if (DIALOG_OTP_SENT.test(message)) {
+    return { kind: "sent", message };
+  }
+  return { kind: "unknown", message };
+}
+
 export function createIrepsAdapter(mobile: string): SiteAdapter {
   if (!mobile) {
     throw new Error("ireps adapter requires a configured mobile number");
@@ -82,12 +138,42 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
 
     async submitCaptcha(page, captchaText) {
       await page.fill("#verification", captchaText);
+      // The page has been parked since startLogin — discard anything its JS
+      // raised in the meantime so only dialogs from THIS click classify.
+      await page.drainDialogs();
       // DOM-click: the page embeds duplicate copies of the form and the
       // first locator match is usually a hidden one (probe step5c).
       await page.evaluate(
         `(() => { const b = document.querySelectorAll("input[onclick*='sendOTP']"); const v = Array.from(b).find(x => x.offsetParent) || b[0]; v.click(); })()`
       );
       await page.waitFor(4_000);
+      // Dialogs first — IREPS answers here and NEVER in the DOM.
+      const verdict = classifyLoginDialog(await page.drainDialogs());
+      if (verdict) {
+        switch (verdict.kind) {
+          case "sent":
+            return { accepted: true, otpSent: true };
+          case "rejected":
+            return {
+              accepted: false,
+              otpSent: false,
+              reason: `the site rejected the captcha: "${verdict.message}"`,
+            };
+          case "throttled":
+            return {
+              accepted: false,
+              otpSent: false,
+              reason: `no otp was sent: "${verdict.message}"`,
+            };
+          default:
+            // Relay the site's own words but never guess progress on an
+            // unrecognized reply — the human can read it and arbitrate.
+            return {
+              accepted: false,
+              reason: `the site said: "${verdict.message}" (unrecognized reply — not treated as success)`,
+            };
+        }
+      }
       const [text, srcNow] = await Promise.all([
         page.text(),
         page.getAttribute("img#imgCaptcha", "src"),
@@ -99,27 +185,54 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
         };
       }
       if (OTP_ACCEPTED.test(text)) {
-        return { accepted: true };
+        return { accepted: true, otpSent: true };
       }
       if (CAPTCHA_REJECTED.test(text)) {
-        return { accepted: false, reason: "captcha rejected" };
+        return { accepted: false, otpSent: false, reason: "captcha rejected" };
       }
-      // The site fails silently on a bad captcha: the form just stays.
-      return { accepted: false, reason: "captcha rejected (no OTP step)" };
+      // No dialog and no DOM change: honest uncertainty, no invented verdict
+      // (this arm mislabeled EVERY submit before dialog capture existed).
+      return {
+        accepted: false,
+        reason:
+          "captcha rejected (the site gave no answer — no dialog, no page change)",
+      };
     },
 
     async submitOtp(page, otp) {
+      // The OTP leg runs on a FRESH hydrated session (per-request pattern):
+      // navigate to the login page first — the hydrated JSESSIONID carries
+      // the server-side captcha step, so the page renders the OTP form.
+      // Without the goto, fill("#otp") targets about:blank and times out.
+      await page.goto("https://www.ireps.gov.in/epsn/guestLogin.do");
+      await page.waitFor(2_500);
       await page.fill("#otp", otp);
       await page.evaluate(
         `(() => { const b = document.querySelectorAll("#submit"); const v = Array.from(b).find(x => x.offsetParent) || b[0]; v.click(); })()`
       );
       await page.waitFor(5_000);
+      const verdict = classifyLoginDialog(await page.drainDialogs());
+      if (
+        verdict &&
+        (verdict.kind === "rejected" || verdict.kind === "throttled")
+      ) {
+        return {
+          accepted: false,
+          reason: `the site rejected the otp: "${verdict.message}"`,
+        };
+      }
       const otpVisible = await page.isVisible("#otp");
       // On success IREPS keeps the guestLogin.do URL but renders the tender
       // search page (probe evidence) — the OTP field disappearing is the
-      // stable marker.
+      // stable marker. An explicit rejection dialog outranks it above.
       if (!otpVisible) {
         return { accepted: true };
+      }
+      if (verdict) {
+        return {
+          accepted: false,
+          reason: `the site said: "${verdict.message}" (unrecognized reply — not treated as success)`,
+        };
       }
       const text = await page.text();
       const mismatch = text.match(

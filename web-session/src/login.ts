@@ -263,6 +263,12 @@ export class LoginRelay {
           this.live.page,
           captchaText
         );
+        if (outcome.otpSent === false) {
+          // The site provably did NOT send an OTP (wrong captcha, throttle):
+          // only real sends may consume the hourly budget — misread captchas
+          // are the expected human case and must stay free to retry.
+          this.otpRequests.pop();
+        }
         const state = await this.live.capture();
         if (state) {
           this.jar.set("state", state);

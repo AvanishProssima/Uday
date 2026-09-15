@@ -29,6 +29,7 @@ function fakeDriver(result: HandshakeResult): BrowserDriver {
         isVisible: async () => false,
         text: async () => "example page text",
         evaluate: async <T>() => undefined as T,
+        drainDialogs: async () => [],
         screenshot: async () => Buffer.from("png"),
         waitFor: async () => {},
       } as PageHandle;

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createIrepsAdapter } from "./adapters.js";
 import {
   type BrowserDriver,
+  type DialogEvent,
   type HandshakeResult,
   type PageHandle,
   type SessionState,
@@ -27,6 +28,8 @@ class FakePage implements PageHandle {
   readonly actions: string[] = [];
   currentUrl = "about:blank";
   currentTitle = "blank";
+  /** Test-scripted dialogs, drained by the adapter under test. */
+  dialogs: DialogEvent[] = [];
   constructor(private next: () => Script | null) {}
 
   async url(): Promise<string> {
@@ -78,6 +81,11 @@ class FakePage implements PageHandle {
   }
   async evaluate<T>(): Promise<T> {
     return undefined as T;
+  }
+  async drainDialogs(): Promise<DialogEvent[]> {
+    const out = this.dialogs;
+    this.dialogs = [];
+    return out;
   }
   async screenshot(): Promise<Buffer> {
     return Buffer.from("fake-png-bytes");
@@ -132,7 +140,7 @@ function fakeAdapter(mobile = "9999999999") {
       const accepted = /OTP/i.test(text) && captchaText === "good";
       return accepted
         ? { accepted: true }
-        : { accepted: false, reason: "captcha rejected" };
+        : { accepted: false, otpSent: false, reason: "captcha rejected" };
     },
     async submitOtp(page: PageHandle, otp: string) {
       const text = await page.text();
@@ -280,6 +288,19 @@ describe("login relay: guards", () => {
     void relay;
   });
 
+  it("a provably-rejected captcha refunds the budget — misreads stay free", async () => {
+    const { relay } = newRelay(() => ({
+      kind: "captchaRejected",
+      reason: "x",
+    }));
+    for (let i = 0; i < 3; i++) {
+      await relay.start();
+      await relay.submitCaptcha("bad");
+    }
+    // Three rejected captchas, zero OTPs sent: the budget must be intact.
+    expect(relay.otpBudgetExhausted()).toBe(false);
+  });
+
   it("serializes concurrent relay calls (mutex)", async () => {
     const { relay } = newRelay(() => ({ kind: "captchaAccepted" }));
     await relay.start();
@@ -325,6 +346,144 @@ describe("log audit: session cookies never leave the process", () => {
 describe("ireps adapter construction", () => {
   it("refuses to build without a configured mobile", () => {
     expect(() => createIrepsAdapter("")).toThrow(/mobile/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Dialog classification — the calibration-proven IREPS outcome channel
+// (2026-09-15: alert() with ZERO DOM change; before this, every captcha
+// submit was mislabeled "rejected" whatever the real outcome).
+// ---------------------------------------------------------------------------
+
+/** A directly-scriptable page for exercising the REAL ireps adapter. */
+class StaticPage implements PageHandle {
+  readonly actions: string[] = [];
+  /** Scripted to appear when the adapter clicks — evaluate() IS the DOM
+   * click in this adapter, so dialogs raise there, like the real site. */
+  scriptedDialogs: DialogEvent[] = [];
+  private raisedDialogs: DialogEvent[] = [];
+  otpVisible = true;
+  pageText = "";
+  captchaSrc = "data:image/png;base64,YWJj";
+  async url(): Promise<string> {
+    return "https://www.ireps.gov.in/epsn/guestLogin.do";
+  }
+  async title(): Promise<string> {
+    return "IREPS";
+  }
+  async goto(url: string): Promise<void> {
+    this.actions.push(`goto:${url}`);
+  }
+  async fill(selector: string): Promise<void> {
+    this.actions.push(`fill:${selector}`);
+  }
+  async click(selector: string): Promise<void> {
+    this.actions.push(`click:${selector}`);
+  }
+  async getAttribute(selector: string): Promise<string | null> {
+    return selector.includes("imgCaptcha") ? this.captchaSrc : null;
+  }
+  async isVisible(selector: string): Promise<boolean> {
+    return selector === "#otp" ? this.otpVisible : true;
+  }
+  async text(): Promise<string> {
+    return this.pageText;
+  }
+  async evaluate<T>(): Promise<T> {
+    this.raisedDialogs.push(...this.scriptedDialogs);
+    return undefined as T;
+  }
+  async drainDialogs(): Promise<DialogEvent[]> {
+    const out = this.raisedDialogs;
+    this.raisedDialogs = [];
+    return out;
+  }
+  async screenshot(): Promise<Buffer> {
+    return Buffer.from("fake-png-bytes");
+  }
+  async waitFor(): Promise<void> {}
+}
+
+describe("ireps adapter: Get OTP dialog classification", () => {
+  async function submitCaptchaWithDialog(
+    message: string | null
+  ): Promise<{ accepted: boolean; reason?: string; otpSent?: boolean }> {
+    const adapter = createIrepsAdapter("9999999999");
+    const page = new StaticPage();
+    await adapter.startLogin(page);
+    if (message !== null) {
+      page.scriptedDialogs = [{ type: "alert", message }];
+    }
+    return adapter.submitCaptcha(page, "xyz");
+  }
+
+  it("the calibration sample — wrong verification code → rejected, message relayed, budget refunded", async () => {
+    const out = await submitCaptchaWithDialog(
+      "you have entered wrong verification code."
+    );
+    expect(out.accepted).toBe(false);
+    expect(out.otpSent).toBe(false);
+    expect(out.reason).toContain("you have entered wrong verification code.");
+  });
+
+  it("an OTP-sent dialog → accepted (the case the pre-fix code could never see)", async () => {
+    const out = await submitCaptchaWithDialog(
+      "OTP has been sent to your registered mobile number"
+    );
+    expect(out.accepted).toBe(true);
+    expect(out.otpSent).toBe(true);
+  });
+
+  it("a throttle dialog → rejected as no-send with the site's words", async () => {
+    const out = await submitCaptchaWithDialog(
+      "You have already requested OTP two times. Please try after one hour."
+    );
+    expect(out.accepted).toBe(false);
+    expect(out.otpSent).toBe(false);
+    expect(out.reason).toContain("already requested OTP");
+  });
+
+  it("an unrecognized dialog → honest relay, never guessed success, budget untouched", async () => {
+    const out = await submitCaptchaWithDialog("Session validated");
+    expect(out.accepted).toBe(false);
+    expect(out.reason).toContain("Session validated");
+    expect(out.reason).toContain("unrecognized");
+    expect(out.otpSent).toBeUndefined();
+  });
+
+  it("no dialog and no DOM change → an honest no-answer reason (the old silent lie is gone)", async () => {
+    const out = await submitCaptchaWithDialog(null);
+    expect(out.accepted).toBe(false);
+    expect(out.reason).toMatch(/no answer/);
+    expect(out.otpSent).toBeUndefined();
+  });
+});
+
+describe("ireps adapter: OTP submit dialog classification", () => {
+  it("a wrong-OTP dialog → rejected with the site's own message", async () => {
+    const adapter = createIrepsAdapter("9999999999");
+    const page = new StaticPage();
+    page.scriptedDialogs = [
+      { type: "alert", message: "you have entered wrong OTP" },
+    ];
+    page.otpVisible = true;
+    const out = await adapter.submitOtp(page, "000000");
+    expect(out.accepted).toBe(false);
+    expect(out.reason).toContain("you have entered wrong OTP");
+  });
+
+  it("the OTP field gone (navigation to the tender page) → accepted, and the leg NAVIGATES before filling (the about:blank regression)", async () => {
+    const adapter = createIrepsAdapter("9999999999");
+    const page = new StaticPage();
+    page.otpVisible = false;
+    const out = await adapter.submitOtp(page, "123456");
+    expect(out.accepted).toBe(true);
+    const gotoAt = page.actions.indexOf(
+      "goto:https://www.ireps.gov.in/epsn/guestLogin.do"
+    );
+    const fillAt = page.actions.indexOf("fill:#otp");
+    expect(gotoAt).toBeGreaterThanOrEqual(0);
+    expect(fillAt).toBeGreaterThan(gotoAt);
   });
 });
 

@@ -7,6 +7,17 @@ export type HandshakeResult =
   | { ok: false; error: string };
 
 /**
+ * A JS dialog (alert/confirm/prompt) the page raised while we drove it.
+ * Calibration on IREPS (2026-09-15): sites report form outcomes ONLY
+ * through alert() — the DOM stays byte-identical — so these events are
+ * first-class login evidence, not a curiosity.
+ */
+export interface DialogEvent {
+  type: string;
+  message: string;
+}
+
+/**
  * A scripted, minimal page surface. Growing as the login adapters need it —
  * deliberately NOT the full Playwright Page: adapters that only see this
  * interface stay testable against the fake driver.
@@ -23,6 +34,11 @@ export interface PageHandle {
   text(): Promise<string>;
   /** In-page JS (the DOM-click pattern for pages with duplicate controls). */
   evaluate<T>(script: string): Promise<T>;
+  /** Returns and CLEARS the dialogs raised since the last drain. Drivers
+   * auto-accept dialogs as they appear (a user clicking OK) and record
+   * them here; without a handler the browser dismisses them silently and
+   * the site's answer is lost forever. */
+  drainDialogs(): Promise<DialogEvent[]>;
   /** Viewport screenshot as PNG bytes (fullPage deliberately NOT exposed —
    * giant screenshots blow up model context). */
   screenshot(): Promise<Buffer>;
