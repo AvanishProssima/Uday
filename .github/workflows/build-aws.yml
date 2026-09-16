@@ -120,6 +120,12 @@ jobs:
 
   build-and-push:
     needs: resolve-components
+    # Empty matrix ([] on a docs/infra-only push) must SKIP this job and let
+    # the run go green — but GitHub evaluates a zero-element matrix as a run
+    # FAILURE, not a skip. Guard here so the matrix is never expanded empty
+    # (hit live on the first docs-only push post-#234: run failed at 15s
+    # with zero jobs). The resolver's [] is always exactly this string.
+    if: needs.resolve-components.outputs.matrix != '[]'
     # One build per component at a time — pushing the same tag concurrently to
     # ECR corrupts the image manifest. Isolation is per matrix job (not
     # workflow-level) so a dispatched core build can't race a main-push core
