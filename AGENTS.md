@@ -55,7 +55,11 @@ change with no repo change needs a dispatch (#233 note).
 **Gotchas:** harness stdin must be file-redirected, NEVER piped into
 the assert-wrapper function — a pipeline member runs in a subshell,
 RC/OUT/ERR never reach the assertions (stale-value trap, cost one
-debug cycle). `docker buildx build` on runners uses the docker
+debug cycle). **GitHub Actions FAILS a run (no job, failure at ~15s)
+when a job's matrix evaluates to an empty array — it is NOT a skip**;
+guard with job-level `if: needs.<job>.outputs.matrix != '[]'` (hit
+live on the first docs-only push post-merge; fix 83be5fb). `docker
+buildx build` on runners uses the docker
 driver — silently CANNOT --cache-to type=gha; create+use a
 docker-container builder first. bash `case` pattern quoting: an
 unbalanced quote inside a pattern inverts parser state and explodes
