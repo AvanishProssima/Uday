@@ -2,6 +2,74 @@
 
 # Work history
 
+## CI COST HALVED — build-aws paths-filtered matrix + GHA layer cache; spec #229, tickets #230-#233, PR #234 merged (added 2026-09-16)
+
+**Measured first, then cut.** Job-sum billing analysis over Sep 9-16
+(Actions API, per-job minutes): ~501 billed min/day, **60% = the ECR
+build workflow** — full 9-image matrix on EVERY main push, no paths
+filter, no cache (Depot trial dead), 13 runs on Sep 15 alone. Diffing
+all 29 triggering pushes: **12 changed NO image inputs** (AGENTS.md/
+infra/README/.authors), 5 web-session-only, 9 front-pair-only. The
+matt-pocock flow ran end-to-end: spec #229 → tickets #230-#233 →
+implement (red-first harness) → two-axis review (PASS/PASS, findings
+closed in 2a9754e) → PR #234 → cheap-gates merge 7021fd6.
+
+**What shipped:** (1) `infra/aws/scripts/resolve_build_components.sh`
+— changed-files → component matrix, mapping derived from each
+Dockerfile's COPY surface (core → core+oauth BOTH copy /core; front
+pair ← front/front-spa/front-api/sparkle/sdks-js/scripts-db/root
+lockfile; `.github/workflows/build-aws.yml` + `.github/configs/*` →
+all nine). Harness `test_resolve_build_components.sh` (45 cases,
+red-first) **introspects the Dockerfiles**: every repo-context COPY
+input must map to ⊇ that image's components — the stale-image
+tripwire (mutation-tested: removing the sparkle pattern fails it).
+CI-wired via `test-build-component-resolver.yml` (~30s, path-gated
+to resolver/harness/Dockerfiles). (2) build-aws `resolve-components`
+diffs before..after (fetch-depth 50) and builds ONLY mapped
+components; `[]` skips every build job green; degenerate diffs
+(zero-SHA before, unreachable history, resolver error) fall back to
+the FULL matrix — failure mode = cost, never a stale image; dispatch
+validated (typo fails resolve, not a silent nothing); resolution +
+provenance in job log + step summary. (3) `type=gha` layer cache on
+both build steps (mode=max, per-component scope, front-api/workers
+SHARE `build-aws-front`); the runner's default docker-driver builder
+CANNOT export gha cache — the docker path bootstraps a per-job
+docker-container builder; Depot takes the same flags natively.
+
+**Live proof on the merge push (7021fd6):** resolve logged
+"9 component(s) from 4 changed file(s) (3 not image inputs)" with
+per-component `build-aws.yml self-change` provenance → full matrix
+(correct self-rule); tika+litellm succeeded WITH cache flags. The
+follow-up docs-only push exercised the `[]` arm (see #233). Replay
+projection: ECR 2,420 → ~470 min over the baseline window (~80% off
+that workflow; ~half total CI) before cache savings stack on top.
+
+**Deliberately NOT done (recorded on #229):** no workflow-level
+cancel-in-progress — a canceled run's components are NOT covered by
+the superseding push's diff (they're in its tree), stranding
+`latest` stale for those components; per-component queueing stays.
+Test-suite cost machinery (paths/ci:full/merged-tree) untouched.
+Known blind spot: front bakes S3-fetched custom-models.json — an S3
+change with no repo change needs a dispatch (#233 note).
+
+**Gotchas:** harness stdin must be file-redirected, NEVER piped into
+the assert-wrapper function — a pipeline member runs in a subshell,
+RC/OUT/ERR never reach the assertions (stale-value trap, cost one
+debug cycle). `docker buildx build` on runners uses the docker
+driver — silently CANNOT --cache-to type=gha; create+use a
+docker-container builder first. bash `case` pattern quoting: an
+unbalanced quote inside a pattern inverts parser state and explodes
+many lines later (write membership loops, not clever patterns).
+billed-minutes ground truth = SUM OF JOB minutes via the Actions
+jobs API, not run wall-clock; `--jq` with `--json` on `gh run list`
+chokes on some filter syntax — dump JSON to a file and post-process.
+`gh issue edit --body` round-trips the body through `--json body -q`
++ sed (amend criteria in place).
+
+**Next:** #233 — ≥2 days of pushes measured with the identical
+job-sum method vs the 501/day baseline, ECR `latest` convergence
+check after a multi-push day, then close #229 on evidence.
+
 ## IREPS LOGIN FULLY WORKING LIVE — the "same error again" root-caused to SILENT success; #ver auto-solve shipped (PR #226) (added 2026-09-16)
 
 **The user re-tested after #224 and hit "the same error". Evidence chase:**
