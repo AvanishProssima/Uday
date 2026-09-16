@@ -256,6 +256,51 @@ re-assume inside a script when the shell already exported deploy creds
 triggered its earlier commands (the cancelled live_cycle START consumed an
 OTP send).
 
+## IREPS TENDER FETCHING LIVE — text() was broken since day one (arrow-string evaluate); fetch actions complete the tool (PRs #237-#240) (added 2026-09-16, final)
+
+**The user asked "what about fetching tenders?" — the answer uncovered the
+oldest bug of the feature.** /fetch returned title + EMPTY content on EVERY
+page (even example.com): the driver's text() passed an arrow-function STRING
+to Browserless's playwright, which evaluates it to a function object it
+NEVER CALLS → text() resolved undefined since creation. The IIFE form —
+already the pattern of the adapter's own working evaluate calls (#ver read,
+DOM clicks) — fixed it (PR #237; live: example.com 0→127 chars, IREPS
+0→3171). User's instinct ("check if we already have this by other means")
+was exactly right: no new tool was needed anywhere in this arc.
+
+**With text working, the tender table needed INTERACTION:** the
+authenticated search page renders "No Results Found" until the Show
+Results click. The driver seam already had fill/click/evaluate (the login
+flow is built on them) — PR #238 exposes an optional actions[] (fill/
+click, max 8, malformed dropped) through the EXISTING /fetch + the
+web_session_fetch tool schema (front pair rolled; actionsApplied fed back
+to the agent). Three live-caught fixes followed: fill must JS-set with
+input/change events (#239 — IREPS's #searchtext is HIDDEN until a toggle;
+playwright fill() times out; the proto's searchTextForced was this), a
+click that NAVIGATES is a SUCCESS (#240 — "Execution context was
+destroyed" is the click WORKING; post-action reads are settle+retry
+tolerant), and attribute selectors with spaces need quotes
+(input[value='Show Results'] — an unquoted selector silently fails the
+querySelectorAll).
+
+**FINAL PROOF (2026-09-16 19:15Z, mobile 88749••••, OTP relayed in chat):
+login_start (no captcha) → OTP accepted → web_session_fetch(anonymSearch.do
++ click Show Results) → "Tender search results 1256" with real rows**
+(AHMEDABAD DIVISION-ENGINEERING/WESTERN RLY, DRM-ADI-130-2026-27, minor
+bridges rebuild, Works, due 17/09/2026) — sessionUsed:true,
+actionsApplied:['click']. #206/#207/#208 all CLOSED on live evidence.
+Known refinement: keyword fill executes but doesn't narrow (IREPS's filter
+also wants its search-option select/radios — composable with more actions).
+
+**Gotchas:** the IREPS per-mobile OTP cap is ~2-4/DAY (not the page's
+"two times in an hour") — today's cycles capped BOTH numbers until reset;
+the same OTP is valid all day per mobile. Guest logout.do is DECORATIVE
+(server session survives; site TTL governs — verified 3 ways). Sidecar
+restarts clear the memory-only jar/login (rolls = re-login). Shell quoting:
+JSON with single-quoted CSS selectors cannot ride inside single-quoted
+curl -d — use --data @heredoc-file (cost one debug cycle). SSM bastion
+probe scripts: .scratch/ireps-proto/live_*.py (reusable pattern).
+
 ## SENDGRID LIVE END-TO-END — account setup by operator wizard + PR #222 wired, rolled, verified (added 2026-09-15, later)
 
 **Transactional email went live in one session, both halves.** (1) The
