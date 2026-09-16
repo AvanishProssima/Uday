@@ -148,7 +148,14 @@ export function createAppServer(
             for (const action of actions) {
               try {
                 if (action.kind === "fill") {
-                  await page.fill(action.selector, action.value);
+                  // JS-set with input+change events, NOT playwright's
+                  // fill(): IREPS-class pages keep inputs HIDDEN until a
+                  // toggle and fill() times out on hidden elements (the
+                  // proto had to force-fill exactly this way). Events make
+                  // the page's own change handlers see the value.
+                  await page.evaluate(
+                    `(() => { const el = document.querySelector(${JSON.stringify(action.selector)}); if (!el) throw new Error("no element for selector"); el.value = ${JSON.stringify(action.value)}; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); })()`
+                  );
                 } else {
                   // DOM-click the offsetParent-visible copy — pages embed
                   // duplicate controls and the first match is often hidden

@@ -79,7 +79,10 @@ class FakePage implements PageHandle {
         return `invalid ${"reason" in s ? s.reason : "wrong captcha"} not match`;
     }
   }
-  async evaluate<T>(): Promise<T> {
+  async evaluate<T>(script?: string): Promise<T> {
+    if (script && script.includes("dispatchEvent")) {
+      this.actions.push("jsfill");
+    }
     return undefined as T;
   }
   async drainDialogs(): Promise<DialogEvent[]> {
@@ -915,12 +918,9 @@ describe("HTTP surface (#207 routes)", () => {
       if (!page) {
         throw new Error("no page captured");
       }
-      // The relay FakePage MASKS fill values (secret hygiene) — match the prefix.
-      expect(page.actions.some((a) => a.startsWith("fill:#searchtext="))).toBe(
-        true
-      );
-      // Click success is asserted via the API contract (the FakePage's
-      // evaluate hook only records known selectors).
+      // Fill is JS-set now (hidden-input support) — the FakePage records
+      // evaluate scripts containing dispatchEvent as jsfill.
+      expect(page.actions).toContain("jsfill");
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
