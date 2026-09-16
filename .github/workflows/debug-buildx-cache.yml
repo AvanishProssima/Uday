@@ -1,0 +1,23 @@
+name: Debug buildx gha cache
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Env + minimal gha build
+        run: |
+          set -eux
+          echo "ACTIONS_CACHE_SERVICE_TOKEN set: ${ACTIONS_CACHE_SERVICE_TOKEN:+YES}"
+          echo "ACTIONS_RESULTS_URL: ${ACTIONS_RESULTS_URL:-UNSET}"
+          echo "ACTIONS_CACHE_URL: ${ACTIONS_CACHE_URL:-UNSET}"
+          echo "ACTIONS_RUNTIME_TOKEN set: ${ACTIONS_RUNTIME_TOKEN:+YES}"
+          docker buildx version
+          mkdir -p /tmp/ctx
+          printf 'FROM alpine:3.20\nRUN echo hello > /file\n' > /tmp/ctx/Dockerfile
+          docker buildx create --use --driver docker-container --name probe \
+            --driver-opt "env.ACTIONS_CACHE_SERVICE_TOKEN=${ACTIONS_CACHE_SERVICE_TOKEN:-}" \
+            --driver-opt "env.ACTIONS_RESULTS_URL=${ACTIONS_RESULTS_URL:-}"
+          docker buildx build --cache-to type=gha,mode=max,scope=build-aws-tika-probe -t probe:1 /tmp/ctx 2>&1 | tail -40
+          docker buildx build --cache-from type=gha,scope=build-aws-tika-probe -t probe:2 /tmp/ctx 2>&1 | grep -E "CACHED|exporting" || echo "NO CACHED/EXPORT LINES ON SECOND BUILD"
