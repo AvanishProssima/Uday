@@ -63,6 +63,9 @@ class FakePage implements PageHandle {
     return selector !== "#otp";
   }
   async text(): Promise<string> {
+    if (this.navigatedAway) {
+      return this.afterNavigationText;
+    }
     const s = this.next();
     if (!s) {
       return "";
@@ -79,9 +82,23 @@ class FakePage implements PageHandle {
         return `invalid ${"reason" in s ? s.reason : "wrong captcha"} not match`;
     }
   }
+  /** Simulate a click that NAVIGATES: the first evaluate after the flag is
+   * set rejects with playwright's destroyed-context error; text() then
+   * returns the post-navigation content. */
+  destroyContextOnNextEvaluate = false;
+  afterNavigationText = "";
+  private navigatedAway = false;
   async evaluate<T>(script?: string): Promise<T> {
     if (script && script.includes("dispatchEvent")) {
       this.actions.push("jsfill");
+      return undefined as T;
+    }
+    if (this.destroyContextOnNextEvaluate) {
+      this.destroyContextOnNextEvaluate = false;
+      this.navigatedAway = true;
+      throw new Error(
+        "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+      );
     }
     return undefined as T;
   }
@@ -921,6 +938,48 @@ describe("HTTP surface (#207 routes)", () => {
       // Fill is JS-set now (hidden-input support) — the FakePage records
       // evaluate scripts containing dispatchEvent as jsfill.
       expect(page.actions).toContain("jsfill");
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it("a click that NAVIGATES counts as applied — destroyed-context errors are success, and the new page's text is read", async () => {
+    const driver = fakeDriver(() => ({ kind: "loggedIn" }));
+    const server = createAppServer(driver, new Map());
+    await new Promise<void>((resolve) => server.listen(0, () => resolve()));
+    const addr = server.address();
+    if (addr === null || typeof addr === "string") {
+      throw new Error("tcp expected");
+    }
+    const base = `http://127.0.0.1:${addr.port}`;
+    // Arm every page the driver creates (each /fetch makes a fresh FakePage).
+    const origWithSession: typeof driver.withSession =
+      driver.withSession.bind(driver);
+    driver.withSession = ((fn, opts) =>
+      origWithSession((page, capture) => {
+        const fp = page as FakePage;
+        fp.destroyContextOnNextEvaluate = true;
+        fp.afterNavigationText = "IANA coordinate page after navigation";
+        return fn(page, capture);
+      }, opts)) as typeof driver.withSession;
+    try {
+      const res = await fetch(`${base}/fetch`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url: "https://example.com/",
+          actions: [{ type: "click", selector: "a" }],
+        }),
+      });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        outcome: string;
+        content: string;
+        actionsApplied?: string[];
+      };
+      expect(body.outcome).toBe("ok");
+      expect(body.actionsApplied).toEqual(["click"]);
+      expect(body.content).toContain("after navigation");
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
