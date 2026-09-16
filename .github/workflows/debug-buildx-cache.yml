@@ -6,6 +6,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Expose runner runtime env (docker docs pattern)
+        uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
       - name: Env + minimal gha build
         run: |
           set -eux
@@ -19,5 +21,7 @@ jobs:
           docker buildx create --use --driver docker-container --name probe \
             --driver-opt "env.ACTIONS_CACHE_SERVICE_TOKEN=${ACTIONS_CACHE_SERVICE_TOKEN:-}" \
             --driver-opt "env.ACTIONS_RESULTS_URL=${ACTIONS_RESULTS_URL:-}"
-          docker buildx build --cache-to type=gha,mode=max,scope=build-aws-tika-probe -t probe:1 /tmp/ctx 2>&1 | tail -40
-          docker buildx build --cache-from type=gha,scope=build-aws-tika-probe -t probe:2 /tmp/ctx 2>&1 | grep -E "CACHED|exporting" || echo "NO CACHED/EXPORT LINES ON SECOND BUILD"
+          echo "=== build 1 (export) ==="
+          docker buildx build --cache-to type=gha,mode=max,scope=build-aws-probe -t probe:1 /tmp/ctx 2>&1 | tail -15
+          echo "=== build 2 (import — expect CACHED) ==="
+          docker buildx build --cache-from type=gha,scope=build-aws-probe -t probe:2 /tmp/ctx 2>&1 | grep -E "CACHED|exporting|importing" || echo "NO CACHED LINES"
