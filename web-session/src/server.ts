@@ -128,15 +128,31 @@ export function createAppServer(
             page: PageHandle,
             actions: FetchAction[]
           ): Promise<Record<string, unknown>> {
+            // A click that navigates destroys the page's execution context:
+            // evaluate/text calls racing the transition reject with
+            // "Execution context was destroyed" even though the action
+            // SUCCEEDED. Every read after an action must tolerate that.
+            const safeText = async (): Promise<string> => {
+              try {
+                return (await page.text()) ?? "";
+              } catch {
+                await page.waitFor(2_000);
+                try {
+                  return (await page.text()) ?? "";
+                } catch {
+                  return "";
+                }
+              }
+            };
             await page.goto(parsed.toString());
             await page.waitFor(2_000);
             // JS-driven pages (IREPS's tender list, etc.) populate their
             // content AFTER load via XHR — poll until the text stabilizes
             // instead of a fixed sleep (bounded, so slow pages still return).
-            let content = (await page.text()) ?? "";
+            let content = await safeText();
             for (let i = 0; i < 4 && content.length < 2_000; i++) {
               await page.waitFor(1_500);
-              const next = (await page.text()) ?? "";
+              const next = await safeText();
               if (next === content) {
                 break;
               }
@@ -167,21 +183,30 @@ export function createAppServer(
                 applied.push(action.kind);
                 await page.waitFor(2_500);
               } catch (error) {
-                applied.push(`${action.kind}:failed`);
+                if (
+                  /context was destroyed|navigation/i.test(errorText(error))
+                ) {
+                  // The click FIRED and navigated — that is the action
+                  // working, not failing (live-proven: example.com's <a>).
+                  applied.push(action.kind);
+                  await page.waitFor(2_500);
+                } else {
+                  applied.push(`${action.kind}:failed`);
+                }
               }
             }
             if (actions.length > 0) {
-              content = (await page.text()) ?? "";
+              content = await safeText();
               await page.waitFor(2_500);
-              const settled = (await page.text()) ?? "";
+              const settled = await safeText();
               if (settled.length > content.length) {
                 content = settled;
               }
             }
-            const title = await page.title();
+            const title = await page.title().catch(() => "");
             const payload: Record<string, unknown> = {
               outcome: "ok",
-              url: await page.url(),
+              url: await page.url().catch(() => parsed.toString()),
               title,
               content,
               sessionUsed,
