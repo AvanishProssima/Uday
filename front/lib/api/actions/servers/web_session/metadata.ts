@@ -22,7 +22,10 @@ export const WEB_SESSION_TOOLS_METADATA = [
       "JavaScript rendered) and get back its readable content — authenticated " +
       "where a stored login session exists for the page's domain. " +
       "Use this instead of plain fetch when a site blocks bots, needs " +
-      "JavaScript, or needs a login. A login_required outcome names the " +
+      "JavaScript, or needs a login. Pages whose content appears only after " +
+      "an interaction accept `actions` (fill/click, in order, after load) — " +
+      "e.g. IREPS tenders: fetch anonymSearch.do with a click on " +
+      "input[value='Show Results']. A login_required outcome names the " +
       "configured site whose session expired — run web_session_login_start " +
       "for that site, complete the relay, and fetch again.",
     schema: {
@@ -36,6 +39,36 @@ export const WEB_SESSION_TOOLS_METADATA = [
         .describe(
           "Request a screenshot of the rendered page alongside the text " +
             "(default false — ask when layout or visuals matter)"
+        ),
+      actions: z
+        .array(
+          z.union([
+            z.object({
+              type: z.literal("fill"),
+              selector: z
+                .string()
+                .max(300)
+                .describe("CSS selector of the input"),
+              value: z
+                .string()
+                .max(300)
+                .describe("Text to type into the input"),
+            }),
+            z.object({
+              type: z.literal("click"),
+              selector: z
+                .string()
+                .max(300)
+                .describe("CSS selector of the button/control to click"),
+            }),
+          ])
+        )
+        .max(8)
+        .optional()
+        .describe(
+          "Optional form interactions applied to the loaded page, in order, " +
+            "before the content is read (for pages whose data appears only " +
+            "after a fill/click)"
         ),
     },
     stake: "never_ask",

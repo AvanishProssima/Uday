@@ -106,6 +106,7 @@ export function createAppServer(
           return send(400, { outcome: "error", error: "only http(s) urls" });
         }
         const wantScreenshot = body.screenshot === true;
+        const actions = parseFetchActions(body.actions);
 
         // Hydrate the stored session when the URL belongs to a configured
         // site that has one; otherwise a bare session (the fetch itself runs
@@ -119,19 +120,58 @@ export function createAppServer(
         const sessionUsed = relay !== undefined;
         try {
           const result = await (relay
-            ? relay.withLoginSession(runFetch)
-            : driver.withSession((page) => runFetch(page)));
+            ? relay.withLoginSession((page) => runFetch(page, actions))
+            : driver.withSession((page) => runFetch(page, actions)));
           return send(200, result);
 
           async function runFetch(
-            page: PageHandle
+            page: PageHandle,
+            actions: FetchAction[]
           ): Promise<Record<string, unknown>> {
             await page.goto(parsed.toString());
             await page.waitFor(2_000);
-            const [title, content] = await Promise.all([
-              page.title(),
-              page.text(),
-            ]);
+            // JS-driven pages (IREPS's tender list, etc.) populate their
+            // content AFTER load via XHR — poll until the text stabilizes
+            // instead of a fixed sleep (bounded, so slow pages still return).
+            let content = (await page.text()) ?? "";
+            for (let i = 0; i < 4 && content.length < 2_000; i++) {
+              await page.waitFor(1_500);
+              const next = (await page.text()) ?? "";
+              if (next === content) {
+                break;
+              }
+              content = next;
+            }
+            // Form interaction AFTER the content settle: the actions run on
+            // the fully-loaded page, then the post-action content is read.
+            const applied: string[] = [];
+            for (const action of actions) {
+              try {
+                if (action.kind === "fill") {
+                  await page.fill(action.selector, action.value);
+                } else {
+                  // DOM-click the offsetParent-visible copy — pages embed
+                  // duplicate controls and the first match is often hidden
+                  // (the adapter's proven probe-step5c pattern).
+                  await page.evaluate(
+                    `(() => { const b = document.querySelectorAll(${JSON.stringify(action.selector)}); const v = Array.from(b).find(x => x.offsetParent) || b[0]; if (!v) throw new Error("no element for selector"); v.click(); })()`
+                  );
+                }
+                applied.push(action.kind);
+                await page.waitFor(2_500);
+              } catch (error) {
+                applied.push(`${action.kind}:failed`);
+              }
+            }
+            if (actions.length > 0) {
+              content = (await page.text()) ?? "";
+              await page.waitFor(2_500);
+              const settled = (await page.text()) ?? "";
+              if (settled.length > content.length) {
+                content = settled;
+              }
+            }
+            const title = await page.title();
             const payload: Record<string, unknown> = {
               outcome: "ok",
               url: await page.url(),
@@ -139,6 +179,9 @@ export function createAppServer(
               content,
               sessionUsed,
             };
+            if (actions.length > 0) {
+              payload.actionsApplied = applied;
+            }
             if (wantScreenshot) {
               const png = await page.screenshot();
               payload.screenshot = {
@@ -174,6 +217,47 @@ export function createAppServer(
 }
 
 const MAX_BODY_BYTES = 8 * 1024;
+const MAX_FETCH_ACTIONS = 8;
+const MAX_ACTION_STRING = 300;
+
+export type FetchAction =
+  | { kind: "fill"; selector: string; value: string }
+  | { kind: "click"; selector: string };
+
+/**
+ * Parses the optional /fetch `actions` array (JS-driven pages need a fill or
+ * click before their content exists). Anything malformed is DROPPED, not
+ * fatal — a fetch with garbage actions still returns the plain page. Selectors
+ * and values are length-capped; at most MAX_FETCH_ACTIONS run.
+ */
+function parseFetchActions(raw: unknown): FetchAction[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const out: FetchAction[] = [];
+  for (const item of raw.slice(0, MAX_FETCH_ACTIONS)) {
+    if (typeof item !== "object" || item === null) {
+      continue;
+    }
+    const rec = item as Record<string, unknown>;
+    const kind =
+      rec.type === "fill" ? "fill" : rec.type === "click" ? "click" : null;
+    const selector = String(rec.selector ?? "").slice(0, MAX_ACTION_STRING);
+    if (!kind || !selector) {
+      continue;
+    }
+    if (kind === "fill") {
+      const value = String(rec.value ?? "").slice(0, MAX_ACTION_STRING);
+      if (!value) {
+        continue;
+      }
+      out.push({ kind, selector, value });
+    } else {
+      out.push({ kind, selector });
+    }
+  }
+  return out;
+}
 
 function readJsonBody(
   req: NodeJS.ReadableStream & { destroy?: () => void }

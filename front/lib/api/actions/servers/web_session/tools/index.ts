@@ -76,13 +76,18 @@ function loginStateResult<T extends { state: WebSessionLoginState }>(
 }
 
 async function handleFetch(
-  { url, screenshot }: { url: string; screenshot?: boolean },
+  {
+    url,
+    screenshot,
+    actions,
+  }: { url: string; screenshot?: boolean; actions?: unknown },
   _extra: ToolHandlerExtra
 ): Promise<HandlerResult> {
   try {
     const res: WebSessionFetchResponse = await webSessionClient.fetch(
       url,
-      screenshot
+      screenshot,
+      actions
     );
     if (res.outcome === "error") {
       return textResult(res);
@@ -103,6 +108,7 @@ async function handleFetch(
       url: res.url,
       title: res.title,
       sessionUsed: res.sessionUsed,
+      ...(res.actionsApplied ? { actionsApplied: res.actionsApplied } : {}),
       content: truncated
         ? res.content.slice(0, MAX_CONTENT_CHARS) +
           "\n[... truncated — fetch a narrower page or a screenshot]"
