@@ -304,10 +304,19 @@ jobs:
           # The runner's default buildx builder uses the `docker` driver,
           # which cannot export type=gha cache — switch to a per-job
           # docker-container driver builder first (Depot's builders handle
-          # gha cache natively, no bootstrap needed there).
+          # gha cache natively, no bootstrap needed there). The Actions
+          # cache token/results vars are NOT auto-forwarded into a manually
+          # created builder (docker docs: "the variables must be manually
+          # exposed"; hit live 2026-09-16 — builds green but ZERO cache
+          # entries, no export step) — pass them via driver-opt.
           if [ "${ENGINE_ARGS[0]}" = "docker" ]; then
-            docker buildx create --use --driver docker-container --name buildx-gha >/dev/null 2>&1 \
-              || docker buildx use buildx-gha
+            docker buildx create --use --driver docker-container --name buildx-gha \
+              --driver-opt "env.ACTIONS_CACHE_SERVICE_TOKEN=${ACTIONS_CACHE_SERVICE_TOKEN:-}" \
+              --driver-opt "env.ACTIONS_RESULTS_URL=${ACTIONS_RESULTS_URL:-}" \
+              >/dev/null 2>&1 || docker buildx use buildx-gha
+            if [ -z "${ACTIONS_CACHE_SERVICE_TOKEN:-}" ]; then
+              echo "::notice::ACTIONS_CACHE_SERVICE_TOKEN absent - gha cache will no-op (cost only, never correctness)"
+            fi
           fi
 
           "${ENGINE_ARGS[@]}" \
@@ -376,10 +385,17 @@ jobs:
           )
           # The default `docker`-driver builder cannot export type=gha cache;
           # switch to a per-job docker-container driver builder first (Depot
-          # builders handle gha cache natively).
+          # builders handle gha cache natively). Token forwarding via
+          # driver-opt as above — see the front step's comment for the
+          # live-caught reason.
           if [ "${ENGINE_ARGS[0]}" = "docker" ]; then
-            docker buildx create --use --driver docker-container --name buildx-gha >/dev/null 2>&1 \
-              || docker buildx use buildx-gha
+            docker buildx create --use --driver docker-container --name buildx-gha \
+              --driver-opt "env.ACTIONS_CACHE_SERVICE_TOKEN=${ACTIONS_CACHE_SERVICE_TOKEN:-}" \
+              --driver-opt "env.ACTIONS_RESULTS_URL=${ACTIONS_RESULTS_URL:-}" \
+              >/dev/null 2>&1 || docker buildx use buildx-gha
+            if [ -z "${ACTIONS_CACHE_SERVICE_TOKEN:-}" ]; then
+              echo "::notice::ACTIONS_CACHE_SERVICE_TOKEN absent - gha cache will no-op (cost only, never correctness)"
+            fi
           fi
 
           "${ENGINE_ARGS[@]}" \
