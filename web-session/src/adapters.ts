@@ -293,12 +293,21 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
     async isLoggedIn(page) {
       await page.goto(IREPS_LOGIN_URL);
       await page.waitFor(2_000);
-      // Positive evidence only: the login form (mobile/captcha fields)
-      // means NOT logged in; a logged-in session renders the tender search
-      // content instead. A blank/error page must read NOT logged in.
-      const loginFormVisible =
-        (await page.isVisible("#mobileNo")) || (await page.isVisible("#otp"));
-      if (loginFormVisible) {
+      // Ground truth from the logged-in proto (step2_results.json): IREPS
+      // KEEPS the guestLogin.do URL after login but flips the document
+      // TITLE "Login-Indian Railways…" → "Search-Indian Railways…". The
+      // login FORM can still render on the same page, so form visibility
+      // alone false-expired live sessions (hit live 2026-09-16) — title
+      // first, then the old positive-evidence fallbacks.
+      const title = (await page.title()) ?? "";
+      if (/login/i.test(title)) {
+        return false;
+      }
+      if (/search|tender/i.test(title)) {
+        return true;
+      }
+      // Title-less/broken pages: the OTP step only renders pre-login.
+      if (await page.isVisible("#otp")) {
         return false;
       }
       const text = (await page.text()) ?? "";
