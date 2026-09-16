@@ -64,8 +64,14 @@ function wrapPage(page: Page): PageHandle {
         .isVisible()
         .catch(() => false),
     text: () =>
+      // IIFE form is REQUIRED here: Browserless's playwright evaluates a
+      // bare arrow-function STRING to a function object it never calls —
+      // text() silently returned undefined on EVERY page since creation
+      // (titles worked, content came back empty; hit live 2026-09-16). The
+      // immediately-invoked form is the one the adapter's working evaluate
+      // calls already use.
       page.evaluate<string>(
-        "() => document.body.innerText.replace(/\\s+/g, ' ')"
+        "(() => { return document.body.innerText.replace(/\\s+/g, ' '); })()"
       ),
     evaluate: <T>(script: string) => page.evaluate<T>(script),
     drainDialogs: async () => {
