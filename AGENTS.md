@@ -39,10 +39,30 @@ docker-container builder; Depot takes the same flags natively.
 **Live proof on the merge push (7021fd6):** resolve logged
 "9 component(s) from 4 changed file(s) (3 not image inputs)" with
 per-component `build-aws.yml self-change` provenance → full matrix
-(correct self-rule); tika+litellm succeeded WITH cache flags. The
-follow-up docs-only push exercised the `[]` arm (see #233). Replay
-projection: ECR 2,420 → ~470 min over the baseline window (~80% off
-that workflow; ~half total CI) before cache savings stack on top.
+(correct self-rule). **The [] arm is GREEN live**: docs-only push
+b50c89a → `0 component(s) from 1 changed file(s)` → build-and-push
+SKIPPED → run success in ~15s (was ~83 billed min — the 12-of-29
+waste class is dead). **Real merges already flowing through it**:
+PR #235 (web-session-only) → resolve + ONE image, 1m23s total.
+Replay projection: ECR 2,420 → ~470 min over the baseline window
+(~80% off that workflow; ~half total CI) before cache savings stack.
+
+**Two live-caught runner bugs fixed same session (the reason the
+"make no mistakes" bar needs live legs):** (1) **GitHub FAILS a run
+at ~15s when a job's matrix evaluates to []** — it is NOT a skip;
+fixed with job-level `if: matrix != '[]'` (83be5fb, verified green
+on the next docs push). (2) **The gha cache flags were SILENTLY
+INERT**: shell run: steps receive NONE of the four cache-service
+env vars on these runners (token lives only in the runner's
+node/action context) — three full matrices exported ZERO cache with
+no error. Diagnosed with a 20s dispatched probe workflow; fixed by
+the docker-docs bridge `crazy-max/ghaction-github-runtime@v4`
+(SHA-pinned) + forwarding all four vars via driver-opt (a34003b).
+Verified end-to-end: real cache scopes seeded
+(index-build-aws-{tika,web-session,litellm,…}) and a dispatched
+tika rebuild logged `importing cache manifest from gha` +
+`exporting to GitHub Actions Cache`. One-time arc cost ≈ 220 min
+(3 extra matrices + probes); steady-state unchanged.
 
 **Deliberately NOT done (recorded on #229):** no workflow-level
 cancel-in-progress — a canceled run's components are NOT covered by
@@ -55,24 +75,26 @@ change with no repo change needs a dispatch (#233 note).
 **Gotchas:** harness stdin must be file-redirected, NEVER piped into
 the assert-wrapper function — a pipeline member runs in a subshell,
 RC/OUT/ERR never reach the assertions (stale-value trap, cost one
-debug cycle). **GitHub Actions FAILS a run (no job, failure at ~15s)
-when a job's matrix evaluates to an empty array — it is NOT a skip**;
-guard with job-level `if: needs.<job>.outputs.matrix != '[]'` (hit
-live on the first docs-only push post-merge; fix 83be5fb). `docker
-buildx build` on runners uses the docker
-driver — silently CANNOT --cache-to type=gha; create+use a
-docker-container builder first. bash `case` pattern quoting: an
-unbalanced quote inside a pattern inverts parser state and explodes
-many lines later (write membership loops, not clever patterns).
+debug cycle). bash `case` pattern quoting: an unbalanced quote
+inside a pattern inverts parser state and explodes many lines later
+(write membership loops, not clever patterns). **python-heredoc edit
+scripts MUST assert per-anchor occurrence counts AND re-verify the
+file changed before commit** — one edit pass no-op'd on a decorative
+-comment mismatch while the commit message claimed the fix (caught
+by git show --stat; the follow-up commit carries the real change).
 billed-minutes ground truth = SUM OF JOB minutes via the Actions
-jobs API, not run wall-clock; `--jq` with `--json` on `gh run list`
-chokes on some filter syntax — dump JSON to a file and post-process.
-`gh issue edit --body` round-trips the body through `--json body -q`
-+ sed (amend criteria in place).
+jobs API, not run wall-clock; `gh run list --workflow` name matching
+is exact (truncations 404); `gh api --jq` takes no `-r`. `gh issue
+edit --body` round-trips via `--json body -q` + sed. workflow_dispatch
+404s for workflows not on the DEFAULT branch. gh pr merge auto-closed
+#231/#232 at merge via commit-message keywords even though the PR
+body said live-close — keep the TWO texts consistent (the documented
+premature-close gotcha, self-inflicted variant).
 
 **Next:** #233 — ≥2 days of pushes measured with the identical
-job-sum method vs the 501/day baseline, ECR `latest` convergence
-check after a multi-push day, then close #229 on evidence.
+job-sum method vs the 501/day baseline (.scratch/ci-cost/
+measure_billed_minutes.py), ECR `latest` convergence check after a
+multi-push day, then close #229 on evidence.
 
 ## IREPS LOGIN FULLY WORKING LIVE — the "same error again" root-caused to SILENT success; #ver auto-solve shipped (PR #226) (added 2026-09-16)
 
