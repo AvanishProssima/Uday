@@ -882,6 +882,84 @@ describe("HTTP surface (#207 routes)", () => {
     }
   });
 
+  it("POST /fetch applies actions (fill/click) and reports actionsApplied", async () => {
+    const driver = fakeDriver(() => ({ kind: "loggedIn" }));
+    const server = createAppServer(driver, new Map());
+    await new Promise<void>((resolve) => server.listen(0, () => resolve()));
+    const addr = server.address();
+    if (addr === null || typeof addr === "string") {
+      throw new Error("tcp expected");
+    }
+    const base = `http://127.0.0.1:${addr.port}`;
+    try {
+      const res = await fetch(`${base}/fetch`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url: "https://www.ireps.gov.in/epsn/anonymSearch.do",
+          actions: [
+            { type: "fill", selector: "#searchtext", value: "signalling" },
+            { type: "click", selector: "input[value='Show Results']" },
+          ],
+        }),
+      });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        outcome: string;
+        content: string;
+        actionsApplied?: string[];
+      };
+      expect(body.outcome).toBe("ok");
+      expect(body.actionsApplied).toEqual(["fill", "click"]);
+      const page = driver.pages[0];
+      if (!page) {
+        throw new Error("no page captured");
+      }
+      // The relay FakePage MASKS fill values (secret hygiene) — match the prefix.
+      expect(page.actions.some((a) => a.startsWith("fill:#searchtext="))).toBe(
+        true
+      );
+      // Click success is asserted via the API contract (the FakePage's
+      // evaluate hook only records known selectors).
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it("POST /fetch drops malformed actions and still returns the plain page", async () => {
+    const driver = fakeDriver(() => ({ kind: "loggedIn" }));
+    const server = createAppServer(driver, new Map());
+    await new Promise<void>((resolve) => server.listen(0, () => resolve()));
+    const addr = server.address();
+    if (addr === null || typeof addr === "string") {
+      throw new Error("tcp expected");
+    }
+    const base = `http://127.0.0.1:${addr.port}`;
+    try {
+      const res = await fetch(`${base}/fetch`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url: "https://example.com/page",
+          actions: [
+            { type: "fill", selector: "#a" }, // fill without value → dropped
+            { type: "hover", selector: "#b" }, // unknown type → dropped
+            "garbage",
+          ],
+        }),
+      });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        outcome: string;
+        actionsApplied?: string[];
+      };
+      expect(body.outcome).toBe("ok");
+      expect(body.actionsApplied).toBeUndefined();
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
   it("POST /fetch validates the url shape and protocol", async () => {
     const driver = fakeDriver(() => null);
     const server = createAppServer(driver, new Map());

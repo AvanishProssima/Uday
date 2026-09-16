@@ -89,8 +89,39 @@ describe("web_session_fetch", () => {
     }
     expect(mockedClient.fetch).toHaveBeenCalledWith(
       "https://www.ireps.gov.in/epsn/anonymSearch.do",
+      undefined,
       undefined
     );
+  });
+
+  it("passes actions through to the sidecar", async () => {
+    mockedClient.fetch.mockResolvedValue({
+      outcome: "ok",
+      url: "https://www.ireps.gov.in/epsn/anonymSearch.do",
+      title: "Search",
+      content: "# tender rows after click",
+      sessionUsed: true,
+      actionsApplied: ["click"],
+    });
+    const actions = [
+      { type: "click" as const, selector: "input[value='Show Results']" },
+    ];
+    const result = await callTool("web_session_fetch", {
+      url: "https://www.ireps.gov.in/epsn/anonymSearch.do",
+      actions,
+    });
+    expect(result.isOk()).toBe(true);
+    expect(mockedClient.fetch).toHaveBeenCalledWith(
+      "https://www.ireps.gov.in/epsn/anonymSearch.do",
+      undefined,
+      actions
+    );
+    if (result.isOk()) {
+      const parsed = JSON.parse(textOf(result.value)) as {
+        actionsApplied?: string[];
+      };
+      expect(parsed.actionsApplied).toEqual(["click"]);
+    }
   });
 
   it("includes the screenshot as an image content block when requested", async () => {
