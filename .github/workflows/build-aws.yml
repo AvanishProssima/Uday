@@ -5,7 +5,14 @@
 # engine, but auth is GitHub OIDC → IAM role (B3's gha_build role, no
 # long-lived keys) and the registry is ECR.
 #
-# Trigger: workflow_dispatch (one component at a time) or push to main (all).
+# Trigger: workflow_dispatch (one component at a time) or push to main.
+# A push builds ONLY the components whose inputs changed (#229/#231): the
+# resolve-components job diffs before..after and maps changed files to
+# components via infra/aws/scripts/resolve_build_components.sh (mapping
+# derived from each Dockerfile's COPY surface, locked by its harness).
+# Docs/infra-only pushes resolve [] and skip every build job; degenerate
+# diffs (all-zeros before-SHA, unreachable history) fall back to the FULL
+# matrix — the failure mode is today's full build, never a skipped image.
 # Front is special-cased to build TWO targets (workers + front-api) from a
 # single Dockerfile, mirroring action.yml:187-240 — same image, two ECR tags.
 # litellm is a THIN build: pinned upstream digest + baked litellm/config.yaml
@@ -46,20 +53,70 @@ env:
   ECR_NAMESPACE: dust
 
 jobs:
-  # On a main push with no explicit component, fan out to every service.
+  # Resolve WHICH components this event needs to build (#229/#231). A
+  # docs/infra-only push resolves [] and every build job skips (12 of 29
+  # baseline pushes). Degenerate push diffs fall back to the FULL matrix:
+  # the failure mode is today's full build, never a silently skipped image.
+  # `latest` for untouched components stays at the last commit that built
+  # them — correct, because their image inputs did not change.
   resolve-components:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set.outputs.matrix }}
     steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          # Enough history for the before..after push diff; a before older
+          # than this fails the diff and falls back to the full matrix.
+          fetch-depth: 50
       - id: set
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          COMPONENT: ${{ inputs.component }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
-            echo 'matrix=["front-api","front-workers","core","connectors","oauth","egress-proxy","litellm","tika","web-session"]' >> "$GITHUB_OUTPUT"
+          RESOLVER="infra/aws/scripts/resolve_build_components.sh"
+          ZERO_SHA="0000000000000000000000000000000000000000"
+          FALLBACK=0
+
+          if [ "$EVENT_NAME" != "push" ]; then
+            # Dispatch: the one chosen component, validated by the resolver
+            # (an unknown name fails THIS job — a typo can't build nothing).
+            if ! MATRIX="$("$RESOLVER" --component "$COMPONENT")"; then
+              echo "::error::unknown component '$COMPONENT'"
+              exit 1
+            fi
+            REASON="dispatched build of '$COMPONENT'"
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "$ZERO_SHA" ]; then
+            FALLBACK=1
+            REASON="degenerate before-SHA (new tip / force-push)"
+          elif ! FILES="$(git diff --name-only "$BEFORE" "$AFTER")"; then
+            FALLBACK=1
+            REASON="push diff unavailable (before-SHA outside the shallow fetch)"
+          elif MATRIX="$(printf '%s\n' "$FILES" | "$RESOLVER" --push)"; then
+            REASON="push diff resolved by the mapping (per-component provenance in the log above)"
           else
-            # Single dispatched component → one-element matrix.
-            echo "matrix=[\"${{ inputs.component }}\"]" >> "$GITHUB_OUTPUT"
+            FALLBACK=1
+            REASON="resolver error on the changed-file list"
           fi
+
+          if [ "$FALLBACK" -eq 1 ]; then
+            MATRIX="$("$RESOLVER" --all)"
+            REASON="$REASON — building the FULL matrix (fail-safe)"
+          fi
+
+          echo "Resolved build matrix: $MATRIX"
+          echo "Reason: $REASON"
+          {
+            echo "### build-aws component resolution"
+            echo
+            echo '```'
+            echo "matrix: $MATRIX"
+            echo "reason: $REASON"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "matrix=${MATRIX}" >> "$GITHUB_OUTPUT"
 
   build-and-push:
     needs: resolve-components
@@ -222,9 +279,35 @@ jobs:
           else
             ENGINE_ARGS=(depot build --project "$DEPOT_PROJECT_ID")
           fi
+
+          # GHA layer cache (#232): warm builds across runs. One scope per
+          # component; the two front targets SHARE a scope (same Dockerfile,
+          # same base stages — the second job inherits the first's deps
+          # layers). mode=max exports intermediate (dependency/vendor) stages,
+          # not just the final image — that is where the reusable minutes
+          # live. Storage is free (the Actions cache bills no minutes; 10GB
+          # repo-wide LRU — cold streaks may evict, partial hits still win).
+          CACHE_SCOPE="build-aws-${{ matrix.component }}"
+          if [ "${{ matrix.component }}" = "front-api" ] || [ "${{ matrix.component }}" = "front-workers" ]; then
+            CACHE_SCOPE="build-aws-front"
+          fi
+          CACHE_ARGS=(
+            --cache-from "type=gha,scope=${CACHE_SCOPE}"
+            --cache-to "type=gha,mode=max,scope=${CACHE_SCOPE}"
+          )
+          # The runner's default buildx builder uses the `docker` driver,
+          # which cannot export type=gha cache — switch to a per-job
+          # docker-container driver builder first (Depot's builders handle
+          # gha cache natively, no bootstrap needed there).
+          if [ "${ENGINE_ARGS[0]}" = "docker" ]; then
+            docker buildx create --use --driver docker-container --name buildx-gha >/dev/null 2>&1 \
+              || docker buildx use buildx-gha
+          fi
+
           "${ENGINE_ARGS[@]}" \
             --platform linux/amd64 \
             --provenance=false \
+            "${CACHE_ARGS[@]}" \
             --target "$TARGET" \
             -f ./dockerfiles/front.Dockerfile \
             -t ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.short_sha }} \
@@ -274,9 +357,29 @@ jobs:
           else
             ENGINE_ARGS=(depot build --project "$DEPOT_PROJECT_ID")
           fi
+
+          # GHA layer cache (#232) — same contract as the front dual-target
+          # step above (same CACHE_SCOPE shape): per-component scope, mode=max,
+          # gha storage (free, 10GB repo-wide LRU). For the single-target
+          # components the high-value stages are core/oauth's cargo deps and
+          # the Node workspaces' node_modules stages.
+          CACHE_SCOPE="build-aws-${{ matrix.component }}"
+          CACHE_ARGS=(
+            --cache-from "type=gha,scope=${CACHE_SCOPE}"
+            --cache-to "type=gha,mode=max,scope=${CACHE_SCOPE}"
+          )
+          # The default `docker`-driver builder cannot export type=gha cache;
+          # switch to a per-job docker-container driver builder first (Depot
+          # builders handle gha cache natively).
+          if [ "${ENGINE_ARGS[0]}" = "docker" ]; then
+            docker buildx create --use --driver docker-container --name buildx-gha >/dev/null 2>&1 \
+              || docker buildx use buildx-gha
+          fi
+
           "${ENGINE_ARGS[@]}" \
             --platform linux/amd64 \
             --provenance=false \
+            "${CACHE_ARGS[@]}" \
             -f "./dockerfiles/${DOCKERFILE}" \
             -t ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.short_sha }} \
             -t ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.long_sha }} \

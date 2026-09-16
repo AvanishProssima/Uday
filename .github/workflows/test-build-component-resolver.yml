@@ -1,0 +1,54 @@
+# CI cost (#229/#230) - run the build-component resolver harness.
+#
+# build-aws.yml resolves WHICH images a push builds from each Dockerfile's
+# COPY surface (infra/aws/scripts/resolve_build_components.sh). This is the
+# CI wiring for that mapping's tripwire: the harness's Dockerfile-
+# introspection case fails when a Dockerfile gains a build input the
+# mapping doesn't cover (stale-image risk), so any change to the resolver,
+# the harness, or ANY ECR Dockerfile must run it.
+#
+# Cheap by design: one ~30s job, only on relevant path changes; nothing
+# publishes from here.
+name: Test build component resolver
+
+on:
+  pull_request:
+    paths:
+      - infra/aws/scripts/resolve_build_components.sh
+      - infra/aws/scripts/test_resolve_build_components.sh
+      - dockerfiles/front.Dockerfile
+      - dockerfiles/core.Dockerfile
+      - dockerfiles/oauth.Dockerfile
+      - dockerfiles/connectors.Dockerfile
+      - dockerfiles/web-session.Dockerfile
+      - dockerfiles/egress-proxy.Dockerfile
+      - dockerfiles/litellm.Dockerfile
+      - dockerfiles/tika.Dockerfile
+      - .github/workflows/test-build-component-resolver.yml
+  push:
+    branches: [main]
+    paths:
+      - infra/aws/scripts/resolve_build_components.sh
+      - infra/aws/scripts/test_resolve_build_components.sh
+      - dockerfiles/front.Dockerfile
+      - dockerfiles/core.Dockerfile
+      - dockerfiles/oauth.Dockerfile
+      - dockerfiles/connectors.Dockerfile
+      - dockerfiles/web-session.Dockerfile
+      - dockerfiles/egress-proxy.Dockerfile
+      - dockerfiles/litellm.Dockerfile
+      - dockerfiles/tika.Dockerfile
+      - .github/workflows/test-build-component-resolver.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resolver-harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Run resolver mapping harness
+        run: bash infra/aws/scripts/test_resolve_build_components.sh
