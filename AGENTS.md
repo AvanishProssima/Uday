@@ -188,6 +188,52 @@ wiped by the adapter's stale-drain.
 two of my OCR readings were wrong, which is the design working); then
 closing evidence on #206/#207; #209 runbook + log audit tail.
 
+## BROWSERLESS SWITCHED + FULL IREPS LOGIN PROVEN LIVE — OTP accepted end-to-end; site-side OTP-send cap is the only residue (added 2026-09-16, later)
+
+**The quota wall, the key switch, and the first full programmatic login.**
+Browserless free-plan units exhausted mid-verification (401 on EVERY
+connect — account-wide, takes down platform browse too; the operator
+upgraded + switched account). Key rotation ran the documented single-point
+path: operator staged `DUST_MANAGED_BROWSERLESS_API_KEY` in
+`.env.aws-prod-d2.local` (masked sha256 fingerprint before/after — the file
+silently NOT saving cost one round-trip; fingerprint, not content, is the
+verification) → populate both families (ONE source value feeds sidecar
+`BROWSERLESS_API_KEY` + front `DUST_MANAGED_BROWSERLESS_API_KEY`) → roll
+web-session + front-api + front-workers. Verified with a real session:
+example.com via residential-IN sticky → exit IP 152.58.106.158 (Jio).
+Browserless hosts are SHARED (not account-tied) — production-sfo stays
+valid across accounts, no base-URL change.
+
+**LIVE: `login_start` (auto-solve, no captcha) → OTP 513773 accepted →
+`{"state":"logged_in","lastLoggedInAt":"2026-09-16T12:18:39.691Z"}`** — the
+first complete end-to-end. Then the next `/login/status` FALSE-EXPIRED it:
+`isLoggedIn` checked #mobileNo/#otp visibility, but IREPS KEEPS
+guestLogin.do after login and flips only the document TITLE
+"Login-Indian Railways…" → "Search-Indian Railways…" (ground truth:
+step2_results.json landingTitle). verify() deleted a good jar. Fix: PR
+#235 title-first liveness (rolled, b3ce38a5 == ECR latest). Also shipped
+in the same window: PR #228 (text() ?? "" — a tunnel failure left
+page.text() undefined and crashed classification with a raw TypeError;
+the "Cannot read properties of undefined (reading 'match')" in
+/login/status was this), PR #227 (docs).
+
+**Residue (site-side, not ours):** IREPS now refuses further OTP sends
+with "Maximum OTP limit exceeded." — today's debugging consumed the
+per-mobile cap (evidence says ~2/day, despite the page's "two times in an
+hour" text). The adapter handled it exactly as designed: verbatim relay,
+throttle classification, budget refund, human fallback. The SAME OTP is
+valid all day, so after the site's reset one `login_start` re-delivers it.
+
+**Gotchas:** the operator changed the host's AWS default at least once
+mid-session — an assume-role that worked minutes earlier failed with
+"assumed-role … is not authorized to assume" (the ambient identity WAS the
+target role → chaining denied); re-check `aws sts get-caller-identity`
+before assuming. botocore Session() picks up exported AWS_* env — do NOT
+re-assume inside a script when the shell already exported deploy creds
+(chained STS is always denied). A cancelled Bash run can still have
+triggered its earlier commands (the cancelled live_cycle START consumed an
+OTP send).
+
 ## SENDGRID LIVE END-TO-END — account setup by operator wizard + PR #222 wired, rolled, verified (added 2026-09-15, later)
 
 **Transactional email went live in one session, both halves.** (1) The
