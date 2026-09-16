@@ -174,14 +174,9 @@ done
   done
 } >&2
 
-# Emit in canonical order.
-first=1
-printf '['
+# Emit in canonical order (reuse emit_matrix).
+ORDERED=()
 for c in $CANONICAL; do
-  if [ -n "${SELECTED_MAP[$c]:-}" ]; then
-    [ "$first" -eq 0 ] && printf ','
-    printf '"%s"' "$c"
-    first=0
-  fi
+  if [ -n "${SELECTED_MAP[$c]:-}" ]; then ORDERED+=("$c"); fi
 done
-printf ']\n'
+emit_matrix "${ORDERED[@]}"

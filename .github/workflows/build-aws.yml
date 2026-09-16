@@ -359,13 +359,14 @@ jobs:
           fi
 
           # GHA layer cache (#232) — same contract as the front dual-target
-          # step above: per-component scope, mode=max, gha storage (free,
-          # 10GB repo-wide LRU). For the single-target components the
-          # high-value stages are core/oauth's cargo deps and the Node
-          # workspaces' node_modules stages.
+          # step above (same CACHE_SCOPE shape): per-component scope, mode=max,
+          # gha storage (free, 10GB repo-wide LRU). For the single-target
+          # components the high-value stages are core/oauth's cargo deps and
+          # the Node workspaces' node_modules stages.
+          CACHE_SCOPE="build-aws-${{ matrix.component }}"
           CACHE_ARGS=(
-            --cache-from "type=gha,scope=build-aws-${{ matrix.component }}"
-            --cache-to "type=gha,mode=max,scope=build-aws-${{ matrix.component }}"
+            --cache-from "type=gha,scope=${CACHE_SCOPE}"
+            --cache-to "type=gha,mode=max,scope=${CACHE_SCOPE}"
           )
           # The default `docker`-driver builder cannot export type=gha cache;
           # switch to a per-job docker-container driver builder first (Depot

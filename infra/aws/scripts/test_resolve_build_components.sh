@@ -18,6 +18,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RESOLVER="$SCRIPT_DIR/resolve_build_components.sh"
 
+# case 24 validates JSON via python3 and introspects the Dockerfiles —
+# fail loud and early if it is absent (deploy_gate precheck idiom).
+command -v python3 >/dev/null 2>&1 || {
+  echo "python3 is required (JSON validation + Dockerfile introspection)" >&2
+  exit 1
+}
+
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 FILES="$TMP/changed-files.txt"
@@ -205,6 +212,87 @@ run_resolver --push <"$FILES"
 expect_exit_zero
 expect_json_valid
 
+echo "-- case 24: Dockerfile COPY surfaces introspected — every repo input a"
+echo "            Dockerfile consumes must map to (at least) that image's"
+echo "            components — the spec's user-story-17 tripwire"
+if python3 - "$RESOLVER" <<'PYEOF'
+import json, re, subprocess, sys, os
+
+resolver = sys.argv[1]
+repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(resolver)))))
+
+# Dockerfile -> the ECR components build-aws produces from it.
+df_components = {
+    "front.Dockerfile": {"front-api", "front-workers"},
+    "core.Dockerfile": {"core"},
+    "oauth.Dockerfile": {"oauth"},
+    "connectors.Dockerfile": {"connectors"},
+    "web-session.Dockerfile": {"web-session"},
+    "egress-proxy.Dockerfile": {"egress-proxy"},
+    "litellm.Dockerfile": {"litellm"},
+    "tika.Dockerfile": set(),  # digest-pinned thin build: no repo COPY inputs
+}
+
+copy_re = re.compile(r"^(COPY|ADD)\s+(.*)$", re.I)
+failures = 0
+checked = 0
+for df, expected in df_components.items():
+    path = os.path.join(repo, "dockerfiles", df)
+    if not os.path.isfile(path):
+        print(f"  FAIL: {df} not found")
+        failures += 1
+        continue
+    for line in open(path, encoding="utf-8", errors="replace"):
+        line = line.strip()
+        m = copy_re.match(line)
+        if not m:
+            continue
+        rest = m.group(2).split()
+        # --from=<stage> copies BETWEEN build stages — its sources are
+        # container paths, not repo-context inputs. Skip the whole line.
+        if any(a.startswith("--from=") for a in rest):
+            continue
+        rest = [a for a in rest if not a.startswith("--")]
+        if len(rest) < 2:
+            continue
+        sources = rest[:-1]  # last token is the destination
+        for src in sources:
+            # URLs are not repo-context inputs.
+            if "://" in src:
+                continue
+            src = src.lstrip("/")          # the repo's Dockerfiles use leading /
+            src = src.rstrip("/")          # normalize dir prefix
+            if not src or src == ".":
+                continue
+            # Repo-context sources must exist in the tree; anything else is
+            # a stage/container path that slipped through (defensive).
+            if not os.path.exists(os.path.join(repo, src)):
+                continue
+            # Probe with a synthetic file under the source prefix (the path
+            # itself when the source is a file-like name).
+            probe = src if "." in os.path.basename(src) else src + "/__PROBE__"
+            r = subprocess.run(["bash", resolver, "--push"], input=probe + "\n",
+                               capture_output=True, text=True)
+            if r.returncode != 0:
+                print(f"  FAIL: resolver errored on probe '{probe}' ({df})")
+                failures += 1
+                continue
+            got = set(json.loads(r.stdout))
+            checked += 1
+            if not expected <= got:
+                print(f"  FAIL: {df} COPY {src} -> resolver gave {sorted(got)}, "
+                      f"missing {sorted(expected - got)} (stale-image risk: the "
+                      f"mapping must cover every input the Dockerfile consumes)")
+                failures += 1
+print(f"  introspected inputs checked: {checked}")
+sys.exit(1 if failures else 0)
+PYEOF
+then
+  ok "every Dockerfile COPY input maps to that image's components"
+else
+  bad "Dockerfile COPY surface has unmapped inputs (see failures above)"
+fi
+
 echo
 echo "== result: $PASS passed, $FAIL failed =="
-[ "$FAIL" -eq 0 ]
+[ "$FAIL" -eq 0 ] || exit 1
