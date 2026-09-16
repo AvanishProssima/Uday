@@ -234,6 +234,16 @@ jobs:
             front/custom-models.json
           test -s front/custom-models.json
 
+      # ---- Bridge the runner's Actions cache env into step env (#232) -------
+      # The gha layer cache needs the runner's cache-service env INSIDE the
+      # buildkit container; shell steps do NOT receive it (live-proven
+      # 2026-09-16 via a dispatched probe: all four vars unset in run: steps;
+      # builds green but zero cache exported). This action exposes them the
+      # way the docker docs prescribe for manually invoked buildx. ~2s;
+      # harmless under Depot.
+      - name: Expose Actions cache runtime env
+        uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+
       # ---- Depot setup (same engine as the GCP path) ----------------------
       - name: Setup Depot
         uses: depot/setup-action@15c09a5f77a0840ad4bce955686522a257853461 # v1.7.1
@@ -313,9 +323,11 @@ jobs:
             docker buildx create --use --driver docker-container --name buildx-gha \
               --driver-opt "env.ACTIONS_CACHE_SERVICE_TOKEN=${ACTIONS_CACHE_SERVICE_TOKEN:-}" \
               --driver-opt "env.ACTIONS_RESULTS_URL=${ACTIONS_RESULTS_URL:-}" \
+              --driver-opt "env.ACTIONS_CACHE_URL=${ACTIONS_CACHE_URL:-}" \
+              --driver-opt "env.ACTIONS_RUNTIME_TOKEN=${ACTIONS_RUNTIME_TOKEN:-}" \
               >/dev/null 2>&1 || docker buildx use buildx-gha
-            if [ -z "${ACTIONS_CACHE_SERVICE_TOKEN:-}" ]; then
-              echo "::notice::ACTIONS_CACHE_SERVICE_TOKEN absent - gha cache will no-op (cost only, never correctness)"
+            if [ -z "${ACTIONS_RUNTIME_TOKEN:-}" ] && [ -z "${ACTIONS_CACHE_SERVICE_TOKEN:-}" ]; then
+              echo "::notice::no Actions cache token exposed - gha cache will no-op (cost only, never correctness)"
             fi
           fi
 
@@ -392,9 +404,11 @@ jobs:
             docker buildx create --use --driver docker-container --name buildx-gha \
               --driver-opt "env.ACTIONS_CACHE_SERVICE_TOKEN=${ACTIONS_CACHE_SERVICE_TOKEN:-}" \
               --driver-opt "env.ACTIONS_RESULTS_URL=${ACTIONS_RESULTS_URL:-}" \
+              --driver-opt "env.ACTIONS_CACHE_URL=${ACTIONS_CACHE_URL:-}" \
+              --driver-opt "env.ACTIONS_RUNTIME_TOKEN=${ACTIONS_RUNTIME_TOKEN:-}" \
               >/dev/null 2>&1 || docker buildx use buildx-gha
-            if [ -z "${ACTIONS_CACHE_SERVICE_TOKEN:-}" ]; then
-              echo "::notice::ACTIONS_CACHE_SERVICE_TOKEN absent - gha cache will no-op (cost only, never correctness)"
+            if [ -z "${ACTIONS_RUNTIME_TOKEN:-}" ] && [ -z "${ACTIONS_CACHE_SERVICE_TOKEN:-}" ]; then
+              echo "::notice::no Actions cache token exposed - gha cache will no-op (cost only, never correctness)"
             fi
           fi
 
