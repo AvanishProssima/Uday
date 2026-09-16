@@ -475,12 +475,13 @@ class StaticPage implements PageHandle {
   failNextFill = false;
   otpVisible = true;
   pageText = "";
+  titleValue = "IREPS";
   captchaSrc = "data:image/png;base64,YWJj";
   async url(): Promise<string> {
     return "https://www.ireps.gov.in/epsn/guestLogin.do";
   }
   async title(): Promise<string> {
-    return "IREPS";
+    return this.titleValue;
   }
   async goto(url: string): Promise<void> {
     this.actions.push(`goto:${url}`);
@@ -756,6 +757,34 @@ describe("ireps adapter: OTP submit dialog classification", () => {
     expect(verFillAt).toBeGreaterThan(mobileFillAt);
     expect(otpFillAt).toBeGreaterThan(verFillAt);
     expect(clickAt).toBeGreaterThan(otpFillAt);
+  });
+});
+
+describe("ireps adapter: isLoggedIn title-flip liveness", () => {
+  it("the logged-in page KEEPS guestLogin.do but flips the title to 'Search-…' → logged in (the false-expiry fix)", async () => {
+    const adapter = createIrepsAdapter("9999999999");
+    const page = new StaticPage();
+    page.titleValue =
+      "Search-Indian Railways tenders for Goods, Works and Services";
+    page.otpVisible = false;
+    expect(await adapter.isLoggedIn(page)).toBe(true);
+  });
+
+  it("title 'Login-…' → not logged in, even with the page rendering content", async () => {
+    const adapter = createIrepsAdapter("9999999999");
+    const page = new StaticPage();
+    page.titleValue =
+      "Login-Indian Railways tenders for Goods, Works and Services";
+    expect(await adapter.isLoggedIn(page)).toBe(false);
+  });
+
+  it("a broken page (no title, no text) → NOT logged in (positive evidence only)", async () => {
+    const adapter = createIrepsAdapter("9999999999");
+    const page = new StaticPage();
+    page.titleValue = "";
+    page.pageText = "";
+    page.otpVisible = false;
+    expect(await adapter.isLoggedIn(page)).toBe(false);
   });
 });
 
