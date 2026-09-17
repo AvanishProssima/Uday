@@ -35,8 +35,12 @@ async function setupSpaces(
   const toolX = await RemoteMCPServerFactory.create(workspace as never, {
     name: "Tool X",
   });
-  await MCPServerViewFactory.create(workspace as never, toolX.sId, openSpace);
-  await MCPServerViewFactory.create(
+  const openView = await MCPServerViewFactory.create(
+    workspace as never,
+    toolX.sId,
+    openSpace
+  );
+  const restrictedView = await MCPServerViewFactory.create(
     workspace as never,
     toolX.sId,
     restrictedSpace
@@ -49,7 +53,15 @@ async function setupSpaces(
     name: "Tool Y",
   });
 
-  return { adminAuth, openSpace, restrictedSpace, toolX, toolY };
+  return {
+    adminAuth,
+    openSpace,
+    restrictedSpace,
+    openView,
+    restrictedView,
+    toolX,
+    toolY,
+  };
 }
 
 async function addMemberToSpaceGroup(
@@ -186,5 +198,119 @@ describe("space tool listing permissions (#243)", () => {
       expect(status, `restricted ${path} stays invisible`).toBe(404);
     }
     expect(toolY).toBeTruthy();
+  });
+});
+
+async function postAttach(
+  workspaceSId: string,
+  spaceSId: string,
+  mcpServerId: string
+) {
+  const res = await honoApp.request(
+    `/api/w/${workspaceSId}/spaces/${spaceSId}/mcp_views`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mcpServerId }),
+    }
+  );
+  return res.status;
+}
+
+async function deleteView(
+  workspaceSId: string,
+  spaceSId: string,
+  svId: string
+) {
+  const res = await honoApp.request(
+    `/api/w/${workspaceSId}/spaces/${spaceSId}/mcp_views/${svId}`,
+    { method: "DELETE" }
+  );
+  return res.status;
+}
+
+describe("space tool mutation permissions (#244)", () => {
+  it("builder attaches to an open space; member does not; admin still does", async () => {
+    const { workspace, globalGroup } = await createPrivateApiMockRequest({
+      role: "admin",
+    });
+    const { openSpace, toolY } = await setupSpaces(workspace, globalGroup);
+
+    // Plain member: view-only — attach denied with a permission error.
+    await createPrivateApiMockRequest({ role: "user", workspace });
+    expect(await postAttach(workspace.sId, openSpace.sId, toolY.sId)).toBe(403);
+
+    // Builder: attach succeeds.
+    await createPrivateApiMockRequest({ role: "builder", workspace });
+    expect(await postAttach(workspace.sId, openSpace.sId, toolY.sId)).toBe(200);
+
+    // Admin: attach still succeeds (fresh tool — tool Y is now attached).
+    const toolZ = await RemoteMCPServerFactory.create(workspace as never, {
+      name: "Tool Z",
+    });
+    await createPrivateApiMockRequest({ role: "admin", workspace });
+    expect(await postAttach(workspace.sId, openSpace.sId, toolZ.sId)).toBe(200);
+  });
+
+  it("builder attaches to a restricted space only as a member of it", async () => {
+    const { workspace, globalGroup } = await createPrivateApiMockRequest({
+      role: "admin",
+    });
+    const { adminAuth, restrictedSpace, toolY } = await setupSpaces(
+      workspace,
+      globalGroup
+    );
+
+    // Builder NOT a member: the restricted space stays invisible.
+    await createPrivateApiMockRequest({ role: "builder", workspace });
+    expect(
+      await postAttach(workspace.sId, restrictedSpace.sId, toolY.sId)
+    ).toBe(404);
+
+    // Builder who IS a member: attach succeeds.
+    const { user } = await createPrivateApiMockRequest({
+      role: "builder",
+      workspace,
+    });
+    await addMemberToSpaceGroup(adminAuth, restrictedSpace.sId, user);
+    expect(
+      await postAttach(workspace.sId, restrictedSpace.sId, toolY.sId)
+    ).toBe(200);
+  });
+
+  it("detach stays admin-only: builder 403, admin 200", async () => {
+    const { workspace, globalGroup } = await createPrivateApiMockRequest({
+      role: "admin",
+    });
+    const { restrictedSpace, restrictedView } = await setupSpaces(
+      workspace,
+      globalGroup
+    );
+
+    await createPrivateApiMockRequest({ role: "builder", workspace });
+    expect(
+      await deleteView(workspace.sId, restrictedSpace.sId, restrictedView.sId)
+    ).toBe(403);
+
+    await createPrivateApiMockRequest({ role: "admin", workspace });
+    expect(
+      await deleteView(workspace.sId, restrictedSpace.sId, restrictedView.sId)
+    ).toBe(200);
+  });
+
+  it("attaching to the company (global) space stays admin-only", async () => {
+    const { workspace, globalGroup, globalSpace } =
+      await createPrivateApiMockRequest({ role: "admin" });
+    const { toolY } = await setupSpaces(workspace, globalGroup);
+
+    await createPrivateApiMockRequest({ role: "builder", workspace });
+    expect(await postAttach(workspace.sId, globalSpace.sId, toolY.sId)).toBe(
+      403
+    );
+
+    await createPrivateApiMockRequest({ role: "admin", workspace });
+    expect(await postAttach(workspace.sId, globalSpace.sId, toolY.sId)).toBe(
+      200
+    );
   });
 });

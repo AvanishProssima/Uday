@@ -18,7 +18,7 @@ import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import type { SpaceKind } from "@app/types/space";
 import { workspaceApp } from "@front-api/middlewares/ctx";
-import { ensureIsAdmin } from "@front-api/middlewares/ensure_role";
+import { ensureIsBuilder } from "@front-api/middlewares/ensure_role";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
@@ -206,12 +206,27 @@ app.get(
 
 app.post(
   "/",
-  ensureIsAdmin(),
+  // Attach tier of the space tool matrix: at-least-builder role (builder,
+  // manager, admin) plus the ability to see the space — in restricted spaces
+  // that means the builder must be a member, preserving isolation.
+  ensureIsBuilder(),
   withSpace({ requireCanReadOrAdministrate: true }),
   validate("json", PostBodySchema),
   async (ctx): HandlerResult<PostMCPServerViewResponseBody> => {
     const auth = ctx.get("auth");
     const space = ctx.get("space");
+
+    // The company-wide (global) space affects every space in the workspace;
+    // attaching there stays admin-only even under the builder attach tier.
+    if (space.kind === "global" && !auth.isAdmin()) {
+      return apiError(ctx, {
+        status_code: 403,
+        api_error: {
+          type: "workspace_auth_error",
+          message: "Only workspace admins can add tools to the company space.",
+        },
+      });
+    }
 
     const { mcpServerId } = ctx.req.valid("json");
 
