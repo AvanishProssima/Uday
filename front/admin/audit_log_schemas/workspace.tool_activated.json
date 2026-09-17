@@ -1,0 +1,17 @@
+{
+  "action": "workspace.tool_activated",
+  "targets": [
+    {
+      "type": "workspace"
+    },
+    {
+      "type": "tool"
+    }
+  ],
+  "metadata": {
+    "tool_name": "string",
+    "server_type": "string",
+    "include_global": "string",
+    "actor_role": "string"
+  }
+}

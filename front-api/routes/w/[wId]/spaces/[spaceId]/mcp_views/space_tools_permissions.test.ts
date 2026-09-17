@@ -172,7 +172,7 @@ describe("space tool listing permissions (#243)", () => {
     const { workspace, globalGroup } = await createPrivateApiMockRequest({
       role: "user",
     });
-    const { openSpace, restrictedSpace, toolX, toolY } = await setupSpaces(
+    const { openSpace, restrictedSpace, toolX } = await setupSpaces(
       workspace,
       globalGroup
     );
@@ -197,7 +197,6 @@ describe("space tool listing permissions (#243)", () => {
       );
       expect(status, `restricted ${path} stays invisible`).toBe(404);
     }
-    expect(toolY).toBeTruthy();
   });
 });
 
@@ -250,6 +249,16 @@ describe("space tool mutation permissions (#244)", () => {
     });
     await createPrivateApiMockRequest({ role: "admin", workspace });
     expect(await postAttach(workspace.sId, openSpace.sId, toolZ.sId)).toBe(200);
+  });
+
+  it("manager attaches like a builder (intermediate role maps to the intermediate power)", async () => {
+    const { workspace, globalGroup } = await createPrivateApiMockRequest({
+      role: "admin",
+    });
+    const { openSpace, toolY } = await setupSpaces(workspace, globalGroup);
+
+    await createPrivateApiMockRequest({ role: "manager", workspace });
+    expect(await postAttach(workspace.sId, openSpace.sId, toolY.sId)).toBe(200);
   });
 
   it("builder attaches to a restricted space only as a member of it", async () => {

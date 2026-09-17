@@ -111,6 +111,7 @@ export const AUDIT_ACTIONS = [
   "workspace.sharing_policy_updated",
   "workspace.slack_personal_footer_removal_updated",
   "workspace.sso_enforcement_updated",
+  "workspace.tool_activated",
   "workspace.voice_transcription_updated",
   "workspace.workos_organization_updated",
   "workspace_branding.asset_promoted",
@@ -151,6 +152,8 @@ export const AUDIT_ACTIONS = [
   "space.created",
   "space.deleted",
   "space.permissions_updated",
+  "space.tool_added",
+  "space.tool_removed",
   // Conversations.
   "conversation.accessed",
   "conversation.space_selected",

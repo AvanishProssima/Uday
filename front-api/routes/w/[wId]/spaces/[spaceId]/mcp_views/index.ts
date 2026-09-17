@@ -1,3 +1,8 @@
+import {
+  buildAuditLogTarget,
+  emitAuditLogEvent,
+  getAuditLogContext,
+} from "@app/lib/api/audit/workos_audit";
 import { sendMCPGlobalSharingReconfigurationEmail } from "@app/lib/api/email";
 import {
   oauthProviderRequiresWorkspaceConnectionForPersonalAuth,
@@ -282,6 +287,27 @@ app.post(
         space,
       });
     const affectedAgentNames = affectedAgents?.map((agent) => agent.name) ?? [];
+
+    void emitAuditLogEvent({
+      auth,
+      action: "space.tool_added",
+      targets: [
+        buildAuditLogTarget("workspace", auth.getNonNullableWorkspace()),
+        buildAuditLogTarget("space", space),
+        buildAuditLogTarget("tool", {
+          sId: serverView.mcpServerId,
+          name: serverView.getDisplayName(),
+        }),
+      ],
+      context: getAuditLogContext(auth),
+      metadata: {
+        space_name: space.name,
+        space_kind: space.kind,
+        tool_name: serverView.getDisplayName(),
+        server_type: serverView.serverType,
+        actor_role: auth.getNonNullableWorkspace().role,
+      },
+    });
 
     if (space.kind === "global" && affectedAgentNames.length > 0) {
       const toolName = systemView.getDisplayName();

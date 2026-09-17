@@ -1,0 +1,21 @@
+{
+  "action": "space.tool_added",
+  "targets": [
+    {
+      "type": "workspace"
+    },
+    {
+      "type": "space"
+    },
+    {
+      "type": "tool"
+    }
+  ],
+  "metadata": {
+    "space_name": "string",
+    "space_kind": "string",
+    "tool_name": "string",
+    "server_type": "string",
+    "actor_role": "string"
+  }
+}

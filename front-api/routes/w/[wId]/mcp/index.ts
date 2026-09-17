@@ -1,4 +1,9 @@
 import { isRemoteMCPServerError } from "@app/lib/actions/mcp_errors";
+import {
+  buildAuditLogTarget,
+  emitAuditLogEvent,
+  getAuditLogContext,
+} from "@app/lib/api/audit/workos_audit";
 import type { GetMCPServersResponseBody } from "@app/lib/api/mcp";
 import {
   createInternalMCPServer,
@@ -111,6 +116,25 @@ app.post(
         api_error: { type: "invalid_request_error", message },
       });
     }
+
+    void emitAuditLogEvent({
+      auth,
+      action: "workspace.tool_activated",
+      targets: [
+        buildAuditLogTarget("workspace", auth.getNonNullableWorkspace()),
+        buildAuditLogTarget("tool", {
+          sId: result.value.sId,
+          name: result.value.name,
+        }),
+      ],
+      context: getAuditLogContext(auth),
+      metadata: {
+        tool_name: result.value.name,
+        server_type: body.serverType,
+        include_global: String(body.includeGlobal ?? false),
+        actor_role: auth.getNonNullableWorkspace().role,
+      },
+    });
 
     return ctx.json({ success: true, server: result.value }, 201);
   }
