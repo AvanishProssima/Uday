@@ -38,7 +38,12 @@ export function SpaceActionsPage() {
         space={space}
       />
     ) : (
-      <SpaceActionsList isAdmin={isAdmin} owner={owner} space={space} />
+      <SpaceActionsList
+        isAdmin={isAdmin}
+        isBuilder={["admin", "manager", "builder"].includes(owner.role)}
+        owner={owner}
+        space={space}
+      />
     );
 
   return (

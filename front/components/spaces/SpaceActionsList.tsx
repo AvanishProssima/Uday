@@ -44,6 +44,9 @@ const hasToolsModalQuery = (
 
 interface SpaceActionsListProps {
   isAdmin: boolean;
+  // Builder tier (admin, manager, or builder) — gates the Add affordance;
+  // Remove stays admin-only and members keep the request flow.
+  isBuilder: boolean;
   owner: LightWorkspaceType;
   space: SpaceType;
 }
@@ -51,6 +54,7 @@ interface SpaceActionsListProps {
 export const SpaceActionsList = ({
   owner,
   isAdmin,
+  isBuilder,
   space,
 }: SpaceActionsListProps) => {
   const router = useAppRouter();
@@ -72,7 +76,7 @@ export const SpaceActionsList = ({
 
   const [shouldOpenToolsMenu, setShouldOpenToolsMenu] = React.useState(false);
   React.useEffect(() => {
-    if (!router.isReady || !isAdmin) {
+    if (!router.isReady || !isBuilder) {
       return;
     }
     const { query } = router;
@@ -81,7 +85,7 @@ export const SpaceActionsList = ({
     }
     setShouldOpenToolsMenu(true);
     void removeParamFromRouter(router, "modal");
-  }, [router.isReady, router.query.modal, isAdmin, router]);
+  }, [router.isReady, router.query.modal, isBuilder, router]);
 
   const { pagination, setPagination } = usePaginationFromUrl({
     urlPrefix: "table",
@@ -186,7 +190,7 @@ export const SpaceActionsList = ({
 
   const actionButton = (
     <>
-      {isAdmin ? (
+      {isBuilder ? (
         <>
           <SpaceManagedActionsViewsModel
             space={space}
