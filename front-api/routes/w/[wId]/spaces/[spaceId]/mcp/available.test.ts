@@ -72,4 +72,41 @@ describe("GET /api/w/:wId/spaces/:spaceId/mcp/available", () => {
     expect(body.servers).toHaveLength(1); // The remote server is assigned to this space, so it's not "available".
     expect(body.servers[0].sId).toBe(internalServer.id);
   });
+
+  it("lists company-wide (global) non-auto tools as addable to a restricted space", async () => {
+    const { workspace, globalSpace } = await createPrivateApiMockRequest({
+      role: "admin",
+    });
+
+    // A restricted regular space (no global group).
+    const space = await SpaceFactory.regular(workspace);
+
+    // A remote server the workspace made company-wide (view in the global
+    // space) — the exact "already added" tool a user searches for in the
+    // space's Add Tools picker.
+    const companyWideRemote = await RemoteMCPServerFactory.create(workspace, {
+      name: "Company Tool",
+    });
+    await MCPServerViewFactory.create(
+      workspace,
+      companyWideRemote.sId,
+      globalSpace
+    );
+
+    const response = await honoApp.request(
+      `/api/w/${workspace.sId}/spaces/${space.sId}/mcp/available`
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    const sIds = body.servers.map((s: { sId: string }) => s.sId);
+    expect(sIds, "company-wide remote tool is addable").toContain(
+      companyWideRemote.sId
+    );
+
+    // Ambient auto internal tools live in the global space too — they must
+    // NOT flood the picker.
+    const names = body.servers.map((s: { name: string }) => s.name);
+    expect(names).not.toContain("web_search_&_browse");
+  });
 });

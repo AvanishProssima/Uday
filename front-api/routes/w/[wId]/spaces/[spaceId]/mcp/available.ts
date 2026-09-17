@@ -1,3 +1,4 @@
+import { getAvailabilityOfInternalMCPServerById } from "@app/lib/actions/mcp_internal_actions/constants";
 import type { MCPServerType } from "@app/lib/api/mcp";
 import { InternalMCPServerInMemoryResource } from "@app/lib/resources/internal_mcp_server_in_memory_resource";
 import { MCPServerViewResource } from "@app/lib/resources/mcp_server_view_resource";
@@ -14,8 +15,10 @@ export type GetMCPServersResponseBody = {
 // Mounted under /api/w/:wId/spaces/:spaceId/mcp/available.
 //
 // Lists MCP servers available to add to the space — i.e. servers that exist
-// in the workspace but are not yet attached to this space nor to the global
-// space.
+// in the workspace and are not yet attached to this space. Company-wide
+// (global-space) tools are listed too (attaching gives the space its own
+// visible copy), except ambient auto internal tools which exist in every
+// space by design.
 const app = workspaceApp();
 
 /** @ignoreswagger */
@@ -47,8 +50,19 @@ app.get(
       MCPServerViewResource.listByWorkspaceEnsuringAutoViews(auth),
     ]);
 
-    const globalServersId = workspaceServerViews
-      .filter((s) => s.space.kind === "global")
+    // Company-wide (global) tools ARE addable to a space — attaching one is
+    // how a space gets its own visible copy of a tool the workspace already
+    // activated. The exception: ambient auto internal tools, which exist in
+    // every space by design and would flood the picker.
+    const globalHiddenServersId = workspaceServerViews
+      .filter(
+        (s) =>
+          s.space.kind === "global" &&
+          s.serverType === "internal" &&
+          s.internalMCPServerId !== null &&
+          getAvailabilityOfInternalMCPServerById(s.internalMCPServerId) !==
+            "manual"
+      )
       .map((s) => s.mcpServerId);
 
     const spaceServerViews = workspaceServerViews.filter(
@@ -61,7 +75,7 @@ app.get(
     for (const srv of internalInstalledServers) {
       if (
         !spaceServersId.includes(srv.id) &&
-        !globalServersId.includes(srv.id)
+        !globalHiddenServersId.includes(srv.id)
       ) {
         availableServer.push(srv.toJSON());
       }
@@ -70,7 +84,7 @@ app.get(
     for (const srv of remoteInstalledServers) {
       if (
         !spaceServersId.includes(srv.sId) &&
-        !globalServersId.includes(srv.sId)
+        !globalHiddenServersId.includes(srv.sId)
       ) {
         availableServer.push(srv.toJSON());
       }
