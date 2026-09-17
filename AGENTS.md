@@ -2,6 +2,67 @@
 
 # Work history
 
+## SPACE TOOL PERMISSION MATRIX LIVE IN REPO — admin/builder/member tiers + restricted-space 404 fixed; spec #242, tickets #243-#246, PR #247 merged (added 2026-09-17)
+
+**The user's "restricted spaces don't show my tools" was a real gate bug,
+then grew into the requested permission matrix.** The matt-pocock flow ran
+end-to-end: spec #242 → tickets #243-#246 (tracer bullets, blocking edges
+#243→#244→#246, #245 independent) → implement red-first (5 commits,
+5bb5539..8a5f155) → two-axis review (both agents) → findings closed →
+PR #247 merged 12:52Z → tickets closed on evidence.
+
+**Root cause of the 404 (the reported bug):** restricted regular spaces
+grant workspace admins ONLY the `admin` permission (read goes to group
+members by design — space_resource.ts requestedPermissions); the two
+space-scoped tool listing routes (`mcp_views/not_activated`,
+`mcp/available`) demanded strict read → non-member admins got 404 → the
+UI hooks swallow errors → EMPTY tools page. The sibling attached-tools
+route used read-OR-administrate and worked — which is why it looked
+arbitrary. Fix: both routes to `requireCanReadOrAdministrate`.
+
+**The matrix (all enforced at the API, UI aligned after):** admin
+attach+detach; builder/manager attach (ensureIsBuilder); member
+view-only; attach-to-GLOBAL-space admin-only in-handler (space route) AND
+includeGlobal admin-only (activation route). TWO hidden deep gates found
+red-first: `MCPServerViewResource.makeNew` asserted isAdmin (builder
+attaches 500'd) and both creation resources' system-space-administrate
+asserts (builder activations 500'd — the activation route had NO route
+gate at all, an unguarded write). Resource create-floors moved to
+isBuilder; update/delete paths kept admin. Restricted-space isolation
+regression-locked: non-member builder/user = 404 on every surface.
+
+**Audit (the review's real catch):** AUDIT1 bites when you broaden WHO
+mutates — added `space.tool_added`/`space.tool_removed`/
+`workspace.tool_activated` (schemas + AuditAction + void emits;
+registered WorkOS v1 3/3 OK; schema_versions.json committed in-PR per
+AUDIT10). Registration needed WORKOS_API_KEY+CLIENT_ID from
+prossima-prod-secret-front (deploy role ProssimaWorkspacesAdminRole —
+NOT prossima-deploy, which the member user cannot assume).
+
+**Pre-existing main failures root-caused (NOT this PR, both reproduce on
+origin/main):** front shard 1/3 BM25 case "show the open tickets in
+freshservice" → list_tickets rank 2 (update_ticket outranks — metadata
+ranking drift, needs its own ticket) and conversation_resource
+"hydrates nextWakeupAt" (local). Danger's `documentation-ack` label rule
+for front-api/routes/** changes — add the label, Danger re-runs on the
+label event itself.
+
+**Gotchas:** `gh pr edit` still broken (Projects classic GraphQL) —
+labels via `gh api .../issues/N/labels -X POST`; GitHub auto-close from
+the PR body only caught #243 of four "Closes #N" tickets — close the
+rest explicitly; the route POST /mcp_views returns 200 (not 201) on
+current main while POST /mcp returns 201 — assert what IS, not what
+older reads showed; postgres on this host restarted onto port 5432 after
+a crash (config default) — restart with `pg_ctlcluster 18 main start --
+-o "-p 5433"` to match the test DBs; `SpaceFactory.defaults(auth)`
+asserts admin — route tests with role:"builder"/"user" must use
+createPrivateApiMockRequest directly (it sets defaults with internal
+admin auth).
+
+**Next:** operator rolls front-api/front-workers from the merge-push
+images (build-aws already ran for the merge), then closes spec #242 on
+live evidence; the freshservice BM25 rank drift needs a ticket.
+
 ## CI COST HALVED — build-aws paths-filtered matrix + GHA layer cache; spec #229, tickets #230-#233, PR #234 merged (added 2026-09-16)
 
 **Measured first, then cut.** Job-sum billing analysis over Sep 9-16
