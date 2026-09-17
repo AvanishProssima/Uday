@@ -2,6 +2,47 @@
 
 # Work history
 
+## ADD-TOOLS PICKER FIXED FOR COMPANY-WIDE TOOLS — PR #250 rolled live; "nothing comes up" root-caused to the global-space exclusion (added 2026-09-17, final)
+
+**The user's follow-up: in the restricted space, searching Add Tools found
+nothing.** Root cause: every tool in their workspace was company-wide —
+auto tools live in the global space automatically, and anything activated
+"for the whole company" lands there — and the space-scoped available
+listing excluded ALL global-space tools by design. A fresh space whose
+catalog is company-wide had an empty picker (red repro: literally `[]`).
+Company-wide tools still FUNCTIONED in every space (agent listing always
+includes global views — mcp_server_view_resource "we include the global
+space"), so this was visibility, not capability.
+
+**Fix (PR #250, merged + rolled):** company-wide manual-internal + remote
+tools are now addable to a space (attaching gives the space its own
+visible copy — the per-space management model of the #244 matrix); the
+exclusion now applies ONLY to ambient auto internal tools (auto /
+auto_hidden_builder), which exist everywhere and would flood the picker.
+Red-first in the route's test; ambient guard (web_search_&_browse stays
+hidden) locked; 16/16 across the affected suites. One CI round: CI tsgo
+is STRICTER than the lefthook front-typecheck — nullable DB columns
+(internalMCPServerId: string | null) pass locally, fail in CI; null-guard
+before the availability lookup.
+
+**Deploy #2 of the day:** gate 3/3 → roll front pair → stable →
+post-deploy; front-api digest 69b6f3fe… / front-workers d54c7997… ==
+ECR latest; healthz 200; 0 alarms. NOTE: this roll reused def revisions
+:23/:22 and still pulled the NEW digests — `:latest` resolves at LAUNCH,
+not registration. **#249's mechanism was corrected on the ticket**: the
+outage was lifecycle-pruned BLOBS under the live latest tag (manifest/
+tag alive, blob HEAD 403); the Sep-16 push repaired the tag, but the
+service stayed wedged in pull backoff until a forced relaunch. The
+"registration pinning" framing was wrong — the levers (forced relaunch,
+pre-emptive tag-integrity tripwire) stand.
+
+**Gotchas:** the space Add Tools picker (SpaceManagedActionsViewsModal)
+reads ONLY the space-scoped /mcp/available — changes to what's addable
+belong in that route, not the workspace-level one (different route,
+different exclusions); the member request modal (not_activated) still
+excludes global tools deliberately (requesting a company-wide tool is
+meaningless).
+
 ## SPACE TOOLS LIVE + CONNECTORS-WORKERS OUTAGE REMEDIATED — deploy executed end-to-end; BM25 main-red fixed (PR #248); task-def pin vs ECR-pruning incident → #249 (added 2026-09-17, later)
 
 **Everything left was finished: main red→green, the operator deploy run,
