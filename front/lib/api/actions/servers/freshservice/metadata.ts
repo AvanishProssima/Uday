@@ -19,7 +19,7 @@ export const FRESHSERVICE_TOOLS_METADATA = [
   {
     name: "list_tickets",
     description:
-      "List or show Freshservice tickets, with optional filtering (e.g. by status, requester, or update time) and pagination. Returns minimal fields (id, subject, status) by default for performance.",
+      "List or show Freshservice tickets (open, pending, resolved, or closed), with optional filtering by status, requester, or update time and pagination. Returns minimal fields (id, subject, status) by default for performance.",
     schema: {
       filter: z
         .object({
