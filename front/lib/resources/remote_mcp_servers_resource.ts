@@ -233,8 +233,11 @@ export class RemoteMCPServerResource extends BaseResource<RemoteMCPServerModel> 
   ) {
     const canAdministrate =
       await SpaceResource.canAdministrateSystemSpace(auth);
+    // Tool activation is the builder tier of the space tool matrix (route
+    // gates hold the policy); updates/deletes of activated servers stay
+    // admin-only via their own system-space administrate checks.
     assert(
-      canAdministrate,
+      canAdministrate || auth.isBuilder(),
       "The user is not authorized to create a remote MCP server"
     );
 

@@ -1,4 +1,9 @@
 import { getAvailabilityOfInternalMCPServerById } from "@app/lib/actions/mcp_internal_actions/constants";
+import {
+  buildAuditLogTarget,
+  emitAuditLogEvent,
+  getAuditLogContext,
+} from "@app/lib/api/audit/workos_audit";
 import { MCPServerViewResource } from "@app/lib/resources/mcp_server_view_resource";
 import type { SpaceKind } from "@app/types/space";
 import { workspaceApp } from "@front-api/middlewares/ctx";
@@ -78,6 +83,27 @@ app.delete(
     }
 
     await mcpServerView.delete(auth, { hardDelete: true });
+
+    void emitAuditLogEvent({
+      auth,
+      action: "space.tool_removed",
+      targets: [
+        buildAuditLogTarget("workspace", auth.getNonNullableWorkspace()),
+        buildAuditLogTarget("space", space),
+        buildAuditLogTarget("tool", {
+          sId: mcpServerView.mcpServerId,
+          name: mcpServerView.getDisplayName(),
+        }),
+      ],
+      context: getAuditLogContext(auth),
+      metadata: {
+        space_name: space.name,
+        space_kind: space.kind,
+        tool_name: mcpServerView.getDisplayName(),
+        server_type: mcpServerView.serverType,
+        actor_role: auth.getNonNullableWorkspace().role,
+      },
+    });
 
     return ctx.json({ deleted: true });
   }

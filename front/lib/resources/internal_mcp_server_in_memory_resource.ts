@@ -124,7 +124,10 @@ export class InternalMCPServerInMemoryResource {
   ) {
     const systemSpace = await SpaceResource.fetchWorkspaceSystemSpace(auth);
 
-    if (!systemSpace.canAdministrate(auth)) {
+    // Tool activation is the builder tier of the space tool matrix (route
+    // gates hold the policy); updates/deletes of activated servers stay
+    // admin-only via their own system-space administrate checks.
+    if (!systemSpace.canAdministrate(auth) && !auth.isBuilder()) {
       throw new DustError(
         "unauthorized",
         "The user is not authorized to create an internal MCP server"

@@ -159,7 +159,9 @@ export class MCPServerViewResource extends ResourceWithSpace<MCPServerViewModel>
     editedByUser?: UserResource,
     transaction?: Transaction
   ) {
-    assert(auth.isAdmin(), "Only the admin can create an MCP server view");
+    // Builder tier is the floor for creating views (space attach matrix);
+    // route-level gates decide the exact policy per surface.
+    assert(auth.isBuilder(), "Only builders can create an MCP server view");
 
     if (blob.internalMCPServerId) {
       assert(

@@ -21,7 +21,10 @@ const app = workspaceApp();
 /** @ignoreswagger */
 app.get(
   "/",
-  withSpace({ requireCanRead: true }),
+  // Read-or-administrate (not strict read): restricted spaces grant workspace
+  // admins only the administrate permission, and this listing must stay
+  // reachable for them like the attached-tools listing is.
+  withSpace({ requireCanReadOrAdministrate: true }),
   async (ctx): HandlerResult<GetMCPServersResponseBody> => {
     const auth = ctx.get("auth");
     const space = ctx.get("space");

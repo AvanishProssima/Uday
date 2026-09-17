@@ -1,3 +1,8 @@
+import {
+  buildAuditLogTarget,
+  emitAuditLogEvent,
+  getAuditLogContext,
+} from "@app/lib/api/audit/workos_audit";
 import { sendMCPGlobalSharingReconfigurationEmail } from "@app/lib/api/email";
 import {
   oauthProviderRequiresWorkspaceConnectionForPersonalAuth,
@@ -18,7 +23,7 @@ import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import type { SpaceKind } from "@app/types/space";
 import { workspaceApp } from "@front-api/middlewares/ctx";
-import { ensureIsAdmin } from "@front-api/middlewares/ensure_role";
+import { ensureIsBuilder } from "@front-api/middlewares/ensure_role";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
@@ -206,12 +211,27 @@ app.get(
 
 app.post(
   "/",
-  ensureIsAdmin(),
+  // Attach tier of the space tool matrix: at-least-builder role (builder,
+  // manager, admin) plus the ability to see the space — in restricted spaces
+  // that means the builder must be a member, preserving isolation.
+  ensureIsBuilder(),
   withSpace({ requireCanReadOrAdministrate: true }),
   validate("json", PostBodySchema),
   async (ctx): HandlerResult<PostMCPServerViewResponseBody> => {
     const auth = ctx.get("auth");
     const space = ctx.get("space");
+
+    // The company-wide (global) space affects every space in the workspace;
+    // attaching there stays admin-only even under the builder attach tier.
+    if (space.kind === "global" && !auth.isAdmin()) {
+      return apiError(ctx, {
+        status_code: 403,
+        api_error: {
+          type: "workspace_auth_error",
+          message: "Only workspace admins can add tools to the company space.",
+        },
+      });
+    }
 
     const { mcpServerId } = ctx.req.valid("json");
 
@@ -267,6 +287,27 @@ app.post(
         space,
       });
     const affectedAgentNames = affectedAgents?.map((agent) => agent.name) ?? [];
+
+    void emitAuditLogEvent({
+      auth,
+      action: "space.tool_added",
+      targets: [
+        buildAuditLogTarget("workspace", auth.getNonNullableWorkspace()),
+        buildAuditLogTarget("space", space),
+        buildAuditLogTarget("tool", {
+          sId: serverView.mcpServerId,
+          name: serverView.getDisplayName(),
+        }),
+      ],
+      context: getAuditLogContext(auth),
+      metadata: {
+        space_name: space.name,
+        space_kind: space.kind,
+        tool_name: serverView.getDisplayName(),
+        server_type: serverView.serverType,
+        actor_role: auth.getNonNullableWorkspace().role,
+      },
+    });
 
     if (space.kind === "global" && affectedAgentNames.length > 0) {
       const toolName = systemView.getDisplayName();
