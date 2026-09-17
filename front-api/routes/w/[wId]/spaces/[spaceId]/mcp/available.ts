@@ -59,6 +59,7 @@ app.get(
         (s) =>
           s.space.kind === "global" &&
           s.serverType === "internal" &&
+          s.internalMCPServerId !== null &&
           getAvailabilityOfInternalMCPServerById(s.internalMCPServerId) !==
             "manual"
       )
