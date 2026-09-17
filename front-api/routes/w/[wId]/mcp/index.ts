@@ -6,6 +6,7 @@ import {
   listMCPServersWithViews,
 } from "@app/lib/api/mcp/servers";
 import { workspaceApp } from "@front-api/middlewares/ctx";
+import { ensureIsBuilder } from "@front-api/middlewares/ensure_role";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
@@ -67,35 +68,53 @@ app.get("/", async (ctx): HandlerResult<GetMCPServersResponseBody> => {
   return ctx.json({ success: true, servers });
 });
 
-app.post("/", validate("json", PostBodySchema), async (ctx) => {
-  const auth = ctx.get("auth");
-  const body = ctx.req.valid("json");
+app.post(
+  "/",
+  ensureIsBuilder(),
+  validate("json", PostBodySchema),
+  async (ctx) => {
+    const auth = ctx.get("auth");
+    const body = ctx.req.valid("json");
 
-  const result =
-    body.serverType === "remote"
-      ? await createRemoteMCPServer(auth, body)
-      : await createInternalMCPServer(auth, body);
-
-  if (result.isErr()) {
-    const message = result.error.message;
-    if (isRemoteMCPServerError(result.error)) {
-      // Non-standard envelope: callers rely on the `isRemoteServerError` flag.
-      return ctx.json(
-        {
-          error: { type: "invalid_request_error", message },
-          isRemoteServerError: true,
+    // includeGlobal attaches the tool to the company-wide space — the
+    // admin-only tier of the space tool matrix, even for builders.
+    if (body.includeGlobal && !auth.isAdmin()) {
+      return apiError(ctx, {
+        status_code: 403,
+        api_error: {
+          type: "workspace_auth_error",
+          message:
+            "Only workspace admins can activate a tool for the whole company.",
         },
-        400
-      );
+      });
     }
-    return apiError(ctx, {
-      status_code: 400,
-      api_error: { type: "invalid_request_error", message },
-    });
-  }
 
-  return ctx.json({ success: true, server: result.value }, 201);
-});
+    const result =
+      body.serverType === "remote"
+        ? await createRemoteMCPServer(auth, body)
+        : await createInternalMCPServer(auth, body);
+
+    if (result.isErr()) {
+      const message = result.error.message;
+      if (isRemoteMCPServerError(result.error)) {
+        // Non-standard envelope: callers rely on the `isRemoteServerError` flag.
+        return ctx.json(
+          {
+            error: { type: "invalid_request_error", message },
+            isRemoteServerError: true,
+          },
+          400
+        );
+      }
+      return apiError(ctx, {
+        status_code: 400,
+        api_error: { type: "invalid_request_error", message },
+      });
+    }
+
+    return ctx.json({ success: true, server: result.value }, 201);
+  }
+);
 
 app.route("/available", available);
 app.route("/connections", connections);

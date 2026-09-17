@@ -296,3 +296,52 @@ describe("POST /api/w/:wId/mcp/ — name conflict", () => {
     expect(body.success).toBe(true);
   });
 });
+
+describe("POST /api/w/:wId/mcp/ — activation role gate (#245)", () => {
+  it("rejects plain users activating a tool", async () => {
+    const { workspace } = await createPrivateApiMockRequest({ role: "user" });
+
+    const response = await postMcp(workspace, {
+      name: "agent_memory" as InternalMCPServerNameType,
+      serverType: "internal",
+    });
+
+    expect(response.status).toBe(403);
+  });
+
+  it("lets a builder activate a tool without a company-wide attach", async () => {
+    const { workspace } = await createPrivateApiMockRequest({
+      role: "builder",
+    });
+
+    const response = await postMcp(workspace, {
+      name: "agent_memory" as InternalMCPServerNameType,
+      serverType: "internal",
+    });
+
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.success).toBe(true);
+  });
+
+  it("rejects a builder activating straight to the company space; admin still may", async () => {
+    const { workspace } = await createPrivateApiMockRequest({
+      role: "builder",
+    });
+
+    const builderResponse = await postMcp(workspace, {
+      serverType: "remote",
+      url: "https://builder-global.example.com",
+      includeGlobal: true,
+    });
+    expect(builderResponse.status).toBe(403);
+
+    await createPrivateApiMockRequest({ role: "admin", workspace });
+    const adminResponse = await postMcp(workspace, {
+      serverType: "remote",
+      url: "https://admin-global.example.com",
+      includeGlobal: true,
+    });
+    expect(adminResponse.status).toBe(201);
+  });
+});
