@@ -2,6 +2,58 @@
 
 # Work history
 
+## SPACE TOOLS LIVE + CONNECTORS-WORKERS OUTAGE REMEDIATED — deploy executed end-to-end; BM25 main-red fixed (PR #248); task-def pin vs ECR-pruning incident → #249 (added 2026-09-17, later)
+
+**Everything left was finished: main red→green, the operator deploy run,
+and a 13-hour outage the alarm sweep caught.**
+
+**Main's front suite had been RED since the #238 merge (Sep 16)** — the
+BM25 rank case "show the open tickets in freshservice": adding the five
+web_session tools to the all-servers corpus shifted IDF weights;
+update_ticket's SHORT doc (status enum contains "Open") won on BM25
+length normalization over list_tickets's long description. Fix (PR
+#248, merged): list_tickets's description now names the statuses it
+covers — semantically true, ranking restored, tripwire kept strict,
+794/794 green. The other failure (conversation_resource
+hydrates nextWakeupAt) is a LOCAL-ONLY 5s-timeout artifact (5.4s on
+this loaded host; CI green on dedicated runners — the documented
+contention class; do not chase it locally).
+
+**Deploy (the operator part, executed):** merged #248 first so one roll
+carries everything → build-aws on the merge push → `deploy_gate.sh
+deploy front-api front-workers` → gate 3/3 (front-migrate booting on
+:10 = secret-resolution proof) → roll → stable → post-deploy COMPLETE.
+front-api :23 (digest 9a117de3… == ECR latest, healthz 200),
+front-workers :22 HEALTHY (9d67ad67… == latest). **#242 CLOSED on this
+evidence.**
+
+**THE INCIDENT (found by the post-deploy alarm sweep, NOT related to
+the roll): connectors-workers had been 0/1 since 03:31Z** —
+CannotPullContainerError 403 on `connectors:latest@sha256:ad79fa…`.
+Mechanism: **ECS pins the digest at task-def REGISTRATION while the def
+body still shows :latest (the pin is INVISIBLE in describe-task-
+definition)**; the def was registered Sep 4; the ECR lifecycle rule
+(keep 30 most recent) pruned that digest; the service ran on its
+long-lived task until a replacement was needed, then EVERY launch
+403'd. Fleet audit (running-task imageDigest vs ECR existence — match
+containers BY NAME, [0] ordering is unstable): core/oauth/connectors/
+tika pins still exist; **litellm's pin was ALSO pruned** (armed bomb).
+Remediated live: re-registered connectors-workers (:8) and litellm
+(:5) — registration re-resolves :latest to the live digest —
+update-service; both 1/1 RUNNING/HEALTHY on current ECR latest; alarm
+self-cleared after recovery datapoints. **Systemic ticket #249** (F2
+#28 adjacent): policy decision re-register-on-rotation vs deliberate
+pinning vs longer lifecycle window + a pre-emptive "pin pruned"
+tripwire (the no-running-task alarm fires only AFTER death).
+
+**Gotchas:** ECR repos are IMMUTABLE_WITH_EXCLUSION (latest mutable);
+task-def re-registration is the ONLY way to move an invisible stale
+pin — deploy_gate `roll` (force-new-deployment) reuses the same dead
+pin and cannot fix this class. The out-of-band :8/:5 revisions are
+TF-drift-benign (next apply re-registers). GH auto-close from a PR
+body caught only 1 of 4 "Closes #N" — close the rest explicitly.
+`gh pr edit` still broken → labels via `gh api .../issues/N/labels`.
+
 ## SPACE TOOL PERMISSION MATRIX LIVE IN REPO — admin/builder/member tiers + restricted-space 404 fixed; spec #242, tickets #243-#246, PR #247 merged (added 2026-09-17)
 
 **The user's "restricted spaces don't show my tools" was a real gate bug,
