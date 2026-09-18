@@ -19,6 +19,8 @@ import { getWorkspaceDataRetention } from "@app/lib/data_retention";
 import {
   FREE_NO_PLAN_CODE,
   FREE_TEST_PLAN_CODE,
+  FREE_UPGRADED_PLAN_CODE,
+  isBackendPaidGrantPlanCode,
 } from "@app/lib/plans/plan_codes";
 import { AgentMemoryResource } from "@app/lib/resources/agent_memory_resource";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
@@ -433,5 +435,59 @@ export async function endSubscriptionFreeEndedWorkspacesActivity(): Promise<{
 
   return {
     workspaceIds: workspaces.map((w) => w.sId),
+  };
+}
+
+// Non-destructive counterpart of endSubscriptionFreeEndedWorkspacesActivity:
+// lapsed PAID backend grants (free-access coupons, prepaid packs) downgrade
+// the workspace to the free upgraded plan — no subscription is ended into the
+// scrub path, no data deletion is ever scheduled for them.
+export async function downgradeUpgradedFreeEndedWorkspacesActivity(): Promise<{
+  workspaceIds: string[];
+}> {
+  const { workspaces } =
+    await SubscriptionResource.internalFetchWorkspacesWithUpgradedEndedSubscriptions();
+
+  const downgraded: string[] = [];
+
+  await concurrentExecutor(
+    workspaces,
+    async (workspace) => {
+      try {
+        // The fetch is not atomic with the downgrade: re-check the grant is
+        // still lapsed (the user may have re-redeemed/stacked a new window).
+        const subscription =
+          await SubscriptionResource.fetchActiveByWorkspaceModelId(
+            workspace.id
+          );
+        if (
+          !subscription ||
+          !subscription.endDate ||
+          subscription.endDate.getTime() > Date.now() ||
+          !isBackendPaidGrantPlanCode(subscription.getPlan().code)
+        ) {
+          return;
+        }
+
+        await SubscriptionResource.internalSubscribeWorkspaceToFreePlan({
+          workspaceId: workspace.sId,
+          planCode: FREE_UPGRADED_PLAN_CODE,
+          endDate: null,
+        });
+        downgraded.push(workspace.sId);
+      } catch (err) {
+        logger.error(
+          { workspaceId: workspace.sId, err },
+          "Failed to downgrade lapsed upgraded grant — leaving for the next sweep"
+        );
+      }
+    },
+    {
+      concurrency: 4,
+    }
+  );
+
+  return {
+    workspaceIds: downgraded,
   };
 }

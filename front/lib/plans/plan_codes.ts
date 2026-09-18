@@ -91,6 +91,16 @@ export const isFreePlan = (planCode: string) =>
 export const isFreeTrialPhonePlan = (planCode: string) =>
   planCode === FREE_TRIAL_PHONE_PLAN_CODE;
 
+// Paid plan classes grantable through backend-only subscriptions (free-access
+// coupons, prepaid packs, operator grants). When such a grant lapses past its
+// end date, the workspace downgrades non-destructively to the free plan —
+// unlike free-plan lapses (ended trials), which keep the scrub path.
+export const isBackendPaidGrantPlanCode = (planCode: string) =>
+  isProPlanPrefix(planCode) ||
+  isEnterprisePlanPrefix(planCode) ||
+  isCreditPricedPlanPrefix(planCode) ||
+  isDustCompanyPlan(planCode);
+
 // Early plan when anyone could create a dust account
 export const isOldFreePlan = (planCode: string) =>
   planCode === FREE_TEST_PLAN_CODE;

@@ -21,6 +21,7 @@ import { FREE_NO_PLAN_DATA } from "@app/lib/plans/free_plans";
 import type { PokeNonFreePlanTypeFilter } from "@app/lib/plans/plan_codes";
 import {
   FREE_TEST_PLAN_CODE,
+  isBackendPaidGrantPlanCode,
   isEnterprisePlanPrefix,
   isFreePlan,
   isProOrBusinessPlanCode,
@@ -699,10 +700,17 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
     return res !== null;
   }
 
+  // Lapsed backend-only (no Stripe subscription) active subscriptions past
+  // their end date, partitioned by plan class:
+  // - FREE-class plans (ended trials) keep the legacy path: the subscription
+  //   is ended and the workspace is scheduled for the data scrub workflow.
+  // - PAID-class plans (free-access coupons, prepaid packs, operator grants)
+  //   lapse non-destructively: the workspace is downgraded to the free plan
+  //   with all data intact.
   static async internalFetchWorkspacesWithFreeEndedSubscriptions(): Promise<{
     workspaces: LightWorkspaceType[];
   }> {
-    const freeEndedSubscriptions = await SubscriptionModel.findAll({
+    const endedSubscriptions = await SubscriptionModel.findAll({
       where: {
         status: "active",
         stripeSubscriptionId: null,
@@ -710,12 +718,35 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
           [Op.lt]: new Date(),
         },
       },
-      include: [WorkspaceModel],
+      include: [WorkspaceModel, PlanModel],
     });
 
-    const workspaces = freeEndedSubscriptions.map((s) =>
-      renderLightWorkspaceType({ workspace: s.workspace })
-    );
+    const workspaces = endedSubscriptions
+      .filter((s) => !isBackendPaidGrantPlanCode(s.plan.code))
+      .map((s) => renderLightWorkspaceType({ workspace: s.workspace }));
+
+    return {
+      workspaces,
+    };
+  }
+
+  static async internalFetchWorkspacesWithUpgradedEndedSubscriptions(): Promise<{
+    workspaces: LightWorkspaceType[];
+  }> {
+    const endedSubscriptions = await SubscriptionModel.findAll({
+      where: {
+        status: "active",
+        stripeSubscriptionId: null,
+        endDate: {
+          [Op.lt]: new Date(),
+        },
+      },
+      include: [WorkspaceModel, PlanModel],
+    });
+
+    const workspaces = endedSubscriptions
+      .filter((s) => isBackendPaidGrantPlanCode(s.plan.code))
+      .map((s) => renderLightWorkspaceType({ workspace: s.workspace }));
 
     return {
       workspaces,

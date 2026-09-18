@@ -79,10 +79,19 @@ vi.mock("@app/lib/utils/cache", () => ({
     ),
 }));
 
+import { SubscriptionModel } from "@app/lib/models/plan";
+import { upsertFreePlans } from "@app/lib/plans/free_plans";
+import {
+  FREE_TRIAL_PHONE_PLAN_CODE,
+  FREE_UPGRADED_PLAN_CODE,
+  PRO_PLAN_120_CODE,
+} from "@app/lib/plans/plan_codes";
 import { SubscriptionResource } from "@app/lib/resources/subscription_resource";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
 import { SUBSCRIPTION_CACHE_KEY_VERSION } from "@app/types/shared/cache_resource_registry";
 import type { WorkspaceType } from "@app/types/user";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function getCacheKeyForWorkspace(workspaceModelId: number): string {
   return `cacheWithRedis-_fetchActiveByWorkspaceModelIdUncached-subscription:active:workspaceId:${workspaceModelId}:v${SUBSCRIPTION_CACHE_KEY_VERSION}`;
@@ -270,6 +279,71 @@ describe("SubscriptionResource", () => {
         expect(deletedKeys).toContain(cacheKey);
         expect(inMemoryCache.has(cacheKey)).toBe(false);
       });
+    });
+  });
+
+  describe("lapse partition (non-destructive for upgraded grants)", () => {
+    beforeEach(async () => {
+      // Free plans are seeded on demand in the test DB (the WorkspaceFactory
+      // precedent); the lapse tests need both the downgrade target and the
+      // phone-trial plan as rows.
+      await upsertFreePlans(FREE_TRIAL_PHONE_PLAN_CODE);
+      await upsertFreePlans(FREE_UPGRADED_PLAN_CODE);
+    });
+
+    async function grantLapsedPlan(
+      ws: WorkspaceType,
+      planCode: string,
+      durationDays: number
+    ) {
+      await SubscriptionResource.internalGrantOrExtendBackendPlan({
+        workspaceId: ws.sId,
+        planCode,
+        durationDays,
+      });
+      // Force the grant into the past so the sweep sees it as lapsed.
+      await SubscriptionModel.update(
+        { endDate: new Date(Date.now() - DAY_MS) },
+        { where: { workspaceId: ws.id, status: "active" } }
+      );
+    }
+
+    it("excludes lapsed upgraded backend grants from the free-ended (scrub) sweep", async () => {
+      await grantLapsedPlan(workspace, PRO_PLAN_120_CODE, 1);
+
+      const { workspaces } =
+        await SubscriptionResource.internalFetchWorkspacesWithFreeEndedSubscriptions();
+
+      expect(workspaces.find((w) => w.sId === workspace.sId)).toBeUndefined();
+    });
+
+    it("returns lapsed upgraded grants for the non-destructive downgrade", async () => {
+      await grantLapsedPlan(workspace, PRO_PLAN_120_CODE, 1);
+
+      const { workspaces } =
+        await SubscriptionResource.internalFetchWorkspacesWithUpgradedEndedSubscriptions();
+
+      expect(workspaces.find((w) => w.sId === workspace.sId)).toBeDefined();
+    });
+
+    it("still routes lapsed free plans to the free-ended (scrub) sweep", async () => {
+      await SubscriptionResource.internalSubscribeWorkspaceToFreePlan({
+        workspaceId: workspace.sId,
+        planCode: FREE_TRIAL_PHONE_PLAN_CODE,
+        endDate: new Date(Date.now() - DAY_MS),
+      });
+
+      const freeEnded =
+        await SubscriptionResource.internalFetchWorkspacesWithFreeEndedSubscriptions();
+      const upgradedEnded =
+        await SubscriptionResource.internalFetchWorkspacesWithUpgradedEndedSubscriptions();
+
+      expect(
+        freeEnded.workspaces.find((w) => w.sId === workspace.sId)
+      ).toBeDefined();
+      expect(
+        upgradedEnded.workspaces.find((w) => w.sId === workspace.sId)
+      ).toBeUndefined();
     });
   });
 });

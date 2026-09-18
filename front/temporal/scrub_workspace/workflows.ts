@@ -28,9 +28,10 @@ const { sendDataDeletionEmail } = proxyActivities<typeof activities>({
   },
 });
 
-const { endSubscriptionFreeEndedWorkspacesActivity } = proxyActivities<
-  typeof activities
->({
+const {
+  downgradeUpgradedFreeEndedWorkspacesActivity,
+  endSubscriptionFreeEndedWorkspacesActivity,
+} = proxyActivities<typeof activities>({
   startToCloseTimeout: "5 minutes",
 });
 
@@ -116,4 +117,9 @@ export async function downgradeFreeEndedWorkspacesWorkflow(): Promise<void> {
       parentClosePolicy: ParentClosePolicy.ABANDON,
     });
   }
+
+  // Lapsed PAID backend grants (free-access coupons, prepaid packs) downgrade
+  // non-destructively to the free plan: no scrub workflow is scheduled for
+  // them, their data and remaining credits stay intact.
+  await downgradeUpgradedFreeEndedWorkspacesActivity();
 }

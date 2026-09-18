@@ -101,7 +101,7 @@ describe("POST /api/w/:wId/coupon/redeem — free_access coupons", () => {
 
     const subscription =
       await SubscriptionResource.fetchActiveByWorkspaceModelId(workspace.id);
-    expect(subscription?.plan.code).toBe(PRO_PLAN_120_CODE);
+    expect(subscription?.getPlan().code).toBe(PRO_PLAN_120_CODE);
     expect(subscription?.status).toBe("active");
     expect(subscription?.endDate?.getTime()).toBeGreaterThan(
       Date.now() + 29 * DAY_MS
@@ -134,7 +134,7 @@ describe("POST /api/w/:wId/coupon/redeem — free_access coupons", () => {
 
     const subscription =
       await SubscriptionResource.fetchActiveByWorkspaceModelId(workspace.id);
-    expect(subscription?.plan.code).toBe(PRO_PLAN_120_CODE);
+    expect(subscription?.getPlan().code).toBe(PRO_PLAN_120_CODE);
     expect(subscription?.endDate?.getTime()).toBeGreaterThan(
       Date.now() + 59 * DAY_MS
     );
@@ -184,7 +184,7 @@ describe("POST /api/w/:wId/coupon/redeem — free_access coupons", () => {
     expect(response.status).toBe(200);
     const subscription =
       await SubscriptionResource.fetchActiveByWorkspaceModelId(workspace.id);
-    expect(subscription?.plan.code).toBe(PRO_PLAN_120_CODE);
+    expect(subscription?.getPlan().code).toBe(PRO_PLAN_120_CODE);
     expect(subscription?.endDate).toBeNull();
   });
 
@@ -272,7 +272,7 @@ describe("POST /api/w/:wId/coupon/redeem — free_access coupons", () => {
 
     const subscription =
       await SubscriptionResource.fetchActiveByWorkspaceModelId(workspace.id);
-    expect(subscription?.plan.code).not.toBe("NO_SUCH_PLAN");
+    expect(subscription?.getPlan().code).not.toBe("NO_SUCH_PLAN");
   });
 
   it("returns 403 for a non-admin (regular member)", async () => {
