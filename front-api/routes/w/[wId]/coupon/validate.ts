@@ -12,7 +12,7 @@ const GetCouponValidateQuerySchema = z.object({
   code: z.string(),
   // Redemption context the coupon is being validated for. Defaults to
   // "subscription" so existing callers (checkout) keep their behaviour.
-  context: z.enum(["subscription", "credits"]).optional(),
+  context: z.enum(["subscription", "credits", "free_access"]).optional(),
 });
 
 // Mounted at /api/w/:wId/coupon/validate.
@@ -50,7 +50,9 @@ app.get(
         errorCode === "wrong_coupon_type"
           ? context === "credits"
             ? "This coupon cannot be used for credit top-ups."
-            : "This coupon cannot be used for subscriptions."
+            : context === "free_access"
+              ? "This coupon cannot be used for free access."
+              : "This coupon cannot be used for subscriptions."
           : `Coupon is not redeemable: ${errorCode}.`;
       return apiError(ctx, {
         status_code: 400,

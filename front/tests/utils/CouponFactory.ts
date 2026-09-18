@@ -13,6 +13,8 @@ interface CouponOverrides {
   archivedAt?: Date | null;
   durationMonths?: number | null;
   description?: string | null;
+  durationDays?: number | null;
+  planCode?: string | null;
 }
 
 export class CouponFactory {
@@ -29,6 +31,8 @@ export class CouponFactory {
       redemptionCount: overrides.redemptionCount ?? 0,
       expirationDate: overrides.expirationDate ?? null,
       archivedAt: overrides.archivedAt ?? null,
+      durationDays: overrides.durationDays ?? null,
+      planCode: overrides.planCode ?? null,
       createdByUserId: null,
     });
     return new CouponResource(CouponResource.model, row.get());

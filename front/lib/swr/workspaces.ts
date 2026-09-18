@@ -68,7 +68,7 @@ import type { BillingPeriod } from "@app/types/plan";
 import { safeParseJSON } from "@app/types/shared/utils/json_utils";
 import type { LightWorkspaceType } from "@app/types/user";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Fetcher } from "swr";
+import { type Fetcher, useSWRConfig } from "swr";
 
 // Type guard to check if response is a region redirect
 export function isRegionRedirect(data: unknown): data is RegionRedirectError {
@@ -1420,7 +1420,7 @@ export function useValidateCoupon({ workspaceId }: { workspaceId: string }) {
   const validateCoupon = useCallback(
     async (
       code: string,
-      context: "subscription" | "credits"
+      context: "subscription" | "credits" | "free_access"
     ): Promise<
       | { ok: true; coupon: GetCouponValidateResponseBody["coupon"] }
       | { ok: false; message: string }
@@ -1441,4 +1441,55 @@ export function useValidateCoupon({ workspaceId }: { workspaceId: string }) {
   );
 
   return { validateCoupon };
+}
+
+export type RedeemAccessCouponOutcome =
+  | { status: "success" }
+  | { status: "error"; message: string };
+
+// Redeems a standalone coupon code from the workspace subscription page
+// (free-access coupons grant their plan for a number of days). On success the
+// subscription and coupon lists are revalidated so the UI reflects the new
+// access window immediately.
+export function useRedeemAccessCoupon({
+  workspaceId,
+}: {
+  workspaceId: string;
+}) {
+  const { mutate: globalMutate } = useSWRConfig();
+
+  const redeemAccessCoupon = useCallback(
+    async (code: string): Promise<RedeemAccessCouponOutcome> => {
+      try {
+        const response = await clientFetch(
+          `/api/w/${workspaceId}/coupon/redeem`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code }),
+          }
+        );
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => null);
+          const message =
+            errorData?.error?.message ?? "Failed to redeem coupon.";
+          return { status: "error", message };
+        }
+
+        void globalMutate(workspaceAuthContextUrl(workspaceId));
+        void globalMutate(`/api/w/${workspaceId}/subscriptions`);
+        void globalMutate(`/api/w/${workspaceId}/coupon/redemptions`);
+
+        return { status: "success" };
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to redeem coupon.";
+        return { status: "error", message };
+      }
+    },
+    [workspaceId, globalMutate]
+  );
+
+  return { redeemAccessCoupon };
 }

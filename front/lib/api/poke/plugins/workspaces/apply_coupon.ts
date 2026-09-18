@@ -1,3 +1,4 @@
+import { redeemFreeAccessCoupon } from "@app/lib/api/coupons";
 import { createPlugin } from "@app/lib/api/poke/types";
 import {
   redeemPoolTopupCoupon,
@@ -65,6 +66,9 @@ export const applyCouponPlugin = createPlugin({
       case "credit_pool_top_up":
         result = await redeemPoolTopupCoupon(auth, { coupon });
         break;
+      case "free_access":
+        result = await redeemFreeAccessCoupon(auth, { coupon });
+        break;
       default:
         return assertNever(discountType);
     }
@@ -73,6 +77,13 @@ export const applyCouponPlugin = createPlugin({
       const err = result.error;
       if (err instanceof Error) {
         return new Err(err);
+      }
+      if (err.code === "plan_not_found") {
+        return new Err(
+          new Error(
+            `Coupon "${couponCode}" is misconfigured: its plan does not exist.`
+          )
+        );
       }
       return handleRedeemError(couponCode, err);
     }
@@ -86,6 +97,9 @@ export const applyCouponPlugin = createPlugin({
         break;
       case "credit_pool_top_up":
         typeLabel = "usage credit top-up (AWU)";
+        break;
+      case "free_access":
+        typeLabel = "free access (plan grant)";
         break;
       default:
         return assertNever(discountType);

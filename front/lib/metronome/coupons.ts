@@ -107,6 +107,12 @@ function getApplicableProductTagsForDiscountType(
       return [SEAT_TAG];
     case "credit_pool_top_up":
       return [USAGE_TAG];
+    case "free_access":
+      // Free-access coupons never create Metronome credits (their grant is
+      // the local subscription swap); this function must stay exhaustive.
+      throw new Error(
+        `free_access coupons do not map to Metronome product tags`
+      );
     default:
       return assertNever(discountType);
   }

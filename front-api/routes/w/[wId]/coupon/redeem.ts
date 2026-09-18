@@ -1,3 +1,4 @@
+import { redeemFreeAccessCoupon } from "@app/lib/api/coupons";
 import { redeemPoolTopupCoupon } from "@app/lib/metronome/coupons";
 import { CouponResource } from "@app/lib/resources/coupon_resource";
 import type { CouponType } from "@app/types/coupon";
@@ -19,8 +20,10 @@ const PostCouponRedeemBodySchema = z.object({
   code: z.string().min(1),
 });
 
-// Mounted at /api/w/:wId/coupon/redeem. Redeems a "credits" coupon, granting
-// bonus AWU credits to the workspace pool. Standalone (no payment).
+// Mounted at /api/w/:wId/coupon/redeem. Dispatches on the coupon's discount
+// type: "credit_pool_top_up" grants bonus AWU credits to the workspace pool
+// (Metronome-backed), "free_access" grants the coupon's plan for its duration
+// in days (local, payment-free). Both are standalone redemptions.
 const app = workspaceApp();
 
 /** @ignoreswagger */
@@ -44,7 +47,10 @@ app.post(
       });
     }
 
-    const result = await redeemPoolTopupCoupon(auth, { coupon });
+    const result =
+      coupon.discountType === "free_access"
+        ? await redeemFreeAccessCoupon(auth, { coupon })
+        : await redeemPoolTopupCoupon(auth, { coupon });
     if (result.isErr()) {
       const err = result.error;
       if (err instanceof Error) {
@@ -64,6 +70,14 @@ app.post(
               type: "invalid_request_error",
               message:
                 "Credit coupons are not available for this workspace. Please contact support.",
+            },
+          });
+        case "plan_not_found":
+          return apiError(ctx, {
+            status_code: 500,
+            api_error: {
+              type: "internal_server_error",
+              message: "This coupon is misconfigured. Please contact support.",
             },
           });
         case "coupon_validation_failed": {

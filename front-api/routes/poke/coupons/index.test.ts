@@ -23,6 +23,8 @@ const VALID_BODY = {
   durationMonths: null,
   maxRedemptions: null,
   expirationDate: null,
+  durationDays: null,
+  planCode: null,
 };
 
 const mockCouponJSON = {
@@ -36,6 +38,8 @@ const mockCouponJSON = {
   redemptionCount: 0,
   expirationDate: null,
   archivedAt: null,
+  durationDays: null,
+  planCode: null,
 };
 
 function postCoupon(body: object) {

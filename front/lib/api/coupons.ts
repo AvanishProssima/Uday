@@ -1,9 +1,19 @@
+import {
+  buildAuditLogTarget,
+  emitAuditLogEvent,
+} from "@app/lib/api/audit/workos_audit";
 import type { Authenticator } from "@app/lib/auth";
 import { amountCents } from "@app/lib/metronome/amounts";
 import { listMetronomeCustomerCredits } from "@app/lib/metronome/client";
 import { CURRENCY_TO_CREDIT_TYPE_ID } from "@app/lib/metronome/constants";
 import type { MetronomeCredit } from "@app/lib/metronome/types";
+import { PlanModel } from "@app/lib/models/plan";
 import { CouponRedemptionResource } from "@app/lib/resources/coupon_redemption_resource";
+import type {
+  CouponResource,
+  CouponValidationError,
+} from "@app/lib/resources/coupon_resource";
+import { SubscriptionResource } from "@app/lib/resources/subscription_resource";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import logger from "@app/logger/logger";
 import type {
@@ -181,6 +191,14 @@ export async function getWorkspaceCoupons(
           amountCredits: coupon.amount,
         });
         break;
+      case "free_access":
+        coupons.push({
+          ...base,
+          discountType: "free_access",
+          planCode: coupon.planCode,
+          durationDays: coupon.durationDays,
+        });
+        break;
       case "seat": {
         const credits = redemption.metronomeCreditIds
           .map((id) => creditById.get(id))
@@ -206,4 +224,125 @@ export async function getWorkspaceCoupons(
   }
 
   return new Ok({ coupons });
+}
+
+export type RedeemFreeAccessCouponError =
+  | { code: "coupon_validation_failed"; reason: CouponValidationError }
+  | { code: "plan_not_found" };
+
+// Redeem a "free_access" coupon as a standalone, synchronous action: no
+// payment and no Metronome are involved — the coupon simply grants the
+// workspace its plan for `durationDays` days through the backend-only
+// subscription grant. Mirrors the Metronome coupon redemption flows
+// end-to-end (validate → duplicate check → createPending counting against
+// maxRedemptions → grant → markActive), rolling the redemption back (and
+// releasing the count) when the grant fails.
+export async function redeemFreeAccessCoupon(
+  auth: Authenticator,
+  { coupon }: { coupon: CouponResource }
+): Promise<
+  Result<CouponRedemptionResource, RedeemFreeAccessCouponError | Error>
+> {
+  const validation = coupon.validateRedemptionForContext("free_access");
+  if (validation.isErr()) {
+    return new Err({
+      code: "coupon_validation_failed",
+      reason: validation.error,
+    });
+  }
+
+  if (!coupon.planCode || !coupon.durationDays) {
+    return new Err({ code: "plan_not_found" });
+  }
+
+  const plan = await PlanModel.findOne({
+    where: { code: coupon.planCode },
+  });
+  if (!plan) {
+    logger.error(
+      { couponId: coupon.sId, planCode: coupon.planCode },
+      "[Coupons] free_access coupon references a plan that does not exist"
+    );
+    return new Err({ code: "plan_not_found" });
+  }
+
+  const existingRedemption =
+    await CouponRedemptionResource.findActiveOrPendingByCouponAndWorkspace(
+      auth,
+      { coupon }
+    );
+  if (existingRedemption) {
+    return new Err({
+      code: "coupon_validation_failed",
+      reason: { code: "already_redeemed" },
+    });
+  }
+
+  const pendingResult = await CouponRedemptionResource.createPending(auth, {
+    coupon,
+  });
+  if (pendingResult.isErr()) {
+    return new Err(pendingResult.error);
+  }
+  const redemption = pendingResult.value;
+
+  const workspace = auth.getNonNullableWorkspace();
+
+  const grantResult =
+    await SubscriptionResource.internalGrantOrExtendBackendPlan({
+      workspaceId: workspace.sId,
+      planCode: coupon.planCode,
+      durationDays: coupon.durationDays,
+    });
+  if (grantResult instanceof Error) {
+    logger.error(
+      {
+        err: grantResult,
+        couponId: coupon.sId,
+        workspaceId: workspace.sId,
+      },
+      "[Coupons] Failed to grant free-access plan — rolling back redemption"
+    );
+    const rollbackResult = await redemption.rollback(coupon);
+    if (rollbackResult.isErr()) {
+      logger.error(
+        {
+          err: rollbackResult.error,
+          couponId: coupon.sId,
+          workspaceId: workspace.sId,
+        },
+        "[Coupons] Failed to grant free-access plan - failed to rollback coupon redemption"
+      );
+    }
+    return new Err(grantResult);
+  }
+
+  const activeResult = await redemption.markActive([]);
+  if (activeResult.isErr()) {
+    // The plan grant already succeeded: do NOT roll it back, surface the error
+    // so the operator can repair the redemption row.
+    logger.error(
+      {
+        panic: true,
+        err: activeResult.error,
+        couponId: coupon.sId,
+        workspaceId: workspace.sId,
+      },
+      "[Coupons] free-access plan granted but redemption failed to be marked active"
+    );
+    return new Err(activeResult.error);
+  }
+
+  void emitAuditLogEvent({
+    auth,
+    action: "coupon.redeemed",
+    targets: [buildAuditLogTarget("workspace", workspace)],
+    metadata: {
+      code: coupon.code,
+      redemption_id: redemption.sId,
+      amount: String(coupon.amount),
+    },
+  });
+
+  return new Ok(redemption);
 }
