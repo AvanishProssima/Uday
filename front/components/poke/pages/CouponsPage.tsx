@@ -56,6 +56,8 @@ interface CouponRowData {
   redemptionCount: number;
   expirationDate: Date | null;
   archivedAt: Date | null;
+  durationDays: number | null;
+  planCode: string | null;
   isExpanded: boolean;
   onClick?: () => void;
   menuItems?: MenuItem[];
@@ -133,6 +135,20 @@ const couponColumns: ColumnDef<CouponRowData>[] = [
     cell: ({ row }) => (
       <DataTable.BasicCellContent
         label={row.original.durationMonths ?? "—"}
+        disabled={!!row.original.archivedAt}
+      />
+    ),
+  },
+  {
+    id: "grant",
+    header: "Free access",
+    cell: ({ row }) => (
+      <DataTable.BasicCellContent
+        label={
+          row.original.discountType === "free_access"
+            ? `${row.original.planCode ?? "?"} · ${row.original.durationDays ?? "?"}d`
+            : "—"
+        }
         disabled={!!row.original.archivedAt}
       />
     ),

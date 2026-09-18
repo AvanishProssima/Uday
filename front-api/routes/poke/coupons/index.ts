@@ -29,6 +29,8 @@ type PokeCouponWireShape = {
   redemptionCount: number;
   expirationDate: string | null;
   archivedAt: string | null;
+  durationDays: number | null;
+  planCode: string | null;
 };
 
 export type GetPokeCouponsResponseBody = {
