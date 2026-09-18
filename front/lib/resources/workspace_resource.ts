@@ -80,6 +80,7 @@ type CachedWorkspaceData = {
   sharingPolicy: WorkspaceSharingPolicy;
   conversationsRetentionDays: number | null;
   metronomeCustomerId: string | null;
+  stripeCustomerId: string | null;
   poolCreditState: WorkspacePoolCreditState;
   programmaticCreditState: WorkspaceProgrammaticCreditState;
   createdAt: number;
@@ -217,6 +218,7 @@ export class WorkspaceResource extends BaseResource<WorkspaceModel> {
       sharingPolicy: workspace.sharingPolicy,
       conversationsRetentionDays: workspace.conversationsRetentionDays,
       metronomeCustomerId: workspace.metronomeCustomerId ?? null,
+      stripeCustomerId: workspace.stripeCustomerId ?? null,
       poolCreditState: workspace.poolCreditState,
       programmaticCreditState: workspace.programmaticCreditState,
       createdAt: workspace.createdAt.getTime(),
@@ -260,6 +262,7 @@ export class WorkspaceResource extends BaseResource<WorkspaceModel> {
       sharingPolicy: data.sharingPolicy,
       conversationsRetentionDays: data.conversationsRetentionDays,
       metronomeCustomerId: data.metronomeCustomerId ?? null,
+      stripeCustomerId: data.stripeCustomerId ?? null,
       poolCreditState: data.poolCreditState,
       programmaticCreditState: data.programmaticCreditState,
       createdAt: new Date(data.createdAt),
@@ -812,6 +815,15 @@ export class WorkspaceResource extends BaseResource<WorkspaceModel> {
   ): Promise<Result<void, Error>> {
     return this.updateByModelIdAndCheckExistence(id, {
       metronomeCustomerId,
+    });
+  }
+
+  static async updateStripeCustomerId(
+    id: ModelId,
+    stripeCustomerId: string | null
+  ): Promise<Result<void, Error>> {
+    return this.updateByModelIdAndCheckExistence(id, {
+      stripeCustomerId,
     });
   }
 

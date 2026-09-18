@@ -17,6 +17,10 @@ export const PRO_PLAN_SEAT_39_CODE = "PRO_PLAN_SEAT_39";
 // from the $30/mo PRO_PLAN_SEAT_29 by the per-user workspace-count limit
 // (see lib/plans/workspace_limits.ts).
 export const PRO_PLAN_120_CODE = "PRO_PLAN_120";
+// The $30/mo prepaid-pack tier (spec #251): granted by the Pro Pack purchase
+// (immediate card charge) and by free-access coupons; lapses
+// non-destructively to the free plan after its window ends.
+export const PRO_PLAN_30_CODE = "PRO_PLAN_30";
 
 // Legacy pro plans (kept for the legacy Pro → Business migration).
 export const PRO_PLAN_LARGE_FILES_10SPACES_CODE =

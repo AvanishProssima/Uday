@@ -33,6 +33,7 @@ import {
   resolveCurrencyFromStripe,
   resolvePackageAliasForCurrency,
 } from "@app/lib/plans/billing_currency";
+import { getCreditPackByCode } from "@app/lib/plans/credit_packs";
 import {
   isDustCompanyPlan,
   isEnterprisePlanPrefix,
@@ -786,6 +787,42 @@ export async function processStripeWebhookEvent({
           auth: ctx.auth,
           isEnterprise: ctx.isEnterprise,
         });
+
+        // Prepaid credit packs: the payment also buys the pack's tier for
+        // its window — grant/extend it through the shared backend grant.
+        // Failures are loud but non-throwing: the payment is captured and
+        // the credit started; a missed tier grant is operator-repairable
+        // via Poké without risking webhook-retry loops over the (already
+        // idempotent) credit start.
+        const packCode = invoice.metadata?.credit_pack;
+        if (packCode) {
+          const pack = getCreditPackByCode(packCode);
+          if (!pack) {
+            logger.error(
+              { packCode, invoiceId: invoice.id },
+              "[Stripe Webhook] Paid credit-pack invoice references an unknown pack"
+            );
+            break;
+          }
+          try {
+            await SubscriptionResource.internalGrantOrExtendBackendPlan({
+              workspaceId: ctx.auth.getNonNullableWorkspace().sId,
+              planCode: pack.planCode,
+              durationDays: pack.durationDays,
+            });
+          } catch (error) {
+            logger.error(
+              {
+                panic: true,
+                packCode,
+                invoiceId: invoice.id,
+                workspaceId: ctx.auth.getNonNullableWorkspace().sId,
+                error,
+              },
+              "[Stripe Webhook] Paid credit-pack invoice but tier grant FAILED — repair via Poké"
+            );
+          }
+        }
       } else if (isAwuPurchaseInvoice(invoice)) {
         // AWU credit purchases are now provisioned as Metronome
         // payment-gated commits — Metronome itself unlocks the commit

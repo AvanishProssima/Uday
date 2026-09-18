@@ -38,6 +38,7 @@ export class WorkspaceModel extends BaseModel<WorkspaceModel> {
   declare sharingPolicy: CreationOptional<WorkspaceSharingPolicy>;
   declare conversationsRetentionDays: number | null;
   declare metronomeCustomerId: string | null;
+  declare stripeCustomerId: string | null;
   declare poolCreditState: CreationOptional<WorkspacePoolCreditState>;
   declare programmaticCreditState: CreationOptional<WorkspaceProgrammaticCreditState>;
 }
@@ -86,6 +87,11 @@ WorkspaceModel.init(
       allowNull: true,
     },
     metronomeCustomerId: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      defaultValue: null,
+    },
+    stripeCustomerId: {
       type: DataTypes.STRING,
       allowNull: true,
       defaultValue: null,

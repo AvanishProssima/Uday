@@ -37,6 +37,7 @@ import branding from "./branding";
 import builder from "./builder";
 import coupon from "./coupon";
 import credentials from "./credentials";
+import creditPacks from "./credit-packs";
 import credits from "./credits";
 import dataSourceViews from "./data_source_views";
 import dataSources from "./data_sources";
@@ -290,6 +291,11 @@ app.use(
 );
 app.use("/seats/count", workspaceAuth({ doesNotRequireCanUseProduct: true }));
 app.use("/subscriptions", workspaceAuth({ doesNotRequireCanUseProduct: true }));
+app.use(
+  "/credit-packs/*",
+  workspaceAuth({ doesNotRequireCanUseProduct: true })
+);
+app.route("/credit-packs", creditPacks);
 app.use(
   "/subscriptions/status/*",
   workspaceAuth({ doesNotRequireCanUseProduct: true })

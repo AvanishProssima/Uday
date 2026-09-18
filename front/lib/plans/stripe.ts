@@ -23,6 +23,7 @@ import { isDevelopment } from "@app/types/shared/env";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { assertNever } from "@app/types/shared/utils/assert_never";
+import { EnvironmentConfig } from "@app/types/shared/utils/config";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { isString } from "@app/types/shared/utils/general";
 import type { StripePricingData } from "@app/types/stripe/pricing";
@@ -56,6 +57,15 @@ export function getStripeCheckoutSessionProductId(owner: WorkspaceType) {
 }
 
 export function getCreditPurchasePriceId() {
+  // The hardcoded ids belong to the upstream (dust-tt) Stripe account; this
+  // deployment's own account must set STRIPE_CREDIT_PURCHASE_PRICE_ID (the
+  // $0.01-unit credit-purchase price with a USD currency option).
+  const envPriceId = EnvironmentConfig.getOptionalEnvVariable(
+    "STRIPE_CREDIT_PURCHASE_PRICE_ID"
+  );
+  if (envPriceId) {
+    return envPriceId;
+  }
   const devCreditPurchasePriceId = "price_1SUoyQDKd2JRwZF6FBHIGbwC";
   const prodCreditPurchasePriceId = "price_1SVYsjDKd2JRwZF6zdIW29mC";
 
@@ -1594,6 +1604,7 @@ export async function makeCreditPurchaseOneOffInvoiceForCustomer({
   amountMicroUsd,
   couponId,
   customerFacingInfo,
+  extraMetadata,
   ...collectionParams
 }: {
   stripeCustomerId: string;
@@ -1606,6 +1617,8 @@ export async function makeCreditPurchaseOneOffInvoiceForCustomer({
   amountMicroUsd: number;
   couponId?: string;
   customerFacingInfo?: CustomerFacingInvoiceInfo;
+  // Additional invoice metadata (e.g. prepaid-pack routing for the webhook).
+  extraMetadata?: Record<string, string>;
 } & InvoiceCollectionParams): Promise<
   Result<Stripe.Invoice, { error_message: string }>
 > {
@@ -1618,11 +1631,12 @@ export async function makeCreditPurchaseOneOffInvoiceForCustomer({
       credit_purchase: "true",
       credit_amount_cents: amountCents.toString(),
       workspace_id: workspaceId,
+      ...(extraMetadata ?? {}),
     },
     lineItem: {
       priceId: getCreditPurchasePriceId(),
       quantity: amountCents,
-      description: `Programmatic usage credit: $${amountDollars.toFixed(2)}`,
+      description: `Prepaid credits: $${amountDollars.toFixed(2)}`,
       couponId,
     },
     customerFacingInfo,

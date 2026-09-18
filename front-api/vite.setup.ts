@@ -31,6 +31,9 @@ vi.mock("@app/lib/api/config", async (importOriginal) => {
     }),
     getPokeAppUrl: () => "http://localhost:3000/poke",
     getSendgridApiKey: () => "SG.test",
+    // Stripe is exercised through a client-seam fake in route tests; the key
+    // getter must not throw while modules load.
+    getStripeSecretKey: () => "sk_test_front_api_setup",
     getSupportEmailAddress: () => ({
       name: "Uday team",
       email: "test@dust.tt",
