@@ -142,8 +142,9 @@ locals {
     # precedent - rotation stays single-point).
     web-session = {
       name = "${local.name_prefix}-secret-web-session"
-      # BROWSERLESS_API_KEY, IREPS_LOGIN_MOBILE (#207: the login relay's
-      # registered mobile - PII, never plain env)
+      # BROWSERLESS_API_KEY only - the login relay's registered mobile is
+      # NOT here: it is per-call caller data (the agent asks the user), never
+      # deployment config.
     }
     # D8: the shared Datadog API key - ONE secret read by EVERY service
     # family's log_router (fluent-bit resolves ${DD_API_KEY} placeholders in
@@ -1686,9 +1687,6 @@ resource "aws_ecs_task_definition" "web_session" {
 
       secrets = [
         { name = "BROWSERLESS_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["web-session"].arn}:BROWSERLESS_API_KEY::" },
-        # The operator's registered mobile for the ireps login relay (#207):
-        # PII as a secret, never plain task-def env.
-        { name = "IREPS_LOGIN_MOBILE", valueFrom = "${aws_secretsmanager_secret.d2["web-session"].arn}:IREPS_LOGIN_MOBILE::" },
       ]
 
       # Explicit empties - the ECS API returns these normalized fields on

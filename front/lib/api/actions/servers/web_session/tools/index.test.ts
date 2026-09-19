@@ -260,7 +260,10 @@ describe("login relay tools", () => {
       state: "awaiting_captcha",
       captcha: { mimeType: "image/png", data: "aXJlcHM=" },
     });
-    const result = await callTool("web_session_login_start", { site: "ireps" });
+    const result = await callTool("web_session_login_start", {
+      site: "ireps",
+      mobile: "9999999999",
+    });
     expect(result.isOk()).toBe(true);
     if (result.isOk()) {
       const blocks = result.value as Array<{
@@ -272,12 +275,37 @@ describe("login relay tools", () => {
       expect(image?.mimeType).toBe("image/png");
       expect(image?.data).toBe("aXJlcHM=");
     }
-    expect(mockedClient.loginStart).toHaveBeenCalledWith("ireps");
+    expect(mockedClient.loginStart).toHaveBeenCalledWith(
+      "ireps",
+      "9999999999",
+      undefined
+    );
+  });
+
+  it("login_start forwards the solve mode when the user wants to type the captcha", async () => {
+    mockedClient.loginStart.mockResolvedValue({
+      state: "awaiting_captcha",
+      captcha: { mimeType: "image/png", data: "aXJlcHM=" },
+    });
+    const result = await callTool("web_session_login_start", {
+      site: "ireps",
+      mobile: "9999999999",
+      solve: "human",
+    });
+    expect(result.isOk()).toBe(true);
+    expect(mockedClient.loginStart).toHaveBeenCalledWith(
+      "ireps",
+      "9999999999",
+      "human"
+    );
   });
 
   it("login_start degrades to guided text when no captcha is present", async () => {
     mockedClient.loginStart.mockResolvedValue({ state: "expired" });
-    const result = await callTool("web_session_login_start", { site: "ireps" });
+    const result = await callTool("web_session_login_start", {
+      site: "ireps",
+      mobile: "9999999999",
+    });
     expect(result.isOk()).toBe(true);
     if (result.isOk()) {
       const blocks = result.value as Array<{ type: string }>;
@@ -293,7 +321,10 @@ describe("login relay tools", () => {
 
   it("login_start on an already-live session says so and points at the fetch", async () => {
     mockedClient.loginStart.mockResolvedValue({ state: "logged_in" });
-    const result = await callTool("web_session_login_start", { site: "ireps" });
+    const result = await callTool("web_session_login_start", {
+      site: "ireps",
+      mobile: "9999999999",
+    });
     expect(result.isOk()).toBe(true);
     if (result.isOk()) {
       const parsed = JSON.parse(textOf(result.value)) as {

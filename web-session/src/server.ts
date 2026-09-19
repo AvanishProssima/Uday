@@ -80,7 +80,16 @@ export function createAppServer(
           if (solve !== "auto" && solve !== "human") {
             return send(400, { error: "solve must be 'auto' or 'human'" });
           }
-          return send(200, await relay.start({ solve }));
+          // The mobile is USER data the caller (agent) collected — never a
+          // deployment secret. Required on every start.
+          const mobile = String(body.mobile ?? "").trim();
+          if (!/^\d{8,15}$/.test(mobile)) {
+            return send(400, {
+              error:
+                "missing or invalid mobile — provide the user's registered mobile number (8-15 digits)",
+            });
+          }
+          return send(200, await relay.start({ solve, mobile }));
         }
         if (url.pathname === "/login/captcha") {
           const captchaText = String(body.captchaText ?? "");
