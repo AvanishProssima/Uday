@@ -293,6 +293,9 @@ REQUIRED_FRONT = [
     # the front tasks at secret resolution (loud, by design). The three
     # SENDGRID_*_TEMPLATE_ID values are plain task-def env, not payload.
     "SENDGRID_API_KEY",
+    # Stripe (spec #251): secret key + webhook signing secret - referenced by
+    # d2_front_common_secrets (REQUIRED; populate before the task-def apply).
+    "STRIPE_SECRET_KEY", "STRIPE_SECRET_WEBHOOK_KEY",
 ]
 # NOTE: WORKOS_API_HOSTNAME and WORKOS_SESSION_COOKIE_DOMAIN are plain
 # task-def env in ecs_app.tf (public config, not secrets) - do NOT add them
@@ -302,7 +305,7 @@ REQUIRED_FRONT = [
 OPTIONAL_FRONT = [
     "E2B_DOMAIN",
     "VIZ_JWT_SECRET", "DUST_SANDBOX_JWT_SECRET",
-    "DUST_AUTH_REDIRECT_BASE_URL", "STRIPE_SECRET_KEY",
+    "DUST_AUTH_REDIRECT_BASE_URL",
 ]
 def build(secret, required, optional):
     payload, manifest, errors = {}, [], []
