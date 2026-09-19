@@ -258,7 +258,12 @@ const FILES_TOOLS_COMMON_METADATA = [
     name: FILES_CREATE_ACTION_NAME,
     description:
       "Create or overwrite a file in a conversation or Pod file system. " +
-      "Accepts UTF-8 text content only. Binary files cannot be created via this tool. " +
+      "Accepts UTF-8 text content only (text/*, application/json, application/xml, " +
+      "application/yaml, application/x-ndjson, application/javascript, " +
+      "application/typescript). Binary content types (images, PDF, audio, video, zip, " +
+      "…) are REJECTED: to share an image or screenshot with the user, return it " +
+      "directly in your tool output — it renders automatically in the conversation; " +
+      `to store a binary file, use \`${getPrefixedToolName(FILES_SERVER_NAME, FILES_UPLOAD_FROM_URL_ACTION_NAME)}\`. ` +
       `Content is capped at ${CREATE_CONTENT_MAX_BYTES / 1024} KB, or ` +
       `${FRAME_SOURCE_MAX_BYTES / 1024} KB when overwriting an existing Frame source file. ` +
       "If the file already exists it is silently overwritten (shell \`>\` semantics); for " +

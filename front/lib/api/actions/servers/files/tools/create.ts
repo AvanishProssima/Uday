@@ -10,7 +10,10 @@ import {
   requireAgentLoopConversation,
   scopedPathsFromArgs,
 } from "@app/lib/api/actions/servers/files/tools/agent_loop_fs";
-import { frameSourceUpdatedNotice } from "@app/lib/api/actions/servers/files/tools/utils";
+import {
+  frameSourceUpdatedNotice,
+  isReadableAsText,
+} from "@app/lib/api/actions/servers/files/tools/utils";
 import { FRAME_SOURCE_MAX_BYTES } from "@app/lib/api/actions/servers/interactive_content/metadata";
 import { getFilePreviewDirectiveInstruction } from "@app/lib/markdown/file_preview";
 import {
@@ -20,6 +23,25 @@ import {
 } from "@app/types/files";
 import { Err, Ok } from "@app/types/shared/result";
 import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+
+/**
+ * The handler utf8-encodes `content` unconditionally, so a binary content
+ * type here would store text bytes (page HTML, a base64 string, ...) under a
+ * binary MIME — a file the viewer and every downstream consumer decode
+ * wrongly (the broken-image bug class). Reject up front with the sanctioned
+ * alternatives instead.
+ */
+export function binaryContentTypeRejectedError(contentType: string): MCPError {
+  return new MCPError(
+    `\`files__create\` accepts UTF-8 text content only — \`${contentType}\` is a ` +
+      `binary content type and was rejected (the content would be stored as text, ` +
+      `never decoded, producing an unreadable file). To share an image or screenshot ` +
+      `with the user, return it directly in your tool output — it is uploaded and ` +
+      `rendered in the conversation automatically. To store a binary file, use ` +
+      `\`files__upload_from_url\` with a public HTTPS URL.`,
+    { tracked: false }
+  );
+}
 
 export async function createHandler(
   {
@@ -32,6 +54,10 @@ export async function createHandler(
   const conversationRes = requireAgentLoopConversation({ runContext });
   if (conversationRes.isErr()) {
     return conversationRes;
+  }
+
+  if (!isReadableAsText(content_type)) {
+    return new Err(binaryContentTypeRejectedError(content_type));
   }
 
   const fsResult = await getDustFileSystemForAgentLoop(
