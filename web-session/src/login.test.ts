@@ -150,12 +150,17 @@ function fakeAdapter(
   auto?: "accepted" | "rejected" | "unknown" | "stale"
 ) {
   let started = false;
+  const startMobiles: string[] = [];
+  const otpMobiles: string[] = [];
   return {
     mobile,
-    async startLogin(page: PageHandle) {
+    startMobiles,
+    otpMobiles,
+    async startLogin(page: PageHandle, loginMobile: string) {
       started = true;
+      startMobiles.push(loginMobile);
       await page.goto("https://site.test/login");
-      await page.fill("#mobileNo", this.mobile);
+      await page.fill("#mobileNo", loginMobile);
       return { mimeType: "image/png", data: "YWJj" };
     },
     // The auto-solve fast path, scriptable per test (undefined = the adapter
@@ -192,7 +197,8 @@ function fakeAdapter(
         ? { accepted: true }
         : { accepted: false, otpSent: false, reason: "captcha rejected" };
     },
-    async submitOtp(page: PageHandle, otp: string) {
+    async submitOtp(page: PageHandle, otp: string, otpMobile: string) {
+      otpMobiles.push(otpMobile);
       const text = await page.text();
       if (/OTP/i.test(text)) {
         return otp === "123456"
@@ -221,13 +227,14 @@ function newRelay(
   auto?: "accepted" | "rejected" | "unknown" | "stale"
 ) {
   const driver = fakeDriver(script);
+  const adapter = fakeAdapter("9999999999", auto);
   const relay = new LoginRelay({
     driver,
     site: "test",
-    adapter: fakeAdapter("9999999999", auto) as never,
+    adapter: adapter as never,
     captchaWindowMs,
   });
-  return { driver, relay };
+  return { driver, relay, adapter };
 }
 
 beforeEach(() => {
@@ -237,7 +244,7 @@ beforeEach(() => {
 describe("login relay: happy path", () => {
   it("start → captcha → otp walks the states and stores the session", async () => {
     const { relay } = newRelay(() => ({ kind: "captchaAccepted" }));
-    const start = await relay.start();
+    const start = await relay.start({ mobile: "9999999999" });
     expect(start.state).toBe("awaiting_captcha");
     expect(start.captcha).toEqual({ mimeType: "image/png", data: "YWJj" });
 
@@ -253,7 +260,7 @@ describe("login relay: happy path", () => {
   it("verify() keeps a live session logged_in", async () => {
     let script: Script = { kind: "captchaAccepted" };
     const { relay } = newRelay(() => script);
-    await relay.start();
+    await relay.start({ mobile: "9999999999" });
     await relay.submitCaptcha("good");
     await relay.submitOtp("123456");
     script = { kind: "loggedIn" };
@@ -264,7 +271,7 @@ describe("login relay: happy path", () => {
   it("verify() expires a session the site dropped", async () => {
     let script: Script = { kind: "captchaAccepted" };
     const { relay } = newRelay(() => script);
-    await relay.start();
+    await relay.start({ mobile: "9999999999" });
     await relay.submitCaptcha("good");
     await relay.submitOtp("123456");
     script = { kind: "expired" };
@@ -280,7 +287,7 @@ describe("login relay: failure arms", () => {
       kind: "captchaRejected",
       reason: "nope",
     }));
-    await relay.start();
+    await relay.start({ mobile: "9999999999" });
     const status = await relay.submitCaptcha("bad");
     expect(status.state).toBe("none");
     expect(status.reason).toContain("captcha");
@@ -288,7 +295,7 @@ describe("login relay: failure arms", () => {
 
   it("a wrong OTP lands in login_failed with the site's reason", async () => {
     const { relay } = newRelay(() => ({ kind: "captchaAccepted" }));
-    await relay.start();
+    await relay.start({ mobile: "9999999999" });
     await relay.submitCaptcha("good");
     const status = await relay.submitOtp("000000");
     expect(status.state).toBe("login_failed");
@@ -311,7 +318,7 @@ describe("login relay: failure arms", () => {
 
   it("an expired captcha window resets to none", async () => {
     const { relay } = newRelay(() => ({ kind: "captchaAccepted" }), 0);
-    await relay.start();
+    await relay.start({ mobile: "9999999999" });
     await new Promise((r) => setTimeout(r, 60));
     const status = await relay.submitCaptcha("good");
     expect(["none", "login_failed"]).toContain(status.state);
@@ -325,16 +332,16 @@ describe("login relay: guards", () => {
       kind: "captchaRejected",
       reason: "x",
     }));
-    await relay.start();
+    await relay.start({ mobile: "9999999999" });
     await relay.submitCaptcha("bad"); // OTP budget consumed on click attempt? No:
     // budget is consumed only when a captcha is ACCEPTED (Get OTP actually
     // fires). Recreate: accept, then reject → second accept blocked.
     const { relay: r2 } = newRelay(() => ({ kind: "captchaAccepted" }));
-    await r2.start();
+    await r2.start({ mobile: "9999999999" });
     await r2.submitCaptcha("good"); // 1st OTP request
-    await r2.start();
+    await r2.start({ mobile: "9999999999" });
     await r2.submitCaptcha("good"); // 2nd OTP request
-    await r2.start();
+    await r2.start({ mobile: "9999999999" });
     const third = await r2.submitCaptcha("good"); // 3rd within the hour
     expect(third.state).toBe("login_failed");
     expect(third.reason).toContain("otp budget");
@@ -348,7 +355,7 @@ describe("login relay: guards", () => {
       reason: "x",
     }));
     for (let i = 0; i < 3; i++) {
-      await relay.start();
+      await relay.start({ mobile: "9999999999" });
       await relay.submitCaptcha("bad");
     }
     // Three rejected captchas, zero OTPs sent: the budget must be intact.
@@ -357,7 +364,7 @@ describe("login relay: guards", () => {
 
   it("serializes concurrent relay calls (mutex)", async () => {
     const { relay } = newRelay(() => ({ kind: "captchaAccepted" }));
-    await relay.start();
+    await relay.start({ mobile: "9999999999" });
     // Fire captcha + otp concurrently; otp must observe the post-captcha
     // state (awaiting_otp), proving the calls did not interleave.
     const [captcha, otp] = await Promise.all([
@@ -379,7 +386,7 @@ describe("login relay: captcha auto-solve fast path (#ver leak)", () => {
       95_000,
       "accepted"
     );
-    const start = await relay.start();
+    const start = await relay.start({ mobile: "9999999999" });
     expect(start.state).toBe("awaiting_otp");
     expect(start.captcha).toBeUndefined();
     const afterOtp = await relay.submitOtp("123456");
@@ -392,7 +399,7 @@ describe("login relay: captcha auto-solve fast path (#ver leak)", () => {
       95_000,
       "rejected"
     );
-    const start = await relay.start();
+    const start = await relay.start({ mobile: "9999999999" });
     expect(start.state).toBe("awaiting_captcha");
     expect(start.captcha).toEqual({ mimeType: "image/png", data: "YWJj" });
     expect(start.reason).toContain("auto: captcha rejected");
@@ -406,7 +413,7 @@ describe("login relay: captcha auto-solve fast path (#ver leak)", () => {
       95_000,
       "unknown"
     );
-    const start = await relay.start();
+    const start = await relay.start({ mobile: "9999999999" });
     expect(start.state).toBe("login_failed");
     expect(start.reason).toContain("auto: outcome unknown");
     expect(start.captcha).toBeUndefined();
@@ -418,7 +425,7 @@ describe("login relay: captcha auto-solve fast path (#ver leak)", () => {
       95_000,
       "stale"
     );
-    const start = await relay.start();
+    const start = await relay.start({ mobile: "9999999999" });
     expect(start.state).toBe("login_failed");
     expect(start.reason).toContain("new captcha");
     expect(start.captcha).toBeUndefined();
@@ -431,7 +438,7 @@ describe("login relay: captcha auto-solve fast path (#ver leak)", () => {
       "rejected"
     );
     for (let i = 0; i < 3; i++) {
-      await relay.start();
+      await relay.start({ mobile: "9999999999" });
       await relay.submitCaptcha("bad"); // human also misreads — also refunded
     }
     expect(relay.otpBudgetExhausted()).toBe(false);
@@ -445,7 +452,7 @@ describe("login relay: solve mode option (human relay on demand)", () => {
       95_000,
       "accepted"
     );
-    const start = await relay.start({ solve: "human" });
+    const start = await relay.start({ mobile: "9999999999", solve: "human" });
     expect(start.state).toBe("awaiting_captcha");
     expect(start.captcha).toEqual({ mimeType: "image/png", data: "YWJj" });
 
@@ -462,12 +469,12 @@ describe("login relay: solve mode option (human relay on demand)", () => {
       95_000,
       "accepted"
     );
-    await relay.start({ solve: "human" });
+    await relay.start({ mobile: "9999999999", solve: "human" });
     await relay.submitCaptcha("good"); // the real send happens here
     // start (no send) + submit (one send): budget must show exactly one use,
     // so a second full cycle still fits inside the hourly cap.
     expect(relay.otpBudgetExhausted()).toBe(false);
-    const start2 = await relay.start({ solve: "human" });
+    const start2 = await relay.start({ mobile: "9999999999", solve: "human" });
     expect(start2.state).toBe("awaiting_captcha");
   });
 
@@ -477,7 +484,7 @@ describe("login relay: solve mode option (human relay on demand)", () => {
       95_000,
       "accepted"
     );
-    const start = await relay.start({ solve: "auto" });
+    const start = await relay.start({ mobile: "9999999999", solve: "auto" });
     expect(start.state).toBe("awaiting_otp");
     expect(start.captcha).toBeUndefined();
   });
@@ -501,7 +508,7 @@ describe("log audit: session cookies never leave the process", () => {
       kind: "captchaRejected",
       reason: "bad",
     }));
-    await relay.start();
+    await relay.start({ mobile: "9999999999" });
     await relay.submitCaptcha("wrong");
     const logged = writes.join("");
     expect(logged).not.toContain("SECRET-SESSION-COOKIE-42");
@@ -509,8 +516,33 @@ describe("log audit: session cookies never leave the process", () => {
 });
 
 describe("ireps adapter construction", () => {
-  it("refuses to build without a configured mobile", () => {
-    expect(() => createIrepsAdapter("")).toThrow(/mobile/);
+  it("builds with no per-site configuration — the mobile arrives per login call", () => {
+    // The mobile is caller data (the agent asks the user), never deployment
+    // config: construction must not depend on it.
+    const adapter = createIrepsAdapter();
+    expect(adapter.loginDomain).toBe("ireps.gov.in");
+  });
+});
+
+describe("login relay: per-call mobile threading", () => {
+  it("start() passes the caller's mobile to the adapter's startLogin", async () => {
+    const { relay, adapter } = newRelay(
+      () => ({ kind: "captchaAccepted" }),
+      95_000,
+      "accepted"
+    );
+    await relay.start({ mobile: "8887498534" });
+    expect(adapter.startMobiles).toEqual(["8887498534"]);
+  });
+
+  it("submitOtp replays the SAME mobile the flow started with (the OTP leg refills #mobileNo)", async () => {
+    const { relay, adapter } = newRelay(() => ({
+      kind: "captchaAccepted",
+    }));
+    await relay.start({ mobile: "8887498534" });
+    await relay.submitCaptcha("good");
+    await relay.submitOtp("123456");
+    expect(adapter.otpMobiles).toEqual(["8887498534"]);
   });
 });
 
@@ -613,9 +645,9 @@ describe("ireps adapter: Get OTP dialog classification", () => {
   async function submitCaptchaWithDialog(
     message: string | null
   ): Promise<CaptchaSubmitOutcome> {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
-    await adapter.startLogin(page);
+    await adapter.startLogin(page, "9999999999");
     if (message !== null) {
       page.scriptedDialogs = [{ type: "alert", message }];
     }
@@ -681,9 +713,9 @@ describe("ireps adapter: Get OTP dialog classification", () => {
   });
 
   it("a failure BEFORE the Get OTP click is a typed miss with a budget refund, not a throw", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
-    await adapter.startLogin(page);
+    await adapter.startLogin(page, "9999999999");
     page.failNextFill = true;
     const out = await adapter.submitCaptcha(page, "xyz");
     expect(out.accepted).toBe(false);
@@ -695,9 +727,9 @@ describe("ireps adapter: Get OTP dialog classification", () => {
     const out = await submitCaptchaWithDialog(null);
     // Same page as the no-answer test — but the site flashes the success
     // banner instead of staying inert.
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
-    await adapter.startLogin(page);
+    await adapter.startLogin(page, "9999999999");
     page.bannerAfterClick = "S";
     const bannerOut = await adapter.submitCaptcha(page, "xyz");
     expect(bannerOut.accepted).toBe(true);
@@ -708,9 +740,9 @@ describe("ireps adapter: Get OTP dialog classification", () => {
   });
 
   it("the #alcE error banner (no dialog) → rejected as a provable no-send", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
-    await adapter.startLogin(page);
+    await adapter.startLogin(page, "9999999999");
     page.bannerAfterClick = "E";
     const out = await adapter.submitCaptcha(page, "xyz");
     expect(out.accepted).toBe(false);
@@ -721,17 +753,17 @@ describe("ireps adapter: Get OTP dialog classification", () => {
 
 describe("ireps adapter: captcha auto-solve (#ver leak)", () => {
   it("returns null when the page carries no #ver (site scheme changed) — human relay stays", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
-    await adapter.startLogin(page);
+    await adapter.startLogin(page, "9999999999");
     page.verValue = null;
     expect(await adapter.autoSolveCaptcha?.(page)).toBeNull();
   });
 
   it("reads #ver, fills it, clicks Get OTP — success banner → accepted with no human", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
-    await adapter.startLogin(page);
+    await adapter.startLogin(page, "9999999999");
     page.verValue = "bf87d";
     page.bannerAfterClick = "S";
     const out = await adapter.autoSolveCaptcha?.(page);
@@ -743,9 +775,9 @@ describe("ireps adapter: captcha auto-solve (#ver leak)", () => {
   });
 
   it("a wrong-code dialog on auto-solve → provable no-send (budget-safe)", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
-    await adapter.startLogin(page);
+    await adapter.startLogin(page, "9999999999");
     page.verValue = "bf87d";
     page.scriptedDialogs = [
       { type: "alert", message: "you have entered wrong verification code." },
@@ -756,9 +788,9 @@ describe("ireps adapter: captcha auto-solve (#ver leak)", () => {
   });
 
   it("a #ver-read THROW is a typed pre-click miss with refund, not a relay-level throw", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
-    await adapter.startLogin(page);
+    await adapter.startLogin(page, "9999999999");
     page.verValue = "bf87d";
     page.failVerRead = true;
     const out = await adapter.autoSolveCaptcha?.(page);
@@ -770,32 +802,32 @@ describe("ireps adapter: captcha auto-solve (#ver leak)", () => {
 
 describe("ireps adapter: OTP submit dialog classification", () => {
   it("a BROKEN page (text() undefined after a tunnel failure) → typed rejection, never a TypeError crash", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
     page.textReturnsUndefined = true;
     page.otpVisible = true; // navigation never happened; field still there
-    const out = await adapter.submitOtp(page, "123456");
+    const out = await adapter.submitOtp(page, "123456", "9999999999");
     expect(out.accepted).toBe(false);
     expect(out.reason).toBe("otp rejected");
   });
 
   it("a wrong-OTP dialog → rejected with the site's own message", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
     page.scriptedDialogs = [
       { type: "alert", message: "you have entered wrong OTP" },
     ];
     page.otpVisible = true;
-    const out = await adapter.submitOtp(page, "000000");
+    const out = await adapter.submitOtp(page, "000000", "9999999999");
     expect(out.accepted).toBe(false);
     expect(out.reason).toContain("you have entered wrong OTP");
   });
 
   it("the OTP field gone (navigation to the tender page) → accepted, and the leg NAVIGATES before filling (the about:blank regression)", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
     page.otpVisible = false;
-    const out = await adapter.submitOtp(page, "123456");
+    const out = await adapter.submitOtp(page, "123456", "9999999999");
     expect(out.accepted).toBe(true);
     const gotoAt = page.actions.indexOf(
       "goto:https://www.ireps.gov.in/epsn/guestLogin.do"
@@ -806,11 +838,11 @@ describe("ireps adapter: OTP submit dialog classification", () => {
   });
 
   it("refills #mobileNo AND #verification from the fresh page before submitting — doGuestSubmit checks mobile FIRST, then the captcha, on every load", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
     page.verValue = "ab12c";
     page.otpVisible = false;
-    const out = await adapter.submitOtp(page, "123456");
+    const out = await adapter.submitOtp(page, "123456", "9999999999");
     expect(out.accepted).toBe(true);
     const mobileFillAt = page.actions.findIndex((a) =>
       a.startsWith("fill:#mobileNo")
@@ -827,7 +859,7 @@ describe("ireps adapter: OTP submit dialog classification", () => {
 
 describe("ireps adapter: isLoggedIn title-flip liveness", () => {
   it("the logged-in page KEEPS guestLogin.do but flips the title to 'Search-…' → logged in (the false-expiry fix)", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
     page.titleValue =
       "Search-Indian Railways tenders for Goods, Works and Services";
@@ -836,7 +868,7 @@ describe("ireps adapter: isLoggedIn title-flip liveness", () => {
   });
 
   it("title 'Login-…' → not logged in, even with the page rendering content", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
     page.titleValue =
       "Login-Indian Railways tenders for Goods, Works and Services";
@@ -844,7 +876,7 @@ describe("ireps adapter: isLoggedIn title-flip liveness", () => {
   });
 
   it("a broken page (no title, no text) → NOT logged in (positive evidence only)", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
     page.titleValue = "";
     page.pageText = "";
@@ -855,9 +887,9 @@ describe("ireps adapter: isLoggedIn title-flip liveness", () => {
 
 describe("ireps adapter: stale-captcha arm (src regenerated)", () => {
   it("a changed captcha src → provable no-send + captchaStale (never hand the old image to a human)", async () => {
-    const adapter = createIrepsAdapter("9999999999");
+    const adapter = createIrepsAdapter();
     const page = new StaticPage();
-    await adapter.startLogin(page);
+    await adapter.startLogin(page, "9999999999");
     page.captchaSrc = "data:image/png;base64,REGENERATED"; // src moved post-start
     const out = await adapter.submitCaptcha(page, "xyz");
     expect(out.accepted).toBe(false);

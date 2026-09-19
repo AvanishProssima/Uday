@@ -102,13 +102,32 @@ export const WEB_SESSION_TOOLS_METADATA = [
   {
     name: "web_session_login_start",
     description:
-      "Start the human-relay login for a configured site: returns a captcha " +
-      "image to show the user. No SMS/OTP is sent until the captcha is " +
-      "accepted, so a failed attempt costs nothing.",
+      "Start the login relay for a configured site: opens the login page " +
+      "with the user's registered mobile number and returns a captcha image " +
+      "to show the user. Ask the USER for their registered mobile number — " +
+      "never invent or reuse one from memory. No SMS/OTP is sent until the " +
+      "captcha is accepted, so a failed attempt costs nothing.",
     schema: {
       site: z
         .enum(WEB_SESSION_CONFIGURED_SITES)
         .describe("The configured site to log into"),
+      mobile: z
+        .string()
+        .regex(/^\d{8,15}$/)
+        .describe(
+          "The user's registered mobile number for the site (8-15 digits). " +
+            "Ask the user for it if they have not provided it — never invent one"
+        ),
+      solve: z
+        .enum(["auto", "human"])
+        .optional()
+        .describe(
+          "Captcha handling: 'auto' (default) lets the sidecar solve the " +
+            "captcha itself when it can and go straight to the OTP step; " +
+            "'human' always returns the captcha image for the user to read " +
+            "and type. Use 'human' when the user wants to enter the code " +
+            "themselves"
+        ),
     },
     stake: "low",
     enableAlerting: true,

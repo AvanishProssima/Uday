@@ -96,9 +96,24 @@ describe("webSessionClient", () => {
       state: "awaiting_captcha",
       captcha: { mimeType: "image/png", data: "aXJlcHM=" },
     });
-    await webSessionClient.loginStart("ireps");
+    await webSessionClient.loginStart("ireps", "9999999999");
     expect(lastCall()[0]).toBe("http://sidecar-test:9999/login/start");
-    expect(JSON.parse(lastCall()[1].body as string)).toEqual({ site: "ireps" });
+    expect(JSON.parse(lastCall()[1].body as string)).toEqual({
+      site: "ireps",
+      mobile: "9999999999",
+    });
+
+    // The solve mode rides the same call when requested (default: omitted).
+    respond({
+      state: "awaiting_captcha",
+      captcha: { mimeType: "image/png", data: "aXJlcHM=" },
+    });
+    await webSessionClient.loginStart("ireps", "9999999999", "human");
+    expect(JSON.parse(lastCall()[1].body as string)).toEqual({
+      site: "ireps",
+      mobile: "9999999999",
+      solve: "human",
+    });
 
     respond({ state: "awaiting_otp" });
     await webSessionClient.loginSubmitCaptcha("ireps", "4erd7");

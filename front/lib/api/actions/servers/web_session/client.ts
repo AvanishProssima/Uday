@@ -128,8 +128,12 @@ export const webSessionClient = {
       "GET",
       `/login/status?site=${encodeURIComponent(site)}`
     ),
-  loginStart: (site: string) =>
-    callSidecar(loginStartSchema, "POST", "/login/start", { site }),
+  loginStart: (site: string, mobile: string, solve?: "auto" | "human") =>
+    callSidecar(loginStartSchema, "POST", "/login/start", {
+      site,
+      mobile,
+      ...(solve ? { solve } : {}),
+    }),
   loginSubmitCaptcha: (site: string, captchaText: string) =>
     callSidecar(loginStepSchema, "POST", "/login/captcha", {
       site,

@@ -65,6 +65,10 @@ export class LoginRelay {
   private liveResolve: (() => void) | null = null;
   private liveSweeper: ReturnType<typeof setInterval> | null = null;
   private mutex: Promise<unknown> = Promise.resolve();
+  /** The mobile the CURRENT login flow started with (caller data, set by
+   * start()) — replayed to submitOtp because only cookies survive the
+   * hydrated session and the site re-validates the mobile on OTP submit. */
+  private flowMobile: string | null = null;
 
   constructor(opts: {
     driver: BrowserDriver;
@@ -180,10 +184,20 @@ export class LoginRelay {
    * captcha. `solve: "human"` opts OUT of the fast path entirely: the
    * captcha image is always parked for a human to read (the OTP budget is
    * untouched by start — the human submit spends it).
+   *
+   * `mobile` is CALLER data (the agent collects it from the user per
+   * login): it fills the login form now and is replayed to submitOtp —
+   * only cookies survive hydration, and the site's OTP submit re-validates
+   * the mobile field.
    */
-  start(opts: { solve?: "auto" | "human" } = {}): Promise<CaptchaResult> {
+  start(opts: {
+    mobile: string;
+    solve?: "auto" | "human";
+  }): Promise<CaptchaResult> {
     const solve = opts.solve ?? "auto";
+    const mobile = opts.mobile;
     return this.exclusive(async () => {
+      this.flowMobile = mobile;
       if (this.live) {
         this.closeLive();
       }
@@ -198,7 +212,7 @@ export class LoginRelay {
       void this.driver
         .withSession(async (page, capture) => {
           try {
-            const image = await this.adapter.startLogin(page);
+            const image = await this.adapter.startLogin(page, mobile);
             // Fast path first: solve + click while the page is live. Only
             // attempt when the caller did not ask for the human relay and
             // the hourly budget allows a real Get OTP click.
@@ -370,7 +384,11 @@ export class LoginRelay {
       try {
         const outcome = await this.driver.withSession(
           async (page, capture) => {
-            const result = await this.adapter.submitOtp(page, otp);
+            const result = await this.adapter.submitOtp(
+              page,
+              otp,
+              this.flowMobile ?? ""
+            );
             if (result.accepted) {
               const state = await capture();
               if (state) {

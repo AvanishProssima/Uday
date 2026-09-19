@@ -58,8 +58,10 @@ export interface SiteAdapter {
   /** The domain whose URLs hydrate this site's stored session (suffix
    * match, subdomain-inclusive). */
   readonly loginDomain: string;
-  /** Opens the login page and prepares it for the captcha (fills mobile etc). */
-  startLogin(page: PageHandle): Promise<CaptchaImage>;
+  /** Opens the login page and prepares it for the captcha. The mobile is
+   * CALLER data (the agent collects it from the user per login) — adapters
+   * never hold per-user credentials at construction. */
+  startLogin(page: PageHandle, mobile: string): Promise<CaptchaImage>;
   /**
    * Optional fast path: when the site leaks its captcha answer into the
    * DOM (IREPS: hidden #ver), solve + submit the captcha RIGHT AFTER
@@ -76,10 +78,13 @@ export interface SiteAdapter {
     page: PageHandle,
     captchaText: string
   ): Promise<CaptchaSubmitOutcome>;
-  /** Submits the OTP on a freshly hydrated session. */
+  /** Submits the OTP on a freshly hydrated session. The mobile rides along:
+   * only cookies survive hydration, and the site's submit validates the
+   * mobile field first (IREPS's doGuestSubmit). */
   submitOtp(
     page: PageHandle,
-    otp: string
+    otp: string,
+    mobile: string
   ): Promise<{ accepted: boolean; reason?: string }>;
   /**
    * Cheap liveness check on a hydrated session: did the stored session
@@ -168,10 +173,7 @@ function unrecognizedDialogReply(verdict: LoginDialogVerdict): {
   };
 }
 
-export function createIrepsAdapter(mobile: string): SiteAdapter {
-  if (!mobile) {
-    throw new Error("ireps adapter requires a configured mobile number");
-  }
+export function createIrepsAdapter(): SiteAdapter {
   let captchaSrcAtStart: string | null = null;
 
   /** Reads the page's own captcha answer (hidden #ver, populated by the
@@ -183,7 +185,7 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
 
   return {
     loginDomain: "ireps.gov.in",
-    async startLogin(page) {
+    async startLogin(page, mobile) {
       await page.goto(IREPS_LOGIN_URL);
       await page.waitFor(2_500);
       await page.fill("#mobileNo", mobile);
@@ -233,7 +235,7 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
       return requestOtp(page);
     },
 
-    async submitOtp(page, otp) {
+    async submitOtp(page, otp, mobile) {
       // The OTP leg runs on a FRESH hydrated session (per-request pattern):
       // navigate to the login page first — the hydrated JSESSIONID carries
       // the server-side captcha step, so the page renders the OTP form.
@@ -241,8 +243,9 @@ export function createIrepsAdapter(mobile: string): SiteAdapter {
       await page.goto(IREPS_LOGIN_URL);
       await page.waitFor(2_500);
       // Only cookies survive hydration: doGuestSubmit validates #mobileNo
-      // FIRST ("Kindly Enter 'Mobile No.'"), so refill it from config; the
-      // country dial code is server-preselected (91) and survives.
+      // FIRST ("Kindly Enter 'Mobile No.'"), so refill it with the SAME
+      // mobile this login started with; the country dial code is
+      // server-preselected (91) and survives.
       await page.fill("#mobileNo", mobile);
       // doGuestSubmit then re-runs the CLIENT-SIDE captcha check on every
       // load and this fresh page's #verification is empty — refill it from

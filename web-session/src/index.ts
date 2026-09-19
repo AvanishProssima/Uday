@@ -9,19 +9,15 @@ import { createAppServer } from "./server.js";
 const cfg = loadConfig();
 
 const relays = new Map<string, LoginRelay>();
-if (cfg.irepsLoginMobile) {
-  const relay = new LoginRelay({
-    driver: createBrowserlessDriver(cfg),
-    site: "ireps",
-    adapter: createIrepsAdapter(cfg.irepsLoginMobile),
-    captchaWindowMs: cfg.captchaWindowMs,
-  });
-  relays.set("ireps", relay);
-} else {
-  // Not an error: the site is simply not login-configured until the
-  // operator sets IREPS_LOGIN_MOBILE (the #209 wiring step).
-  log({ msg: "ireps login adapter disabled: IREPS_LOGIN_MOBILE not set" });
-}
+// The IREPS relay is ALWAYS constructed: adapters hold no per-user data —
+// the mobile arrives per login call (the agent collects it from the user).
+const relay = new LoginRelay({
+  driver: createBrowserlessDriver(cfg),
+  site: "ireps",
+  adapter: createIrepsAdapter(),
+  captchaWindowMs: cfg.captchaWindowMs,
+});
+relays.set("ireps", relay);
 
 const server = createAppServer(createBrowserlessDriver(cfg), relays);
 

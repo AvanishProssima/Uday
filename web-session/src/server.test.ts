@@ -85,7 +85,9 @@ describe("config (fail loud at boot)", () => {
     );
     expect(cfg.sessionTimeoutMs).toBe(105_000);
     expect(cfg.captchaWindowMs).toBe(95_000);
-    expect(cfg.irepsLoginMobile).toBe("");
+    // The login mobile is per-CALL data (the agent asks the user), never
+    // deployment config — the key must not exist at all.
+    expect(cfg).not.toHaveProperty("irepsLoginMobile");
   });
 });
 
@@ -179,18 +181,25 @@ describe("POST /login/start solve mode", () => {
         const human = await fetch(`${base}/login/start`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ site: "test", solve: "human" }),
+          body: JSON.stringify({
+            site: "test",
+            mobile: "9999999999",
+            solve: "human",
+          }),
         });
         expect(human.status).toBe(200);
 
         const defaulted = await fetch(`${base}/login/start`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ site: "test" }),
+          body: JSON.stringify({ site: "test", mobile: "9999999999" }),
         });
         expect(defaulted.status).toBe(200);
 
-        expect(calls).toEqual([{ solve: "human" }, { solve: "auto" }]);
+        expect(calls).toEqual([
+          { solve: "human", mobile: "9999999999" },
+          { solve: "auto", mobile: "9999999999" },
+        ]);
       },
       relays
     );
@@ -205,10 +214,57 @@ describe("POST /login/start solve mode", () => {
         const res = await fetch(`${base}/login/start`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ site: "test", solve: "robot" }),
+          body: JSON.stringify({
+            site: "test",
+            mobile: "9999999999",
+            solve: "robot",
+          }),
         });
         expect(res.status).toBe(400);
         expect(calls).toEqual([]);
+      },
+      relays
+    );
+  });
+
+  it("requires the caller's mobile — the number is user data, never config", async () => {
+    const calls: unknown[] = [];
+    const relays = new Map([["test", fakeRelayRecordingStart(calls)]]);
+    await withServer(
+      fakeDriver({ ok: true, userAgent: "x" }),
+      async (base) => {
+        for (const body of [
+          { site: "test" }, // absent
+          { site: "test", mobile: "" }, // empty
+          { site: "test", mobile: "12345" }, // too short
+          { site: "test", mobile: "98seven891" }, // non-digits
+        ]) {
+          const res = await fetch(`${base}/login/start`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          expect(res.status).toBe(400);
+        }
+        expect(calls).toEqual([]);
+      },
+      relays
+    );
+  });
+
+  it("trims the mobile before validating and forwarding", async () => {
+    const calls: unknown[] = [];
+    const relays = new Map([["test", fakeRelayRecordingStart(calls)]]);
+    await withServer(
+      fakeDriver({ ok: true, userAgent: "x" }),
+      async (base) => {
+        const res = await fetch(`${base}/login/start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ site: "test", mobile: " 9999999999 " }),
+        });
+        expect(res.status).toBe(200);
+        expect(calls).toEqual([{ solve: "auto", mobile: "9999999999" }]);
       },
       relays
     );
