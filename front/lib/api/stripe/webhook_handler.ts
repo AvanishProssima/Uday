@@ -805,22 +805,21 @@ export async function processStripeWebhookEvent({
             break;
           }
           try {
-            // Replay guard: if this invoice's credit is already active AND the
-            // workspace already sits on the pack's plan, the grant has run —
-            // skip so a redelivered event cannot extend the window.
+            // Replay guard: this invoice's credit starting is the one-time
+            // processing marker — once set, any redelivery (Stripe retry or
+            // manual resend) must not grant again, whatever the workspace's
+            // current plan (a later legitimate plan move must not be undone
+            // or re-windowed by a replay).
             const existingCredit =
               await CreditResource.fetchByInvoiceOrLineItemId(
                 ctx.auth,
                 invoice.id
               );
-            const activeSubscription =
-              await SubscriptionResource.fetchActiveByWorkspaceModelId(
-                ctx.auth.getNonNullableWorkspace().id
+            if (existingCredit?.startDate != null) {
+              logger.info(
+                { invoiceId: invoice.id, packCode },
+                "[Stripe Webhook] Pack invoice already processed — skipping replayed grant"
               );
-            const alreadyGranted =
-              existingCredit?.startDate != null &&
-              activeSubscription?.getPlan().code === pack.planCode;
-            if (alreadyGranted) {
               break;
             }
 

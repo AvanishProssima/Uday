@@ -17,9 +17,11 @@ import { describe, expect, it, vi } from "vitest";
 const fakeStripe = vi.hoisted(() => {
   const state: {
     defaultPaymentMethod: string | null;
+    setupSessionStatus: string | null;
     purchaseCalls: Array<Record<string, unknown>>;
   } = {
     defaultPaymentMethod: "pm_test_card",
+    setupSessionStatus: null,
     purchaseCalls: [],
   };
 
@@ -34,6 +36,23 @@ const fakeStripe = vi.hoisted(() => {
           invoice_settings: {
             default_payment_method: state.defaultPaymentMethod,
           },
+        })),
+        update: vi.fn(async () => ({})),
+      },
+      checkout: {
+        sessions: {
+          retrieve: vi.fn(async (id: string) => ({
+            id,
+            status: state.setupSessionStatus ?? "complete",
+            customer: "cus_test_pack",
+            setup_intent: "seti_test",
+          })),
+        },
+      },
+      setupIntents: {
+        retrieve: vi.fn(async () => ({
+          id: "seti_test",
+          payment_method: "pm_captured_card",
         })),
       },
     },
@@ -211,5 +230,63 @@ describe("GET /api/w/:wId/credit-packs/status", () => {
     );
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe("POST /api/w/:wId/credit-packs/setup/confirm", () => {
+  it("binds the Stripe customer and promotes the captured card to default", async () => {
+    const workspace = await WorkspaceFactory.basic();
+    const { workspace: ws } = await createPrivateApiMockRequest({
+      method: "POST",
+      role: "admin",
+      workspace,
+    });
+    fakeStripe.state.setupSessionStatus = "complete";
+
+    const response = await honoApp.request(
+      `/api/w/${ws.sId}/credit-packs/setup/confirm`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: "cs_test_setup" }),
+      }
+    );
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).status).toBe("complete");
+    const refreshed = await WorkspaceResource.fetchById(ws.sId);
+    expect(refreshed?.stripeCustomerId).toBe("cus_test_pack");
+    expect(fakeStripe.client.customers.update).toHaveBeenCalledWith(
+      "cus_test_pack",
+      { invoice_settings: { default_payment_method: "pm_captured_card" } }
+    );
+  });
+
+  it("reports an incomplete session without binding anything", async () => {
+    fakeStripe.state.setupSessionStatus = "open";
+    try {
+      const workspace = await WorkspaceFactory.basic();
+      const { workspace: ws } = await createPrivateApiMockRequest({
+        method: "POST",
+        role: "admin",
+        workspace,
+      });
+
+      const response = await honoApp.request(
+        `/api/w/${ws.sId}/credit-packs/setup/confirm`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId: "cs_test_open" }),
+        }
+      );
+
+      expect(response.status).toBe(200);
+      expect((await response.json()).status).toBe("incomplete");
+      const refreshed = await WorkspaceResource.fetchById(ws.sId);
+      expect(refreshed?.stripeCustomerId).toBeFalsy();
+    } finally {
+      fakeStripe.state.setupSessionStatus = null;
+    }
   });
 });

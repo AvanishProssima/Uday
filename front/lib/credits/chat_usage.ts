@@ -1,4 +1,7 @@
-import { decreaseProgrammaticCredits } from "@app/lib/api/programmatic_usage/tracking";
+import {
+  decreaseProgrammaticCredits,
+  maybeLaunchCreditLowBalanceAlert,
+} from "@app/lib/api/programmatic_usage/tracking";
 import type { Authenticator } from "@app/lib/auth";
 import { hasFeatureFlag } from "@app/lib/auth";
 import { CreditResource } from "@app/lib/resources/credit_resource";
@@ -37,11 +40,19 @@ export async function debitChatUsageCredits(
     return;
   }
 
-  await decreaseProgrammaticCredits(
+  const debited = await decreaseProgrammaticCredits(
     auth,
     { amountMicroUsd, userMessageOrigin },
     localLogger
   );
+
+  // Low-balance notification at the shared 80% threshold convention.
+  await maybeLaunchCreditLowBalanceAlert(auth, {
+    activeCredits: debited.activeCredits,
+    totalInitialMicroUsd: debited.totalInitialMicroUsd,
+    totalConsumedMicroUsd: debited.totalConsumedMicroUsd,
+    userMessageOrigin,
+  });
 }
 
 /**

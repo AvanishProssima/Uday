@@ -85,6 +85,13 @@ export const applyCouponPlugin = createPlugin({
           )
         );
       }
+      if (err.code === "plan_not_grantable") {
+        return new Err(
+          new Error(
+            `Coupon "${couponCode}" grants a plan that is not available for coupon access.`
+          )
+        );
+      }
       return handleRedeemError(couponCode, err);
     }
 

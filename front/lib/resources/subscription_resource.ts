@@ -707,9 +707,10 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
   // - PAID-class plans (free-access coupons, prepaid packs, operator grants)
   //   lapse non-destructively: the workspace is downgraded to the free plan
   //   with all data intact.
-  private static async fetchWorkspacesWithEndedBackendSubscriptions(): Promise<
-    LightWorkspaceType[][]
-  > {
+  private static async fetchWorkspacesWithEndedBackendSubscriptions(): Promise<{
+    freeClass: LightWorkspaceType[];
+    paidClass: LightWorkspaceType[];
+  }> {
     const endedSubscriptions = await SubscriptionModel.findAll({
       where: {
         status: "active",
@@ -731,13 +732,13 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
         freeClass.push(light);
       }
     }
-    return [freeClass, paidClass];
+    return { freeClass, paidClass };
   }
 
   static async internalFetchWorkspacesWithFreeEndedSubscriptions(): Promise<{
     workspaces: LightWorkspaceType[];
   }> {
-    const [freeClass] =
+    const { freeClass } =
       await this.fetchWorkspacesWithEndedBackendSubscriptions();
     return { workspaces: freeClass };
   }
@@ -745,7 +746,7 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
   static async internalFetchWorkspacesWithUpgradedEndedSubscriptions(): Promise<{
     workspaces: LightWorkspaceType[];
   }> {
-    const [, paidClass] =
+    const { paidClass } =
       await this.fetchWorkspacesWithEndedBackendSubscriptions();
     return { workspaces: paidClass };
   }

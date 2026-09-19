@@ -1,6 +1,6 @@
 import { useSendNotification } from "@app/hooks/useNotification";
 import { clientFetch } from "@app/lib/egress/client";
-import { isEnterprisePlanPrefix } from "@app/lib/plans/plan_codes";
+import { isBackendPaidGrantPlanCode } from "@app/lib/plans/plan_codes";
 import { usePokePlans } from "@app/lib/swr/poke";
 import type { CreatePokeCouponResponseBody } from "@app/types/api/poke/coupons";
 import type { CouponDiscountType } from "@app/types/coupon";
@@ -221,7 +221,7 @@ export function CreateCouponForm({
               >
                 <option value="">Select a plan…</option>
                 {plans
-                  .filter((plan) => !isEnterprisePlanPrefix(plan.code))
+                  .filter((plan) => isBackendPaidGrantPlanCode(plan.code))
                   .map((plan) => (
                     <option key={plan.code} value={plan.code}>
                       {plan.name} ({plan.code})

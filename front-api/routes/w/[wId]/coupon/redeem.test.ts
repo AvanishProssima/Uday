@@ -1,4 +1,8 @@
-import { PRO_PLAN_120_CODE } from "@app/lib/plans/plan_codes";
+import { upsertFreePlans } from "@app/lib/plans/free_plans";
+import {
+  FREE_TRIAL_PHONE_PLAN_CODE,
+  PRO_PLAN_120_CODE,
+} from "@app/lib/plans/plan_codes";
 import { CouponResource } from "@app/lib/resources/coupon_resource";
 import { SubscriptionResource } from "@app/lib/resources/subscription_resource";
 import { CouponFactory } from "@app/tests/utils/CouponFactory";
@@ -273,6 +277,29 @@ describe("POST /api/w/:wId/coupon/redeem — free_access coupons", () => {
     const subscription =
       await SubscriptionResource.fetchActiveByWorkspaceModelId(workspace.id);
     expect(subscription?.getPlan().code).not.toBe("NO_SUCH_PLAN");
+  });
+
+  it("rejects coupons granting a free-class plan (they would lapse destructively)", async () => {
+    await upsertFreePlans(FREE_TRIAL_PHONE_PLAN_CODE);
+    const coupon = await CouponFactory.create({
+      discountType: "free_access",
+      amount: 0,
+      durationDays: 30,
+      planCode: FREE_TRIAL_PHONE_PLAN_CODE,
+    });
+    const { workspace } = await createPrivateApiMockRequest({
+      method: "POST",
+      role: "admin",
+    });
+
+    const response = await redeem(workspace, { code: coupon.code });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.type).toBe("coupon_not_redeemable");
+
+    // The redemption count is untouched — nothing was created to roll back.
+    const refetched = await CouponResource.findByCode(coupon.code);
+    expect(refetched?.redemptionCount).toBe(0);
   });
 
   it("returns 403 for a non-admin (regular member)", async () => {

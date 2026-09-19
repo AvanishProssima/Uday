@@ -8,6 +8,7 @@ import { listMetronomeCustomerCredits } from "@app/lib/metronome/client";
 import { CURRENCY_TO_CREDIT_TYPE_ID } from "@app/lib/metronome/constants";
 import type { MetronomeCredit } from "@app/lib/metronome/types";
 import { PlanModel } from "@app/lib/models/plan";
+import { isBackendPaidGrantPlanCode } from "@app/lib/plans/plan_codes";
 import { CouponRedemptionResource } from "@app/lib/resources/coupon_redemption_resource";
 import type {
   CouponResource,
@@ -229,7 +230,8 @@ export async function getWorkspaceCoupons(
 
 export type RedeemFreeAccessCouponError =
   | { code: "coupon_validation_failed"; reason: CouponValidationError }
-  | { code: "plan_not_found" };
+  | { code: "plan_not_found" }
+  | { code: "plan_not_grantable" };
 
 // Redeem a "free_access" coupon as a standalone, synchronous action: no
 // payment and no Metronome are involved — the coupon simply grants the
@@ -265,6 +267,16 @@ export async function redeemFreeAccessCoupon(
       "[Coupons] free_access coupon references a plan that does not exist"
     );
     return new Err({ code: "plan_not_found" });
+  }
+  if (!isBackendPaidGrantPlanCode(plan.code)) {
+    // Only paid-class plans may be granted by coupon: a free-class grant
+    // would lapse through the destructive scrub sweep instead of the
+    // non-destructive downgrade (see the lapse partition).
+    logger.error(
+      { couponId: coupon.sId, planCode: coupon.planCode },
+      "[Coupons] free_access coupon references a non-grantable (free-class) plan"
+    );
+    return new Err({ code: "plan_not_grantable" });
   }
 
   const existingRedemption =

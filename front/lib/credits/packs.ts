@@ -153,3 +153,90 @@ export async function purchaseCreditPack({
 
   return new Ok(purchaseResult.value);
 }
+
+export type ConfirmCardSetupError =
+  | { code: "incomplete" }
+  | { code: "no_customer" }
+  | { code: "stripe_error"; message: string };
+
+/**
+ * Complete a card-capture setup checkout: bind the created Stripe customer
+ * to the workspace and promote the captured card to the customer's default
+ * payment method (what one-off pack invoices charge). Idempotent: re-running
+ * on an already-confirmed session re-binds the same customer/PM.
+ */
+export async function confirmCardSetupForWorkspace({
+  auth,
+  sessionId,
+}: {
+  auth: Authenticator;
+  sessionId: string;
+}): Promise<Result<{ status: "complete" }, ConfirmCardSetupError | Error>> {
+  const workspace = auth.getNonNullableWorkspace();
+  const stripe = getStripeClient();
+
+  let session: Awaited<ReturnType<typeof stripe.checkout.sessions.retrieve>>;
+  try {
+    session = await stripe.checkout.sessions.retrieve(sessionId);
+  } catch (error) {
+    logger.error(
+      { workspaceId: workspace.sId, error },
+      "[CreditPacks] Failed to retrieve setup session"
+    );
+    return new Err({
+      code: "stripe_error",
+      message: "Failed to retrieve setup session.",
+    });
+  }
+
+  if (session.status !== "complete") {
+    return new Err({ code: "incomplete" });
+  }
+
+  const customerId =
+    typeof session.customer === "string"
+      ? session.customer
+      : session.customer?.id;
+  if (!customerId) {
+    return new Err({ code: "no_customer" });
+  }
+
+  const updateResult = await WorkspaceResource.updateStripeCustomerId(
+    workspace.id,
+    customerId
+  );
+  if (updateResult.isErr()) {
+    return new Err(updateResult.error);
+  }
+
+  const setupIntentId =
+    typeof session.setup_intent === "string"
+      ? session.setup_intent
+      : session.setup_intent?.id;
+  if (setupIntentId) {
+    try {
+      const setupIntent = await stripe.setupIntents.retrieve(setupIntentId);
+      const paymentMethodId =
+        typeof setupIntent.payment_method === "string"
+          ? setupIntent.payment_method
+          : setupIntent.payment_method?.id;
+      if (paymentMethodId) {
+        // Promote via the client getter directly (rather than the stripe.ts
+        // helper) so the whole confirm path runs against the same client
+        // seam as the rest of the pack flows.
+        await stripe.customers.update(customerId, {
+          invoice_settings: { default_payment_method: paymentMethodId },
+        });
+      }
+    } catch (error) {
+      logger.error(
+        { workspaceId: workspace.sId, error },
+        "[CreditPacks] Failed to promote default payment method"
+      );
+      // Non-fatal: the customer is bound; the PM promotion is retried on the
+      // next confirm call and purchases fail loudly without a default PM.
+    }
+  }
+
+  return new Ok({ status: "complete" });
+}

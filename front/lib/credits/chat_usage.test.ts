@@ -5,9 +5,14 @@ import {
 } from "@app/lib/credits/chat_usage";
 import { CreditResource } from "@app/lib/resources/credit_resource";
 import { FeatureFlagResource } from "@app/lib/resources/feature_flag_resource";
+import { launchCreditAlertWorkflow } from "@app/temporal/credit_alerts/client";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
 import type { WorkspaceType } from "@app/types/user";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@app/temporal/credit_alerts/client", () => ({
+  launchCreditAlertWorkflow: vi.fn(async () => undefined),
+}));
 
 async function adminAuthFor(workspace: WorkspaceType) {
   return Authenticator.internalAdminForWorkspace(workspace.sId);
@@ -53,6 +58,33 @@ describe("debitChatUsageCredits", () => {
     });
 
     expect(await CreditResource.getRemainingMicroUsd(auth)).toBe(4_000_000);
+  });
+
+  it("launches the low-balance alert when consumption crosses the 80% threshold", async () => {
+    vi.mocked(launchCreditAlertWorkflow).mockClear();
+    await grantCredit(workspace, 1_000_000);
+    const auth = await adminAuthFor(workspace);
+
+    // 90% of the wallet in one message.
+    await debitChatUsageCredits(auth, {
+      amountMicroUsd: 900_000,
+      userMessageOrigin: "web",
+    });
+
+    expect(launchCreditAlertWorkflow).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not alert below the threshold", async () => {
+    vi.mocked(launchCreditAlertWorkflow).mockClear();
+    await grantCredit(workspace, 1_000_000);
+    const auth = await adminAuthFor(workspace);
+
+    await debitChatUsageCredits(auth, {
+      amountMicroUsd: 100_000,
+      userMessageOrigin: "web",
+    });
+
+    expect(launchCreditAlertWorkflow).not.toHaveBeenCalled();
   });
 
   it("records over-consumption as an excess row once the wallet is empty", async () => {

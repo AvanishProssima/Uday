@@ -25,6 +25,8 @@ import { Err, Ok } from "@app/types/shared/result";
 
 const CREDIT_ALERT_THRESHOLD_PERCENT = 80;
 
+export { CREDIT_ALERT_THRESHOLD_PERCENT };
+
 type ProgrammaticUsageLimitErrorType = "credits_exhausted" | "rate_limit_error";
 
 export class ProgrammaticUsageLimitError extends Error {
@@ -112,6 +114,52 @@ export async function checkProgrammaticUsageLimits(
   }
 
   return new Ok(undefined);
+}
+
+/**
+ * Shared low-balance notification (the 80% threshold convention): fired by
+ * programmatic usage tracking AND the prepaid-wallet chat debit. The alert
+ * workflow's idempotency key is the credit-pool fingerprint, so at most one
+ * email per pool crossing.
+ */
+export async function maybeLaunchCreditLowBalanceAlert(
+  auth: Authenticator,
+  {
+    activeCredits,
+    totalInitialMicroUsd,
+    totalConsumedMicroUsd,
+    userMessageOrigin,
+  }: {
+    activeCredits: Pick<CreditResource, "type" | "startDate" | "sId">[];
+    totalInitialMicroUsd: number;
+    totalConsumedMicroUsd: number;
+    userMessageOrigin: UserMessageOrigin;
+  }
+): Promise<void> {
+  if (totalInitialMicroUsd <= 0) {
+    return;
+  }
+  const thresholdMicroUsd = Math.floor(
+    (totalInitialMicroUsd * CREDIT_ALERT_THRESHOLD_PERCENT) / 100
+  );
+  if (totalConsumedMicroUsd < thresholdMicroUsd) {
+    return;
+  }
+  const workspace = auth.getNonNullableWorkspace();
+  getStatsDClient().increment("credits.consumption.alert", 1, [
+    `workspace_id:${workspace.sId}`,
+    `origin:${userMessageOrigin}`,
+  ]);
+  const creditAlertThresholdKey = computeCreditAlertThresholdKey(
+    activeCredits,
+    CREDIT_ALERT_THRESHOLD_PERCENT
+  );
+  await launchCreditAlertWorkflow({
+    workspaceId: workspace.sId,
+    creditAlertThresholdKey,
+    totalInitialMicroUsd,
+    totalConsumedMicroUsd,
+  });
 }
 
 // There's a race condition here if many messages are running at the same time.
@@ -346,28 +394,12 @@ export async function trackProgrammaticCost(
   const workspace = auth.getNonNullableWorkspace();
   await incrementDailyUsageMicroUsd(workspace.sId, costWithMarkupMicroUsd);
 
-  if (totalInitialMicroUsd > 0) {
-    const thresholdMicroUsd = Math.floor(
-      (totalInitialMicroUsd * CREDIT_ALERT_THRESHOLD_PERCENT) / 100
-    );
-    if (totalConsumedMicroUsd >= thresholdMicroUsd) {
-      const workspace = auth.getNonNullableWorkspace();
-      getStatsDClient().increment("credits.consumption.alert", 1, [
-        `workspace_id:${workspace.sId}`,
-        `origin:${userMessageOrigin}`,
-      ]);
-      const creditAlertThresholdKey = computeCreditAlertThresholdKey(
-        activeCredits,
-        CREDIT_ALERT_THRESHOLD_PERCENT
-      );
-      await launchCreditAlertWorkflow({
-        workspaceId: workspace.sId,
-        creditAlertThresholdKey,
-        totalInitialMicroUsd,
-        totalConsumedMicroUsd,
-      });
-    }
-  }
+  await maybeLaunchCreditLowBalanceAlert(auth, {
+    activeCredits,
+    totalInitialMicroUsd,
+    totalConsumedMicroUsd,
+    userMessageOrigin,
+  });
 
   return {
     runsCostMicroUsd,

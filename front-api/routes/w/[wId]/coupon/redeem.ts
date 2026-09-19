@@ -51,10 +51,20 @@ app.post(
       });
     }
 
-    const result =
-      coupon.discountType === "free_access"
-        ? await redeemFreeAccessCoupon(auth, { coupon })
-        : await redeemPoolTopupCoupon(auth, { coupon });
+    let result;
+    switch (coupon.discountType) {
+      case "free_access":
+        result = await redeemFreeAccessCoupon(auth, { coupon });
+        break;
+      case "seat":
+      case "credit_pool_top_up":
+        // Seat coupons are not redeemable in this standalone flow — the
+        // redeemer classifies them as wrong_coupon_type (400), as before.
+        result = await redeemPoolTopupCoupon(auth, { coupon });
+        break;
+      default:
+        return assertNever(coupon.discountType);
+    }
     if (result.isErr()) {
       const err = result.error;
       if (err instanceof Error) {
@@ -74,6 +84,15 @@ app.post(
               type: "invalid_request_error",
               message:
                 "Credit coupons are not available for this workspace. Please contact support.",
+            },
+          });
+        case "plan_not_grantable":
+          return apiError(ctx, {
+            status_code: 400,
+            api_error: {
+              type: "coupon_not_redeemable",
+              message:
+                "This coupon grants a plan that is not available for coupon access. Please contact support.",
             },
           });
         case "plan_not_found":

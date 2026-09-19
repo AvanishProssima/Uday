@@ -1816,12 +1816,14 @@ locals {
       # rendering (the only real viz callers) fails per-use until one exists.
       { name = "VIZ_PUBLIC_URL", value = local.public_urls.app },
       { name = "NEXT_PUBLIC_DUST_API_URL", value = local.public_urls.api },
-      # Stripe credit-purchase PRICE id override (spec #251): a public price_
-      # identifier, so plain env (WORKOS_API_HOSTNAME precedent) - points the
-      # prepaid-pack charge rail at THIS deployment's Stripe account instead
-      # of the hardcoded upstream (dust-tt) ids. Stage the real value via the
-      # setup wizard (.scratch/prepaid-packs/setup_stripe.sh) and set it here.
-      { name = "STRIPE_CREDIT_PURCHASE_PRICE_ID", value = "REPLACE_WITH_OUR_PRICE_ID" },
+      # Stripe credit-purchase PRICE id override (spec #251): a public
+      # price_ identifier that would ride plain env (WORKOS_API_HOSTNAME
+      # precedent) - points the prepaid-pack charge rail at THIS deployment's
+      # Stripe account instead of the hardcoded upstream (dust-tt) ids.
+      # Deliberately UNSET: the setup wizard (.scratch/prepaid-packs/
+      # setup_stripe.sh) stages the real price_ id and the entry is added at
+      # activation - a placeholder here would be consumed as a live price id
+      # (the code also guards REPLACE_WITH_* values).
       { name = "NEXT_PUBLIC_DUST_APP_URL", value = local.public_urls.app },
       { name = "NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL", value = local.public_urls.app },
       # DUST_CLIENT_FACING_URL: front/lib/api/mcp_server/urls.ts reads it via

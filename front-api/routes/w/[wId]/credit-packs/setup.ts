@@ -1,9 +1,5 @@
-import {
-  createEmbeddedCardSetupCheckoutSession,
-  getStripeClient,
-  setStripeCustomerDefaultPaymentMethod,
-} from "@app/lib/plans/stripe";
-import { WorkspaceResource } from "@app/lib/resources/workspace_resource";
+import { confirmCardSetupForWorkspace } from "@app/lib/credits/packs";
+import { createEmbeddedCardSetupCheckoutSession } from "@app/lib/plans/stripe";
 import { workspaceApp } from "@front-api/middlewares/ctx";
 import { ensureHasWorkspacePermission } from "@front-api/middlewares/ensure_role";
 import { apiError } from "@front-api/middlewares/utils";
@@ -55,51 +51,43 @@ app.post(
   validate("json", PostConfirmSetupBodySchema),
   async (ctx) => {
     const auth = ctx.get("auth");
-    const workspace = auth.getNonNullableWorkspace();
     const { sessionId } = ctx.req.valid("json");
 
-    const stripe = getStripeClient();
-    const session = await stripe.checkout.sessions.retrieve(sessionId);
-    if (session.status !== "complete") {
-      return ctx.json({ status: session.status });
-    }
-
-    const customerId =
-      typeof session.customer === "string"
-        ? session.customer
-        : session.customer?.id;
-    if (!customerId) {
-      return apiError(ctx, {
-        status_code: 500,
-        api_error: {
-          type: "internal_server_error",
-          message: "Completed setup session has no Stripe customer.",
-        },
-      });
-    }
-
-    await WorkspaceResource.updateStripeCustomerId(workspace.id, customerId);
-
-    const setupIntentId =
-      typeof session.setup_intent === "string"
-        ? session.setup_intent
-        : session.setup_intent?.id;
-    if (setupIntentId) {
-      const setupIntent = await stripe.setupIntents.retrieve(setupIntentId);
-      const paymentMethodId =
-        typeof setupIntent.payment_method === "string"
-          ? setupIntent.payment_method
-          : setupIntent.payment_method?.id;
-      if (paymentMethodId) {
-        await setStripeCustomerDefaultPaymentMethod({
-          stripeCustomerId: customerId,
-          paymentMethodId,
-          workspaceId: workspace.sId,
+    const result = await confirmCardSetupForWorkspace({ auth, sessionId });
+    if (result.isErr()) {
+      const err = result.error;
+      if (err instanceof Error) {
+        return apiError(ctx, {
+          status_code: 500,
+          api_error: {
+            type: "internal_server_error",
+            message: "Failed to confirm payment method.",
+          },
         });
+      }
+      switch (err.code) {
+        case "incomplete":
+          return ctx.json({ status: "incomplete" });
+        case "no_customer":
+          return apiError(ctx, {
+            status_code: 500,
+            api_error: {
+              type: "internal_server_error",
+              message: "Completed setup session has no Stripe customer.",
+            },
+          });
+        case "stripe_error":
+          return apiError(ctx, {
+            status_code: 502,
+            api_error: {
+              type: "service_unavailable",
+              message: err.message,
+            },
+          });
       }
     }
 
-    return ctx.json({ status: "complete" });
+    return ctx.json({ status: result.value.status });
   }
 );
 

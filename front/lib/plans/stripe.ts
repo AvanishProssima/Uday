@@ -63,8 +63,13 @@ export function getCreditPurchasePriceId() {
   const envPriceId = EnvironmentConfig.getOptionalEnvVariable(
     "STRIPE_CREDIT_PURCHASE_PRICE_ID"
   );
-  if (envPriceId) {
+  if (envPriceId && !envPriceId.startsWith("REPLACE_WITH")) {
     return envPriceId;
+  }
+  if (envPriceId) {
+    logger.warn(
+      "STRIPE_CREDIT_PURCHASE_PRICE_ID carries a placeholder — ignoring it"
+    );
   }
   const devCreditPurchasePriceId = "price_1SUoyQDKd2JRwZF6FBHIGbwC";
   const prodCreditPurchasePriceId = "price_1SVYsjDKd2JRwZF6zdIW29mC";

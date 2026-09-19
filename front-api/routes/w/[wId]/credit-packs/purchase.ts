@@ -1,5 +1,5 @@
 import { purchaseCreditPack } from "@app/lib/credits/packs";
-import { CREDIT_PACKS } from "@app/lib/plans/credit_packs";
+import { CREDIT_PACK_CODES, CREDIT_PACKS } from "@app/lib/plans/credit_packs";
 import { workspaceApp } from "@front-api/middlewares/ctx";
 import { ensureHasWorkspacePermission } from "@front-api/middlewares/ensure_role";
 import { apiError } from "@front-api/middlewares/utils";
@@ -24,7 +24,7 @@ app.get(
 );
 
 const PostCreditPackPurchaseBodySchema = z.object({
-  packCode: z.enum(["PRO_PACK_30", "MAX_PACK_120"]),
+  packCode: z.enum(CREDIT_PACK_CODES),
 });
 
 /** @ignoreswagger */

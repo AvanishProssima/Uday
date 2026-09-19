@@ -6,7 +6,9 @@ import { PRO_PLAN_30_CODE, PRO_PLAN_120_CODE } from "@app/lib/plans/plan_codes";
  * credits (micro-USD, 365-day validity, rolling over across packs).
  * Stripe-only by design — no Metronome anywhere in the pack flows.
  */
-export type CreditPackCode = "PRO_PACK_30" | "MAX_PACK_120";
+export const CREDIT_PACK_CODES = ["PRO_PACK_30", "MAX_PACK_120"] as const;
+
+export type CreditPackCode = (typeof CREDIT_PACK_CODES)[number];
 
 export interface CreditPackDefinition {
   code: CreditPackCode;
