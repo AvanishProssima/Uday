@@ -6,6 +6,7 @@ import {
   type PageHandle,
   type SessionState,
 } from "./driver.js";
+import type { LoginRelay } from "./login.js";
 import { createAppServer } from "./server.js";
 
 function fakeDriver(result: HandshakeResult): BrowserDriver {
@@ -40,9 +41,10 @@ function fakeDriver(result: HandshakeResult): BrowserDriver {
 
 async function withServer<T>(
   driver: BrowserDriver,
-  fn: (base: string) => Promise<T>
+  fn: (base: string) => Promise<T>,
+  relays: Map<string, LoginRelay> = new Map()
 ): Promise<T> {
-  const server = createAppServer(driver, new Map());
+  const server = createAppServer(driver, relays);
   await new Promise<void>((resolve) => server.listen(0, () => resolve()));
   const address = server.address();
   if (address === null || typeof address === "string") {
@@ -139,5 +141,76 @@ describe("unknown routes", () => {
           : "";
       expect(error).toContain("/nope");
     });
+  });
+});
+
+describe("POST /login/start solve mode", () => {
+  function fakeRelayRecordingStart(calls: unknown[]): LoginRelay {
+    return {
+      async start(opts?: unknown) {
+        calls.push(opts);
+        return { state: "awaiting_captcha" };
+      },
+      async verify() {
+        return { state: "none" };
+      },
+      hasSession() {
+        return false;
+      },
+      domain: "site.test",
+      async submitCaptcha() {
+        return { state: "none" };
+      },
+      async submitOtp() {
+        return { state: "none" };
+      },
+      async withLoginSession<T>(fn: (page: PageHandle) => Promise<T>) {
+        throw new Error("not used in this test");
+      },
+    } as unknown as LoginRelay;
+  }
+
+  it("forwards solve:'human' and normalizes an absent solve to 'auto'", async () => {
+    const calls: unknown[] = [];
+    const relays = new Map([["test", fakeRelayRecordingStart(calls)]]);
+    await withServer(
+      fakeDriver({ ok: true, userAgent: "x" }),
+      async (base) => {
+        const human = await fetch(`${base}/login/start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ site: "test", solve: "human" }),
+        });
+        expect(human.status).toBe(200);
+
+        const defaulted = await fetch(`${base}/login/start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ site: "test" }),
+        });
+        expect(defaulted.status).toBe(200);
+
+        expect(calls).toEqual([{ solve: "human" }, { solve: "auto" }]);
+      },
+      relays
+    );
+  });
+
+  it("rejects an unknown solve value with 400 and never reaches the relay", async () => {
+    const calls: unknown[] = [];
+    const relays = new Map([["test", fakeRelayRecordingStart(calls)]]);
+    await withServer(
+      fakeDriver({ ok: true, userAgent: "x" }),
+      async (base) => {
+        const res = await fetch(`${base}/login/start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ site: "test", solve: "robot" }),
+        });
+        expect(res.status).toBe(400);
+        expect(calls).toEqual([]);
+      },
+      relays
+    );
   });
 });

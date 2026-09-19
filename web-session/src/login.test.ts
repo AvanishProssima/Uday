@@ -438,6 +438,51 @@ describe("login relay: captcha auto-solve fast path (#ver leak)", () => {
   });
 });
 
+describe("login relay: solve mode option (human relay on demand)", () => {
+  it("solve:'human' skips the auto-solver even when it would accept — the human parks with the captcha", async () => {
+    const { relay } = newRelay(
+      () => ({ kind: "captchaAccepted" }),
+      95_000,
+      "accepted"
+    );
+    const start = await relay.start({ solve: "human" });
+    expect(start.state).toBe("awaiting_captcha");
+    expect(start.captcha).toEqual({ mimeType: "image/png", data: "YWJj" });
+
+    // And the full human relay proceeds from there.
+    const afterCaptcha = await relay.submitCaptcha("good");
+    expect(afterCaptcha.state).toBe("awaiting_otp");
+    const afterOtp = await relay.submitOtp("123456");
+    expect(afterOtp.state).toBe("logged_in");
+  });
+
+  it("solve:'human' spends no OTP budget — the Get OTP click belongs to the human submit", async () => {
+    const { relay } = newRelay(
+      () => ({ kind: "captchaAccepted" }),
+      95_000,
+      "accepted"
+    );
+    await relay.start({ solve: "human" });
+    await relay.submitCaptcha("good"); // the real send happens here
+    // start (no send) + submit (one send): budget must show exactly one use,
+    // so a second full cycle still fits inside the hourly cap.
+    expect(relay.otpBudgetExhausted()).toBe(false);
+    const start2 = await relay.start({ solve: "human" });
+    expect(start2.state).toBe("awaiting_captcha");
+  });
+
+  it("solve:'auto' behaves exactly like the default — fast path intact", async () => {
+    const { relay } = newRelay(
+      () => ({ kind: "captchaAccepted" }),
+      95_000,
+      "accepted"
+    );
+    const start = await relay.start({ solve: "auto" });
+    expect(start.state).toBe("awaiting_otp");
+    expect(start.captcha).toBeUndefined();
+  });
+});
+
 describe("log audit: session cookies never leave the process", () => {
   it("the sentinel cookie value never appears in stdout/stderr output", async () => {
     const writes: string[] = [];
