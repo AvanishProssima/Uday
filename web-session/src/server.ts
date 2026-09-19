@@ -76,7 +76,11 @@ export function createAppServer(
         // has no error schema for these routes, and a non-2xx would throw
         // client-side instead of surfacing the state to the agent.
         if (url.pathname === "/login/start") {
-          return send(200, await relay.start());
+          const solve = body.solve === undefined ? "auto" : body.solve;
+          if (solve !== "auto" && solve !== "human") {
+            return send(400, { error: "solve must be 'auto' or 'human'" });
+          }
+          return send(200, await relay.start({ solve }));
         }
         if (url.pathname === "/login/captcha") {
           const captchaText = String(body.captchaText ?? "");

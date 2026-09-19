@@ -177,9 +177,12 @@ export class LoginRelay {
    * auto-solve the captcha from the page itself (IREPS leaks the answer in
    * a hidden field), in which case the Get OTP click happens right here,
    * the relay jumps straight to awaiting_otp, and the human never sees a
-   * captcha.
+   * captcha. `solve: "human"` opts OUT of the fast path entirely: the
+   * captcha image is always parked for a human to read (the OTP budget is
+   * untouched by start — the human submit spends it).
    */
-  start(): Promise<CaptchaResult> {
+  start(opts: { solve?: "auto" | "human" } = {}): Promise<CaptchaResult> {
+    const solve = opts.solve ?? "auto";
     return this.exclusive(async () => {
       if (this.live) {
         this.closeLive();
@@ -197,8 +200,13 @@ export class LoginRelay {
           try {
             const image = await this.adapter.startLogin(page);
             // Fast path first: solve + click while the page is live. Only
-            // attempt when the hourly budget allows a real Get OTP click.
-            if (this.adapter.autoSolveCaptcha && this.consumeOtpBudget()) {
+            // attempt when the caller did not ask for the human relay and
+            // the hourly budget allows a real Get OTP click.
+            if (
+              solve === "auto" &&
+              this.adapter.autoSolveCaptcha &&
+              this.consumeOtpBudget()
+            ) {
               const outcome = await this.adapter.autoSolveCaptcha(page);
               if (outcome === null) {
                 // Auto-solve not possible on this page — nothing was clicked.
