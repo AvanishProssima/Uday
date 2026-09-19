@@ -44,7 +44,8 @@ vi.mock(import("@app/lib/plans/stripe"), async (importOriginal) => {
   const mod = await importOriginal<typeof import("@app/lib/plans/stripe")>();
   return {
     ...mod,
-    getStripeClient: () => fakeStripe.client,
+    getStripeClient: (() =>
+      fakeStripe.client) as unknown as typeof mod.getStripeClient,
   };
 });
 
@@ -60,12 +61,7 @@ vi.mock(import("@app/lib/credits/committed"), async (importOriginal) => {
         billingTarget,
         amountMicroUsd,
         metadata,
-      }: {
-        auth: Parameters<typeof CreditResource.makeNew>[0];
-        billingTarget: { type: string; stripeCustomerId?: string };
-        amountMicroUsd: number;
-        metadata?: Record<string, string>;
-      }) => {
+      }: Parameters<typeof mod.createProCreditPurchase>[0]) => {
         fakeStripe.state.purchaseCalls.push({
           billingTarget,
           amountMicroUsd,

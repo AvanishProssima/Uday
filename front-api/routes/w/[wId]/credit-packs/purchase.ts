@@ -65,7 +65,7 @@ app.post(
           return apiError(ctx, {
             status_code: 502,
             api_error: {
-              type: "payment_failed",
+              type: "service_unavailable",
               message: err.message,
             },
           });

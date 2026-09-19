@@ -34,7 +34,7 @@ app.get(
       return apiError(ctx, {
         status_code: 404,
         api_error: {
-          type: "credit_purchase_not_found",
+          type: "invalid_request_error",
           message: "No purchase found for this invoice.",
         },
       });

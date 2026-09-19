@@ -26,16 +26,7 @@ app.post(
   ),
   async (ctx) => {
     const auth = ctx.get("auth");
-    const user = auth.user();
-    if (!user) {
-      return apiError(ctx, {
-        status_code: 401,
-        api_error: {
-          type: "invalid_request_error",
-          message: "No user session.",
-        },
-      });
-    }
+    const user = auth.getNonNullableUser().toJSON();
 
     const session = await createEmbeddedCardSetupCheckoutSession({
       owner: auth.getNonNullableWorkspace(),
