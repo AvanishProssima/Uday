@@ -5,7 +5,9 @@ import { getToolNameFromFunctionCallName } from "@app/lib/actions/tool_display_l
 import { makeFairUseAwuCreditsRateLimitKeyForUser } from "@app/lib/api/assistant/rate_limits";
 import { searchAnalytics } from "@app/lib/api/elasticsearch";
 import type { ToolCostCategory } from "@app/lib/api/mcp";
+import { isProgrammaticUsage } from "@app/lib/api/programmatic_usage/tracking";
 import type { Authenticator } from "@app/lib/auth";
+import { debitChatUsageCredits } from "@app/lib/credits/chat_usage";
 import {
   computeRunKey,
   getToolBillingInfo,
@@ -261,6 +263,29 @@ export async function computeAndStoreAgentMessageCredits(
     agentMessageModelId,
     costCredits,
   });
+
+  // Prepaid wallet debit (spec #251 / #257): chat (non-programmatic) usage
+  // draws from the workspace credit wallet through the shared decrease path.
+  // Programmatic messages are excluded — they debit via
+  // trackProgrammaticCost in the usage_queue activity. No-op for workspaces
+  // without active credits.
+  if (
+    costCredits !== null &&
+    costCredits > 0 &&
+    triggeringUserMessageOrigin !== null &&
+    !isProgrammaticUsage(auth, {
+      userMessageOrigin: triggeringUserMessageOrigin,
+    })
+  ) {
+    await debitChatUsageCredits(
+      auth,
+      {
+        amountMicroUsd: costCredits,
+        userMessageOrigin: triggeringUserMessageOrigin,
+      },
+      logger
+    );
+  }
 
   const user = auth.user();
   const plan = auth.plan();

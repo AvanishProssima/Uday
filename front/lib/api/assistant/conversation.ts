@@ -65,6 +65,7 @@ import { fetchLatestProjectContextFileContentFragment } from "@app/lib/api/proje
 import { config as regionConfig } from "@app/lib/api/regions/config";
 import { isModelAvailable } from "@app/lib/assistant";
 import { Authenticator, getFeatureFlags } from "@app/lib/auth";
+import { isChatBlockedByCredits } from "@app/lib/credits/chat_usage";
 import { getSupportedModelConfig } from "@app/lib/llms/model_configurations";
 import { extractFromString, serializeMention } from "@app/lib/mentions/format";
 import { isApiKeyCapped } from "@app/lib/metronome/api_key_block";
@@ -2560,6 +2561,21 @@ async function checkMessagesLimit(
           },
         });
       }
+    }
+
+    // Prepaid wallet enforcement (spec #251 / #257): opt-in per workspace
+    // via the chat_credit_enforcement feature flag. Default OFF (warn mode) —
+    // chat usage debits the wallet and surfaces alerts but never blocks, so a
+    // paying workspace is never more restricted than the free plan. When ON,
+    // an exhausted wallet blocks chat with the credits_exhausted shape.
+    if (user && (await isChatBlockedByCredits(auth))) {
+      return new Err({
+        status_code: 403,
+        api_error: {
+          type: "credits_exhausted",
+          message: "Your workspace has run out of credits.",
+        },
+      });
     }
 
     // Programmatic monthly cap: block programmatic calls when the cap is reached.

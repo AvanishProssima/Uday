@@ -253,6 +253,11 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
       "Force this workspace to use legacy Stripe billing, bypassing Metronome credit-priced plans regardless of the global kill switch.",
     stage: "dust_only",
   },
+  chat_credit_enforcement: {
+    description:
+      "Block chat messages when the workspace prepaid credit wallet is exhausted (spec #251/#257). Default OFF: chat usage is debited and surfaces low-balance alerts, but a paying workspace is never more restricted than the free plan.",
+    stage: "dust_only",
+  },
   plan_mode: {
     description:
       "Enable the Plan Mode skill: agents maintain a live plan.md for genuinely multi-step tasks, with an optional human-approval checkpoint.",
