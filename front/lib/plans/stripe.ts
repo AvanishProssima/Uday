@@ -1670,7 +1670,7 @@ export async function makeCreditPurchaseOneOffInvoiceForCustomer({
     lineItem: {
       priceId: getCreditPurchasePriceId(),
       quantity: amountCents,
-      description: `Prepaid credits: $${amountDollars.toFixed(2)}`,
+      description: `Programmatic usage credit: $${amountDollars.toFixed(2)}`,
       couponId,
     },
     customerFacingInfo,

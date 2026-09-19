@@ -1,9 +1,10 @@
 import { useSendNotification } from "@app/hooks/useNotification";
 import config from "@app/lib/api/config";
-import { useAuth, useWorkspace } from "@app/lib/auth/AuthContext";
+import { useWorkspace } from "@app/lib/auth/AuthContext";
 import { useSubmitFunction } from "@app/lib/client/utils";
 import { clientFetch } from "@app/lib/egress/client";
 import type { CreditPackDefinition } from "@app/lib/plans/credit_packs";
+import { workspaceAuthContextUrl } from "@app/lib/swr/workspaces";
 import { Button, Page, Spinner } from "@dust-tt/sparkle";
 import {
   EmbeddedCheckout,
@@ -11,6 +12,7 @@ import {
 } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSWRConfig } from "swr";
 
 // Lazily initialised so Stripe.js loads only when the embedded checkout is
 // actually rendered.
@@ -27,10 +29,13 @@ function getStripePromise() {
 // checkout; 3DS challenges complete at the hosted payment URL.
 export function CreditPacksSection() {
   const owner = useWorkspace();
-  const { mutateAuthContext } = useAuth() as unknown as {
-    mutateAuthContext: () => Promise<unknown>;
-  };
+  const { mutate: globalMutate } = useSWRConfig();
   const sendNotification = useSendNotification();
+
+  const refreshAuthContext = useCallback(
+    () => globalMutate(workspaceAuthContextUrl(owner.sId)),
+    [globalMutate, owner.sId]
+  );
 
   const [packs, setPacks] = useState<CreditPackDefinition[]>([]);
   const [setupClientSecret, setSetupClientSecret] = useState<string | null>(
@@ -106,7 +111,7 @@ export function CreditPacksSection() {
         }
         const body = (await r.json()) as { status: string };
         if (body.status === "active") {
-          await mutateAuthContext();
+          await refreshAuthContext();
           sendNotification({
             title: `${packName} activated`,
             type: "success",
@@ -123,7 +128,7 @@ export function CreditPacksSection() {
       });
       return false;
     },
-    [mutateAuthContext, owner.sId, sendNotification]
+    [refreshAuthContext, owner.sId, sendNotification]
   );
 
   const buyPack = async (pack: CreditPackDefinition) => {

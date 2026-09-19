@@ -707,9 +707,9 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
   // - PAID-class plans (free-access coupons, prepaid packs, operator grants)
   //   lapse non-destructively: the workspace is downgraded to the free plan
   //   with all data intact.
-  static async internalFetchWorkspacesWithFreeEndedSubscriptions(): Promise<{
-    workspaces: LightWorkspaceType[];
-  }> {
+  private static async fetchWorkspacesWithEndedBackendSubscriptions(): Promise<
+    LightWorkspaceType[][]
+  > {
     const endedSubscriptions = await SubscriptionModel.findAll({
       where: {
         status: "active",
@@ -721,36 +721,33 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
       include: [WorkspaceModel, PlanModel],
     });
 
-    const workspaces = endedSubscriptions
-      .filter((s) => !isBackendPaidGrantPlanCode(s.plan.code))
-      .map((s) => renderLightWorkspaceType({ workspace: s.workspace }));
+    const freeClass: LightWorkspaceType[] = [];
+    const paidClass: LightWorkspaceType[] = [];
+    for (const s of endedSubscriptions) {
+      const light = renderLightWorkspaceType({ workspace: s.workspace });
+      if (isBackendPaidGrantPlanCode(s.plan.code)) {
+        paidClass.push(light);
+      } else {
+        freeClass.push(light);
+      }
+    }
+    return [freeClass, paidClass];
+  }
 
-    return {
-      workspaces,
-    };
+  static async internalFetchWorkspacesWithFreeEndedSubscriptions(): Promise<{
+    workspaces: LightWorkspaceType[];
+  }> {
+    const [freeClass] =
+      await this.fetchWorkspacesWithEndedBackendSubscriptions();
+    return { workspaces: freeClass };
   }
 
   static async internalFetchWorkspacesWithUpgradedEndedSubscriptions(): Promise<{
     workspaces: LightWorkspaceType[];
   }> {
-    const endedSubscriptions = await SubscriptionModel.findAll({
-      where: {
-        status: "active",
-        stripeSubscriptionId: null,
-        endDate: {
-          [Op.lt]: new Date(),
-        },
-      },
-      include: [WorkspaceModel, PlanModel],
-    });
-
-    const workspaces = endedSubscriptions
-      .filter((s) => isBackendPaidGrantPlanCode(s.plan.code))
-      .map((s) => renderLightWorkspaceType({ workspace: s.workspace }));
-
-    return {
-      workspaces,
-    };
+    const [, paidClass] =
+      await this.fetchWorkspacesWithEndedBackendSubscriptions();
+    return { workspaces: paidClass };
   }
 
   /**

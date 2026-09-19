@@ -805,6 +805,25 @@ export async function processStripeWebhookEvent({
             break;
           }
           try {
+            // Replay guard: if this invoice's credit is already active AND the
+            // workspace already sits on the pack's plan, the grant has run —
+            // skip so a redelivered event cannot extend the window.
+            const existingCredit =
+              await CreditResource.fetchByInvoiceOrLineItemId(
+                ctx.auth,
+                invoice.id
+              );
+            const activeSubscription =
+              await SubscriptionResource.fetchActiveByWorkspaceModelId(
+                ctx.auth.getNonNullableWorkspace().id
+              );
+            const alreadyGranted =
+              existingCredit?.startDate != null &&
+              activeSubscription?.getPlan().code === pack.planCode;
+            if (alreadyGranted) {
+              break;
+            }
+
             await SubscriptionResource.internalGrantOrExtendBackendPlan({
               workspaceId: ctx.auth.getNonNullableWorkspace().sId,
               planCode: pack.planCode,

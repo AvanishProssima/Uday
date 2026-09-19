@@ -263,7 +263,13 @@ function CancelMigrationDialog({
 
 // Redeem an operator-issued access code (free-access coupon): grants the
 // workspace the code's plan for its duration in days, payment-free.
-function RedeemAccessCodeSection({ workspaceId }: { workspaceId: string }) {
+interface RedeemAccessCodeSectionProps {
+  workspaceId: string;
+}
+
+function RedeemAccessCodeSection({
+  workspaceId,
+}: RedeemAccessCodeSectionProps) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const { redeemAccessCoupon } = useRedeemAccessCoupon({ workspaceId });
@@ -279,8 +285,18 @@ function RedeemAccessCodeSection({ workspaceId }: { workspaceId: string }) {
     setCode("");
     sendNotification({
       title: "Code redeemed",
-      description: "Your workspace plan access has been updated.",
       type: "success",
+      description:
+        outcome.planName || outcome.endDate
+          ? `${outcome.planName ?? "Plan"} access active${
+              outcome.endDate
+                ? ` until ${new Date(outcome.endDate).toLocaleDateString(
+                    "en-US",
+                    { year: "numeric", month: "long", day: "numeric" }
+                  )}`
+                : ""
+            }.`
+          : "Your workspace plan access has been updated.",
     });
   });
 

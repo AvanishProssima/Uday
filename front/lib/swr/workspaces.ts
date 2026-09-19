@@ -1444,7 +1444,7 @@ export function useValidateCoupon({ workspaceId }: { workspaceId: string }) {
 }
 
 export type RedeemAccessCouponOutcome =
-  | { status: "success" }
+  | { status: "success"; planName: string | null; endDate: string | null }
   | { status: "error"; message: string };
 
 // Redeems a standalone coupon code from the workspace subscription page
@@ -1477,11 +1477,21 @@ export function useRedeemAccessCoupon({
           return { status: "error", message };
         }
 
-        void globalMutate(workspaceAuthContextUrl(workspaceId));
+        // Await the auth-context revalidation so the caller can surface the
+        // granted plan and its end date in the success state.
+        const refreshed = (await globalMutate(
+          workspaceAuthContextUrl(workspaceId)
+        )) as
+          | { subscription?: { plan?: { name?: string }; endDate?: string } }
+          | undefined;
         void globalMutate(`/api/w/${workspaceId}/subscriptions`);
         void globalMutate(`/api/w/${workspaceId}/coupon/redemptions`);
 
-        return { status: "success" };
+        return {
+          status: "success",
+          planName: refreshed?.subscription?.plan?.name ?? null,
+          endDate: refreshed?.subscription?.endDate ?? null,
+        };
       } catch (err) {
         const message =
           err instanceof Error ? err.message : "Failed to redeem coupon.";

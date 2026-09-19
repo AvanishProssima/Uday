@@ -27,6 +27,7 @@ import { isSupportedCurrency } from "@app/types/currency";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { assertNever } from "@app/types/shared/utils/assert_never";
+import { normalizeError } from "@app/types/shared/utils/error_utils";
 
 export class WorkspaceCouponsError extends Error {
   constructor(
@@ -288,16 +289,18 @@ export async function redeemFreeAccessCoupon(
 
   const workspace = auth.getNonNullableWorkspace();
 
-  const grantResult =
+  // The grant THROWS on failure (resource contract) — catch it here so the
+  // redemption rollback below actually runs.
+  try {
     await SubscriptionResource.internalGrantOrExtendBackendPlan({
       workspaceId: workspace.sId,
       planCode: coupon.planCode,
       durationDays: coupon.durationDays,
     });
-  if (grantResult instanceof Error) {
+  } catch (grantError) {
     logger.error(
       {
-        err: grantResult,
+        err: grantError,
         couponId: coupon.sId,
         workspaceId: workspace.sId,
       },
@@ -314,7 +317,7 @@ export async function redeemFreeAccessCoupon(
         "[Coupons] Failed to grant free-access plan - failed to rollback coupon redemption"
       );
     }
-    return new Err(grantResult);
+    return new Err(normalizeError(grantError));
   }
 
   const activeResult = await redemption.markActive([]);
