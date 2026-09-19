@@ -4,6 +4,7 @@ import {
   type PaidPlanTier,
 } from "@app/components/pages/onboarding/SubscriptionPlans";
 import { SubscriptionPlanCards } from "@app/components/plans/SubscriptionPlanCards";
+import { CreditPacksSection } from "@app/components/workspace/billing/CreditPacksSection";
 import { useSendNotification } from "@app/hooks/useNotification";
 import {
   useCancelWorkspaceMigration,
@@ -817,6 +818,7 @@ export function SubscriptionPage() {
               )}
             </div>
             <RedeemAccessCodeSection workspaceId={owner.sId} />
+            <CreditPacksSection />
             {perSeatPricing && subscription.trialing && (
               <Page.Vertical>
                 <Page.Horizontal gap="sm">

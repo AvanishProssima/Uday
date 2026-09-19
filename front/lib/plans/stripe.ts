@@ -423,6 +423,40 @@ export async function calculateTax({
   }
 }
 
+/**
+ * Creates an Embedded Stripe Checkout session in "setup" mode for prepaid
+ * credit packs: captures a card on the workspace's Stripe customer without
+ * any subscription and without Metronome. Stripe-only counterpart of
+ * createEmbeddedMetronomeSetupCheckoutSession.
+ */
+export const createEmbeddedCardSetupCheckoutSession = async ({
+  owner,
+  user,
+}: {
+  owner: WorkspaceType;
+  user: UserType;
+}): Promise<{ clientSecret: string; sessionId: string }> => {
+  const stripe = getStripeClient();
+
+  const session = await stripe.checkout.sessions.create({
+    ui_mode: "embedded",
+    mode: "setup",
+    client_reference_id: owner.sId,
+    customer_email: user.email,
+    customer_creation: "always",
+    payment_method_types: ["card"],
+    metadata: { workspaceId: owner.sId, card_setup: "credit_pack" },
+    billing_address_collection: "required",
+    redirect_on_completion: "if_required",
+    return_url: `${config.getAppUrl()}/w/${owner.sId}/subscription?card_setup=done`,
+  });
+
+  if (!session.client_secret) {
+    throw new Error("Stripe embedded checkout session missing client_secret.");
+  }
+  return { clientSecret: session.client_secret, sessionId: session.id };
+};
+
 export async function setStripeCustomerDefaultPaymentMethod({
   stripeCustomerId,
   paymentMethodId,
