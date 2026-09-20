@@ -43,9 +43,11 @@ describe("MCP OAuth URL builders", () => {
       setApiBaseUrl(API_BASE_URL);
       // The SPA origin serves index.html for these paths; if the resource
       // server URL ever points there again, MCP clients get HTML (F6).
-      process.env.DUST_CLIENT_FACING_URL = "https://www.app.prossimatech.com";
+      process.env.DUST_CLIENT_FACING_URL = "https://uday.prossimatech.com";
       try {
-        expect(getMcpResourceServerUrl()).not.toContain("www.app");
+        expect(getMcpResourceServerUrl()).not.toContain(
+          "uday.prossimatech.com"
+        );
       } finally {
         delete process.env.DUST_CLIENT_FACING_URL;
       }

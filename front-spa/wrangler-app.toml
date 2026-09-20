@@ -2,11 +2,14 @@ name = "prossima-app"
 compatibility_date = "2025-01-01"
 main = "./worker/app.ts"
 
-# Production topology (issue #32 / F6): the Worker serves the SPA on the
-# custom domain; no public workers.dev URL (workers_dev = false).
+# F6 target topology (NOT live - the SPA is served by Hostinger static
+# hosting today; see .github/configs/us-central1/.env.prossima): the Worker
+# would serve the SPA on the custom domain; no public workers.dev URL
+# (workers_dev = false). Hostname follows the 2026-09-19 rename
+# (app.prossimatech.com -> uday.prossimatech.com).
 workers_dev = false
 routes = [
-  { pattern = "app.prossimatech.com", custom_domain = true },
+  { pattern = "uday.prossimatech.com", custom_domain = true },
 ]
 
 [assets]
