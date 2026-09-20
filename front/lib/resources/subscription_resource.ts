@@ -21,6 +21,7 @@ import { FREE_NO_PLAN_DATA } from "@app/lib/plans/free_plans";
 import type { PokeNonFreePlanTypeFilter } from "@app/lib/plans/plan_codes";
 import {
   FREE_TEST_PLAN_CODE,
+  isBackendPaidGrantPlanCode,
   isEnterprisePlanPrefix,
   isFreePlan,
   isProOrBusinessPlanCode,
@@ -699,10 +700,18 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
     return res !== null;
   }
 
-  static async internalFetchWorkspacesWithFreeEndedSubscriptions(): Promise<{
-    workspaces: LightWorkspaceType[];
+  // Lapsed backend-only (no Stripe subscription) active subscriptions past
+  // their end date, partitioned by plan class:
+  // - FREE-class plans (ended trials) keep the legacy path: the subscription
+  //   is ended and the workspace is scheduled for the data scrub workflow.
+  // - PAID-class plans (free-access coupons, prepaid packs, operator grants)
+  //   lapse non-destructively: the workspace is downgraded to the free plan
+  //   with all data intact.
+  private static async fetchWorkspacesWithEndedBackendSubscriptions(): Promise<{
+    freeClass: LightWorkspaceType[];
+    paidClass: LightWorkspaceType[];
   }> {
-    const freeEndedSubscriptions = await SubscriptionModel.findAll({
+    const endedSubscriptions = await SubscriptionModel.findAll({
       where: {
         status: "active",
         stripeSubscriptionId: null,
@@ -710,16 +719,36 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
           [Op.lt]: new Date(),
         },
       },
-      include: [WorkspaceModel],
+      include: [WorkspaceModel, PlanModel],
     });
 
-    const workspaces = freeEndedSubscriptions.map((s) =>
-      renderLightWorkspaceType({ workspace: s.workspace })
-    );
+    const freeClass: LightWorkspaceType[] = [];
+    const paidClass: LightWorkspaceType[] = [];
+    for (const s of endedSubscriptions) {
+      const light = renderLightWorkspaceType({ workspace: s.workspace });
+      if (isBackendPaidGrantPlanCode(s.plan.code)) {
+        paidClass.push(light);
+      } else {
+        freeClass.push(light);
+      }
+    }
+    return { freeClass, paidClass };
+  }
 
-    return {
-      workspaces,
-    };
+  static async internalFetchWorkspacesWithFreeEndedSubscriptions(): Promise<{
+    workspaces: LightWorkspaceType[];
+  }> {
+    const { freeClass } =
+      await this.fetchWorkspacesWithEndedBackendSubscriptions();
+    return { workspaces: freeClass };
+  }
+
+  static async internalFetchWorkspacesWithUpgradedEndedSubscriptions(): Promise<{
+    workspaces: LightWorkspaceType[];
+  }> {
+    const { paidClass } =
+      await this.fetchWorkspacesWithEndedBackendSubscriptions();
+    return { workspaces: paidClass };
   }
 
   /**
@@ -977,6 +1006,79 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
     await SubscriptionResource.invalidateSubscriptionCache(workspace.id);
 
     return newSubscription;
+  }
+
+  /**
+   * Grant or extend a backend-only plan subscription for a fixed number of
+   * days (free-access coupons, prepaid credit packs). Stacking rule: the new
+   * end date is `max(current finite end date, now + durationDays)`. A null
+   * (never-ending) end date on an already-active PAID plan is preserved — a
+   * stacking grant must never shorten access; a null end date on the default
+   * free plan is not "earned access" and yields to the coupon's window.
+   */
+  static async internalGrantOrExtendBackendPlan({
+    workspaceId,
+    planCode,
+    durationDays,
+  }: {
+    workspaceId: string;
+    planCode: string;
+    durationDays: number;
+  }): Promise<SubscriptionResource> {
+    const workspace = await this.findWorkspaceOrThrow(workspaceId);
+    const plan = await this.findPlanOrThrow(planCode);
+
+    const candidateEnd = new Date(
+      Date.now() + durationDays * 24 * 60 * 60 * 1000
+    );
+
+    const activeSubscription =
+      await SubscriptionResource.fetchActiveByWorkspaceModelId(workspace.id);
+
+    const resolveEnd = (): Date | null => {
+      if (!activeSubscription) {
+        return candidateEnd;
+      }
+      const currentEnd = activeSubscription.endDate;
+      if (activeSubscription.planId === plan.id) {
+        // Same plan: extend what is there; never-ending stays never-ending.
+        if (!currentEnd) {
+          return null;
+        }
+        return currentEnd > candidateEnd ? currentEnd : candidateEnd;
+      }
+      // Different plan: a finite end that outlives the coupon keeps its date;
+      // a never-ending PAID grant stays never-ending, while the default free
+      // plan's null end date is the pre-grant state, not earned access.
+      if (!currentEnd) {
+        return isFreePlan(activeSubscription.plan.code) ? candidateEnd : null;
+      }
+      return currentEnd > candidateEnd ? currentEnd : candidateEnd;
+    };
+
+    const endDate = resolveEnd();
+
+    if (activeSubscription && activeSubscription.planId === plan.id) {
+      await SubscriptionModel.update(
+        { endDate },
+        { where: { sId: activeSubscription.sId } }
+      );
+      await SubscriptionResource.invalidateSubscriptionCache(workspace.id);
+      const refreshed =
+        await SubscriptionResource.fetchActiveByWorkspaceModelId(workspace.id);
+      if (!refreshed) {
+        throw new Error(
+          `Failed to refresh subscription after extending plan ${planCode}.`
+        );
+      }
+      return refreshed;
+    }
+
+    return this.internalSubscribeWorkspaceToFreePlan({
+      workspaceId,
+      planCode,
+      endDate,
+    });
   }
 
   static async pokeUpgradeWorkspaceToEnterprise(

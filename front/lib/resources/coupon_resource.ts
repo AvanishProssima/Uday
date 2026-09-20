@@ -37,6 +37,7 @@ const DISCOUNT_TYPE_TO_CONTEXT: Record<
 > = {
   seat: "subscription",
   credit_pool_top_up: "credits",
+  free_access: "free_access",
 };
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
@@ -190,6 +191,8 @@ export class CouponResource extends BaseResource<CouponModel> {
       redemptionCount: this.redemptionCount,
       expirationDate: this.expirationDate,
       archivedAt: this.archivedAt,
+      durationDays: this.durationDays,
+      planCode: this.planCode,
     };
   }
 
@@ -220,6 +223,8 @@ export class CouponResource extends BaseResource<CouponModel> {
         redemptionCount: coupon.redemptionCount,
         expirationDate: coupon.expirationDate ?? null,
         archivedAt: coupon.archivedAt ?? null,
+        durationDays: coupon.durationDays ?? null,
+        planCode: coupon.planCode ?? null,
         createdByUserId: null,
       });
 

@@ -1,5 +1,7 @@
 import { useSendNotification } from "@app/hooks/useNotification";
 import { clientFetch } from "@app/lib/egress/client";
+import { isBackendPaidGrantPlanCode } from "@app/lib/plans/plan_codes";
+import { usePokePlans } from "@app/lib/swr/poke";
 import type { CreatePokeCouponResponseBody } from "@app/types/api/poke/coupons";
 import type { CouponDiscountType } from "@app/types/coupon";
 import { CreateCouponBodySchema } from "@app/types/coupon";
@@ -22,6 +24,8 @@ interface FormState {
   durationMonths: string;
   maxRedemptions: string;
   expirationDate: string;
+  durationDays: string;
+  planCode: string;
 }
 
 const FORM_STATE_KEYS: ReadonlyArray<keyof FormState> = [
@@ -32,6 +36,8 @@ const FORM_STATE_KEYS: ReadonlyArray<keyof FormState> = [
   "durationMonths",
   "maxRedemptions",
   "expirationDate",
+  "durationDays",
+  "planCode",
 ];
 
 function isFormStateKey(key: string): key is keyof FormState {
@@ -46,6 +52,8 @@ const EMPTY_FORM: FormState = {
   durationMonths: "",
   maxRedemptions: "",
   expirationDate: "",
+  durationDays: "",
+  planCode: "",
 };
 
 interface CreateCouponFormProps {
@@ -58,11 +66,14 @@ export function CreateCouponForm({
   onCancel,
 }: CreateCouponFormProps) {
   const sendNotification = useSendNotification();
+  const { plans } = usePokePlans();
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [errors, setErrors] = useState<
     Partial<Record<keyof FormState, string>>
   >({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const isFreeAccess = form.discountType === "free_access";
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -76,14 +87,20 @@ export function CreateCouponForm({
       code: form.code.trim(),
       description: form.description.trim() || null,
       discountType: form.discountType,
-      amount: form.amount ? parseFloat(form.amount) : 0,
-      durationMonths: form.durationMonths
-        ? parseInt(form.durationMonths, 10)
-        : null,
+      amount: isFreeAccess ? 0 : form.amount ? parseFloat(form.amount) : 0,
+      durationMonths:
+        !isFreeAccess && form.durationMonths
+          ? parseInt(form.durationMonths, 10)
+          : null,
       maxRedemptions: form.maxRedemptions
         ? parseInt(form.maxRedemptions, 10)
         : null,
       expirationDate: form.expirationDate || null,
+      durationDays:
+        isFreeAccess && form.durationDays
+          ? parseInt(form.durationDays, 10)
+          : null,
+      planCode: isFreeAccess && form.planCode ? form.planCode : null,
     };
 
     const result = CreateCouponBodySchema.safeParse(body);
@@ -184,43 +201,94 @@ export function CreateCouponForm({
               value="credit_pool_top_up"
               label="Credit pool top-up (bonus AWU)"
             />
+            <RadioGroupItem
+              value="free_access"
+              label="Free access (plan grant for N days)"
+            />
           </RadioGroup>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium">
-            {form.discountType === "credit_pool_top_up"
-              ? "Bonus AWU credits"
-              : "Amount (currency units, e.g. $)"}{" "}
-            <span className="text-red-500">*</span>
-          </label>
-          <Input
-            type="number"
-            value={form.amount}
-            onChange={(e) => set("amount", e.target.value)}
-            placeholder={
-              form.discountType === "credit_pool_top_up"
-                ? "e.g. 5000"
-                : "e.g. 50"
-            }
-            min={0.5}
-            step={0.5}
-          />
-          {errors.amount && (
-            <span className="text-xs text-red-500">{errors.amount}</span>
-          )}
-        </div>
+        {isFreeAccess ? (
+          <>
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium">
+                Plan to grant <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={form.planCode}
+                onChange={(e) => set("planCode", e.target.value)}
+                className="h-9 rounded-md border border-muted-foreground/20 bg-background px-3 text-sm"
+              >
+                <option value="">Select a plan…</option>
+                {plans
+                  .filter((plan) => isBackendPaidGrantPlanCode(plan.code))
+                  .map((plan) => (
+                    <option key={plan.code} value={plan.code}>
+                      {plan.name} ({plan.code})
+                    </option>
+                  ))}
+              </select>
+              {errors.planCode && (
+                <span className="text-xs text-red-500">{errors.planCode}</span>
+              )}
+            </div>
 
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium">Duration (months)</label>
-          <Input
-            type="number"
-            value={form.durationMonths}
-            onChange={(e) => set("durationMonths", e.target.value)}
-            placeholder="Leave blank for once"
-            min={1}
-          />
-        </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium">
+                Duration (days) <span className="text-red-500">*</span>
+              </label>
+              <Input
+                type="number"
+                value={form.durationDays}
+                onChange={(e) => set("durationDays", e.target.value)}
+                placeholder="e.g. 30"
+                min={1}
+              />
+              {errors.durationDays && (
+                <span className="text-xs text-red-500">
+                  {errors.durationDays}
+                </span>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium">
+                {form.discountType === "credit_pool_top_up"
+                  ? "Bonus AWU credits"
+                  : "Amount (currency units, e.g. $)"}{" "}
+                <span className="text-red-500">*</span>
+              </label>
+              <Input
+                type="number"
+                value={form.amount}
+                onChange={(e) => set("amount", e.target.value)}
+                placeholder={
+                  form.discountType === "credit_pool_top_up"
+                    ? "e.g. 5000"
+                    : "e.g. 50"
+                }
+                min={0.5}
+                step={0.5}
+              />
+              {errors.amount && (
+                <span className="text-xs text-red-500">{errors.amount}</span>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium">Duration (months)</label>
+              <Input
+                type="number"
+                value={form.durationMonths}
+                onChange={(e) => set("durationMonths", e.target.value)}
+                placeholder="Leave blank for once"
+                min={1}
+              />
+            </div>
+          </>
+        )}
 
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium">Max redemptions</label>

@@ -23,6 +23,7 @@ import { isDevelopment } from "@app/types/shared/env";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { assertNever } from "@app/types/shared/utils/assert_never";
+import { EnvironmentConfig } from "@app/types/shared/utils/config";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { isString } from "@app/types/shared/utils/general";
 import type { StripePricingData } from "@app/types/stripe/pricing";
@@ -56,6 +57,20 @@ export function getStripeCheckoutSessionProductId(owner: WorkspaceType) {
 }
 
 export function getCreditPurchasePriceId() {
+  // The hardcoded ids belong to the upstream (dust-tt) Stripe account; this
+  // deployment's own account must set STRIPE_CREDIT_PURCHASE_PRICE_ID (the
+  // $0.01-unit credit-purchase price with a USD currency option).
+  const envPriceId = EnvironmentConfig.getOptionalEnvVariable(
+    "STRIPE_CREDIT_PURCHASE_PRICE_ID"
+  );
+  if (envPriceId && !envPriceId.startsWith("REPLACE_WITH")) {
+    return envPriceId;
+  }
+  if (envPriceId) {
+    logger.warn(
+      "STRIPE_CREDIT_PURCHASE_PRICE_ID carries a placeholder — ignoring it"
+    );
+  }
   const devCreditPurchasePriceId = "price_1SUoyQDKd2JRwZF6FBHIGbwC";
   const prodCreditPurchasePriceId = "price_1SVYsjDKd2JRwZF6zdIW29mC";
 
@@ -412,6 +427,40 @@ export async function calculateTax({
     });
   }
 }
+
+/**
+ * Creates an Embedded Stripe Checkout session in "setup" mode for prepaid
+ * credit packs: captures a card on the workspace's Stripe customer without
+ * any subscription and without Metronome. Stripe-only counterpart of
+ * createEmbeddedMetronomeSetupCheckoutSession.
+ */
+export const createEmbeddedCardSetupCheckoutSession = async ({
+  owner,
+  user,
+}: {
+  owner: WorkspaceType;
+  user: UserType;
+}): Promise<{ clientSecret: string; sessionId: string }> => {
+  const stripe = getStripeClient();
+
+  const session = await stripe.checkout.sessions.create({
+    ui_mode: "embedded",
+    mode: "setup",
+    client_reference_id: owner.sId,
+    customer_email: user.email,
+    customer_creation: "always",
+    payment_method_types: ["card"],
+    metadata: { workspaceId: owner.sId, card_setup: "credit_pack" },
+    billing_address_collection: "required",
+    redirect_on_completion: "if_required",
+    return_url: `${config.getAppUrl()}/w/${owner.sId}/subscription?card_setup=done`,
+  });
+
+  if (!session.client_secret) {
+    throw new Error("Stripe embedded checkout session missing client_secret.");
+  }
+  return { clientSecret: session.client_secret, sessionId: session.id };
+};
 
 export async function setStripeCustomerDefaultPaymentMethod({
   stripeCustomerId,
@@ -1594,6 +1643,7 @@ export async function makeCreditPurchaseOneOffInvoiceForCustomer({
   amountMicroUsd,
   couponId,
   customerFacingInfo,
+  extraMetadata,
   ...collectionParams
 }: {
   stripeCustomerId: string;
@@ -1606,6 +1656,8 @@ export async function makeCreditPurchaseOneOffInvoiceForCustomer({
   amountMicroUsd: number;
   couponId?: string;
   customerFacingInfo?: CustomerFacingInvoiceInfo;
+  // Additional invoice metadata (e.g. prepaid-pack routing for the webhook).
+  extraMetadata?: Record<string, string>;
 } & InvoiceCollectionParams): Promise<
   Result<Stripe.Invoice, { error_message: string }>
 > {
@@ -1618,6 +1670,7 @@ export async function makeCreditPurchaseOneOffInvoiceForCustomer({
       credit_purchase: "true",
       credit_amount_cents: amountCents.toString(),
       workspace_id: workspaceId,
+      ...(extraMetadata ?? {}),
     },
     lineItem: {
       priceId: getCreditPurchasePriceId(),

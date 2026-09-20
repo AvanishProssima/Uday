@@ -477,6 +477,13 @@ export type CreditPurchaseBillingTarget =
       type: "metronome";
       stripeCustomerId: string;
       currency: SupportedCurrency;
+    }
+  | {
+      // The workspace's own Stripe customer (prepaid credit packs): a bare
+      // customer charge with no subscription and no Metronome involvement.
+      type: "workspace-customer";
+      stripeCustomerId: string;
+      currency: SupportedCurrency;
     };
 
 export async function createProCreditPurchase({
@@ -485,12 +492,15 @@ export async function createProCreditPurchase({
   amountMicroUsd,
   discountPercent,
   boughtByUserId,
+  metadata,
 }: {
   auth: Authenticator;
   billingTarget: CreditPurchaseBillingTarget;
   amountMicroUsd: number;
   discountPercent?: number;
   boughtByUserId?: number;
+  // Extra invoice metadata for subscription-less purchases (prepaid packs).
+  metadata?: Record<string, string>;
 }): Promise<Result<{ invoiceId: string; paymentUrl: string | null }, Error>> {
   if (discountPercent !== undefined && discountPercent > MAX_DISCOUNT_PERCENT) {
     return new Err(
@@ -535,6 +545,7 @@ export async function createProCreditPurchase({
           currency: billingTarget.currency,
           amountMicroUsd,
           couponId,
+          extraMetadata: metadata,
           collectionMethod: "charge_automatically",
           requestThreeDSecure: "challenge",
         });

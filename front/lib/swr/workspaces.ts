@@ -39,6 +39,7 @@ import type {
   GetMetronomeInvoiceLinesResponseBody,
   GetMetronomeInvoiceResponseBody,
 } from "@app/lib/metronome/invoice";
+import type { CreditPackDefinition } from "@app/lib/plans/credit_packs";
 import type { GetVerifyResponseBody } from "@app/lib/plans/trial/index";
 import type { GetCouponValidateResponseBody } from "@app/lib/resources/coupon_resource";
 import type {
@@ -67,8 +68,8 @@ import type { APIErrorResponse, RegionRedirectError } from "@app/types/error";
 import type { BillingPeriod } from "@app/types/plan";
 import { safeParseJSON } from "@app/types/shared/utils/json_utils";
 import type { LightWorkspaceType } from "@app/types/user";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Fetcher } from "swr";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type Fetcher, useSWRConfig } from "swr";
 
 // Type guard to check if response is a region redirect
 export function isRegionRedirect(data: unknown): data is RegionRedirectError {
@@ -1420,7 +1421,7 @@ export function useValidateCoupon({ workspaceId }: { workspaceId: string }) {
   const validateCoupon = useCallback(
     async (
       code: string,
-      context: "subscription" | "credits"
+      context: "subscription" | "credits" | "free_access"
     ): Promise<
       | { ok: true; coupon: GetCouponValidateResponseBody["coupon"] }
       | { ok: false; message: string }
@@ -1441,4 +1442,177 @@ export function useValidateCoupon({ workspaceId }: { workspaceId: string }) {
   );
 
   return { validateCoupon };
+}
+
+export type RedeemAccessCouponOutcome =
+  | { status: "success"; planName: string | null; endDate: string | null }
+  | { status: "error"; message: string };
+
+// Redeems a standalone coupon code from the workspace subscription page
+// (free-access coupons grant their plan for a number of days). On success the
+// subscription and coupon lists are revalidated so the UI reflects the new
+// access window immediately.
+export function useRedeemAccessCoupon({
+  workspaceId,
+}: {
+  workspaceId: string;
+}) {
+  const { mutate: globalMutate } = useSWRConfig();
+
+  const redeemAccessCoupon = useCallback(
+    async (code: string): Promise<RedeemAccessCouponOutcome> => {
+      try {
+        const response = await clientFetch(
+          `/api/w/${workspaceId}/coupon/redeem`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code }),
+          }
+        );
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => null);
+          const message =
+            errorData?.error?.message ?? "Failed to redeem coupon.";
+          return { status: "error", message };
+        }
+
+        // Await the auth-context revalidation so the caller can surface the
+        // granted plan and its end date in the success state.
+        const refreshed = (await globalMutate(
+          workspaceAuthContextUrl(workspaceId)
+        )) as
+          | { subscription?: { plan?: { name?: string }; endDate?: string } }
+          | undefined;
+        void globalMutate(`/api/w/${workspaceId}/subscriptions`);
+        void globalMutate(`/api/w/${workspaceId}/coupon/redemptions`);
+
+        return {
+          status: "success",
+          planName: refreshed?.subscription?.plan?.name ?? null,
+          endDate: refreshed?.subscription?.endDate ?? null,
+        };
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to redeem coupon.";
+        return { status: "error", message };
+      }
+    },
+    [workspaceId, globalMutate]
+  );
+
+  return { redeemAccessCoupon };
+}
+
+export type CreditPackOutcome =
+  | { status: "success"; invoiceId: string; paymentUrl: string | null }
+  | { status: "error"; message: string; requiresCard?: boolean };
+
+// Prepaid credit packs (spec #251): list packs, capture a card (embedded
+// Stripe setup checkout), confirm the capture (binds the customer + default
+// PM), and buy a pack (immediate charge). Network lives here per REACT2 —
+// the CreditPacksSection component only renders and calls these.
+export function useCreditPacks({ workspaceId }: { workspaceId: string }) {
+  const { fetcher } = useFetcher();
+  const packsFetcher: Fetcher<{ packs: CreditPackDefinition[] }> = fetcher;
+
+  const { data, error } = useSWRWithDefaults(
+    `/api/w/${workspaceId}/credit-packs/purchase`,
+    packsFetcher
+  );
+
+  return {
+    packs: data?.packs ?? emptyArray(),
+    isPacksLoading: !error && !data,
+  };
+}
+
+export function useCardSetup({ workspaceId }: { workspaceId: string }) {
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const sessionIdRef = useRef<string | null>(null);
+
+  const confirmSetup = useCallback(async () => {
+    const sessionId = sessionIdRef.current;
+    if (!sessionId) {
+      return;
+    }
+    const r = await clientFetch(
+      `/api/w/${workspaceId}/credit-packs/setup/confirm`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId }),
+      }
+    );
+    if (r.ok) {
+      setClientSecret(null);
+      sessionIdRef.current = null;
+    }
+  }, [workspaceId]);
+
+  const startSetup = useCallback(async (): Promise<boolean> => {
+    const r = await clientFetch(`/api/w/${workspaceId}/credit-packs/setup`, {
+      method: "POST",
+    });
+    if (!r.ok) {
+      return false;
+    }
+    const body = (await r.json()) as {
+      clientSecret: string;
+      sessionId: string;
+    };
+    sessionIdRef.current = body.sessionId;
+    setClientSecret(body.clientSecret);
+    return true;
+  }, [workspaceId]);
+
+  return { clientSecret, startSetup, confirmSetup };
+}
+
+export function usePurchaseCreditPack({
+  workspaceId,
+}: {
+  workspaceId: string;
+}) {
+  const purchasePack = useCallback(
+    async (packCode: string): Promise<CreditPackOutcome> => {
+      try {
+        const r = await clientFetch(
+          `/api/w/${workspaceId}/credit-packs/purchase`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ packCode }),
+          }
+        );
+        const body = (await r.json().catch(() => null)) as {
+          invoiceId?: string;
+          paymentUrl?: string | null;
+          error?: { message?: string };
+        } | null;
+        if (!r.ok) {
+          const message = body?.error?.message ?? "Purchase failed.";
+          return {
+            status: "error",
+            message,
+            requiresCard: message.includes("No card on file"),
+          };
+        }
+        return {
+          status: "success",
+          invoiceId: body?.invoiceId ?? "",
+          paymentUrl: body?.paymentUrl ?? null,
+        };
+      } catch (err) {
+        return {
+          status: "error",
+          message: err instanceof Error ? err.message : "Purchase failed.",
+        };
+      }
+    },
+    [workspaceId]
+  );
+
+  return { purchasePack };
 }

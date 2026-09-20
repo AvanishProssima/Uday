@@ -1,9 +1,10 @@
+import { redeemFreeAccessCoupon } from "@app/lib/api/coupons";
 import { redeemPoolTopupCoupon } from "@app/lib/metronome/coupons";
 import { CouponResource } from "@app/lib/resources/coupon_resource";
 import type { CouponType } from "@app/types/coupon";
 import { assertNever } from "@app/types/shared/utils/assert_never";
 import { workspaceApp } from "@front-api/middlewares/ctx";
-import { ensureIsAdmin } from "@front-api/middlewares/ensure_role";
+import { ensureHasWorkspacePermission } from "@front-api/middlewares/ensure_role";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
 import { z } from "zod";
@@ -19,14 +20,20 @@ const PostCouponRedeemBodySchema = z.object({
   code: z.string().min(1),
 });
 
-// Mounted at /api/w/:wId/coupon/redeem. Redeems a "credits" coupon, granting
-// bonus AWU credits to the workspace pool. Standalone (no payment).
+// Mounted at /api/w/:wId/coupon/redeem. Dispatches on the coupon's discount
+// type: "credit_pool_top_up" grants bonus AWU credits to the workspace pool
+// (Metronome-backed), "free_access" grants the coupon's plan for its duration
+// in days (local, payment-free). Both are standalone redemptions.
 const app = workspaceApp();
 
 /** @ignoreswagger */
 app.post(
   "/",
-  ensureIsAdmin(),
+  ensureHasWorkspacePermission(
+    "admin",
+    "billing",
+    "You need billing access to redeem coupons."
+  ),
   validate("json", PostCouponRedeemBodySchema),
   async (ctx) => {
     const auth = ctx.get("auth");
@@ -44,7 +51,20 @@ app.post(
       });
     }
 
-    const result = await redeemPoolTopupCoupon(auth, { coupon });
+    let result;
+    switch (coupon.discountType) {
+      case "free_access":
+        result = await redeemFreeAccessCoupon(auth, { coupon });
+        break;
+      case "seat":
+      case "credit_pool_top_up":
+        // Seat coupons are not redeemable in this standalone flow — the
+        // redeemer classifies them as wrong_coupon_type (400), as before.
+        result = await redeemPoolTopupCoupon(auth, { coupon });
+        break;
+      default:
+        return assertNever(coupon.discountType);
+    }
     if (result.isErr()) {
       const err = result.error;
       if (err instanceof Error) {
@@ -64,6 +84,23 @@ app.post(
               type: "invalid_request_error",
               message:
                 "Credit coupons are not available for this workspace. Please contact support.",
+            },
+          });
+        case "plan_not_grantable":
+          return apiError(ctx, {
+            status_code: 400,
+            api_error: {
+              type: "coupon_not_redeemable",
+              message:
+                "This coupon grants a plan that is not available for coupon access. Please contact support.",
+            },
+          });
+        case "plan_not_found":
+          return apiError(ctx, {
+            status_code: 500,
+            api_error: {
+              type: "internal_server_error",
+              message: "This coupon is misconfigured. Please contact support.",
             },
           });
         case "coupon_validation_failed": {

@@ -66,6 +66,8 @@ export type LightWorkspaceType = {
   } | null;
   sharingPolicy: WorkspaceSharingPolicy;
   metronomeCustomerId: string | null;
+  // Optional for backward compatibility with persisted/partial shapes.
+  stripeCustomerId?: string | null;
   workOSOrganizationId?: string | null;
   groups?: string[];
 };

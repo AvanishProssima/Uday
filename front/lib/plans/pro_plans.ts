@@ -2,6 +2,7 @@ import { PlanModel } from "@app/lib/models/plan";
 import {
   FREE_BYOK_PLAN_CODE,
   FREE_BYOK_TRANSITIONING_PLAN_CODE,
+  PRO_PLAN_30_CODE,
   PRO_PLAN_120_CODE,
   PRO_PLAN_SEAT_29_CODE,
   PRO_PLAN_SEAT_39_CODE,
@@ -74,8 +75,18 @@ export const PRO_PLAN_120_DATA: PlanAttributes = {
   hasAdvancedModelAccess: false,
 };
 
+// The $30/mo prepaid-pack tier (spec #251): granted by the Pro Pack purchase
+// and free-access coupons. Standalone export so purchase paths can self-seed
+// it in production (prod never runs upsertProPlans).
+export const PRO_PLAN_30_DATA: PlanAttributes = {
+  ...PRO_PLAN_120_DATA,
+  code: PRO_PLAN_30_CODE,
+  name: "Pro",
+};
+
 if (isDevelopment() || isTest()) {
   PRO_PLANS_DATA.push(PRO_PLAN_120_DATA);
+  PRO_PLANS_DATA.push(PRO_PLAN_30_DATA);
 }
 
 if (isDevelopment() || isTest()) {

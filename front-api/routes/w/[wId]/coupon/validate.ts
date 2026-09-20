@@ -1,5 +1,6 @@
 import { CouponRedemptionResource } from "@app/lib/resources/coupon_redemption_resource";
 import { CouponResource } from "@app/lib/resources/coupon_resource";
+import { assertNever } from "@app/types/shared/utils/assert_never";
 import { workspaceApp } from "@front-api/middlewares/ctx";
 import { ensureHasWorkspacePermission } from "@front-api/middlewares/ensure_role";
 import { apiError } from "@front-api/middlewares/utils";
@@ -12,11 +13,26 @@ const GetCouponValidateQuerySchema = z.object({
   code: z.string(),
   // Redemption context the coupon is being validated for. Defaults to
   // "subscription" so existing callers (checkout) keep their behaviour.
-  context: z.enum(["subscription", "credits"]).optional(),
+  context: z.enum(["subscription", "credits", "free_access"]).optional(),
 });
 
 // Mounted at /api/w/:wId/coupon/validate.
 const app = workspaceApp();
+
+function getWrongCouponTypeMessage(
+  context: "subscription" | "credits" | "free_access"
+) {
+  switch (context) {
+    case "credits":
+      return "This coupon cannot be used for credit top-ups.";
+    case "free_access":
+      return "This coupon cannot be used for free access.";
+    case "subscription":
+      return "This coupon cannot be used for subscriptions.";
+    default:
+      return assertNever(context);
+  }
+}
 
 /** @ignoreswagger */
 app.get(
@@ -48,9 +64,7 @@ app.get(
       const { code: errorCode } = validationResult.error;
       const message =
         errorCode === "wrong_coupon_type"
-          ? context === "credits"
-            ? "This coupon cannot be used for credit top-ups."
-            : "This coupon cannot be used for subscriptions."
+          ? getWrongCouponTypeMessage(context)
           : `Coupon is not redeemable: ${errorCode}.`;
       return apiError(ctx, {
         status_code: 400,

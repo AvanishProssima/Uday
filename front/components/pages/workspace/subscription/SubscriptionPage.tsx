@@ -4,6 +4,7 @@ import {
   type PaidPlanTier,
 } from "@app/components/pages/onboarding/SubscriptionPlans";
 import { SubscriptionPlanCards } from "@app/components/plans/SubscriptionPlanCards";
+import { CreditPacksSection } from "@app/components/workspace/billing/CreditPacksSection";
 import { useSendNotification } from "@app/hooks/useNotification";
 import {
   useCancelWorkspaceMigration,
@@ -27,6 +28,7 @@ import {
 import { LinkWrapper, useAppRouter, useSearchParam } from "@app/lib/platform";
 import {
   usePerSeatPricing,
+  useRedeemAccessCoupon,
   useSubscriptionTrialInfo,
   useWorkspaceSeatsCount,
 } from "@app/lib/swr/workspaces";
@@ -50,6 +52,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Input,
   Page,
   Spinner,
 } from "@dust-tt/sparkle";
@@ -255,6 +258,80 @@ function CancelMigrationDialog({
         />
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Redeem an operator-issued access code (free-access coupon): grants the
+// workspace the code's plan for its duration in days, payment-free.
+interface RedeemAccessCodeSectionProps {
+  workspaceId: string;
+}
+
+function RedeemAccessCodeSection({
+  workspaceId,
+}: RedeemAccessCodeSectionProps) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const { redeemAccessCoupon } = useRedeemAccessCoupon({ workspaceId });
+  const sendNotification = useSendNotification();
+
+  const { submit: handleRedeem, isSubmitting } = useSubmitFunction(async () => {
+    setError("");
+    const outcome = await redeemAccessCoupon(code.trim());
+    if (outcome.status === "error") {
+      setError(outcome.message);
+      return;
+    }
+    setCode("");
+    sendNotification({
+      title: "Code redeemed",
+      type: "success",
+      description:
+        outcome.planName || outcome.endDate
+          ? `${outcome.planName ?? "Plan"} access active${
+              outcome.endDate
+                ? ` until ${new Date(outcome.endDate).toLocaleDateString(
+                    "en-US",
+                    { year: "numeric", month: "long", day: "numeric" }
+                  )}`
+                : ""
+            }.`
+          : "Your workspace plan access has been updated.",
+    });
+  });
+
+  return (
+    <Page.Vertical gap="sm" align="left">
+      <Page.H variant="h5">Redeem a code</Page.H>
+      <Page.P>
+        Have an access code? Redeem it to activate plan access for your
+        workspace.
+      </Page.P>
+      <div className="flex items-start gap-2">
+        <div className="flex flex-col gap-1">
+          <Input
+            id="redeemAccessCode"
+            placeholder="Enter code"
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value);
+              setError("");
+            }}
+            isError={!!error}
+            className="w-48"
+          />
+          {error && <span className="text-xs text-warning-500">{error}</span>}
+        </div>
+        <Button
+          label="Redeem"
+          variant="outline"
+          size="sm"
+          onClick={handleRedeem}
+          disabled={!code.trim() || isSubmitting}
+          isLoading={isSubmitting}
+        />
+      </div>
+    </Page.Vertical>
   );
 }
 
@@ -756,6 +833,8 @@ export function SubscriptionPage() {
                 </>
               )}
             </div>
+            <RedeemAccessCodeSection workspaceId={owner.sId} />
+            <CreditPacksSection />
             {perSeatPricing && subscription.trialing && (
               <Page.Vertical>
                 <Page.Horizontal gap="sm">

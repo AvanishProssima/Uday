@@ -17,6 +17,10 @@ export const PRO_PLAN_SEAT_39_CODE = "PRO_PLAN_SEAT_39";
 // from the $30/mo PRO_PLAN_SEAT_29 by the per-user workspace-count limit
 // (see lib/plans/workspace_limits.ts).
 export const PRO_PLAN_120_CODE = "PRO_PLAN_120";
+// The $30/mo prepaid-pack tier (spec #251): granted by the Pro Pack purchase
+// (immediate card charge) and by free-access coupons; lapses
+// non-destructively to the free plan after its window ends.
+export const PRO_PLAN_30_CODE = "PRO_PLAN_30";
 
 // Legacy pro plans (kept for the legacy Pro → Business migration).
 export const PRO_PLAN_LARGE_FILES_10SPACES_CODE =
@@ -90,6 +94,16 @@ export const isFreePlan = (planCode: string) =>
 
 export const isFreeTrialPhonePlan = (planCode: string) =>
   planCode === FREE_TRIAL_PHONE_PLAN_CODE;
+
+// Paid plan classes grantable through backend-only subscriptions (free-access
+// coupons, prepaid packs, operator grants). When such a grant lapses past its
+// end date, the workspace downgrades non-destructively to the free plan —
+// unlike free-plan lapses (ended trials), which keep the scrub path.
+export const isBackendPaidGrantPlanCode = (planCode: string) =>
+  isProPlanPrefix(planCode) ||
+  isEnterprisePlanPrefix(planCode) ||
+  isCreditPricedPlanPrefix(planCode) ||
+  isDustCompanyPlan(planCode);
 
 // Early plan when anyone could create a dust account
 export const isOldFreePlan = (planCode: string) =>

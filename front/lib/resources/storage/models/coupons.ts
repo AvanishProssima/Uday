@@ -18,6 +18,8 @@ export class CouponModel extends BaseModel<CouponModel> {
   declare redemptionCount: CreationOptional<number>;
   declare expirationDate: Date | null;
   declare archivedAt: Date | null;
+  declare durationDays: number | null;
+  declare planCode: string | null;
   declare createdByUserId: ForeignKey<UserModel["id"]> | null;
 
   declare createdByUser: NonAttribute<UserModel>;
@@ -74,6 +76,16 @@ CouponModel.init(
     },
     archivedAt: {
       type: DataTypes.DATE,
+      allowNull: true,
+      defaultValue: null,
+    },
+    durationDays: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      defaultValue: null,
+    },
+    planCode: {
+      type: DataTypes.STRING(64),
       allowNull: true,
       defaultValue: null,
     },

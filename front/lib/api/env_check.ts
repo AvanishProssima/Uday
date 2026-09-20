@@ -527,6 +527,12 @@ function buildChecks(): Check[] {
       probe: () => void config.getStripeSecretKey(),
     },
     {
+      envVar: "STRIPE_SECRET_WEBHOOK_KEY",
+      critical: false,
+      rejectPlaceholderValue: true,
+      probe: () => void config.getStripeSecretWebhookKey(),
+    },
+    {
       envVar: "NOVU_SECRET_KEY",
       critical: false,
       rejectPlaceholderValue: true,

@@ -23,6 +23,8 @@ const VALID_BODY = {
   durationMonths: null,
   maxRedemptions: null,
   expirationDate: null,
+  durationDays: null,
+  planCode: null,
 };
 
 const mockCouponJSON = {
@@ -36,6 +38,8 @@ const mockCouponJSON = {
   redemptionCount: 0,
   expirationDate: null,
   archivedAt: null,
+  durationDays: null,
+  planCode: null,
 };
 
 function postCoupon(body: object) {
@@ -109,6 +113,61 @@ describe("POST /api/poke/coupons", { sequential: true }, () => {
       expect.anything(),
       expect.objectContaining({ code: "NEWCODE" })
     );
+  });
+
+  it("passes free_access fields through to creation and returns 201", async () => {
+    vi.mocked(createCouponAndPushToOtherRegion).mockResolvedValue(
+      new Ok({
+        toJSON: () => ({
+          ...mockCouponJSON,
+          code: "FREEACCESS",
+          discountType: "free_access",
+          durationDays: 30,
+          planCode: "PRO_PLAN_120",
+        }),
+      } as any)
+    );
+    await createPrivateApiMockRequest({ isSuperUser: true });
+
+    const response = await postCoupon({
+      ...VALID_BODY,
+      code: "FREEACCESS",
+      discountType: "free_access",
+      amount: 0,
+      durationDays: 30,
+      planCode: "PRO_PLAN_120",
+    });
+
+    expect(response.status).toBe(201);
+    const { coupon } = await response.json();
+    expect(coupon.discountType).toBe("free_access");
+    expect(coupon.durationDays).toBe(30);
+    expect(coupon.planCode).toBe("PRO_PLAN_120");
+    expect(createCouponAndPushToOtherRegion).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        discountType: "free_access",
+        durationDays: 30,
+        planCode: "PRO_PLAN_120",
+      })
+    );
+  });
+
+  it("returns 400 for a free_access coupon missing planCode or durationDays", async () => {
+    await createPrivateApiMockRequest({ isSuperUser: true });
+
+    const response = await postCoupon({
+      ...VALID_BODY,
+      code: "INCOMPLETE",
+      discountType: "free_access",
+      amount: 0,
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: { type: "invalid_request_error" },
+    });
+    expect(createCouponAndPushToOtherRegion).not.toHaveBeenCalled();
   });
 
   it("returns 500 when sync to other region fails", async () => {
