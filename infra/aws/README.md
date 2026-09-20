@@ -31,6 +31,22 @@ infra/aws/
 └── scripts/          # operator helpers (init-app-databases.sql, qdrant-smoke.sh, qdrant-user-data.sh.tftpl, deploy_gate.sh, test_*)
 ```
 
+## Public topology (current)
+
+- **SPA** — `https://uday.prossimatech.com` (renamed from
+  `app.prossimatech.com` on 2026-09-19): Hostinger static hosting, uploaded
+  as tarballs built from `front-spa` (`.htaccess` rides in the build; see
+  AGENTS.md). The old `app.*` Hostinger website stays up during the
+  transition; CORS (`front/config/cors.ts`) keeps both origins until it is
+  retired.
+- **API** — `https://api.prossimatech.com` (ALB → front-api; unchanged by
+  the rename — the WorkOS callback redirect_uri is API-origin and needs no
+  WorkOS dashboard change).
+- Hostnames are single-sourced in `ecs_app.tf`: `local.app_hostname` (SPA)
+  and `local.public_urls` — the rename is a one-local change plus the SPA
+  rebuild (`NEXT_PUBLIC_DUST_APP_URL` is baked into the bundle via
+  `.github/configs/us-central1/.env.prossima`).
+
 ## Why in-repo
 
 The AWS Terraform lives in this app monorepo (`infra/aws/`) rather than a

@@ -23,11 +23,12 @@ const STATIC_ALLOWED_ORIGINS = [
   "https://eu.dust.tt",
   // Marketing edge (standalone marketing Next.js app).
   "https://marketing-edge.dust.tt",
-  // Prossima production SPA (Cloudflare Worker on the custom domain; F6
-  // topology: SPA on app.prossimatech.com, API on api.prossimatech.com -
-  // same registrable domain, so the SameSite=Lax session cookie flows).
-  // www.app variant allowed on operator request (2026-08-22): users type
-  // www; Hostinger serves the SPA on both, cookies span the domain.
+  // Prossima production SPA (Hostinger static hosting; API on
+  // api.prossimatech.com - same registrable domain, so the SameSite=Lax
+  // session cookie flows). uday.prossimatech.com is the app hostname since
+  // the 2026-09-19 rename; app.prossimatech.com + www.app stay allowed
+  // until the old Hostinger website is retired (transition overlap).
+  "https://uday.prossimatech.com",
   "https://app.prossimatech.com",
   "https://www.app.prossimatech.com",
 ] as const;

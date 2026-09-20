@@ -621,6 +621,16 @@ locals {
   # the distribution alias, and public_urls.assets below.
   assets_hostname = "assets.${local.app_domain}"
 
+  # The SPA hostname (2026-09-19 rename: app.prossimatech.com ->
+  # uday.prossimatech.com). A parent-zone name on purpose: Hostinger serves
+  # the SPA as static hosting on it (#112: app.* names are masked by the
+  # website-zone cut, parent-zone names like api/connectors/assets answer).
+  # Single source for public_urls.app below (5 env vars across the front +
+  # connectors task defs). The old app.prossimatech.com Hostinger website
+  # stays up during the transition; CORS keeps both origins until it is
+  # retired.
+  app_hostname = "uday.${local.app_domain}"
+
   # Cloud Map service URLs (the inter-service contract; ports are the service
   # defaults verified against the code: core 3001, oauth 3006, connectors
   # 3002, front-api 3000).
@@ -661,7 +671,7 @@ locals {
   # WorkOS redirect_uri is built from it and must land on the API, and the
   # SPA bundle bakes the same value (.github/configs/us-central1/.env.prossima).
   public_urls = {
-    app = "https://app.${local.app_domain}"
+    app = "https://${local.app_hostname}"
     api = "https://api.${local.app_domain}"
     # Parent-zone name (2026-08-29, #112): Hostinger never serves app.*
     # records from the domain panel - see route53.tf cert comment.
