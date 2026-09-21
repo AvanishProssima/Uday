@@ -201,18 +201,18 @@ describe("buildSandboxMountSessionPolicy", () => {
         Sid: string;
         Action: string[];
         Resource: string[];
-        Condition?: { StringEquals?: { "kms:s3:arn": string[] } };
+        Condition?: unknown;
       }[];
     };
     expect(policy.Statement).toHaveLength(3);
+    // Unconditional ON PURPOSE: live-probed 2026-09-21 (E1 ladder A/B/C) —
+    // kms:s3:arn carries no matchable value here, so any condition on it
+    // denies every write. Containment = the named key ∩ the identity policy.
     expect(policy.Statement[2]).toEqual({
       Sid: "KmsForMountedBucket",
       Effect: "Allow",
       Action: ["kms:Decrypt", "kms:GenerateDataKey"],
       Resource: [kmsKeyArn],
-      Condition: {
-        StringEquals: { "kms:s3:arn": [`arn:aws:s3:::${BUCKET}`] },
-      },
     });
   });
 

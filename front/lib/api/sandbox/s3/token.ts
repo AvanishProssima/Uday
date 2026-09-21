@@ -105,10 +105,7 @@ interface SessionPolicyStatement {
   Effect: "Allow";
   Action: string[];
   Resource: string[];
-  Condition?: {
-    StringLike?: { "s3:prefix": string[] };
-    StringEquals?: { "kms:s3:arn": string[] };
-  };
+  Condition?: { StringLike: { "s3:prefix": string[] } };
 }
 
 function validateMountPrefix(prefix: string): Result<void, Error> {
@@ -142,13 +139,14 @@ function validateMountPrefix(prefix: string): Result<void, Error> {
  *
  * When `kmsKeyArn` is set (REQUIRED for SSE-KMS buckets — the C6 app buckets
  * encrypt with the foundation CMK), one additional statement grants
- * kms:Decrypt/kms:GenerateDataKey on that key, conditioned `kms:s3:arn` to
- * THIS bucket. Intersection semantics make this mandatory in the session
- * policy TOO, not just the role's identity policy: with a session policy
- * present, the kms:GenerateDataKey embedded in every PutObject must be
- * allowed in BOTH layers or the write dies AccessDenied (live-learned
- * 2026-09-21, E1 battery — E0 never hit this because its throwaway bucket
- * was SSE-S256). Omit it only for non-KMS buckets (LocalStack, SSE-S256).
+ * kms:Decrypt/kms:GenerateDataKey on that key (Resource-scoped, deliberately
+ * unconditional — see the statement's comment). Intersection semantics make
+ * this mandatory in the session policy TOO, not just the role's identity
+ * policy: with a session policy present, the kms:GenerateDataKey embedded in
+ * every PutObject must be allowed in BOTH layers or the write dies
+ * AccessDenied (live-learned 2026-09-21, E1 battery — E0 never hit this
+ * because its throwaway bucket was SSE-S256). Omit it only for non-KMS
+ * buckets (LocalStack, SSE-S256).
  *
  * Fails (Err, never truncates) if the serialized policy exceeds the 2048-char
  * inline-policy cap: production prefixes are short, so a breach means a caller
@@ -202,16 +200,18 @@ export function buildSandboxMountSessionPolicy({
     // See the JSDoc: without this statement in the SESSION policy, the
     // kms:GenerateDataKey embedded in every PutObject to an SSE-KMS bucket
     // dies in the intersection even when the role's identity policy grants
-    // it. kms:s3:arn (set by S3 on the crypto calls it initiates) scopes the
-    // pair to THIS bucket — the value is the bucket ARN, no object part.
+    // it. NO kms:s3:arn condition here — live-probed 2026-09-21 (E1 ladder
+    // A/B/C): S3-initiated crypto calls carry no matchable kms:s3:arn value
+    // in this evaluation path, so BOTH StringEquals(bucket) and
+    // StringLike(bucket + bucket/*) DENY every write while the unconditional
+    // Resource-scoped statement works. Containment = the named key only,
+    // intersected with the identity policy's same-key grant, alongside S3
+    // statements that bound every object path to the mount prefix.
     statements.push({
       Sid: "KmsForMountedBucket",
       Effect: "Allow",
       Action: ["kms:Decrypt", "kms:GenerateDataKey"],
       Resource: [kmsKeyArn],
-      Condition: {
-        StringEquals: { "kms:s3:arn": [`${S3_ARN_PREFIX}${bucket}`] },
-      },
     });
   }
 
