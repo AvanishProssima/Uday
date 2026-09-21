@@ -184,6 +184,53 @@ describe("buildSandboxMountSessionPolicy", () => {
     ]);
   });
 
+  it("adds the bucket-scoped kms pair when kmsKeyArn is set (SSE-KMS)", () => {
+    const kmsKeyArn =
+      "arn:aws:kms:ap-southeast-2:372303522230:key/b29427d1-cbed-4d5c-8613-0aac204065db";
+    const result = buildSandboxMountSessionPolicy({
+      bucket: BUCKET,
+      prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
+      kmsKeyArn,
+    });
+    expect(result.isOk()).toBe(true);
+    if (result.isErr()) {
+      return;
+    }
+    const policy = JSON.parse(result.value.policyJson) as {
+      Statement: {
+        Sid: string;
+        Action: string[];
+        Resource: string[];
+        Condition?: { StringEquals?: { "kms:s3:arn": string[] } };
+      }[];
+    };
+    expect(policy.Statement).toHaveLength(3);
+    expect(policy.Statement[2]).toEqual({
+      Sid: "KmsForMountedBucket",
+      Effect: "Allow",
+      Action: ["kms:Decrypt", "kms:GenerateDataKey"],
+      Resource: [kmsKeyArn],
+      Condition: {
+        StringEquals: { "kms:s3:arn": [`arn:aws:s3:::${BUCKET}`] },
+      },
+    });
+  });
+
+  it("omits the kms statement when kmsKeyArn is unset (SSE-S256/LocalStack)", () => {
+    const result = buildSandboxMountSessionPolicy({
+      bucket: BUCKET,
+      prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
+    });
+    expect(result.isOk()).toBe(true);
+    if (result.isErr()) {
+      return;
+    }
+    const policy = JSON.parse(result.value.policyJson) as {
+      Statement: unknown[];
+    };
+    expect(policy.Statement).toHaveLength(2);
+  });
+
   it("rejects an empty prefixes array", () => {
     const result = buildSandboxMountSessionPolicy({
       bucket: BUCKET,
@@ -313,6 +360,30 @@ describe("mintSandboxMountSession", () => {
         DEFAULT_SANDBOX_MOUNT_SESSION_DURATION_SECONDS
       );
       expect(input.Policy).toBe(policyResult.value.policyJson);
+    });
+  });
+
+  it("includes the kms pair in the AssumeRole Policy when kmsKeyArn is set", async () => {
+    await withEnvAsync({ AWS_REGION: "ap-southeast-2" }, async () => {
+      resetMockState();
+      stsSendMock.mockResolvedValue(assumeRoleCredentials());
+
+      const result = await mintSandboxMountSession({
+        roleArn: ROLE_ARN,
+        bucket: BUCKET,
+        prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
+        kmsKeyArn:
+          "arn:aws:kms:ap-southeast-2:372303522230:key/b29427d1-cbed-4d5c-8613-0aac204065db",
+        roleSessionName: "sbxmnt-pod-x-y",
+      });
+
+      expect(result.isOk()).toBe(true);
+      const policy = JSON.parse(sentAssumeRoleInput().Policy ?? "{}") as {
+        Statement: { Sid: string }[];
+      };
+      expect(policy.Statement.map((s) => s.Sid)).toContain(
+        "KmsForMountedBucket"
+      );
     });
   });
 

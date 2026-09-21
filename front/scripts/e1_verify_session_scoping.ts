@@ -177,6 +177,7 @@ async function main(): Promise<void> {
       "role-arn": { type: "string" },
       bucket: { type: "string" },
       "other-bucket": { type: "string" },
+      "kms-key-arn": { type: "string" },
     },
   });
 
@@ -192,6 +193,14 @@ async function main(): Promise<void> {
     logger.error("--role-arn (or E1_VERIFY_ROLE_ARN) is required.");
     process.exit(1);
   }
+
+  // The private-uploads bucket is SSE-KMS with the foundation CMK (s3.tf) —
+  // the session policy must carry the kms pair or every write dies in the
+  // intersection (live-learned 2026-09-21). Default = the prod foundation
+  // key; overridable for other environments.
+  const kmsKeyArn =
+    values["kms-key-arn"] ??
+    "arn:aws:kms:ap-southeast-2:372303522230:key/b29427d1-cbed-4d5c-8613-0aac204065db";
 
   let region: string;
   let bucket: string;
@@ -216,7 +225,15 @@ async function main(): Promise<void> {
   const scopedPrefix = `e1-verify/${runId}`;
   const floorPrefix = `e1-verify-floor/${runId}`;
   logger.info(
-    { roleArn, bucket, otherBucket, scopedPrefix, floorPrefix, region },
+    {
+      roleArn,
+      bucket,
+      otherBucket,
+      kmsKeyArn,
+      scopedPrefix,
+      floorPrefix,
+      region,
+    },
     "E1 scoping battery starting"
   );
 
@@ -225,6 +242,7 @@ async function main(): Promise<void> {
     roleArn,
     bucket,
     prefixes: [{ prefix: scopedPrefix, readOnly: false }],
+    kmsKeyArn,
     // The battery's ambient credentials are themselves an assumed-role
     // session (the deploy admin role), so this AssumeRole is ROLE-CHAINED —
     // AWS caps chained sessions at 3600s regardless of the target role's

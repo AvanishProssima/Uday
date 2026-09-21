@@ -105,7 +105,10 @@ interface SessionPolicyStatement {
   Effect: "Allow";
   Action: string[];
   Resource: string[];
-  Condition?: { StringLike: { "s3:prefix": string[] } };
+  Condition?: {
+    StringLike?: { "s3:prefix": string[] };
+    StringEquals?: { "kms:s3:arn": string[] };
+  };
 }
 
 function validateMountPrefix(prefix: string): Result<void, Error> {
@@ -137,6 +140,16 @@ function validateMountPrefix(prefix: string): Result<void, Error> {
  *  - s3:GetObject/PutObject/DeleteObject on arn:aws:s3:::{bucket}/{p}/*
  *    (readOnly drops Put/Delete — an extracted token cannot write there).
  *
+ * When `kmsKeyArn` is set (REQUIRED for SSE-KMS buckets — the C6 app buckets
+ * encrypt with the foundation CMK), one additional statement grants
+ * kms:Decrypt/kms:GenerateDataKey on that key, conditioned `kms:s3:arn` to
+ * THIS bucket. Intersection semantics make this mandatory in the session
+ * policy TOO, not just the role's identity policy: with a session policy
+ * present, the kms:GenerateDataKey embedded in every PutObject must be
+ * allowed in BOTH layers or the write dies AccessDenied (live-learned
+ * 2026-09-21, E1 battery — E0 never hit this because its throwaway bucket
+ * was SSE-S256). Omit it only for non-KMS buckets (LocalStack, SSE-S256).
+ *
  * Fails (Err, never truncates) if the serialized policy exceeds the 2048-char
  * inline-policy cap: production prefixes are short, so a breach means a caller
  * is feeding garbage, which must surface here rather than at AssumeRole time.
@@ -144,9 +157,11 @@ function validateMountPrefix(prefix: string): Result<void, Error> {
 export function buildSandboxMountSessionPolicy({
   bucket,
   prefixes,
+  kmsKeyArn,
 }: {
   bucket: string;
   prefixes: SandboxMountSessionPrefix[];
+  kmsKeyArn?: string;
 }): Result<{ policyJson: string }, Error> {
   if (prefixes.length === 0) {
     return new Err(
@@ -180,6 +195,23 @@ export function buildSandboxMountSessionPolicy({
         ? ["s3:GetObject"]
         : ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
       Resource: [`${S3_ARN_PREFIX}${bucket}/${prefix}/*`],
+    });
+  }
+
+  if (kmsKeyArn !== undefined) {
+    // See the JSDoc: without this statement in the SESSION policy, the
+    // kms:GenerateDataKey embedded in every PutObject to an SSE-KMS bucket
+    // dies in the intersection even when the role's identity policy grants
+    // it. kms:s3:arn (set by S3 on the crypto calls it initiates) scopes the
+    // pair to THIS bucket — the value is the bucket ARN, no object part.
+    statements.push({
+      Sid: "KmsForMountedBucket",
+      Effect: "Allow",
+      Action: ["kms:Decrypt", "kms:GenerateDataKey"],
+      Resource: [kmsKeyArn],
+      Condition: {
+        StringEquals: { "kms:s3:arn": [`${S3_ARN_PREFIX}${bucket}`] },
+      },
     });
   }
 
@@ -252,12 +284,15 @@ export async function mintSandboxMountSession({
   roleArn,
   bucket,
   prefixes,
+  kmsKeyArn,
   durationSeconds = DEFAULT_SANDBOX_MOUNT_SESSION_DURATION_SECONDS,
   roleSessionName,
 }: {
   roleArn: string;
   bucket: string;
   prefixes: SandboxMountSessionPrefix[];
+  /** Required for SSE-KMS buckets (see buildSandboxMountSessionPolicy). */
+  kmsKeyArn?: string;
   durationSeconds?: number;
   roleSessionName: string;
 }): Promise<Result<SandboxMountSession, Error>> {
@@ -284,7 +319,11 @@ export async function mintSandboxMountSession({
     );
   }
 
-  const policyResult = buildSandboxMountSessionPolicy({ bucket, prefixes });
+  const policyResult = buildSandboxMountSessionPolicy({
+    bucket,
+    prefixes,
+    kmsKeyArn,
+  });
   if (policyResult.isErr()) {
     return policyResult;
   }
