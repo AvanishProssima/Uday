@@ -1,0 +1,30 @@
+# Self-hosted runner probe (#229 follow-up — CI cost).
+#
+# Dispatch-only. Runs on the WSL2 self-hosted runner (label `wsl2`) to prove
+# end-to-end health: job pickup, Docker availability, container execution.
+# The setup wizard (.scratch/selfhosted-runner/setup_runner.sh) dispatches
+# this as its final validation stage; keep it for "is the runner alive?"
+# checks any time.
+name: Self-hosted runner probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: [self-hosted, wsl2]
+    timeout-minutes: 10
+    steps:
+      - name: Runner health check
+        run: |
+          echo "kernel: $(uname -r)"
+          echo "cores: $(nproc)"
+          df -h /home | tail -1
+          docker version --format 'docker server: {{.Server.Version}}' \
+            || { echo "::error::Docker daemon unreachable on the runner"; exit 1; }
+          docker run --rm hello-world >/dev/null \
+            && echo "container run OK" \
+            || { echo "::error::container execution failed"; exit 1; }
