@@ -225,6 +225,14 @@ async function main(): Promise<void> {
     roleArn,
     bucket,
     prefixes: [{ prefix: scopedPrefix, readOnly: false }],
+    // The battery's ambient credentials are themselves an assumed-role
+    // session (the deploy admin role), so this AssumeRole is ROLE-CHAINED —
+    // AWS caps chained sessions at 3600s regardless of the target role's
+    // max_session_duration (live-learned 2026-09-21: DurationSeconds=43200
+    // returned ValidationError "exceeds the 1 hour session limit for roles
+    // assumed by role chaining"). Production minting (the ECS front task
+    // role assuming this role) is NOT chained and keeps the 43200 default.
+    durationSeconds: 3_600,
     roleSessionName: buildSandboxMountRoleSessionName({
       workspaceId: "e1-verify",
       target: { kind: "conversation", id: runId },

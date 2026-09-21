@@ -241,6 +241,12 @@ function isValidRoleSessionName(name: string): boolean {
  * to the mount prefix(es). Credentials resolve through the AMBIENT chain (the
  * front task role on ECS — the same default-chain pattern as the file_storage
  * S3 client); no static keys anywhere.
+ *
+ * ROLE-CHAINING CAP (live-learned 2026-09-21, E1 battery): when the caller's
+ * ambient credentials are themselves an assumed-role session, AWS caps
+ * DurationSeconds at 3600 regardless of the role's max_session_duration —
+ * pass durationSeconds explicitly in such contexts (the battery does; the
+ * ECS task role in production is not chained and keeps the default).
  */
 export async function mintSandboxMountSession({
   roleArn,
