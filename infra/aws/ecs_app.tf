@@ -282,7 +282,9 @@ resource "aws_iam_role" "sandbox_storage_mount" {
 # what any session policy expects - that silently breaks every sandbox mount
 # (diagnostic rule: a probe showing MORE access than expected means THIS
 # policy is too fat; LESS and the session policy typo'd the prefix).
-# private-uploads ONLY - no wildcard buckets, nothing but s3.
+# private-uploads ONLY for s3 - no wildcard buckets - plus the foundation CMK
+# crypto pair the bucket's SSE-KMS encryption makes mandatory for object
+# writes/reads (same statement front_task_s3 carries for the same key).
 resource "aws_iam_role_policy" "sandbox_storage_mount_private_uploads" {
   name = "${local.name_prefix}-sandbox-storage-mount-private-uploads"
   role = aws_iam_role.sandbox_storage_mount.id
@@ -308,6 +310,22 @@ resource "aws_iam_role_policy" "sandbox_storage_mount_private_uploads" {
         ]
         Resource = [
           "${aws_s3_bucket.app["private-uploads"].arn}/*",
+        ]
+      },
+      {
+        # Live-caught by the E1 battery (2026-09-21): the C6 app buckets are
+        # SSE-KMS with the foundation CMK, so EVERY PutObject additionally
+        # needs kms:GenerateDataKey (and reading existing objects
+        # kms:Decrypt) - without this statement writes fail AccessDenied
+        # even with s3:PutObject granted, in-prefix and floor alike.
+        Sid    = "FoundationKmsForSseS3"
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt",
+          "kms:GenerateDataKey",
+        ]
+        Resource = [
+          aws_kms_key.foundation.arn,
         ]
       },
     ]
