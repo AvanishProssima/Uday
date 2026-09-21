@@ -144,7 +144,7 @@ describe("buildSandboxMountSessionPolicy", () => {
     });
   });
 
-  it("readOnly drops Put/Delete from the object statement", () => {
+  it("readOnly drops Put/Delete in the object statement", () => {
     const result = buildSandboxMountSessionPolicy({
       bucket: BUCKET,
       prefixes: [{ prefix: MOUNT_PREFIX, readOnly: true }],
@@ -388,6 +388,33 @@ describe("mintSandboxMountSession", () => {
         roleSessionName,
       });
       expect(result.isErr()).toBe(true);
+    }
+    expect(stsSendMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a second invalid session name after a first rejection (stateful-regex trap)", async () => {
+    resetMockState();
+    // A /g-flagged regex shared across .test() calls advances lastIndex on a
+    // match; the NEXT validation of a differently-shaped invalid name must not
+    // start its search mid-string and slip through to AssumeRole.
+    const first = await mintSandboxMountSession({
+      roleArn: ROLE_ARN,
+      bucket: BUCKET,
+      prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
+      roleSessionName: "has space",
+    });
+    expect(first.isErr()).toBe(true);
+    const second = await mintSandboxMountSession({
+      roleArn: ROLE_ARN,
+      bucket: BUCKET,
+      prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
+      roleSessionName: "bad/slash",
+    });
+    expect(second.isErr()).toBe(true);
+    if (second.isErr()) {
+      expect(second.error.message).toContain(
+        "violates the AssumeRole constraints"
+      );
     }
     expect(stsSendMock).not.toHaveBeenCalled();
   });

@@ -33,4 +33,12 @@ locals {
   # policy can't depend on the trail resource. The ARN shape is fixed
   # (arn:aws:cloudtrail:<region>:<acct>:trail/<name>).
   cloudtrail_arn = "arn:aws:cloudtrail:${var.region}:${data.aws_caller_identity.current.account_id}:trail/${local.name_prefix}-trail"
+
+  # Out-of-band deploy admin role (console-created, NOT TF-managed - the same
+  # class of external literal as cloudtrail_arn above). Referenced ONLY by the
+  # E1 sandbox storage mount role's trust policy (ecs_app.tf) as the live
+  # scoping battery's verification principal
+  # (front/scripts/e1_verify_session_scoping.ts); that role already holds
+  # AdministratorAccess, so the trust grants it nothing new.
+  sandbox_battery_admin_role_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/ProssimaWorkspacesAdminRole"
 }

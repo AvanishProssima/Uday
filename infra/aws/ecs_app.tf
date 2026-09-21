@@ -258,12 +258,12 @@ resource "aws_iam_role" "sandbox_storage_mount" {
         Principal = {
           AWS = [
             aws_iam_role.d2_front_task.arn,
-            # Out-of-band deploy admin role (console-created, NOT TF-managed -
-            # the hardcoded cloudtrail_arn precedent). Exists here ONLY as the
-            # host-side verification battery's principal
+            # Out-of-band deploy admin role - local.sandbox_battery_admin_role_arn
+            # (locals.tf, the cloudtrail_arn class of external literal). Exists
+            # here ONLY as the host-side verification battery's principal
             # (front/scripts/e1_verify_session_scoping.ts); it grants the
             # battery nothing beyond this role's own contents.
-            "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/ProssimaWorkspacesAdminRole"
+            local.sandbox_battery_admin_role_arn
           ]
         }
       },

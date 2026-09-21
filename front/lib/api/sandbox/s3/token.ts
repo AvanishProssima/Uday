@@ -79,8 +79,13 @@ const INLINE_SESSION_POLICY_MAX_JSON_LENGTH = 2_048;
 
 const ROLE_SESSION_NAME_MAX_LENGTH = 64;
 const ROLE_SESSION_NAME_HASH_LENGTH = 8;
-// AssumeRole RoleSessionName charset: [a-zA-Z0-9_=,.@-] only.
-const ROLE_SESSION_NAME_INVALID_CHARS = /[^a-zA-Z0-9_=,.@-]/g;
+// AssumeRole RoleSessionName charset: [a-zA-Z0-9_=,.@-] only. Two literals on
+// purpose: a /g regex is STATEFUL under .test() — lastIndex advances on a
+// match, so the NEXT .test() on a different string starts mid-string and can
+// judge an invalid name valid. Validation uses the flagless form; only
+// replace() takes the /g one (replace itself always starts at 0).
+const ROLE_SESSION_NAME_INVALID_CHARS = /[^a-zA-Z0-9_=,.@-]/;
+const ROLE_SESSION_NAME_INVALID_CHARS_GLOBAL = /[^a-zA-Z0-9_=,.@-]/g;
 
 /**
  * Must match aws_iam_role.sandbox_storage_mount in infra/aws/ecs_app.tf
@@ -207,7 +212,7 @@ export function buildSandboxMountRoleSessionName({
   target: SandboxMountSessionNameTarget;
 }): string {
   const raw = `sbxmnt-${target.kind}-${workspaceId}-${target.id}`;
-  const sanitized = raw.replace(ROLE_SESSION_NAME_INVALID_CHARS, "-");
+  const sanitized = raw.replace(ROLE_SESSION_NAME_INVALID_CHARS_GLOBAL, "-");
   if (sanitized.length <= ROLE_SESSION_NAME_MAX_LENGTH) {
     return sanitized;
   }
