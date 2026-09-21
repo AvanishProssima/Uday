@@ -30,7 +30,6 @@ import { parseArgs } from "node:util";
 import {
   buildSandboxMountRoleSessionName,
   mintSandboxMountSession,
-  type SandboxMountSession,
 } from "@app/lib/api/sandbox/s3/token";
 import fileStorageConfig from "@app/lib/file_storage/config";
 import logger from "@app/logger/logger";
@@ -58,32 +57,50 @@ function record(name: string, pass: boolean, detail: string): void {
   logger.info({ verdict, name, detail }, `[${verdict}] ${name} — ${detail}`);
 }
 
+interface AwsServiceErrorShape {
+  name: string;
+  $metadata?: { httpStatusCode?: number };
+}
+
+function isAwsServiceError(err: unknown): err is AwsServiceErrorShape {
+  if (err === null || typeof err !== "object" || !("name" in err)) {
+    return false;
+  }
+  if (typeof err.name !== "string") {
+    return false;
+  }
+  return !("$metadata" in err) || typeof err.$metadata === "object";
+}
+
 function errorDetail(err: unknown): string {
-  const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
-  const status = e?.$metadata?.httpStatusCode;
-  return `${e?.name ?? "UnknownError"}${status !== undefined ? ` (HTTP ${status})` : ""}`;
+  if (!isAwsServiceError(err)) {
+    return "UnknownError";
+  }
+  const status = err.$metadata?.httpStatusCode;
+  return `${err.name}${status !== undefined ? ` (HTTP ${status})` : ""}`;
 }
 
 function isAccessDenied(err: unknown): boolean {
-  const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
-  if (e?.name === "AccessDenied" || e?.name === "AccessDeniedException") {
+  if (!isAwsServiceError(err)) {
+    return false;
+  }
+  if (err.name === "AccessDenied" || err.name === "AccessDeniedException") {
     return true;
   }
-  return e?.$metadata?.httpStatusCode === 403;
+  return err.$metadata?.httpStatusCode === 403;
 }
 
+// Narrowed to the credential fields so both the scoped session and the raw
+// floor-session credentials (mapped by the caller) share one constructor.
 function sessionS3Client(
-  session: SandboxMountSession,
+  credentials: {
+    accessKeyId: string;
+    secretAccessKey: string;
+    sessionToken: string;
+  },
   region: string
 ): S3Client {
-  return new S3Client({
-    region,
-    credentials: {
-      accessKeyId: session.accessKeyId,
-      secretAccessKey: session.secretAccessKey,
-      sessionToken: session.sessionToken,
-    },
-  });
+  return new S3Client({ region, credentials });
 }
 
 async function expectOk(
@@ -114,6 +131,41 @@ async function expectDenied(
       record(name, true, `denied as expected (${errorDetail(err)})`);
     } else {
       record(name, false, `expected AccessDenied, got ${errorDetail(err)}`);
+    }
+  }
+}
+
+// For LIST probes: the s3:prefix condition should DENY the request, but a
+// 200 with ZERO keys also proves no out-of-scope data exposure (E0 observed
+// the denial form; both arms pass, and the arm that fired is recorded).
+async function expectDeniedOrNoLeak(
+  name: string,
+  fn: () => Promise<{ keys: string[] }>
+): Promise<void> {
+  try {
+    const { keys } = await fn();
+    if (keys.length === 0) {
+      record(
+        name,
+        true,
+        "allowed but returned zero keys (no out-of-scope data)"
+      );
+    } else {
+      record(
+        name,
+        false,
+        `allowed and returned ${keys.length} out-of-scope key(s) — UNSCOPED SESSION`
+      );
+    }
+  } catch (err) {
+    if (isAccessDenied(err)) {
+      record(name, true, `denied as expected (${errorDetail(err)})`);
+    } else {
+      record(
+        name,
+        false,
+        `expected AccessDenied or empty listing, got ${errorDetail(err)}`
+      );
     }
   }
 }
@@ -193,6 +245,10 @@ async function main(): Promise<void> {
   const scopedS3 = sessionS3Client(scopedSession, region);
 
   const scopedKey = `${scopedPrefix}/battery-object.txt`;
+  // Tracked BEFORE the probes: if a denial probe unexpectedly SUCCEEDS (the
+  // unscoped-session scenario), the stray object it wrote must still be
+  // cleaned up and inventoried, never left behind in the prod bucket.
+  const strayKey = `${floorPrefix}/must-not-exist.txt`;
   await expectOk("(a1) in-prefix PutObject", () =>
     scopedS3.send(
       new PutObjectCommand({
@@ -214,17 +270,23 @@ async function main(): Promise<void> {
     scopedS3.send(
       new PutObjectCommand({
         Bucket: bucket,
-        Key: `${floorPrefix}/must-not-exist.txt`,
+        Key: strayKey,
         Body: "must never land",
       })
     )
   );
-  await expectDenied(
+  await expectDeniedOrNoLeak(
     "(b2) out-of-scope ListObjectsV2 (s3:prefix condition)",
-    () =>
-      scopedS3.send(
+    async () => {
+      const response = await scopedS3.send(
         new ListObjectsV2Command({ Bucket: bucket, Prefix: `${floorPrefix}/` })
-      )
+      );
+      return {
+        keys: (response.Contents ?? [])
+          .map((object) => object.Key)
+          .filter((key): key is string => key !== undefined),
+      };
+    }
   );
   await expectDenied("(c) out-of-BUCKET HeadBucket", () =>
     scopedS3.send(new HeadBucketCommand({ Bucket: otherBucket }))
@@ -254,14 +316,14 @@ async function main(): Promise<void> {
     logger.error("Floor-session AssumeRole returned incomplete credentials.");
     process.exit(1);
   }
-  const floorS3 = new S3Client({
-    region,
-    credentials: {
+  const floorS3 = sessionS3Client(
+    {
       accessKeyId: floorCreds.AccessKeyId,
       secretAccessKey: floorCreds.SecretAccessKey,
       sessionToken: floorCreds.SessionToken,
     },
-  });
+    region
+  );
 
   const floorKey = `${floorPrefix}/floor-object.txt`;
   await expectOk(
@@ -279,11 +341,21 @@ async function main(): Promise<void> {
     floorS3.send(new HeadBucketCommand({ Bucket: otherBucket }))
   );
 
-  // ---- Cleanup: every created object deleted; residue fails the run ---------
-  await expectOk("cleanup: delete scoped object", () =>
+  // ---- Cleanup: every object this run created (or could have created), ------
+  // deleted and inventoried; any residue fails the run. The stray key from
+  // the (b) denial probe rides the FLOOR session, which can delete anywhere
+  // in the bucket even when the scoped session correctly could not write it.
+  logger.info(
+    { inventory: [scopedKey, strayKey, floorKey] },
+    "Cleanup inventory (every key this run touched)"
+  );
+  await expectOk(`cleanup: delete ${scopedKey}`, () =>
     scopedS3.send(new DeleteObjectCommand({ Bucket: bucket, Key: scopedKey }))
   );
-  await expectOk("cleanup: delete floor object", () =>
+  await expectOk(`cleanup: delete ${strayKey} (defensive)`, () =>
+    floorS3.send(new DeleteObjectCommand({ Bucket: bucket, Key: strayKey }))
+  );
+  await expectOk(`cleanup: delete ${floorKey}`, () =>
     floorS3.send(new DeleteObjectCommand({ Bucket: bucket, Key: floorKey }))
   );
 

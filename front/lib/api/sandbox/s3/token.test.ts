@@ -8,13 +8,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // The STS client mock asserts OUR request shape (PolicyDocument content,
 // DurationSeconds, RoleSessionName, RoleArn) — never the API's behavior. The
 // E0 lesson (a 200 from STS proved nothing about scoping) is exactly why the
-// live battery exists; unit tests here only pin what we SEND.
-const { stsSendMock } = vi.hoisted(() => ({ stsSendMock: vi.fn() }));
+// live battery exists; unit tests here only pin what we SEND. The mocked
+// AssumeRoleCommand constructor records every input in a typed array, so
+// assertions read the captured inputs without any cast.
+const { stsSendMock, assumeRoleInputs } = vi.hoisted(() => ({
+  stsSendMock: vi.fn(),
+  assumeRoleInputs: [] as AssumeRoleCommandInput[],
+}));
 
 vi.mock("@aws-sdk/client-sts", () => {
   return {
     AssumeRoleCommand: class {
-      constructor(readonly input: AssumeRoleCommandInput) {}
+      constructor(readonly input: AssumeRoleCommandInput) {
+        assumeRoleInputs.push(input);
+      }
     },
     GetCallerIdentityCommand: class {
       constructor(readonly input: GetCallerIdentityCommandInput) {}
@@ -75,6 +82,8 @@ async function withEnvAsync(
 
 const BUCKET = "prossima-prod-private-uploads-372303522230";
 const MOUNT_PREFIX = "w/a1b2c3/conversations/7d8e9f/files";
+const ROLE_ARN =
+  "arn:aws:iam::372303522230:role/prossima-prod-sandbox-storage-mount-role";
 
 function assumeRoleCredentials() {
   return {
@@ -87,14 +96,14 @@ function assumeRoleCredentials() {
   };
 }
 
+function resetMockState(): void {
+  stsSendMock.mockReset();
+  assumeRoleInputs.length = 0;
+}
+
 function sentAssumeRoleInput(): AssumeRoleCommandInput {
-  expect(stsSendMock).toHaveBeenCalledTimes(1);
-  const command = stsSendMock.mock.calls[0][0] as {
-    input: AssumeRoleCommandInput;
-  };
-  expect(command).toBeInstanceOf(Object);
-  expect(command.input).toHaveProperty("RoleArn");
-  return command.input;
+  expect(assumeRoleInputs).toHaveLength(1);
+  return assumeRoleInputs[0];
 }
 
 describe("buildSandboxMountSessionPolicy", () => {
@@ -218,9 +227,10 @@ describe("buildSandboxMountSessionPolicy", () => {
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
       expect(result.error.message).toContain("2048");
-      expect(result.error.message).toContain(
-        `${result.error.message.match(/(\d+) characters/)?.[1] ?? ""}`
-      );
+      // Real pinning: the reported serialized length must exceed the cap.
+      const reportedLength = result.error.message.match(/is (\d+) characters/);
+      expect(reportedLength).not.toBeNull();
+      expect(Number(reportedLength?.[1])).toBeGreaterThan(2048);
     }
   });
 });
@@ -277,7 +287,7 @@ describe("mintSandboxMountSession", () => {
     false,
   ])("sends the exact AssumeRole request (readOnly=%s)", async (readOnly) => {
     await withEnvAsync({ AWS_REGION: "ap-southeast-2" }, async () => {
-      stsSendMock.mockReset();
+      resetMockState();
       stsSendMock.mockResolvedValue(assumeRoleCredentials());
       const policyResult = buildSandboxMountSessionPolicy({
         bucket: BUCKET,
@@ -289,8 +299,7 @@ describe("mintSandboxMountSession", () => {
       }
 
       const result = await mintSandboxMountSession({
-        roleArn:
-          "arn:aws:iam::372303522230:role/prossima-prod-sandbox-storage-mount-role",
+        roleArn: ROLE_ARN,
         bucket: BUCKET,
         prefixes: [{ prefix: MOUNT_PREFIX, readOnly }],
         roleSessionName: "sbxmnt-conversation-a1b2c3-7d8e9f",
@@ -298,9 +307,7 @@ describe("mintSandboxMountSession", () => {
 
       expect(result.isOk()).toBe(true);
       const input = sentAssumeRoleInput();
-      expect(input.RoleArn).toBe(
-        "arn:aws:iam::372303522230:role/prossima-prod-sandbox-storage-mount-role"
-      );
+      expect(input.RoleArn).toBe(ROLE_ARN);
       expect(input.RoleSessionName).toBe("sbxmnt-conversation-a1b2c3-7d8e9f");
       expect(input.DurationSeconds).toBe(
         DEFAULT_SANDBOX_MOUNT_SESSION_DURATION_SECONDS
@@ -311,12 +318,11 @@ describe("mintSandboxMountSession", () => {
 
   it("passes an explicit DurationSeconds through", async () => {
     await withEnvAsync({ AWS_REGION: "ap-southeast-2" }, async () => {
-      stsSendMock.mockReset();
+      resetMockState();
       stsSendMock.mockResolvedValue(assumeRoleCredentials());
 
       const result = await mintSandboxMountSession({
-        roleArn:
-          "arn:aws:iam::372303522230:role/prossima-prod-sandbox-storage-mount-role",
+        roleArn: ROLE_ARN,
         bucket: BUCKET,
         prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
         durationSeconds: 900,
@@ -330,13 +336,12 @@ describe("mintSandboxMountSession", () => {
 
   it("maps the AssumeRole credentials onto the session", async () => {
     await withEnvAsync({ AWS_REGION: "ap-southeast-2" }, async () => {
-      stsSendMock.mockReset();
+      resetMockState();
       const credentials = assumeRoleCredentials();
       stsSendMock.mockResolvedValue(credentials);
 
       const result = await mintSandboxMountSession({
-        roleArn:
-          "arn:aws:iam::372303522230:role/prossima-prod-sandbox-storage-mount-role",
+        roleArn: ROLE_ARN,
         bucket: BUCKET,
         prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
         roleSessionName: "sbxmnt-pod-x-y",
@@ -354,11 +359,10 @@ describe("mintSandboxMountSession", () => {
   });
 
   it("rejects out-of-range durations before any network call", async () => {
-    stsSendMock.mockReset();
+    resetMockState();
     for (const durationSeconds of [899, 43201]) {
       const result = await mintSandboxMountSession({
-        roleArn:
-          "arn:aws:iam::372303522230:role/prossima-prod-sandbox-storage-mount-role",
+        roleArn: ROLE_ARN,
         bucket: BUCKET,
         prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
         durationSeconds,
@@ -370,7 +374,7 @@ describe("mintSandboxMountSession", () => {
   });
 
   it("rejects charset/length-invalid session names before any network call", async () => {
-    stsSendMock.mockReset();
+    resetMockState();
     for (const roleSessionName of [
       "",
       "has space",
@@ -378,8 +382,7 @@ describe("mintSandboxMountSession", () => {
       "bad/slash",
     ]) {
       const result = await mintSandboxMountSession({
-        roleArn:
-          "arn:aws:iam::372303522230:role/prossima-prod-sandbox-storage-mount-role",
+        roleArn: ROLE_ARN,
         bucket: BUCKET,
         prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
         roleSessionName,
@@ -390,10 +393,9 @@ describe("mintSandboxMountSession", () => {
   });
 
   it("propagates builder rejections without a network call", async () => {
-    stsSendMock.mockReset();
+    resetMockState();
     const result = await mintSandboxMountSession({
-      roleArn:
-        "arn:aws:iam::372303522230:role/prossima-prod-sandbox-storage-mount-role",
+      roleArn: ROLE_ARN,
       bucket: BUCKET,
       prefixes: [{ prefix: `${MOUNT_PREFIX}/`, readOnly: false }],
       roleSessionName: "sbxmnt-pod-x-y",
@@ -407,14 +409,13 @@ describe("mintSandboxMountSession", () => {
 
   it("returns Err on incomplete credentials (a 200 proves nothing — E0 trap)", async () => {
     await withEnvAsync({ AWS_REGION: "ap-southeast-2" }, async () => {
-      stsSendMock.mockReset();
+      resetMockState();
       stsSendMock.mockResolvedValue({
         Credentials: { AccessKeyId: "ASIA-TEST" },
       });
 
       const result = await mintSandboxMountSession({
-        roleArn:
-          "arn:aws:iam::372303522230:role/prossima-prod-sandbox-storage-mount-role",
+        roleArn: ROLE_ARN,
         bucket: BUCKET,
         prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
         roleSessionName: "sbxmnt-pod-x-y",
@@ -426,12 +427,11 @@ describe("mintSandboxMountSession", () => {
 
   it("normalizes SDK failures into Err", async () => {
     await withEnvAsync({ AWS_REGION: "ap-southeast-2" }, async () => {
-      stsSendMock.mockReset();
+      resetMockState();
       stsSendMock.mockRejectedValue(new Error("Regionally disabled"));
 
       const result = await mintSandboxMountSession({
-        roleArn:
-          "arn:aws:iam::372303522230:role/prossima-prod-sandbox-storage-mount-role",
+        roleArn: ROLE_ARN,
         bucket: BUCKET,
         prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
         roleSessionName: "sbxmnt-pod-x-y",
@@ -451,7 +451,7 @@ describe("getSandboxStorageMountRoleArn", () => {
   // so each observes its own mocked STS responses.
   beforeEach(() => {
     vi.resetModules();
-    stsSendMock.mockReset();
+    resetMockState();
   });
 
   it("returns the env override without any STS call", async () => {
@@ -488,9 +488,7 @@ describe("getSandboxStorageMountRoleArn", () => {
         const result = await getSandboxStorageMountRoleArn();
         expect(result.isOk()).toBe(true);
         if (result.isOk()) {
-          expect(result.value).toBe(
-            "arn:aws:iam::372303522230:role/prossima-prod-sandbox-storage-mount-role"
-          );
+          expect(result.value).toBe(ROLE_ARN);
         }
       }
     );

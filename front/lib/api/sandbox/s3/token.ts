@@ -103,9 +103,7 @@ interface SessionPolicyStatement {
   Condition?: { StringLike: { "s3:prefix": string[] } };
 }
 
-function validateMountPrefix(
-  prefix: string
-): Result<{ prefix: string }, Error> {
+function validateMountPrefix(prefix: string): Result<void, Error> {
   if (prefix.trim().length === 0) {
     return new Err(
       new Error(
@@ -120,7 +118,7 @@ function validateMountPrefix(
       )
     );
   }
-  return new Ok({ prefix });
+  return new Ok(undefined);
 }
 
 /**
