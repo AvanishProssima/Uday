@@ -229,6 +229,129 @@ resource "aws_iam_role_policy_attachment" "d2_front_task_s3" {
   policy_arn = aws_iam_policy.front_task_s3.arn
 }
 
+# E1 (#21): the SANDBOX STORAGE MOUNT role - assumed by the front task role
+# (STS AssumeRole with an inline session policy built host-side by
+# front/lib/api/sandbox/s3/token.ts) to mint per-mount, prefix-scoped sessions
+# for sandbox S3 mounts. Deliberately a SEPARATE role, not an existing admin
+# role: AWS evaluates the inline session policy in INTERSECTION with this
+# role's identity policy, so this policy IS the blast-radius floor. Any gap in
+# a session policy then exposes at most private-uploads-wide access for the
+# session's lifetime - never account-admin. Scoping must ride AssumeRole: E0
+# verified live that GetSessionToken silently IGNORES its Policy parameter
+# (issue #20, 2026-09-21).
+resource "aws_iam_role" "sandbox_storage_mount" {
+  name = "${local.name_prefix}-sandbox-storage-mount-role"
+  # 12h - the STS AssumeRole hard ceiling; matches
+  # DEFAULT_SANDBOX_MOUNT_SESSION_DURATION_SECONDS in
+  # front/lib/api/sandbox/s3/token.ts. The role name literal is reconstructed
+  # by that module's SANDBOX_STORAGE_MOUNT_ROLE_NAME constant (or overridden
+  # via the DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN env) - keep them in lockstep.
+  max_session_duration = 43200
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "FrontTaskAndDeployAdminAssume"
+        Effect = "Allow"
+        Action = "sts:AssumeRole"
+        Principal = {
+          AWS = [
+            aws_iam_role.d2_front_task.arn,
+            # Out-of-band deploy admin role - local.sandbox_battery_admin_role_arn
+            # (locals.tf, the cloudtrail_arn class of external literal). Exists
+            # here ONLY as the host-side verification battery's principal
+            # (front/scripts/e1_verify_session_scoping.ts); it grants the
+            # battery nothing beyond this role's own contents.
+            local.sandbox_battery_admin_role_arn
+          ]
+        }
+      },
+    ]
+  })
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-sandbox-storage-mount-role"
+    Phase = "E"
+  })
+}
+
+# E1 (#21): the identity-policy floor for the intersection semantics. The
+# inline session policy (built app-side per mount) NARROWS this grant to a
+# prefix; AWS evaluates the two in INTERSECTION. DO NOT "tighten" this below
+# what any session policy expects - that silently breaks every sandbox mount
+# (diagnostic rule: a probe showing MORE access than expected means THIS
+# policy is too fat; LESS and the session policy typo'd the prefix).
+# private-uploads ONLY for s3 - no wildcard buckets - plus the foundation CMK
+# crypto pair the bucket's SSE-KMS encryption makes mandatory for object
+# writes/reads (same statement front_task_s3 carries for the same key).
+resource "aws_iam_role_policy" "sandbox_storage_mount_private_uploads" {
+  name = "${local.name_prefix}-sandbox-storage-mount-private-uploads"
+  role = aws_iam_role.sandbox_storage_mount.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "PrivateUploadsBucketLevel"
+        Effect = "Allow"
+        Action = ["s3:ListBucket"]
+        Resource = [
+          aws_s3_bucket.app["private-uploads"].arn,
+        ]
+      },
+      {
+        Sid    = "PrivateUploadsObjectsAllPrefixes"
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject",
+        ]
+        Resource = [
+          "${aws_s3_bucket.app["private-uploads"].arn}/*",
+        ]
+      },
+      {
+        # Live-caught by the E1 battery (2026-09-21): the C6 app buckets are
+        # SSE-KMS with the foundation CMK, so EVERY PutObject additionally
+        # needs kms:GenerateDataKey (and reading existing objects
+        # kms:Decrypt) - without this statement writes fail AccessDenied
+        # even with s3:PutObject granted, in-prefix and floor alike.
+        Sid    = "FoundationKmsForSseS3"
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt",
+          "kms:GenerateDataKey",
+        ]
+        Resource = [
+          aws_kms_key.foundation.arn,
+        ]
+      },
+    ]
+  })
+}
+
+# E1 (#21): the front task role may assume the sandbox storage mount role -
+# and nothing else (scoped resource, never "*"). This is the only
+# privilege-granting change to d2_front_task from E1.
+resource "aws_iam_role_policy" "d2_front_task_assume_sandbox_storage_mount" {
+  name = "${local.name_prefix}-front-task-assume-sandbox-storage-mount"
+  role = aws_iam_role.d2_front_task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "AssumeSandboxStorageMountRoleOnly"
+        Effect   = "Allow"
+        Action   = ["sts:AssumeRole"]
+        Resource = [aws_iam_role.sandbox_storage_mount.arn]
+      },
+    ]
+  })
+}
+
 resource "aws_iam_role" "d2_connectors_task" {
   name               = "${local.name_prefix}-connectors-task-role"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume.json

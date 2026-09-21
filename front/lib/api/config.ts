@@ -746,6 +746,20 @@ const config = {
       "SBX_GCP_ARTIFACT_REGISTRY"
     );
   },
+  // Optional explicit ARN of the IAM role assumed (STS AssumeRole) to mint
+  // per-mount, prefix-scoped sandbox storage sessions (E1, issue #21). When
+  // unset, the ARN is constructed from the caller account via
+  // getSandboxStorageMountRoleArn (sandbox/s3/token.ts) using the TF-managed
+  // role name — set this only to override (non-prod account, renamed role).
+  // Deliberately NOT in env_check.ts: unset is the prod default (the
+  // constructed-ARN path), so a missing-value warn would be permanent noise —
+  // the DUST_AUTH_REDIRECT_BASE_URL precedent. Register there (critical:false)
+  // when E2 makes this load-bearing.
+  getOptionalSandboxStorageMountRoleArn: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable(
+      "DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN"
+    );
+  },
   getGoogleCloudProjectId: (): string => {
     return EnvironmentConfig.getEnvVariable("GOOGLE_CLOUD_PROJECT_ID");
   },
