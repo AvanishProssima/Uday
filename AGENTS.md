@@ -2,6 +2,415 @@
 
 # Work history
 
+## E1 EXECUTED END-TO-END — STS credential model live + battery ALL-GREEN; three live lessons (role-chaining cap, identity-side KMS, session-side KMS-unconditional) — PR #279 merged 4eecf70, #21 closed (added 2026-09-21, later)
+
+**E1 (#21) ran the full matt-pocock flow** (plan → tickets in .scratch/e1-sts/issues/
+→ implement → two-axis review → PR), worktree /home/dust/dust-e1, branch
+ws-4/e1-sandbox-sts off origin/main. Delivered, ADDITIVE-ONLY (zero changes under
+gcs/, file_system/, lifecycle, providers — verified by diff): front/lib/api/sandbox/s3/
+token.ts (session-policy builder in the E0-live-tested shape with the 2048 loud-fail +
+no-slash-prefixes guards, AssumeRole minter w/ 12h default on the ambient chain,
+mount-target-aware RoleSessionName builder, lazy ARN discovery: env override +
+cached GetCallerIdentity), @aws-sdk/client-sts pinned exactly 3.1103.0, DB-free
+vitest.sandbox-s3.config.mjs (27 tests asserting REQUEST shape, never API behavior),
+and the env-gated battery front/scripts/e1_verify_session_scoping.ts. TF: aws_iam_role
+.sandbox_storage_mount (prossima-prod-sandbox-storage-mount-role, max 12h, trust =
+d2_front_task + the admin role as battery principal via locals.sandbox_battery_
+admin_role_arn) + private-uploads-only identity policy + scoped assume grant.
+
+**Live-apply executed WITH the operator (both Gos given in-session):** targeted
+saved plans verified then applied — 3/0/0 (role set) then 0/1/0 (KMS addition).
+**The battery needed THREE live iterations to go 11/11 GREEN — each failure was a
+lesson no mock could teach** (the DoD's "negative battery, not a positive one"
+justified in full): (1) ROLE-CHAINING CAP — the battery's ambient creds are an
+assumed-role session, so its AssumeRole is chained and AWS caps DurationSeconds
+at 3600 regardless of max_session_duration (43200 → ValidationError); battery
+passes 3600, production (ECS task role, unchained) keeps 43200 (commit eaf0534).
+(2) IDENTITY-SIDE KMS — the C6 buckets are SSE-KMS with the foundation CMK, so
+EVERY PutObject needs kms:GenerateDataKey (reads kms:Decrypt); the role's identity
+policy had s3 only → all writes AccessDenied (in-prefix AND floor) while List
+passed; fixed by adding front_task_s3's exact FoundationKmsForSseS3 statement
+(commit 023af6c). (3) SESSION-SIDE KMS, UNCONDITIONAL — with a session policy
+present the embedded KMS call must be allowed in BOTH intersection layers; AND a
+kms:s3:arn condition NEVER matches (StringEquals bucket / StringLike bucket+object
+forms BOTH probed live via a scratch ladder — all denied; no-condition
+Resource-scoped works): containment = named key ∩ identity grant ∩ s3-prefix
+bounds (commits 7909193 + 636a964). E0 never hit 2/3 — its throwaway bucket was
+SSE-S256.
+
+**Final battery (2026-09-21, deploy admin principal, real private-uploads,
+e1-verify/ throwaway prefixes, zero residue verified):** in-prefix Put/Get/List OK ·
+out-of-prefix write DENIED · out-of-scope ListObjectsV2 DENIED (the s3:prefix
+condition bites) · out-of-bucket HeadBucket DENIED · identity floor alone reaches
+the WHOLE bucket but no other bucket — intersection proven both ways. Evidence on
+#21 (comment 5765629702). **#21 closed on that evidence and PR #279 merged by
+the operator after review (4eecf70).**
+
+**Round-2 review note:** a CONCURRENT session ran a fresh two-axis re-review and
+landed 68eba12 on the PR mid-flight — it caught a REAL bug: the /g-flagged
+charset regex under .test() is STATEFUL (lastIndex advances on match; the next
+different invalid name can slip through) → two literals (flagless for validation,
+/g for replace) + a regression test. Verified foreign commits before building on
+them (the D7 precedent).
+
+**Gotchas:** a fresh worktree's TF plan FAILS "No value for required variable"
+(redis/opensearch/qdrant) until you source the operator env recipe
+(set -a; source .env.aws-prod-opensearch.local + qdrant + TF_VAR_redis_auth_token
+from .env.aws-prod-redis.local) — tf.sh assumes the deploy role itself, so run it
+env -u AWS_*. tsx compiles script files WITHOUT package.json "type" as CJS →
+top-level await fails ("cjs output format") — wrap in async main() (the battery
+always did; the scratch probe didn't). User-turn interruptions KILL background
+task wrappers but not setsid-detached processes — launch TF plans/applies
+detached and poll the output file for the EXIT marker. sed over a test file to
+swap a literal for a const rewrites the const's OWN initializer (const ROLE_ARN
+= ROLE_ARN) and the same trap hit resetMockState's body — always re-read edited
+regions after sed. npm install adds deps with ^ unless you re-pin (the repo pins
+@aws-sdk exactly). The standing qdrant-AMI plan noise stays excluded via -target.
+
+## E0 EXECUTED END-TO-END — VERDICT: FAIL (Mountpoint credential model breaks across betaPause); goofys fallback eliminated too; remount-on-wake is the Phase E redesign (added 2026-09-21)
+
+**The Phase E premise gate ran live, both tools, full evidence on #20 (FAIL
+comment 5759700699 + goofys follow-up 5760126172).** Protocol first
+(`.scratch/e0-mountpoint/PROTOCOL.md`), operator-approved, then executed:
+throwaway bucket `prossima-e0-mountpoint-test` (ap-southeast-2) + IAM user +
+15-min GetSessionToken sessions; throwaway images (sandbox-bedrock.Dockerfile
+copies — gcsfuse→mount-s3 1.24.0 .deb sha-pinned / goofys v0.24.0 binary);
+**operator pivoted the registry leg from GCP AR to ECR** — `dust/e0-mountpoint`
+repo + e2b SDK `fromAWSRegistry` (accessKeyId/secret/region shape, no session
+token) — E4's production path proven incidentally (template builds ~43s from
+ECR); scratch driver `front/scripts/e0_sandbox_driver.ts` (untracked, deleted
+after — build-template/create/kill/exec-file/exec-cmd/stage-creds-via-stdin/
+delete-template; template id overridable via E0_TEMPLATE_ID).
+
+**THE RESULT (both tools, symmetric):** FUSE mount entry + mount daemon
+process SURVIVE betaPause wake (three snapshot cycles each, same PID).
+Short pause with valid creds: full PASS (read/write through the same mount
+immediately). **But when the 15-min session expires DURING the pause
+(23-min pause), the daemon's cached credentials are dead forever: real S3
+requests fail (Mountpoint: EIO + Forbidden(400) in ~470ms; goofys: EINVAL on
+new requests) and the E2 `refreshCredential` contract — atomic credential
+file swap, NO remount — DOES NOT RECOVER in either tool.** Mountpoint 1.24.0
+never re-invokes `credential_process` post-restore (likely snapshot clock-rewind
+defeats the CRT expiry math — credproc emitted `Expiration`, so the documented
+no-expiry trap doesn't apply; nearest upstream: awslabs/mountpoint-s3#736);
+goofys v0.24.0 has static in-memory creds and no `--cred-file` at all (reads
+`$HOME/.aws/credentials` at startup only). **Remount recovers BOTH in ~1s
+with the same on-disk creds file.** goofys additionally serves STALE PAGE
+CACHE silently post-expiry (cached reads exit 0 while ls/write fail) — worse
+observability than Mountpoint's honest EIO; plus it's unmaintained since 2019.
+**RECOMMENDATION (pending operator sign-off + epic/E-ticket annotations):
+remount-on-wake on Mountpoint — E2's wake path becomes unmount+remount with
+freshly staged creds; E5's litestream-to-native-S3 becomes MANDATORY (nothing
+may hold fds across the remount); file an upstream repro with awslabs.**
+E1's host-side STS minting is unaffected.
+
+**Live intel for E1 (#21):** the STS service IGNORES the `Policy` parameter
+on GetSessionToken — accepted (HTTP 200) but the session comes back
+UNSCOPED (out-of-prefix writes succeed; only the identity policy bounded it;
+out-of-bucket 403s came from the identity policy alone). Session policies
+must ride assume-role. This host's awscli v2.31.35 also rejects `--policy`
+("Unknown options") — the working path was a HAND-SIGNED SigV4 STS call via
+the vendored botocore (`e0-mint-session.py` pattern in .scratch/e0-mountpoint/
+scripts/).
+
+**Cleanup verified:** both sandboxes killed; both E2B templates deleted
+(SDK `ApiClient.api.DELETE("/templates/{templateID}")` — not surfaced as a
+convenience method); ECR images purged by digest + repo deleted (RepositoryNotEmpty
+after tag deletion = UNTAGGED digests from the rebuild — describe + batch-delete
+by digest first); IAM key/policy/user deleted; bucket emptied + deleted; local
+creds shredded; scratch driver removed. docker-ce 29.8.0 stays installed
+(approved; also useful for E4).
+
+**Gotchas:** WSL2 no-systemd — `sudo service docker start` FAILS (ulimit
+error); run `sudo setsid dockerd > /tmp/dockerd.log 2>&1 < /dev/null &` and
+EXPECT the daemon to die across long sessions (it silently killed a later
+build+push — the background task still reported exit 0 because the trailing
+`tail` masked it: check the BUILD/PUSH exit lines, not the task status).
+E2B `commands.run` supports `stdin:true` + `commands.sendStdin(pid,…)` +
+`closeStdin(pid)` (NOT handle.sendStdin) — the clean secret-staging channel
+(creds never touch argv/logs). E2B paused sandboxes have NO TTL (docs:
+kept indefinitely, storage-billed) — long-pause rounds are safe. goofys
+prefix syntax: `goofys bucket:prefix mnt`. Close-keyword check before
+`gh issue comment --body-file` is one grep. `aws s3 rb --force` works even
+where this host's `s3api list-objects-v2 --query` hits the "badly formed
+help string" parser bug.
+
+## E0 LOAD-TEST ROUND + OPTION 1 COMMITTED — remount-on-wake hardening verified under open fds; Phase E formally unblocked to E1 (added 2026-09-21, later)
+
+**The operator approved Mountpoint + remount-on-wake conditional on testing
+the untested scenario: processes holding files open across the wake/remount.**
+All throwaway resources were recreated from the saved .scratch scripts
+(docker images survived in local cache — no rebuild; E2B rebuilt the template
+in 11s off the same digest), a python fd-holder (one persistent read fd + one
+write fd through the mount, exercised every 5s, logging to LOCAL disk) ran
+through the whole matrix; evidence `.scratch/e0-mountpoint/evidence/85-116`,
+comment 5760805386 on #20.
+
+**Results (all now E2 design inputs, annotated on #21/#22/#23):** plain
+`umount` with fds on the VISIBLE mount → EBUSY (exit 32); `umount -l` detaches,
+old daemon STAYS ALIVE serving held fds; remount at the same path → dual
+daemons coexist, new opens green, holder unaffected. **Wake-flow recipe: plain
+umount → fallback `-l` → mount-s3 → VERIFY (mountinfo + probe read) → retry
+once** (one daemon death during the holder-cascade couldn't be attributed from
+logs — no shutdown lines, no OOM; the verify+retry closes that class; daemons
+PROVEN to survive both normal and ABNORMAL E2B session deaths, so no
+setsid/supervision needed). **Harshest finding: held WRITE fds buffer silently
+in the daemon and the buffered data is LOST at close** (flush fails
+ExpiredToken; head-object 404 forever) — held read fds EIO post-expiry;
+holder death reaps the old daemon naturally (kernel destroys the detached
+mount when the last fd closes). **E5 litestream-to-native-S3 is therefore
+MANDATORY, not optional.** Final stability: fresh mount + valid creds through
+another full pause/wake → same daemon, read/write green.
+
+**Committed: epic #1 Phase E section now reads "NEXT: E1 #21" with the E0
+answer + redesign recorded; #21 (assume-role for session scoping —
+GetSessionToken ignores Policy, live-verified), #22 (amended wake contract),
+#23 (broker simplification: mount-time credential file, no per-request
+server) annotated. Cleanup round 2 verified: sandbox killed, template
+deleted, ECR purged by digest + repo gone, IAM key/policy/user deleted,
+bucket deleted, creds shredded, driver removed again.**
+
+**Round-2 gotchas:** `pkill -f` with a pattern contained in your own command
+string TERMs the probe shell itself (E2B reports "signal: terminated") — use
+the `pkill -f "name[.]ext"` bracket trick; E2B ps START times SHIFT by the
+pause duration after restore (clock jump — pid 1 "started" mid-experiment;
+don't misread as a reboot); Mountpoint writes through open fds are
+buffer-until-close (uploads on flush) even with VALID creds — a long-held
+append fd is invisible in S3 until closed; ECR tag deletion leaves UNTAGGED
+digests blocking repo deletion — `list-images --filter tagStatus=UNTAGGED`
+then batch-delete by digest.
+
+**NEXT: E1 (#21) under the amended design — host-side STS minting already
+de-risked (assume-role + inline session policy, one session per mount);
+parallel operator tails unchanged (#191, Stripe #278, uday browser test,
+cost tickets #266-#277).**
+
+## AWS COST AUDIT + HALVING PROGRAM SPECCED — true run-rate $1,812/mo gross, credits mask 100%; spec #265 + tickets #266-#277 (added 2026-09-20)
+
+**The user asked to halve AWS costs.** Flow: ask-matt → Explore-agent Terraform
+inventory + LIVE Cost Explorer audit → to-spec (#265) → to-tickets
+(#266-#277). **THE HEADLINE FINDING: promotional credits are offsetting
+100% of September usage ($1,087.18 usage vs −$1,087.18 Credit Sep 1-18),
+so invoices read ~$0 while the org's GROSS run-rate is ~$1,812/mo**
+(prod account $1,456 + member account $356). CE queries MUST filter
+`RECORD_TYPE=Usage` or credits silently zero every line — the first
+30-day by-SERVICE query was net-of-credit and misleading.
+
+**The ten levers (→ ≤$900/mo):** member-account strays ~$356/mo
+(t3.large USE1 + t3.medium APS3 + t3.small APS2 + EIPs/KMS — NOT in
+TF, pure CLI wipe) · ECR ENHANCED scanning ~$79/mo (registry scan type
+→ BASIC) · DUPLICATE org cloudtrail `prossima-workspace-trail` ~$52/mo
+(out-of-band paid second copy of management events; keep the TF trail)
+· interface endpoints $168/mo (6 endpoints EACH BILLED ×3 AZs — prune
+to ecr pair) · 3 NAT gateways $127/mo → 1 · RDS both Multi-AZ
+~$120/mo → single-AZ (NOTE: an unattributed db.m7g.large ran on the
+app DB Sep 1-12, $168/mo rate, then was reverted — metric-check before
+downgrading redundancy) · ElastiCache $104/mo (main 2→1 node; cache
+group single micro or eliminate) · Temporal visibility → Postgres,
+drop the 2-node temporal-vis OpenSearch ~$80/mo · Fargate $376/mo
+(core/oauth 2×→1× reverting #132; tika 4GB→2GB gated on OCR load test)
+· Config ALL_SUPPORTED recorder ~$26+/mo churn (scoped $9.2/day peak
+in late Aug). Bedrock is ~$5/mo (not a lever yet). Qdrant untouched.
+
+**Gotchas:** prossima-deploy AssumeRole still DENIED —
+ProssimaWorkspacesAdminRole works AND carries ce:* (Cost Explorer
+queries fine from it). CE End dates are EXCLUSIVE (Start=End errors).
+372303522230 is still the org MASTER (org has exactly one member,
+266735844563 "Ashish Pratap Singh"); master-account CE unfiltered =
+org-wide. Negative "AWS Data Transfer" day-lines = credit netting —
+RECORD_TYPE split is the diagnostic. Interface endpoints bill per-AZ
+(6 × 3 AZ ≈ $168/mo — the per-endpoint mental price of ~$10/mo is
+per-AZ). Measurement artifacts + ticket bodies: `.scratch/aws-cost/`.
+
+## APP HOSTNAME RENAME app → uday.prossimatech.com — PR #264 merged + additive leg LIVE; operator hPanel leg + cutover apply remain (added 2026-09-20)
+
+**The user asked to make the app live at uday.prossimatech.com instead of
+app.prossimatech.com.** Topology ground truth first (live-proven, not
+docs): the SPA is **Hostinger static hosting** (`server: hcdn`,
+`platform: hostinger`; the F6 Cloudflare Worker in front-spa/ is NOT live
+— wrangler-app.toml is a future target); the API is the ALB at
+api.prossimatech.com; the whole domain is on Hostinger NS
+(ns1/ns2.dns-parking.com); `uday` did not exist (NXDOMAIN). The three
+auth couplings all resolve favorably: the WorkOS AuthKit redirect_uri is
+API-ORIGIN (`https://api.prossimatech.com/api/workos/callback`, verified
+live via the login 307 — **zero WorkOS dashboard changes needed for a SPA
+hostname move**); the session cookie is `Domain=.prossimatech.com`
+(`WORKOS_SESSION_COOKIE_DOMAIN` from `local.app_domain`) so ANY
+*.prossimatech.com works; `DUST_AUTH_REDIRECT_BASE_URL` is optional and
+unpopulated. The SPA bundle DOES bake `getAppUrl()`/
+`getStaticWebsiteUrl()` (NEXT_PUBLIC_DUST_APP_URL via
+.github/configs/us-central1/.env.prossima) → a rebuild is part of the
+cutover.
+
+**PR #264 (merge d2b38dc, branch ws-4/uday-hostname, worktree
+/home/dust/dust-uday):** new `local.app_hostname` in ecs_app.tf (parent-
+zone name — the #112 rule: app.* names never answer, parent-zone names
+like api/connectors/assets do) → `public_urls.app` flips 5 env consumers
+(NEXT_PUBLIC_DUST_APP_URL, NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL,
+DUST_CLIENT_FACING_URL, VIZ_PUBLIC_URL on front; DUST_APP_URL on
+connectors — bot reply links); CORS adds
+`https://uday.prossimatech.com` (app + www.app stay during transition);
+.env.prossima bakes uday; wrangler-app.toml + urls.test.ts fixture +
+README "Public topology (current)" follow. Gates: new DB-free
+vitest.cors.config.mjs 3/3, urls 9/9, biome, tsgo 0, tf fmt; all PR
+checks green (full 9-image matrix — .github/configs is a shared
+build-arg input).
+
+**Additive leg DEPLOYED (the live state):** build-aws success on d2b38dc
+→ `deploy_gate.sh deploy front-api front-workers` (gate 3/3, roll,
+stable, front-migrate exit 0) → running digests == ECR latest
+(b42adf5d…/e89b882f…) → **CORS proven live: OPTIONS with
+Origin:https://uday.prossimatech.com → 200 +
+access-control-allow-origin echoed; evil origin → 403.** Task-def envs
+are still the OLD ones (links/emails point at app — deliberately: the tf
+flip happens only after uday answers).
+
+**READY for the operator:** tarball
+`.scratch/spa-app-prod-d2b38dc-uday-hostname.tar.gz` (94 MB, `app/`
+prefix, .htaccess + _headers + privacy/terms with uday links inside;
+built from merged main with .env.prossima + the Virtuoso key from the
+root .env; bundle verified: getAppUrl()=>"https://uday.prossimatech.com",
+DEFAULT_URL api unchanged, zero app.prossimatech refs). hPanel steps:
+Websites/subdomains → create `uday` under prossimatech.com (Hostinger
+provisions DNS + docroot + SSL) → upload + extract the tarball into the
+new docroot (contents of app/ at the docroot root, same layout as the
+live app site) → verify https://uday.prossimatech.com (loads, login,
+chat).
+
+**Then the cutover leg (agent):** targeted tf apply (front-api/
+front-workers/front-migrate defs + 2 services + connectors def — the
+public_urls env flip) → gate → roll front pair + connectors → verify
+emails/invites/login-landing/bot links point at uday. Retirement (later,
+operator call): remove the old app website, then drop app/www.app from
+CORS and re-issue the ALB cert without the app SANs (kills the #112
+renewal debt — note the cert's api SAN means #112 currently endangers
+the API hostname's renewal too).
+
+**CUTOVER EXECUTED + uday LIVE (2026-09-20, later):** The Hostinger plan
+turned out to be SINGLE-WEBSITE — the operator's correct move (their
+idea) was swapping the website's domain app.prossimatech.com →
+prossimatech.com (USE THE CHANGE-DOMAIN FLOW — delete+recreate wipes
+public_html), making uday a SUBDOMAIN (subdomains don't count against
+the plan's website limit). SURPRISE: hPanel subdomains on this plan
+serve from the SITE ROOT (public_html) — NOT public_html/<sub> — and the
+docroot is NOT editable (Fix A invisible), so both hostnames served the
+ancient apex-baked build while the operator's uploads sat unused in
+public_html/uday. DIAGNOSED REMOTELY by fingerprinting served bundle
+hashes (DWa0AAys=old vs DZel9TB6=new). RESOLVED with a FLAT tarball
+(tar -C dist/app . — no app/ wrapper, extraction IS the deploy; the
+flatten step was the recurring failure point) extracted into public_html
++ a HOST-AWARE root .htaccess (RewriteCond HTTP_HOST !^uday → R=301
+canonicalize apex/www to uday, then the standard SPA rules) — artifacts
+in .scratch/uday-hostname/ + .scratch/UPLOAD-ME-uday-FLAT.tar.gz.
+FINAL LIVE STATE (all probe-verified): uday serves the d2b38dc build
+(getAppUrl→uday, old build 404, SPA routing + assets-404 rules + legal
+pages with uday links), apex+www 301→uday (deep paths preserved), CORS
+uday 200/evil-403, and post-cutover ALL FOUR families
+(front-api:24/front-workers:23/connectors:12/connectors-workers:9) run
+the uday env (NEXT_PUBLIC_DUST_APP_URL/DUST_APP_URL ==
+https://uday.prossimatech.com, describe-task-definition-verified),
+gate 3/3 + post-deploy 2/2, healthz ok.
+
+**THE CUTOVER'S LIVE CATCH — #278 (Stripe secret gap from PR #263):**
+the first gate run FATAL'd: front-migrate:11 failed secret resolution
+("retrieved secret did not contain json key STRIPE_SECRET_KEY") — the
+prepaid-packs merge added STRIPE_SECRET_KEY + STRIPE_SECRET_WEBHOOK_KEY
+to the front task-def secrets (ecs_app.tf:1998f) but populate lists
+them OPTIONAL_FRONT and no Stripe account exists; ANY front def
+re-registration boot-blocks until the keys exist. MITIGATED live with
+documented stand-ins (NOVU precedent): secret now 36 keys (version
+9208268f) + the stand-ins recorded in .env.aws-prod-d2.local so future
+populates preserve them; ticket #278 carries the contract-check gap +
+the replace-before-billing obligation.
+
+**Gotchas:** prossima-deploy AssumeRole went DENIED mid-session (member
+user lost the trust) — **tf.sh line 23 ALREADY uses
+ProssimaWorkspacesAdminRole** (switched on main) and that role drives
+ECS/ECR/SecretsManager/terraform state fine; use it for everything.
+npm ci in the fresh worktree died silently twice under WSL2 load —
+relaunch DETACHED (`(npm ci … &)`) so user-turn interruptions don't
+kill it. SPA build OOMs without
+`NODE_OPTIONS=--max-old-space-size=6144` (the workflow sets it). The
+root `.env` (Virtuoso key) is UNTRACKED — fresh worktrees don't have it;
+source it from /home/dust/dust/.env explicitly. privacy.html/terms.html
+only exist on the (now-merged) prepaid branch, NOT main — the uday
+copies were fetched from the LIVE site and link-rewritten instead.
+Hostinger File Manager: renames to .htaccess 409-conflict while the old
+hidden file exists (delete first); subdomain folders in public_html are
+DEAD WEIGHT when the vhost serves the site root; always fingerprint the
+served bundle (asset hash in index.html) instead of trusting folder
+state. www.uday.prossimatech.com does NOT exist (needs its own row) —
+only bare uday is in CORS; the apex .htaccess canonicalization handles
+bare-domain www typing. front/public/*.html on main still references
+app.prossimatech.com (only mattered for the prepaid branch's copies).
+`git checkout --detach origin/main` works in a worktree whose main
+branch is checked out elsewhere.
+
+**Remaining (operator):** browser login + chat test on uday; real Stripe
+keys before enabling prepaid billing (#278); the old app hostname is
+dead since the domain swap (optionally revive via an `app` subdomain +
+the same flat tarball); CORS app/www.app entries + ALB cert app SANs
+cleanup rides that retirement.
+
+## BROKEN-SCREENSHOT ROOT-CAUSED + files.create BINARY GUARD + web-session MOBILE-AS-PARAM — PRs #260/#261/#262 all merged & deployed (added 2026-09-19, final)
+
+**The user's agent "showed a screenshot link" that rendered a broken image.**
+Root cause CONFIRMED byte-level in the prod private bucket: the agent had
+written IREPS's login-page HTML (45 KB) into `files__create` with
+`content_type="image/png"` — the tool utf8-encodes content unconditionally,
+NOTHING validated bytes-vs-MIME, and the view route streams the claimed
+Content-Type → browser gets text labeled PNG → broken-image icon. The
+correct path (any tool returning an image block) auto-uploads and renders
+inline — agents must never "save" screenshots themselves.
+
+**Shipped, all three merged + deployed live:**
+(1) **PR #261 files.create binary guard** — rejects non-text content types
+up front (`isReadableAsText` allowlist) with an error naming the sanctioned
+paths (return images in tool output / `files__upload_from_url`); tool
+description names the allowlist. Deployed: gate 3/3 → roll front pair →
+digests == ECR latest → post-deploy 2/2 → healthz 200.
+(2) **PR #260 `/login/start` solve mode** — `solve:"human"` parks the
+captcha for the user to type (opts out of the #ver auto-solver); default
+`auto` unchanged; start spends NO OTP budget in human mode.
+(3) **PR #262 mobile-as-parameter (operator product direction: the sidecar
+is MULTI-CLIENT; a phone number is USER data the agent asks for, never a
+deployment secret)** — `/login/start` REQUIRES `mobile` (8-15 digits,
+trimmed, 400 otherwise); relay threads it to `startLogin` AND REPLAYS it to
+`submitOtp` (only cookies survive hydration; IREPS's doGuestSubmit
+re-validates #mobileNo FIRST); `createIrepsAdapter()` is config-free and
+the relay is ALWAYS constructed; front `web_session_login_start` gains
+required `mobile` + optional `solve` with ask-the-user descriptions;
+`IREPS_LOGIN_MOBILE` deleted from task-def secrets + populate script
+(contract green) and the live secret cleaned (put-secret-value, Browserless
+key preserved). Deployed: TF targeted apply (1 replace + 1 service update,
+all else no-op) → roll web-session (HEALTHY on new digest) → gated front
+pair → **live proof: no-mobile POST → 400 with the guidance; /login/status
+answers (zero-config relay)**.
+
+**BLOCKED on the operator (the IREPS tender flow cannot run): Browserless
+free-plan units EXHAUSTED again** — sidecar /status shows 401 "units usage
+limit … free plan" (the account/REST endpoints 401 too). Fix path (the
+Sep-16 rotation runbook): upgrade/top-up or new key → stage into
+`prossima-prod-secret-web-session` `BROWSERLESS_API_KEY` (one source value;
+masked-length check before writing) → roll web-session → resume login
+(ask-user-for-mobile → solve:human captcha → OTP) → tenders.
+
+**Gotchas:** `npm ci` in a fresh worktree is SLOW and can die silently
+under WSL2 load — install at the WORKTREE ROOT (workspaces monorepo; front/
+-local install lands bins nowhere useful), `--ignore-scripts` then `npm run
+build -w sdks/js` + `-w sparkle` (their dist/ are needed by tests) — the
+whole recipe is ~10 min vs hours of yak-shave; symlinking another
+worktree's node_modules BREAKS on npm hoisting (Invalid package config) —
+don't. The local postgres 18 cluster keeps crashing back to port 5432;
+test DBs want 5433 (`pg_ctlcluster 18 main restart -- -o "-p 5433"`,
+`test:test` password, `admin/db.ts` needs NODE_ENV=development). The
+web-session secret's `IREPS_LOGIN_MOBILE` had been flipped to 8887498534
+mid-session (operator gave 11 digits; IREPS takes 10) — now moot, the
+number comes from the conversation. front-api's `healthStatus UNKNOWN` is
+its normal state (no container healthCheck; healthz+TG are the signals).
+SSM diag-bastion probe scripts: /tmp/bastion.py (launch/cmd pattern from
+.scratch/ireps-proto) — terminate after use.
+
 ## ADD-TOOLS PICKER FIXED FOR COMPANY-WIDE TOOLS — PR #250 rolled live; "nothing comes up" root-caused to the global-space exclusion (added 2026-09-17, final)
 
 **The user's follow-up: in the restricted space, searching Add Tools found
