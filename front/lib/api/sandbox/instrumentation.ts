@@ -54,6 +54,10 @@ export type SandboxStartupPhase =
   | "gcs.mint_token"
   | "gcs.token_server"
   | "gcs.gcsfuse_mount"
+  // S3 (Mountpoint) session minting and individual mount-s3 mount commands
+  // (E2, #22 — dormant until an image declares the s3fuse capability).
+  | "s3.mint_session"
+  | "s3.mount"
   // Pod state bring-up (cold start only, after gcs_mount): restore replicated
   // SQLite databases, then start the daemon (its static directory-watcher
   // config is baked in the image).

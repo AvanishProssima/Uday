@@ -10,9 +10,10 @@ import type { Result } from "@app/types/shared/result";
  */
 export interface SandboxMountAdapter {
   /**
-   * Full mount sequence: mint credential, write it to the sandbox, start the credential
-   * server, create mount directories, run the mount tool for each target, and create
-   * backward-compat symlinks.
+   * Full mount sequence: mint credentials, stage them in the sandbox, create mount
+   * directories, run the mount tool for each target, and create backward-compat
+   * symlinks. The exact steps are backend-specific (e.g. the GCS adapter also
+   * starts its credential broker).
    *
    * Returns `Ok(undefined)` when the image does not support the required capability.
    */

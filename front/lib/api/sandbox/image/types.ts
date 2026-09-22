@@ -155,8 +155,13 @@ export interface ToolManifest {
  * Declarative tags describing what a sandbox template supports.
  * The Docker image must actually have the corresponding tooling installed. The capability tag tells
  * orchestration it is safe to attempt the feature.
+ *
+ * `s3fuse` (Mountpoint-for-S3) is declared by NO production image yet: E4
+ * (#24) registers it when mount-s3 actually ships in the image. Until then
+ * the S3 mount adapter stays dormant — capability gating is its only
+ * production safety (E2, #22).
  */
-export type SandboxCapability = "gcsfuse";
+export type SandboxCapability = "gcsfuse" | "s3fuse";
 
 // ---------------------------------------------------------------------------
 // Base Image
