@@ -64,7 +64,10 @@ function getRootCommandOpts(
   mock: { mock: { calls: unknown[][] } },
   callIndex: number
 ): { stdin?: string; envVars?: Record<string, string> } {
-  return mock.mock.calls[callIndex][2] as { stdin?: string };
+  return mock.mock.calls[callIndex][2] as {
+    stdin?: string;
+    envVars?: Record<string, string>;
+  };
 }
 
 function mintedSession() {
@@ -134,8 +137,13 @@ describe("buildS3MountCommand", () => {
 
     // Mounted as dust-state: FUSE denies every other uid without
     // --allow-other, which is what keeps the replica invisible to uid 1003.
+    // runuser strips the environment, so the credential selection rides argv
+    // (/usr/bin/env inside the runuser invocation) and points at the
+    // dust-state-owned replica staging root.
     expect(command).toContain(
-      "/usr/sbin/runuser -u dust-state -- /usr/bin/mount-s3"
+      "/usr/sbin/runuser -u dust-state -- /usr/bin/env " +
+        "AWS_CONFIG_FILE=/run/dust-s3-sbx-state/aws-config " +
+        "AWS_PROFILE=dust-sbx-mount-0 /usr/bin/mount-s3"
     );
     expect(command).not.toContain("--allow-other");
     expect(command).toContain("--file-mode 600");
@@ -390,6 +398,120 @@ describe("S3 sandbox mount adapter", () => {
     );
     expect(commands.some((command) => command.includes("/usr/bin/ln"))).toBe(
       false
+    );
+  });
+
+  test("setup stages replica targets under the dust-state root and probes as dust-state", async () => {
+    const sandbox = makeSandbox();
+    const adapter = new S3SandboxMountAdapter("bucket-x", [
+      workloadTarget({
+        s3Prefix: "w/ws1/pods/spc1/state",
+        sandboxMountPoint: "/pod-state/replica",
+        legacySandboxMountPoint: null,
+        readOnly: false,
+        mountProfile: "pod_state_replica",
+        nameTarget: { kind: "pod_state", id: "spc1" },
+      }),
+    ]);
+
+    const result = await adapter.setup(auth, sandbox as never, image);
+
+    expect(result.isOk()).toBe(true);
+    // [0] dust-state staging dir, [1] creds stage, [2] config stage,
+    // [3] mkdir, [4] mount, [5] verify — no root-dir install (no workload
+    // target), no symlink.
+    expect(sandbox.execRoot).toHaveBeenCalledTimes(6);
+    expect(getRootCommandCall(sandbox.execRoot, 0)).toBe(
+      "/usr/bin/install -d -o dust-state -g dust-state -m 700 /run/dust-s3-sbx-state"
+    );
+
+    const credsStageCommand = getRootCommandCall(sandbox.execRoot, 1);
+    expect(credsStageCommand).toContain(
+      "mktemp /run/dust-s3-sbx-state/.stage.XXXXXX"
+    );
+    expect(credsStageCommand).toContain("/usr/bin/chown dust-state:dust-state");
+    expect(credsStageCommand).toContain(
+      '/usr/bin/mv -f -- "$tmp" /run/dust-s3-sbx-state/mount-0.json'
+    );
+
+    const configStdin = getRootCommandOpts(sandbox.execRoot, 2).stdin ?? "";
+    expect(getRootCommandCall(sandbox.execRoot, 2)).toContain(
+      '/usr/bin/mv -f -- "$tmp" /run/dust-s3-sbx-state/aws-config'
+    );
+    expect(configStdin).toContain("[profile dust-sbx-mount-0]");
+    expect(configStdin).toContain(
+      "credential_process = /usr/bin/cat /run/dust-s3-sbx-state/mount-0.json"
+    );
+
+    // The replica mount carries its credential selection in argv (runuser
+    // strips the environment), not in execution env.
+    expect(getRootCommandOpts(sandbox.execRoot, 4).envVars).toBeUndefined();
+    expect(getRootCommandCall(sandbox.execRoot, 4)).toContain(
+      "AWS_CONFIG_FILE=/run/dust-s3-sbx-state/aws-config"
+    );
+
+    // The replica mount is invisible to root, so the probe listing runs as
+    // dust-state (the mountinfo grep stays root — kernel state is
+    // world-readable).
+    const verifyCommand = getRootCommandCall(sandbox.execRoot, 5);
+    expect(verifyCommand).toContain(
+      "/usr/bin/grep -F ' /pod-state/replica ' /proc/self/mountinfo"
+    );
+    expect(verifyCommand).toContain(
+      "/usr/sbin/runuser -u dust-state -- /usr/bin/ls /pod-state/replica"
+    );
+  });
+
+  test("setup with a mixed target set stages disjoint configs per staging root", async () => {
+    const sandbox = makeSandbox();
+    const adapter = new S3SandboxMountAdapter("bucket-x", [
+      workloadTarget(),
+      workloadTarget({
+        s3Prefix: "w/ws1/pods/spc1/state",
+        sandboxMountPoint: "/pod-state/replica",
+        legacySandboxMountPoint: null,
+        readOnly: false,
+        mountProfile: "pod_state_replica",
+        nameTarget: { kind: "pod_state", id: "spc1" },
+      }),
+    ]);
+
+    const result = await adapter.setup(auth, sandbox as never, image);
+
+    expect(result.isOk()).toBe(true);
+    const commands = sandbox.execRoot.mock.calls.map((call) =>
+      renderRootCommand(call[1] as RootCommand)
+    );
+    // Both staging roots are created, each owned by its mounting user.
+    expect(commands).toContain(
+      "/usr/bin/install -d -o root -g root -m 700 /run/dust-s3-sbx"
+    );
+    expect(commands).toContain(
+      "/usr/bin/install -d -o dust-state -g dust-state -m 700 /run/dust-s3-sbx-state"
+    );
+
+    // Each root's config carries ONLY that root's profiles, with global
+    // profile indices preserved (mount-0 stays the workload, mount-1 the
+    // replica).
+    const stdins = sandbox.execRoot.mock.calls.map(
+      (call) => (call[2] as { stdin?: string } | undefined)?.stdin ?? ""
+    );
+    const rootConfig = stdins.find((s) =>
+      s.includes("[profile dust-sbx-mount-0]")
+    );
+    expect(rootConfig).toBeDefined();
+    expect(rootConfig).not.toContain("dust-sbx-mount-1");
+    expect(rootConfig).toContain(
+      "credential_process = /usr/bin/cat /run/dust-s3-sbx/mount-0.json"
+    );
+
+    const replicaConfig = stdins.find((s) =>
+      s.includes("[profile dust-sbx-mount-1]")
+    );
+    expect(replicaConfig).toBeDefined();
+    expect(replicaConfig).not.toContain("dust-sbx-mount-0");
+    expect(replicaConfig).toContain(
+      "credential_process = /usr/bin/cat /run/dust-s3-sbx-state/mount-1.json"
     );
   });
 

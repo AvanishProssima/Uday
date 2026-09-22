@@ -25,12 +25,18 @@ import type { SandboxMountAdapter } from "./sandbox_mount_adapter";
 const MOUNT_TIMEOUT_MS = 30_000;
 
 /**
- * Root-owned staging directory for S3 mount credentials and the generated AWS
- * config (the /run/dust-gcs pattern; tmpfs, recreated on cold start and
- * preserved across betaPause snapshot/restore — E0-verified on #20).
+ * Staging roots for S3 mount credentials and the generated AWS configs (the
+ * /run/dust-gcs pattern; tmpfs, recreated on cold start and preserved across
+ * betaPause snapshot/restore — E0-verified on #20).
+ *
+ * Workload targets read their credentials as root, so they stage under a
+ * root-owned root. pod_state_replica targets mount AS dust-state (runuser) —
+ * runuser strips the environment and a root-0700 tree is unreadable by that
+ * user — so they stage under a dust-state-owned root instead: readable by the
+ * mounting user (and root), invisible to the untrusted workload uid.
  */
 const CREDENTIALS_DIRECTORY = "/run/dust-s3-sbx";
-const AWS_CONFIG_FILE_PATH = `${CREDENTIALS_DIRECTORY}/aws-config`;
+const REPLICA_CREDENTIALS_DIRECTORY = "/run/dust-s3-sbx-state";
 const MOUNT_S3_PATH = "/usr/bin/mount-s3";
 
 /**
@@ -55,8 +61,18 @@ function profileId(index: number): string {
   return `dust-sbx-mount-${index}`;
 }
 
-function credentialPath(index: number): string {
-  return `${CREDENTIALS_DIRECTORY}/mount-${index}.json`;
+function stagingRootForProfile(profile: S3MountProfile): string {
+  return profile === "pod_state_replica"
+    ? REPLICA_CREDENTIALS_DIRECTORY
+    : CREDENTIALS_DIRECTORY;
+}
+
+function credentialPathInRoot(stagingRoot: string, index: number): string {
+  return `${stagingRoot}/mount-${index}.json`;
+}
+
+function awsConfigPathInRoot(stagingRoot: string): string {
+  return `${stagingRoot}/aws-config`;
 }
 
 /**
@@ -68,7 +84,9 @@ function credentialPath(index: number): string {
  * - "pod_state_replica": mounted AS `dust-state` (via runuser) so the FUSE
  *   default — only the mounting user can access the fs — makes it invisible to
  *   every other uid, including the untrusted workload uid 1003 and root. No
- *   `--allow-other`, restrictive modes.
+ *   `--allow-other`, restrictive modes. Credentials stage under the
+ *   dust-state-owned root and the credential-selection env rides argv (see
+ *   buildS3MountCommand).
  */
 export type S3MountProfile = "workload" | "pod_state_replica";
 
@@ -105,58 +123,71 @@ function buildCredentialProcessJson(session: SandboxMountSession): string {
 }
 
 /**
- * One AWS config file for every target of the sandbox: each profile points at
- * its staged credential file through a credential_process cat, so mount-s3
- * resolves credentials per mount without any HTTP broker (the GCS token server
- * is gcsfuse-specific; Mountpoint reads a creds file at mount time only).
+ * The AWS config file for one staging root: one profile per target staged in
+ * that root, each pointing at its credential file through a credential_process
+ * cat, so mount-s3 resolves credentials per mount without any HTTP broker
+ * (the GCS token server is gcsfuse-specific; Mountpoint reads a creds file at
+ * mount time only). Profile indices are global per sandbox, so a sandbox with
+ * both workload and replica targets carries two config files whose profile
+ * sets are disjoint.
  */
 function buildAwsConfigFileContent({
-  targetCount,
+  targetIndices,
   region,
+  stagingRoot,
 }: {
-  targetCount: number;
+  targetIndices: number[];
   region: string;
+  stagingRoot: string;
 }): string {
-  const profiles = [];
-  for (let i = 0; i < targetCount; i++) {
-    profiles.push(
+  const profiles = targetIndices.map(
+    (i) =>
       `[profile ${profileId(i)}]\n` +
-        `region = ${region}\n` +
-        `credential_process = /usr/bin/cat ${credentialPath(i)}`
-    );
-  }
+      `region = ${region}\n` +
+      `credential_process = /usr/bin/cat ${credentialPathInRoot(stagingRoot, i)}`
+  );
   return profiles.join("\n\n") + "\n";
 }
 
 /**
- * Atomically stage a root-owned 0600 payload at `destinationPath`, reading the
- * content from stdin so it never appears in argv, shell history, or provider
- * command tracing. mktemp + cat + mv under a umask — the /run/dust-gcs
- * token-writer pattern E0 proved (scripts/e0-setup.sh).
+ * Atomically stage a 0600 payload at `destinationPath`, reading the content
+ * from stdin so it never appears in argv, shell history, or provider command
+ * tracing. mktemp + cat + mv under a umask — the /run/dust-gcs token-writer
+ * pattern E0 proved (scripts/e0-setup.sh). The staged file is owned by
+ * `owner` (root for workload targets, dust-state for replica targets — the
+ * mounting user must be able to read it).
  *
- * `destinationPath` is always an adapter-constructed literal under
- * CREDENTIALS_DIRECTORY — never workload-influenced.
+ * `destinationPath` and `stagingRoot` are always adapter-constructed literals
+ * — never workload-influenced.
  */
-function buildAtomicStageCommand(destinationPath: string): RootCommand {
+function buildAtomicStageCommand(
+  destinationPath: string,
+  stagingRoot: string,
+  owner: "root" | "dust-state"
+): RootCommand {
   return rootCommand.unsafeShell(
     [
       "set -euo pipefail; umask 077;",
-      `tmp="$(/usr/bin/mktemp ${CREDENTIALS_DIRECTORY}/.stage.XXXXXX)"`,
+      `tmp="$(/usr/bin/mktemp ${stagingRoot}/.stage.XXXXXX)"`,
       `trap '/usr/bin/rm -f -- "$tmp"' EXIT`,
       `/usr/bin/cat > "$tmp"`,
-      `/usr/bin/chown root:root "$tmp"`,
+      `/usr/bin/chown ${owner}:${owner} "$tmp"`,
       `/usr/bin/chmod 600 "$tmp"`,
       `/usr/bin/mv -f -- "$tmp" ${destinationPath}`,
       "trap - EXIT",
     ].join(" "),
-    `Atomically stage a root-owned 0600 S3 mount payload at ${destinationPath} (mktemp + cat-from-stdin + mv, the /run/dust-gcs token-writer pattern)`
+    `Atomically stage a ${owner}-owned 0600 S3 mount payload at ${destinationPath} (mktemp + cat-from-stdin + mv, the /run/dust-gcs token-writer pattern)`
   );
 }
 
-/** Environment selecting the per-target profile inside the staged AWS config. */
-function mountEnvVars(targetIndex: number): Record<string, string> {
+/**
+ * Environment selecting a workload target's staged profile inside the root AWS
+ * config (passed as execution env). Replica targets cannot use env — runuser
+ * strips it — so buildS3MountCommand bakes the pair into argv instead.
+ */
+function workloadMountEnvVars(targetIndex: number): Record<string, string> {
   return {
-    AWS_CONFIG_FILE: AWS_CONFIG_FILE_PATH,
+    AWS_CONFIG_FILE: awsConfigPathInRoot(CREDENTIALS_DIRECTORY),
     AWS_PROFILE: profileId(targetIndex),
   };
 }
@@ -168,11 +199,10 @@ function mountEnvVars(targetIndex: number): Record<string, string> {
  * (mount-s3), authorizing each mount with its own prefix-scoped E1 STS session
  * minted host-side (one mint per target per mount event — fresh sessions on
  * every wake is the E0-locked remount-on-wake contract). Credentials are
- * staged as root-owned 0600 files under CREDENTIALS_DIRECTORY and consumed at
- * mount time only through a generated AWS config file; there is no broker
- * process and no network listener (Mountpoint never re-reads credentials after
- * mount — E0-verified — so the wake path is a full remount, see
- * refreshCredential).
+ * staged as 0600 files under per-profile staging roots and consumed at mount
+ * time only through generated AWS config files; there is no broker process
+ * and no network listener (Mountpoint never re-reads credentials after mount
+ * — E0-verified — so the wake path is a full remount, see refreshCredential).
  *
  * DORMANT by design until E4 (#24): no production image declares the s3fuse
  * capability, so `setup` and `refreshCredential` no-op on every sandbox that
@@ -203,7 +233,8 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
    * session policy must carry the unconditional kms pair or every PutObject
    * dies in the intersection — E1 battery lesson); unset means a misconfigured
    * deployment, warned loudly rather than failed (reads and lists still work,
-   * and the adapter stays testable without KMS).
+   * and the adapter stays testable without KMS). E4 must revisit the
+   * warn-vs-fail decision when the capability goes live.
    */
   private async resolveMintInputs(
     childLogger: Logger
@@ -224,8 +255,8 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
   }
 
   /**
-   * Mint one target's session and stage it atomically. The session payload
-   * rides stdin into the root-owned writer (never argv or logs).
+   * Mint one target's session and stage it atomically into the target's
+   * staging root. The session payload rides stdin (never argv or logs).
    */
   private async mintAndStageSession({
     auth,
@@ -269,9 +300,14 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       return mintResult;
     }
 
+    const stagingRoot = stagingRootForProfile(target.mountProfile);
     const stageResult = await sandbox.execRoot(
       auth,
-      buildAtomicStageCommand(credentialPath(targetIndex)),
+      buildAtomicStageCommand(
+        credentialPathInRoot(stagingRoot, targetIndex),
+        stagingRoot,
+        target.mountProfile === "pod_state_replica" ? "dust-state" : "root"
+      ),
       { stdin: buildCredentialProcessJson(mintResult.value) }
     );
     if (stageResult.isErr()) {
@@ -285,6 +321,109 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       );
     }
     return new Ok(mintResult.value);
+  }
+
+  /**
+   * Run one target's mount-s3 command (setup or wake remount) and interpret
+   * its exit: 126/127 is the image-unavailability class (capability declared,
+   * binary missing) — request sandbox recreation; any other nonzero exit
+   * surfaces the daemon's stderr.
+   */
+  private async runMountCommand({
+    auth,
+    sandbox,
+    region,
+    target,
+    targetIndex,
+    childLogger,
+    phase,
+  }: {
+    auth: Authenticator;
+    sandbox: SandboxResource;
+    region: string;
+    target: S3MountTarget;
+    targetIndex: number;
+    childLogger: Logger;
+    phase: "s3.mount" | "s3.remount";
+  }): Promise<Result<void, Error>> {
+    const mountPoint = target.sandboxMountPoint;
+    const duringWake = phase === "s3.remount";
+    const execOpts =
+      target.mountProfile === "pod_state_replica"
+        ? // Replica targets carry their credential selection in argv (runuser
+          // strips the environment).
+          { timeoutMs: MOUNT_TIMEOUT_MS }
+        : {
+            envVars: workloadMountEnvVars(targetIndex),
+            timeoutMs: MOUNT_TIMEOUT_MS,
+          };
+
+    const mountResult = await traceSandboxStartupPhase(
+      phase,
+      () =>
+        sandbox.execRoot(
+          auth,
+          buildS3MountCommand({
+            bucket: this.bucket,
+            region,
+            target,
+            targetIndex,
+          }),
+          execOpts
+        ),
+      { mount_point: mountPoint }
+    );
+    if (mountResult.isErr()) {
+      childLogger.error(
+        { err: mountResult.error, mountPoint },
+        "S3 sandbox mount: mount-s3 exec failed"
+      );
+      return mountResult;
+    }
+    if (mountResult.value.exitCode !== 0) {
+      const { exitCode } = mountResult.value;
+      if (exitCode === 126 || exitCode === 127) {
+        childLogger.error(
+          { mountPoint, exitCode },
+          `mount-s3 unavailable${duringWake ? " during wake remount" : ""} despite the s3fuse capability — requesting sandbox recreation`
+        );
+        await sandbox.requestKill();
+        return new Err(new S3MountToolUnavailableError(mountPoint, exitCode));
+      }
+      const msg = `mount-s3 exited with code ${exitCode} for ${mountPoint}${duringWake ? " during wake remount" : ""}: ${mountResult.value.stderr}`;
+      childLogger.error({ stderr: mountResult.value.stderr, mountPoint }, msg);
+      return new Err(new Error(msg));
+    }
+    return new Ok(undefined);
+  }
+
+  private async verifyMount({
+    auth,
+    sandbox,
+    target,
+    childLogger,
+    duringWake,
+  }: {
+    auth: Authenticator;
+    sandbox: SandboxResource;
+    target: S3MountTarget;
+    childLogger: Logger;
+    duringWake: boolean;
+  }): Promise<Result<void, Error>> {
+    const mountPoint = target.sandboxMountPoint;
+    const verifyResult = await sandbox.execRoot(
+      auth,
+      buildMountVerifyCommand(target)
+    );
+    if (verifyResult.isErr()) {
+      return verifyResult;
+    }
+    if (verifyResult.value.exitCode !== 0) {
+      const msg = `S3 mount verification failed for ${mountPoint}${duringWake ? " after wake remount" : ""}: ${verifyResult.value.stderr}`;
+      childLogger.error({ stderr: verifyResult.value.stderr, mountPoint }, msg);
+      return new Err(new Error(msg));
+    }
+    return new Ok(undefined);
   }
 
   async setup(
@@ -308,29 +447,49 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       prefixes: targets.map((t) => t.s3Prefix),
     });
 
-    // 1. Root-owned staging directory for credentials and the AWS config.
-    const dirResult = await sandbox.execRoot(
-      auth,
-      rootCommand.exec("/usr/bin/install", [
-        "-d",
-        "-o",
-        "root",
-        "-g",
-        "root",
-        "-m",
-        "700",
-        CREDENTIALS_DIRECTORY,
-      ])
-    );
-    if (dirResult.isErr()) {
-      return dirResult;
-    }
-    if (dirResult.value.exitCode !== 0) {
-      return new Err(
-        new Error(
-          `Failed to create ${CREDENTIALS_DIRECTORY}: ${dirResult.value.stderr}`
-        )
+    // 1. Staging roots, one per profile in use (root-owned for workload
+    // targets; dust-state-owned for replica targets — the mounting user must
+    // be able to read its credentials, the workload uid must not).
+    const stagingRoots = [
+      ...(targets.some((t) => t.mountProfile === "workload")
+        ? [
+            {
+              path: CREDENTIALS_DIRECTORY,
+              owner: "root" as const,
+            },
+          ]
+        : []),
+      ...(targets.some((t) => t.mountProfile === "pod_state_replica")
+        ? [
+            {
+              path: REPLICA_CREDENTIALS_DIRECTORY,
+              owner: "dust-state" as const,
+            },
+          ]
+        : []),
+    ];
+    for (const { path, owner } of stagingRoots) {
+      const dirResult = await sandbox.execRoot(
+        auth,
+        rootCommand.exec("/usr/bin/install", [
+          "-d",
+          "-o",
+          owner,
+          "-g",
+          owner,
+          "-m",
+          "700",
+          path,
+        ])
       );
+      if (dirResult.isErr()) {
+        return dirResult;
+      }
+      if (dirResult.value.exitCode !== 0) {
+        return new Err(
+          new Error(`Failed to create ${path}: ${dirResult.value.stderr}`)
+        );
+      }
     }
 
     // 2-3. Mint and stage one prefix-scoped session per target (one mint per
@@ -361,27 +520,47 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       return mintFailure;
     }
 
-    // 4. Stage the generated AWS config (one file, one profile per target).
+    // 4. Stage the generated AWS config per staging root in use.
     const region = fileStorageConfig.getAwsRegion();
-    const configStageResult = await sandbox.execRoot(
-      auth,
-      buildAtomicStageCommand(AWS_CONFIG_FILE_PATH),
-      {
-        stdin: buildAwsConfigFileContent({
-          targetCount: targets.length,
-          region,
-        }),
-      }
-    );
-    if (configStageResult.isErr()) {
-      return configStageResult;
-    }
-    if (configStageResult.value.exitCode !== 0) {
-      return new Err(
-        new Error(
-          `Failed to stage the S3 mount AWS config: ${configStageResult.value.stderr}`
+    for (const stagingRoot of [
+      CREDENTIALS_DIRECTORY,
+      REPLICA_CREDENTIALS_DIRECTORY,
+    ]) {
+      const indicesInRoot = targets
+        .map((target, index) => ({ target, index }))
+        .filter(
+          ({ target }) =>
+            stagingRootForProfile(target.mountProfile) === stagingRoot
         )
+        .map(({ index }) => index);
+      if (indicesInRoot.length === 0) {
+        continue;
+      }
+      const configStageResult = await sandbox.execRoot(
+        auth,
+        buildAtomicStageCommand(
+          awsConfigPathInRoot(stagingRoot),
+          stagingRoot,
+          stagingRoot === REPLICA_CREDENTIALS_DIRECTORY ? "dust-state" : "root"
+        ),
+        {
+          stdin: buildAwsConfigFileContent({
+            targetIndices: indicesInRoot,
+            region,
+            stagingRoot,
+          }),
+        }
       );
+      if (configStageResult.isErr()) {
+        return configStageResult;
+      }
+      if (configStageResult.value.exitCode !== 0) {
+        return new Err(
+          new Error(
+            `Failed to stage the S3 mount AWS config under ${stagingRoot}: ${configStageResult.value.stderr}`
+          )
+        );
+      }
     }
 
     // 5-7. Create mount directories, mount, verify, and symlink per target.
@@ -403,84 +582,28 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
           );
         }
 
-        const mountResult = await traceSandboxStartupPhase(
-          "s3.mount",
-          () =>
-            sandbox.execRoot(
-              auth,
-              buildS3MountCommand({
-                bucket,
-                region,
-                target,
-                targetIndex: index,
-              }),
-              {
-                envVars: mountEnvVars(index),
-                timeoutMs: MOUNT_TIMEOUT_MS,
-              }
-            ),
-          { mount_point: target.sandboxMountPoint }
-        );
+        const mountResult = await this.runMountCommand({
+          auth,
+          sandbox,
+          region,
+          target,
+          targetIndex: index,
+          childLogger,
+          phase: "s3.mount",
+        });
         if (mountResult.isErr()) {
-          childLogger.error(
-            { err: mountResult.error, mountPoint: target.sandboxMountPoint },
-            "S3 sandbox mount: mount-s3 exec failed"
-          );
           return mountResult;
         }
-        if (mountResult.value.exitCode !== 0) {
-          if (
-            mountResult.value.exitCode === 126 ||
-            mountResult.value.exitCode === 127
-          ) {
-            childLogger.error(
-              {
-                mountPoint: target.sandboxMountPoint,
-                exitCode: mountResult.value.exitCode,
-              },
-              "S3 sandbox mount: mount-s3 unavailable despite the s3fuse capability — requesting sandbox recreation"
-            );
-            await sandbox.requestKill();
-            return new Err(
-              new S3MountToolUnavailableError(
-                target.sandboxMountPoint,
-                mountResult.value.exitCode
-              )
-            );
-          }
-          const msg = `mount-s3 exited with code ${mountResult.value.exitCode} for ${target.sandboxMountPoint}: ${mountResult.value.stderr}`;
-          childLogger.error(
-            {
-              stderr: mountResult.value.stderr,
-              mountPoint: target.sandboxMountPoint,
-            },
-            msg
-          );
-          return new Err(new Error(msg));
-        }
 
-        // Verify the mount is attached AND serving real S3 traffic: the
-        // mountinfo entry proves the FUSE mount; the probe listing forces a
-        // request through the daemon, exercising credentials, session policy,
-        // and the KMS intersection end-to-end before the sandbox is handed
-        // over.
-        const verifyResult = await sandbox.execRoot(
+        const verifyResult = await this.verifyMount({
           auth,
-          buildMountVerifyCommand(target.sandboxMountPoint)
-        );
+          sandbox,
+          target,
+          childLogger,
+          duringWake: false,
+        });
         if (verifyResult.isErr()) {
           return verifyResult;
-        }
-        if (verifyResult.value.exitCode !== 0) {
-          const msg = `S3 mount verification failed for ${target.sandboxMountPoint}: ${verifyResult.value.stderr}`;
-          childLogger.error(
-            {
-              stderr: verifyResult.value.stderr,
-              mountPoint: target.sandboxMountPoint,
-            },
-            msg
-          );
-          return new Err(new Error(msg));
         }
 
         // Backward-compat symlink so old paths keep working.
@@ -555,7 +678,7 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
     if (!image.hasCapability("s3fuse")) {
       return new Ok(undefined);
     }
-    const { targets } = this;
+    const { bucket, targets } = this;
     if (targets.length === 0) {
       return new Ok(undefined);
     }
@@ -564,6 +687,7 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
     const childLogger = logger.child({
       sandboxId: sandbox.sId,
       workspaceId,
+      bucket,
       prefixes: targets.map((t) => t.s3Prefix),
     });
 
@@ -707,66 +831,26 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       }
     }
 
-    const mountResult = await traceSandboxStartupPhase(
-      "s3.remount",
-      () =>
-        sandbox.execRoot(
-          auth,
-          buildS3MountCommand({
-            bucket: this.bucket,
-            region,
-            target,
-            targetIndex,
-          }),
-          {
-            envVars: mountEnvVars(targetIndex),
-            timeoutMs: MOUNT_TIMEOUT_MS,
-          }
-        ),
-      { mount_point: mountPoint }
-    );
+    const mountResult = await this.runMountCommand({
+      auth,
+      sandbox,
+      region,
+      target,
+      targetIndex,
+      childLogger,
+      phase: "s3.remount",
+    });
     if (mountResult.isErr()) {
       return mountResult;
     }
-    if (mountResult.value.exitCode !== 0) {
-      if (
-        mountResult.value.exitCode === 126 ||
-        mountResult.value.exitCode === 127
-      ) {
-        childLogger.error(
-          { mountPoint, exitCode: mountResult.value.exitCode },
-          "S3 sandbox mount: mount-s3 unavailable during wake remount despite the s3fuse capability — requesting sandbox recreation"
-        );
-        await sandbox.requestKill();
-        return new Err(
-          new S3MountToolUnavailableError(
-            mountPoint,
-            mountResult.value.exitCode
-          )
-        );
-      }
-      return new Err(
-        new Error(
-          `mount-s3 exited with code ${mountResult.value.exitCode} for ${mountPoint} during wake remount: ${mountResult.value.stderr}`
-        )
-      );
-    }
 
-    const verifyResult = await sandbox.execRoot(
+    return this.verifyMount({
       auth,
-      buildMountVerifyCommand(mountPoint)
-    );
-    if (verifyResult.isErr()) {
-      return verifyResult;
-    }
-    if (verifyResult.value.exitCode !== 0) {
-      return new Err(
-        new Error(
-          `S3 mount verification failed for ${mountPoint} after wake remount: ${verifyResult.value.stderr}`
-        )
-      );
-    }
-    return new Ok(undefined);
+      sandbox,
+      target,
+      childLogger,
+      duringWake: true,
+    });
   }
 
   private async remountTargetWithRetry(args: {
@@ -840,8 +924,6 @@ export function buildS3MountCommand({
 }): RootCommand {
   const { s3Prefix, sandboxMountPoint: mountPoint } = target;
 
-  // The AWS_CONFIG_FILE/AWS_PROFILE pair selecting this target's staged
-  // profile is passed as execution env (mountEnvVars), not baked here.
   const commonFlags = [
     "--prefix",
     `${s3Prefix}/`,
@@ -857,7 +939,9 @@ export function buildS3MountCommand({
       // --allow-other lets the unprivileged sandbox users read the
       // root-mounted fs. --read-only is only defense-in-depth: the real write
       // protection is the read-only session scope (readOnly targets mint the
-      // readOnly policy variant), not this flag.
+      // readOnly policy variant), not this flag. The AWS_CONFIG_FILE /
+      // AWS_PROFILE pair selecting the staged profile rides execution env
+      // (workloadMountEnvVars at the execRoot call site).
       const flags = [
         ...commonFlags,
         "--allow-other",
@@ -881,6 +965,10 @@ export function buildS3MountCommand({
       // Mounted AS dust-state (runuser): with no --allow-other, the FUSE layer
       // denies every uid but the mounting one — the kernel-enforced version of
       // "invisible to uid 1003" (the GCS pod_state_replica visibility model).
+      // runuser strips the environment, so the credential selection rides
+      // argv: /usr/bin/env (exec'd by runuser as dust-state) exports
+      // AWS_CONFIG_FILE/AWS_PROFILE before mount-s3. Those point into the
+      // dust-state-owned replica staging root.
       const flags = [...commonFlags, "--file-mode", "600", "--dir-mode", "700"];
       return rootCommand.stderrToStdout(
         rootCommand.timeout(
@@ -888,6 +976,9 @@ export function buildS3MountCommand({
             "-u",
             "dust-state",
             "--",
+            "/usr/bin/env",
+            `AWS_CONFIG_FILE=${awsConfigPathInRoot(REPLICA_CREDENTIALS_DIRECTORY)}`,
+            `AWS_PROFILE=${profileId(targetIndex)}`,
             MOUNT_S3_PATH,
             bucket,
             mountPoint,
@@ -905,16 +996,31 @@ export function buildS3MountCommand({
 
 /**
  * Verify a mount: the mountinfo entry proves the FUSE mount is attached, and
- * the listing forces a real request through the daemon (credentials + session
- * policy + KMS intersection) instead of trusting the mount syscall alone.
+ * the probe listing forces a real request through the daemon — proving the
+ * staged credentials and the session policy's prefix scope (the ListBucket
+ * condition). It does NOT exercise the KMS pair: a listing makes no kms call,
+ * so write-path crypto is only proven by E4's live mount test. Replica mounts
+ * are invisible to root, so their probe runs as dust-state (the mountinfo
+ * grep stays root — kernel state is world-readable).
  */
-function buildMountVerifyCommand(mountPoint: string): RootCommand {
+function buildMountVerifyCommand(target: S3MountTarget): RootCommand {
+  const { sandboxMountPoint: mountPoint, mountProfile } = target;
+  const probe =
+    mountProfile === "pod_state_replica"
+      ? rootCommand.exec("/usr/sbin/runuser", [
+          "-u",
+          "dust-state",
+          "--",
+          "/usr/bin/ls",
+          mountPoint,
+        ])
+      : rootCommand.exec("/usr/bin/ls", [mountPoint]);
   return rootCommand.and([
     rootCommand.exec("/usr/bin/grep", [
       "-F",
       ` ${mountPoint} `,
       "/proc/self/mountinfo",
     ]),
-    rootCommand.exec("/usr/bin/ls", [mountPoint]),
+    probe,
   ]);
 }
