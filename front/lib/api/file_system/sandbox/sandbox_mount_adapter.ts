@@ -24,8 +24,16 @@ export interface SandboxMountAdapter {
   ): Promise<Result<void, Error>>;
 
   /**
-   * Refresh the per-mount credentials in an already-mounted sandbox without remounting.
-   * The credential broker reads the atomically replaced files on the next request.
+   * Refresh the sandbox's storage credentials on wake. Per-adapter contract:
+   *
+   * - GCS: atomically replaces the per-mount token files; the credential
+   *   broker serves them on the next request. No remount.
+   * - S3 (E0-verified contract, #22): Mountpoint never re-reads credentials
+   *   after a snapshot restore, so this is a full REMOUNT per target — stage
+   *   fresh sessions, umount (umount -l fallback on EBUSY), mount-s3, verify
+   *   (mountinfo + probe read), retry once. Files held open across the wake
+   *   do NOT survive: reads error EIO and buffered writes are lost at close —
+   *   agent-facing semantics are "reopen files after wake".
    */
   refreshCredential(
     auth: Authenticator,

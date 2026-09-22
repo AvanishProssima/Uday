@@ -530,13 +530,22 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
   }
 
   /**
-   * Restage fresh sessions for every target.
+   * Wake path: the E0-locked remount ladder (the #22 annotation).
    *
-   * NOTE (E0, #20): staging credentials alone does NOT recover a mount whose
-   * session expired — Mountpoint never re-invokes credential_process after a
-   * snapshot restore, so the wake contract is a full remount per target. This
-   * restage is the credential half of that contract; the unmount/mount/verify
-   * ladder completes it (ticket 02 / the #22 annotation).
+   * Mountpoint never re-invokes credential_process after a snapshot restore,
+   * and a credential-file swap alone never recovers an expired mount (E0,
+   * #20 — live-proven with both candidate tools). So a credential refresh IS
+   * a remount, per target: mint ONE FRESH session and stage it BEFORE any
+   * unmount, then plain `umount` (with an `umount -l` fallback on EBUSY —
+   * open fds make the plain form fail; the old daemon then keeps serving the
+   * held fds and dual daemons coexist safely) → `mount-s3` → verify
+   * (mountinfo + probe read) → retry the whole ladder exactly once.
+   *
+   * fd semantics (documented on the interface): files held open across the
+   * wake do NOT survive — reads EIO and buffered writes are lost at close;
+   * agent-facing semantics are "reopen files after wake". No daemon
+   * supervision is needed against E2B session cleanup (E0-proven across
+   * normal and abnormal session ends).
    */
   async refreshCredential(
     auth: Authenticator,
@@ -564,6 +573,10 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
     }
     const { roleArn, kmsKeyArn } = mintInputsResult.value;
 
+    // Fresh sessions are staged BEFORE any unmount so a sandbox whose
+    // staging succeeds can always be remounted, even if the old mount is
+    // wedged (staging never disturbs the running mount — the daemon reads
+    // credentials at mount time only).
     const stageResults = await concurrentExecutor(
       targets.map((target, index) => ({ target, index })),
       ({ target, index }) =>
@@ -588,16 +601,228 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       return stageFailure;
     }
 
+    // The remount ladders run concurrently — independent mount points, one
+    // daemon each.
+    const region = fileStorageConfig.getAwsRegion();
+    const remountResults = await concurrentExecutor(
+      targets.map((target, index) => ({ target, index })),
+      ({ target, index }) =>
+        this.remountTargetWithRetry({
+          auth,
+          sandbox,
+          region,
+          target,
+          targetIndex: index,
+          childLogger,
+        }),
+      { concurrency: targets.length }
+    );
+    const remountFailure = remountResults.find((result) => result.isErr());
+    if (remountFailure?.isErr()) {
+      childLogger.error(
+        { err: remountFailure.error },
+        "S3 sandbox mount: wake remount failed"
+      );
+      return remountFailure;
+    }
+
     childLogger.info(
       {
+        mountPoints: targets.map((t) => t.sandboxMountPoint),
         expirations: stageResults.map((result) =>
           result.isOk() ? result.value.expiration.toISOString() : null
         ),
       },
-      "S3 sandbox mount: fresh sessions staged for every target"
+      "S3 sandbox mount: fresh sessions staged and every mount remounted"
     );
 
     return new Ok(undefined);
+  }
+
+  /**
+   * One full wake ladder for one target: umount (lazy fallback) → mount-s3 →
+   * verify. The caller retries the whole ladder exactly once on failure —
+   * E0's load-test hardening (one unattributable daemon death during the
+   * holder cascade; verify + one retry closes that class).
+   */
+  private async remountTarget({
+    auth,
+    sandbox,
+    region,
+    target,
+    targetIndex,
+    childLogger,
+  }: {
+    auth: Authenticator;
+    sandbox: SandboxResource;
+    region: string;
+    target: S3MountTarget;
+    targetIndex: number;
+    childLogger: Logger;
+  }): Promise<Result<void, Error>> {
+    const mountPoint = target.sandboxMountPoint;
+
+    // Plain umount first. Held fds make it fail EBUSY (exit 32); the lazy
+    // form detaches the mount anyway, leaving the old daemon serving the held
+    // fds while the remount at the same path rides a NEW daemon (dual daemons
+    // coexist safely — E0 load-test on #20).
+    const umountResult = await sandbox.execRoot(
+      auth,
+      rootCommand.exec("/usr/bin/umount", [mountPoint])
+    );
+    if (umountResult.isErr()) {
+      return umountResult;
+    }
+    if (umountResult.value.exitCode !== 0) {
+      const lazyResult = await sandbox.execRoot(
+        auth,
+        rootCommand.exec("/usr/bin/umount", ["-l", mountPoint])
+      );
+      if (lazyResult.isErr()) {
+        return lazyResult;
+      }
+      if (lazyResult.value.exitCode !== 0) {
+        // Both unmount forms failed: benign iff the mount entry is already
+        // gone (an interrupted earlier ladder — nothing to detach), fatal
+        // while it is still attached.
+        const stillMountedResult = await this.isMounted(
+          auth,
+          sandbox,
+          mountPoint
+        );
+        if (stillMountedResult.isErr()) {
+          return stillMountedResult;
+        }
+        if (stillMountedResult.value) {
+          return new Err(
+            new Error(
+              `Could not unmount ${mountPoint} (plain umount exit ${umountResult.value.exitCode}, umount -l exit ${lazyResult.value.exitCode})`
+            )
+          );
+        }
+        childLogger.warn(
+          { mountPoint },
+          "S3 sandbox mount: wake found the mount already detached — remounting"
+        );
+      }
+    }
+
+    const mountResult = await traceSandboxStartupPhase(
+      "s3.remount",
+      () =>
+        sandbox.execRoot(
+          auth,
+          buildS3MountCommand({
+            bucket: this.bucket,
+            region,
+            target,
+            targetIndex,
+          }),
+          {
+            envVars: mountEnvVars(targetIndex),
+            timeoutMs: MOUNT_TIMEOUT_MS,
+          }
+        ),
+      { mount_point: mountPoint }
+    );
+    if (mountResult.isErr()) {
+      return mountResult;
+    }
+    if (mountResult.value.exitCode !== 0) {
+      if (
+        mountResult.value.exitCode === 126 ||
+        mountResult.value.exitCode === 127
+      ) {
+        childLogger.error(
+          { mountPoint, exitCode: mountResult.value.exitCode },
+          "S3 sandbox mount: mount-s3 unavailable during wake remount despite the s3fuse capability — requesting sandbox recreation"
+        );
+        await sandbox.requestKill();
+        return new Err(
+          new S3MountToolUnavailableError(
+            mountPoint,
+            mountResult.value.exitCode
+          )
+        );
+      }
+      return new Err(
+        new Error(
+          `mount-s3 exited with code ${mountResult.value.exitCode} for ${mountPoint} during wake remount: ${mountResult.value.stderr}`
+        )
+      );
+    }
+
+    const verifyResult = await sandbox.execRoot(
+      auth,
+      buildMountVerifyCommand(mountPoint)
+    );
+    if (verifyResult.isErr()) {
+      return verifyResult;
+    }
+    if (verifyResult.value.exitCode !== 0) {
+      return new Err(
+        new Error(
+          `S3 mount verification failed for ${mountPoint} after wake remount: ${verifyResult.value.stderr}`
+        )
+      );
+    }
+    return new Ok(undefined);
+  }
+
+  private async remountTargetWithRetry(args: {
+    auth: Authenticator;
+    sandbox: SandboxResource;
+    region: string;
+    target: S3MountTarget;
+    targetIndex: number;
+    childLogger: Logger;
+  }): Promise<Result<void, Error>> {
+    const first = await this.remountTarget(args);
+    if (first.isOk()) {
+      return first;
+    }
+    // The image-unavailability class is deterministic — the kill request the
+    // ladder already issued (recreation on next access) is the only fix, and
+    // a retry would only duplicate it.
+    if (first.error instanceof S3MountToolUnavailableError) {
+      return first;
+    }
+    args.childLogger.warn(
+      { err: first.error, mountPoint: args.target.sandboxMountPoint },
+      "S3 sandbox mount: wake remount ladder failed once — retrying once (E0 hardening)"
+    );
+    return this.remountTarget(args);
+  }
+
+  /** grep semantics: exit 0 = the mount entry is present, 1 = absent; anything else is an error. */
+  private async isMounted(
+    auth: Authenticator,
+    sandbox: SandboxResource,
+    mountPoint: string
+  ): Promise<Result<boolean, Error>> {
+    const result = await sandbox.execRoot(
+      auth,
+      rootCommand.exec("/usr/bin/grep", [
+        "-F",
+        ` ${mountPoint} `,
+        "/proc/self/mountinfo",
+      ])
+    );
+    if (result.isErr()) {
+      return result;
+    }
+    const { exitCode } = result.value;
+    if (exitCode === 0) {
+      return new Ok(true);
+    }
+    if (exitCode === 1) {
+      return new Ok(false);
+    }
+    return new Err(
+      new Error(
+        `Mountinfo check for ${mountPoint} exited with ${exitCode}: ${result.value.stderr}`
+      )
+    );
   }
 }
 

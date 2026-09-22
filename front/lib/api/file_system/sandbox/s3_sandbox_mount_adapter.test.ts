@@ -393,7 +393,7 @@ describe("S3 sandbox mount adapter", () => {
     );
   });
 
-  test("refreshCredential restages fresh sessions without mounting", async () => {
+  test("refreshCredential happy ladder: stage fresh creds, then umount → mount-s3 → verify", async () => {
     const sandbox = makeSandbox();
     const adapter = new S3SandboxMountAdapter("bucket-x", [workloadTarget()]);
 
@@ -405,11 +405,209 @@ describe("S3 sandbox mount adapter", () => {
 
     expect(result.isOk()).toBe(true);
     expect(mockMintSandboxMountSession).toHaveBeenCalledTimes(1);
-    // Exactly one root exec: the credential restage. No dir/mkdir/mount.
-    expect(sandbox.execRoot).toHaveBeenCalledTimes(1);
+
+    // Sequence: [0] creds stage, [1] umount, [2] mount-s3, [3] verify.
+    // Staging strictly precedes the unmount (the E0 contract: a sandbox whose
+    // staging succeeded can always be remounted).
+    expect(sandbox.execRoot).toHaveBeenCalledTimes(4);
     expect(getRootCommandCall(sandbox.execRoot, 0)).toContain(
       "/run/dust-s3-sbx/mount-0.json"
     );
+    expect(getRootCommandCall(sandbox.execRoot, 1)).toBe(
+      "/usr/bin/umount /files/conversation-conv1"
+    );
+    expect(getRootCommandCall(sandbox.execRoot, 2)).toContain(
+      "/usr/bin/mount-s3"
+    );
+    expect(getRootCommandOpts(sandbox.execRoot, 2).envVars).toEqual({
+      AWS_CONFIG_FILE: "/run/dust-s3-sbx/aws-config",
+      AWS_PROFILE: "dust-sbx-mount-0",
+    });
+    expect(getRootCommandCall(sandbox.execRoot, 3)).toContain(
+      "/proc/self/mountinfo"
+    );
+
+    // No cold-start steps ride the wake path: no dir creation, no config
+    // re-stage (the config file persisted across the snapshot), no mkdir, no
+    // symlink.
+    const commands = sandbox.execRoot.mock.calls.map((call) =>
+      renderRootCommand(call[1] as RootCommand)
+    );
+    expect(
+      commands.some((command) => command.includes("/usr/bin/install"))
+    ).toBe(false);
+    expect(commands.some((command) => command.includes("aws-config"))).toBe(
+      false
+    );
+    expect(commands.some((command) => command.includes("/usr/bin/mkdir"))).toBe(
+      false
+    );
+  });
+
+  test("refreshCredential falls back to umount -l when plain umount is busy", async () => {
+    const sandbox = makeSandbox();
+    sandbox.execRoot = vi
+      .fn()
+      .mockResolvedValueOnce(successfulExec()) // creds stage
+      .mockResolvedValueOnce(
+        failedExec(32, "umount: /files/conversation-conv1: target is busy")
+      ) // plain umount EBUSY
+      .mockResolvedValueOnce(successfulExec()) // umount -l
+      .mockResolvedValueOnce(successfulExec()) // mount-s3
+      .mockResolvedValueOnce(successfulExec()); // verify
+    const adapter = new S3SandboxMountAdapter("bucket-x", [workloadTarget()]);
+
+    const result = await adapter.refreshCredential(
+      auth,
+      sandbox as never,
+      image
+    );
+
+    expect(result.isOk()).toBe(true);
+    expect(getRootCommandCall(sandbox.execRoot, 1)).toBe(
+      "/usr/bin/umount /files/conversation-conv1"
+    );
+    expect(getRootCommandCall(sandbox.execRoot, 2)).toBe(
+      "/usr/bin/umount -l /files/conversation-conv1"
+    );
+    expect(sandbox.execRoot).toHaveBeenCalledTimes(5);
+  });
+
+  test("refreshCredential continues when both umount forms fail but the mount is already gone", async () => {
+    const sandbox = makeSandbox();
+    sandbox.execRoot = vi
+      .fn()
+      .mockResolvedValueOnce(successfulExec()) // creds stage
+      .mockResolvedValueOnce(failedExec(32, "target is busy")) // plain umount
+      .mockResolvedValueOnce(failedExec(1, "not mounted")) // umount -l
+      .mockResolvedValueOnce(failedExec(1, "")) // mountinfo grep: absent
+      .mockResolvedValueOnce(successfulExec()) // mount-s3
+      .mockResolvedValueOnce(successfulExec()); // verify
+    const adapter = new S3SandboxMountAdapter("bucket-x", [workloadTarget()]);
+
+    const result = await adapter.refreshCredential(
+      auth,
+      sandbox as never,
+      image
+    );
+
+    expect(result.isOk()).toBe(true);
+    // The mountinfo check arbitrates the double unmount failure.
+    expect(getRootCommandCall(sandbox.execRoot, 3)).toContain(
+      "/usr/bin/grep -F ' /files/conversation-conv1 ' /proc/self/mountinfo"
+    );
+    expect(getRootCommandCall(sandbox.execRoot, 4)).toContain(
+      "/usr/bin/mount-s3"
+    );
+  });
+
+  test("refreshCredential errors when both umount forms fail with the mount still attached", async () => {
+    const sandbox = makeSandbox();
+    sandbox.execRoot = vi
+      .fn()
+      .mockResolvedValueOnce(successfulExec()) // creds stage
+      .mockResolvedValueOnce(failedExec(32, "target is busy")) // ladder 1: plain umount
+      .mockResolvedValueOnce(failedExec(1, "failed")) // ladder 1: umount -l
+      .mockResolvedValueOnce(successfulExec()) // ladder 1: grep PRESENT → Err
+      .mockResolvedValueOnce(failedExec(32, "target is busy")) // ladder 2 (retry): plain umount
+      .mockResolvedValueOnce(failedExec(1, "failed")) // ladder 2: umount -l
+      .mockResolvedValueOnce(successfulExec()); // ladder 2: grep PRESENT → Err
+    const adapter = new S3SandboxMountAdapter("bucket-x", [workloadTarget()]);
+
+    const result = await adapter.refreshCredential(
+      auth,
+      sandbox as never,
+      image
+    );
+
+    expect(result.isErr()).toBe(true);
+    if (result.isOk()) {
+      throw new Error("expected the attached-mount unmount failure to error");
+    }
+    expect(result.error.message).toContain("Could not unmount");
+    // stage + (umount, umount -l, grep) × 2 ladders — nothing ever mounts.
+    expect(sandbox.execRoot).toHaveBeenCalledTimes(7);
+    const commands = sandbox.execRoot.mock.calls.map((call) =>
+      renderRootCommand(call[1] as RootCommand)
+    );
+    expect(commands.some((command) => command.includes("mount-s3"))).toBe(
+      false
+    );
+  });
+
+  test("refreshCredential retries the whole ladder exactly once on failure", async () => {
+    const sandbox = makeSandbox();
+    sandbox.execRoot = vi
+      .fn()
+      .mockResolvedValueOnce(successfulExec()) // creds stage
+      .mockResolvedValueOnce(successfulExec()) // ladder 1: umount
+      .mockResolvedValueOnce(successfulExec()) // ladder 1: mount-s3
+      .mockResolvedValueOnce(failedExec(1, "")) // ladder 1: verify FAILS
+      .mockResolvedValueOnce(successfulExec()) // ladder 2: umount
+      .mockResolvedValueOnce(successfulExec()) // ladder 2: mount-s3
+      .mockResolvedValueOnce(successfulExec()); // ladder 2: verify
+    const adapter = new S3SandboxMountAdapter("bucket-x", [workloadTarget()]);
+
+    const result = await adapter.refreshCredential(
+      auth,
+      sandbox as never,
+      image
+    );
+
+    expect(result.isOk()).toBe(true);
+    expect(sandbox.execRoot).toHaveBeenCalledTimes(7);
+    // The retry re-runs the FULL ladder — its first command is a umount.
+    expect(getRootCommandCall(sandbox.execRoot, 4)).toBe(
+      "/usr/bin/umount /files/conversation-conv1"
+    );
+  });
+
+  test("refreshCredential gives up after exactly one retry", async () => {
+    const sandbox = makeSandbox();
+    sandbox.execRoot = vi
+      .fn()
+      .mockResolvedValueOnce(successfulExec()) // creds stage
+      .mockResolvedValueOnce(successfulExec()) // ladder 1: umount
+      .mockResolvedValueOnce(successfulExec()) // ladder 1: mount-s3
+      .mockResolvedValueOnce(failedExec(1, "")) // ladder 1: verify FAILS
+      .mockResolvedValueOnce(successfulExec()) // ladder 2: umount
+      .mockResolvedValueOnce(successfulExec()) // ladder 2: mount-s3
+      .mockResolvedValueOnce(failedExec(1, "")); // ladder 2: verify FAILS again
+    const adapter = new S3SandboxMountAdapter("bucket-x", [workloadTarget()]);
+
+    const result = await adapter.refreshCredential(
+      auth,
+      sandbox as never,
+      image
+    );
+
+    expect(result.isErr()).toBe(true);
+    if (result.isOk()) {
+      throw new Error("expected the double-failing ladder to error");
+    }
+    // stage + (umount, mount, verify) × 2 — no third attempt.
+    expect(sandbox.execRoot).toHaveBeenCalledTimes(7);
+  });
+
+  test("refreshCredential keeps the requestKill image class at wake without retrying it", async () => {
+    const sandbox = makeSandbox();
+    sandbox.execRoot = vi
+      .fn()
+      .mockResolvedValueOnce(successfulExec()) // creds stage
+      .mockResolvedValueOnce(successfulExec()) // umount
+      .mockResolvedValueOnce(failedExec(126, "permission denied")); // mount-s3
+    const adapter = new S3SandboxMountAdapter("bucket-x", [workloadTarget()]);
+
+    const result = await adapter.refreshCredential(
+      auth,
+      sandbox as never,
+      image
+    );
+
+    expect(result.isErr()).toBe(true);
+    // The image class is deterministic: one kill request, no retry ladder.
+    expect(sandbox.requestKill).toHaveBeenCalledTimes(1);
+    expect(sandbox.execRoot).toHaveBeenCalledTimes(3);
   });
 
   test("refreshCredential surfaces a restage failure", async () => {
