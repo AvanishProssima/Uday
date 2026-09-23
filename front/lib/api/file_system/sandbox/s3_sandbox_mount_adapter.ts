@@ -40,6 +40,20 @@ const REPLICA_CREDENTIALS_DIRECTORY = "/run/dust-s3-sbx-state";
 const MOUNT_S3_PATH = "/usr/bin/mount-s3";
 
 /**
+ * One entry per staging root: which root each profile's payloads land in and
+ * who owns it (must be readable by the mounting user — see the roots' doc
+ * above). Drives both the directory-creation pass and the per-root AWS-config
+ * staging in setup.
+ */
+const STAGING_ROOTS: ReadonlyArray<{
+  path: string;
+  owner: "root" | "dust-state";
+}> = [
+  { path: CREDENTIALS_DIRECTORY, owner: "root" },
+  { path: REPLICA_CREDENTIALS_DIRECTORY, owner: "dust-state" },
+];
+
+/**
  * Mountpoint-for-S3 is unavailable in the image despite the s3fuse capability
  * being declared — the registry and the image contents disagree. The sandbox
  * is requested killed so the next access recreates it (the GCS
@@ -109,6 +123,23 @@ export type S3MountTarget = {
   mountProfile: S3MountProfile;
   /** Identifies the mount in the AssumeRole RoleSessionName (E1's builder). */
   nameTarget: SandboxMountSessionNameTarget;
+};
+
+/**
+ * Everything one target's mount operations need, bundled for the mount /
+ * verify / wake-ladder helpers: the execution environment, the bucket region,
+ * the per-sandbox logger, the target with its global profile index, and the
+ * running phase — "s3.mount" on cold-start setup, "s3.remount" on the wake
+ * ladder (only the trace phase and log wording differ).
+ */
+type S3MountOperationContext = {
+  auth: Authenticator;
+  sandbox: SandboxResource;
+  region: string;
+  target: S3MountTarget;
+  targetIndex: number;
+  childLogger: Logger;
+  phase: "s3.mount" | "s3.remount";
 };
 
 /** The AWS credential_process JSON E0 live-proved against mount-s3 (Version 1 shape). */
@@ -324,28 +355,73 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
   }
 
   /**
-   * Run one target's mount-s3 command (setup or wake remount) and interpret
-   * its exit: 126/127 is the image-unavailability class (capability declared,
-   * binary missing) — request sandbox recreation; any other nonzero exit
-   * surfaces the daemon's stderr.
+   * The shared head of setup and refreshCredential: the per-sandbox logger,
+   * the mint inputs (role ARN + optional foundation CMK), and one freshly
+   * minted, atomically staged session per target (concurrent — the mints are
+   * independent). On the wake path this runs BEFORE any unmount, so a
+   * sandbox whose staging succeeded can always be remounted.
    */
-  private async runMountCommand({
-    auth,
-    sandbox,
-    region,
-    target,
-    targetIndex,
-    childLogger,
-    phase,
-  }: {
-    auth: Authenticator;
-    sandbox: SandboxResource;
-    region: string;
-    target: S3MountTarget;
-    targetIndex: number;
-    childLogger: Logger;
-    phase: "s3.mount" | "s3.remount";
-  }): Promise<Result<void, Error>> {
+  private async mintAndStageSessions(
+    auth: Authenticator,
+    sandbox: SandboxResource
+  ): Promise<
+    Result<{ childLogger: Logger; sessions: SandboxMountSession[] }, Error>
+  > {
+    const workspaceId = auth.getNonNullableWorkspace().sId;
+    const childLogger = logger.child({
+      sandboxId: sandbox.sId,
+      workspaceId,
+      bucket: this.bucket,
+      prefixes: this.targets.map((t) => t.s3Prefix),
+    });
+
+    const mintInputsResult = await this.resolveMintInputs(childLogger);
+    if (mintInputsResult.isErr()) {
+      return mintInputsResult;
+    }
+    const { roleArn, kmsKeyArn } = mintInputsResult.value;
+
+    const sessionResults = await concurrentExecutor(
+      this.targets.map((target, index) => ({ target, index })),
+      ({ target, index }) =>
+        this.mintAndStageSession({
+          auth,
+          sandbox,
+          roleArn,
+          kmsKeyArn,
+          target,
+          targetIndex: index,
+          workspaceId,
+          childLogger,
+        }),
+      { concurrency: this.targets.length }
+    );
+    const sessions: SandboxMountSession[] = [];
+    for (const result of sessionResults) {
+      if (result.isErr()) {
+        childLogger.error(
+          { err: result.error },
+          "S3 sandbox mount: session minting or staging failed"
+        );
+        return result;
+      }
+      sessions.push(result.value);
+    }
+    return new Ok({ childLogger, sessions });
+  }
+
+  /**
+   * Run one target's mount-s3 command (cold-start setup or wake remount, per
+   * the context's phase) and interpret its exit: 126/127 is the
+   * image-unavailability class (capability declared, binary missing) —
+   * request sandbox recreation; any other nonzero exit surfaces the
+   * daemon's stderr.
+   */
+  private async runMountCommand(
+    ctx: S3MountOperationContext
+  ): Promise<Result<void, Error>> {
+    const { auth, sandbox, region, target, targetIndex, childLogger, phase } =
+      ctx;
     const mountPoint = target.sandboxMountPoint;
     const duringWake = phase === "s3.remount";
     const execOpts =
@@ -397,19 +473,10 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
     return new Ok(undefined);
   }
 
-  private async verifyMount({
-    auth,
-    sandbox,
-    target,
-    childLogger,
-    duringWake,
-  }: {
-    auth: Authenticator;
-    sandbox: SandboxResource;
-    target: S3MountTarget;
-    childLogger: Logger;
-    duringWake: boolean;
-  }): Promise<Result<void, Error>> {
+  private async verifyMount(
+    ctx: S3MountOperationContext
+  ): Promise<Result<void, Error>> {
+    const { auth, sandbox, target, childLogger, phase } = ctx;
     const mountPoint = target.sandboxMountPoint;
     const verifyResult = await sandbox.execRoot(
       auth,
@@ -419,7 +486,7 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       return verifyResult;
     }
     if (verifyResult.value.exitCode !== 0) {
-      const msg = `S3 mount verification failed for ${mountPoint}${duringWake ? " after wake remount" : ""}: ${verifyResult.value.stderr}`;
+      const msg = `S3 mount verification failed for ${mountPoint}${phase === "s3.remount" ? " after wake remount" : ""}: ${verifyResult.value.stderr}`;
       childLogger.error({ stderr: verifyResult.value.stderr, mountPoint }, msg);
       return new Err(new Error(msg));
     }
@@ -434,41 +501,17 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
     if (!image.hasCapability("s3fuse")) {
       return new Ok(undefined);
     }
-    const { bucket, targets } = this;
+    const { targets } = this;
     if (targets.length === 0) {
       return new Ok(undefined);
     }
 
-    const workspaceId = auth.getNonNullableWorkspace().sId;
-    const childLogger = logger.child({
-      sandboxId: sandbox.sId,
-      workspaceId,
-      bucket,
-      prefixes: targets.map((t) => t.s3Prefix),
-    });
-
     // 1. Staging roots, one per profile in use (root-owned for workload
     // targets; dust-state-owned for replica targets — the mounting user must
     // be able to read its credentials, the workload uid must not).
-    const stagingRoots = [
-      ...(targets.some((t) => t.mountProfile === "workload")
-        ? [
-            {
-              path: CREDENTIALS_DIRECTORY,
-              owner: "root" as const,
-            },
-          ]
-        : []),
-      ...(targets.some((t) => t.mountProfile === "pod_state_replica")
-        ? [
-            {
-              path: REPLICA_CREDENTIALS_DIRECTORY,
-              owner: "dust-state" as const,
-            },
-          ]
-        : []),
-    ];
-    for (const { path, owner } of stagingRoots) {
+    for (const { path, owner } of STAGING_ROOTS.filter((root) =>
+      targets.some((t) => stagingRootForProfile(t.mountProfile) === root.path)
+    )) {
       const dirResult = await sandbox.execRoot(
         auth,
         rootCommand.exec("/usr/bin/install", [
@@ -494,38 +537,15 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
 
     // 2-3. Mint and stage one prefix-scoped session per target (one mint per
     // target per mount event, the per-target blast-radius model).
-    const mintInputsResult = await this.resolveMintInputs(childLogger);
-    if (mintInputsResult.isErr()) {
-      return mintInputsResult;
+    const minted = await this.mintAndStageSessions(auth, sandbox);
+    if (minted.isErr()) {
+      return minted;
     }
-    const { roleArn, kmsKeyArn } = mintInputsResult.value;
-
-    const sessionResults = await concurrentExecutor(
-      targets.map((target, index) => ({ target, index })),
-      ({ target, index }) =>
-        this.mintAndStageSession({
-          auth,
-          sandbox,
-          roleArn,
-          kmsKeyArn,
-          target,
-          targetIndex: index,
-          workspaceId,
-          childLogger,
-        }),
-      { concurrency: targets.length }
-    );
-    const mintFailure = sessionResults.find((result) => result.isErr());
-    if (mintFailure?.isErr()) {
-      return mintFailure;
-    }
+    const { childLogger, sessions } = minted.value;
 
     // 4. Stage the generated AWS config per staging root in use.
     const region = fileStorageConfig.getAwsRegion();
-    for (const stagingRoot of [
-      CREDENTIALS_DIRECTORY,
-      REPLICA_CREDENTIALS_DIRECTORY,
-    ]) {
+    for (const { path: stagingRoot, owner } of STAGING_ROOTS) {
       const indicesInRoot = targets
         .map((target, index) => ({ target, index }))
         .filter(
@@ -541,7 +561,7 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
         buildAtomicStageCommand(
           awsConfigPathInRoot(stagingRoot),
           stagingRoot,
-          stagingRoot === REPLICA_CREDENTIALS_DIRECTORY ? "dust-state" : "root"
+          owner
         ),
         {
           stdin: buildAwsConfigFileContent({
@@ -567,6 +587,16 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
     const mountResults = await concurrentExecutor(
       targets.map((target, index) => ({ target, index })),
       async ({ target, index }) => {
+        const ctx: S3MountOperationContext = {
+          auth,
+          sandbox,
+          region,
+          target,
+          targetIndex: index,
+          childLogger,
+          phase: "s3.mount",
+        };
+
         const mkdirResult = await sandbox.execRoot(
           auth,
           rootCommand.exec("/usr/bin/mkdir", ["-p", target.sandboxMountPoint])
@@ -582,26 +612,12 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
           );
         }
 
-        const mountResult = await this.runMountCommand({
-          auth,
-          sandbox,
-          region,
-          target,
-          targetIndex: index,
-          childLogger,
-          phase: "s3.mount",
-        });
+        const mountResult = await this.runMountCommand(ctx);
         if (mountResult.isErr()) {
           return mountResult;
         }
 
-        const verifyResult = await this.verifyMount({
-          auth,
-          sandbox,
-          target,
-          childLogger,
-          duringWake: false,
-        });
+        const verifyResult = await this.verifyMount(ctx);
         if (verifyResult.isErr()) {
           return verifyResult;
         }
@@ -639,11 +655,9 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       return firstError;
     }
 
-    const expirations = sessionResults
-      .map((result) =>
-        result.isOk() ? result.value.expiration.toISOString() : null
-      )
-      .filter((value): value is string => value !== null);
+    const expirations = sessions.map((session) =>
+      session.expiration.toISOString()
+    );
     childLogger.info(
       { mountPoints: targets.map((t) => t.sandboxMountPoint), expirations },
       "S3 sandbox mount: all targets mounted successfully"
@@ -678,52 +692,20 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
     if (!image.hasCapability("s3fuse")) {
       return new Ok(undefined);
     }
-    const { bucket, targets } = this;
+    const { targets } = this;
     if (targets.length === 0) {
       return new Ok(undefined);
     }
-
-    const workspaceId = auth.getNonNullableWorkspace().sId;
-    const childLogger = logger.child({
-      sandboxId: sandbox.sId,
-      workspaceId,
-      bucket,
-      prefixes: targets.map((t) => t.s3Prefix),
-    });
-
-    const mintInputsResult = await this.resolveMintInputs(childLogger);
-    if (mintInputsResult.isErr()) {
-      return mintInputsResult;
-    }
-    const { roleArn, kmsKeyArn } = mintInputsResult.value;
 
     // Fresh sessions are staged BEFORE any unmount so a sandbox whose
     // staging succeeds can always be remounted, even if the old mount is
     // wedged (staging never disturbs the running mount — the daemon reads
     // credentials at mount time only).
-    const stageResults = await concurrentExecutor(
-      targets.map((target, index) => ({ target, index })),
-      ({ target, index }) =>
-        this.mintAndStageSession({
-          auth,
-          sandbox,
-          roleArn,
-          kmsKeyArn,
-          target,
-          targetIndex: index,
-          workspaceId,
-          childLogger,
-        }),
-      { concurrency: targets.length }
-    );
-    const stageFailure = stageResults.find((result) => result.isErr());
-    if (stageFailure?.isErr()) {
-      childLogger.error(
-        { err: stageFailure.error },
-        "S3 sandbox mount: credential restage failed"
-      );
-      return stageFailure;
+    const minted = await this.mintAndStageSessions(auth, sandbox);
+    if (minted.isErr()) {
+      return minted;
     }
+    const { childLogger, sessions } = minted.value;
 
     // The remount ladders run concurrently — independent mount points, one
     // daemon each.
@@ -738,6 +720,7 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
           target,
           targetIndex: index,
           childLogger,
+          phase: "s3.remount",
         }),
       { concurrency: targets.length }
     );
@@ -753,8 +736,8 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
     childLogger.info(
       {
         mountPoints: targets.map((t) => t.sandboxMountPoint),
-        expirations: stageResults.map((result) =>
-          result.isOk() ? result.value.expiration.toISOString() : null
+        expirations: sessions.map((session) =>
+          session.expiration.toISOString()
         ),
       },
       "S3 sandbox mount: fresh sessions staged and every mount remounted"
@@ -769,21 +752,10 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
    * E0's load-test hardening (one unattributable daemon death during the
    * holder cascade; verify + one retry closes that class).
    */
-  private async remountTarget({
-    auth,
-    sandbox,
-    region,
-    target,
-    targetIndex,
-    childLogger,
-  }: {
-    auth: Authenticator;
-    sandbox: SandboxResource;
-    region: string;
-    target: S3MountTarget;
-    targetIndex: number;
-    childLogger: Logger;
-  }): Promise<Result<void, Error>> {
+  private async remountTarget(
+    ctx: S3MountOperationContext
+  ): Promise<Result<void, Error>> {
+    const { auth, sandbox, target, childLogger } = ctx;
     const mountPoint = target.sandboxMountPoint;
 
     // Plain umount first. Held fds make it fail EBUSY (exit 32); the lazy
@@ -798,6 +770,12 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       return umountResult;
     }
     if (umountResult.value.exitCode !== 0) {
+      // The #22 annotation words this fallback as "umount -l on EBUSY" — the
+      // observed cause (held fds) — but the ladder deliberately falls back on
+      // ANY plain-umount failure: the mountinfo arbitration below makes the
+      // superset safe (already detached = benign continue, still attached =
+      // error), while an EBUSY-only gate would turn any other transient
+      // umount failure into a hard ladder failure.
       const lazyResult = await sandbox.execRoot(
         auth,
         rootCommand.exec("/usr/bin/umount", ["-l", mountPoint])
@@ -831,37 +809,18 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       }
     }
 
-    const mountResult = await this.runMountCommand({
-      auth,
-      sandbox,
-      region,
-      target,
-      targetIndex,
-      childLogger,
-      phase: "s3.remount",
-    });
+    const mountResult = await this.runMountCommand(ctx);
     if (mountResult.isErr()) {
       return mountResult;
     }
 
-    return this.verifyMount({
-      auth,
-      sandbox,
-      target,
-      childLogger,
-      duringWake: true,
-    });
+    return this.verifyMount(ctx);
   }
 
-  private async remountTargetWithRetry(args: {
-    auth: Authenticator;
-    sandbox: SandboxResource;
-    region: string;
-    target: S3MountTarget;
-    targetIndex: number;
-    childLogger: Logger;
-  }): Promise<Result<void, Error>> {
-    const first = await this.remountTarget(args);
+  private async remountTargetWithRetry(
+    ctx: S3MountOperationContext
+  ): Promise<Result<void, Error>> {
+    const first = await this.remountTarget(ctx);
     if (first.isOk()) {
       return first;
     }
@@ -871,11 +830,11 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
     if (first.error instanceof S3MountToolUnavailableError) {
       return first;
     }
-    args.childLogger.warn(
-      { err: first.error, mountPoint: args.target.sandboxMountPoint },
+    ctx.childLogger.warn(
+      { err: first.error, mountPoint: ctx.target.sandboxMountPoint },
       "S3 sandbox mount: wake remount ladder failed once — retrying once (E0 hardening)"
     );
-    return this.remountTarget(args);
+    return this.remountTarget(ctx);
   }
 
   /** grep semantics: exit 0 = the mount entry is present, 1 = absent; anything else is an error. */
@@ -996,12 +955,14 @@ export function buildS3MountCommand({
 
 /**
  * Verify a mount: the mountinfo entry proves the FUSE mount is attached, and
- * the probe listing forces a real request through the daemon — proving the
- * staged credentials and the session policy's prefix scope (the ListBucket
- * condition). It does NOT exercise the KMS pair: a listing makes no kms call,
- * so write-path crypto is only proven by E4's live mount test. Replica mounts
- * are invisible to root, so their probe runs as dust-state (the mountinfo
- * grep stays root — kernel state is world-readable).
+ * the probe listing forces a real request through the daemon with the staged
+ * credentials — exercising the session policy's ListBucket condition. A
+ * positive listing shows the prefix is reachable, NOT that the scope is
+ * bounded (only E1's negative battery proves containment). It does NOT
+ * exercise the KMS pair: a listing makes no kms call, so write-path crypto
+ * is only proven by E4's live mount test. Replica mounts are invisible to
+ * root, so their probe runs as dust-state (the mountinfo grep stays root —
+ * kernel state is world-readable).
  */
 function buildMountVerifyCommand(target: S3MountTarget): RootCommand {
   const { sandboxMountPoint: mountPoint, mountProfile } = target;
