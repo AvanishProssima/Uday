@@ -760,6 +760,19 @@ const config = {
       "DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN"
     );
   },
+  // Optional ARN of the foundation KMS key encrypting the private-uploads
+  // bucket (SSE-KMS). REQUIRED for S3 sandbox mounts to WRITE: the minted
+  // session policy must carry the unconditional kms pair or every PutObject
+  // dies in the policy intersection (E1 battery lesson, #21). Read by the S3
+  // sandbox mount adapter (E2, #22), which warns loudly when the s3fuse
+  // capability is present but this is unset. TF/task-def wiring lands with
+  // E4's roll; deliberately NOT in env_check.ts until then (unset is the
+  // dormant default — the DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN precedent).
+  getOptionalSandboxStorageKmsKeyArn: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable(
+      "DUST_SANDBOX_STORAGE_KMS_KEY_ARN"
+    );
+  },
   getGoogleCloudProjectId: (): string => {
     return EnvironmentConfig.getEnvVariable("GOOGLE_CLOUD_PROJECT_ID");
   },
