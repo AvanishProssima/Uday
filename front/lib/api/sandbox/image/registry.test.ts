@@ -107,6 +107,19 @@ describe("sandbox image registry", () => {
     expect(image.hasCapability("s3fuse")).toBe(true);
   });
 
+  test("network policy allowlists both mount backends' endpoints", () => {
+    // A registered fuse capability is only exercisable if the E2B-level
+    // allowOut list carries that backend's root-dialed endpoints (the E2B
+    // provider enforces this at create; the in-sandbox proxy path is
+    // separate). The pairing tripwire for the dual-capability pin above —
+    // a fuse stack without its endpoint fails here (G1, reviewer round on
+    // PR #281).
+    const allowlist = getDustBaseImage().network.allowlist ?? [];
+    expect(allowlist).toContain("storage.googleapis.com");
+    expect(allowlist).toContain("s3.ap-southeast-2.amazonaws.com");
+    expect(allowlist).toContain("*.s3.ap-southeast-2.amazonaws.com");
+  });
+
   test("creates the dormant proxied user and shared-path permissions", () => {
     const operations = getDustBaseImageOperations();
     const runCommands = getRunCommands(operations);

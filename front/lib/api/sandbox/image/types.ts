@@ -117,6 +117,14 @@ export const PROXY_ONLY_NETWORK_POLICY: NetworkPolicy = {
   allowlist: [
     // GCS — gcsfuse mounts run as root
     "storage.googleapis.com",
+    // S3 — mount-s3 mounts run as root (E4, #24): the regional endpoint in
+    // both addressing forms (path-style and virtual-host <bucket>.s3.…).
+    // Region pinned to the deployment's ap-southeast-2 like the egress IPs
+    // below (D6 single-region); a region change is a coordinated edit here.
+    // Root-direct egress only — uid-1003 traffic is redirected wholesale to
+    // the forwarder, whose allowlist is separate.
+    "s3.ap-southeast-2.amazonaws.com",
+    "*.s3.ap-southeast-2.amazonaws.com",
     // Datadog EU — sandbox telemetry runs as root
     "http-intake.logs.datadoghq.eu",
     "api.datadoghq.eu",
