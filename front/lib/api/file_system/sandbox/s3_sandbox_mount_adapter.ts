@@ -243,7 +243,18 @@ function workloadMountEnvVars(targetIndex: number): Record<string, string> {
 export class S3SandboxMountAdapter implements SandboxMountAdapter {
   constructor(
     private readonly bucket: string,
-    private readonly targets: ReadonlyArray<S3MountTarget>
+    private readonly targets: ReadonlyArray<S3MountTarget>,
+    /**
+     * Optional AssumeRole DurationSeconds override for every mint. Unset in
+     * production (the token module's 12h default — the front task role is
+     * unchained). Needed by host-side verification batteries: their ambient
+     * principal is itself an assumed-role session, and AWS caps chained
+     * AssumeRole at 3600s (E1 live lesson), so the 43200 default fails with
+     * ValidationError there. Also arms sub-hour sessions for
+     * expire-during-pause testing (STS floor 900s). Validation stays in the
+     * token module — the single bounds authority.
+     */
+    private readonly sessionDurationSeconds?: number
   ) {
     if (targets.length > 4) {
       throw new Error(
@@ -316,6 +327,7 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
           bucket: this.bucket,
           prefixes: [{ prefix: target.s3Prefix, readOnly: target.readOnly }],
           kmsKeyArn,
+          durationSeconds: this.sessionDurationSeconds,
           roleSessionName: buildSandboxMountRoleSessionName({
             workspaceId,
             target: target.nameTarget,

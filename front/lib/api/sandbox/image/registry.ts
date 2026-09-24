@@ -24,8 +24,8 @@ import { Err, Ok } from "@app/types/shared/result";
 import fs from "fs";
 import path from "path";
 
-const DUST_BEDROCK_IMAGE_VERSION = "1.10.0";
-const DUST_BASE_IMAGE_VERSION = "0.8.59";
+const DUST_BEDROCK_IMAGE_VERSION = "1.11.0";
+const DUST_BASE_IMAGE_VERSION = "0.8.60";
 const DSBX_CLI_VERSION = "0.1.38";
 // Identity, not coverage list: agent-proxied is a specific Linux user. The
 // nftables ruleset covers SANDBOX_UNTRUSTED_UIDS as a set; reordering that
@@ -800,7 +800,13 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     runtime: "system",
     isDustTool: true,
   })
+  // Dual-capability transition image (E4, #24): gcsfuse stays — production
+  // sandboxes mount GCS through it and the tree still selects the GCS
+  // backend — while mount-s3 ships beside it for the S3 mount adapter. The
+  // s3fuse tag is inert in production until the backend cutover constructs
+  // the S3 adapter; keep BOTH until that flip completes.
   .withCapability("gcsfuse")
+  .withCapability("s3fuse")
   .withResources({ vcpu: 2, memoryMb: 2048 })
   .withNetwork(PROXY_ONLY_NETWORK_POLICY)
   .setWorkdir("/home/agent")

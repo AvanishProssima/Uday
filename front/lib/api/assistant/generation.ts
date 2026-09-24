@@ -253,7 +253,11 @@ function constructComputerEnableForFilesPrompt(): string {
   return (
     "You must enable the Computer skill proactively as soon as the user uploads files, " +
     "especially PDFs, spreadsheets, archives, or other files that require inspection, " +
-    "text extraction, code execution, or file manipulation."
+    "text extraction, code execution, or file manipulation. " +
+    // Honest wake semantics (E4, #22): mounts are replaced on resume, so
+    // handles opened before a pause are not guaranteed to survive it —
+    // re-opening is always correct. Conservative for the GCS path too.
+    "If the Computer was paused or idle for an extended period, re-open files rather than reusing handles opened before the pause."
   );
 }
 

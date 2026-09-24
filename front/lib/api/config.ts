@@ -746,6 +746,28 @@ const config = {
       "SBX_GCP_ARTIFACT_REGISTRY"
     );
   },
+  // ECR path for sandbox template builds (E4, #24) — the fromAWSRegistry
+  // counterpart of the GCP pair above. SBX_AWS_ECR_REGISTRY carries the full
+  // registry + repository path (…amazonaws.com/dust/sbx-bedrock); the two
+  // key getters carry the dedicated E2B pull-only IAM user's LONG-LIVED key
+  // (fromAWSRegistry has no session-token support). Deliberately a separate
+  // namespace from the ambient AWS_* chain: a host running the verification
+  // battery carries deploy-role STS credentials for minting AND this pull
+  // key at once. Selection is by presence (sandbox_image_build.ts): AWS when
+  // SBX_AWS_ECR_REGISTRY is set, else the unchanged GCP path.
+  getSandboxAwsEcrRegistry: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("SBX_AWS_ECR_REGISTRY");
+  },
+  getSandboxAwsEcrAccessKeyId: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable(
+      "SBX_AWS_ECR_ACCESS_KEY_ID"
+    );
+  },
+  getSandboxAwsEcrSecretAccessKey: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable(
+      "SBX_AWS_ECR_SECRET_ACCESS_KEY"
+    );
+  },
   // Optional explicit ARN of the IAM role assumed (STS AssumeRole) to mint
   // per-mount, prefix-scoped sandbox storage sessions (E1, issue #21). When
   // unset, the ARN is constructed from the caller account via

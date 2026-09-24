@@ -6,9 +6,11 @@ import {
 } from "@app/lib/api/sandbox/image";
 import {
   buildSandboxImage,
+  createAWSRegistryFactory,
   createGCPRegistryFactory,
   templateExists,
 } from "@app/lib/api/sandbox/providers/e2b_template";
+import fileStorageConfig from "@app/lib/file_storage/config";
 import logger from "@app/logger/logger";
 import * as fs from "fs";
 import * as readline from "readline";
@@ -103,16 +105,35 @@ async function buildImage(args: BuildArgs): Promise<void> {
   );
 
   const usesDockerBase = sandboxImage.baseImage.type === "docker";
-  if (usesDockerBase && !dockerRegistry) {
+
+  // Registry selection by presence (E4, #24): the AWS ECR path when
+  // SBX_AWS_ECR_REGISTRY is set, else the unchanged GCP Artifact Registry
+  // path. Never both — the transition keeps the two registries in lockstep
+  // by version constants, not by racing factories.
+  const awsEcrRegistry = config.getSandboxAwsEcrRegistry();
+  const awsEcrAccessKeyId = config.getSandboxAwsEcrAccessKeyId();
+  const awsEcrSecretAccessKey = config.getSandboxAwsEcrSecretAccessKey();
+
+  if (usesDockerBase && !dockerRegistry && awsEcrRegistry === undefined) {
     logger.error(
       { imageName },
-      "Image uses Docker base. Please provide --docker-registry option or set SBX_GCP_ARTIFACT_REGISTRY env var"
+      "Image uses Docker base. Please provide --docker-registry option or set SBX_GCP_ARTIFACT_REGISTRY env var (GCP path), or set SBX_AWS_ECR_REGISTRY for the ECR path"
     );
     process.exit(1);
   }
 
+  if (usesDockerBase && awsEcrRegistry !== undefined) {
+    if (!awsEcrAccessKeyId || !awsEcrSecretAccessKey) {
+      logger.error(
+        { imageName },
+        "SBX_AWS_ECR_REGISTRY is set but the E2B pull key is incomplete — set both SBX_AWS_ECR_ACCESS_KEY_ID and SBX_AWS_ECR_SECRET_ACCESS_KEY (the E2B template-builder ECR pull user's key; fromAWSRegistry takes no session token)"
+      );
+      process.exit(1);
+    }
+  }
+
   const serviceAccountPath = config.getSandboxGcpArtifactServiceAccountPath();
-  if (usesDockerBase && !serviceAccountPath) {
+  if (usesDockerBase && awsEcrRegistry === undefined && !serviceAccountPath) {
     logger.error(
       { imageName },
       "Image uses Docker base. Please set SBX_GCP_ARTIFACT_SERVICE_ACCOUNT env var to the path of your GCP service account JSON file"
@@ -120,7 +141,7 @@ async function buildImage(args: BuildArgs): Promise<void> {
     process.exit(1);
   }
 
-  if (usesDockerBase && serviceAccountPath) {
+  if (usesDockerBase && awsEcrRegistry === undefined && serviceAccountPath) {
     if (!fs.existsSync(serviceAccountPath)) {
       logger.error({ serviceAccountPath }, "Service account file not found");
       process.exit(1);
@@ -141,14 +162,23 @@ async function buildImage(args: BuildArgs): Promise<void> {
       tag,
       usesDockerBase,
       dockerRegistry: usesDockerBase ? dockerRegistry : "N/A",
+      awsEcrRegistry: usesDockerBase ? (awsEcrRegistry ?? null) : null,
     },
     "Building sandbox image"
   );
 
   const dockerRegistryFactory =
-    usesDockerBase && serviceAccountPath
-      ? createGCPRegistryFactory(dockerRegistry, serviceAccountPath)
-      : undefined;
+    usesDockerBase && awsEcrRegistry !== undefined
+      ? createAWSRegistryFactory(awsEcrRegistry, {
+          accessKeyId: awsEcrAccessKeyId as string,
+          secretAccessKey: awsEcrSecretAccessKey as string,
+          // The ECR repo lives in the deployment's AWS region — the same
+          // single-region concept every other AWS consumer reads.
+          region: fileStorageConfig.getAwsRegion(),
+        })
+      : usesDockerBase && serviceAccountPath
+        ? createGCPRegistryFactory(dockerRegistry, serviceAccountPath)
+        : undefined;
 
   const result = await buildSandboxImage(sandboxImage, imageId, {
     skipCache,

@@ -156,10 +156,11 @@ export interface ToolManifest {
  * The Docker image must actually have the corresponding tooling installed. The capability tag tells
  * orchestration it is safe to attempt the feature.
  *
- * `s3fuse` (Mountpoint-for-S3) is declared by NO production image yet: E4
- * (#24) registers it when mount-s3 actually ships in the image. Until then
- * the S3 mount adapter stays dormant — capability gating is its only
- * production safety (E2, #22).
+ * `s3fuse` (Mountpoint-for-S3) is registered on dust-base since E4 (#24),
+ * alongside gcsfuse — the dual-tool transition image carries both binaries.
+ * Inert in production until the file-system backend cutover constructs the
+ * S3 mount adapter; capability gating remains that adapter's safety rail
+ * (E2, #22).
  */
 export type SandboxCapability = "gcsfuse" | "s3fuse";
 

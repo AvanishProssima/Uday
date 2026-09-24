@@ -310,6 +310,55 @@ describe("S3 sandbox mount adapter", () => {
     });
   });
 
+  test("sessionDurationSeconds override reaches the mint (chained-battery cap, E4)", async () => {
+    const sandbox = makeSandbox();
+    const adapter = new S3SandboxMountAdapter(
+      "bucket-x",
+      [workloadTarget()],
+      900
+    );
+
+    const result = await adapter.setup(auth, sandbox as never, image);
+
+    expect(result.isOk()).toBe(true);
+    expect(mockMintSandboxMountSession).toHaveBeenCalledTimes(1);
+    expect(mockMintSandboxMountSession.mock.calls[0][0].durationSeconds).toBe(
+      900
+    );
+  });
+
+  test("sessionDurationSeconds override reaches the wake-path mint too", async () => {
+    const sandbox = makeSandbox();
+    const adapter = new S3SandboxMountAdapter(
+      "bucket-x",
+      [workloadTarget()],
+      3600
+    );
+
+    const result = await adapter.refreshCredential(
+      auth,
+      sandbox as never,
+      image
+    );
+
+    expect(result.isOk()).toBe(true);
+    expect(mockMintSandboxMountSession.mock.calls[0][0].durationSeconds).toBe(
+      3600
+    );
+  });
+
+  test("unset sessionDurationSeconds defers to the token module default", async () => {
+    const sandbox = makeSandbox();
+    const adapter = new S3SandboxMountAdapter("bucket-x", [workloadTarget()]);
+
+    const result = await adapter.setup(auth, sandbox as never, image);
+
+    expect(result.isOk()).toBe(true);
+    expect(
+      mockMintSandboxMountSession.mock.calls[0][0].durationSeconds
+    ).toBeUndefined();
+  });
+
   test("setup omits kmsKeyArn and still mints when the CMK is unset", async () => {
     // EnvironmentConfig caches positive env reads process-wide, so the unset
     // arm is exercised by mocking the config getter (the adapter's actual
