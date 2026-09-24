@@ -11,7 +11,6 @@ import {
   type DockerRegistryFactory,
   templateExists,
 } from "@app/lib/api/sandbox/providers/e2b_template";
-import fileStorageConfig from "@app/lib/file_storage/config";
 import logger from "@app/logger/logger";
 import * as fs from "fs";
 import * as readline from "readline";
@@ -113,8 +112,10 @@ async function buildImage(args: BuildArgs): Promise<void> {
   // by version constants, not by racing factories.
   const awsEcrRegistry = config.getSandboxAwsEcrRegistry();
   const usesAwsEcr = awsEcrRegistry !== undefined;
+  // The GCP Artifact Registry path: a docker-base image not on the ECR path.
+  const usesGcpPath = usesDockerBase && !usesAwsEcr;
 
-  if (usesDockerBase && !dockerRegistry && !usesAwsEcr) {
+  if (usesGcpPath && !dockerRegistry) {
     logger.error(
       { imageName },
       "Image uses Docker base. Please provide --docker-registry option or set SBX_GCP_ARTIFACT_REGISTRY env var (GCP path), or set SBX_AWS_ECR_REGISTRY for the ECR path"
@@ -123,7 +124,7 @@ async function buildImage(args: BuildArgs): Promise<void> {
   }
 
   const serviceAccountPath = config.getSandboxGcpArtifactServiceAccountPath();
-  if (usesDockerBase && !usesAwsEcr && !serviceAccountPath) {
+  if (usesGcpPath && !serviceAccountPath) {
     logger.error(
       { imageName },
       "Image uses Docker base. Please set SBX_GCP_ARTIFACT_SERVICE_ACCOUNT env var to the path of your GCP service account JSON file"
@@ -131,7 +132,7 @@ async function buildImage(args: BuildArgs): Promise<void> {
     process.exit(1);
   }
 
-  if (usesDockerBase && !usesAwsEcr && serviceAccountPath) {
+  if (usesGcpPath && serviceAccountPath) {
     if (!fs.existsSync(serviceAccountPath)) {
       logger.error({ serviceAccountPath }, "Service account file not found");
       process.exit(1);
@@ -170,14 +171,24 @@ async function buildImage(args: BuildArgs): Promise<void> {
       );
       process.exit(1);
     }
+    // The ECR repo lives in the deployment's AWS region — the same
+    // single-region concept every other AWS consumer reads. Pre-flighted
+    // so a missing AWS_REGION exits with guidance instead of the getter's
+    // throw.
+    const awsRegion = process.env.AWS_REGION;
+    if (!awsRegion) {
+      logger.error(
+        { imageName },
+        "SBX_AWS_ECR_REGISTRY is set but AWS_REGION is not — set it to the deployment's region (the ECR repo and every other AWS consumer read it)"
+      );
+      process.exit(1);
+    }
     dockerRegistryFactory = createAWSRegistryFactory(awsEcrRegistry, {
       accessKeyId: awsEcrAccessKeyId,
       secretAccessKey: awsEcrSecretAccessKey,
-      // The ECR repo lives in the deployment's AWS region — the same
-      // single-region concept every other AWS consumer reads.
-      region: fileStorageConfig.getAwsRegion(),
+      region: awsRegion,
     });
-  } else if (usesDockerBase && serviceAccountPath) {
+  } else if (usesGcpPath && serviceAccountPath) {
     dockerRegistryFactory = createGCPRegistryFactory(
       dockerRegistry,
       serviceAccountPath

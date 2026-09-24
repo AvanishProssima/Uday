@@ -24,7 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcsfuse \
 
 # Mountpoint for Amazon S3 (mount-s3) — official .deb from the versioned
 # release URL, sha256-verified at build time (the Node.js-tarball pattern
-# above). Dual-tool transition image: gcsfuse stays until the S3 data-plane
+# below). Dual-tool transition image: gcsfuse stays until the S3 data-plane
 # cutover; mount-s3 serves the s3fuse capability (E4, #24). x86_64 only —
 # the E2B template fleet is amd64; an arm64 build needs its own pinned
 # checksum. Installs /usr/bin/mount-s3 (symlink into /opt/aws/mountpoint-s3),

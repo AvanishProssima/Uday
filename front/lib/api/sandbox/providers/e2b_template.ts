@@ -61,6 +61,8 @@ export function createGCPRegistryFactory(
  */
 export function createAWSRegistryFactory(
   registryRepository: string,
+  // Field-identical to fromAWSRegistry's credentials argument, so the
+  // object passes through verbatim (verified against the SDK's .d.ts).
   credentials: {
     accessKeyId: string;
     secretAccessKey: string;
@@ -74,11 +76,10 @@ export function createAWSRegistryFactory(
         `Sandbox image reference must be name:tag exactly once — got "${imageRef}"`
       );
     }
-    return E2BTemplate().fromAWSRegistry(`${registryRepository}:${parts[1]}`, {
-      accessKeyId: credentials.accessKeyId,
-      secretAccessKey: credentials.secretAccessKey,
-      region: credentials.region,
-    });
+    return E2BTemplate().fromAWSRegistry(
+      `${registryRepository}:${parts[1]}`,
+      credentials
+    );
   };
 }
 
