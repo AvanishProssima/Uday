@@ -366,3 +366,18 @@ output "alerts_topic_arn" {
   description = "The D7 alerts SNS topic ARN (alarms.tf) - where every alarm/page publishes."
   value       = aws_sns_topic.alerts.arn
 }
+
+# E4 (#24): the E2B template-builder ECR pull key - stage both parts into the
+# gitignored .env.aws-prod-sbx-ecr.local (SBX_AWS_ECR_ACCESS_KEY_ID /
+# SBX_AWS_ECR_SECRET_ACCESS_KEY) for host-side template builds. Retrieval
+# only; rotation = replace the aws_iam_access_key resource.
+output "sbx_ecr_pull_access_key_id" {
+  description = "Access key id of the E2B template-builder ECR pull user (prossima-prod-sbx-ecr-pull)."
+  value       = aws_iam_access_key.sbx_ecr_pull.id
+}
+
+output "sbx_ecr_pull_secret_access_key" {
+  description = "Secret access key of the E2B template-builder ECR pull user - stage into .env.aws-prod-sbx-ecr.local, never commit."
+  value       = aws_iam_access_key.sbx_ecr_pull.secret
+  sensitive   = true
+}
