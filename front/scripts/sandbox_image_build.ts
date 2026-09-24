@@ -225,7 +225,7 @@ yargs(hideBin(process.argv))
   .option("docker-registry", {
     type: "string",
     describe:
-      "Docker registry URL (fallback: SBX_GCP_ARTIFACT_REGISTRY env var)",
+      "Docker registry URL, GCP path only (fallback: SBX_GCP_ARTIFACT_REGISTRY env var; the ECR path is selected by SBX_AWS_ECR_REGISTRY instead)",
   })
   .option("rebuild", {
     type: "boolean",
