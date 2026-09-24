@@ -68,13 +68,13 @@ export function createAWSRegistryFactory(
   }
 ): DockerRegistryFactory {
   return (imageRef: string) => {
-    const tag = imageRef.split(":")[1];
-    if (tag === undefined || imageRef.split(":").length !== 2) {
+    const parts = imageRef.split(":");
+    if (parts.length !== 2) {
       throw new Error(
         `Sandbox image reference must be name:tag exactly once — got "${imageRef}"`
       );
     }
-    return E2BTemplate().fromAWSRegistry(`${registryRepository}:${tag}`, {
+    return E2BTemplate().fromAWSRegistry(`${registryRepository}:${parts[1]}`, {
       accessKeyId: credentials.accessKeyId,
       secretAccessKey: credentials.secretAccessKey,
       region: credentials.region,

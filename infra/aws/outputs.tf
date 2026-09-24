@@ -374,6 +374,7 @@ output "alerts_topic_arn" {
 output "sbx_ecr_pull_access_key_id" {
   description = "Access key id of the E2B template-builder ECR pull user (prossima-prod-sbx-ecr-pull)."
   value       = aws_iam_access_key.sbx_ecr_pull.id
+  sensitive   = true
 }
 
 output "sbx_ecr_pull_secret_access_key" {

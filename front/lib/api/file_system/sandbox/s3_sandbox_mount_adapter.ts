@@ -235,10 +235,12 @@ function workloadMountEnvVars(targetIndex: number): Record<string, string> {
  * and no network listener (Mountpoint never re-reads credentials after mount
  * — E0-verified — so the wake path is a full remount, see refreshCredential).
  *
- * DORMANT by design until E4 (#24): no production image declares the s3fuse
- * capability, so `setup` and `refreshCredential` no-op on every sandbox that
- * exists today. Capability gating is the only prod safety until mount-s3
- * actually ships in an image.
+ * DORMANT in production since E4 (#24) registered the s3fuse capability on
+ * dust-base: nothing constructs the S3 backend (the tree instantiates the
+ * GCS backend at its factory sites until the data-plane cutover), so
+ * `setup` and `refreshCredential` never run for production sandboxes.
+ * Capability gating remains the safety rail that makes the image flip
+ * itself safe — an image without mount-s3 still no-ops here.
  */
 export class S3SandboxMountAdapter implements SandboxMountAdapter {
   constructor(
