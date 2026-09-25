@@ -196,17 +196,23 @@ function buildAtomicStageCommand(
   stagingRoot: string,
   owner: "root" | "dust-state"
 ): RootCommand {
+  // Join with "; " — statement separators are load-bearing. A bare-space
+  // join makes every piece after the first become ARGUMENTS to `trap` (the
+  // shell dies instantly under set -e, before the stdin payload arrives) —
+  // caught live by the E4 battery after bash -n passed the semantically
+  // broken form (syntax-check cannot catch a merge bug).
   return rootCommand.unsafeShell(
     [
-      "set -euo pipefail; umask 077;",
+      "set -euo pipefail",
+      "umask 077",
       `tmp="$(/usr/bin/mktemp ${stagingRoot}/.stage.XXXXXX)"`,
       `trap '/usr/bin/rm -f -- "$tmp"' EXIT`,
       `/usr/bin/cat > "$tmp"`,
       `/usr/bin/chown ${owner}:${owner} "$tmp"`,
       `/usr/bin/chmod 600 "$tmp"`,
       `/usr/bin/mv -f -- "$tmp" ${destinationPath}`,
-      "trap - EXIT",
-    ].join(" "),
+      `trap - EXIT`,
+    ].join("; "),
     `Atomically stage a ${owner}-owned 0600 S3 mount payload at ${destinationPath} (mktemp + cat-from-stdin + mv, the /run/dust-gcs token-writer pattern)`
   );
 }
