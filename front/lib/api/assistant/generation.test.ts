@@ -636,6 +636,9 @@ describe("constructPromptMultiActions - system prompt stability", () => {
       "You must enable the Computer skill proactively as soon as the user uploads files"
     );
     expect(text).toContain("especially PDFs");
+    expect(text).toContain(
+      "re-open files rather than reusing handles opened before the pause"
+    );
   });
 
   it("should point legacy attachment prompts to the Computer when Computer is available", () => {
@@ -659,6 +662,9 @@ describe("constructPromptMultiActions - system prompt stability", () => {
     );
     expect(text).toContain(
       "You must enable the Computer skill proactively as soon as the user uploads files"
+    );
+    expect(text).toContain(
+      "re-open files rather than reusing handles opened before the pause"
     );
   });
 

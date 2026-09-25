@@ -18,19 +18,21 @@ import type { Readable } from "stream";
 import type { FileSystemBackend } from "./file_system_backend";
 
 /**
- * S3-backed FileSystemBackend — DORMANT by design (E2, #22).
+ * S3-backed FileSystemBackend — DORMANT in production (E2 #22; capability
+ * registered E4 #24).
  *
  * Only the sandbox MOUNT plane is real today: `createSandboxAdapter` builds
  * the S3 mount adapter (Mountpoint-for-S3 mounts of the private-uploads
- * bucket, gated on the image's `s3fuse` capability, which no production image
- * declares until E4/#24 ships mount-s3 in the image).
+ * bucket, gated on the image's `s3fuse` capability — registered on dust-base
+ * since E4/#24's dual-tool image). Production never reaches this class: the
+ * tree still instantiates the GCS backend at its factory sites, which is the
+ * only reason the adapter stays dormant post-E4.
  *
  * The DATA plane is deliberately unwired: DustFileSystem still instantiates
  * the GCS backend at its factory sites, and that backend's data plane already
  * rides the S3-capable file_storage abstraction (STORAGE_BACKEND=s3 is live).
- * Migrating the tree layer to this backend is a later, deliberate cutover
- * that must land with (or after) the image capability — until then every data
- * method fails loudly rather than pretending.
+ * Migrating the tree layer to this backend is a later, deliberate cutover —
+ * until then every data method fails loudly rather than pretending.
  */
 export class S3FileSystemBackend implements FileSystemBackend {
   constructor(private readonly workspaceId: string) {}

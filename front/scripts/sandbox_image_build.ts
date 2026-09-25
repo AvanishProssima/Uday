@@ -6,7 +6,9 @@ import {
 } from "@app/lib/api/sandbox/image";
 import {
   buildSandboxImage,
+  createAWSRegistryFactory,
   createGCPRegistryFactory,
+  type DockerRegistryFactory,
   templateExists,
 } from "@app/lib/api/sandbox/providers/e2b_template";
 import logger from "@app/logger/logger";
@@ -103,16 +105,26 @@ async function buildImage(args: BuildArgs): Promise<void> {
   );
 
   const usesDockerBase = sandboxImage.baseImage.type === "docker";
-  if (usesDockerBase && !dockerRegistry) {
+
+  // Registry selection by presence (E4, #24): the AWS ECR path when
+  // SBX_AWS_ECR_REGISTRY is set, else the unchanged GCP Artifact Registry
+  // path. Never both — the transition keeps the two registries in lockstep
+  // by version constants, not by racing factories.
+  const awsEcrRegistry = config.getSandboxAwsEcrRegistry();
+  const usesAwsEcr = awsEcrRegistry !== undefined;
+  // The GCP Artifact Registry path: a docker-base image not on the ECR path.
+  const usesGcpPath = usesDockerBase && !usesAwsEcr;
+
+  if (usesGcpPath && !dockerRegistry) {
     logger.error(
       { imageName },
-      "Image uses Docker base. Please provide --docker-registry option or set SBX_GCP_ARTIFACT_REGISTRY env var"
+      "Image uses Docker base. Please provide --docker-registry option or set SBX_GCP_ARTIFACT_REGISTRY env var (GCP path), or set SBX_AWS_ECR_REGISTRY for the ECR path"
     );
     process.exit(1);
   }
 
   const serviceAccountPath = config.getSandboxGcpArtifactServiceAccountPath();
-  if (usesDockerBase && !serviceAccountPath) {
+  if (usesGcpPath && !serviceAccountPath) {
     logger.error(
       { imageName },
       "Image uses Docker base. Please set SBX_GCP_ARTIFACT_SERVICE_ACCOUNT env var to the path of your GCP service account JSON file"
@@ -120,7 +132,7 @@ async function buildImage(args: BuildArgs): Promise<void> {
     process.exit(1);
   }
 
-  if (usesDockerBase && serviceAccountPath) {
+  if (usesGcpPath && serviceAccountPath) {
     if (!fs.existsSync(serviceAccountPath)) {
       logger.error({ serviceAccountPath }, "Service account file not found");
       process.exit(1);
@@ -141,14 +153,47 @@ async function buildImage(args: BuildArgs): Promise<void> {
       tag,
       usesDockerBase,
       dockerRegistry: usesDockerBase ? dockerRegistry : "N/A",
+      awsEcrRegistry: usesDockerBase && usesAwsEcr ? awsEcrRegistry : null,
     },
     "Building sandbox image"
   );
 
-  const dockerRegistryFactory =
-    usesDockerBase && serviceAccountPath
-      ? createGCPRegistryFactory(dockerRegistry, serviceAccountPath)
-      : undefined;
+  // Validation and construction share one block per path so the guards'
+  // never-returning exits narrow the key getters (GEN4: no casts).
+  let dockerRegistryFactory: DockerRegistryFactory | undefined;
+  if (usesDockerBase && usesAwsEcr) {
+    const awsEcrAccessKeyId = config.getSandboxAwsEcrAccessKeyId();
+    const awsEcrSecretAccessKey = config.getSandboxAwsEcrSecretAccessKey();
+    if (!awsEcrAccessKeyId || !awsEcrSecretAccessKey) {
+      logger.error(
+        { imageName },
+        "SBX_AWS_ECR_REGISTRY is set but the E2B pull key is incomplete — set both SBX_AWS_ECR_ACCESS_KEY_ID and SBX_AWS_ECR_SECRET_ACCESS_KEY (the E2B template-builder ECR pull user's key; fromAWSRegistry takes no session token)"
+      );
+      process.exit(1);
+    }
+    // The ECR repo lives in the deployment's AWS region — the same
+    // single-region concept every other AWS consumer reads. Pre-flighted
+    // so a missing AWS_REGION exits with guidance instead of the getter's
+    // throw.
+    const awsRegion = process.env.AWS_REGION;
+    if (!awsRegion) {
+      logger.error(
+        { imageName },
+        "SBX_AWS_ECR_REGISTRY is set but AWS_REGION is not — set it to the deployment's region (the ECR repo and every other AWS consumer read it)"
+      );
+      process.exit(1);
+    }
+    dockerRegistryFactory = createAWSRegistryFactory(awsEcrRegistry, {
+      accessKeyId: awsEcrAccessKeyId,
+      secretAccessKey: awsEcrSecretAccessKey,
+      region: awsRegion,
+    });
+  } else if (usesGcpPath && serviceAccountPath) {
+    dockerRegistryFactory = createGCPRegistryFactory(
+      dockerRegistry,
+      serviceAccountPath
+    );
+  }
 
   const result = await buildSandboxImage(sandboxImage, imageId, {
     skipCache,
@@ -191,7 +236,7 @@ yargs(hideBin(process.argv))
   .option("docker-registry", {
     type: "string",
     describe:
-      "Docker registry URL (fallback: SBX_GCP_ARTIFACT_REGISTRY env var)",
+      "Docker registry URL, GCP path only (fallback: SBX_GCP_ARTIFACT_REGISTRY env var; the ECR path is selected by SBX_AWS_ECR_REGISTRY instead)",
   })
   .option("rebuild", {
     type: "boolean",

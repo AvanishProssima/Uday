@@ -55,7 +55,8 @@ export type SandboxStartupPhase =
   | "gcs.token_server"
   | "gcs.gcsfuse_mount"
   // S3 (Mountpoint) session minting and individual mount-s3 mount commands
-  // (E2, #22 — dormant until an image declares the s3fuse capability).
+  // (E2, #22; the s3fuse capability is registered since E4 #24 — dormant in
+  // production only because the tree still selects the GCS backend).
   // s3.remount is the wake ladder's mount step (remount-on-wake contract).
   | "s3.mint_session"
   | "s3.mount"

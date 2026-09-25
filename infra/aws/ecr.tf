@@ -353,3 +353,101 @@ resource "aws_iam_role_policy" "gha_model_config_read" {
     ]
   })
 }
+
+# ---------------------------------------------------------------------------
+# Sandbox bedrock image repo (E4, #24) — the dual-tool image (gcsfuse +
+# Mountpoint-for-S3) E2B templates are built from, pulled via fromAWSRegistry.
+#
+# Deliberately NOT in local.ecr_repositories: that list feeds the
+# build-aws.yml GHA push role, and the service-CI workflow must not gain
+# push rights on the sandbox image. Today the image is built and pushed
+# host-side (operator-gated, the E0-proven path); repointing
+# sandbox-bedrock-release.yml at this repo via its own WIF role is a
+# recorded fast-follow. Conventions mirror the service repos above:
+# immutable tags except the rolling `latest`, SSE-KMS under the foundation
+# key, shared lifecycle policy. The account-level dust/* scan filter covers
+# it automatically.
+# ---------------------------------------------------------------------------
+resource "aws_ecr_repository" "sbx_bedrock" {
+  name                 = "dust/sbx-bedrock"
+  image_tag_mutability = "IMMUTABLE_WITH_EXCLUSION"
+  force_delete         = false # never silently drop prod images; operator deletes explicitly.
+
+  image_tag_mutability_exclusion_filter {
+    filter      = "latest"
+    filter_type = "WILDCARD"
+  }
+
+  encryption_configuration {
+    encryption_type = "KMS"
+    kms_key         = aws_kms_key.foundation.arn
+  }
+
+  tags = merge(local.common_tags, {
+    Name  = "dust/sbx-bedrock"
+    Phase = "E"
+  })
+}
+
+resource "aws_ecr_lifecycle_policy" "sbx_bedrock" {
+  repository = aws_ecr_repository.sbx_bedrock.name
+  policy     = local.ecr_lifecycle_policy
+}
+
+# ---------------------------------------------------------------------------
+# E2B template-builder pull identity (E4, #24). E2B's fromAWSRegistry takes a
+# LONG-LIVED accessKeyId/secretAccessKey (no session-token support — E0
+# live-verified), so template builds need a dedicated static key. Scope is
+# exactly the fromAWSRegistry read surface on the ONE repo above; never a
+# broad key, never push. The key material lands in the gitignored operator
+# env (.env.aws-prod-sbx-ecr.local) for host-side template builds; rotation
+# = replace the aws_iam_access_key resource. No Secrets-Manager plumbing:
+# nothing consumes this key from SM (host scripts read the local env file;
+# the GHA fast-follow uses WIF, not a key).
+# ---------------------------------------------------------------------------
+resource "aws_iam_user" "sbx_ecr_pull" {
+  name = "${local.name_prefix}-sbx-ecr-pull"
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-sbx-ecr-pull"
+    Phase = "E"
+  })
+}
+
+resource "aws_iam_user_policy" "sbx_ecr_pull" {
+  name = "${local.name_prefix}-sbx-ecr-pull"
+  user = aws_iam_user.sbx_ecr_pull.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "GetAuthorizationToken"
+        Effect = "Allow"
+        Action = [
+          "ecr:GetAuthorizationToken",
+        ]
+        Resource = "*" # token endpoint is not resource-scoped
+      },
+      {
+        Sid    = "PullSandboxBedrockOnly"
+        Effect = "Allow"
+        Action = [
+          "ecr:BatchGetImage",
+          "ecr:GetDownloadUrlForLayer",
+          "ecr:BatchCheckLayerAvailability",
+        ]
+        Resource = [
+          aws_ecr_repository.sbx_bedrock.arn,
+        ]
+      },
+    ]
+  })
+}
+
+# Sensitive: the secret key material lives in TF state (the encrypted S3
+# backend) and the operator's gitignored env file. The outputs.tf entries
+# give the operator a retrieval path for staging the local env file.
+resource "aws_iam_access_key" "sbx_ecr_pull" {
+  user = aws_iam_user.sbx_ecr_pull.name
+}

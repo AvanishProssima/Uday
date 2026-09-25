@@ -746,6 +746,28 @@ const config = {
       "SBX_GCP_ARTIFACT_REGISTRY"
     );
   },
+  // ECR path for sandbox template builds (E4, #24) — the fromAWSRegistry
+  // counterpart of the GCP pair above. SBX_AWS_ECR_REGISTRY carries the full
+  // registry + repository path (…amazonaws.com/dust/sbx-bedrock); the two
+  // key getters carry the dedicated E2B pull-only IAM user's LONG-LIVED key
+  // (fromAWSRegistry has no session-token support). Deliberately a separate
+  // namespace from the ambient AWS_* chain: a host running the verification
+  // battery carries deploy-role STS credentials for minting AND this pull
+  // key at once. Selection is by presence (sandbox_image_build.ts): AWS when
+  // SBX_AWS_ECR_REGISTRY is set, else the unchanged GCP path.
+  getSandboxAwsEcrRegistry: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("SBX_AWS_ECR_REGISTRY");
+  },
+  getSandboxAwsEcrAccessKeyId: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable(
+      "SBX_AWS_ECR_ACCESS_KEY_ID"
+    );
+  },
+  getSandboxAwsEcrSecretAccessKey: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable(
+      "SBX_AWS_ECR_SECRET_ACCESS_KEY"
+    );
+  },
   // Optional explicit ARN of the IAM role assumed (STS AssumeRole) to mint
   // per-mount, prefix-scoped sandbox storage sessions (E1, issue #21). When
   // unset, the ARN is constructed from the caller account via
@@ -765,9 +787,11 @@ const config = {
   // session policy must carry the unconditional kms pair or every PutObject
   // dies in the policy intersection (E1 battery lesson, #21). Read by the S3
   // sandbox mount adapter (E2, #22), which warns loudly when the s3fuse
-  // capability is present but this is unset. TF/task-def wiring lands with
-  // E4's roll; deliberately NOT in env_check.ts until then (unset is the
-  // dormant default — the DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN precedent).
+  // capability is present but this is unset. TF/task-def wiring lands with the
+  // S3 backend cutover (recorded on #22 — E4 ships the image + registration
+  // but no production consumer); deliberately NOT in env_check.ts until then
+  // (unset is the dormant default — the DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN
+  // precedent).
   getOptionalSandboxStorageKmsKeyArn: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable(
       "DUST_SANDBOX_STORAGE_KMS_KEY_ARN"

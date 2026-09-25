@@ -7,7 +7,7 @@ import type { TemplateBuilder } from "e2b";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { DockerRegistryFactory } from "./e2b_template";
-import { buildSandboxImage } from "./e2b_template";
+import { buildSandboxImage, createAWSRegistryFactory } from "./e2b_template";
 
 function createTestImage(): SandboxImage {
   return SandboxImage.fromDocker("test-image:v1")
@@ -58,6 +58,7 @@ const mockDockerRegistryBuilder = {
 
 const mockE2BTemplateFactory = {
   fromTemplate: vi.fn().mockReturnValue(mockDockerRegistryBuilder),
+  fromAWSRegistry: vi.fn().mockReturnValue(mockDockerRegistryBuilder),
 };
 
 function createMockDockerRegistryFactory(): DockerRegistryFactory {
@@ -101,6 +102,48 @@ describe("formatSandboxImageId()", () => {
   test("handles alphanumeric and hyphens without modification", () => {
     const id: SandboxImageId = { imageName: "dust-base", tag: "edge" };
     expect(formatSandboxImageId(id)).toBe("dust-base_edge");
+  });
+});
+
+describe("createAWSRegistryFactory()", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test("builds fromAWSRegistry refs from the full registry+repo path and the image tag", () => {
+    const registryRepository =
+      "123456789012.dkr.ecr.ap-southeast-2.amazonaws.com/dust/sbx-bedrock";
+    const credentials = {
+      accessKeyId: "AKIA-TEST",
+      secretAccessKey: "test-secret",
+      region: "ap-southeast-2",
+    };
+    const factory = createAWSRegistryFactory(registryRepository, credentials);
+
+    const builder = factory("dust-sbx-bedrock:1.11.0");
+
+    expect(mockE2BTemplateFactory.fromAWSRegistry).toHaveBeenCalledTimes(1);
+    expect(mockE2BTemplateFactory.fromAWSRegistry).toHaveBeenCalledWith(
+      `${registryRepository}:1.11.0`,
+      credentials
+    );
+    expect(builder).toBe(mockDockerRegistryBuilder);
+  });
+
+  test("rejects image references that are not exactly name:tag", () => {
+    const factory = createAWSRegistryFactory(
+      "123456789012.dkr.ecr.ap-southeast-2.amazonaws.com/dust/sbx-bedrock",
+      {
+        accessKeyId: "AKIA-TEST",
+        secretAccessKey: "test-secret",
+        region: "ap-southeast-2",
+      }
+    );
+
+    expect(() => factory("dust-sbx-bedrock")).toThrow(/name:tag/);
+    expect(() => factory("reg.io:5000/dust-sbx-bedrock:v1")).toThrow(
+      /name:tag/
+    );
   });
 });
 

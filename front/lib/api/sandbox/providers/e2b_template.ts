@@ -48,6 +48,41 @@ export function createGCPRegistryFactory(
     });
 }
 
+/**
+ * ECR counterpart of createGCPRegistryFactory (E4, #24). E2B's
+ * fromAWSRegistry authenticates with a LONG-LIVED accessKeyId /
+ * secretAccessKey pair — no session-token support (E0 live-verified) — which
+ * is the dedicated pull-only IAM user's key, never the ambient AWS chain.
+ *
+ * `registryRepository` is the FULL registry + repository path, e.g.
+ * `<account>.dkr.ecr.<region>.amazonaws.com/dust/sbx-bedrock`: the
+ * docker-based sandbox image name is fixed by the registry constants
+ * (dust-sbx-bedrock), so the image reference contributes only its tag.
+ */
+export function createAWSRegistryFactory(
+  registryRepository: string,
+  // Field-identical to fromAWSRegistry's credentials argument, so the
+  // object passes through verbatim (verified against the SDK's .d.ts).
+  credentials: {
+    accessKeyId: string;
+    secretAccessKey: string;
+    region: string;
+  }
+): DockerRegistryFactory {
+  return (imageRef: string) => {
+    const parts = imageRef.split(":");
+    if (parts.length !== 2) {
+      throw new Error(
+        `Sandbox image reference must be name:tag exactly once — got "${imageRef}"`
+      );
+    }
+    return E2BTemplate().fromAWSRegistry(
+      `${registryRepository}:${parts[1]}`,
+      credentials
+    );
+  };
+}
+
 interface E2BBuildConfig {
   apiKey?: string;
   domain?: string;

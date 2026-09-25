@@ -22,6 +22,18 @@ RUN GCSFUSE_REPO=$(lsb_release -c -s) \
 RUN apt-get update && apt-get install -y --no-install-recommends gcsfuse \
   && rm -rf /var/lib/apt/lists/*
 
+# Mountpoint for Amazon S3 (mount-s3) — official .deb from the versioned
+# release URL, sha256-verified at build time (the Node.js-tarball pattern
+# below). Dual-tool transition image: gcsfuse stays until the S3 data-plane
+# cutover; mount-s3 serves the s3fuse capability (E4, #24). x86_64 only —
+# the E2B template fleet is amd64; an arm64 build needs its own pinned
+# checksum. Installs /usr/bin/mount-s3 (symlink into /opt/aws/mountpoint-s3),
+# the exact path the S3 sandbox mount adapter executes.
+RUN curl -fsSL "https://s3.amazonaws.com/mountpoint-s3-release/1.24.0/x86_64/mount-s3-1.24.0-x86_64.deb" -o /tmp/mount-s3.deb \
+  && echo "410e9e1cf25d45d0b26cb19fa53475ba22f179ae46b636d0345a3cd08a4d4a3b  /tmp/mount-s3.deb" | sha256sum -c - \
+  && apt-get update && apt-get install -y --no-install-recommends /tmp/mount-s3.deb \
+  && rm -rf /var/lib/apt/lists/* /tmp/mount-s3.deb
+
 # Fluent Bit for telemetry
 RUN curl -fsSL https://packages.fluentbit.io/fluentbit.key | gpg --dearmor -o /usr/share/keyrings/fluentbit-keyring.gpg \
   && echo 'deb [signed-by=/usr/share/keyrings/fluentbit-keyring.gpg] https://packages.fluentbit.io/ubuntu/noble noble main' > /etc/apt/sources.list.d/fluent-bit.list \
