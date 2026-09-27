@@ -51,7 +51,7 @@
 set -euo pipefail
 
 # The workflow's own matrix order - keep both in lockstep.
-CANONICAL="front-api front-workers core connectors oauth egress-proxy litellm tika web-session"
+CANONICAL="front-api front-workers core connectors oauth egress-proxy litellm tika web-session datadog-agent"
 
 usage() {
   cat >&2 <<'EOF'
@@ -102,6 +102,8 @@ classify() {
       SELECTED="litellm"; RULE="litellm config" ;;
     dockerfiles/tika.Dockerfile)
       SELECTED="tika"; RULE="tika.Dockerfile (digest-pinned thin build)" ;;
+    dockerfiles/datadog-agent.Dockerfile|dockerfiles/datadog-agent/*)
+      SELECTED="datadog-agent"; RULE="datadog-agent DBM thin build (Dockerfile + baked conf.d)" ;;
     *) # docs, infra, tracker files, other workflows: not image inputs.
       SELECTED=""; RULE="" ;;
   esac

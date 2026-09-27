@@ -2,8 +2,9 @@
 # ECR — one repo per service image. Phase B4's build-aws.yml pushes here;
 # Phase D's ECS tasks pull from here over the ecr.dkr VPC endpoint.
 #
-# 8 components: front-api, front-workers (both built from front.Dockerfile,
-# different targets), core, connectors, oauth, egress-proxy, litellm, tika.
+# 10 components: front-api, front-workers (both built from front.Dockerfile,
+# different targets), core, connectors, oauth, egress-proxy, litellm, tika,
+# web-session, datadog-agent (the DBM thin build, spec #283).
 # ---------------------------------------------------------------------------
 
 locals {
@@ -20,6 +21,7 @@ locals {
     "dust/litellm",
     "dust/tika",
     "dust/web-session",
+    "dust/datadog-agent",
   ]
 }
 

@@ -37,6 +37,7 @@ on:
           - litellm
           - tika
           - web-session
+          - datadog-agent
   push:
     branches: [main]
 
@@ -361,6 +362,9 @@ jobs:
             # harmlessly ignored (Docker warns, does not fail).
             litellm)       DOCKERFILE="litellm.Dockerfile" ;;
             tika)          DOCKERFILE="tika.Dockerfile" ;;
+            # DBM thin build (spec #283): pinned upstream agent tag + baked
+            # conf.d — same no-ARGs class as litellm/tika.
+            datadog-agent) DOCKERFILE="datadog-agent.Dockerfile" ;;
             # Web-session sidecar (#203): our own Node workspace image (not a
             # thin pinned-digest build) - workspace install + tsc, connectors-style.
             web-session)   DOCKERFILE="web-session.Dockerfile" ;;
