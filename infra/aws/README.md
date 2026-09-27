@@ -14,7 +14,7 @@ infra/aws/
 ├── vpc.tf            # VPC, 3-AZ pub/private subnets, IGW, NAT, VPC endpoints
 ├── cloudtrail.tf     # org trail → S3
 ├── account.tf        # root MFA detection (Config) + account password policy
-├── ecr.tf            # 7 ECR repos + lifecycle + registry scanning + GitHub OIDC build role
+├── ecr.tf            # ECR repos (one per image component, see local.ecr_repositories) + lifecycle + registry scanning + GitHub OIDC build role
 ├── rds.tf            # Phase C1: prod RDS fresh-create (primary + replica + force_ssl)
 ├── elasticache.tf    # Phase C2: two Multi-AZ Redis replication groups (REDIS_URI + REDIS_CACHE_URI)
 ├── s3.tf             # Phase C6: 9 app S3 buckets (versioned, SSE-KMS+bucket keys, TLS-only) + front task policy
@@ -75,7 +75,8 @@ Phase D's ECS tasks pull from.
   long-lived keys. The trust policy matches the exact OIDC `:sub` in the new
   immutable-ID format (`repo:<owner_id>@<repo_id>:ref:refs/heads/main`) and
   requires `job_workflow_ref` to equal `build-aws.yml`. Push rights are scoped
-  to the 7 repo ARNs only; no `kms:Decrypt` (ECR SSE-KMS uses internal grants).
+  to the `local.ecr_repositories` ARNs only (count-free on purpose — the list is
+  derived, prose numbers rot); no `kms:Decrypt` (ECR SSE-KMS uses internal grants).
 
 ### Operator verification steps (prerequisites for the OIDC trust)
 

@@ -293,6 +293,13 @@ expect_exit_zero "$RC"
 expect_called "wait services-stable"
 if grep -q -- "--services prossima-prod-litellm" "$CALLS"; then ok "wait used the litellm service name"; else bad "litellm service name missing from wait"; fi
 
+echo "-- case 7e: wait accepts the DBM datadog-agent family (spec #283)"
+reset_state
+run_gate wait datadog-agent
+expect_exit_zero "$RC"
+expect_called "wait services-stable"
+if grep -q -- "--services prossima-prod-datadog-agent" "$CALLS"; then ok "wait used the datadog-agent service name"; else bad "datadog-agent service name missing from wait"; fi
+
 echo "-- case 8: run-task returning no task (provisioning failure) blocks"
 reset_state
 task_stopped 0

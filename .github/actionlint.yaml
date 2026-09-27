@@ -1,0 +1,11 @@
+# actionlint configuration (https://github.com/rhysd/actionlint/blob/main/docs/config.md).
+#
+# Lives at .github/actionlint.yaml — actionlint's default lookup location
+# (`actionlint -init-config` generates here too). Declares the repo's custom
+# self-hosted runner labels so `actionlint` (lint-github-actions.yml, run
+# from the repo root) does not fail every PR with an unknown-label error on
+# `runs-on: [self-hosted, wsl2]` (selfhosted-runner-probe.yml — the $0-CI
+# validation leg).
+self-hosted-runner:
+  labels:
+    - wsl2

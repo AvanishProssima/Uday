@@ -20,15 +20,23 @@ FROM public.ecr.aws/datadog/agent:7.83.3@sha256:c5bf5ec9be0c51d3d2d47bdadbb82680
 
 # The DBM check config: six app-instance databases + the temporal database,
 # one instance entry each, all dbm: true with the AWS correlation block.
-# Endpoints are stable Terraform-output identifiers (they ride plain task-def
-# env elsewhere already - the POSTGRES_SEEDS precedent), not secrets.
+# Endpoints are BAKED here, deliberately: they are stable for the RDS
+# instance's LIFETIME and are not secrets, and the bake keeps the thin-build
+# property that config changes ride build -> ECR -> deploy. Note this is NOT
+# the POSTGRES_SEEDS mechanism (temporal.tf resolves aws_db_instance.address
+# at task-def registration, i.e. per apply): a baked endpoint goes stale only
+# on an RDS instance RECREATE (the hash part changes), which then needs an
+# image rebuild — the DBM checks fail loudly until it happens, which is the
+# design (monitoring must not fail silent).
 COPY dockerfiles/datadog-agent/conf.d/postgres.d/conf.yaml /etc/datadog-agent/conf.d/postgres.d/conf.yaml
 
 # Agent secret backend: resolves ENC[<ENV_VAR_NAME>] handles found in the
 # check config from the container environment (the ECS task-def secrets
 # block injects the two DBM passwords as env at launch). DD_SECRET_BACKEND_
 # COMMAND is the env form of datadog.yaml's secret_backend_command. POSIX sh
-# on purpose: the agent image ships no system python in PATH.
+# on purpose: the agent image ships no system python in PATH. The script's
+# wire contract (versioned envelope in, {value,error} objects out) is pinned
+# by infra/aws/scripts/test_datadog_agent_secret_backend.sh.
 COPY dockerfiles/datadog-agent/read_secret.sh /etc/datadog-agent/read_secret.sh
 RUN chmod 0755 /etc/datadog-agent/read_secret.sh
 ENV DD_SECRET_BACKEND_COMMAND=/etc/datadog-agent/read_secret.sh
