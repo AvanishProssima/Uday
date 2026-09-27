@@ -211,7 +211,7 @@ function buildAtomicStageCommand(
       `/usr/bin/chown ${owner}:${owner} "$tmp"`,
       `/usr/bin/chmod 600 "$tmp"`,
       `/usr/bin/mv -f -- "$tmp" ${destinationPath}`,
-      `trap - EXIT`,
+      "trap - EXIT",
     ].join("; "),
     `Atomically stage a ${owner}-owned 0600 S3 mount payload at ${destinationPath} (mktemp + cat-from-stdin + mv, the /run/dust-gcs token-writer pattern)`
   );
