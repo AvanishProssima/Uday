@@ -1,8 +1,17 @@
+# check=skip=SecretsUsedInArgOrEnv
 # DBM (spec #283) — thin build: the pinned upstream Datadog agent + baked
 # DBM check configs for the two prod RDS instances. Same thin-build class as
 # litellm/tika: config changes ride the normal build -> ECR -> deploy
 # pipeline (bind mounts don't exist on Fargate, and a runtime config fetch
 # would put a moving part in front of monitoring).
+#
+# The check directive above suppresses one false positive. It must stay in
+# the LEADING comment block — buildkit ignores it once placed after prose
+# comments (verified empirically, buildx 0.37.1). SecretsUsedInArgOrEnv fires
+# on DD_SECRET_BACKEND_COMMAND because the env NAME matches the secret-ish
+# pattern — but the VALUE is a filesystem path to the backend script, not a
+# secret (the passwords arrive at RUNTIME via the ECS task-def secrets
+# block, never via ENV here).
 #
 # Agent pin (2026-09-27): 7.83.3 is upstream's current stable (marked
 # Latest on github.com/DataDog/datadog-agent/releases); DBM needs >= 7.36.1.
