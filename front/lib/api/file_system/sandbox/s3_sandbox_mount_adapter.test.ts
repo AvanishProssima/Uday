@@ -1,4 +1,7 @@
 import { spawnSync } from "node:child_process";
+import * as fs from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import config from "@app/lib/api/config";
 import {
   buildS3MountCommand,
@@ -274,8 +277,10 @@ describe("S3 sandbox mount adapter", () => {
       "/usr/bin/ln -sfn /files/conversation-conv1 /files/conversation"
     );
 
-    // Both staged payloads use the atomic writer — a syntactically valid
-    // compound shell command.
+    // Both staged payloads use the atomic writer. bash -n proves syntax
+    // only — the E4 live catch showed the space-joined form passes bash -n
+    // while being semantically dead (statements became trap arguments);
+    // the EXECUTION regression below is the real gate.
     for (const index of [1, 2]) {
       expect(
         spawnSync("/bin/bash", [
@@ -284,6 +289,64 @@ describe("S3 sandbox mount adapter", () => {
           getRootCommandCall(sandbox.execRoot, index),
         ]).status
       ).toBe(0);
+    }
+  });
+
+  test("atomic stage command joins with statement separators and EXECUTES (E4 live catch)", async () => {
+    const sandbox = makeSandbox();
+    const adapter = new S3SandboxMountAdapter("bucket-x", [workloadTarget()]);
+    await adapter.setup(auth, sandbox as never, image);
+    const credsStageCommand = getRootCommandCall(sandbox.execRoot, 1);
+
+    // Regression pin: the pieces must be joined with "; " — a bare-space
+    // join made every piece after `umask 077` ARGUMENTS to `trap` (the
+    // shell died instantly under set -e, before the stdin payload arrived;
+    // bash -n still passes that form, which is why this also EXECUTES below).
+    expect(credsStageCommand).toContain(
+      "; trap '/usr/bin/rm -f -- \"$tmp\"' EXIT"
+    );
+    expect(credsStageCommand).toContain(`' EXIT; /usr/bin/cat > "$tmp"`);
+    expect(credsStageCommand).toContain(`"$tmp"; /usr/bin/chown`);
+    // The head boundary needs its own pin: a space before `umask` degrades
+    // silently — the following pieces become `set` positional args (exit 0)
+    // — and the execution layer below stays green regardless (mktemp 600 +
+    // the explicit chmod carry the modes), so only this pin catches it.
+    expect(credsStageCommand).toContain("set -euo pipefail; umask 077; tmp=");
+    expect(credsStageCommand).toContain("; trap - EXIT");
+
+    // Execute a localized variant end-to-end: paths and ownership are
+    // localized (the root/dust-state ownership is pinned by the string
+    // assertions and the live battery), everything else is the real writer.
+    const tmpRoot = fs.mkdtempSync(join(tmpdir(), "stage-regression-"));
+    try {
+      // Prefix-exact (trailing "/"): the replica root
+      // /run/dust-s3-sbx-state contains the workload root as a substring —
+      // a bare replaceAll would silently rewrite replica paths if this
+      // test ever grows a second target. The containment assert keeps the
+      // chown surgery self-verifying (a no-op replace would otherwise
+      // surface as a misattributed failure inside bash).
+      expect(credsStageCommand).toContain("/usr/bin/chown root:root");
+      const local = credsStageCommand
+        .replaceAll("/run/dust-s3-sbx/", `${tmpRoot}/`)
+        .replace(
+          "/usr/bin/chown root:root",
+          '/usr/bin/chown "$(id -u):$(id -g)"'
+        );
+      const payload = JSON.stringify({ probe: true });
+      const res = spawnSync("/bin/bash", ["-c", local], {
+        encoding: "utf8",
+        input: payload,
+      });
+      expect(res.status).toBe(0);
+      expect(res.stderr).toBe("");
+      const dest = join(tmpRoot, "mount-0.json");
+      expect(fs.readFileSync(dest, "utf8")).toBe(payload);
+      expect((fs.statSync(dest).mode & 0o777).toString(8)).toBe("600");
+      expect(
+        fs.readdirSync(tmpRoot).filter((f) => f.startsWith(".stage"))
+      ).toEqual([]);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
 
