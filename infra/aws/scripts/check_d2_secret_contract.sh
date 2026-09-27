@@ -23,6 +23,9 @@ TF_FILE="$SCRIPT_DIR/../ecs_app.tf"
 # temporal.tf carries the one pre-d2-map family (temporal_datadog); its
 # valueFrom refs must be contracted alongside ecs_app.tf.
 TF_FILE_2="$SCRIPT_DIR/../temporal.tf"
+# datadog_agent.tf (spec #283) carries the DBM family's task-def secrets
+# refs (the datadog-db keys).
+TF_FILE_3="$SCRIPT_DIR/../datadog_agent.tf"
 POPULATE="$SCRIPT_DIR/populate_d2_secrets.sh"
 
 PY=$(cat <<'PYEOF'
@@ -31,6 +34,8 @@ import os, re, sys
 tf = open(os.environ["D2_TF_FILE"], encoding="utf-8").read()
 if os.path.exists(os.environ.get("D2_TF_FILE_2", "")):
     tf += open(os.environ["D2_TF_FILE_2"], encoding="utf-8").read()
+if os.path.exists(os.environ.get("D2_TF_FILE_3", "")):
+    tf += open(os.environ["D2_TF_FILE_3"], encoding="utf-8").read()
 pop = open(os.environ["D2_POPULATE_FILE"], encoding="utf-8").read()
 
 # --- Terraform side: every valueFrom key, grouped by secret family --------
@@ -89,4 +94,4 @@ print("D2 secret contract OK: ecs_app.tf secrets blocks == populate-script REQUI
 PYEOF
 )
 
-D2_TF_FILE="$TF_FILE" D2_TF_FILE_2="$TF_FILE_2" D2_POPULATE_FILE="$POPULATE" python3 -c "$PY"
+D2_TF_FILE="$TF_FILE" D2_TF_FILE_2="$TF_FILE_2" D2_TF_FILE_3="$TF_FILE_3" D2_POPULATE_FILE="$POPULATE" python3 -c "$PY"
