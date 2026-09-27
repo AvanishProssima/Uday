@@ -179,6 +179,40 @@ resource "aws_db_parameter_group" "temporal" {
     apply_method = "pending-reboot"
   }
 
+  # DBM (spec #283): same six parameters as the app parameter group. The
+  # force_ssl posture above is UNCHANGED — RDS still serves TLS optionally
+  # (force_ssl=0 only means "not mandated"), so the monitoring agent connects
+  # with ssl: require without touching that decision. The three postmaster-
+  # level GUCs are pending-reboot and land at the T2 maintenance-window
+  # reboot; the dynamic three apply on association.
+  parameter {
+    name         = "shared_preload_libraries"
+    value        = "pg_stat_statements"
+    apply_method = "pending-reboot"
+  }
+  parameter {
+    name         = "track_activity_query_size"
+    value        = "4096"
+    apply_method = "pending-reboot"
+  }
+  parameter {
+    name         = "pg_stat_statements.max"
+    value        = "10000"
+    apply_method = "pending-reboot"
+  }
+  parameter {
+    name  = "pg_stat_statements.track"
+    value = "ALL"
+  }
+  parameter {
+    name  = "pg_stat_statements.track_utility"
+    value = "off"
+  }
+  parameter {
+    name  = "track_io_timing"
+    value = "on"
+  }
+
   lifecycle {
     create_before_destroy = true
   }
