@@ -80,7 +80,7 @@ STOP_GRACE_SECONDS="$DEFAULT_STOP_GRACE_SECONDS"
 # Pre-deploy gate order: core first (both stores), then the Node workspaces.
 GATE_FAMILIES=(core-migrate connectors-migrate front-migrate)
 POST_DEPLOY_FAMILIES=(connectors-migrate front-migrate)
-KNOWN_SERVICES=(core oauth connectors connectors-workers tika litellm web-session front-api front-workers)
+KNOWN_SERVICES=(core oauth connectors connectors-workers tika litellm web-session front-api front-workers datadog-agent)
 # Post-deploy migrations include CONTRACT changes (drop/reshape): they may
 # only run once EVERY service consuming that schema runs the new release. In
 # a one-shot `deploy` that means all of a family's consumers must be in the

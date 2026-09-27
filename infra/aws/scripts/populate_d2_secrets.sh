@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Phase D2 - populate the 7 runtime Secrets Manager secrets (ecs_app.tf).
+# Phase D2 - populate the 9 runtime Secrets Manager secrets (ecs_app.tf,
+# + temporal.tf's temporal_datadog).
 #
 # Reads ONLY gitignored operator files + terraform outputs; NEVER prints a
 # value (dry-run prints key NAMES + sources only); writes each payload to a
@@ -54,7 +55,7 @@
 #
 # Usage:
 #   ./scripts/populate_d2_secrets.sh --dry-run   # inventory + source check
-#   ./scripts/populate_d2_secrets.sh             # put-secret-value x6
+#   ./scripts/populate_d2_secrets.sh             # put-secret-value x9
 #
 # Re-running is safe: put-secret-value creates a NEW version (AWSCURRENT
 # moves); ECS tasks pick it up at next container start (force-new-deployment
@@ -406,6 +407,19 @@ p, m = build("connectors",
     ["FIRECRAWL_API_KEY", "INTERCOM_CLIENT_SECRET"])
 secrets["connectors"] = (p, m)
 
+# DBM (spec #283): the datadog DB monitoring user's passwords, one per RDS
+# instance. OPTIONAL (not REQUIRED) until the T6 datadog-agent task-def
+# secrets block references them - check_d2_secret_contract.sh enforces
+# REQUIRED-ness only against referenced keys, so flipping these to required
+# belongs to the same change as the task def (a referenced-but-absent key
+# fails the task at start, by design). Values are operator-minted
+# (openssl rand -hex 32) into .env.aws-prod-d2.local; the datadog-agent task
+# injects them as container env, where the agent's secret backend resolves
+# them into the DBM check configs (ENC[<env var name>]).
+p, m = build("datadog-db", [],
+    ["DATADOG_DB_APP_PASSWORD", "DATADOG_DB_TEMPORAL_PASSWORD"])
+secrets["datadog-db"] = (p, m)
+
 for name, (payload, manifest) in secrets.items():
     path = os.path.join(tmp, f"payload-{name}.json")
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -424,7 +438,7 @@ python3 -c "$PY" || exit 1
 # Matches ${local.name_prefix}-secret-* in ecs_app.tf; overridable via env
 # so a renamed prefix never silently diverges the script from state.
 PREFIX="${D2_SECRET_PREFIX:-prossima-prod-secret}"
-for name in front core oauth connectors temporal-datadog litellm web-session datadog; do
+for name in front core oauth connectors temporal-datadog litellm web-session datadog datadog-db; do
   COUNT=$(wc -l < "$TMPDIR_D2/manifest-$name.txt")
   echo ""
   echo "== $PREFIX-$name : $COUNT keys =="

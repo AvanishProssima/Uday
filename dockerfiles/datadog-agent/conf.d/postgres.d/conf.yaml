@@ -1,0 +1,103 @@
+# DBM check config (spec #283) — baked into dust/datadog-agent (thin build
+# off the pinned upstream agent; see dockerfiles/datadog-agent.Dockerfile).
+#
+# One instance entry per monitored database: the six databases on the app
+# primary (postgres + the five app DBs) + the single temporal database.
+# Passwords resolve via the agent secret backend: ENC[<env var name>] is
+# looked up in the container environment by read_secret.sh (DD_SECRET_
+# BACKEND_COMMAND), so no secret ever lands in this file or the image.
+#
+# TLS: ssl: require on BOTH instances. The app primary mandates it
+# (rds.force_ssl=1); the temporal instance's force_ssl=0 only means TLS is
+# optional — RDS still serves it on the same port — so requiring it from the
+# monitoring client costs nothing and keeps the password + query telemetry
+# off the wire in the clear (that instance's plaintext posture is a
+# constraint of Temporal's auto-setup client, not a choice to extend to us).
+init_config:
+instances:
+  # --- app primary: prossima-prod-db-primary ---
+  - dbm: true
+    host: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+    port: 5432
+    username: datadog
+    password: ENC[DATADOG_DB_APP_PASSWORD]
+    dbname: postgres
+    ssl: require
+    aws:
+      instance_endpoint: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+      region: ap-southeast-2
+    tags:
+      - "dbinstanceidentifier:prossima-prod-db-primary"
+  - dbm: true
+    host: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+    port: 5432
+    username: datadog
+    password: ENC[DATADOG_DB_APP_PASSWORD]
+    dbname: dust_front
+    ssl: require
+    aws:
+      instance_endpoint: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+      region: ap-southeast-2
+    tags:
+      - "dbinstanceidentifier:prossima-prod-db-primary"
+  - dbm: true
+    host: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+    port: 5432
+    username: datadog
+    password: ENC[DATADOG_DB_APP_PASSWORD]
+    dbname: dust_connectors
+    ssl: require
+    aws:
+      instance_endpoint: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+      region: ap-southeast-2
+    tags:
+      - "dbinstanceidentifier:prossima-prod-db-primary"
+  - dbm: true
+    host: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+    port: 5432
+    username: datadog
+    password: ENC[DATADOG_DB_APP_PASSWORD]
+    dbname: dust_api
+    ssl: require
+    aws:
+      instance_endpoint: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+      region: ap-southeast-2
+    tags:
+      - "dbinstanceidentifier:prossima-prod-db-primary"
+  - dbm: true
+    host: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+    port: 5432
+    username: datadog
+    password: ENC[DATADOG_DB_APP_PASSWORD]
+    dbname: dust_oauth
+    ssl: require
+    aws:
+      instance_endpoint: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+      region: ap-southeast-2
+    tags:
+      - "dbinstanceidentifier:prossima-prod-db-primary"
+  - dbm: true
+    host: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+    port: 5432
+    username: datadog
+    password: ENC[DATADOG_DB_APP_PASSWORD]
+    dbname: dust_databases_store
+    ssl: require
+    aws:
+      instance_endpoint: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+      region: ap-southeast-2
+    tags:
+      - "dbinstanceidentifier:prossima-prod-db-primary"
+  # --- temporal: prossima-prod-temporal-db (single database) ---
+  - dbm: true
+    host: prossima-prod-temporal-db.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+    port: 5432
+    username: datadog
+    password: ENC[DATADOG_DB_TEMPORAL_PASSWORD]
+    dbname: temporal
+    ssl: require
+    aws:
+      instance_endpoint: prossima-prod-temporal-db.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
+      region: ap-southeast-2
+    tags:
+      - "dbinstanceidentifier:prossima-prod-temporal-db"

@@ -54,6 +54,11 @@ resource "aws_db_subnet_group" "app" {
 # collide and the hook could never fire.
 resource "aws_db_parameter_group" "app" {
   name_prefix = "${local.name_prefix}-postgres16-"
+  # NOTE: description is left EXACTLY as-is on purpose - changing it forces a
+  # PG REPLACEMENT (provider ForceNew; the name_prefix then regenerates the
+  # name and create_before_destroy stands up a new PG), which the in-place
+  # parameter additions do not need. The DBM parameters below are the change;
+  # keep the diff minimal.
   description = "PostgreSQL 16 params for ${local.name_prefix} - force_ssl."
   family      = "postgres16"
 
@@ -61,6 +66,39 @@ resource "aws_db_parameter_group" "app" {
     name         = "rds.force_ssl"
     value        = "1"
     apply_method = "pending-reboot"
+  }
+
+  # DBM (spec #283): pg_stat_statements preload + sampling. The three
+  # postmaster-level GUCs (shared_preload_libraries, pg_stat_statements.max,
+  # track_activity_query_size) are STATIC -> pending-reboot; they land at the
+  # T2 maintenance-window reboot, not at the parameter-group association
+  # modify. The three dynamic ones apply immediately on association.
+  parameter {
+    name         = "shared_preload_libraries"
+    value        = "pg_stat_statements"
+    apply_method = "pending-reboot"
+  }
+  parameter {
+    name         = "track_activity_query_size"
+    value        = "4096"
+    apply_method = "pending-reboot"
+  }
+  parameter {
+    name         = "pg_stat_statements.max"
+    value        = "10000"
+    apply_method = "pending-reboot"
+  }
+  parameter {
+    name  = "pg_stat_statements.track"
+    value = "ALL"
+  }
+  parameter {
+    name  = "pg_stat_statements.track_utility"
+    value = "off"
+  }
+  parameter {
+    name  = "track_io_timing"
+    value = "on"
   }
 
   # create_before_destroy so a param change that requires a new PG does not

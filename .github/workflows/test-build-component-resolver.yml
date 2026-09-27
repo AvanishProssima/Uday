@@ -16,6 +16,7 @@ on:
     paths:
       - infra/aws/scripts/resolve_build_components.sh
       - infra/aws/scripts/test_resolve_build_components.sh
+      - infra/aws/scripts/test_datadog_agent_secret_backend.sh
       - dockerfiles/front.Dockerfile
       - dockerfiles/core.Dockerfile
       - dockerfiles/oauth.Dockerfile
@@ -24,12 +25,15 @@ on:
       - dockerfiles/egress-proxy.Dockerfile
       - dockerfiles/litellm.Dockerfile
       - dockerfiles/tika.Dockerfile
+      - dockerfiles/datadog-agent.Dockerfile
+      - dockerfiles/datadog-agent/**
       - .github/workflows/test-build-component-resolver.yml
   push:
     branches: [main]
     paths:
       - infra/aws/scripts/resolve_build_components.sh
       - infra/aws/scripts/test_resolve_build_components.sh
+      - infra/aws/scripts/test_datadog_agent_secret_backend.sh
       - dockerfiles/front.Dockerfile
       - dockerfiles/core.Dockerfile
       - dockerfiles/oauth.Dockerfile
@@ -38,6 +42,8 @@ on:
       - dockerfiles/egress-proxy.Dockerfile
       - dockerfiles/litellm.Dockerfile
       - dockerfiles/tika.Dockerfile
+      - dockerfiles/datadog-agent.Dockerfile
+      - dockerfiles/datadog-agent/**
       - .github/workflows/test-build-component-resolver.yml
   workflow_dispatch:
 
@@ -52,3 +58,5 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Run resolver mapping harness
         run: bash infra/aws/scripts/test_resolve_build_components.sh
+      - name: Run datadog-agent secret-backend harness (DBM spec #283)
+        run: bash infra/aws/scripts/test_datadog_agent_secret_backend.sh

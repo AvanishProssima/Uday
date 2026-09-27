@@ -160,6 +160,18 @@ locals {
       name = "${local.name_prefix}-secret-datadog"
       # DD_API_KEY
     }
+    # DBM (spec #283): the datadog DB monitoring user's passwords, ONE key
+    # per RDS instance (app primary + temporal). Deliberately NOT keys on
+    # the shared `datadog` secret above: that payload is read by EVERY
+    # family's log_router execution role, so a DB password there would hand
+    # DB credentials to every family. This secret is read only by the
+    # dedicated datadog-agent monitoring task (T6); the keys are OPTIONAL in
+    # the populate script until that task-def secrets block lands (the
+    # contract test enforces REQUIRED-ness from that point).
+    datadog-db = {
+      name = "${local.name_prefix}-secret-datadog-db"
+      # DATADOG_DB_APP_PASSWORD, DATADOG_DB_TEMPORAL_PASSWORD
+    }
   }
 }
 

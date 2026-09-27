@@ -19,12 +19,19 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Runner health check
+        # if-based (not `A && B || C`): the && || chain is SC2015 — the
+        # success branch of `docker run` would NOT skip the `||` handler if
+        # the echo itself failed, and actionlint/shellcheck flag the shape.
         run: |
           echo "kernel: $(uname -r)"
           echo "cores: $(nproc)"
           df -h /home | tail -1
-          docker version --format 'docker server: {{.Server.Version}}' \
-            || { echo "::error::Docker daemon unreachable on the runner"; exit 1; }
-          docker run --rm hello-world >/dev/null \
-            && echo "container run OK" \
-            || { echo "::error::container execution failed"; exit 1; }
+          if ! docker version --format 'docker server: {{.Server.Version}}'; then
+            echo "::error::Docker daemon unreachable on the runner"
+            exit 1
+          fi
+          if ! docker run --rm hello-world >/dev/null; then
+            echo "::error::container execution failed"
+            exit 1
+          fi
+          echo "container run OK"

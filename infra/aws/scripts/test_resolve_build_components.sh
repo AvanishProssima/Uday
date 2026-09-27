@@ -65,7 +65,7 @@ expect_json_valid() {
   fi
 }
 
-ALL='["front-api","front-workers","core","connectors","oauth","egress-proxy","litellm","tika","web-session"]'
+ALL='["front-api","front-workers","core","connectors","oauth","egress-proxy","litellm","tika","web-session","datadog-agent"]'
 
 echo "== resolve_build_components.sh mapping tests =="
 
@@ -148,13 +148,19 @@ run_resolver --push <"$FILES"
 expect_exit_zero
 expect_json '["egress-proxy","litellm","tika"]'
 
-echo "-- case 13: build workflow self-change -> all nine"
+echo "-- case 12b: datadog-agent DBM thin build (Dockerfile + baked conf.d) maps to itself"
+printf 'dockerfiles/datadog-agent.Dockerfile\ndockerfiles/datadog-agent/conf.d/postgres.d/conf.yaml\ndockerfiles/datadog-agent/read_secret.sh\n' >"$FILES"
+run_resolver --push <"$FILES"
+expect_exit_zero
+expect_json '["datadog-agent"]'
+
+echo "-- case 13: build workflow self-change -> all ten"
 printf '.github/workflows/build-aws.yml\n' >"$FILES"
 run_resolver --push <"$FILES"
 expect_exit_zero
 expect_json "$ALL"
 
-echo "-- case 14: shared build-args config -> all nine (every image consumes it)"
+echo "-- case 14: shared build-args config -> all ten (every image consumes it)"
 printf '.github/configs/us-central1/.env.prod\n' >"$FILES"
 run_resolver --push <"$FILES"
 expect_exit_zero
@@ -231,6 +237,7 @@ df_components = {
     "egress-proxy.Dockerfile": {"egress-proxy"},
     "litellm.Dockerfile": {"litellm"},
     "tika.Dockerfile": set(),  # digest-pinned thin build: no repo COPY inputs
+    "datadog-agent.Dockerfile": {"datadog-agent"},  # DBM thin build (spec #283)
 }
 
 copy_re = re.compile(r"^(COPY|ADD)\s+(.*)$", re.I)
