@@ -6,10 +6,17 @@
 #
 # Agent pin (2026-09-27): 7.83.3 is upstream's current stable (marked
 # Latest on github.com/DataDog/datadog-agent/releases); DBM needs >= 7.36.1.
-# Bump procedure: check the releases page, update the tag here, rebuild +
-# redeploy (the running :latest sidecars elsewhere are a separate, recorded
-# pin-culture debt - this image does NOT repeat it).
-FROM public.ecr.aws/datadog/agent:7.83.3
+# PINNED BY DIGEST (the litellm/tika thin-build precedent — public ECR tags
+# are mutable): the digest is the multi-arch index resolved FROM the 7.83.3
+# tag, so tag + digest cannot disagree. Digest rot is the accepted trade:
+# upstream agent security fixes do NOT arrive until someone bumps it. Bump
+# procedure (monthly ops cadence, mirrors litellm):
+#   DOCKER_CONFIG=$(mktemp -d) docker buildx imagetools inspect \
+#     public.ecr.aws/datadog/agent:7.<new>.<patch> --raw | sha256sum
+# then update tag + digest here, rebuild + redeploy.
+# (The running :latest sidecars elsewhere are a separate, recorded
+# pin-culture debt - this image does NOT repeat it.)
+FROM public.ecr.aws/datadog/agent:7.83.3@sha256:c5bf5ec9be0c51d3d2d47bdadbb82680b5c83ceb9cae8457fe44aa736a1784ad
 
 # The DBM check config: six app-instance databases + the temporal database,
 # one instance entry each, all dbm: true with the AWS correlation block.

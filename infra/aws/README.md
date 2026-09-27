@@ -61,8 +61,9 @@ multi-account or regulated-environment isolation forces it.
 `ecr.tf` provisions the image registry that B4's `build-aws.yml` pushes to and
 Phase D's ECS tasks pull from.
 
-- **7 repositories** under `dust/*`: `front-api`, `front-workers`, `core`,
-  `connectors`, `oauth`, `egress-proxy`, `litellm`. SSE-KMS with the foundation
+- **10 repositories** under `dust/*`: `front-api`, `front-workers`, `core`,
+  `connectors`, `oauth`, `egress-proxy`, `litellm`, `tika`, `web-session`,
+  `datadog-agent` (the DBM thin build, spec #283). SSE-KMS with the foundation
   CMK; account-wide ENHANCED scan-on-push.
 - **Tag mutability** = `IMMUTABLE_WITH_EXCLUSION` (AWS provider v6): every tag
   is tamper-proof except the rolling `latest`, which is the only overwritable

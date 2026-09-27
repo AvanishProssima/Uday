@@ -154,13 +154,13 @@ run_resolver --push <"$FILES"
 expect_exit_zero
 expect_json '["datadog-agent"]'
 
-echo "-- case 13: build workflow self-change -> all nine"
+echo "-- case 13: build workflow self-change -> all ten"
 printf '.github/workflows/build-aws.yml\n' >"$FILES"
 run_resolver --push <"$FILES"
 expect_exit_zero
 expect_json "$ALL"
 
-echo "-- case 14: shared build-args config -> all nine (every image consumes it)"
+echo "-- case 14: shared build-args config -> all ten (every image consumes it)"
 printf '.github/configs/us-central1/.env.prod\n' >"$FILES"
 run_resolver --push <"$FILES"
 expect_exit_zero
