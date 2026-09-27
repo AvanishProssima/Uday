@@ -507,13 +507,15 @@ locals {
       log_groups = ["/aws/ecs/${local.name_prefix}-web-session"]
       secrets    = ["web-session", "datadog"]
     }
-    # DBM (spec #283): the monitoring agent family - reads ONLY the datadog-db
-    # secret (no shared datadog key: no log_router on this family, the agent's
-    # own logs go plain awslogs via the execution role's WriteOwnLogs).
+    # DBM (spec #283): the monitoring agent family - the datadog-db secret
+    # for the DBM check passwords + the shared datadog secret for the agent's
+    # OWN DD_API_KEY (no log_router on this family - the agent's logs go
+    # plain awslogs via the execution role's WriteOwnLogs - but the agent
+    # process itself cannot ship a byte to Datadog without the key).
     datadog-agent = {
       images     = ["dust/datadog-agent"]
       log_groups = ["/aws/ecs/${local.name_prefix}-datadog-agent"]
-      secrets    = ["datadog-db"]
+      secrets    = ["datadog-db", "datadog"]
     }
   }
 }

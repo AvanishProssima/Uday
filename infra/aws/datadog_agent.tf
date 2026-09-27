@@ -79,8 +79,10 @@ resource "aws_iam_role_policy" "datadog_agent_task" {
       },
       {
         # Read-only instance discovery for the aws: correlation block.
-        Sid      = "RdsDescribe"
-        Effect   = "Allow"
+        Sid    = "RdsDescribe"
+        Effect = "Allow"
+        # ListTagsForResource: Datadog's process checks join instance tags
+        # (dbinstanceidentifier etc.) beyond the bare Describe shape.
         Action   = ["rds:DescribeDBInstances", "rds:DescribeDBClusters", "rds:ListTagsForResource"]
         Resource = "*"
       },
@@ -118,7 +120,11 @@ resource "aws_ecs_task_definition" "datadog_agent" {
       essential = true
 
       # No inbound listeners: the agent only dials out (DBs + DD intake).
-      portMappings = []
+      # Explicit empties per the #128 normalization (matches tika).
+      portMappings   = []
+      mountPoints    = []
+      systemControls = []
+      volumesFrom    = []
 
       environment = [
         { name = "ECS_FARGATE", value = "true" },
@@ -131,6 +137,9 @@ resource "aws_ecs_task_definition" "datadog_agent" {
       secrets = [
         { name = "DATADOG_DB_APP_PASSWORD", valueFrom = "${aws_secretsmanager_secret.d2["datadog-db"].arn}:DATADOG_DB_APP_PASSWORD::" },
         { name = "DATADOG_DB_TEMPORAL_PASSWORD", valueFrom = "${aws_secretsmanager_secret.d2["datadog-db"].arn}:DATADOG_DB_TEMPORAL_PASSWORD::" },
+        # The agent process's own credential - without it nothing ships to
+        # the DD intake (same shared key every family's sidecar reads).
+        { name = "DD_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["datadog"].arn}:DD_API_KEY::" },
       ]
 
       # Trivial liveness (pid 1 alive) - check failures surface in the
@@ -166,6 +175,10 @@ resource "aws_ecs_service" "datadog_agent" {
   task_definition = aws_ecs_task_definition.datadog_agent.arn
   launch_type     = "FARGATE"
   desired_count   = 1
+
+  # House pattern (every sibling service): the first task launch needs the
+  # execution-role policy (image pull + secret read) already in place.
+  depends_on = [aws_iam_role_policy.d2_execution["datadog-agent"]]
 
   network_configuration {
     subnets          = aws_subnet.private[*].id
