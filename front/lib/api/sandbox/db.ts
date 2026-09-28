@@ -212,16 +212,9 @@ function asPodStateUserEnv(
   executable: string,
   args: readonly RootCommandArg[]
 ): RootCommand {
-  if (!executable.startsWith("/")) {
-    throw new Error(
-      `pod-state command executable must be absolute: ${executable}`
-    );
-  }
-  return rootCommand.exec(RUNUSER_BIN, [
-    "-u",
-    POD_STATE_USER,
-    "--",
-    "/usr/bin/env",
+  // Composed on asPodStateUser (the same runuser wrapper): the env pieces
+  // are the command, the real executable its first argument.
+  return asPodStateUser("/usr/bin/env", [
     `AWS_CONFIG_FILE=${LITESTREAM_AWS_CONFIG_PATH}`,
     `AWS_PROFILE=${LITESTREAM_PROFILE_NAME}`,
     executable,
@@ -441,7 +434,7 @@ async function setupPodStateOnColdStartS3(
       );
       return namesResult;
     }
-    const names = namesResult.value;
+    const { names, fileNames } = namesResult.value;
 
     // 4. Restore each database. Concurrent (bounded) — same rationale as the
     // GCS arm: the wall clock is the slowest database, each keeps its own
@@ -457,6 +450,7 @@ async function setupPodStateOnColdStartS3(
               sandbox,
               name,
               podId: opts.podId,
+              fileNames,
               childLogger,
             }),
           { database: name }
@@ -742,7 +736,7 @@ async function listS3ArmReplicaDatabases({
   sandbox: SandboxResource;
   workspaceId: string;
   podId: string;
-}): Promise<Result<string[], Error>> {
+}): Promise<Result<{ names: string[]; fileNames: string[] }, Error>> {
   const statePrefix = getPodStatePrefix({ workspaceId, podId });
 
   // Host-side: the S3 replica is the durability source of truth post-E5. A
@@ -767,7 +761,10 @@ async function listS3ArmReplicaDatabases({
     return findResult;
   }
 
-  return new Ok(mergeReplicaDatabaseNames(s3Names, findResult.value));
+  return new Ok({
+    names: mergeReplicaDatabaseNames(s3Names, findResult.value),
+    fileNames: findResult.value,
+  });
 }
 
 /**
@@ -786,16 +783,18 @@ async function restorePodDatabaseS3({
   sandbox,
   name,
   podId,
+  fileNames,
   childLogger,
 }: {
   auth: Authenticator;
   sandbox: SandboxResource;
   name: string;
   podId: string;
+  /** The in-sandbox replica-dir listing from enumeration — threaded down so the fallback never re-runs the find per database. */
+  fileNames: string[];
   childLogger: typeof logger;
 }): Promise<Result<void, Error>> {
   const workspaceId = auth.getNonNullableWorkspace().sId;
-  const _dbPath = `${POD_STATE_DATABASES_DIR}/${name}.db`;
   const tmpPath = `${POD_STATE_DATABASES_DIR}/.restore-${name}.db`;
   const statePrefix = getPodStatePrefix({ workspaceId, podId });
 
@@ -840,10 +839,9 @@ async function restorePodDatabaseS3({
     return restoredResult;
   }
   if (restoredResult.value.exitCode !== 0) {
-    const findResult = await listReplicaDatabases(auth, sandbox);
-    const gcsHasDb = findResult.isOk() && findResult.value.includes(name);
+    const gcsHasDb = fileNames.includes(name);
     if (!gcsHasDb) {
-      logger.warn(
+      childLogger.warn(
         { database: name },
         "Pod state cold start (S3): no restorable backup on either replica — skipping database"
       );
@@ -884,7 +882,7 @@ async function restorePodDatabaseS3({
       return fileRestoredResult;
     }
     if (fileRestoredResult.value.exitCode !== 0) {
-      logger.warn(
+      childLogger.warn(
         { database: name },
         "Pod state cold start (S3): file replica has the database but nothing restorable — skipping"
       );
@@ -1088,6 +1086,29 @@ async function startLitestreamDaemon(
 }
 
 /**
+ * Shared pre-sleep failure triage: a sandbox that is already gone is a no-op
+ * success; anything else records the failure health metric, logs with the
+ * stable "not pausing" message, and propagates the error (the caller must
+ * not pause).
+ */
+function triagePreSleepFailure(
+  failure: Result<void, Error>,
+  message: string,
+  ctx: { workspaceId: string },
+  childLogger: typeof logger
+): Result<void, Error> {
+  if (!failure.isErr()) {
+    return new Ok(undefined);
+  }
+  if (failure.error instanceof SandboxNotFoundError) {
+    return new Ok(undefined);
+  }
+  recordPodStateHealth("failure", ctx);
+  childLogger.error({ err: failure.error }, message);
+  return failure;
+}
+
+/**
  * Pre-sleep health check (reaper sleep, pauseForApproval, and best-effort
  * before kill-requested destroys): make sure every committed transaction
  * reached the replica (GCS FUSE mount on the GCS arm; the native S3 replica
@@ -1146,28 +1167,22 @@ export async function ensurePodStateHealthOnSleep(
       childLogger,
     });
     if (refreshResult.isErr()) {
-      if (refreshResult.error instanceof SandboxNotFoundError) {
-        return new Ok(undefined);
-      }
-      recordPodStateHealth("failure", ctx);
-      childLogger.error(
-        { err: refreshResult.error },
-        "Pod state pre-sleep: litestream session refresh failed — not pausing"
+      return triagePreSleepFailure(
+        refreshResult,
+        "Pod state pre-sleep: litestream session refresh failed — not pausing",
+        ctx,
+        childLogger
       );
-      return refreshResult;
     }
   } else if (opts.refreshMountCredential) {
     const refreshResult = await opts.refreshMountCredential();
     if (refreshResult.isErr()) {
-      if (refreshResult.error instanceof SandboxNotFoundError) {
-        return new Ok(undefined);
-      }
-      recordPodStateHealth("failure", ctx);
-      childLogger.error(
-        { err: refreshResult.error },
-        "Pod state pre-sleep: GCS credential refresh failed — not pausing"
+      return triagePreSleepFailure(
+        refreshResult,
+        "Pod state pre-sleep: GCS credential refresh failed — not pausing",
+        ctx,
+        childLogger
       );
-      return refreshResult;
     }
   }
 
@@ -1179,15 +1194,12 @@ export async function ensurePodStateHealthOnSleep(
   if (!opts.s3PodState) {
     const livenessResult = await checkReplicaMountLiveness(auth, sandbox);
     if (livenessResult.isErr()) {
-      if (livenessResult.error instanceof SandboxNotFoundError) {
-        return new Ok(undefined);
-      }
-      recordPodStateHealth("failure", ctx);
-      childLogger.error(
-        { err: livenessResult.error },
-        "Pod state pre-sleep: replica mount is not a live FUSE mount — not pausing"
+      return triagePreSleepFailure(
+        livenessResult,
+        "Pod state pre-sleep: replica mount is not a live FUSE mount — not pausing",
+        ctx,
+        childLogger
       );
-      return livenessResult;
     }
   }
 
@@ -1197,15 +1209,12 @@ export async function ensurePodStateHealthOnSleep(
   // wedge the pod's lifecycle with forever-failing syncs.
   const namesResult = await listValidLiveDatabases(auth, sandbox, ctx);
   if (namesResult.isErr()) {
-    if (namesResult.error instanceof SandboxNotFoundError) {
-      return new Ok(undefined);
-    }
-    recordPodStateHealth("failure", ctx);
-    childLogger.error(
-      { err: namesResult.error },
-      "Pod state pre-sleep: database enumeration failed — not pausing"
+    return triagePreSleepFailure(
+      namesResult,
+      "Pod state pre-sleep: database enumeration failed — not pausing",
+      ctx,
+      childLogger
     );
-    return namesResult;
   }
   const names = namesResult.value;
 
@@ -1221,15 +1230,12 @@ export async function ensurePodStateHealthOnSleep(
     childLogger
   );
   if (daemonResult.isErr()) {
-    if (daemonResult.error instanceof SandboxNotFoundError) {
-      return new Ok(undefined);
-    }
-    recordPodStateHealth("failure", ctx);
-    childLogger.error(
-      { err: daemonResult.error },
-      "Pod state pre-sleep: litestream daemon is not active — not pausing"
+    return triagePreSleepFailure(
+      daemonResult,
+      "Pod state pre-sleep: litestream daemon is not active — not pausing",
+      ctx,
+      childLogger
     );
-    return daemonResult;
   }
 
   // 4. Sync each database through the daemon control socket.

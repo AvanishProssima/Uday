@@ -11,7 +11,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
-    include: ["lib/api/sandbox/pod_state_s3.test.ts"],
+    include: ["lib/api/sandbox/pod_state_s3.test.ts", "lib/api/sandbox/pod_state_s3_flow.test.ts"],
     passWithNoTests: false,
   },
   resolve: {

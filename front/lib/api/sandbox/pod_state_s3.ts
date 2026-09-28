@@ -204,8 +204,11 @@ export function parseS3ReplicaDatabaseNames({
 }
 
 /** Sorted union of the two enumeration sources (S3 listing ∪ in-sandbox find). */
-export function mergeReplicaDatabaseNames(a: string[], b: string[]): string[] {
-  return [...new Set([...a, ...b])].sort();
+export function mergeReplicaDatabaseNames(
+  s3Names: string[],
+  fileNames: string[]
+): string[] {
+  return [...new Set([...s3Names, ...fileNames])].sort();
 }
 
 /**

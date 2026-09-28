@@ -249,8 +249,12 @@ export function buildSandboxMountSessionPolicy({
  * truncation string so long ids that truncate to the same prefix stay
  * distinguishable in CloudTrail. `purpose` separates consumers in CloudTrail
  * (`sbxmnt` = sandbox mounts, `sbxls3` = the pod-state litestream session —
- * E5); the default keeps every existing caller's names byte-identical.
+ * E5); the default keeps every existing caller's names byte-identical. A
+ * closed union on purpose — a typo must fail compilation, not mint under a
+ * name nobody greps CloudTrail for.
  */
+export type SandboxMountSessionPurpose = "sbxmnt" | "sbxls3";
+
 export function buildSandboxMountRoleSessionName({
   workspaceId,
   target,
@@ -258,7 +262,7 @@ export function buildSandboxMountRoleSessionName({
 }: {
   workspaceId: string;
   target: SandboxMountSessionNameTarget;
-  purpose?: string;
+  purpose?: SandboxMountSessionPurpose;
 }): string {
   const raw = `${purpose}-${target.kind}-${workspaceId}-${target.id}`;
   const sanitized = raw.replace(ROLE_SESSION_NAME_INVALID_CHARS_GLOBAL, "-");
