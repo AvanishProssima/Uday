@@ -97,7 +97,7 @@ describe("sandbox image registry", () => {
     const image = getDustBaseImage();
     expect(image.imageId).toEqual({
       imageName: "dust-base",
-      tag: "0.8.60",
+      tag: "0.8.61",
     });
     // Dual-tool transition image (E4, #24): BOTH capabilities stay
     // registered until the S3 data-plane cutover completes — dropping
@@ -105,6 +105,9 @@ describe("sandbox image registry", () => {
     // S3 adapter.
     expect(image.hasCapability("gcsfuse")).toBe(true);
     expect(image.hasCapability("s3fuse")).toBe(true);
+    // E5 (#25): the pod-state arm's gate — s3_pod_state, never s3fuse
+    // (1.11.0 carried s3fuse with GCS-path pod-state).
+    expect(image.hasCapability("s3_pod_state")).toBe(true);
   });
 
   test("network policy allowlists both mount backends' endpoints", () => {

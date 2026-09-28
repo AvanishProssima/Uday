@@ -1204,6 +1204,12 @@ locals {
     # default AWS credential chain (the attached connectors task role).
     { name = "STORAGE_BACKEND", value = "s3" },
     { name = "AWS_REGION", value = var.region },
+    # E5 (#25): the pod-state litestream session needs the foundation CMK in
+    # its session policy or every PutObject to the SSE-KMS private-uploads
+    # bucket dies in the intersection (E1 battery lesson) — replication
+    # would be list-only. Plain non-secret ARN, not an IAM change; E4
+    # deferred the KMS wiring to the first S3-path consumer (this).
+    { name = "DUST_SANDBOX_STORAGE_KMS_KEY_ARN", value = aws_kms_key.foundation.arn },
     # Same ElastiCache handshake contract as the front family
     # (connectors/src/types/shared/redis_client.ts mirrors redis_tls.ts).
     { name = "REDIS_TLS_CA", value = file("${path.module}/certs/amazon-root-cas.pem") },

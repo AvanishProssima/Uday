@@ -9,19 +9,31 @@ ExecStart=/opt/bin/litestream replicate -config /etc/litestream.yml
 Restart=always
 RestartSec=2s
 
+# Credential selection for the S3 replica arm (E5, #25): PATHS only, baked —
+# no secret material. The staged shared config under /run/dust-litestream-state
+# selects a credential_process profile that cats the atomically staged session
+# file; the daemon re-reads both at process start, so front's
+# mint+stage+restart wake/pre-sleep flow picks up fresh credentials
+# deterministically. On the GCS arm (and under an old front that never
+# stages the files) a missing config file is simply a skipped chain source —
+# the file replica needs no credentials.
+Environment=AWS_CONFIG_FILE=/run/dust-litestream-state/aws-config
+Environment=AWS_PROFILE=litestream
+
 # Pinned: fluent-bit's journal grep filter forwards on this identifier.
 SyslogIdentifier=litestream
 
 # Control socket directory (/run/litestream), created by systemd as
 # dust-state. The pre-sleep `litestream sync -wait` runs against the socket
-# in there; the socket is enabled by the static /etc/litestream.yml baked at
-# image build (directory-watcher config over /pod-state/databases).
+# in there; the socket is enabled by /etc/litestream.yml (baked GCS default,
+# rewritten by front for s3_pod_state sandboxes).
 RuntimeDirectory=litestream
 RuntimeDirectoryMode=0755
 
 # Defense in depth, modeled on dust-egress-resolver.service. The daemon only
-# needs rw under /pod-state (live databases + replica gcsfuse mount); the
-# control socket is AF_UNIX and the file replica needs no network.
+# needs rw under /pod-state (live databases +, on the GCS arm, the replica
+# gcsfuse mount). E5: AF_INET/AF_INET6 joined AF_UNIX — the native s3 replica
+# driver opens network sockets; the GCS file replica needed none.
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
@@ -30,7 +42,7 @@ ProtectHome=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
-RestrictAddressFamilies=AF_UNIX
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 RestrictNamespaces=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
