@@ -29,20 +29,27 @@ import { SpaceFactory } from "@app/tests/utils/SpaceFactory";
 import { Ok } from "@app/types/shared/result";
 
 describe("PodSandboxAdapter", () => {
+  // The mocked image must carry the capability predicate: podPreSleepCheck
+  // calls getSandboxImage EAGERLY and gates the pre-sleep arm on
+  // image.hasCapability("s3_pod_state") — an object without it throws.
+  // `false` keeps these tests on the GCS arm (the soft-fail flush posture
+  // they were written against).
+  const mockImage = () =>
+    new Ok({
+      hasCapability: () => false,
+      toCreateConfig: () => ({
+        imageId: { imageName: "test-image", tag: "0.0.1" },
+        envVars: {},
+        network: { egress: "restricted" },
+        resources: { cpu: 1, memoryMB: 512 },
+      }),
+    });
+
   it("creates a sandbox and pod ownership row", async () => {
     mockExecuteWithLock.mockImplementation(
       async (_key: string, fn: () => Promise<unknown>) => fn()
     );
-    mockGetSandboxImage.mockReturnValue(
-      new Ok({
-        toCreateConfig: () => ({
-          imageId: { imageName: "test-image", tag: "0.0.1" },
-          envVars: {},
-          network: { egress: "restricted" },
-          resources: { cpu: 1, memoryMB: 512 },
-        }),
-      })
-    );
+    mockGetSandboxImage.mockReturnValue(mockImage());
     mockGetSandboxProvider.mockReturnValue({
       create: vi.fn().mockResolvedValue(new Ok({ providerId: "provider-id" })),
     });
@@ -74,16 +81,7 @@ describe("PodSandboxAdapter", () => {
     mockExecuteWithLock.mockImplementation(
       async (_key: string, fn: () => Promise<unknown>) => fn()
     );
-    mockGetSandboxImage.mockReturnValue(
-      new Ok({
-        toCreateConfig: () => ({
-          imageId: { imageName: "test-image", tag: "0.0.1" },
-          envVars: {},
-          network: { egress: "restricted" },
-          resources: { cpu: 1, memoryMB: 512 },
-        }),
-      })
-    );
+    mockGetSandboxImage.mockReturnValue(mockImage());
     mockGetSandboxProvider.mockReturnValue({
       create: vi.fn().mockResolvedValue(new Ok({ providerId: "provider-id" })),
       destroy: vi.fn().mockResolvedValue(new Ok(undefined)),

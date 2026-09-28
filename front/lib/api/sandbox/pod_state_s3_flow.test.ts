@@ -8,13 +8,18 @@ import {
   renderRootCommand,
 } from "@app/lib/api/sandbox/root_command";
 import { Err, Ok } from "@app/types/shared/result";
-import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const { mockMintSandboxMountSession, mockGetSandboxStorageMountRoleArn } =
-  vi.hoisted(() => ({
-    mockMintSandboxMountSession: vi.fn(),
-    mockGetSandboxStorageMountRoleArn: vi.fn(),
-  }));
+const {
+  mockMintSandboxMountSession,
+  mockGetSandboxStorageMountRoleArn,
+  TEST_KMS_KEY_ARN,
+} = vi.hoisted(() => ({
+  mockMintSandboxMountSession: vi.fn(),
+  mockGetSandboxStorageMountRoleArn: vi.fn(),
+  // Hoisted: the config mock factories below run during import hoisting.
+  TEST_KMS_KEY_ARN: "arn:aws:kms:ap-southeast-2:123456789012:key/test",
+}));
 
 vi.mock(import("@app/lib/api/sandbox/s3/token"), async (importOriginal) => {
   const actual = await importOriginal();
@@ -24,6 +29,24 @@ vi.mock(import("@app/lib/api/sandbox/s3/token"), async (importOriginal) => {
     getSandboxStorageMountRoleArn: mockGetSandboxStorageMountRoleArn,
   };
 });
+
+// Hermeticity: bucket/region/KMS come from config modules that CACHE env
+// reads process-wide, and the default vitest config's globalSetup pre-sets
+// DUST_PRIVATE_UPLOADS_BUCKET to a different value — env ??= here would
+// lose both races (globalSetup set it first; a sibling suite may have warmed
+// the cache). Mock the two config modules instead of touching process.env.
+vi.mock("@app/lib/file_storage/config", () => ({
+  default: {
+    getPrivateUploadsBucket: () => "test-private-uploads",
+    getAwsRegion: () => "ap-southeast-2",
+  },
+}));
+
+vi.mock("@app/lib/api/config", () => ({
+  default: {
+    getOptionalSandboxStorageKmsKeyArn: () => TEST_KMS_KEY_ARN,
+  },
+}));
 
 const { mockRecordPodStateHealth } = vi.hoisted(() => ({
   mockRecordPodStateHealth: vi.fn(),
@@ -75,7 +98,6 @@ vi.mock(import("@app/lib/file_storage"), (importOriginal) =>
 );
 
 const TEST_ROLE_ARN = "arn:aws:iam::123456789012:role/test-sandbox-mount";
-const TEST_KMS_KEY_ARN = "arn:aws:kms:ap-southeast-2:123456789012:key/test";
 
 function mintedSession() {
   return {
@@ -171,12 +193,6 @@ const imageGcs = {
 } as never;
 
 describe("pod-state S3 arm flow (E5)", () => {
-  beforeAll(() => {
-    process.env.AWS_REGION ??= "ap-southeast-2";
-    process.env.DUST_PRIVATE_UPLOADS_BUCKET ??= "test-private-uploads";
-    process.env.DUST_SANDBOX_STORAGE_KMS_KEY_ARN ??= TEST_KMS_KEY_ARN;
-  });
-
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetSandboxStorageMountRoleArn.mockResolvedValue(new Ok(TEST_ROLE_ARN));

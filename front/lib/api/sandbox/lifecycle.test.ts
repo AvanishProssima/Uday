@@ -142,7 +142,10 @@ describe("ensureConversationSandboxReady", () => {
     kind: "pod",
     spaceId: pod.sId,
   };
-  const image = { name: "dust-base" };
+  // The capability predicate must exist: the pod-state arms gate on
+  // image.hasCapability. `false` = GCS arm (db.ts behavior is mocked at the
+  // boundary here; the arms themselves are pinned in pod_state_s3*.test.ts).
+  const image = { name: "dust-base", hasCapability: () => false };
   let sandbox: SandboxResource;
   const mockFs = {
     setupSandboxMount: mockSetupSandboxMount,
