@@ -4,6 +4,7 @@ import {
   rootCommand,
 } from "@app/lib/api/sandbox/root_command";
 import { buildAtomicStageCommand } from "@app/lib/api/sandbox/s3/staging";
+import { POD_DATABASE_NAME_REGEX } from "@app/types/api/sandbox_functions";
 
 /**
  * Pure builders for the pod-state S3 arm (E5, #25): the content staged into
@@ -215,10 +216,13 @@ export function mergeReplicaDatabaseNames(
  * Database name shape, shared with the GCS arm: doubles as an allowlist for
  * every enumeration source (in-sandbox find output and S3 key listings are
  * both workload-influenced), so anything not matching (dotfiles, litestream
- * sidecar dirs, hostile names) is skipped. db.ts re-exports this — this
- * module must not import db.ts (one-way dependency).
+ * sidecar dirs, hostile names) is skipped. The literal lives in
+ * `@app/types/api/sandbox_functions` — the canonical the sandbox_functions
+ * tool schemas validate against, mirroring the functions-runner's
+ * DB_NAME_REGEX — and db.ts re-exports the validator from this module, so
+ * the allowlist has exactly one definition.
  */
-export const POD_DATABASE_NAME_REGEX = /^[a-z][a-z0-9_]{0,63}$/;
+export { POD_DATABASE_NAME_REGEX };
 
 export function isValidPodDatabaseName(name: string): boolean {
   return POD_DATABASE_NAME_REGEX.test(name);

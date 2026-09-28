@@ -42,11 +42,10 @@ const CREDENTIALS_DIRECTORY = "/run/dust-s3-sbx";
 const MOUNT_S3_PATH = "/usr/bin/mount-s3";
 
 /**
- * One entry per staging root: which root each profile's payloads land in and
- * who owns it (must be readable by the mounting user). Drives both the
+ * The staging roots, one entry each: where the payloads land and who owns
+ * them (must be readable by the mounting user). Drives both the
  * directory-creation pass and the per-root AWS-config staging in setup.
- * Kept as a table for shape parity with the E2 original — one profile
- * remains since E5.
+ * One root since E5 (#25) — every mount target stages into it.
  */
 const STAGING_ROOTS: ReadonlyArray<{
   path: string;
@@ -73,10 +72,6 @@ class S3MountToolUnavailableError extends Error {
 
 function profileId(index: number): string {
   return `dust-sbx-mount-${index}`;
-}
-
-function stagingRootForProfile(_profile: S3MountProfile): string {
-  return CREDENTIALS_DIRECTORY;
 }
 
 function credentialPathInRoot(stagingRoot: string, index: number): string {
@@ -297,7 +292,9 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       return mintResult;
     }
 
-    const stagingRoot = stagingRootForProfile(target.mountProfile);
+    // Every target stages into the single root (E5 removed the
+    // pod_state_replica profile that used to select a second one).
+    const stagingRoot = CREDENTIALS_DIRECTORY;
     const stageResult = await sandbox.execRoot(
       auth,
       buildAtomicStageCommand(
@@ -467,11 +464,9 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       return new Ok(undefined);
     }
 
-    // 1. Staging roots, one per profile in use (root-owned: mount-s3 runs as
-    // root and reads its credentials at mount time).
-    for (const { path, owner } of STAGING_ROOTS.filter((root) =>
-      targets.some((t) => stagingRootForProfile(t.mountProfile) === root.path)
-    )) {
+    // 1. Staging roots (root-owned: mount-s3 runs as root and reads its
+    // credentials at mount time).
+    for (const { path, owner } of STAGING_ROOTS) {
       const dirResult = await sandbox.execRoot(
         auth,
         rootCommand.exec("/usr/bin/install", [
@@ -503,19 +498,12 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
     }
     const { childLogger, sessions } = minted.value;
 
-    // 4. Stage the generated AWS config per staging root in use.
+    // 4. Stage the generated AWS config per staging root.
     const region = fileStorageConfig.getAwsRegion();
     for (const { path: stagingRoot, owner } of STAGING_ROOTS) {
-      const indicesInRoot = targets
-        .map((target, index) => ({ target, index }))
-        .filter(
-          ({ target }) =>
-            stagingRootForProfile(target.mountProfile) === stagingRoot
-        )
-        .map(({ index }) => index);
-      if (indicesInRoot.length === 0) {
-        continue;
-      }
+      // Every target uses every root (one root since E5): all indices ride
+      // the one config (targets.length > 0 was checked above).
+      const indicesInRoot = targets.map((_, index) => index);
       const configStageResult = await sandbox.execRoot(
         auth,
         buildAtomicStageCommand(

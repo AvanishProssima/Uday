@@ -14,6 +14,7 @@ import {
   buildLitestreamStagingDirCommand,
   buildS3ReplicaUrl,
   getPodStatePrefix,
+  isValidPodDatabaseName,
   LITESTREAM_AWS_CONFIG_PATH,
   LITESTREAM_PROFILE_NAME,
   mergeReplicaDatabaseNames,
@@ -98,8 +99,9 @@ export const POD_STATE_USER = "dust-state";
 const LITESTREAM_BIN = "/opt/bin/litestream";
 const LITESTREAM_UNIT_NAME = "litestream";
 // Short by necessity: unix socket paths are capped around 104 chars. Created
-// by the unit's RuntimeDirectory=litestream as dust-state; enabled by the
-// static /etc/litestream.yml baked at image build.
+// by the unit's RuntimeDirectory=litestream as dust-state; enabled by
+// /etc/litestream.yml (the GCS arm's baked config, or the S3 arm's
+// front-staged one — both declare this same socket path).
 const LITESTREAM_SOCKET_PATH = "/run/litestream/litestream.sock";
 
 const RUNUSER_BIN = "/usr/sbin/runuser";
@@ -112,11 +114,6 @@ const RM_BIN = "/usr/bin/rm";
 const CHMOD_BIN = "/usr/bin/chmod";
 const HEAD_BIN = "/usr/bin/head";
 const TEST_BIN = "/usr/bin/test";
-
-// Database name shape. Doubles as an allowlist: enumeration outputs are
-// workload-influenced, so anything not matching (dotfiles, litestream sidecar
-// dirs, hostile names) is skipped.
-const POD_DATABASE_NAME_REGEX = /^[a-z][a-z0-9_]{0,63}$/;
 
 // First 15 bytes of every SQLite file ("SQLite format 3" — the trailing NUL of
 // the 16-byte magic is dropped so it survives stdout transport).
@@ -136,9 +133,10 @@ const PROBE_EXEC_TIMEOUT_MS = 10_000;
 // Cold-start restore may pull a large snapshot + LTX chain through gcsfuse.
 const RESTORE_EXEC_TIMEOUT_MS = 120_000;
 
-export function isValidPodDatabaseName(name: string): boolean {
-  return POD_DATABASE_NAME_REGEX.test(name);
-}
+// The database-name allowlist is defined once in pod_state_s3.ts (deriving
+// from the canonical in @app/types/api/sandbox_functions); re-exported here
+// for the parser tests and any GCS-arm consumer.
+export { isValidPodDatabaseName };
 
 /**
  * Parse `find <replica-dir> -mindepth 1 -maxdepth 1 -type d` output into
@@ -1272,9 +1270,12 @@ export async function ensurePodStateHealthOnSleep(
         "Pod state pre-sleep: litestream sync failed — restarting daemon, not pausing"
       );
       // Best-effort recovery; the reaper retries the whole check on its next
-      // cycle (status stays `running`). The config is static (baked at image
-      // build) and the directory watcher re-discovers every live database on
-      // start, so a plain restart recovers the full managed set.
+      // cycle (status stays `running`). The config the daemon re-reads on
+      // start is the GCS arm's baked one, or the S3 arm's last front-staged
+      // one (in /etc; the staged credentials in /run/dust-litestream-state
+      // survive a plain restart with it) — and the directory watcher
+      // re-discovers every live database on start, so a plain restart
+      // recovers the full managed set on BOTH arms.
       await sandbox.execRoot(
         auth,
         rootCommand.exec(SYSTEMCTL_BIN, ["restart", LITESTREAM_UNIT_NAME]),
@@ -1425,9 +1426,16 @@ async function ensureLitestreamDaemonActive(
 }
 
 /**
- * Delete the pod's whole GCS state prefix. State objects are litestream LTX
- * files, never FileResources, so per-file deletion paths never touch them —
- * without this, deleting a pod leaks its replica chain forever.
+ * Delete the pod's whole state prefix from the private-upload store. State
+ * objects are litestream LTX files, never FileResources, so per-file
+ * deletion paths never touch them — without this, deleting a pod leaks its
+ * replica chain forever. Since E5 (refs #25) the S3 arm's native litestream
+ * replica writes the SAME prefix (`{statePrefix}/{db}.db/...`, the watcher
+ * layout parseS3ReplicaDatabaseNames reads), so this recursive delete and
+ * the replica finally target one store — pre-E5 they diverged (delete hit
+ * the S3-backed store while the FUSE replica wrote GCS), which is what made
+ * this leak class latent before any pod ever ran (production pod census:
+ * zero, PLAN §0(a)/(b)).
  */
 export async function deletePodStatePrefix(
   auth: Authenticator,
