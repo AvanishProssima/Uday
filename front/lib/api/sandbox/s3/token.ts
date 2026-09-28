@@ -189,9 +189,22 @@ export function buildSandboxMountSessionPolicy({
     statements.push({
       Sid: `ObjectsOnlyPrefix${i}`,
       Effect: "Allow",
+      // Non-readOnly adds the multipart pair: litestream's s3 driver uploads
+      // via the aws-sdk-go-v2 s3manager uploader (multipart for LTX files
+      // over the 5 MB part size — snapshot LTX files exceed it), whose
+      // failure path aborts the upload (AbortMultipartUpload) and recovery
+      // lists its parts (ListMultipartUploadParts). E5, #25. Additive for
+      // mount sessions too — the shared builder (they never exercised it;
+      // E4's live battery proved writes without it).
       Action: readOnly
         ? ["s3:GetObject"]
-        : ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+        : [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:DeleteObject",
+            "s3:AbortMultipartUpload",
+            "s3:ListMultipartUploadParts",
+          ],
       Resource: [`${S3_ARN_PREFIX}${bucket}/${prefix}/*`],
     });
   }

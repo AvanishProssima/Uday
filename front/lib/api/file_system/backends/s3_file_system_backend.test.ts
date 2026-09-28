@@ -21,10 +21,10 @@ describe("S3FileSystemBackend.createSandboxAdapter wiring", () => {
     process.env.DUST_PRIVATE_UPLOADS_BUCKET ??= "test-private-uploads";
   });
 
-  test("the real pod mount set maps to per-target prefixes, profiles, and session names", () => {
+  test("the real pod mount set maps to per-target prefixes and session names, state replica filtered (E5)", () => {
     // Derived from the ACTUAL wiring (podSandboxOnlyMounts + the backend's
-    // prefix mapping) rather than hand-built prefixes, so dropping the state
-    // mount from the pod set — or regressing its prefix string — fails here.
+    // prefix mapping) rather than hand-built prefixes, so regressing a
+    // prefix string — or un-filtering the state mount — fails here.
     const backend = new S3FileSystemBackend("ws1");
     const adapter = backend.createSandboxAdapter(
       [podMount()],
@@ -35,31 +35,30 @@ describe("S3FileSystemBackend.createSandboxAdapter wiring", () => {
       throw new Error("expected an S3SandboxMountAdapter");
     }
 
+    // E5 (#25) replica-mount disposition: the pod_state mount is FILTERED —
+    // the state replica rides litestream's native s3 driver (db.ts), so an
+    // S3-path pod carries no rw FUSE replica mount. (Until E4 the adapter
+    // also mapped a pod_state_replica profile target; that profile is gone.)
     const targets = adapter.getTargets();
-    expect(targets).toHaveLength(3);
+    expect(targets).toHaveLength(2);
     expect(targets.map((t) => t.s3Prefix)).toEqual([
       "w/ws1/pods/spc1/files",
       "w/ws1/pods/spc1/sandbox-functions",
-      "w/ws1/pods/spc1/state",
     ]);
-    // The files and sandbox-functions mounts are workload-profile; the state
-    // replica mounts dust-state-only. Published bundles are read-only.
     expect(targets.map((t) => t.mountProfile)).toEqual([
       "workload",
       "workload",
-      "pod_state_replica",
     ]);
-    expect(targets.map((t) => t.readOnly)).toEqual([false, true, false]);
+    // Published bundles are read-only.
+    expect(targets.map((t) => t.readOnly)).toEqual([false, true]);
     // Each target names its own AssumeRole session (per-target blast radius).
     expect(targets.map((t) => t.nameTarget)).toEqual([
       { kind: "pod", id: "spc1" },
       { kind: "pod_sandbox_functions", id: "spc1" },
-      { kind: "pod_state", id: "spc1" },
     ]);
     // The pod mount is the only one carrying a legacy symlink path.
     expect(targets.map((t) => t.legacySandboxMountPoint)).toEqual([
       "/files/pod",
-      null,
       null,
     ]);
   });
