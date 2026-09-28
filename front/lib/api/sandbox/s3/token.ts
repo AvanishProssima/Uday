@@ -234,16 +234,20 @@ export function buildSandboxMountSessionPolicy({
  * Build an AssumeRole RoleSessionName for one mount target: sanitized to the
  * STS charset, capped at 64 chars, with a short hash suffix of the pre-
  * truncation string so long ids that truncate to the same prefix stay
- * distinguishable in CloudTrail.
+ * distinguishable in CloudTrail. `purpose` separates consumers in CloudTrail
+ * (`sbxmnt` = sandbox mounts, `sbxls3` = the pod-state litestream session —
+ * E5); the default keeps every existing caller's names byte-identical.
  */
 export function buildSandboxMountRoleSessionName({
   workspaceId,
   target,
+  purpose = "sbxmnt",
 }: {
   workspaceId: string;
   target: SandboxMountSessionNameTarget;
+  purpose?: string;
 }): string {
-  const raw = `sbxmnt-${target.kind}-${workspaceId}-${target.id}`;
+  const raw = `${purpose}-${target.kind}-${workspaceId}-${target.id}`;
   const sanitized = raw.replace(ROLE_SESSION_NAME_INVALID_CHARS_GLOBAL, "-");
   if (sanitized.length <= ROLE_SESSION_NAME_MAX_LENGTH) {
     return sanitized;

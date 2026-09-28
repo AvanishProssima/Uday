@@ -169,8 +169,14 @@ export interface ToolManifest {
  * Inert in production until the file-system backend cutover constructs the
  * S3 mount adapter; capability gating remains that adapter's safety rail
  * (E2, #22).
+ *
+ * `s3_pod_state` (E5, #25) marks images whose pod-state replica runs on
+ * litestream's native S3 driver (no FUSE in the durability path). It must
+ * NOT be conflated with `s3fuse`: 1.11.0 already carried s3fuse while
+ * pod-state still rode the GCS replica mount, so only this capability
+ * discriminates the two pod-state arms.
  */
-export type SandboxCapability = "gcsfuse" | "s3fuse";
+export type SandboxCapability = "gcsfuse" | "s3fuse" | "s3_pod_state";
 
 // ---------------------------------------------------------------------------
 // Base Image

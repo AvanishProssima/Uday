@@ -1,5 +1,8 @@
 import { DustFileSystem } from "@app/lib/api/file_system/dust_file_system";
-import { setupPodStateOnColdStart } from "@app/lib/api/sandbox/db";
+import {
+  ensurePodStateOnWake,
+  setupPodStateOnColdStart,
+} from "@app/lib/api/sandbox/db";
 import {
   ensureSandboxEgressOnExec,
   prepareSandboxEgressBeforeMount,
@@ -155,13 +158,16 @@ async function ensureOwnerSandboxReady(
         }
       }
 
-      // Pod state bring-up must run strictly AFTER the mounts (restore reads
-      // through the replica mount) and is awaited: `invoke` awaits
-      // ensurePodSandboxReady, which is what guarantees no function runs
-      // before the restore + daemon start completed. Only runs for pod
-      // owners.
+      // Pod state bring-up must run strictly AFTER the mounts (the GCS
+      // arm's restore reads through the replica mount) and is awaited:
+      // `invoke` awaits ensurePodSandboxReady, which is what guarantees no
+      // function runs before the restore + daemon start completed. Only
+      // runs for pod owners.
       if (freshlyCreated && runtimeOwner.kind === "pod") {
-        const podStateResult = await setupPodStateOnColdStart(auth, sandbox);
+        const podStateResult = await setupPodStateOnColdStart(auth, sandbox, {
+          image,
+          podId: runtimeOwner.spaceId,
+        });
         if (podStateResult.isErr()) {
           // status=running was already committed by ensureActive, and this
           // block only runs when freshlyCreated — a plain Err would make the
@@ -176,6 +182,23 @@ async function ensureOwnerSandboxReady(
           await sandbox.requestKill();
           status = "error";
           return podStateResult;
+        }
+      } else if (wokeFromSleep && runtimeOwner.kind === "pod") {
+        // S3 arm only (the guard inside is the capability): restart the
+        // litestream daemon onto a freshly staged session so replication
+        // resumes at wake instead of waiting for the pre-sleep flush. The
+        // GCS arm needs nothing here — the snapshot preserves daemon, socket,
+        // mounts and databases. Non-fatal: the pre-sleep flush re-runs the
+        // same refresh under its don't-pause contract.
+        const wakeResult = await ensurePodStateOnWake(auth, sandbox, {
+          image,
+          podId: runtimeOwner.spaceId,
+        });
+        if (wakeResult.isErr()) {
+          logger.warn(
+            { err: wakeResult.error, sandboxId: sandbox.sId },
+            "Pod state wake refresh failed — replication recovers on the next pre-sleep flush."
+          );
         }
       }
 

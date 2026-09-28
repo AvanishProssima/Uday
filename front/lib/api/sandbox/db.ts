@@ -1,16 +1,39 @@
+import config from "@app/lib/api/config";
 import { getPodStateBasePath } from "@app/lib/api/files/mount_path";
+import type { SandboxImage } from "@app/lib/api/sandbox/image/sandbox_image";
 import {
   recordPodStateHealth,
   traceSandboxStartupPhase,
 } from "@app/lib/api/sandbox/instrumentation";
+import {
+  buildLitestreamAwsConfigContent,
+  buildLitestreamAwsConfigStageCommand,
+  buildLitestreamConfigStageCommand,
+  buildLitestreamCredsStageCommand,
+  buildLitestreamS3ConfigYaml,
+  buildLitestreamStagingDirCommand,
+  buildS3ReplicaUrl,
+  getPodStatePrefix,
+  LITESTREAM_AWS_CONFIG_PATH,
+  LITESTREAM_PROFILE_NAME,
+  mergeReplicaDatabaseNames,
+  parseS3ReplicaDatabaseNames,
+} from "@app/lib/api/sandbox/pod_state_s3";
 import { SandboxNotFoundError } from "@app/lib/api/sandbox/provider";
 import {
   type RootCommand,
   type RootCommandArg,
   rootCommand,
 } from "@app/lib/api/sandbox/root_command";
+import { buildCredentialProcessJson } from "@app/lib/api/sandbox/s3/staging";
+import {
+  buildSandboxMountRoleSessionName,
+  getSandboxStorageMountRoleArn,
+  mintSandboxMountSession,
+} from "@app/lib/api/sandbox/s3/token";
 import type { Authenticator } from "@app/lib/auth";
 import { getPrivateUploadBucket } from "@app/lib/file_storage";
+import fileStorageConfig from "@app/lib/file_storage/config";
 import type { SandboxResource } from "@app/lib/resources/sandbox_resource";
 import type { SpaceResource } from "@app/lib/resources/space_resource";
 import logger from "@app/logger/logger";
@@ -20,28 +43,49 @@ import { normalizeError } from "@app/types/shared/utils/error_utils";
 
 /**
  * Pod state runtime plumbing: SQLite databases under /pod-state/databases,
- * continuously replicated by a litestream daemon (running as dust-state) to a
- * gcsfuse-mounted GCS prefix at /pod-state/replica.
+ * continuously replicated by a litestream daemon (running as dust-state).
  *
- * The daemon runs litestream's directory watcher over /pod-state/databases
- * (static /etc/litestream.yml baked at image build): databases created at any
- * point — including publish-time `dsbx db reconcile` — are discovered and
- * replicated automatically within seconds. Replica subdirectories are named
- * by database FILENAME: /pod-state/replica/{db}.db/ltx/...
+ * TWO replica arms, discriminated by the sandbox image's `s3_pod_state`
+ * capability (E5, #25) — never by `s3fuse`, which 1.11.0 already carried
+ * while pod-state still rode GCS:
+ *
+ *  - GCS arm (capability absent): the daemon replicates to a gcsfuse-mounted
+ *    GCS prefix at /pod-state/replica (static /etc/litestream.yml baked at
+ *    image build). Unchanged behavior, byte-for-byte.
+ *  - S3 arm (capability present): front stages the litestream session
+ *    (credential_process shared-config under /run/dust-litestream-state) and
+ *    rewrites /etc/litestream.yml with the NATIVE s3 replica — no FUSE mount
+ *    in the durability path (the E0 held-write-fd lesson: a litestream
+ *    writing through a FUSE replica loses buffered data when the daemon's
+ *    session dies mid-pause; the SDK-direct driver removes the mount from
+ *    that class entirely).
+ *
+ * The daemon runs litestream's directory watcher over /pod-state/databases:
+ * databases created at any point — including publish-time `dsbx db
+ * reconcile` — are discovered and replicated automatically within seconds.
+ * Replica subdirectories are named by database FILENAME:
+ * {replica}/{db}.db/ltx/... (identical layout on both arms).
  *
  * Lifecycle:
- *  - Cold start (`setupPodStateOnColdStart`, after the gcsfuse mounts): restore
- *    each replicated database (temp file + PRAGMA quick_check + atomic rename),
- *    then start the litestream systemd unit — strictly in that order, so the
- *    watcher never manages files mid-restore or writes to an unmounted
- *    replica dir.
+ *  - Cold start (`setupPodStateOnColdStart`, after the mounts): stage session
+ *    + config (S3 arm), restore each replicated database (temp file + PRAGMA
+ *    quick_check + atomic rename), then start the litestream systemd unit —
+ *    strictly in that order, so the watcher never manages files mid-restore
+ *    or writes to an unmounted replica dir / a missing config.
  *  - Pre-sleep (`ensurePodStateHealthOnSleep`, before the provider pause):
- *    verify the replica mount is a live FUSE mount and the daemon is active,
- *    then `litestream sync -wait` each database so every committed WAL frame
- *    is in GCS before the VM can be destroyed. On failure the sandbox is NOT
+ *    verify the replica is reachable (FUSE statfs on the GCS arm; the fresh
+ *    mint+restart IS the reachability proof on the S3 arm), then `litestream
+ *    sync -wait` each database so every committed WAL frame is in the replica
+ *    store before the VM can be destroyed. On failure the sandbox is NOT
  *    paused; the daemon is restarted and a failure metric is emitted.
- *  - Wake from pause needs nothing: the Firecracker snapshot preserves the
- *    daemon, its control socket, the mounts and the database files.
+ *  - Wake (`ensurePodStateOnWake`, S3 arm only): the Firecracker snapshot
+ *    preserves the daemon, but its credentials are whatever the environment
+ *    held pre-pause — aws-sdk-go-v2 env/shared-config credentials are static
+ *    for the process lifetime (the E0 in-daemon-refresh lesson, now for the
+ *    Go SDK). So after the mount refresh re-stages sessions, the daemon is
+ *    RESTARTED to re-read the freshly staged credentials. Failure is
+ *    non-fatal: the pre-sleep flush re-mints and re-restarts, and its
+ *    don't-pause gate is what actually protects durability.
  */
 
 export const POD_STATE_DATABASES_DIR = "/pod-state/databases";
@@ -158,6 +202,58 @@ function asPodStateUser(
   ]);
 }
 
+/**
+ * Run a command as dust-state with the credential-selection environment
+ * riding ARGV (runuser strips the environment — the E2 replica-mount
+ * precedent). Only PATHS ride argv: the staged shared config points at the
+ * credential file, so no secret material ever appears in the command.
+ */
+function asPodStateUserEnv(
+  executable: string,
+  args: readonly RootCommandArg[]
+): RootCommand {
+  if (!executable.startsWith("/")) {
+    throw new Error(
+      `pod-state command executable must be absolute: ${executable}`
+    );
+  }
+  return rootCommand.exec(RUNUSER_BIN, [
+    "-u",
+    POD_STATE_USER,
+    "--",
+    "/usr/bin/env",
+    `AWS_CONFIG_FILE=${LITESTREAM_AWS_CONFIG_PATH}`,
+    `AWS_PROFILE=${LITESTREAM_PROFILE_NAME}`,
+    executable,
+    ...args,
+  ]);
+}
+
+/**
+ * The S3 arm's per-database restore command. Exported for testing (the GCS
+ * buildMountCommand precedent): the pin under test is that only PATHS ride
+ * argv — never credential material.
+ */
+export function buildPodStateS3RestoreCommand({
+  bucket,
+  statePrefix,
+  name,
+  tmpPath,
+}: {
+  bucket: string;
+  statePrefix: string;
+  name: string;
+  tmpPath: string;
+}): RootCommand {
+  return asPodStateUserEnv(LITESTREAM_BIN, [
+    "restore",
+    "-if-replica-exists",
+    "-o",
+    tmpPath,
+    buildS3ReplicaUrl({ bucket, statePrefix, name }),
+  ]);
+}
+
 function execFailure(
   label: string,
   result: { exitCode: number; stdout: string; stderr: string }
@@ -169,12 +265,32 @@ function execFailure(
 
 /**
  * Cold-start bring-up, called from the freshlyCreated lifecycle branch AFTER
- * the gcsfuse mounts are up (the restore reads through the replica mount).
- * Failures block sandbox readiness on purpose: `invoke` awaits
- * `ensurePodSandboxReady`, which is what guarantees no function ever runs
- * against a half-restored database.
+ * the mounts are up (the GCS arm's restore reads through the replica mount;
+ * the S3 arm's host-side enumeration needs nothing in-sandbox). Failures
+ * block sandbox readiness on purpose: `invoke` awaits `ensurePodSandboxReady`,
+ * which is what guarantees no function ever runs against a half-restored
+ * database.
  */
 export async function setupPodStateOnColdStart(
+  auth: Authenticator,
+  sandbox: SandboxResource,
+  opts: {
+    image: SandboxImage;
+    /** The owning pod's space sId — required: the S3 arm's replica prefix and mint depend on it. */
+    podId: string;
+  }
+): Promise<Result<void, Error>> {
+  if (opts.image.hasCapability("s3_pod_state")) {
+    return setupPodStateOnColdStartS3(auth, sandbox, opts);
+  }
+  return setupPodStateOnColdStartGcs(auth, sandbox);
+}
+
+/**
+ * GCS arm (capability absent — byte-identical to the pre-E5 flow): enumerate
+ * the FUSE-mounted replica dir, restore each database, start the daemon.
+ */
+async function setupPodStateOnColdStartGcs(
   auth: Authenticator,
   sandbox: SandboxResource
 ): Promise<Result<void, Error>> {
@@ -251,6 +367,608 @@ export async function setupPodStateOnColdStart(
   });
 }
 
+/**
+ * S3 arm (image has `s3_pod_state`): stage session + replica config, then
+ * enumerate + restore + start. The replica is litestream's NATIVE s3 driver:
+ * nothing here reads or writes through a FUSE mount.
+ */
+async function setupPodStateOnColdStartS3(
+  auth: Authenticator,
+  sandbox: SandboxResource,
+  opts: { image: SandboxImage; podId: string }
+): Promise<Result<void, Error>> {
+  const childLogger = logger.child({
+    sandboxId: sandbox.sId,
+    workspaceId: auth.getNonNullableWorkspace().sId,
+  });
+
+  return traceSandboxStartupPhase("pod_state_setup", async () => {
+    // 1. Stage the litestream session (credential_process shared config under
+    // the dust-state root) — restore and daemon both consume it.
+    const stageResult = await traceSandboxStartupPhase(
+      "pod_state.stage_session",
+      () =>
+        mintAndStageLitestreamSession({
+          auth,
+          sandbox,
+          podId: opts.podId,
+          childLogger,
+        })
+    );
+    if (stageResult.isErr()) {
+      childLogger.error(
+        { err: stageResult.error },
+        "Pod state cold start (S3): session staging failed"
+      );
+      return stageResult;
+    }
+
+    // 2. Rewrite /etc/litestream.yml with the S3 replica (the baked GCS
+    // default stays for rollback; the daemon must never start against it
+    // here, so the rewrite strictly precedes the start step).
+    const configResult = await stageLitestreamS3Config({
+      auth,
+      sandbox,
+      podId: opts.podId,
+    });
+    if (configResult.isErr()) {
+      childLogger.error(
+        { err: configResult.error },
+        "Pod state cold start (S3): replica config staging failed"
+      );
+      return configResult;
+    }
+
+    // 3. Enumerate databases: the S3 replica (host-side listing of the
+    // private-upload store — the same configured bucket the replica writes
+    // to) ∪ the in-sandbox replica dir (the GCS-mount fallback source for
+    // pre-E5 pods; an absent mount yields an empty list, never an error —
+    // the image always creates the directory).
+    const namesResult = await traceSandboxStartupPhase(
+      "pod_state.enumerate",
+      () =>
+        listS3ArmReplicaDatabases({
+          auth,
+          sandbox,
+          workspaceId: auth.getNonNullableWorkspace().sId,
+          podId: opts.podId,
+        })
+    );
+    if (namesResult.isErr()) {
+      childLogger.error(
+        { err: namesResult.error },
+        "Pod state cold start (S3): replica enumeration failed"
+      );
+      return namesResult;
+    }
+    const names = namesResult.value;
+
+    // 4. Restore each database. Concurrent (bounded) — same rationale as the
+    // GCS arm: the wall clock is the slowest database, each keeps its own
+    // exec timeout.
+    const restoreResults = await concurrentExecutor(
+      names,
+      async (name) => {
+        const restoreResult = await traceSandboxStartupPhase(
+          "pod_state.restore_db",
+          () =>
+            restorePodDatabaseS3({
+              auth,
+              sandbox,
+              name,
+              podId: opts.podId,
+              childLogger,
+            }),
+          { database: name }
+        );
+        if (restoreResult.isErr()) {
+          childLogger.error(
+            { err: restoreResult.error, database: name },
+            "Pod state cold start (S3): database restore failed"
+          );
+        }
+        return restoreResult;
+      },
+      { concurrency: 10 }
+    );
+    const firstRestoreError = restoreResults.find((result) => result.isErr());
+    if (firstRestoreError) {
+      return firstRestoreError;
+    }
+
+    // 5. Start the daemon — ONLY after session + config are staged and the
+    // restore is done (the shared ordering invariant; the unit is not
+    // enabled at boot, so a sandbox that never reaches this step never
+    // replicates against a missing config). Awaited: a sandbox whose
+    // replication never started must not become ready.
+    const startResult = await traceSandboxStartupPhase(
+      "pod_state.start_daemon",
+      () => startLitestreamDaemon(auth, sandbox)
+    );
+    if (startResult.isErr()) {
+      childLogger.error(
+        { err: startResult.error },
+        "Pod state cold start (S3): litestream daemon start failed"
+      );
+      return startResult;
+    }
+
+    childLogger.info(
+      { databases: names },
+      "Pod state cold start (S3): restore complete, litestream started"
+    );
+    return new Ok(undefined);
+  });
+}
+
+/**
+ * Mint one pod-state litestream session (the E1 builder, prefix-scoped to
+ * the pod's state prefix) and stage it as a credential_process shared config
+ * under the dust-state staging root. The payload rides stdin — never argv,
+ * logs, or traces.
+ */
+async function mintAndStageLitestreamSession({
+  auth,
+  sandbox,
+  podId,
+  childLogger,
+}: {
+  auth: Authenticator;
+  sandbox: SandboxResource;
+  podId: string;
+  childLogger: typeof logger;
+}): Promise<Result<void, Error>> {
+  const workspaceId = auth.getNonNullableWorkspace().sId;
+
+  const roleArnResult = await getSandboxStorageMountRoleArn();
+  if (roleArnResult.isErr()) {
+    return roleArnResult;
+  }
+  // Required for writes to the SSE-KMS private-uploads bucket (the E1
+  // intersection: the unconditional kms pair must be IN the session policy).
+  // Unset keeps the loud warn-and-proceed posture recorded by E4 — the
+  // pre-sleep don't-pause gate is what protects durability, and production
+  // carries the env (E5 adds it to d2_front_common_env).
+  const kmsKeyArn = config.getOptionalSandboxStorageKmsKeyArn();
+  if (kmsKeyArn === undefined) {
+    childLogger.warn(
+      "DUST_SANDBOX_STORAGE_KMS_KEY_ARN is unset: the pod-state litestream session cannot write to the SSE-KMS private-uploads bucket (every PutObject dies in the policy intersection — E1 battery lesson). Reads and lists still work."
+    );
+  }
+
+  const mintResult = await traceSandboxStartupPhase(
+    "pod_state.mint_session",
+    () =>
+      mintSandboxMountSession({
+        roleArn: roleArnResult.value,
+        bucket: fileStorageConfig.getPrivateUploadsBucket(),
+        prefixes: [
+          {
+            prefix: getPodStatePrefix({ workspaceId, podId }),
+            readOnly: false,
+          },
+        ],
+        kmsKeyArn,
+        roleSessionName: buildSandboxMountRoleSessionName({
+          workspaceId,
+          target: { kind: "pod_state", id: podId },
+          purpose: "sbxls3",
+        }),
+      })
+  );
+  if (mintResult.isErr()) {
+    return mintResult;
+  }
+
+  for (const [command, stdin] of [
+    [buildLitestreamStagingDirCommand(), undefined],
+    [
+      buildLitestreamAwsConfigStageCommand(),
+      buildLitestreamAwsConfigContent({
+        region: fileStorageConfig.getAwsRegion(),
+      }),
+    ],
+    [
+      buildLitestreamCredsStageCommand(),
+      buildCredentialProcessJson(mintResult.value),
+    ],
+  ] as const) {
+    const result = await sandbox.execRoot(auth, command, { stdin });
+    if (result.isErr()) {
+      return result;
+    }
+    if (result.value.exitCode !== 0) {
+      return new Err(
+        execFailure("pod state litestream session staging", result.value)
+      );
+    }
+  }
+  return new Ok(undefined);
+}
+
+/** Rewrite /etc/litestream.yml with the native s3 replica (dust-state-readable 0600). */
+async function stageLitestreamS3Config({
+  auth,
+  sandbox,
+  podId,
+}: {
+  auth: Authenticator;
+  sandbox: SandboxResource;
+  podId: string;
+}): Promise<Result<void, Error>> {
+  const result = await sandbox.execRoot(
+    auth,
+    buildLitestreamConfigStageCommand(),
+    {
+      stdin: buildLitestreamS3ConfigYaml({
+        bucket: fileStorageConfig.getPrivateUploadsBucket(),
+        region: fileStorageConfig.getAwsRegion(),
+        statePrefix: getPodStatePrefix({
+          workspaceId: auth.getNonNullableWorkspace().sId,
+          // The daemon physically cannot write outside the session policy's
+          // prefix: staging the pod's own prefix keeps config and mint
+          // identical (defense in depth beside the policy).
+          podId,
+        }),
+      }),
+    }
+  );
+  if (result.isErr()) {
+    return result;
+  }
+  if (result.value.exitCode !== 0) {
+    return new Err(
+      execFailure("pod state litestream config staging", result.value)
+    );
+  }
+  return new Ok(undefined);
+}
+
+/**
+ * Re-arm the S3 arm's replication: fresh session staged, replica config
+ * re-staged, daemon restarted (it re-reads the staged credentials and config
+ * at process start — static otherwise), liveness verified. Used by the
+ * pre-sleep flush AND the wake hook. The config re-stage is deliberate: a
+ * plain start of a never-started daemon would otherwise hit the BAKED GCS
+ * config on a half-failed cold start (silently wrong replica store) — after
+ * this function, config+creds+daemon are always mutually consistent.
+ */
+async function refreshLitestreamS3Session({
+  auth,
+  sandbox,
+  podId,
+  childLogger,
+}: {
+  auth: Authenticator;
+  sandbox: SandboxResource;
+  podId: string;
+  childLogger: typeof logger;
+}): Promise<Result<void, Error>> {
+  const stageResult = await mintAndStageLitestreamSession({
+    auth,
+    sandbox,
+    podId,
+    childLogger,
+  });
+  if (stageResult.isErr()) {
+    return stageResult;
+  }
+  const configResult = await stageLitestreamS3Config({ auth, sandbox, podId });
+  if (configResult.isErr()) {
+    return configResult;
+  }
+  const restartResult = await sandbox.execRoot(
+    auth,
+    rootCommand.exec(SYSTEMCTL_BIN, ["restart", LITESTREAM_UNIT_NAME]),
+    { timeoutMs: PROBE_EXEC_TIMEOUT_MS }
+  );
+  if (restartResult.isErr()) {
+    return restartResult;
+  }
+  if (restartResult.value.exitCode !== 0) {
+    return new Err(
+      execFailure("pod state litestream daemon restart", restartResult.value)
+    );
+  }
+  const activeResult = await sandbox.execRoot(
+    auth,
+    rootCommand.exec(SYSTEMCTL_BIN, [
+      "is-active",
+      "--quiet",
+      LITESTREAM_UNIT_NAME,
+    ]),
+    { timeoutMs: PROBE_EXEC_TIMEOUT_MS }
+  );
+  if (activeResult.isErr()) {
+    return activeResult;
+  }
+  if (activeResult.value.exitCode !== 0) {
+    return new Err(
+      execFailure(
+        "pod state litestream daemon liveness after restart",
+        activeResult.value
+      )
+    );
+  }
+  return new Ok(undefined);
+}
+
+/**
+ * Wake-from-pause hook (S3 arm only): the snapshot preserved the daemon but
+ * its credentials predate the pause — restart it onto the freshly staged
+ * session so replication resumes immediately instead of waiting for the
+ * pre-sleep flush. Failure is NON-FATAL by design: durability is gated by
+ * the pre-sleep flush (which re-runs this same refresh under its
+ * don't-pause contract), so a failed wake refresh must not block serving.
+ */
+export async function ensurePodStateOnWake(
+  auth: Authenticator,
+  sandbox: SandboxResource,
+  opts: {
+    image: SandboxImage;
+    podId: string;
+  }
+): Promise<Result<void, Error>> {
+  if (!opts.image.hasCapability("s3_pod_state")) {
+    // GCS arm: the Firecracker snapshot preserves daemon, socket, mounts and
+    // database files; the mount refresh handled credential rotation.
+    return new Ok(undefined);
+  }
+  const childLogger = logger.child({
+    sandboxId: sandbox.sId,
+    workspaceId: auth.getNonNullableWorkspace().sId,
+  });
+  return refreshLitestreamS3Session({
+    auth,
+    sandbox,
+    podId: opts.podId,
+    childLogger,
+  });
+}
+
+/**
+ * Enumerate the S3 arm's replica sources: host-side keys under the state
+ * prefix (the private-upload store — in production the S3 backend; local dev
+ * runs GCS-backed images without the capability, so this arm never faces a
+ * GCS store) ∪ the in-sandbox replica dir (the GCS-mount fallback source).
+ */
+async function listS3ArmReplicaDatabases({
+  auth,
+  sandbox,
+  workspaceId,
+  podId,
+}: {
+  auth: Authenticator;
+  sandbox: SandboxResource;
+  workspaceId: string;
+  podId: string;
+}): Promise<Result<string[], Error>> {
+  const statePrefix = getPodStatePrefix({ workspaceId, podId });
+
+  // Host-side: the S3 replica is the durability source of truth post-E5. A
+  // listing failure must FAIL cold start (never read as "empty" — the
+  // empty-vs-failed distinction is this ticket's core trap).
+  let keys: string[];
+  try {
+    const listing = await getPrivateUploadBucket().getAllFilesByPrefix({
+      prefix: `${statePrefix}/`,
+    });
+    keys = listing.files.map((file) => file.name);
+  } catch (err) {
+    return new Err(normalizeError(err));
+  }
+  const s3Names = parseS3ReplicaDatabaseNames({ statePrefix, keys });
+
+  // In-sandbox: the GCS-mount fallback source (empty when the replica mount
+  // is absent — post-cutover S3-adapter pods). Enumeration failure here also
+  // blocks cold start, matching the GCS arm's posture.
+  const findResult = await listReplicaDatabases(auth, sandbox);
+  if (findResult.isErr()) {
+    return findResult;
+  }
+
+  return new Ok(mergeReplicaDatabaseNames(s3Names, findResult.value));
+}
+
+/**
+ * Restore one database on the S3 arm: the native s3 replica first; if it has
+ * nothing restorable (`-if-replica-exists` exits 0 without writing the
+ * output file) and the GCS-mount replica dir lists the database, fall back
+ * to the file:// replica — the pre-E5 bridge (pod state that only exists on
+ * GCS must still come back after a cold restart; census: no such pods exist
+ * in production, this covers dev continuity and design correctness). The
+ * empty-vs-failed distinction is asserted by the CALLER (host-side listing
+ * precedes restore; a green-looking skip when the prefix listing itself
+ * failed is impossible — enumeration failures block cold start above).
+ */
+async function restorePodDatabaseS3({
+  auth,
+  sandbox,
+  name,
+  podId,
+  childLogger,
+}: {
+  auth: Authenticator;
+  sandbox: SandboxResource;
+  name: string;
+  podId: string;
+  childLogger: typeof logger;
+}): Promise<Result<void, Error>> {
+  const workspaceId = auth.getNonNullableWorkspace().sId;
+  const _dbPath = `${POD_STATE_DATABASES_DIR}/${name}.db`;
+  const tmpPath = `${POD_STATE_DATABASES_DIR}/.restore-${name}.db`;
+  const statePrefix = getPodStatePrefix({ workspaceId, podId });
+
+  const failAndCleanup = async (err: Error): Promise<Result<void, Error>> => {
+    await sandbox.execRoot(
+      auth,
+      rootCommand.exec(RM_BIN, ["-f", "--", tmpPath]),
+      { timeoutMs: PROBE_EXEC_TIMEOUT_MS }
+    );
+    return new Err(err);
+  };
+
+  // 1. S3 replica restore. Credentials ride PATHS in argv (the staged
+  // shared config; runuser strips the environment — the E2 precedent).
+  const s3RestoreResult = await sandbox.execRoot(
+    auth,
+    buildPodStateS3RestoreCommand({
+      bucket: fileStorageConfig.getPrivateUploadsBucket(),
+      statePrefix,
+      name,
+      tmpPath,
+    }),
+    { timeoutMs: RESTORE_EXEC_TIMEOUT_MS }
+  );
+  if (s3RestoreResult.isErr()) {
+    return s3RestoreResult;
+  }
+  if (s3RestoreResult.value.exitCode !== 0) {
+    return failAndCleanup(
+      execFailure(`litestream s3 restore of ${name}`, s3RestoreResult.value)
+    );
+  }
+
+  // 2. Did the S3 replica yield a file? If not and the GCS-mount replica has
+  // the database, restore from there instead.
+  const restoredResult = await sandbox.execRoot(
+    auth,
+    rootCommand.exec(TEST_BIN, ["-f", tmpPath]),
+    { timeoutMs: PROBE_EXEC_TIMEOUT_MS }
+  );
+  if (restoredResult.isErr()) {
+    return restoredResult;
+  }
+  if (restoredResult.value.exitCode !== 0) {
+    const findResult = await listReplicaDatabases(auth, sandbox);
+    const gcsHasDb = findResult.isOk() && findResult.value.includes(name);
+    if (!gcsHasDb) {
+      logger.warn(
+        { database: name },
+        "Pod state cold start (S3): no restorable backup on either replica — skipping database"
+      );
+      return new Ok(undefined);
+    }
+    childLogger.info(
+      { database: name },
+      "Pod state cold start (S3): S3 replica empty — restoring from the GCS replica mount (pre-E5 bridge)"
+    );
+    const fileRestoreResult = await sandbox.execRoot(
+      auth,
+      asPodStateUser(LITESTREAM_BIN, [
+        "restore",
+        "-if-replica-exists",
+        "-o",
+        tmpPath,
+        `file://${POD_STATE_REPLICA_DIR}/${name}.db`,
+      ]),
+      { timeoutMs: RESTORE_EXEC_TIMEOUT_MS }
+    );
+    if (fileRestoreResult.isErr()) {
+      return fileRestoreResult;
+    }
+    if (fileRestoreResult.value.exitCode !== 0) {
+      return failAndCleanup(
+        execFailure(
+          `litestream file restore of ${name}`,
+          fileRestoreResult.value
+        )
+      );
+    }
+    const fileRestoredResult = await sandbox.execRoot(
+      auth,
+      rootCommand.exec(TEST_BIN, ["-f", tmpPath]),
+      { timeoutMs: PROBE_EXEC_TIMEOUT_MS }
+    );
+    if (fileRestoredResult.isErr()) {
+      return fileRestoredResult;
+    }
+    if (fileRestoredResult.value.exitCode !== 0) {
+      logger.warn(
+        { database: name },
+        "Pod state cold start (S3): file replica has the database but nothing restorable — skipping"
+      );
+      return new Ok(undefined);
+    }
+  }
+
+  // 3. Shared tail: integrity gate + finalize (identical to the GCS arm).
+  return verifyAndFinalizeRestore({
+    auth,
+    sandbox,
+    name,
+    tmpPath,
+    failAndCleanup,
+  });
+}
+
+/**
+ * Integrity gate + finalize shared by both restore arms: quick_check, chmod
+ * 660 (the restored file must be writable by group `agent` — function code
+ * runs as agent-proxied — as well as by dust-state; the databases dir is
+ * setgid so the group is already `agent`), atomic same-filesystem rename.
+ */
+async function verifyAndFinalizeRestore({
+  auth,
+  sandbox,
+  name,
+  tmpPath,
+  failAndCleanup,
+}: {
+  auth: Authenticator;
+  sandbox: SandboxResource;
+  name: string;
+  tmpPath: string;
+  failAndCleanup: (err: Error) => Promise<Result<void, Error>>;
+}): Promise<Result<void, Error>> {
+  // Integrity gate: corrupt LTX chains fail the restore itself loudly, but
+  // quick_check also catches page-level corruption that slipped through.
+  const checkResult = await sandbox.execRoot(
+    auth,
+    asPodStateUser(SQLITE3_BIN, ["--", tmpPath, "PRAGMA quick_check;"]),
+    { timeoutMs: RESTORE_EXEC_TIMEOUT_MS }
+  );
+  if (checkResult.isErr()) {
+    return checkResult;
+  }
+  if (
+    checkResult.value.exitCode !== 0 ||
+    checkResult.value.stdout.trim() !== "ok"
+  ) {
+    return failAndCleanup(
+      new Error(
+        `PRAGMA quick_check failed for restored database ${name}: ${
+          checkResult.value.stdout || checkResult.value.stderr || "no output"
+        }`
+      )
+    );
+  }
+
+  const finalizeResult = await sandbox.execRoot(
+    auth,
+    rootCommand.and([
+      rootCommand.exec(CHMOD_BIN, ["660", "--", tmpPath]),
+      rootCommand.exec(MV_BIN, [
+        "-f",
+        "--",
+        tmpPath,
+        `${POD_STATE_DATABASES_DIR}/${name}.db`,
+      ]),
+    ]),
+    { timeoutMs: PROBE_EXEC_TIMEOUT_MS }
+  );
+  if (finalizeResult.isErr()) {
+    return finalizeResult;
+  }
+  if (finalizeResult.value.exitCode !== 0) {
+    return failAndCleanup(
+      execFailure(`pod state restore finalize of ${name}`, finalizeResult.value)
+    );
+  }
+
+  return new Ok(undefined);
+}
+
 async function listReplicaDatabases(
   auth: Authenticator,
   sandbox: SandboxResource
@@ -282,7 +1000,6 @@ async function restorePodDatabase(
   sandbox: SandboxResource,
   name: string
 ): Promise<Result<void, Error>> {
-  const dbPath = `${POD_STATE_DATABASES_DIR}/${name}.db`;
   const tmpPath = `${POD_STATE_DATABASES_DIR}/.restore-${name}.db`;
   // Replica subdir named by database FILENAME (directory watcher layout).
   const replicaUrl = `file://${POD_STATE_REPLICA_DIR}/${name}.db`;
@@ -343,50 +1060,13 @@ async function restorePodDatabase(
     return new Ok(undefined);
   }
 
-  // Integrity gate: corrupt LTX chains fail the restore itself loudly, but
-  // quick_check also catches page-level corruption that slipped through.
-  const checkResult = await sandbox.execRoot(
+  return verifyAndFinalizeRestore({
     auth,
-    asPodStateUser(SQLITE3_BIN, ["--", tmpPath, "PRAGMA quick_check;"]),
-    { timeoutMs: RESTORE_EXEC_TIMEOUT_MS }
-  );
-  if (checkResult.isErr()) {
-    return checkResult;
-  }
-  if (
-    checkResult.value.exitCode !== 0 ||
-    checkResult.value.stdout.trim() !== "ok"
-  ) {
-    return failAndCleanup(
-      new Error(
-        `PRAGMA quick_check failed for restored database ${name}: ${
-          checkResult.value.stdout || checkResult.value.stderr || "no output"
-        }`
-      )
-    );
-  }
-
-  // 660: the restored file must be writable by group `agent` (function code
-  // runs as agent-proxied) as well as by dust-state; the databases dir is
-  // setgid so the group is already `agent`.
-  const finalizeResult = await sandbox.execRoot(
-    auth,
-    rootCommand.and([
-      rootCommand.exec(CHMOD_BIN, ["660", "--", tmpPath]),
-      rootCommand.exec(MV_BIN, ["-f", "--", tmpPath, dbPath]),
-    ]),
-    { timeoutMs: PROBE_EXEC_TIMEOUT_MS }
-  );
-  if (finalizeResult.isErr()) {
-    return finalizeResult;
-  }
-  if (finalizeResult.value.exitCode !== 0) {
-    return failAndCleanup(
-      execFailure(`pod state restore finalize of ${name}`, finalizeResult.value)
-    );
-  }
-
-  return new Ok(undefined);
+    sandbox,
+    name,
+    tmpPath,
+    failAndCleanup,
+  });
 }
 
 async function startLitestreamDaemon(
@@ -410,13 +1090,20 @@ async function startLitestreamDaemon(
 /**
  * Pre-sleep health check (reaper sleep, pauseForApproval, and best-effort
  * before kill-requested destroys): make sure every committed transaction
- * reached the GCS replica before the VM is allowed to pause (and later be
- * destroyed).
+ * reached the replica (GCS FUSE mount on the GCS arm; the native S3 replica
+ * on the S3 arm) before the VM is allowed to pause (and later be destroyed).
  *
- * Databases created after cold start are the directory watcher's job (static
- * config, discovery within seconds); this only checks that the daemon is
- * actually active (starting it when dead, e.g. after a half-failed cold
- * start) and then syncs each live database.
+ * Databases created after cold start are the directory watcher's job (config
+ * discovery within seconds); this only checks that the daemon is actually
+ * active (starting it when dead, e.g. after a half-failed cold start) and
+ * then syncs each live database.
+ *
+ * S3 arm (opts.s3PodState set): the refresh step mints + stages a fresh
+ * session and RESTARTS the daemon (aws-sdk-go-v2 env/shared-config
+ * credentials are static for the process lifetime — a sandbox idle past the
+ * session's expiry could never flush otherwise), which is also the
+ * reachability proof; the FUSE statfs check is skipped (no mount in this
+ * arm's durability path).
  *
  * On any failure the caller must NOT pause. A failure health metric +
  * logger.error with a stable message are emitted — Datadog monitors do the
@@ -429,12 +1116,19 @@ export async function ensurePodStateHealthOnSleep(
   sandbox: SandboxResource,
   opts: {
     /**
-     * Rewrites the root-owned per-mount credentials. The sync flushes LTX files through gcsfuse,
-     * and a sandbox can sit idle past the CAB token's ~1h lifetime (reaper
-     * backlog): without a refresh the sync would fail on every retry,
-     * forever.
+     * GCS arm: rewrites the root-owned per-mount credentials. The sync
+     * flushes LTX files through gcsfuse, and a sandbox can sit idle past the
+     * CAB token's ~1h lifetime (reaper backlog): without a refresh the sync
+     * would fail on every retry, forever.
      */
     refreshMountCredential?: () => Promise<Result<void, Error>>;
+    /**
+     * S3 arm: mint + stage a fresh litestream session and restart the daemon
+     * so it re-reads the staged credentials (static for the process
+     * lifetime). Exclusive with refreshMountCredential; replaces both the
+     * GCS credential refresh and the FUSE liveness check on this arm.
+     */
+    s3PodState?: { podId: string };
   } = {}
 ): Promise<Result<void, Error>> {
   const ctx = { workspaceId: auth.getNonNullableWorkspace().sId };
@@ -443,8 +1137,26 @@ export async function ensurePodStateHealthOnSleep(
     workspaceId: ctx.workspaceId,
   });
 
-  // 0. Fresh GCS credential for the flush below.
-  if (opts.refreshMountCredential) {
+  // 0. Fresh credentials for the flush below.
+  if (opts.s3PodState) {
+    const refreshResult = await refreshLitestreamS3Session({
+      auth,
+      sandbox,
+      podId: opts.s3PodState.podId,
+      childLogger,
+    });
+    if (refreshResult.isErr()) {
+      if (refreshResult.error instanceof SandboxNotFoundError) {
+        return new Ok(undefined);
+      }
+      recordPodStateHealth("failure", ctx);
+      childLogger.error(
+        { err: refreshResult.error },
+        "Pod state pre-sleep: litestream session refresh failed — not pausing"
+      );
+      return refreshResult;
+    }
+  } else if (opts.refreshMountCredential) {
     const refreshResult = await opts.refreshMountCredential();
     if (refreshResult.isErr()) {
       if (refreshResult.error instanceof SandboxNotFoundError) {
@@ -461,18 +1173,22 @@ export async function ensurePodStateHealthOnSleep(
 
   // 1. Mount liveness (statfs magic): a cleanly-unmounted replica path makes
   // litestream write to the underlying local directory and SUCCEED silently,
-  // so a passing sync would be meaningless.
-  const livenessResult = await checkReplicaMountLiveness(auth, sandbox);
-  if (livenessResult.isErr()) {
-    if (livenessResult.error instanceof SandboxNotFoundError) {
-      return new Ok(undefined);
+  // so a passing sync would be meaningless. S3 arm: no mount exists in the
+  // durability path — the mint+restart above re-armed the daemon, and the
+  // sync below is the end-to-end proof.
+  if (!opts.s3PodState) {
+    const livenessResult = await checkReplicaMountLiveness(auth, sandbox);
+    if (livenessResult.isErr()) {
+      if (livenessResult.error instanceof SandboxNotFoundError) {
+        return new Ok(undefined);
+      }
+      recordPodStateHealth("failure", ctx);
+      childLogger.error(
+        { err: livenessResult.error },
+        "Pod state pre-sleep: replica mount is not a live FUSE mount — not pausing"
+      );
+      return livenessResult;
     }
-    recordPodStateHealth("failure", ctx);
-    childLogger.error(
-      { err: livenessResult.error },
-      "Pod state pre-sleep: replica mount is not a live FUSE mount — not pausing"
-    );
-    return livenessResult;
   }
 
   // 2. Managed set: enumerate live databases, dropping files that are not
@@ -495,8 +1211,10 @@ export async function ensurePodStateHealthOnSleep(
 
   // 3. Daemon liveness: the sync below needs the control socket, and a dead
   // or never-started daemon (e.g. a half-failed cold start) means nothing is
-  // replicating. Start it if needed — the static directory-watcher config is
-  // baked in the image, so a plain start recovers the full managed set.
+  // replicating. Start it if needed — on the S3 arm the refresh above has
+  // already re-staged config + credentials, so a plain start recovers the
+  // full managed set; on the GCS arm the static baked config plays that
+  // role.
   const daemonResult = await ensureLitestreamDaemonActive(
     auth,
     sandbox,

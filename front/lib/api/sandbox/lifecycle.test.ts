@@ -377,7 +377,12 @@ describe("ensureConversationSandboxReady", () => {
     expect(mockStartTelemetry).toHaveBeenCalledWith(auth, sandbox, podOwner);
     expect(mockSetupSandboxMount).toHaveBeenCalledWith(sandbox, image);
     // Pod state bring-up runs after the mounts and before egress-on-exec.
-    expect(mockSetupPodStateOnColdStart).toHaveBeenCalledWith(auth, sandbox);
+    // E5: the image + pod sId ride along — the S3 arm gates on the
+    // capability and builds the replica prefix/mint from them.
+    expect(mockSetupPodStateOnColdStart).toHaveBeenCalledWith(auth, sandbox, {
+      image,
+      podId: pod.sId,
+    });
     expect(mockSetupSandboxMount.mock.invocationCallOrder[0]).toBeLessThan(
       mockSetupPodStateOnColdStart.mock.invocationCallOrder[0]
     );
