@@ -541,6 +541,9 @@ async function mintAndStageLitestreamSession({
           },
         ],
         kmsKeyArn,
+        // Host-side battery knob (chained-principal 3600s cap, E1 lesson);
+        // unset in production → the token module's 12h default.
+        durationSeconds: config.getOptionalSandboxSessionDurationSeconds(),
         roleSessionName: buildSandboxMountRoleSessionName({
           workspaceId,
           target: { kind: "pod_state", id: podId },

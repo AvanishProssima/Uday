@@ -45,6 +45,9 @@ vi.mock("@app/lib/file_storage/config", () => ({
 vi.mock("@app/lib/api/config", () => ({
   default: {
     getOptionalSandboxStorageKmsKeyArn: () => TEST_KMS_KEY_ARN,
+    // Unset → the mint passes no durationSeconds (the 12h token-module
+    // default; the battery arms this env to 3600 for its chained principal).
+    getOptionalSandboxSessionDurationSeconds: () => undefined,
   },
 }));
 
@@ -222,6 +225,9 @@ describe("pod-state S3 arm flow (E5)", () => {
     ]);
     expect(mintArgs.kmsKeyArn).toBe(TEST_KMS_KEY_ARN);
     expect(mintArgs.roleSessionName).toBe("sbxls3-pod_state-ws1-spc1");
+    // No duration override in the env → the token module's 12h default
+    // (production, unchained task role). The battery sets the env knob.
+    expect(mintArgs.durationSeconds).toBeUndefined();
 
     const calls = renderedCalls(sandbox);
     // Ordering invariant: staging (dirs → aws-config → creds → /etc config)
