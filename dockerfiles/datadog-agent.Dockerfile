@@ -47,5 +47,9 @@ COPY dockerfiles/datadog-agent/conf.d/postgres.d/conf.yaml /etc/datadog-agent/co
 # wire contract (versioned envelope in, {value,error} objects out) is pinned
 # by infra/aws/scripts/test_datadog_agent_secret_backend.sh.
 COPY dockerfiles/datadog-agent/read_secret.sh /etc/datadog-agent/read_secret.sh
-RUN chmod 0755 /etc/datadog-agent/read_secret.sh
+# 0750, NOT 0755: the agent REFUSES to execute the secret backend unless
+# 'others' have NO rights on it (live-caught 2026-09-27: with 0755 the
+# backend registration failed with "invalid executable ... 'others' have
+# rights on it" and the postgres check config was DROPPED entirely).
+RUN chmod 0750 /etc/datadog-agent/read_secret.sh
 ENV DD_SECRET_BACKEND_COMMAND=/etc/datadog-agent/read_secret.sh

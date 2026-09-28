@@ -408,16 +408,14 @@ p, m = build("connectors",
 secrets["connectors"] = (p, m)
 
 # DBM (spec #283): the datadog DB monitoring user's passwords, one per RDS
-# instance. OPTIONAL (not REQUIRED) until the T6 datadog-agent task-def
-# secrets block references them - check_d2_secret_contract.sh enforces
-# REQUIRED-ness only against referenced keys, so flipping these to required
-# belongs to the same change as the task def (a referenced-but-absent key
-# fails the task at start, by design). Values are operator-minted
-# (openssl rand -hex 32) into .env.aws-prod-d2.local; the datadog-agent task
-# injects them as container env, where the agent's secret backend resolves
-# them into the DBM check configs (ENC[<env var name>]).
-p, m = build("datadog-db", [],
-    ["DATADOG_DB_APP_PASSWORD", "DATADOG_DB_TEMPORAL_PASSWORD"])
+# instance. REQUIRED since T6: the datadog-agent task-def secrets block
+# references both keys (check_d2_secret_contract.sh enforces the pairing) -
+# a populate missing them would fail the monitoring task at start, by
+# design. Values are operator-minted (openssl rand -hex 32) into
+# .env.aws-prod-d2.local and MUST match what T3's CREATE ROLE set (the
+# bootstrap re-syncs the role to this file's values on every run).
+p, m = build("datadog-db",
+    ["DATADOG_DB_APP_PASSWORD", "DATADOG_DB_TEMPORAL_PASSWORD"], [])
 secrets["datadog-db"] = (p, m)
 
 for name, (payload, manifest) in secrets.items():

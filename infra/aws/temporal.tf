@@ -103,6 +103,16 @@ resource "aws_security_group" "temporal_db" {
     security_groups = [aws_security_group.temporal_task.id]
   }
 
+  # DBM (spec #283): the dedicated datadog-agent monitoring task - 5432 only,
+  # no other widening.
+  ingress {
+    description     = "Postgres from the DBM datadog-agent task SG"
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [aws_security_group.datadog_agent.id]
+  }
+
   egress {
     description = "All egress (DB does not initiate)"
     from_port   = 0
