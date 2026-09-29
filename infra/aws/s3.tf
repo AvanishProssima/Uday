@@ -239,6 +239,13 @@ resource "aws_s3_bucket_policy" "app" {
 # PutObject needs kms:GenerateDataKey - the E1 battery lesson); the key is
 # shared (same posture as every other foundation consumer).
 resource "aws_iam_policy" "front_task_s3" {
+  # NOTE (E6, #26): this `description` is immutable on an existing managed
+  # policy (ForceNew) — editing it REPLACES the live policy and its
+  # attachment, a needless transient on the production front role. So the
+  # description below still says "read-only on egress-policy" from C6 while
+  # the DOCUMENT above grants the EgressPolicyAccess write set; the comment
+  # block above this resource is the accurate statement. The stale string
+  # corrects itself whenever a replacement happens for a real reason.
   name        = "${local.name_prefix}-front-task-s3"
   description = "front task role access to the 9 C6 app buckets (read-only on egress-policy) + foundation CMK for SSE-KMS."
 

@@ -417,7 +417,7 @@ async fn legacy_sandbox_policy_unioned_with_owner_policy() -> Result<()> {
 }
 
 #[tokio::test]
-async fn owner_gcs_failure_falls_back_to_legacy_sandbox() -> Result<()> {
+async fn owner_s3_failure_falls_back_to_legacy_sandbox() -> Result<()> {
     // An owner policy lookup error fails closed for the owner policy but the
     // union still consults the legacy sandbox policy.
     let (upstream_port, mut upstream_handles) =
@@ -500,7 +500,7 @@ async fn denied_when_neither_workspace_nor_sandbox_allows_domain() -> Result<()>
 }
 
 #[tokio::test]
-async fn workspace_gcs_failure_falls_back_to_sandbox() -> Result<()> {
+async fn workspace_s3_failure_falls_back_to_sandbox() -> Result<()> {
     let (upstream_port, mut upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
     let proxy = start_proxy_with_mock_s3(
@@ -537,7 +537,7 @@ async fn workspace_gcs_failure_falls_back_to_sandbox() -> Result<()> {
 }
 
 #[tokio::test]
-async fn sandbox_gcs_failure_denies_connection() -> Result<()> {
+async fn sandbox_s3_failure_denies_connection() -> Result<()> {
     let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: None,
@@ -559,7 +559,7 @@ async fn sandbox_gcs_failure_denies_connection() -> Result<()> {
 }
 
 #[tokio::test]
-async fn default_allowlist_allows_when_gcs_has_no_policy() -> Result<()> {
+async fn default_allowlist_allows_when_s3_has_no_policy() -> Result<()> {
     let (upstream_port, mut upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
     let proxy =
@@ -1004,7 +1004,7 @@ async fn invalidate_policy_evicts_cached_workspace_entry() -> Result<()> {
     let response = send_handshake(&proxy, &token, "localhost", upstream_port).await?;
     assert_eq!(response, Some(ALLOW_RESPONSE));
 
-    // Change the backing GCS policy to deny "localhost".
+    // Change the backing S3 policy to deny "localhost".
     {
         let mut objects = proxy.mock_s3.as_ref().unwrap().objects.write().unwrap();
         objects.insert(
@@ -1025,7 +1025,7 @@ async fn invalidate_policy_evicts_cached_workspace_entry() -> Result<()> {
     .await?;
     assert_eq!(status, 200);
 
-    // After invalidation, the proxy re-fetches from GCS and gets the new policy
+    // After invalidation, the proxy re-fetches from S3 and gets the new policy
     // which no longer allows "localhost" — connection should be denied.
     let token = make_token_with_workspace(SECRET, 60);
     let response = send_handshake(&proxy, &token, "localhost", upstream_port).await?;
@@ -1108,7 +1108,7 @@ async fn invalidate_policy_evicts_cached_owner_entry() -> Result<()> {
     let response = send_handshake(&proxy, &token, "localhost", upstream_port).await?;
     assert_eq!(response, Some(ALLOW_RESPONSE));
 
-    // Change the backing GCS owner policy to deny "localhost".
+    // Change the backing S3 owner policy to deny "localhost".
     {
         let mut objects = proxy.mock_s3.as_ref().unwrap().objects.write().unwrap();
         objects.insert(

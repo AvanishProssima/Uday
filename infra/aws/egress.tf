@@ -183,7 +183,10 @@ resource "aws_lb_listener" "egress_tls" {
   load_balancer_arn = aws_lb.egress_nlb.arn
   port              = 4443
   protocol          = "TLS"
-  certificate_arn   = aws_acm_certificate_validation.egress.certificate_arn
+  # Pinned (explicit over implicit) to the same policy the ALB's 443
+  # listener pins — the NLB TLS default happens to match it today.
+  ssl_policy      = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn = aws_acm_certificate_validation.egress.certificate_arn
   # Default 350s would cut idle forwarder tunnels mid-exec; 4000s matches
   # the ALB's 3600 posture (D1-3: long streams + model pauses).
   tcp_idle_timeout_seconds = 4000

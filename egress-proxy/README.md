@@ -6,7 +6,7 @@ Current functionality:
 
 - `/healthz` process health endpoint.
 - TLS certificate and private-key loading.
-- startup validation for proxy config, TLS assets, JWT secret, and GCS policy bucket.
+- startup validation for proxy config, TLS assets, JWT secret, and S3 policy bucket.
 - TLS-terminated proxy listener for sandbox forwarder connections.
 - handshake parsing, JWT validation, S3-backed per-sandbox/workspace policy enforcement, and
   global DoH blocklist enforcement.
