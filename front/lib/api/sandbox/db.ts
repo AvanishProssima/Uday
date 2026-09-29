@@ -211,8 +211,16 @@ function asPodStateUserEnv(
   args: readonly RootCommandArg[]
 ): RootCommand {
   // Composed on asPodStateUser (the same runuser wrapper): the env pieces
-  // are the command, the real executable its first argument.
+  // are the command, the real executable its first argument. AWS_CA_BUNDLE
+  // is STRIPPED deliberately: /etc/environment ships the dust egress trust
+  // bundle and runuser's pam_env applies it to this session, but
+  // litestream's aws-sdk-go-v2 cannot inject a CA bundle into its custom
+  // HTTP client (no WithTransporter — v0.5.13) and dies in LoadDefaultConfig.
+  // dust-state egress is direct (the nftables ruleset scopes uid 1003), so
+  // the system roots suffice — and the systemd daemon never sees the var
+  // (no PAM), which is why uploads work without it.
   return asPodStateUser("/usr/bin/env", [
+    "AWS_CA_BUNDLE=",
     `AWS_CONFIG_FILE=${LITESTREAM_AWS_CONFIG_PATH}`,
     `AWS_PROFILE=${LITESTREAM_PROFILE_NAME}`,
     executable,

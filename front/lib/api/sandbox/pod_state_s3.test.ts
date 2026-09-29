@@ -185,6 +185,9 @@ describe("pod state S3 arm builders (E5)", () => {
         })
       );
       expect(rendered).toContain("runuser -u dust-state -- /usr/bin/env");
+      // Stripped: /etc/environment's dust CA bundle leaks through runuser's
+      // pam_env and the Go SDK cannot inject it (no WithTransporter).
+      expect(rendered).toContain("AWS_CA_BUNDLE=");
       expect(rendered).toContain(
         `AWS_CONFIG_FILE=${LITESTREAM_AWS_CONFIG_PATH}`
       );
