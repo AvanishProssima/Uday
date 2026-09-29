@@ -264,7 +264,7 @@ describe("pod-state S3 arm flow (E5)", () => {
       "AWS_CONFIG_FILE=/run/dust-litestream-state/aws-config"
     );
     expect(restoreCommand).toContain(
-      "s3://test-private-uploads/w/ws1/pods/spc1/state/chat.db"
+      "s3://test-private-uploads/w/ws1/pods/spc1/state/chat.db?region=ap-southeast-2"
     );
   });
 

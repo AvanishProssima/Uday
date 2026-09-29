@@ -229,11 +229,13 @@ export function buildPodStateS3RestoreCommand({
   bucket,
   statePrefix,
   name,
+  region,
   tmpPath,
 }: {
   bucket: string;
   statePrefix: string;
   name: string;
+  region: string;
   tmpPath: string;
 }): RootCommand {
   return asPodStateUserEnv(LITESTREAM_BIN, [
@@ -241,7 +243,7 @@ export function buildPodStateS3RestoreCommand({
     "-if-replica-exists",
     "-o",
     tmpPath,
-    buildS3ReplicaUrl({ bucket, statePrefix, name }),
+    buildS3ReplicaUrl({ bucket, statePrefix, name, region }),
   ]);
 }
 
@@ -816,6 +818,7 @@ async function restorePodDatabaseS3({
       bucket: fileStorageConfig.getPrivateUploadsBucket(),
       statePrefix,
       name,
+      region: fileStorageConfig.getAwsRegion(),
       tmpPath,
     }),
     { timeoutMs: RESTORE_EXEC_TIMEOUT_MS }

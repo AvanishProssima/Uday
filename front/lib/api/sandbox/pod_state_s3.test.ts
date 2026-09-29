@@ -29,14 +29,15 @@ describe("pod state S3 arm builders (E5)", () => {
   });
 
   describe("buildS3ReplicaUrl", () => {
-    test("appends the {db}.db layout the watcher writes", () => {
+    test("appends the {db}.db layout the watcher writes, with the region query (no GetBucketLocation probe)", () => {
       expect(
         buildS3ReplicaUrl({
           bucket: "b",
           statePrefix: "w/w1/pods/p1/state",
           name: "chat",
+          region: "ap-southeast-2",
         })
-      ).toBe("s3://b/w/w1/pods/p1/state/chat.db");
+      ).toBe("s3://b/w/w1/pods/p1/state/chat.db?region=ap-southeast-2");
     });
   });
 
@@ -179,6 +180,7 @@ describe("pod state S3 arm builders (E5)", () => {
           bucket: "bucket-1",
           statePrefix: "w/w1/pods/p1/state",
           name: "chat",
+          region: "ap-southeast-2",
           tmpPath: "/pod-state/databases/.restore-chat.db",
         })
       );
@@ -187,8 +189,9 @@ describe("pod state S3 arm builders (E5)", () => {
         `AWS_CONFIG_FILE=${LITESTREAM_AWS_CONFIG_PATH}`
       );
       expect(rendered).toContain(`AWS_PROFILE=${LITESTREAM_PROFILE_NAME}`);
+      // The ? in the URL gets shell-quoted by the arg renderer (runtime-safe).
       expect(rendered).toContain(
-        "litestream restore -if-replica-exists -o /pod-state/databases/.restore-chat.db s3://bucket-1/w/w1/pods/p1/state/chat.db"
+        "litestream restore -if-replica-exists -o /pod-state/databases/.restore-chat.db 's3://bucket-1/w/w1/pods/p1/state/chat.db?region=ap-southeast-2'"
       );
       // The secret-hygiene pin: no credential material anywhere in argv.
       expect(rendered).not.toContain("AWS_ACCESS_KEY_ID=");

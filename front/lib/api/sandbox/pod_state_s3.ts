@@ -57,17 +57,27 @@ export function getPodStatePrefix({
   return basePath.slice(0, -1);
 }
 
-/** The litestream s3 replica URL for one database (restore's positional argument). */
+/**
+ * The litestream s3 replica URL for one database (restore's positional
+ * argument). The `?region=` query is LOAD-BEARING on the restore path: a
+ * URL-form replica carries no region, and the driver then probes
+ * GetBucketLocation — an action the session policy deliberately omits
+ * (region-set config is what keeps the daemon off that grant). The driver's
+ * own URL-query contract applies `region` and skips the probe
+ * (NewS3ReplicaClientFromConfig's query handling, v0.5.13 source).
+ */
 export function buildS3ReplicaUrl({
   bucket,
   statePrefix,
   name,
+  region,
 }: {
   bucket: string;
   statePrefix: string;
   name: string;
+  region: string;
 }): string {
-  return `s3://${bucket}/${statePrefix}/${name}.db`;
+  return `s3://${bucket}/${statePrefix}/${name}.db?region=${region}`;
 }
 
 /** The staged shared-config selecting the credential_process profile. */
