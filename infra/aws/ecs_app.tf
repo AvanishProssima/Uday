@@ -172,6 +172,15 @@ locals {
       name = "${local.name_prefix}-secret-datadog-db"
       # DATADOG_DB_APP_PASSWORD, DATADOG_DB_TEMPORAL_PASSWORD
     }
+    # E6 (#26): the egress proxy's ONE app secret - the SAME source value as
+    # the front family's EGRESS_PROXY_JWT_SECRET (one operator-held value in
+    # .env.aws-prod-d2.local feeds both payload keys, the
+    # DUST_MANAGED_BROWSERLESS_API_KEY precedent): front mints the sandbox
+    # egress JWTs, the proxy validates them, and the pair cannot diverge.
+    egress-proxy = {
+      name = "${local.name_prefix}-secret-egress-proxy"
+      # EGRESS_PROXY_JWT_SECRET
+    }
   }
 }
 
@@ -203,8 +212,12 @@ locals {
     tika               = { log_group = "/aws/ecs/${local.name_prefix}-tika" }
     litellm            = { log_group = "/aws/ecs/${local.name_prefix}-litellm" }
     web-session        = { log_group = "/aws/ecs/${local.name_prefix}-web-session" }
-    front-api          = { log_group = "/aws/ecs/${local.name_prefix}-front-api" }
-    front-workers      = { log_group = "/aws/ecs/${local.name_prefix}-front-workers" }
+    # E6 (#26): the 7th service (sandbox egress proxy) - same FireLens shape
+    # as every family (the datadog_firelens_log/datadog_log_router maps below
+    # derive from this local).
+    egress-proxy  = { log_group = "/aws/ecs/${local.name_prefix}-egress-proxy" }
+    front-api     = { log_group = "/aws/ecs/${local.name_prefix}-front-api" }
+    front-workers = { log_group = "/aws/ecs/${local.name_prefix}-front-workers" }
   }
 }
 
@@ -517,6 +530,14 @@ locals {
       log_groups = ["/aws/ecs/${local.name_prefix}-datadog-agent"]
       secrets    = ["datadog-db", "datadog"]
     }
+    # E6 (#26): the egress proxy - own image + ONE app secret (the shared JWT
+    # secret, same source value as the front family's) + the D8 shared
+    # datadog secret for its log_router.
+    egress-proxy = {
+      images     = ["dust/egress-proxy"]
+      log_groups = ["/aws/ecs/${local.name_prefix}-egress-proxy"]
+      secrets    = ["egress-proxy", "datadog"]
+    }
   }
 }
 
@@ -687,6 +708,35 @@ resource "aws_security_group" "d2_app_task" {
     self        = true
   }
 
+  # Egress proxy (E6, #26): the 7th service shares this SG. Data + TG health
+  # checks come from the egress NLB's SG ONLY (the task serves PLAINTEXT in
+  # nlb-terminated mode — the SG, not the process, is the public guard);
+  # front's best-effort /invalidate-policy POSTs ride the self path over
+  # Cloud Map like every inter-service call.
+  ingress {
+    description     = "egress-proxy 4443 (forwarder traffic) from the egress NLB only"
+    from_port       = 4443
+    to_port         = 4443
+    protocol        = "tcp"
+    security_groups = [aws_security_group.egress_nlb.id]
+  }
+
+  ingress {
+    description     = "egress-proxy 8080 (NLB /ready health checks) from the egress NLB only"
+    from_port       = 8080
+    to_port         = 8080
+    protocol        = "tcp"
+    security_groups = [aws_security_group.egress_nlb.id]
+  }
+
+  ingress {
+    description = "Inter-service: egress-proxy 8080 (front family /invalidate-policy via Cloud Map)"
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    self        = true
+  }
+
   egress {
     description = "All egress (ECR pull via NAT, DNS, data stores, SaaS APIs)"
     from_port   = 0
@@ -726,7 +776,7 @@ resource "aws_service_discovery_private_dns_namespace" "app" {
 # of DNS answers); the provider marks the old failure_threshold argument
 # deprecated. D3 owns substantive readiness probes.
 resource "aws_service_discovery_service" "d2" {
-  for_each = toset(["core-api", "oauth", "connectors", "front-api", "tika", "temporal", "litellm", "web-session"])
+  for_each = toset(["core-api", "oauth", "connectors", "front-api", "tika", "temporal", "litellm", "web-session", "egress-proxy"])
 
   name         = each.value
   namespace_id = aws_service_discovery_private_dns_namespace.app.id
@@ -794,6 +844,10 @@ locals {
     # server's tools call it at this origin (WEB_SESSION_BASE_URL on the
     # front family).
     web_session = "http://web-session.prossima.internal:3010"
+    # Egress proxy (E6, #26): the front families POST /invalidate-policy
+    # cache busts here after policy writes (EGRESS_PROXY_INTERNAL_URL). The
+    # HEALTH listener port - NOT the forwarder port the sandboxes use.
+    egress_proxy = "http://egress-proxy.prossima.internal:8080"
   }
 
   # TEMPORAL_ADDRESS is a bare host:port (NOT a URL like the cloudmap map
@@ -1929,8 +1983,11 @@ locals {
       # Computer/code-exec sandbox tools: VISIBLY off until the E-phase
       # sandbox work (egress proxy E6 + S3 mounts) - without this the tools
       # appear in the builder but the undeployed egress complex fails them
-      # per use (audit F5/W1-4). REMOVE this entry at E6; the code default
-      # is enabled (config.getDisableSandboxTools).
+      # per use (audit F5/W1-4). E6 (#26): the removal IS the flip - this
+      # entry comes out in the SAME task-def apply + front roll that sets
+      # EGRESS_PROXY_HOST (the live phase's flip step), so tools never appear
+      # while egress setup would still throw per use (getDefaultProxyHost
+      # throws for ap-southeast-2 with no override).
       { name = "DISABLE_SANDBOX_TOOLS", value = "true" },
       # Binary-document text extraction (#104): the tika service on Cloud
       # Map (the TextExtraction client calls ${URL}/tika/). Shared by
@@ -2000,6 +2057,15 @@ locals {
       # behavior-neutral; it exists so the origin flows from TF like every
       # sibling endpoint instead of a hardcoded cross-workspace default.
       { name = "WEB_SESSION_BASE_URL", value = local.cloudmap.web_session },
+      # Egress proxy (E6, #26): the sandbox egress forwarder's JWT secret
+      # rides the front family secret (EGRESS_PROXY_JWT_SECRET below); this
+      # env points the best-effort /invalidate-policy cache busts at the
+      # proxy's Cloud Map name (getEgressProxyInternalUrl). Inert until the
+      # egress-proxy service registers (POST failures are logged, never
+      # thrown); EGRESS_PROXY_HOST itself deliberately UNSET until the live
+      # phase's flip step - setting it here would route new sandboxes at the
+      # AWS endpoint before the battery proves the stack.
+      { name = "EGRESS_PROXY_INTERNAL_URL", value = local.cloudmap.egress_proxy },
       # GitHub App slug (first wired OAuth provider, per the D2-7 procedure
       # in the file header): getOAuthGithubApp() builds the connector's
       # install URL github.com/apps/<slug>/installations/new (front/lib/
@@ -2099,6 +2165,13 @@ locals {
     # litellm family's LITELLM_MASTER_KEY). The LiteLLMStream client sends
     # it as the proxy's bearer key (LITELLM_API_KEY credential).
     { name = "DUST_MANAGED_LITELLM_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MANAGED_LITELLM_API_KEY::" },
+    # E6 (#26): the sandbox egress JWT secret - front MINTS the sandbox
+    # egress tokens (mintEgressJwt) and the egress-proxy family validates
+    # them; ONE source value in .env.aws-prod-d2.local feeds both payload
+    # keys so the pair cannot diverge (DUST_MANAGED_BROWSERLESS_API_KEY
+    # precedent). Populate BEFORE the task-def apply: a missing key fails
+    # the front tasks at secret resolution (the loud bootstrap gate).
+    { name = "EGRESS_PROXY_JWT_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:EGRESS_PROXY_JWT_SECRET::" },
     # Novu: the @novu/framework Client in routes/novu/index.ts reads
     # NOVU_SECRET_KEY at MODULE LOAD (MissingSecretKeyError -> exit 1 if
     # absent - found live at first boot). The value may be a stand-in while

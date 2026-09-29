@@ -300,6 +300,13 @@ expect_exit_zero "$RC"
 expect_called "wait services-stable"
 if grep -q -- "--services prossima-prod-datadog-agent" "$CALLS"; then ok "wait used the datadog-agent service name"; else bad "datadog-agent service name missing from wait"; fi
 
+echo "-- case 7f: wait accepts the E6 egress-proxy family (#26)"
+reset_state
+run_gate wait egress-proxy
+expect_exit_zero "$RC"
+expect_called "wait services-stable"
+if grep -q -- "--services prossima-prod-egress-proxy" "$CALLS"; then ok "wait used the egress-proxy service name"; else bad "egress-proxy service name missing from wait"; fi
+
 echo "-- case 8: run-task returning no task (provisioning failure) blocks"
 reset_state
 task_stopped 0
