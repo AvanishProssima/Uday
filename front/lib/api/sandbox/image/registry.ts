@@ -24,8 +24,12 @@ import { Err, Ok } from "@app/types/shared/result";
 import fs from "fs";
 import path from "path";
 
-const DUST_BEDROCK_IMAGE_VERSION = "1.11.0";
-const DUST_BASE_IMAGE_VERSION = "0.8.60";
+// E5 (#25): bedrock 1.11.0 -> 1.12.0 (same Dockerfile — the bump rides the
+// PR per the Danger sandbox-image-ack protocol; the /poke/kill of the old
+// version is the operator's post-deploy tail) and dust-base 0.8.60 -> 0.8.61
+// (adds the s3_pod_state capability + the S3-ready litestream unit).
+const DUST_BEDROCK_IMAGE_VERSION = "1.12.0";
+const DUST_BASE_IMAGE_VERSION = "0.8.61";
 const DSBX_CLI_VERSION = "0.1.38";
 // Identity, not coverage list: agent-proxied is a specific Linux user. The
 // nftables ruleset covers SANDBOX_UNTRUSTED_UIDS as a set; reordering that
@@ -45,8 +49,9 @@ const BUN_VERSION = "1.3.14";
 // machine and not another. This assumes an Ubuntu base and build-time egress to
 // launchpad.net; if PPAs are blocked, install the TDF .deb bundle instead.
 const LIBREOFFICE_PPA = "ppa:libreoffice/ppa";
-// Litestream (Apache-2.0) replicates the pod-state SQLite databases to the
-// GCS replica mount.
+// Litestream (Apache-2.0) replicates the pod-state SQLite databases — to the
+// GCS replica mount on pre-E5 images, to the NATIVE s3 replica on
+// s3_pod_state images (E5, #25).
 const LITESTREAM_VERSION = "0.5.13";
 const EGRESS_LOCAL_DIR = path.resolve(__dirname, "egress");
 const LITESTREAM_LOCAL_DIR = path.resolve(__dirname, "litestream");
@@ -807,6 +812,10 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
   // the S3 adapter; keep BOTH until that flip completes.
   .withCapability("gcsfuse")
   .withCapability("s3fuse")
+  // E5 (#25): the pod-state replica moves to litestream's NATIVE s3 driver.
+  // This — never s3fuse — is what front's pod-state arm gates on: 1.11.0
+  // already carried s3fuse while pod-state still rode the GCS replica mount.
+  .withCapability("s3_pod_state")
   .withResources({ vcpu: 2, memoryMb: 2048 })
   .withNetwork(PROXY_ONLY_NETWORK_POLICY)
   .setWorkdir("/home/agent")

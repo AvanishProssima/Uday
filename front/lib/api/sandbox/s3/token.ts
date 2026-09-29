@@ -189,9 +189,22 @@ export function buildSandboxMountSessionPolicy({
     statements.push({
       Sid: `ObjectsOnlyPrefix${i}`,
       Effect: "Allow",
+      // Non-readOnly adds the multipart pair: litestream's s3 driver uploads
+      // via the aws-sdk-go-v2 s3manager uploader (multipart for LTX files
+      // over the 5 MB part size — snapshot LTX files exceed it), whose
+      // failure path aborts the upload (AbortMultipartUpload) and recovery
+      // lists its parts (ListMultipartUploadParts). E5, #25. Additive for
+      // mount sessions too — the shared builder (they never exercised it;
+      // E4's live battery proved writes without it).
       Action: readOnly
         ? ["s3:GetObject"]
-        : ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+        : [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:DeleteObject",
+            "s3:AbortMultipartUpload",
+            "s3:ListMultipartUploadParts",
+          ],
       Resource: [`${S3_ARN_PREFIX}${bucket}/${prefix}/*`],
     });
   }
@@ -234,16 +247,24 @@ export function buildSandboxMountSessionPolicy({
  * Build an AssumeRole RoleSessionName for one mount target: sanitized to the
  * STS charset, capped at 64 chars, with a short hash suffix of the pre-
  * truncation string so long ids that truncate to the same prefix stay
- * distinguishable in CloudTrail.
+ * distinguishable in CloudTrail. `purpose` separates consumers in CloudTrail
+ * (`sbxmnt` = sandbox mounts, `sbxls3` = the pod-state litestream session —
+ * E5); the default keeps every existing caller's names byte-identical. A
+ * closed union on purpose — a typo must fail compilation, not mint under a
+ * name nobody greps CloudTrail for.
  */
+export type SandboxMountSessionPurpose = "sbxmnt" | "sbxls3";
+
 export function buildSandboxMountRoleSessionName({
   workspaceId,
   target,
+  purpose = "sbxmnt",
 }: {
   workspaceId: string;
   target: SandboxMountSessionNameTarget;
+  purpose?: SandboxMountSessionPurpose;
 }): string {
-  const raw = `sbxmnt-${target.kind}-${workspaceId}-${target.id}`;
+  const raw = `${purpose}-${target.kind}-${workspaceId}-${target.id}`;
   const sanitized = raw.replace(ROLE_SESSION_NAME_INVALID_CHARS_GLOBAL, "-");
   if (sanitized.length <= ROLE_SESSION_NAME_MAX_LENGTH) {
     return sanitized;

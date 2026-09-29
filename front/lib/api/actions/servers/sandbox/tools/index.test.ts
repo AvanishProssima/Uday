@@ -220,7 +220,8 @@ describe("runSandboxBashTool", () => {
 
     mockGenerateExecId.mockReturnValue("exec-1");
     mockGenerateSandboxExecToken.mockResolvedValue("sandbox-token");
-    mockGetSandboxImage.mockReturnValue(new Ok({}));
+    // hasCapability must exist: the pod-state arms gate on image.hasCapability.
+    mockGetSandboxImage.mockReturnValue(new Ok({ hasCapability: () => false }));
     mockLoadEnv.mockResolvedValue(new Ok({}));
     mockReadNewDenyLogEntries.mockResolvedValue(new Ok([]));
     mockRevokeExecToken.mockResolvedValue(undefined);

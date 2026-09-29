@@ -142,7 +142,10 @@ describe("ensureConversationSandboxReady", () => {
     kind: "pod",
     spaceId: pod.sId,
   };
-  const image = { name: "dust-base" };
+  // The capability predicate must exist: the pod-state arms gate on
+  // image.hasCapability. `false` = GCS arm (db.ts behavior is mocked at the
+  // boundary here; the arms themselves are pinned in pod_state_s3*.test.ts).
+  const image = { name: "dust-base", hasCapability: () => false };
   let sandbox: SandboxResource;
   const mockFs = {
     setupSandboxMount: mockSetupSandboxMount,
@@ -377,7 +380,12 @@ describe("ensureConversationSandboxReady", () => {
     expect(mockStartTelemetry).toHaveBeenCalledWith(auth, sandbox, podOwner);
     expect(mockSetupSandboxMount).toHaveBeenCalledWith(sandbox, image);
     // Pod state bring-up runs after the mounts and before egress-on-exec.
-    expect(mockSetupPodStateOnColdStart).toHaveBeenCalledWith(auth, sandbox);
+    // E5: the image + pod sId ride along — the S3 arm gates on the
+    // capability and builds the replica prefix/mint from them.
+    expect(mockSetupPodStateOnColdStart).toHaveBeenCalledWith(auth, sandbox, {
+      image,
+      podId: pod.sId,
+    });
     expect(mockSetupSandboxMount.mock.invocationCallOrder[0]).toBeLessThan(
       mockSetupPodStateOnColdStart.mock.invocationCallOrder[0]
     );

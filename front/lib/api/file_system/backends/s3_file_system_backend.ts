@@ -72,7 +72,10 @@ export class S3FileSystemBackend implements FileSystemBackend {
         return "workload";
 
       case "pod_state":
-        return "pod_state_replica";
+        // Unreachable at runtime: createSandboxAdapter filters pod_state out
+        // (the E5 disposition — the state replica rides litestream's native
+        // s3 driver, no FUSE mount). Kept only so the switch stays total.
+        return "workload";
 
       default:
         assertNever(mount.kind);
@@ -84,6 +87,14 @@ export class S3FileSystemBackend implements FileSystemBackend {
     sandboxOnlyMounts: ReadonlyArray<SandboxOnlyMount> = []
   ): SandboxMountAdapter {
     const bucket = fileStorageConfig.getPrivateUploadsBucket();
+    // E5 (#25) replica-mount disposition: S3-path pods do NOT FUSE-mount the
+    // state replica — the pod-state arm replicates through litestream's
+    // native s3 driver (db.ts), so a rw FUSE mount here would be an unused
+    // attack surface and one more session. The GCS adapter keeps mounting it
+    // for GCS-path pods and for the S3 arm's pre-E5 restore fallback.
+    const mountedSandboxOnlyMounts = sandboxOnlyMounts.filter(
+      (mount) => mount.kind !== "pod_state"
+    );
     const targets: S3MountTarget[] = [
       ...mounts.map(
         (mount): S3MountTarget => ({
@@ -98,7 +109,7 @@ export class S3FileSystemBackend implements FileSystemBackend {
           nameTarget: { kind: mount.kind, id: mount.id },
         })
       ),
-      ...sandboxOnlyMounts.map(
+      ...mountedSandboxOnlyMounts.map(
         (mount): S3MountTarget => ({
           s3Prefix: this.sandboxOnlyMountS3Prefix(mount),
           sandboxMountPoint: mount.sandboxMountPoint,

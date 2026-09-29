@@ -90,29 +90,39 @@ export class PodSandboxAdapter {
   }
 
   // Pod state pre-sleep flush: every committed SQLite transaction must reach
-  // the GCS replica before the sandbox may pause or be destroyed. The refresh
-  // callback rewrites the root-owned per-mount credentials first — the sync
-  // flushes through gcsfuse and the token may have expired while the sandbox sat idle.
+  // the replica before the sandbox may pause or be destroyed. GCS arm: the
+  // refresh callback rewrites the root-owned per-mount credentials first —
+  // the sync flushes through gcsfuse and the token may have expired while
+  // the sandbox sat idle. S3 arm (s3_pod_state capability): db.ts mints +
+  // stages a fresh litestream session and restarts the daemon itself, so no
+  // mount-refresh callback is passed.
   private static podPreSleepCheck(
     auth: Authenticator,
     pod: SpaceResource
   ): SandboxPreSleepCheck {
-    return (sandbox) =>
-      ensurePodStateHealthOnSleep(auth, sandbox, {
+    return (sandbox) => {
+      const imageResult = getSandboxImage(auth);
+      if (imageResult.isErr()) {
+        return Promise.resolve(imageResult);
+      }
+      const image = imageResult.value;
+      if (image.hasCapability("s3_pod_state")) {
+        return ensurePodStateHealthOnSleep(auth, sandbox, {
+          s3PodState: { podId: pod.sId },
+        });
+      }
+      return ensurePodStateHealthOnSleep(auth, sandbox, {
         refreshMountCredential: async () => {
-          const imageResult = getSandboxImage(auth);
-          if (imageResult.isErr()) {
-            return imageResult;
-          }
           const fsResult = await DustFileSystem.forPod(auth, pod, {
             sandboxOnlyMounts: podSandboxOnlyMounts(pod),
           });
           if (fsResult.isErr()) {
             return fsResult;
           }
-          return fsResult.value.refreshSandboxMount(sandbox, imageResult.value);
+          return fsResult.value.refreshSandboxMount(sandbox, image);
         },
       });
+    };
   }
 
   private static toSandboxDeleteOwner(

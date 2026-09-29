@@ -797,6 +797,21 @@ const config = {
       "DUST_SANDBOX_STORAGE_KMS_KEY_ARN"
     );
   },
+  /**
+   * Optional AssumeRole DurationSeconds override for the pod-state litestream
+   * session (E5) — the host-side battery knob, mirroring the S3 adapter's
+   * sessionDurationSeconds constructor param: the battery's ambient principal
+   * is itself an assumed-role session, and AWS caps CHAINED AssumeRole at
+   * 3600s regardless of the role's max_session_duration (E1 live lesson — a
+   * larger explicit request fails with ValidationError). Production (ECS task
+   * role, unchained) leaves it unset and keeps the token module's 12h default.
+   */
+  getOptionalSandboxSessionDurationSeconds: (): number | undefined => {
+    const v = EnvironmentConfig.getOptionalEnvVariable(
+      "DUST_SANDBOX_SESSION_DURATION_SECONDS"
+    );
+    return v === undefined ? undefined : Number(v);
+  },
   getGoogleCloudProjectId: (): string => {
     return EnvironmentConfig.getEnvVariable("GOOGLE_CLOUD_PROJECT_ID");
   },

@@ -86,6 +86,10 @@ describe("reapSandboxPhaseActivity", () => {
   it("sleeps stale conversation and pod sandboxes", async () => {
     mockGetSandboxImage.mockReturnValue(
       new Ok({
+        // GCS arm: these tests pin the reaper's refreshMountCredential
+        // contract; the S3 arm's reaper contract (no callback — db.ts
+        // self-manages) is pinned in pod_state_s3_flow.test.ts.
+        hasCapability: () => false,
         toCreateConfig: () => ({
           imageId: { imageName: "test-image", tag: "0.0.1" },
           envVars: {},
@@ -156,6 +160,9 @@ describe("reapSandboxPhaseActivity", () => {
   it("destroys a kill-requested sandbox in a restricted project", async () => {
     mockGetSandboxImage.mockReturnValue(
       new Ok({
+        // GCS arm — see the sibling test's comment (podPreSleepCheck gates
+        // on the image capability before picking the pre-sleep arm).
+        hasCapability: () => false,
         toCreateConfig: () => ({
           imageId: { imageName: "test-image", tag: "0.0.1" },
           envVars: {},

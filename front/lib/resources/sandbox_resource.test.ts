@@ -754,6 +754,9 @@ describe("SandboxResource.ensureActive", () => {
     });
     mockGetSandboxImage.mockReturnValue(
       new Ok({
+        // The capability predicate must exist: podPreSleepCheck gates the
+        // pre-sleep arm on image.hasCapability("s3_pod_state").
+        hasCapability: () => false,
         toCreateConfig: () => ({
           imageId: { imageName: "test-image", tag: "0.0.1" },
           envVars: {

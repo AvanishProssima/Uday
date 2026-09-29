@@ -137,7 +137,16 @@ describe("buildSandboxMountSessionPolicy", () => {
         {
           Sid: "ObjectsOnlyPrefix0",
           Effect: "Allow",
-          Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+          // E5 (#25): the multipart pair rides every writable session —
+          // litestream uploads LTX via the s3manager uploader (multipart
+          // over the 5 MB part size).
+          Action: [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:DeleteObject",
+            "s3:AbortMultipartUpload",
+            "s3:ListMultipartUploadParts",
+          ],
           Resource: [`arn:aws:s3:::${BUCKET}/${MOUNT_PREFIX}/*`],
         },
       ],
@@ -290,6 +299,22 @@ describe("buildSandboxMountRoleSessionName", () => {
     });
     expect(name).toBe("sbxmnt-conversation-a1b2c3-7d8e9f");
     expect(name.length).toBeLessThanOrEqual(64);
+  });
+
+  it("purpose marker prefixes the name (E5 litestream sessions are distinguishable in CloudTrail)", () => {
+    const name = buildSandboxMountRoleSessionName({
+      workspaceId: "a1b2c3",
+      target: { kind: "pod_state", id: "1a2b3c" },
+      purpose: "sbxls3",
+    });
+    expect(name).toBe("sbxls3-pod_state-a1b2c3-1a2b3c");
+    // The default keeps every existing mount session's name byte-identical.
+    expect(
+      buildSandboxMountRoleSessionName({
+        workspaceId: "a1b2c3",
+        target: { kind: "pod_state", id: "1a2b3c" },
+      })
+    ).toBe("sbxmnt-pod_state-a1b2c3-1a2b3c");
   });
 
   it("replaces characters outside the AssumeRole charset", () => {
