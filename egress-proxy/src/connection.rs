@@ -1,18 +1,17 @@
 use crate::blocklist::{is_globally_blocked_domain, is_unsafe_ip};
 use crate::config::Config;
 use crate::dns::DnsResolver;
-use crate::gcs::GcsPolicyProvider;
 use crate::handshake::{read_handshake, Handshake, HandshakeError, ALLOW_RESPONSE, DENY_RESPONSE};
 use crate::jwt::{JwtValidationError, JwtValidator, ValidatedToken};
 use crate::policy::DefaultAllowlist;
+use crate::s3::S3PolicyProvider;
 use std::fmt;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::io::{copy_bidirectional, AsyncWriteExt};
+use tokio::io::{copy_bidirectional, AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::time::timeout;
-use tokio_rustls::server::TlsStream;
 use tracing::{info, warn};
 
 const HANDSHAKE_TIMEOUT_SECONDS: u64 = 5;
@@ -23,7 +22,7 @@ const UPSTREAM_CONNECT_TIMEOUT_SECONDS: u64 = 5;
 pub struct ConnectionState {
     jwt_validator: JwtValidator,
     default_allowlist: Option<DefaultAllowlist>,
-    policy_provider: GcsPolicyProvider,
+    policy_provider: S3PolicyProvider,
     dns_resolver: DnsResolver,
     unsafe_skip_ssrf_check: bool,
 }
@@ -50,7 +49,7 @@ pub enum DenyReason {
 }
 
 impl ConnectionState {
-    pub fn new(config: &Config, policy_provider: GcsPolicyProvider) -> Self {
+    pub fn new(config: &Config, policy_provider: S3PolicyProvider) -> Self {
         Self {
             jwt_validator: JwtValidator::new(&config.jwt_secret),
             default_allowlist: config.default_allowlist.clone(),
@@ -88,14 +87,23 @@ impl fmt::Display for DenyReason {
     }
 }
 
-pub async fn handle_connection(mut stream: TlsStream<TcpStream>, state: Arc<ConnectionState>) {
+// Generic over the client stream: TLS the proxy terminates (standalone mode)
+// or the plaintext stream behind the NLB's ACM listener. The wire protocol,
+// policy evaluation, and forwarding are identical either way.
+pub async fn handle_connection<S>(mut stream: S, state: Arc<ConnectionState>)
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
     let _ = handle_connection_inner(&mut stream, state).await;
 }
 
-async fn handle_connection_inner(
-    stream: &mut TlsStream<TcpStream>,
+async fn handle_connection_inner<S>(
+    stream: &mut S,
     state: Arc<ConnectionState>,
-) -> Result<(), DenyReason> {
+) -> Result<(), DenyReason>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
     let handshake = match timeout(
         Duration::from_secs(HANDSHAKE_TIMEOUT_SECONDS),
         read_handshake(stream),
@@ -377,12 +385,14 @@ async fn handle_connection_inner(
     }
 }
 
-async fn deny(
-    stream: &mut TlsStream<TcpStream>,
+async fn deny<S>(
+    stream: &mut S,
     reason: DenyReason,
     token: Option<&ValidatedToken>,
     request: Option<&RequestMetadata>,
-) {
+) where
+    S: AsyncWrite + Unpin,
+{
     // TODO(sandbox-egress): Emit allow/deny/JWT/GCS/upstream metrics once service telemetry
     // is wired.
     log_deny(reason, token, request, None);
