@@ -55,9 +55,13 @@ the root .env's is an 11-char local placeholder), SBX_AWS_ECR_REGISTRY + the pul
 (.env.aws-prod-sbx-ecr.local in the MAIN checkout, gitignored), and AWS_REGION. The
 healthz path is /api/healthz (200) — /healthz 404s.
 
-**State**: #25 awaits the operator's close (evidence posted); #24/#22 still OPEN
-(flagged); epic #1 flipped NEXT: E6 #26; operator tails: /poke/kill of 0.8.60
-(+0.8.59 if pending), then E6 (#26) egress.
+**State**: #25, #22, #24 ALL CLOSED 2026-09-29 on the operator's word (E2/E4 on the
+recorded evidence; the E4-era image superseded by 1.12.0/0.8.61); epic #1 reads NEXT:
+E6 #26. The /poke/kill obligation for the old image versions is DISCHARGED with live
+evidence — `Sandbox.list` returns 0 live sandboxes and production sandboxes remain
+RESTRICTED until E6, so no conversation could ever serve a stale image (note on PR
+#294). **Next: E6 (#26) egress** — the last gate before DISABLE_SANDBOX_TOOLS comes
+off and the sandbox subsystem goes visibly live.
 
 ## E1 EXECUTED END-TO-END — STS credential model live + battery ALL-GREEN; three live lessons (role-chaining cap, identity-side KMS, session-side KMS-unconditional) — PR #279 merged 4eecf70, #21 closed (added 2026-09-21, later)
 
