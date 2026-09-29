@@ -2,6 +2,63 @@
 
 # Work history
 
+## E5 EXECUTED END-TO-END — litestream native S3 LIVE — battery 32/32; two live bugs caught (restore ?region=, AWS_CA_BUNDLE via runuser pam_env); front rolled with the KMS env (PR #294 merged bb6765f, added 2026-09-29)
+
+**The mission ran E5 (#25, the deepest-coupling ticket) end-to-end**: Phase-0 ground
+truth → plan gate → to-tickets ①-⑤ → implement → two-axis review ×3 (round 2/2b by a
+concurrent session; round-1 anchor 583b2a6) → PR #294 → operator merge → live phase →
+battery 32/32 → front roll. **Census finding that reshaped the transition: production
+has NEVER run a pod sandbox** (DISABLE_SANDBOX_TOOLS=true since 2026-08-24, pre-go-live;
+S3 census zero `pods/` prefixes) — the transition trap was design-time, not live data.
+**Latent divergence found: deletePodStatePrefix deleted S3 while the FUSE replica wrote
+GCS** — E5 resolves it by construction (same prefix, watcher appends {db}.db; ZERO code
+in deletePodStatePrefix). Litestream v0.5.13 verified at the tag: aws-sdk-go-v2 default
+chain (credential_process works for daemon AND restore); region-set config skips
+GetBucketLocation; s3manager ⇒ multipart; **multi-replica is a hard error** ⇒ dual-write
+impossible ⇒ the transition rides the capability gate (NEW `s3_pod_state` — NEVER
+s3fuse, which 1.11.0 already carried) + S3-first restore with file:// fallback.
+
+**Live phase**: dust/sbx-bedrock:1.12.0 (digest a7067c80…) → validation template
+dust-base_0-8-61-e5rc → battery → real **dust-base_0-8-61** (1oxnjmn7g45btgo7fnb4) →
+targeted tf apply **from a detached origin/main worktree** (the first plan, built on the
+stale pre-#293 e5 branch, wanted to DESTROY aws_iam_role.d2_execution["datadog-agent"]
+— "key not in for_each map" — the stale-base artifact; re-planned clean: 3 add/2 change/
+3 destroy, front defs :25/:24/:12) → deploy_gate 3/3 → roll → stable → post-deploy →
+front-api :25 b630fa92 == ECR latest (/api/healthz 200), front-workers :24 f78a22f4 ==
+latest, zero alarms. Evidence on #25 (comment 5897241296).
+
+**Battery 32/32** (main 17 / crash 7 / transition 8, harness
+front/scripts/e5_podstate_battery.ts UNTRACKED, E4-pattern): host-side ListObjectsV2
+BEFORE every restore assert; full-chain LTX upload proof under the KMS'd bucket;
+pre-sleep flush growth; pause/wake + dir-watcher replicates a NEW db; **cold restart
+restores SQLite FROM S3 with rows intact**; empty-vs-garbage-vs-mid-write-vs-double-
+restart matrix; the pre-E5 file:// bridge (seeded replica → fallback restore → S3
+handoff). **Two real bugs, each found only live**: (1) URL-form `litestream restore`
+probes GetBucketLocation (denied by the session policy by design; daemon immune — its
+config carries region) → the driver's own `?region=` URL query (d65641e); (2)
+/etc/environment's AWS_CA_BUNDLE=/etc/dust/ca-bundle.pem leaks through runuser's
+pam_env (systemd units have no PAM — why the daemon works) and litestream's Go SDK
+cannot inject a CA bundle into its custom HTTP client (no WithTransporter) → the
+restore argv env carries an empty AWS_CA_BUNDLE= (7267fa5). Each masked the other in
+run 1.
+
+**Gotchas (new):** `setsid ./tf.sh plan` FORKS and the parent exits 0 immediately —
+poll the output file for "Plan:"/"Saved the plan", never trust the tool return (the
+documented detached-launch pattern bit twice in one session). The E5 base was cut
+BEFORE PR #293 merged: any infra apply from a stale base can DESTROY resources the
+newer main added to a for_each — always re-plan from origin/main when the branch
+predates a merged infra change. The battery's host process needs `REGION=ap-southeast-2`
+(the app-level union) — recordPodStateHealth → buildTags → getCurrentRegion throws
+without it, swallowing the real failure inside pre-sleep's error path. E2B template
+builds need THREE env pieces now: E2B_API_KEY (prod key in .env.aws-prod-d2.local —
+the root .env's is an 11-char local placeholder), SBX_AWS_ECR_REGISTRY + the pull keys
+(.env.aws-prod-sbx-ecr.local in the MAIN checkout, gitignored), and AWS_REGION. The
+healthz path is /api/healthz (200) — /healthz 404s.
+
+**State**: #25 awaits the operator's close (evidence posted); #24/#22 still OPEN
+(flagged); epic #1 flipped NEXT: E6 #26; operator tails: /poke/kill of 0.8.60
+(+0.8.59 if pending), then E6 (#26) egress.
+
 ## E1 EXECUTED END-TO-END — STS credential model live + battery ALL-GREEN; three live lessons (role-chaining cap, identity-side KMS, session-side KMS-unconditional) — PR #279 merged 4eecf70, #21 closed (added 2026-09-21, later)
 
 **E1 (#21) ran the full matt-pocock flow** (plan → tickets in .scratch/e1-sts/issues/
