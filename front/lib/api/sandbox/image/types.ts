@@ -133,6 +133,14 @@ export const PROXY_ONLY_NETWORK_POLICY: NetworkPolicy = {
     "*.sandbox-egress.dust.tt",
     "104.199.4.80/32", // eu.sandbox-egress.dust.tt
     "104.154.146.142/32", // us.sandbox-egress.dust.tt
+    // AWS egress proxy (E6, #26): NLB with per-AZ Elastic IPs and an ACM
+    // certificate for the hostname. ADDITIVE ONLY until the GCP proxy
+    // decommissions (post-soak): every GCP entry above is load-bearing for
+    // production sandbox egress. The EIP /32s are pinned into this list at
+    // deploy time (the addresses are born at terraform apply, before the
+    // EGRESS_PROXY_HOST flip) — the network-policy tripwire test guards the
+    // shape and the GCP entries.
+    "sandbox-egress.prossimatech.com",
   ],
 };
 
