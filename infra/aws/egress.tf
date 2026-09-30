@@ -354,6 +354,12 @@ resource "aws_ecs_service" "egress_proxy" {
 
   launch_type = "FARGATE"
 
+  # The TG /ready probe (2s-timeout S3 credential resolution) must not judge
+  # a task before it has booted: without a grace period ECS replaced the
+  # first task at registration time (found live, 2026-09-30). 120s is the
+  # house value on both front services.
+  health_check_grace_period_seconds = 120
+
   network_configuration {
     subnets          = aws_subnet.private[*].id
     security_groups  = [aws_security_group.d2_app_task.id]
