@@ -83,6 +83,9 @@ resource "aws_lb" "egress_nlb" {
   name               = "${local.name_prefix}-egress-nlb"
   load_balancer_type = "network"
   internal           = false
+  # Explicit EMPTY (not omitted): omitting the attribute would leave the
+  # live SG attachment unmanaged-and-attached; [] forces the detach.
+  security_groups = []
   # NO security group on this NLB, deliberately: SG-associated NLBs' health
   # checks to ip targets failed EVERY L4 check live (2026-09-30 - TCP:4443,
   # /healthz:8080 and /ready:8080 all FailedHealthChecks while the same
