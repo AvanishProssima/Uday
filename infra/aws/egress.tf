@@ -282,11 +282,14 @@ resource "aws_ecs_task_definition" "egress_proxy" {
         },
       ]
 
-      # ECS liveness only: a TCP connect to the health port (the image is
-      # the rust runtime image — bash /dev/tcp needs no curl; the tika
-      # curl lesson). The SUBSTANTIVE check is the TG's /ready above.
+      # ECS liveness only: a TCP connect to the health port. /dev/tcp is a
+      # BASH feature — CMD-SHELL runs /bin/sh (dash on Debian), which has no
+      # /dev/tcp, and the shell-string form failed EVERY task live
+      # (2026-09-30: "Task failed container health checks" replacement loop,
+      # which starved the TG of stable targets). Invoke bash explicitly.
+      # The SUBSTANTIVE check is the TG's /ready above.
       healthCheck = {
-        command     = ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 || exit 1"]
+        command     = ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
         interval    = 30
         timeout     = 5
         retries     = 3
