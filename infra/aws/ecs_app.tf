@@ -713,20 +713,24 @@ resource "aws_security_group" "d2_app_task" {
   # nlb-terminated mode — the SG, not the process, is the public guard);
   # front's best-effort /invalidate-policy POSTs ride the self path over
   # Cloud Map like every inter-service call.
+  # The NLB carries NO security group (see egress.tf): with SG-associated
+  # NLBs the ip-target health checks failed every L4 probe live; SG-less,
+  # the nodes source from their own private IPs - admitted by the public
+  # subnets' CIDRs, a tighter rule than the old SG reference.
   ingress {
-    description     = "egress-proxy 4443 (forwarder traffic) from the egress NLB only"
-    from_port       = 4443
-    to_port         = 4443
-    protocol        = "tcp"
-    security_groups = [aws_security_group.egress_nlb.id]
+    description = "egress-proxy 4443 (forwarder traffic) from the egress NLB nodes only"
+    from_port   = 4443
+    to_port     = 4443
+    protocol    = "tcp"
+    cidr_blocks = [for s in aws_subnet.public : s.cidr_block]
   }
 
   ingress {
-    description     = "egress-proxy 8080 (NLB /ready health checks) from the egress NLB only"
-    from_port       = 8080
-    to_port         = 8080
-    protocol        = "tcp"
-    security_groups = [aws_security_group.egress_nlb.id]
+    description = "egress-proxy 8080 (TG health checks) from the egress NLB nodes only"
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    cidr_blocks = [for s in aws_subnet.public : s.cidr_block]
   }
 
   ingress {

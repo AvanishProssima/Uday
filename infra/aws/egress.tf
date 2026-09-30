@@ -69,34 +69,7 @@ resource "aws_eip" "egress" {
   })
 }
 
-# (2) The NLB security group. Ingress 4443 open by design (see header);
-# egress confined to the VPC (targets + health checks are all private).
-resource "aws_security_group" "egress_nlb" {
-  name        = "${local.name_prefix}-egress-nlb"
-  description = "Internet-facing NLB for the egress proxy: 4443 in from anywhere (JWT + policy enforce at the app layer), VPC-only egress to the targets."
-  vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description = "Sandbox forwarder connections (4443) from anywhere (E2B platform NATs are not enumerable; JWT + per-domain policy are the guards)"
-    from_port   = 4443
-    to_port     = 4443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  egress {
-    description = "TCP to the VPC (target traffic + health checks in the private subnets)"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "tcp"
-    cidr_blocks = [aws_vpc.main.cidr_block]
-  }
-
-  tags = merge(local.common_tags, {
-    Name  = "${local.name_prefix}-egress-nlb"
-    Phase = "E"
-  })
-}
+# (2) NO NLB security group - see the note on aws_lb.egress_nlb above.
 
 # (3) Task-side ingress for the egress-proxy lives INLINE in the shared
 # d2_app_task SG (ecs_app.tf) — the provider 6.x line removed the standalone
@@ -110,7 +83,15 @@ resource "aws_lb" "egress_nlb" {
   name               = "${local.name_prefix}-egress-nlb"
   load_balancer_type = "network"
   internal           = false
-  security_groups    = [aws_security_group.egress_nlb.id]
+  # NO security group on this NLB, deliberately: SG-associated NLBs' health
+  # checks to ip targets failed EVERY L4 check live (2026-09-30 - TCP:4443,
+  # /healthz:8080 and /ready:8080 all FailedHealthChecks while the same
+  # endpoints answered 200/SYN-ACK from an in-VPC task source, with the task
+  # SG admitting both the NLB SG and the full VPC CIDR at the time). The
+  # SG-less shape sources health checks from the nodes' private IPs, which
+  # the task SG admits by public-subnet CIDR (ecs_app.tf). The real guard
+  # was ALWAYS the task SG - this SG's only ingress was 4443-from-anywhere,
+  # i.e. no protection at all.
 
   dynamic "subnet_mapping" {
     for_each = aws_eip.egress
