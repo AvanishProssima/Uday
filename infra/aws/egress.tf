@@ -378,7 +378,13 @@ resource "aws_ecs_service" "egress_proxy" {
   # NLB itself to a third node rides the EIP-quota note in (1). Revisit both
   # at the post-soak review with the cost ticket (#266-#277) in hand.
 
-  depends_on = [aws_iam_role_policy.d2_execution["egress-proxy"]]
+  # The listener MUST exist before CreateService: ECS rejects a service
+  # whose target group has no attached listener (found live at the first
+  # E6 apply). The role policy is the execution-side prerequisite.
+  depends_on = [
+    aws_iam_role_policy.d2_execution["egress-proxy"],
+    aws_lb_listener.egress_tls,
+  ]
 
   tags = merge(local.common_tags, {
     Name  = "${local.name_prefix}-egress-proxy"
