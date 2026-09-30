@@ -104,6 +104,13 @@ resource "aws_lb" "egress_nlb" {
     }
   }
 
+  # With a single-task service, the node in the task's AZ is the only one
+  # with an in-AZ target (cross-zone is OFF by default on NLBs) - found live
+  # at the E6 battery: connections through the OTHER node accepted then
+  # closed, i.e. every other DNS answer was dead. Cross-zone routes both
+  # nodes to the one healthy target.
+  enable_cross_zone_load_balancing = true
+
   tags = merge(local.common_tags, {
     Name  = "${local.name_prefix}-egress-nlb"
     Phase = "E"
