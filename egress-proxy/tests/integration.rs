@@ -1415,7 +1415,7 @@ async fn spawn_proxy(
         .env("AWS_ACCESS_KEY_ID", "test-access-key")
         .env("AWS_SECRET_ACCESS_KEY", "test-secret-key")
         .env("EGRESS_PROXY_ENV", environment)
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
     let ca_cert_path = match tls {
@@ -1560,12 +1560,16 @@ async fn wait_for_health(child: &mut Child, health_addr: SocketAddr) -> Result<(
 }
 
 fn read_child_stderr(child: &mut Child) -> Result<String> {
-    let Some(stderr) = child.stderr.as_mut() else {
-        return Ok("<stderr not captured>".to_string());
-    };
-
     let mut output = String::new();
-    std::io::Read::read_to_string(stderr, &mut output)?;
+    if let Some(stderr) = child.stderr.as_mut() {
+        std::io::Read::read_to_string(stderr, &mut output)?;
+    }
+    // The binary logs startup errors via tracing to STDOUT (the default
+    // fmt subscriber writer); a startup failure must surface that too, or
+    // the failure prints an empty error (found live in CI 36783755855).
+    if let Some(stdout) = child.stdout.as_mut() {
+        std::io::Read::read_to_string(stdout, &mut output)?;
+    }
     Ok(output.trim().to_string())
 }
 
