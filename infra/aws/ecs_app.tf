@@ -1984,15 +1984,12 @@ locals {
       # reason). The front-migrate mirror below inherits it harmlessly
       # (migrations never call publicUrl()).
       { name = "S3_PUBLIC_BASE_URL", value = local.public_urls.assets },
-      # Computer/code-exec sandbox tools: VISIBLY off until the E-phase
-      # sandbox work (egress proxy E6 + S3 mounts) - without this the tools
-      # appear in the builder but the undeployed egress complex fails them
-      # per use (audit F5/W1-4). E6 (#26): the removal IS the flip - this
-      # entry comes out in the SAME task-def apply + front roll that sets
-      # EGRESS_PROXY_HOST (the live phase's flip step), so tools never appear
-      # while egress setup would still throw per use (getDefaultProxyHost
-      # throws for ap-southeast-2 with no override).
-      { name = "DISABLE_SANDBOX_TOOLS", value = "true" },
+      # E6 FLIP (2026-09-30): DISABLE_SANDBOX_TOOLS=true was REMOVED here in
+      # the same task-def apply + front roll that set EGRESS_PROXY_HOST
+      # below - the code default (sandbox tools enabled) went live together
+      # with the AWS egress endpoint, so tools never appear while egress
+      # setup would fail per use. Rollback of the flip = re-add the disable
+      # entry AND unset EGRESS_PROXY_HOST in one apply + re-roll.
       # Binary-document text extraction (#104): the tika service on Cloud
       # Map (the TextExtraction client calls ${URL}/tika/). Shared by
       # front-api (processing + files tool) and front-workers.
@@ -2064,12 +2061,15 @@ locals {
       # Egress proxy (E6, #26): the sandbox egress forwarder's JWT secret
       # rides the front family secret (EGRESS_PROXY_JWT_SECRET below); this
       # env points the best-effort /invalidate-policy cache busts at the
-      # proxy's Cloud Map name (getEgressProxyInternalUrl). Inert until the
-      # egress-proxy service registers (POST failures are logged, never
-      # thrown); EGRESS_PROXY_HOST itself deliberately UNSET until the live
-      # phase's flip step - setting it here would route new sandboxes at the
-      # AWS endpoint before the battery proves the stack.
+      # proxy's Cloud Map name (getEgressProxyInternalUrl).
       { name = "EGRESS_PROXY_INTERNAL_URL", value = local.cloudmap.egress_proxy },
+      # THE E6 FLIP (2026-09-30, post-battery): new sandboxes route their
+      # agent-proxied egress through the AWS-hosted proxy. Battery-proven
+      # first (direct NLB probes + a real sandbox under the edited allowlist
+      # - evidence on #26); GCP entries stay in the network policy until the
+      # post-soak decommission. Rollback = remove this entry + re-add
+      # DISABLE_SANDBOX_TOOLS in one apply + re-roll.
+      { name = "EGRESS_PROXY_HOST", value = local.egress_hostname },
       # GitHub App slug (first wired OAuth provider, per the D2-7 procedure
       # in the file header): getOAuthGithubApp() builds the connector's
       # install URL github.com/apps/<slug>/installations/new (front/lib/
