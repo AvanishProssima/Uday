@@ -6,20 +6,25 @@
 # to `sandbox-egress.prossimatech.com` -> the per-AZ Elastic IPs on the
 # internet-facing NETWORK LB (static IPs are the allowlist contract — an ALB
 # cannot satisfy it) -> TLS listener :4443 terminates with the ACM cert (the
-# proxy runs EGRESS_PROXY_TLS_MODE=nlb-terminated: plaintext behind the SG)
-# -> the task's proxy listener. The NLB's target-group health check probes
-# the SUBSTANTIVE /ready (S3 credential resolution, D3 #15) on the separate
-# health port 8080; ECS liveness probes /healthz on the same port.
+# proxy runs EGRESS_PROXY_TLS_MODE=nlb-terminated: plaintext behind the NLB,
+# gated by the task SG — see TRAFFIC RULES) -> the task's proxy listener.
+# The NLB's target-group health check probes the SUBSTANTIVE /ready (S3
+# credential resolution, D3 #15) on the separate health port 8080; ECS
+# liveness probes /healthz on the same port.
 #
-# TRAFFIC RULES (defense in depth):
-#   - NLB SG: :4443 from 0.0.0.0/0 (E2B's sandbox egress IPs are the E2B
-#     platform's NATs — not enumerable; the JWT handshake + per-domain
-#     policy ARE the application guards, as on the GCP proxy).
-#   - The task keeps the shared d2_app_task SG; egress-proxy-specific
-#     ingress rides dedicated aws_vpc_security_group_ingress resources
-#     below (the shared SG resource stays family-agnostic): :4443/:8080
-#     from the NLB SG only (data + health checks), :8080 self (front
-#     families' best-effort /invalidate-policy POSTs over Cloud Map).
+# TRAFFIC RULES (the SHIPPED shape — the SG-on-NLB draft failed its health
+# checks live, see the aws_lb note below):
+#   - The NLB carries NO security group (deliberate — the note on
+#     aws_lb.egress_nlb): :4443 is reachable from anywhere via the two
+#     static EIPs (E2B's sandbox egress IPs are the E2B platform's NATs —
+#     not enumerable; the JWT handshake + per-domain policy ARE the
+#     application guards, as on the GCP proxy).
+#   - The task keeps the shared d2_app_task SG; its egress-proxy ingress is
+#     inline in ecs_app.tf (the shared SG resource stays family-agnostic):
+#     :4443/:8080 from the NLB NODES ONLY — an SG-less NLB sources backend
+#     traffic and health checks from the nodes' own IPs, admitted by the
+#     public subnets' CIDRs — plus :8080 self (front families' best-effort
+#     /invalidate-policy POSTs over Cloud Map).
 #
 # POLICY FLOW (the corrected direction, #26): front WRITES policy objects to
 # the C6 egress-policy bucket (egress_policy.ts, STORAGE_BACKEND=s3); the
@@ -27,13 +32,15 @@
 # statement lives in s3.tf (EgressPolicyAccess); THIS role carries the read
 # leg + kms:Decrypt (SSE-KMS GetObject decrypts with the foundation CMK).
 #
-# THE FLIP (live phase, operator-gated): the front families set
-# EGRESS_PROXY_HOST=<hostname> and DROP DISABLE_SANDBOX_TOOLS in ONE apply +
-# roll, only after the battery proves the stack. Until then this service is
-# live, healthy, and serves ZERO traffic. GCP proxies stay untouched.
+# THE FLIP (landed 2026-09-30): the front families set
+# EGRESS_PROXY_HOST=<hostname> and DROPPED DISABLE_SANDBOX_TOOLS in ONE
+# apply + roll, after the acceptance battery proved the stack (the dated
+# note lives on the front task defs in ecs_app.tf). GCP proxies stay
+# untouched until the post-soak cut.
 #
-# ROLLBACK at every step: unset EGRESS_PROXY_HOST + re-roll (traffic returns
-# to the GCP proxies, whose DNS/allowlist entries are untouched).
+# ROLLBACK of the flip: re-add DISABLE_SANDBOX_TOOLS + unset
+# EGRESS_PROXY_HOST in one apply + re-roll (traffic returns to the GCP
+# proxies, whose DNS/allowlist entries are untouched).
 # ---------------------------------------------------------------------------
 
 locals {
@@ -48,8 +55,8 @@ locals {
 
 # (1) Elastic IPs — one per NLB node (subnet_mapping below), attached at
 # NLB creation. The ADDRESSES ARE CONTRACT: they are pinned into
-# front/lib/api/sandbox/image/types.ts PROXY_ONLY_NETWORK_POLICY (the
-# deploy-time pin, before the flip) because the sandbox forwarder connects
+# front/lib/api/sandbox/image/types.ts PROXY_ONLY_NETWORK_POLICY (pinned
+# 2026-09-30, before the flip) because the sandbox forwarder connects
 # by resolved IP. EIPs are free while ATTACHED — the unattached-EIP cost
 # finding from the 2026-09 cost audit does not apply to these.
 #
@@ -69,13 +76,13 @@ resource "aws_eip" "egress" {
   })
 }
 
-# (2) NO NLB security group - see the note on aws_lb.egress_nlb above.
+# (2) NO NLB security group - see the note on aws_lb.egress_nlb below.
 
 # (3) Task-side ingress for the egress-proxy lives INLINE in the shared
-# d2_app_task SG (ecs_app.tf) — the provider 6.x line removed the standalone
-# rule resources, and inline is the house pattern anyway. The NLB health
-# checks source from the NLB SG; front's invalidation POSTs ride the SG self
-# path like every inter-service call.
+# d2_app_task SG (ecs_app.tf) — inline is the house pattern. The SG-less
+# NLB's backend traffic and health checks source from the nodes' private
+# IPs, admitted by the public subnets' CIDRs; front's invalidation POSTs
+# ride the SG self path like every inter-service call.
 
 # (4) The NLB: ONE balancer, one node per mapped public subnet, each node
 # carrying its AZ's EIP (the addresses are the allowlist contract).
@@ -253,7 +260,9 @@ resource "aws_iam_role_policy" "egress_proxy_task" {
 
 # (8) Task def + service (the web-session shape: 256/512, FireLens router,
 # Cloud Map registration). The proxy serves PLAINTEXT (nlb-terminated mode —
-# config.rs refuses cert material under it) reachable ONLY from the NLB SG.
+# config.rs refuses cert material under it), reachable only as the task SG
+# admits it: :4443/:8080 from the NLB nodes' public-subnet CIDRs + :8080
+# self (ecs_app.tf).
 resource "aws_ecs_task_definition" "egress_proxy" {
   family                   = "${local.name_prefix}-egress-proxy"
   requires_compatibilities = ["FARGATE"]
@@ -307,7 +316,8 @@ resource "aws_ecs_task_definition" "egress_proxy" {
         { name = "EGRESS_PROXY_LISTEN_ADDR", value = "0.0.0.0:4443" },
         { name = "EGRESS_PROXY_HEALTH_ADDR", value = "0.0.0.0:8080" },
         # The NLB's ACM cert terminates TLS; config.rs refuses cert material
-        # under this mode (loud plaintext warning at boot, SG-enforced).
+        # under this mode (loud plaintext warning at boot; the task SG gates
+        # the plaintext port).
         { name = "EGRESS_PROXY_TLS_MODE", value = "nlb-terminated" },
         # Deliberate region (not ambient): the bucket's region — the task
         # runs in it too, but an explicit value keeps the provider from
@@ -394,7 +404,7 @@ resource "aws_ecs_service" "egress_proxy" {
 
 # (9) Operator-leg outputs: the exact Hostinger DNS records. The validation
 # CNAME must exist BEFORE the validation/listener apply passes (route53.tf
-# precedent); the 3 A-records publish the hostname and complete the stack.
+# precedent); the 2 A-records publish the hostname and complete the stack.
 output "egress_hostname" {
   description = "E6: the AWS egress hostname (front EGRESS_PROXY_HOST at the flip; Hostinger A-records below)."
   value       = local.egress_hostname

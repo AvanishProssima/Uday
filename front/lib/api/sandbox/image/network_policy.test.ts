@@ -23,12 +23,18 @@ const REQUIRED_EXISTING_ENTRIES = [
   "*.sandbox-egress.dust.tt",
   "104.199.4.80/32", // eu.sandbox-egress.dust.tt
   "104.154.146.142/32", // us.sandbox-egress.dust.tt
+  // AWS-hosted egress proxy (E6) — the LIVE NLB node EIPs, pinned 2026-09-30
+  // at the E6 deploy (egress.tf outputs → the deploy-time pin).
+  "13.211.13.108/32",
+  "16.176.213.201/32",
 ];
 
-// The AWS egress proxy hostname (E6). The NLB's per-AZ EIP /32s are pinned
-// in at deploy time (they are born at terraform apply, before the
-// EGRESS_PROXY_HOST flip); this assertion covers the hostname leg and the
-// shape guard below covers every IP entry including the pinned ones.
+// The AWS egress proxy (E6). The NLB's per-AZ EIP /32s were pinned into the
+// policy at the 2026-09-30 deploy (they are born at terraform apply, before
+// the EGRESS_PROXY_HOST flip) and ride REQUIRED_EXISTING_ENTRIES above — the
+// forwarder connects by resolved IP, so a dropped /32 bricks egress through
+// that node exactly like a dropped GCP literal. The hostname gets its own
+// assertion; the guard below pins the IP-entry set EXACTLY.
 const AWS_EGRESS_HOST = "sandbox-egress.prossimatech.com";
 
 describe("PROXY_ONLY_NETWORK_POLICY", () => {
@@ -59,8 +65,18 @@ describe("PROXY_ONLY_NETWORK_POLICY", () => {
     for (const entry of ipEntries) {
       expect(entry).toMatch(/^(\d{1,3}\.){3}\d{1,3}\/32$/);
     }
-    // And the three proxies must be represented by IP literals at all
-    // (two GCP + the pinned AWS EIPs once the deploy-time pin lands).
-    expect(ipEntries.length).toBeGreaterThanOrEqual(2);
+    // And the IP-entry set is pinned EXACTLY — the two GCP proxies plus the
+    // two live AWS NLB EIPs (pinned 2026-09-30). A removal bricks the
+    // affected node's egress (the forwarder connects by resolved IP); an
+    // unguarded addition would silently widen the policy. Adding an entry
+    // is a deliberate edit here, as any allowlist change should be.
+    expect([...ipEntries].sort()).toEqual(
+      [
+        "104.154.146.142/32", // us.sandbox-egress.dust.tt (GCP)
+        "104.199.4.80/32", // eu.sandbox-egress.dust.tt (GCP)
+        "13.211.13.108/32", // AWS NLB node (E6)
+        "16.176.213.201/32", // AWS NLB node (E6)
+      ].sort()
+    );
   });
 });

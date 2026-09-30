@@ -708,11 +708,10 @@ resource "aws_security_group" "d2_app_task" {
     self        = true
   }
 
-  # Egress proxy (E6, #26): the 7th service shares this SG. Data + TG health
-  # checks come from the egress NLB's SG ONLY (the task serves PLAINTEXT in
-  # nlb-terminated mode — the SG, not the process, is the public guard);
-  # front's best-effort /invalidate-policy POSTs ride the self path over
-  # Cloud Map like every inter-service call.
+  # Egress proxy (E6, #26): the 7th service shares this SG. The task serves
+  # PLAINTEXT in nlb-terminated mode — the task SG, not the process, is the
+  # public guard; front's best-effort /invalidate-policy POSTs ride the self
+  # path over Cloud Map like every inter-service call.
   # The NLB carries NO security group (see egress.tf): with SG-associated
   # NLBs the ip-target health checks failed every L4 probe live; SG-less,
   # the nodes source from their own private IPs - admitted by the public
