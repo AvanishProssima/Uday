@@ -3,7 +3,7 @@
 # TLS) in front of a Fargate task running dust/egress-proxy.
 #
 # TOPOLOGY (the approved design): sandbox forwarders connect by RESOLVED IP
-# to `sandbox-egress.prossimatech.com` -> the 3 per-AZ Elastic IPs on the
+# to `sandbox-egress.prossimatech.com` -> the per-AZ Elastic IPs on the
 # internet-facing NETWORK LB (static IPs are the allowlist contract — an ALB
 # cannot satisfy it) -> TLS listener :4443 terminates with the ACM cert (the
 # proxy runs EGRESS_PROXY_TLS_MODE=nlb-terminated: plaintext behind the SG)
@@ -39,20 +39,28 @@
 locals {
   # The AWS egress hostname (approved design (a)): a parent-zone name on
   # prossimatech.com — Hostinger serves parent-zone names (the #112 rule:
-  # app.* names are masked by their website-zone cut); the 3 A-records +
-  # the ACM validation CNAME are the operator's Hostinger leg (outputs
-  # below carry the exact records; the app/connectors cert precedents).
+  # app.* names are masked by their website-zone cut); the A-records (one
+  # per NLB node) + the ACM validation CNAME are the operator's Hostinger
+  # leg (outputs below carry the exact records; the app/connectors cert
+  # precedents).
   egress_hostname = "sandbox-egress.${local.app_domain}"
 }
 
-# (1) Elastic IPs — one per AZ, attached to the NLB nodes at creation. The
-# ADDRESSES ARE CONTRACT: they are pinned into
+# (1) Elastic IPs — one per NLB node (subnet_mapping below), attached at
+# NLB creation. The ADDRESSES ARE CONTRACT: they are pinned into
 # front/lib/api/sandbox/image/types.ts PROXY_ONLY_NETWORK_POLICY (the
 # deploy-time pin, before the flip) because the sandbox forwarder connects
 # by resolved IP. EIPs are free while ATTACHED — the unattached-EIP cost
 # finding from the 2026-09 cost audit does not apply to these.
+#
+# TWO nodes, not az_count=3: the account's EIP quota is 8 and 6 are already
+# allocated (3 NAT gateways + 3 in use), leaving room for exactly 2 — found
+# live at the first E6 apply (AddressLimitExceeded). With desired_count=1
+# the third node adds nothing today; revisit at the post-soak review (a
+# quota bump or an EIP retirement elsewhere restores the 3-AZ spread — one
+# number here plus the allowlist/DNS pin).
 resource "aws_eip" "egress" {
-  count  = var.az_count
+  count  = 2
   domain = "vpc"
 
   tags = merge(local.common_tags, {
@@ -96,8 +104,8 @@ resource "aws_security_group" "egress_nlb" {
 # checks source from the NLB SG; front's invalidation POSTs ride the SG self
 # path like every inter-service call.
 
-# (4) The NLB: ONE balancer, one node per public subnet, each node carrying
-# its AZ's EIP (the three addresses are the allowlist contract).
+# (4) The NLB: ONE balancer, one node per mapped public subnet, each node
+# carrying its AZ's EIP (the addresses are the allowlist contract).
 resource "aws_lb" "egress_nlb" {
   name               = "${local.name_prefix}-egress-nlb"
   load_balancer_type = "network"
@@ -365,9 +373,10 @@ resource "aws_ecs_service" "egress_proxy" {
 
   # SOAK NOTE (recorded, deliberate): desired_count=1 pins the service to ONE
   # AZ — an AZ outage takes sandbox egress down with it (the two GCP proxies
-  # are one-per-region, a similar posture). Scale to 3 = one number + the TG
-  # already spreads across the NLB nodes; revisit at the post-soak review
-  # with the cost ticket (#266-#277) in hand.
+  # are one-per-region, a similar posture). Scaling the task to one per node
+  # is one number (the TG already spreads across the NLB nodes); scaling the
+  # NLB itself to a third node rides the EIP-quota note in (1). Revisit both
+  # at the post-soak review with the cost ticket (#266-#277) in hand.
 
   depends_on = [aws_iam_role_policy.d2_execution["egress-proxy"]]
 
@@ -394,7 +403,7 @@ output "egress_validation_cname" {
 }
 
 output "egress_a_records" {
-  description = "E6: the three A-record values (the NLB EIPs) for sandbox-egress.prossimatech.com at Hostinger. THE ALLOWLIST CONTRACT: pin these as /32s into front/lib/api/sandbox/image/types.ts before the flip."
+  description = "E6: the A-record values (the NLB EIPs, one per node) for sandbox-egress.prossimatech.com at Hostinger. THE ALLOWLIST CONTRACT: pin these as /32s into front/lib/api/sandbox/image/types.ts before the flip."
   value       = [for eip in aws_eip.egress : eip.public_ip]
 }
 
