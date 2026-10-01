@@ -1,3 +1,4 @@
+import config from "@app/lib/api/config";
 import {
   getLocalAccountPrivilegeHardeningCommand,
   SANDBOX_ROOT_SAFE_PATH,
@@ -34,15 +35,16 @@ import { assertNever } from "@app/types/shared/utils/assert_never";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { CommandExitError, NotFoundError, Sandbox } from "e2b";
 
-const ONE_HOUR_MS = 60 * 60 * 1_000;
-
 /**
- * E2B Pro hard-caps sandbox lifetime at 24h — passing a larger value errors
- * out at create/connect time. Long-running sessions need to recreate/wake on
- * expiry; the reaper still owns the inactivity-based teardown below this
- * ceiling.
+ * Sandbox lifetime passed to every E2B create/connect. TIER-CAPPED (found
+ * live 2026-10-01: the free tier rejects >1h at create/connect with
+ * "Timeout cannot be greater than 1 hours", which failed EVERY sandbox bash
+ * call under the previous hard-coded 24h - a Pro-tier value). Long-running
+ * sessions recreate/wake on expiry; the reaper still owns the
+ * inactivity-based teardown below the ceiling. Bump
+ * E2B_SANDBOX_LIFETIME_MS when the account upgrades to Pro.
  */
-const SANDBOX_LIFETIME_MS = 24 * ONE_HOUR_MS;
+const SANDBOX_LIFETIME_MS = config.getE2BSandboxLifetimeMs();
 
 /** Timeout for individual API calls to E2B (create, connect, etc.). */
 const REQUEST_TIMEOUT_MS = 30_000;
