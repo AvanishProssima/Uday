@@ -30,40 +30,40 @@ const TEST_BUCKET: &str = "test-egress-policies";
 const TEST_SANDBOX_ID: &str = "sandbox-123";
 static INSTALL_RUSTLS_PROVIDER: Once = Once::new();
 
-type MockGcsObjects = Arc<std::sync::RwLock<HashMap<String, MockGcsResponse>>>;
+type MockS3Objects = Arc<std::sync::RwLock<HashMap<String, MockS3Response>>>;
 
 struct ProxyProcess {
     child: Child,
     _temp_dir: TempDir,
-    mock_gcs: Option<MockGcsServer>,
+    mock_s3: Option<MockS3Server>,
     ca_cert_path: PathBuf,
     proxy_addr: SocketAddr,
     health_addr: SocketAddr,
 }
 
-struct MockGcsServer {
+struct MockS3Server {
     addr: SocketAddr,
     handle: tokio::task::JoinHandle<()>,
-    objects: MockGcsObjects,
+    objects: MockS3Objects,
 }
 
 #[derive(Clone)]
-struct MockGcsState {
-    objects: MockGcsObjects,
+struct MockS3State {
+    objects: MockS3Objects,
 }
 
 #[derive(Clone)]
-enum MockGcsResponse {
+enum MockS3Response {
     Policy(String),
     Status(StatusCode),
 }
 
 #[derive(Default)]
 struct MockPolicies {
-    workspace: Option<MockGcsResponse>,
-    workspace_new: Option<MockGcsResponse>,
-    owner: Option<MockGcsResponse>,
-    sandbox: Option<MockGcsResponse>,
+    workspace: Option<MockS3Response>,
+    workspace_new: Option<MockS3Response>,
+    owner: Option<MockS3Response>,
+    sandbox: Option<MockS3Response>,
 }
 
 const TEST_WORKSPACE_ID: &str = "workspace-456";
@@ -91,7 +91,7 @@ impl Drop for ProxyProcess {
     }
 }
 
-impl Drop for MockGcsServer {
+impl Drop for MockS3Server {
     fn drop(&mut self) {
         self.handle.abort();
     }
@@ -123,8 +123,6 @@ async fn invalid_tls_assets_fail_startup() -> Result<()> {
         .env("EGRESS_PROXY_TLS_KEY", &tls_key_path)
         .env("EGRESS_PROXY_JWT_SECRET", SECRET)
         .env("EGRESS_PROXY_POLICY_BUCKET", TEST_BUCKET)
-        .env("EGRESS_PROXY_POLICY_BASE_URL", "http://127.0.0.1:1")
-        .env("GOOGLE_CLOUD_ACCESS_TOKEN", "test-access-token")
         .env("EGRESS_PROXY_ENV", "production")
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -146,8 +144,6 @@ async fn missing_policy_bucket_fails_startup() -> Result<()> {
         .env("EGRESS_PROXY_TLS_CERT", &certs.server_cert_path)
         .env("EGRESS_PROXY_TLS_KEY", &certs.server_key_path)
         .env("EGRESS_PROXY_JWT_SECRET", SECRET)
-        .env("EGRESS_PROXY_POLICY_BASE_URL", "http://127.0.0.1:1")
-        .env("GOOGLE_CLOUD_ACCESS_TOKEN", "test-access-token")
         .env("EGRESS_PROXY_ENV", "production")
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -186,7 +182,7 @@ async fn allowed_domain_forwards_bytes() -> Result<()> {
 async fn workspace_policy_allows_domain() -> Result<()> {
     let (upstream_port, mut upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: Some(policy_response(&["localhost"])),
             workspace_new: None,
@@ -223,7 +219,7 @@ async fn workspace_policy_allows_domain() -> Result<()> {
 async fn sandbox_policy_allows_when_workspace_has_no_policy() -> Result<()> {
     let (upstream_port, mut upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: None,
             workspace_new: None,
@@ -260,7 +256,7 @@ async fn sandbox_policy_allows_when_workspace_has_no_policy() -> Result<()> {
 async fn workspace_policy_new_layout_allows_domain() -> Result<()> {
     let (upstream_port, mut upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: None,
             workspace_new: Some(policy_response(&["localhost"])),
@@ -297,7 +293,7 @@ async fn workspace_policy_new_layout_allows_domain() -> Result<()> {
 async fn workspace_policy_new_layout_preferred_over_legacy() -> Result<()> {
     // When the new-layout file exists, the legacy file is NOT consulted:
     // fallback happens only when the new object is absent.
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: Some(policy_response(&["localhost"])),
             workspace_new: Some(policy_response(&["other.example.com"])),
@@ -321,7 +317,7 @@ async fn workspace_policy_new_layout_preferred_over_legacy() -> Result<()> {
 async fn owner_policy_allows_domain() -> Result<()> {
     let (upstream_port, mut upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: None,
             workspace_new: None,
@@ -360,7 +356,7 @@ async fn owner_policy_ignored_without_owner_id_claim() -> Result<()> {
     // pick up owner-level grants, even when the owner policy file exists.
     let (upstream_port, _upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: None,
             workspace_new: None,
@@ -387,7 +383,7 @@ async fn legacy_sandbox_policy_unioned_with_owner_policy() -> Result<()> {
     // them until those sandboxes age out.
     let (upstream_port, mut upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: None,
             workspace_new: None,
@@ -421,16 +417,16 @@ async fn legacy_sandbox_policy_unioned_with_owner_policy() -> Result<()> {
 }
 
 #[tokio::test]
-async fn owner_gcs_failure_falls_back_to_legacy_sandbox() -> Result<()> {
+async fn owner_s3_failure_falls_back_to_legacy_sandbox() -> Result<()> {
     // An owner policy lookup error fails closed for the owner policy but the
     // union still consults the legacy sandbox policy.
     let (upstream_port, mut upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: None,
             workspace_new: None,
-            owner: Some(MockGcsResponse::Status(StatusCode::INTERNAL_SERVER_ERROR)),
+            owner: Some(MockS3Response::Status(StatusCode::INTERNAL_SERVER_ERROR)),
             sandbox: Some(policy_response(&["localhost"])),
         },
         None,
@@ -461,7 +457,7 @@ async fn owner_gcs_failure_falls_back_to_legacy_sandbox() -> Result<()> {
 
 #[tokio::test]
 async fn denied_when_no_policy_allows_with_owner_id() -> Result<()> {
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: Some(policy_response(&["a.example.com"])),
             workspace_new: Some(policy_response(&["b.example.com"])),
@@ -483,7 +479,7 @@ async fn denied_when_no_policy_allows_with_owner_id() -> Result<()> {
 
 #[tokio::test]
 async fn denied_when_neither_workspace_nor_sandbox_allows_domain() -> Result<()> {
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: Some(policy_response(&["other.example.com"])),
             workspace_new: None,
@@ -504,12 +500,12 @@ async fn denied_when_neither_workspace_nor_sandbox_allows_domain() -> Result<()>
 }
 
 #[tokio::test]
-async fn workspace_gcs_failure_falls_back_to_sandbox() -> Result<()> {
+async fn workspace_s3_failure_falls_back_to_sandbox() -> Result<()> {
     let (upstream_port, mut upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
-            workspace: Some(MockGcsResponse::Status(StatusCode::INTERNAL_SERVER_ERROR)),
+            workspace: Some(MockS3Response::Status(StatusCode::INTERNAL_SERVER_ERROR)),
             workspace_new: None,
             owner: None,
             sandbox: Some(policy_response(&["localhost"])),
@@ -541,13 +537,13 @@ async fn workspace_gcs_failure_falls_back_to_sandbox() -> Result<()> {
 }
 
 #[tokio::test]
-async fn sandbox_gcs_failure_denies_connection() -> Result<()> {
-    let proxy = start_proxy_with_mock_gcs(
+async fn sandbox_s3_failure_denies_connection() -> Result<()> {
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: None,
             workspace_new: None,
             owner: None,
-            sandbox: Some(MockGcsResponse::Status(StatusCode::INTERNAL_SERVER_ERROR)),
+            sandbox: Some(MockS3Response::Status(StatusCode::INTERNAL_SERVER_ERROR)),
         },
         None,
         false,
@@ -563,11 +559,11 @@ async fn sandbox_gcs_failure_denies_connection() -> Result<()> {
 }
 
 #[tokio::test]
-async fn default_allowlist_allows_when_gcs_has_no_policy() -> Result<()> {
+async fn default_allowlist_allows_when_s3_has_no_policy() -> Result<()> {
     let (upstream_port, mut upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
     let proxy =
-        start_proxy_with_mock_gcs(MockPolicies::default(), Some("localhost"), true, "test").await?;
+        start_proxy_with_mock_s3(MockPolicies::default(), Some("localhost"), true, "test").await?;
     let token = make_token(SECRET, 60);
     let mut stream = connect_forwarder(&proxy).await?;
 
@@ -841,8 +837,6 @@ async fn unsafe_ssrf_bypass_fails_startup_outside_test_env() -> Result<()> {
         .env("EGRESS_PROXY_TLS_KEY", certs.server_key_path)
         .env("EGRESS_PROXY_JWT_SECRET", SECRET)
         .env("EGRESS_PROXY_POLICY_BUCKET", TEST_BUCKET)
-        .env("EGRESS_PROXY_POLICY_BASE_URL", "http://127.0.0.1:1")
-        .env("GOOGLE_CLOUD_ACCESS_TOKEN", "test-access-token")
         .env("EGRESS_PROXY_ENV", "production")
         .env("EGRESS_PROXY_UNSAFE_SKIP_SSRF_CHECK", "1")
         .stdout(Stdio::null())
@@ -867,8 +861,6 @@ async fn health_bind_failure_fails_startup() -> Result<()> {
         .env("EGRESS_PROXY_TLS_KEY", certs.server_key_path)
         .env("EGRESS_PROXY_JWT_SECRET", SECRET)
         .env("EGRESS_PROXY_POLICY_BUCKET", TEST_BUCKET)
-        .env("EGRESS_PROXY_POLICY_BASE_URL", "http://127.0.0.1:1")
-        .env("GOOGLE_CLOUD_ACCESS_TOKEN", "test-access-token")
         .env("EGRESS_PROXY_ENV", "production")
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -994,7 +986,7 @@ async fn sigterm_aborts_stuck_tunnel_after_drain_timeout() -> Result<()> {
 async fn invalidate_policy_evicts_cached_workspace_entry() -> Result<()> {
     let (upstream_port, _upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: Some(policy_response(&["localhost"])),
             workspace_new: None,
@@ -1012,9 +1004,9 @@ async fn invalidate_policy_evicts_cached_workspace_entry() -> Result<()> {
     let response = send_handshake(&proxy, &token, "localhost", upstream_port).await?;
     assert_eq!(response, Some(ALLOW_RESPONSE));
 
-    // Change the backing GCS policy to deny "localhost".
+    // Change the backing S3 policy to deny "localhost".
     {
-        let mut objects = proxy.mock_gcs.as_ref().unwrap().objects.write().unwrap();
+        let mut objects = proxy.mock_s3.as_ref().unwrap().objects.write().unwrap();
         objects.insert(
             format!("workspaces/{TEST_WORKSPACE_ID}.json"),
             policy_response(&["other.example.com"]),
@@ -1033,7 +1025,7 @@ async fn invalidate_policy_evicts_cached_workspace_entry() -> Result<()> {
     .await?;
     assert_eq!(status, 200);
 
-    // After invalidation, the proxy re-fetches from GCS and gets the new policy
+    // After invalidation, the proxy re-fetches from S3 and gets the new policy
     // which no longer allows "localhost" — connection should be denied.
     let token = make_token_with_workspace(SECRET, 60);
     let response = send_handshake(&proxy, &token, "localhost", upstream_port).await?;
@@ -1097,7 +1089,7 @@ async fn invalidate_policy_rejects_token_with_both_wid_and_sbid() -> Result<()> 
 async fn invalidate_policy_evicts_cached_owner_entry() -> Result<()> {
     let (upstream_port, _upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: None,
             workspace_new: None,
@@ -1116,9 +1108,9 @@ async fn invalidate_policy_evicts_cached_owner_entry() -> Result<()> {
     let response = send_handshake(&proxy, &token, "localhost", upstream_port).await?;
     assert_eq!(response, Some(ALLOW_RESPONSE));
 
-    // Change the backing GCS owner policy to deny "localhost".
+    // Change the backing S3 owner policy to deny "localhost".
     {
-        let mut objects = proxy.mock_gcs.as_ref().unwrap().objects.write().unwrap();
+        let mut objects = proxy.mock_s3.as_ref().unwrap().objects.write().unwrap();
         objects.insert(
             format!("w/{TEST_WORKSPACE_ID}/sandboxes/{TEST_OWNER_ID}.json"),
             policy_response(&["other.example.com"]),
@@ -1148,7 +1140,7 @@ async fn invalidate_policy_evicts_cached_owner_entry() -> Result<()> {
 async fn invalidate_policy_workspace_evicts_both_layouts() -> Result<()> {
     let (upstream_port, _upstream_handles) =
         start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
-    let proxy = start_proxy_with_mock_gcs(
+    let proxy = start_proxy_with_mock_s3(
         MockPolicies {
             workspace: None,
             workspace_new: Some(policy_response(&["localhost"])),
@@ -1168,7 +1160,7 @@ async fn invalidate_policy_workspace_evicts_both_layouts() -> Result<()> {
 
     // Change the backing new-layout policy to deny "localhost".
     {
-        let mut objects = proxy.mock_gcs.as_ref().unwrap().objects.write().unwrap();
+        let mut objects = proxy.mock_s3.as_ref().unwrap().objects.write().unwrap();
         objects.insert(
             format!("w/{TEST_WORKSPACE_ID}/sandbox-egress-policy.json"),
             policy_response(&["other.example.com"]),
@@ -1246,8 +1238,88 @@ async fn forwarder_rejects_token_with_action_claim() -> Result<()> {
     Ok(())
 }
 
+// --- TLS mode tests (E6: standalone vs NLB-terminated) ---
+
+#[tokio::test]
+async fn nlb_terminated_mode_serves_plaintext_handshake() -> Result<()> {
+    let (upstream_port, mut upstream_handles) =
+        start_localhost_servers(UpstreamBehavior::EchoFixed { read_len: 4 }).await?;
+    let proxy = start_proxy_nlb_terminated(
+        MockPolicies {
+            workspace: None,
+            workspace_new: None,
+            owner: None,
+            sandbox: Some(policy_response(&["localhost"])),
+        },
+        None,
+        true,
+        "test",
+    )
+    .await?;
+    let token = make_token(SECRET, 60);
+    let mut stream = TcpStream::connect(proxy.proxy_addr).await?;
+
+    stream
+        .write_all(&build_frame(&token, "localhost", upstream_port)?)
+        .await?;
+
+    let mut response = [0; 1];
+    stream.read_exact(&mut response).await?;
+    assert_eq!(response[0], ALLOW_RESPONSE);
+
+    stream.write_all(b"ping").await?;
+    let mut echoed = [0; 4];
+    stream.read_exact(&mut echoed).await?;
+    assert_eq!(&echoed, b"ping");
+
+    drop(stream);
+    wait_for_upstream_completion(&mut upstream_handles, Duration::from_secs(2)).await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn nlb_terminated_mode_rejects_cert_material_at_startup() -> Result<()> {
+    let temp_dir = TempDir::new()?;
+    let certs = generate_test_certs(temp_dir.path())?;
+    let proxy_addr = free_addr()?;
+    let health_addr = free_addr()?;
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_egress-proxy"))
+        .env("EGRESS_PROXY_LISTEN_ADDR", proxy_addr.to_string())
+        .env("EGRESS_PROXY_HEALTH_ADDR", health_addr.to_string())
+        .env("EGRESS_PROXY_TLS_MODE", "nlb-terminated")
+        .env("EGRESS_PROXY_TLS_CERT", &certs.server_cert_path)
+        .env("EGRESS_PROXY_TLS_KEY", &certs.server_key_path)
+        .env("EGRESS_PROXY_JWT_SECRET", SECRET)
+        .env("EGRESS_PROXY_POLICY_BUCKET", TEST_BUCKET)
+        .env("EGRESS_PROXY_ENV", "production")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+
+    wait_for_startup_failure(&mut child).await
+}
+
+#[tokio::test]
+async fn standalone_mode_requires_cert_material_at_startup() -> Result<()> {
+    let proxy_addr = free_addr()?;
+    let health_addr = free_addr()?;
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_egress-proxy"))
+        .env("EGRESS_PROXY_LISTEN_ADDR", proxy_addr.to_string())
+        .env("EGRESS_PROXY_HEALTH_ADDR", health_addr.to_string())
+        .env("EGRESS_PROXY_JWT_SECRET", SECRET)
+        .env("EGRESS_PROXY_POLICY_BUCKET", TEST_BUCKET)
+        .env("EGRESS_PROXY_ENV", "production")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+
+    wait_for_startup_failure(&mut child).await
+}
+
 async fn start_proxy(unsafe_skip_ssrf_check: bool, environment: &str) -> Result<ProxyProcess> {
-    start_proxy_with_mock_gcs(
+    start_proxy_with_mock_s3(
         MockPolicies::default(),
         None,
         unsafe_skip_ssrf_check,
@@ -1261,7 +1333,7 @@ async fn start_proxy_with_sandbox_policy(
     unsafe_skip_ssrf_check: bool,
     environment: &str,
 ) -> Result<ProxyProcess> {
-    start_proxy_with_mock_gcs(
+    start_proxy_with_mock_s3(
         MockPolicies {
             workspace: None,
             workspace_new: None,
@@ -1275,34 +1347,92 @@ async fn start_proxy_with_sandbox_policy(
     .await
 }
 
-async fn start_proxy_with_mock_gcs(
+async fn start_proxy_with_mock_s3(
     policies: MockPolicies,
     default_allowed_domains: Option<&str>,
     unsafe_skip_ssrf_check: bool,
     environment: &str,
 ) -> Result<ProxyProcess> {
+    spawn_proxy(
+        policies,
+        default_allowed_domains,
+        unsafe_skip_ssrf_check,
+        environment,
+        ProxyTls::Standalone,
+    )
+    .await
+}
+
+// NLB-terminated TLS mode: the proxy serves plaintext (the NLB's ACM
+// certificate owns termination); no cert/key material is configured.
+async fn start_proxy_nlb_terminated(
+    policies: MockPolicies,
+    default_allowed_domains: Option<&str>,
+    unsafe_skip_ssrf_check: bool,
+    environment: &str,
+) -> Result<ProxyProcess> {
+    spawn_proxy(
+        policies,
+        default_allowed_domains,
+        unsafe_skip_ssrf_check,
+        environment,
+        ProxyTls::NlbTerminated,
+    )
+    .await
+}
+
+enum ProxyTls {
+    Standalone,
+    NlbTerminated,
+}
+
+async fn spawn_proxy(
+    policies: MockPolicies,
+    default_allowed_domains: Option<&str>,
+    unsafe_skip_ssrf_check: bool,
+    environment: &str,
+    tls: ProxyTls,
+) -> Result<ProxyProcess> {
     let temp_dir = TempDir::new()?;
-    let certs = generate_test_certs(temp_dir.path())?;
     let proxy_addr = free_addr()?;
     let health_addr = free_addr()?;
-    let mock_gcs = start_mock_gcs_server(policies).await?;
+    let mock_s3 = start_mock_s3_server(policies).await?;
 
     let mut command = Command::new(env!("CARGO_BIN_EXE_egress-proxy"));
     command
         .env("EGRESS_PROXY_LISTEN_ADDR", proxy_addr.to_string())
         .env("EGRESS_PROXY_HEALTH_ADDR", health_addr.to_string())
-        .env("EGRESS_PROXY_TLS_CERT", &certs.server_cert_path)
-        .env("EGRESS_PROXY_TLS_KEY", &certs.server_key_path)
         .env("EGRESS_PROXY_JWT_SECRET", SECRET)
         .env("EGRESS_PROXY_POLICY_BUCKET", TEST_BUCKET)
         .env(
-            "EGRESS_PROXY_POLICY_BASE_URL",
-            format!("http://{}", mock_gcs.addr),
+            "EGRESS_PROXY_S3_ENDPOINT",
+            format!("http://{}", mock_s3.addr),
         )
-        .env("GOOGLE_CLOUD_ACCESS_TOKEN", "test-access-token")
+        .env("EGRESS_PROXY_AWS_REGION", "us-east-1")
+        // Static env credentials: the same escape shape as the old
+        // GOOGLE_CLOUD_ACCESS_TOKEN bypass (env creds short-circuit the
+        // default chain so tests never touch IMDS).
+        .env("AWS_ACCESS_KEY_ID", "test-access-key")
+        .env("AWS_SECRET_ACCESS_KEY", "test-secret-key")
         .env("EGRESS_PROXY_ENV", environment)
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+
+    let ca_cert_path = match tls {
+        ProxyTls::Standalone => {
+            let certs = generate_test_certs(temp_dir.path())?;
+            command
+                .env("EGRESS_PROXY_TLS_CERT", &certs.server_cert_path)
+                .env("EGRESS_PROXY_TLS_KEY", &certs.server_key_path);
+            certs.ca_cert_path
+        }
+        ProxyTls::NlbTerminated => {
+            command.env("EGRESS_PROXY_TLS_MODE", "nlb-terminated");
+            // No TLS client connections exist in this mode; the CA path is
+            // never read (TempDir outlives the process).
+            temp_dir.path().join("unused-ca.crt")
+        }
+    };
 
     if let Some(domains) = default_allowed_domains {
         command.env("EGRESS_PROXY_ALLOWED_DOMAINS", domains);
@@ -1315,8 +1445,8 @@ async fn start_proxy_with_mock_gcs(
     let mut proxy = ProxyProcess {
         child: command.spawn()?,
         _temp_dir: temp_dir,
-        mock_gcs: Some(mock_gcs),
-        ca_cert_path: certs.ca_cert_path,
+        mock_s3: Some(mock_s3),
+        ca_cert_path,
         proxy_addr,
         health_addr,
     };
@@ -1326,7 +1456,7 @@ async fn start_proxy_with_mock_gcs(
     Ok(proxy)
 }
 
-async fn start_mock_gcs_server(policies: MockPolicies) -> Result<MockGcsServer> {
+async fn start_mock_s3_server(policies: MockPolicies) -> Result<MockS3Server> {
     let mut objects = HashMap::new();
     if let Some(workspace) = policies.workspace {
         objects.insert(format!("workspaces/{TEST_WORKSPACE_ID}.json"), workspace);
@@ -1350,46 +1480,57 @@ async fn start_mock_gcs_server(policies: MockPolicies) -> Result<MockGcsServer> 
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let addr = listener.local_addr()?;
     let objects = Arc::new(std::sync::RwLock::new(objects));
-    let state = MockGcsState {
+    let state = MockS3State {
         objects: objects.clone(),
     };
     let app = Router::new()
-        .fallback(any(mock_gcs_handler))
+        .fallback(any(mock_s3_handler))
         .with_state(state);
     let handle = tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
 
-    Ok(MockGcsServer {
+    Ok(MockS3Server {
         addr,
         handle,
         objects,
     })
 }
 
-async fn mock_gcs_handler(State(state): State<MockGcsState>, uri: Uri) -> Response {
-    let Some(encoded_object) = uri.path().split("/o/").nth(1) else {
-        return StatusCode::NOT_FOUND.into_response();
-    };
-    let Ok(object_name) = urlencoding::decode(encoded_object) else {
-        return StatusCode::BAD_REQUEST.into_response();
+async fn mock_s3_handler(State(state): State<MockS3State>, uri: Uri) -> Response {
+    // Path-style GetObject: /{bucket}/{key...}. A missing key must answer
+    // with S3's NoSuchKey error shape - the provider classifies absence from
+    // that Code, and a bare 404 would fail closed instead of negative-caching.
+    let bucket_prefix = format!("/{TEST_BUCKET}/");
+    let key = match uri.path().strip_prefix(&bucket_prefix) {
+        Some(key) => key,
+        None => return no_such_key_response(uri.path()),
     };
 
     let objects = state.objects.read().unwrap();
-    match objects.get(object_name.as_ref()) {
-        Some(MockGcsResponse::Policy(body)) => (
+    match objects.get(key) {
+        Some(MockS3Response::Policy(body)) => (
             StatusCode::OK,
             [(header::CONTENT_TYPE, "application/json")],
             body.clone(),
         )
             .into_response(),
-        Some(MockGcsResponse::Status(status)) => (*status).into_response(),
-        None => StatusCode::NOT_FOUND.into_response(),
+        Some(MockS3Response::Status(status)) => (*status).into_response(),
+        None => no_such_key_response(key),
     }
 }
 
-fn policy_response(domains: &[&str]) -> MockGcsResponse {
-    MockGcsResponse::Policy(
+fn no_such_key_response(key: &str) -> Response {
+    let body = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
+         <Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message>\
+         <Key>{key}</Key></Error>"
+    );
+    (StatusCode::NOT_FOUND, body).into_response()
+}
+
+fn policy_response(domains: &[&str]) -> MockS3Response {
+    MockS3Response::Policy(
         json!({
             "allowedDomains": domains,
         })
@@ -1419,12 +1560,16 @@ async fn wait_for_health(child: &mut Child, health_addr: SocketAddr) -> Result<(
 }
 
 fn read_child_stderr(child: &mut Child) -> Result<String> {
-    let Some(stderr) = child.stderr.as_mut() else {
-        return Ok("<stderr not captured>".to_string());
-    };
-
     let mut output = String::new();
-    std::io::Read::read_to_string(stderr, &mut output)?;
+    if let Some(stderr) = child.stderr.as_mut() {
+        std::io::Read::read_to_string(stderr, &mut output)?;
+    }
+    // The binary logs startup errors via tracing to STDOUT (the default
+    // fmt subscriber writer); a startup failure must surface that too, or
+    // the failure prints an empty error (found live in CI 36783755855).
+    if let Some(stdout) = child.stdout.as_mut() {
+        std::io::Read::read_to_string(stdout, &mut output)?;
+    }
     Ok(output.trim().to_string())
 }
 
@@ -1510,7 +1655,7 @@ async fn connect_forwarder(
     proxy: &ProxyProcess,
 ) -> Result<tokio_rustls::client::TlsStream<TcpStream>> {
     INSTALL_RUSTLS_PROVIDER.call_once(|| {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     });
 
     let mut root_store = RootCertStore::empty();

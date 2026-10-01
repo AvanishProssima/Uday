@@ -72,10 +72,11 @@ resource "aws_sns_topic_subscription" "alerts_email" {
 locals {
   alerts_actions = [aws_sns_topic.alerts.arn]
 
-  # All ten long-running ECS services, keyed by short name and valued by the
-  # SERVICE RESOURCE (not a string) - the LiveTaskCount dimension reads
+  # All eleven long-running ECS services, keyed by short name and valued by
+  # the SERVICE RESOURCE (not a string) - the LiveTaskCount dimension reads
   # .name off the resource, so this map cannot drift from reality. temporal
-  # lives in temporal.tf; the other nine in ecs_app.tf.
+  # lives in temporal.tf; egress-proxy (E6) joins with its own task def in
+  # egress.tf; the other nine in ecs_app.tf.
   d7_ecs_services = {
     core               = aws_ecs_service.core
     oauth              = aws_ecs_service.oauth
@@ -84,6 +85,7 @@ locals {
     tika               = aws_ecs_service.tika
     litellm            = aws_ecs_service.litellm
     web-session        = aws_ecs_service.web_session
+    egress-proxy       = aws_ecs_service.egress_proxy
     front-api          = aws_ecs_service.front_api
     front-workers      = aws_ecs_service.front_workers
     temporal           = aws_ecs_service.temporal
@@ -211,6 +213,37 @@ resource "aws_cloudwatch_metric_alarm" "tg_unhealthy_connectors" {
   tags = merge(local.common_tags, {
     Name  = "${local.name_prefix}-connectors-tg-unhealthy"
     Phase = "D"
+  })
+}
+
+# E6 (#26): the egress NLB target group probes the SUBSTANTIVE /ready (the
+# S3 credential-chain resolution under a 2s timeout - D3 #15), so
+# unhealthiness means the proxy's task-role credential path (or the process
+# itself) is broken and every policy lookup would fail closed. NOTE the
+# namespace: this TG hangs off the NETWORK LB (AWS/NetworkELB), not the ALB.
+resource "aws_cloudwatch_metric_alarm" "tg_unhealthy_egress_proxy" {
+  alarm_name        = "${local.name_prefix}-egress-proxy-tg-unhealthy"
+  alarm_description = "egress-proxy NLB target group reports unhealthy targets (3 of 5 one-minute samples >= 1). The TG probes the SUBSTANTIVE /ready (S3 credential resolution, 2s timeout), so this firing means the egress-proxy process is down or its task-role credential chain is broken - every sandbox egress policy lookup would fail closed. WHAT TO DO: aws elbv2 describe-target-health --target-group-arn <egress TG>; the egress-proxy log group; verify the task role policy still grants S3 read on the egress-policy bucket + kms:Decrypt on the foundation key."
+  namespace         = "AWS/NetworkELB"
+  metric_name       = "UnHealthyHostCount"
+  dimensions = {
+    TargetGroup  = aws_lb_target_group.egress_proxy.arn_suffix
+    LoadBalancer = aws_lb.egress_nlb.arn_suffix
+  }
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 5
+  datapoints_to_alarm = 3
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = local.alerts_actions
+  ok_actions    = local.alerts_actions
+
+  tags = merge(local.common_tags, {
+    Name  = "${local.name_prefix}-egress-proxy-tg-unhealthy"
+    Phase = "E"
   })
 }
 

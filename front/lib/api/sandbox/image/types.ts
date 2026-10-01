@@ -133,6 +133,16 @@ export const PROXY_ONLY_NETWORK_POLICY: NetworkPolicy = {
     "*.sandbox-egress.dust.tt",
     "104.199.4.80/32", // eu.sandbox-egress.dust.tt
     "104.154.146.142/32", // us.sandbox-egress.dust.tt
+    // AWS egress proxy (E6, #26): NLB with per-AZ Elastic IPs and an ACM
+    // certificate for the hostname. ADDITIVE ONLY until the GCP proxy
+    // decommissions (post-soak): every GCP entry above is load-bearing for
+    // production sandbox egress. The two EIP /32s below are the LIVE NLB
+    // node addresses (pinned 2026-09-30 at the E6 deploy, post-apply; the
+    // forwarder connects by resolved IP) — the network-policy tripwire test
+    // guards the shape and the GCP entries.
+    "sandbox-egress.prossimatech.com",
+    "13.211.13.108/32",
+    "16.176.213.201/32",
   ],
 };
 

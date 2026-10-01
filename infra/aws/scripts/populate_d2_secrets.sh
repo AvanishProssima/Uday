@@ -297,6 +297,13 @@ REQUIRED_FRONT = [
     # Stripe (spec #251): secret key + webhook signing secret - referenced by
     # d2_front_common_secrets (REQUIRED; populate before the task-def apply).
     "STRIPE_SECRET_KEY", "STRIPE_SECRET_WEBHOOK_KEY",
+    # Egress (E6, #26): the sandbox egress JWT secret - ONE source value in
+    # .env.aws-prod-d2.local feeds BOTH this key and the egress-proxy
+    # family's payload key (same name), so front-minted tokens and the
+    # proxy's validation can never diverge (the Browserless/LiteLLM
+    # precedents). Referenced by d2_front_common_secrets; populate before
+    # the task-def apply.
+    "EGRESS_PROXY_JWT_SECRET",
 ]
 # NOTE: WORKOS_API_HOSTNAME and WORKOS_SESSION_COOKIE_DOMAIN are plain
 # task-def env in ecs_app.tf (public config, not secrets) - do NOT add them
@@ -398,6 +405,12 @@ secrets["litellm"] = (p, m)
 # Browserless source value as the front family's DUST_MANAGED_BROWSERLESS_API_KEY.
 p, m = build("web-session", ["BROWSERLESS_API_KEY"], [])
 secrets["web-session"] = (p, m)
+
+# E6 (#26): the egress proxy's own family (ecs_app.tf d2_secrets["egress-proxy"])
+# - exactly one key, the SAME source value as the front family's
+# EGRESS_PROXY_JWT_SECRET (identical key names, one operator-held value).
+p, m = build("egress-proxy", ["EGRESS_PROXY_JWT_SECRET"], [])
+secrets["egress-proxy"] = (p, m)
 
 p, m = build("connectors",
     ["CONNECTORS_DATABASE_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",

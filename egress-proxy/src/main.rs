@@ -3,11 +3,11 @@ mod config;
 mod connection;
 mod dns;
 mod domain;
-mod gcs;
 mod handshake;
 mod health;
 mod jwt;
 mod policy;
+mod s3;
 mod server;
 mod tls;
 
@@ -24,7 +24,7 @@ async fn main() {
 }
 
 async fn run() -> Result<()> {
-    rustls::crypto::ring::default_provider()
+    rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
         .map_err(|_| anyhow!("failed to install rustls crypto provider"))?;
     init_tracing();

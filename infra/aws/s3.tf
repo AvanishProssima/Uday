@@ -6,9 +6,13 @@
 #   DUST_PRIVATE_UPLOADS_BUCKET, DUST_UPSERT_QUEUE_BUCKET,
 #   DUST_DATA_SOURCES_BUCKET, DUST_WEBHOOK_REQUESTS_BUCKET,
 #   DUST_LLM_TRACES_BUCKET, DUST_POKE_USER_CONFIG_BUCKET, DUST_TABLES_BUCKET.
-# 1 is consumed by BOTH egress-proxy (Rust, E6 — writes) AND front
-#   (getEgressPolicyBucket — reads): EGRESS_PROXY_POLICY_BUCKET (not
-#   exercised until E6 — created now for parity).
+# 1 is consumed by BOTH front AND the egress-proxy (Rust, E6): 
+#   EGRESS_PROXY_POLICY_BUCKET. Flow direction (corrected at E6, #26 — the
+#   original comment here had it INVERTED): front WRITES the policy objects
+#   (egress_policy.ts writeWorkspacePolicy/writeOwnerPolicy via the s3
+#   storage backend, STORAGE_BACKEND=s3 on the front task defs) and the
+#   Rust proxy READS them (its policy provider is a GET-only GetObject
+#   client; it never writes). E6 lights it up.
 #
 # Versioning is REQUIRED for getSortedFileVersions parity (the Phase A S3
 # handle lists object versions; GCS generations map 1:1) — but unbounded
@@ -39,9 +43,11 @@ locals {
     egress-policy = "EGRESS_PROXY_POLICY_BUCKET"
   }
 
-  # Buckets the front task may WRITE to. egress-policy is excluded: front
-  # only reads it (getEgressPolicyBucket); egress-proxy (E6) owns the
-  # writes. See the read-only statement in aws_iam_policy.front_task_s3.
+  # Buckets the front task may WRITE to. egress-policy is excluded from the
+  # broad CRUD list and carries its own statement below: front writes ONLY
+  # the policy objects there (egress_policy.ts) while the Rust egress-proxy
+  # reads them (E6, #26) - the statement keeps that scoping explicit instead
+  # of folding it into the general CRUD grant.
   front_crud_bucket_keys = [
     for k in keys(local.app_buckets) : k if k != "egress-policy" && k != "table-updates"
   ]
@@ -222,12 +228,24 @@ resource "aws_s3_bucket_policy" "app" {
 # Task-role access policy, scoped to the 9 (TICKET-C6). The role itself lands
 # in D2 — attach this policy then; created now so the scoping is reviewed with
 # the buckets. Full object CRUD + versioning ops on the 8 app buckets (the
-# storage backend uses versioned put/delete/list); EGRESS-POLICY IS READ-ONLY
-# (#64): front only reads it (getEgressPolicyBucket) — egress-proxy (E6) owns
-# the writes. KMS actions on the foundation key are required for SSE-KMS
-# objects; the key is shared (same posture as every other foundation
-# consumer). E6 can widen the egress statement if its design changes.
+# storage backend uses versioned put/delete/list). EGRESS-POLICY (widened at
+# E6, #26): front WRITES the policy objects (egress_policy.ts
+# writeWorkspacePolicy/writeOwnerPolicy/addOwnerPolicyDomain/delete*) and the
+# Rust egress-proxy reads them - so the statement grants front the same
+# versioned put/delete set the CRUD list carries, scoped to this one bucket.
+# (The original read-only grant contradicted the write path and every policy
+# write would have AccessDenied; the bucket stayed empty, consistent.)
+# KMS actions on the foundation key are required for SSE-KMS objects (every
+# PutObject needs kms:GenerateDataKey - the E1 battery lesson); the key is
+# shared (same posture as every other foundation consumer).
 resource "aws_iam_policy" "front_task_s3" {
+  # NOTE (E6, #26): this `description` is immutable on an existing managed
+  # policy (ForceNew) — editing it REPLACES the live policy and its
+  # attachment, a needless transient on the production front role. So the
+  # description below still says "read-only on egress-policy" from C6 while
+  # the DOCUMENT above grants the EgressPolicyAccess write set; the comment
+  # block above this resource is the accurate statement. The stale string
+  # corrects itself whenever a replacement happens for a real reason.
   name        = "${local.name_prefix}-front-task-s3"
   description = "front task role access to the 9 C6 app buckets (read-only on egress-policy) + foundation CMK for SSE-KMS."
 
@@ -253,13 +271,22 @@ resource "aws_iam_policy" "front_task_s3" {
         )
       },
       {
-        Sid    = "EgressPolicyReadOnly"
+        # E6 (#26) widened EgressPolicyReadOnly -> EgressPolicyAccess: front
+        # is the policy WRITER (egress_policy.ts) and the Rust egress-proxy
+        # is the reader - mirror the CRUD list's versioned put/delete set,
+        # scoped to this one bucket. The proxy's OWN read grant lives on its
+        # task role (egress.tf); it is deliberately NOT this policy.
+        Sid    = "EgressPolicyAccess"
         Effect = "Allow"
         Action = [
           "s3:GetObject",
-          "s3:GetObjectVersion",
+          "s3:PutObject",
+          "s3:DeleteObject",
           "s3:ListBucket",
           "s3:GetBucketLocation",
+          "s3:GetObjectVersion",
+          "s3:DeleteObjectVersion",
+          "s3:ListBucketVersions",
         ]
         Resource = [
           aws_s3_bucket.app["egress-policy"].arn,

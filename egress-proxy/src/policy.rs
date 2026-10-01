@@ -14,7 +14,7 @@ enum DomainPattern {
     WildcardSuffix(String),
 }
 
-/// Per-sandbox or per-workspace policy deserialized from GCS.
+/// Per-sandbox or per-workspace policy deserialized from object storage.
 impl Policy {
     pub fn allows(&self, domain: &str) -> bool {
         self.allowed_domains

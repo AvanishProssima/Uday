@@ -1,5 +1,5 @@
-use crate::gcs::GcsPolicyProvider;
 use crate::jwt::JwtValidator;
+use crate::s3::S3PolicyProvider;
 use anyhow::Result;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
@@ -15,7 +15,7 @@ const BEARER_PREFIX: &str = "Bearer ";
 
 #[derive(Clone)]
 struct HealthState {
-    policy_provider: GcsPolicyProvider,
+    policy_provider: S3PolicyProvider,
     jwt_validator: JwtValidator,
 }
 
@@ -27,7 +27,7 @@ struct InvalidateResponse {
 pub async fn serve(
     listener: TcpListener,
     mut shutdown: watch::Receiver<bool>,
-    policy_provider: GcsPolicyProvider,
+    policy_provider: S3PolicyProvider,
     jwt_validator: JwtValidator,
 ) -> Result<()> {
     let local_addr = listener.local_addr()?;
@@ -69,27 +69,27 @@ struct ReadyStatus {
 }
 
 /// Substantive readiness (D3 #15): probes the proxy's only external
-/// dependency - GCS token acquisition for the policy provider - under a 2s
-/// timeout. Not deployed on ECS yet (E6 owns that deployment); E6 also
-/// re-evaluates the dependency choice (S3 or other) when it lands.
+/// dependency - S3 credential-chain resolution for the policy provider - under
+/// a 2s timeout. The task role (or explicit test credentials) must resolve
+/// before the proxy can answer any policy lookup.
 async fn ready(State(state): State<HealthState>) -> (StatusCode, Json<ReadyStatus>) {
     let mut failed: Vec<&'static str> = Vec::new();
     match tokio::time::timeout(
         Duration::from_secs(2),
-        state.policy_provider.get_access_token(),
+        state.policy_provider.resolve_credentials(),
     )
     .await
     {
-        Ok(Ok(_token)) => {}
+        Ok(Ok(())) => {}
         // A fast auth failure is just as not-ready as a timeout - both fail
         // the probe (the inner Err must not read as ready).
         Ok(Err(error)) => {
-            warn!(error = %error, "ready: GCS token acquisition failed");
-            failed.push("gcs-token");
+            warn!(error = %error, "ready: S3 credential resolution failed");
+            failed.push("s3-creds");
         }
         Err(_) => {
-            warn!("ready: GCS token acquisition timed out");
-            failed.push("gcs-token");
+            warn!("ready: S3 credential resolution timed out");
+            failed.push("s3-creds");
         }
     }
     if failed.is_empty() {

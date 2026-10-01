@@ -1,21 +1,28 @@
 use crate::policy::Policy;
 use anyhow::{anyhow, Context, Result};
+use aws_config::retry::RetryConfig;
+use aws_config::{BehaviorVersion, Region};
+use aws_sdk_s3::config::ProvideCredentials;
+use aws_sdk_s3::config::SharedCredentialsProvider;
+use aws_sdk_s3::error::DisplayErrorContext;
+use aws_sdk_s3::error::SdkError;
+use aws_sdk_s3::operation::get_object::GetObjectError;
 use moka::future::Cache;
 use moka::Expiry;
-use reqwest::{Client, StatusCode};
 use std::time::{Duration, Instant};
 use tracing::warn;
 
 const DEFAULT_NEGATIVE_CACHE_TTL_SECONDS: u64 = 10;
-const GCS_SCOPE: &str = "https://www.googleapis.com/auth/devstorage.read_only";
+// Parity with the GCS provider's single-shot reqwest client: one attempt,
+// bounded end-to-end, errors fail closed (the next connection re-fetches).
+const FETCH_TIMEOUT_SECONDS: u64 = 5;
 
 #[derive(Clone)]
-pub struct GcsPolicyProvider {
-    client: Client,
+pub struct S3PolicyProvider {
     bucket: String,
-    base_url: String,
+    client: aws_sdk_s3::Client,
+    credentials_provider: Option<SharedCredentialsProvider>,
     cache: Cache<String, CacheEntry>,
-    auth: Option<std::sync::Arc<dyn gcp_auth::TokenProvider>>,
 }
 
 #[derive(Clone)]
@@ -30,12 +37,16 @@ struct CacheExpiry {
     negative_ttl: Duration,
 }
 
-impl GcsPolicyProvider {
-    pub async fn new(bucket: String, positive_ttl: Duration, base_url: String) -> Result<Self> {
-        let client = Client::builder()
-            .timeout(Duration::from_secs(5))
-            .build()
-            .context("failed to build GCS HTTP client")?;
+impl S3PolicyProvider {
+    // Credentials resolve from the ambient AWS chain: the ECS task role in
+    // production (Fargate's container-credentials endpoint), explicit env
+    // credentials in tests. Nothing here embeds cloud-specific material.
+    pub async fn new(
+        bucket: String,
+        positive_ttl: Duration,
+        region: Option<String>,
+        endpoint: Option<String>,
+    ) -> Result<Self> {
         let cache = Cache::builder()
             .max_capacity(10_000)
             .expire_after(CacheExpiry {
@@ -44,23 +55,28 @@ impl GcsPolicyProvider {
             })
             .build();
 
-        // Skip GCP auth setup when a static token is provided (tests).
-        let auth = if std::env::var("GOOGLE_CLOUD_ACCESS_TOKEN").is_ok() {
-            None
-        } else {
-            Some(
-                gcp_auth::provider()
-                    .await
-                    .context("failed to initialize GCP authentication")?,
-            )
-        };
+        let mut sdk_defaults = aws_config::defaults(BehaviorVersion::latest())
+            // Single-shot like the old reqwest client: an S3 blip denies the
+            // connection it is on (fail closed); the next connection re-fetches.
+            .retry_config(RetryConfig::disabled());
+        if let Some(region) = region.as_deref() {
+            sdk_defaults = sdk_defaults.region(Region::new(region.to_owned()));
+        }
+        let sdk_config = sdk_defaults.load().await;
+        let credentials_provider = sdk_config.credentials_provider();
+
+        let mut s3_config = aws_sdk_s3::config::Builder::from(&sdk_config);
+        if let Some(endpoint) = endpoint.as_deref() {
+            // Hermetic test escape (EGRESS_PROXY_S3_ENDPOINT): a custom
+            // endpoint implies path-style addressing so the mock needs no DNS.
+            s3_config = s3_config.endpoint_url(endpoint).force_path_style(true);
+        }
 
         Ok(Self {
-            client,
             bucket,
-            base_url,
+            client: aws_sdk_s3::Client::from_conf(s3_config.build()),
+            credentials_provider,
             cache,
-            auth,
         })
     }
 
@@ -112,7 +128,7 @@ impl GcsPolicyProvider {
     }
 
     // A domain is allowed if ANY of the workspace, owner, or legacy sandbox
-    // policies allows it. Every lookup fails closed: a GCS error never grants.
+    // policies allows it. Every lookup fails closed: an S3 error never grants.
     pub async fn evaluate(
         &self,
         w_id: Option<&str>,
@@ -183,60 +199,65 @@ impl GcsPolicyProvider {
     }
 
     async fn fetch_policy(&self, object_name: &str) -> Result<Option<Policy>> {
-        let access_token = self.get_access_token().await?;
-        let object_name = urlencoding::encode(object_name);
-        let url = format!(
-            "{}/b/{}/o/{}?alt=media",
-            self.base_url, self.bucket, object_name
-        );
-
-        let response = self
+        let send = self
             .client
-            .get(url)
-            .bearer_auth(access_token)
-            .send()
-            .await
-            .context("failed to fetch GCS policy object")?;
+            .get_object()
+            .bucket(&self.bucket)
+            .key(object_name)
+            .send();
 
-        match response.status() {
-            StatusCode::OK => {
-                let bytes = response
-                    .bytes()
-                    .await
-                    .context("failed to read GCS policy object body")?;
-                let policy = serde_json::from_slice::<Policy>(&bytes)
-                    .context("failed to deserialize GCS policy object")?;
-                Ok(Some(policy))
-            }
-            StatusCode::NOT_FOUND => Ok(None),
-            status => Err(anyhow!("GCS policy fetch returned status {status}")),
-        }
+        let output =
+            match tokio::time::timeout(Duration::from_secs(FETCH_TIMEOUT_SECONDS), send).await {
+                Err(_) => {
+                    return Err(anyhow!(
+                        "S3 policy fetch timed out after {FETCH_TIMEOUT_SECONDS}s"
+                    ))
+                }
+                Ok(Err(error)) if is_no_such_key(&error) => return Ok(None),
+                Ok(Err(error)) => {
+                    return Err(anyhow!(
+                        "S3 policy fetch failed: {}",
+                        DisplayErrorContext(&error)
+                    ))
+                }
+                Ok(Ok(output)) => output,
+            };
+
+        let bytes = tokio::time::timeout(
+            Duration::from_secs(FETCH_TIMEOUT_SECONDS),
+            output.body.collect(),
+        )
+        .await
+        .map_err(|_| anyhow!("timed out reading S3 policy object body"))?
+        .context("failed to read S3 policy object body")?
+        .into_bytes();
+
+        let policy = serde_json::from_slice::<Policy>(&bytes)
+            .context("failed to deserialize S3 policy object")?;
+        Ok(Some(policy))
     }
 
-    // pub(crate): the health server's /ready probe (D3 #15) exercises token
-    // acquisition as the proxy's readiness dependency.
-    pub(crate) async fn get_access_token(&self) -> Result<String> {
-        // Static token bypass for tests.
-        if let Ok(token) = std::env::var("GOOGLE_CLOUD_ACCESS_TOKEN") {
-            let trimmed = token.trim();
-            if !trimmed.is_empty() {
-                return Ok(trimmed.to_string());
-            }
-        }
+    // pub(crate): the health server's /ready probe (D3 #15) exercises
+    // credential-chain resolution as the proxy's readiness dependency.
+    pub(crate) async fn resolve_credentials(&self) -> Result<()> {
+        let provider = self
+            .credentials_provider
+            .as_ref()
+            .ok_or_else(|| anyhow!("no S3 credentials provider configured"))?;
 
-        let auth = self.auth.as_ref().ok_or_else(|| {
-            anyhow!(
-                "no GCP credentials: set GOOGLE_APPLICATION_CREDENTIALS or GOOGLE_CLOUD_ACCESS_TOKEN"
-            )
-        })?;
-
-        let token = auth
-            .token(&[GCS_SCOPE])
+        provider
+            .provide_credentials()
             .await
-            .context("failed to get GCP access token")?;
+            .context("failed to resolve S3 credentials")?;
 
-        Ok(token.as_str().to_string())
+        Ok(())
     }
+}
+
+fn is_no_such_key(error: &SdkError<GetObjectError>) -> bool {
+    error
+        .as_service_error()
+        .is_some_and(GetObjectError::is_no_such_key)
 }
 
 impl CacheEntry {

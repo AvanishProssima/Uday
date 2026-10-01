@@ -1,8 +1,8 @@
-use crate::config::Config;
+use crate::config::{Config, TlsConfig};
 use crate::connection::{handle_connection, ConnectionState};
-use crate::gcs::GcsPolicyProvider;
 use crate::health;
 use crate::jwt::JwtValidator;
+use crate::s3::S3PolicyProvider;
 use crate::tls::load_tls_acceptor;
 use anyhow::{anyhow, Result};
 use std::sync::Arc;
@@ -19,15 +19,29 @@ const TLS_ACCEPT_TIMEOUT_SECONDS: u64 = 5;
 const MAX_CONCURRENT_CONNECTIONS: usize = 1024;
 
 pub async fn run(config: Config) -> Result<()> {
-    let tls_acceptor = load_tls_acceptor(&config.tls_cert_path, &config.tls_key_path)?;
+    let tls_acceptor = match &config.tls {
+        TlsConfig::Standalone {
+            cert_path,
+            key_path,
+        } => Some(load_tls_acceptor(cert_path, key_path)?),
+        TlsConfig::NlbTerminated => {
+            warn!(
+                listen_addr = %config.listen_addr,
+                "TLS terminated at the NLB: this listener serves PLAINTEXT and must \
+                 only be reachable from the NLB security group"
+            );
+            None
+        }
+    };
     let listener = TcpListener::bind(config.listen_addr).await?;
     let proxy_addr = listener.local_addr()?;
     let health_listener = TcpListener::bind(config.health_addr).await?;
     let health_addr = health_listener.local_addr()?;
-    let policy_provider = GcsPolicyProvider::new(
+    let policy_provider = S3PolicyProvider::new(
         config.policy_bucket.clone(),
         config.policy_cache_ttl,
-        config.policy_base_url.clone(),
+        config.aws_region.clone(),
+        config.s3_endpoint.clone(),
     )
     .await?;
     let jwt_validator = JwtValidator::new(&config.jwt_secret);
@@ -84,7 +98,7 @@ pub async fn run(config: Config) -> Result<()> {
 
 async fn run_proxy_listener(
     listener: TcpListener,
-    tls_acceptor: tokio_rustls::TlsAcceptor,
+    tls_acceptor: Option<tokio_rustls::TlsAcceptor>,
     state: Arc<ConnectionState>,
     connection_slots: Arc<Semaphore>,
     mut shutdown: watch::Receiver<bool>,
@@ -112,27 +126,34 @@ async fn run_proxy_listener(
 
                 connection_tasks.spawn(async move {
                     let _permit = permit;
-                    match timeout(
-                        Duration::from_secs(TLS_ACCEPT_TIMEOUT_SECONDS),
-                        tls_acceptor.accept(stream),
-                    )
-                    .await
-                    {
-                        Ok(Ok(tls_stream)) => handle_connection(tls_stream, state).await,
-                        Ok(Err(error)) => {
-                            warn!(
-                                error = %error,
-                                peer_addr = %peer_addr,
-                                "tls handshake failed"
-                            );
+                    match tls_acceptor {
+                        Some(acceptor) => {
+                            match timeout(
+                                Duration::from_secs(TLS_ACCEPT_TIMEOUT_SECONDS),
+                                acceptor.accept(stream),
+                            )
+                            .await
+                            {
+                                Ok(Ok(tls_stream)) => handle_connection(tls_stream, state).await,
+                                Ok(Err(error)) => {
+                                    warn!(
+                                        error = %error,
+                                        peer_addr = %peer_addr,
+                                        "tls handshake failed"
+                                    );
+                                }
+                                Err(_) => {
+                                    warn!(
+                                        peer_addr = %peer_addr,
+                                        tls_accept_timeout_seconds = TLS_ACCEPT_TIMEOUT_SECONDS,
+                                        "tls handshake timed out"
+                                    );
+                                }
+                            }
                         }
-                        Err(_) => {
-                            warn!(
-                                peer_addr = %peer_addr,
-                                tls_accept_timeout_seconds = TLS_ACCEPT_TIMEOUT_SECONDS,
-                                "tls handshake timed out"
-                            );
-                        }
+                        // NLB-terminated mode: the plaintext stream arrives
+                        // directly (SG-restricted to the NLB).
+                        None => handle_connection(stream, state).await,
                     }
                 });
             }
