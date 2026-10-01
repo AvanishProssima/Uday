@@ -8,7 +8,12 @@ import isEqual from "lodash/isEqual";
 export const MODELS_STRING_MAX_LENGTH = 255;
 
 export function getFaviconPath(): string {
-  return isDevelopment() ? "/static/local_favicon.png" : "/static/favicon.png";
+  // ?v=3: static assets under /static are cached immutable for a year — bump
+  // the version whenever the favicon file itself changes (v2→v3: the Dust
+  // logo was replaced with the Uday mark).
+  return isDevelopment()
+    ? "/static/local_favicon.png"
+    : "/static/favicon.png?v=3";
 }
 
 export function classNames(...classes: (string | null | boolean)[]) {
