@@ -37,7 +37,6 @@ import {
   Beaker02,
   BookOpen01,
   ChevronDown,
-  ChromeLogo,
   cn,
   DropdownMenu,
   DropdownMenuContent,
@@ -50,7 +49,6 @@ import {
   DropdownMenuTrigger,
   Eye,
   EyeOff,
-  FirefoxLogo,
   Heart,
   Icon,
   Lightbulb04,
@@ -162,9 +160,6 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
       [createConversationWithMessage, owner, router, sendNotification]
     )
   );
-
-  const isFirefox =
-    typeof navigator !== "undefined" && /firefox/i.test(navigator.userAgent);
 
   const forceRoleUpdate = useMemo(
     () => async (role: "user" | "builder" | "admin" | "manager") => {
@@ -382,22 +377,6 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
             href="https://dust.tt/academy"
             target="_blank"
           />
-
-          {isFirefox ? (
-            <DropdownMenuItem
-              label="Firefox extension"
-              icon={FirefoxLogo}
-              href="https://addons.mozilla.org/firefox/addon/dust/"
-              target="_blank"
-            />
-          ) : (
-            <DropdownMenuItem
-              label="Chrome extension"
-              icon={ChromeLogo}
-              href="https://chromewebstore.google.com/detail/dust/fnkfcndbgingjcbdhaofkcnhcjpljhdn"
-              target="_blank"
-            />
-          )}
 
           {subscription?.plan.limits.canUseProduct && (
             <>
