@@ -1,49 +1,73 @@
-# SPA + sub-app routing for the Dust front SPA on Hostinger (Apache origin).
-# Mirrors front-spa/worker/app.ts (the Cloudflare Worker topology): the
-# per-path sub-app shells and the main-app SPA fallback.
+# Host-split routing for the SHARED docroot (single-website Hostinger plan):
+#   - uday.prossimatech.com  → the Uday SPA (rules below)
+#   - prossimatech.com / www → the apex website, served from public_html/site/
 #
 # Lives at the site root as .htaccess. The build copies this file into
 # dist/app/ (see package.json build:app) so deploy artifacts are
 # self-contained — a bare file replacement must not be able to wipe the
 # routing again (2026-09-03 incident: hand-upload without it 404'd every
 # extensionless path, breaking the whole app).
+#
+# Standing precondition: public_html/site/ must exist with the apex website's
+# index.html in it — otherwise the apex 404s (uday keeps working). When
+# replacing public_html/.htaccess by hand, delete the old one first if the
+# File Manager rename 409s.
 
 RewriteEngine On
 
+# --- Apex website (prossimatech.com / www): internally served from /site ---
+# Any request NOT on the uday host is mapped into the site/ folder.
+# The second condition prevents a rewrite loop on the second pass.
+RewriteCond %{HTTP_HOST} !^uday\.prossimatech\.com$ [NC]
+RewriteCond %{REQUEST_URI} !^/site/
+RewriteRule ^(.*)$ site/$1 [L]
+
+# --- Uday app (uday.prossimatech.com) ---------------------------------------
+
+# The site/ folder is not reachable via the uday hostname.
+RewriteCond %{HTTP_HOST} ^uday\.prossimatech\.com$ [NC]
+RewriteRule ^site(/|$) - [R=404]
+
 # Never rewrite real files or directories (assets, static, sub-app shells).
+RewriteCond %{HTTP_HOST} ^uday\.prossimatech\.com$ [NC]
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
 # Missing assets must fail loudly: no HTML fallback for JS/CSS imports
 # (a 200 index.html for a broken import masks the failure and breaks boot).
+RewriteCond %{HTTP_HOST} ^uday\.prossimatech\.com$ [NC]
 RewriteRule ^assets/ - [R=404]
 
-# Sub-app shells (most specific first; mirrors the worker's path mapping).
+# Sub-app shells (most specific first).
+RewriteCond %{HTTP_HOST} ^uday\.prossimatech\.com$ [NC]
 RewriteRule ^w/[^/]+/oauth(/|$) oauth/index.html [L]
+RewriteCond %{HTTP_HOST} ^uday\.prossimatech\.com$ [NC]
 RewriteRule ^oauth(/|$) oauth/index.html [L]
+RewriteCond %{HTTP_HOST} ^uday\.prossimatech\.com$ [NC]
 RewriteRule ^share(/|$) share/index.html [L]
+RewriteCond %{HTTP_HOST} ^uday\.prossimatech\.com$ [NC]
 RewriteRule ^email(/|$) email/index.html [L]
 
 # SPA fallback: everything else serves the main app shell.
+RewriteCond %{HTTP_HOST} ^uday\.prossimatech\.com$ [NC]
 RewriteRule ^ index.html [L]
 
-# --- Caching & compression (added 2026-09-06: Hostinger edge cache was
-# expiring instantly and browsers had no deterministic rules, making every
-# load fetch all chunks from a slow origin) -------------------------------
+# --- Caching & compression (both sites) --------------------------------------
+# Added 2026-09-06: Hostinger edge cache was expiring instantly and browsers
+# had no deterministic rules, making every load fetch all chunks from a slow
+# origin. Hashed assets cache for a year; entry documents always revalidate
+# so deploys take effect.
 
-# Hashed, immutable build assets: cache for a year.
 <IfModule mod_headers.c>
   <FilesMatch "\.(js|mjs|css|png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf|eot|mp3|wav|json\.map)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
-  # Entry documents must always revalidate so deploys take effect.
   <FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest|_headers|\.htaccess)$">
     Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
 </IfModule>
 
-# Compress text payloads (belt-and-braces; Hostinger default varies by plan).
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
 </IfModule>
