@@ -714,6 +714,22 @@ const config = {
       domain: EnvironmentConfig.getOptionalEnvVariable("E2B_DOMAIN"),
     };
   },
+  // Sandbox lifetime passed to every E2B create/connect. The E2B account
+  // TIER caps it: the current (free) tier rejects >1h with "Timeout cannot
+  // be greater than 1 hours" (found live 2026-10-01 - every sandbox bash
+  // call died at connect under the previous hard-coded 24h, which requires
+  // Pro). Default 1h; set E2B_SANDBOX_LIFETIME_MS=86400000 when the account
+  // upgrades to Pro.
+  getE2BSandboxLifetimeMs: (): number => {
+    const value =
+      EnvironmentConfig.getOptionalEnvVariable("E2B_SANDBOX_LIFETIME_MS") ??
+      "3600000";
+    const lifetime = Number.parseInt(value, 10);
+    if (Number.isNaN(lifetime) || lifetime <= 0) {
+      throw new Error("E2B_SANDBOX_LIFETIME_MS must be a positive integer");
+    }
+    return lifetime;
+  },
   getDatadogApiKey: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("DD_API_KEY");
   },
