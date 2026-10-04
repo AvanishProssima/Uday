@@ -124,11 +124,20 @@ export function createBrowserlessDriver(cfg: Config): BrowserDriver {
       try {
         const browser = await connect();
         try {
-          const context = opts?.storageState
-            ? await browser.newContext({
-                storageState: toPlaywrightStorageState(opts.storageState),
-              })
-            : (browser.contexts()[0] ?? (await browser.newContext()));
+          // ONLY the default context inherits the connection's residential
+          // proxy — browser.newContext({storageState}) dials the gateway
+          // without the proxy credentials and every navigation fails the
+          // CONNECT (hit live 2026-10-04: submitOtp's hydration died with
+          // ERR_TUNNEL_CONNECTION_FAILED 3/3 while default-context sessions
+          // reached the same URL fine). Hydrate onto the default context
+          // instead: the login flows depend on cookies only ("only cookies
+          // survive the hydration"), and each withSession opens a throwaway
+          // browser, so nothing leaks across requests. localStorage origins
+          // are deliberately not restored — no login flow relies on them.
+          const context = browser.contexts()[0] ?? (await browser.newContext());
+          if (opts?.storageState && opts.storageState.cookies.length > 0) {
+            await context.addCookies(toPlaywrightCookies(opts.storageState));
+          }
           const page = await context.newPage();
           let captured: SessionState | null = null;
           const capture = async (): Promise<SessionState | null> => {
@@ -175,21 +184,26 @@ type PwStorageObject = Extract<PwStorageState, { cookies: unknown }>;
  * storageState: map cookie records field-by-field instead of casting, so a
  * malformed cookie fails loudly here rather than corrupting a login session.
  */
+type PwCookie = PwStorageObject["cookies"][number];
+function toPlaywrightCookies(state: SessionState): PwCookie[] {
+  return state.cookies.map((c) => ({
+    name: String(c.name ?? ""),
+    value: String(c.value ?? ""),
+    domain: String(c.domain ?? ""),
+    path: String(c.path ?? "/"),
+    expires: typeof c.expires === "number" ? c.expires : -1,
+    httpOnly: c.httpOnly === true,
+    secure: c.secure === true,
+    sameSite:
+      c.sameSite === "Strict" || c.sameSite === "Lax" || c.sameSite === "None"
+        ? c.sameSite
+        : "Lax",
+  }));
+}
+
 function toPlaywrightStorageState(state: SessionState): PwStorageState {
   return {
-    cookies: state.cookies.map((c) => ({
-      name: String(c.name ?? ""),
-      value: String(c.value ?? ""),
-      domain: String(c.domain ?? ""),
-      path: String(c.path ?? "/"),
-      expires: typeof c.expires === "number" ? c.expires : -1,
-      httpOnly: c.httpOnly === true,
-      secure: c.secure === true,
-      sameSite:
-        c.sameSite === "Strict" || c.sameSite === "Lax" || c.sameSite === "None"
-          ? c.sameSite
-          : "Lax",
-    })),
+    cookies: toPlaywrightCookies(state),
     origins: (state.origins ?? []).map((o) => ({
       origin: String(o.origin ?? ""),
       localStorage: Array.isArray(o.localStorage)
