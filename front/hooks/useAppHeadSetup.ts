@@ -26,11 +26,12 @@ export function useAppHeadSetup() {
     // Favicon
     appendLink({ rel: "icon", type: "image/png", href: faviconPath });
 
-    // Apple touch icons
+    // Apple touch icons (?v=2: AppIcon files swapped from Dust to Uday marks;
+    // /static is immutable-cached, so the version busts stale entries)
     for (const size of APPLE_TOUCH_ICON_SIZES) {
       const href = size
-        ? `/static/AppIcon_${size.split("x")[0]}.png`
-        : "/static/AppIcon.png";
+        ? `/static/AppIcon_${size.split("x")[0]}.png?v=2`
+        : "/static/AppIcon.png?v=2";
       appendLink({
         rel: "apple-touch-icon",
         ...(size ? { sizes: size } : {}),
