@@ -1,7 +1,7 @@
 import type { AgentActionSpecification } from "@app/lib/actions/types/agent";
 import { runMultiActionsAgent } from "@app/lib/api/assistant/call_llm";
+import { getFastestWhitelistedModel } from "@app/lib/api/assistant/models";
 import type { Authenticator } from "@app/lib/auth";
-import { GPT_5_4_MINI_MODEL_CONFIG } from "@app/types/assistant/models/openai";
 import type { ScheduleConfig } from "@app/types/assistant/triggers";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
@@ -63,7 +63,11 @@ export async function getCronTimezoneGeneration(
 ): Promise<Result<ScheduleConfig, Error>> {
   const owner = auth.getNonNullableWorkspace();
 
-  const model = GPT_5_4_MINI_MODEL_CONFIG;
+  // Resolve a model the workspace can actually serve rather than hardcoding
+  // one provider: self-hosted deployments without the hardcoded provider
+  // configured had the schedule form fail generation unconditionally
+  // ("Unable to generate a schedule") regardless of input phrasing.
+  const model = getFastestWhitelistedModel(auth);
   if (!model) {
     return new Err(
       new Error("Failed to find a whitelisted model to generate cron rule")
