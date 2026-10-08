@@ -18,6 +18,28 @@ const MAX_BATCH_SIZE = 50;
 // Limit concurrent requests to core API to avoid overloading.
 const TOKENIZATION_CONCURRENCY = 3;
 
+// The provider ids core's ProviderID enum accepts. Models served through the
+// LiteLLM proxy (e.g. bedrock-hosted models) carry provider ids core does not
+// know; core's tokenize endpoint only uses the provider to instantiate its LLM
+// wrapper — the actual counting comes from the tokenizer config — so unknown
+// providers are mapped to `openai` (identical tiktoken behavior) instead of
+// failing the whole conversation render.
+const CORE_KNOWN_PROVIDER_IDS = new Set([
+  "openai",
+  "azure_openai",
+  "anthropic",
+  "mistral",
+  "google_ai_studio",
+  "deepseek",
+  "fireworks",
+  "xai",
+  "noop",
+]);
+
+function coreProviderIdForTokenization(providerId: string): string {
+  return CORE_KNOWN_PROVIDER_IDS.has(providerId) ? providerId : "openai";
+}
+
 export async function tokenCountForTexts(
   texts: string[],
   model: {
@@ -38,7 +60,7 @@ export async function tokenCountForTexts(
       async (batch) =>
         coreAPI.tokenizeBatchCount({
           texts: batch,
-          providerId: model.providerId,
+          providerId: coreProviderIdForTokenization(model.providerId),
           modelId: model.modelId,
           tokenizer: model.tokenizer,
           credentials,
@@ -79,7 +101,7 @@ export async function tokenSplit(
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const res = await coreAPI.tokenize({
       text,
-      providerId: model.providerId,
+      providerId: coreProviderIdForTokenization(model.providerId),
       modelId: model.modelId,
       tokenizer: model.tokenizer,
       credentials,
