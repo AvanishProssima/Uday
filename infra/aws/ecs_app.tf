@@ -499,8 +499,10 @@ locals {
     }
     # core: TWO app secrets since D4 (#16) - the core-migrate run-task (init_db)
     # initializes BOTH stores, so the core execution role also reads the oauth
-    # family secret (exactly one extra key: OAUTH_DATABASE_URI).
-    core       = { images = ["dust/core"], log_groups = ["/aws/ecs/${local.name_prefix}-core"], secrets = ["core", "oauth", "datadog"] }
+    # family secret (exactly one extra key: OAUTH_DATABASE_URI). Plus litellm
+    # since the Bedrock-embeddings change: core injects the proxy master key
+    # as CORE_DATA_SOURCES_OPENAI_API_KEY.
+    core       = { images = ["dust/core"], log_groups = ["/aws/ecs/${local.name_prefix}-core"], secrets = ["core", "oauth", "litellm", "datadog"] }
     oauth      = { images = ["dust/oauth"], log_groups = ["/aws/ecs/${local.name_prefix}-oauth"], secrets = ["oauth", "datadog"] }
     connectors = { images = ["dust/connectors"], log_groups = ["/aws/ecs/${local.name_prefix}-connectors", "/aws/ecs/${local.name_prefix}-connectors-workers"], secrets = ["connectors", "datadog"] }
     # tika: thin upstream image, no APP secrets - but D8 gave it a log_router,
@@ -1100,6 +1102,11 @@ resource "aws_ecs_task_definition" "core" {
         # core calls oauth lazily (oauth/client.rs); Cloud Map name, no key
         # while the check is disabled.
         { name = "OAUTH_API", value = local.cloudmap.oauth },
+        # Data-source document embeddings: core's OpenAI embedder pointed at
+        # the in-VPC LiteLLM proxy, which serves /v1/embeddings on Bedrock
+        # Titan v2 (1536-dim) under the text-embedding-3-* aliases — keeps
+        # embeddings off public OpenAI on a Bedrock-only stack.
+        { name = "CORE_DATA_SOURCES_OPENAI_EMBEDDINGS_BASE_URL", value = "${local.cloudmap.litellm}/v1" },
       ]
 
       # Readiness on the substantive unauthenticated GET /ready (D3 #15):
@@ -1130,6 +1137,11 @@ resource "aws_ecs_task_definition" "core" {
         # panics otherwise) but connections fail per-use until the crate gains
         # TLS. Known-degraded, not boot-fatal.
         { name = "REDIS_URI", valueFrom = "${aws_secretsmanager_secret.d2["core"].arn}:REDIS_URI::" },
+        # The LiteLLM proxy master key — core's embedding auth when
+        # CORE_DATA_SOURCES_OPENAI_EMBEDDINGS_BASE_URL points at the proxy
+        # (the same value the front family injects as
+        # DUST_MANAGED_LITELLM_API_KEY).
+        { name = "CORE_DATA_SOURCES_OPENAI_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["litellm"].arn}:LITELLM_MASTER_KEY::" },
       ]
 
       # D8: app stdout ships to Datadog via the log_router (see (4b)); the
