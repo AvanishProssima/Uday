@@ -53,9 +53,27 @@
 #
 # Do NOT add entries with unverified ids — they 404/ValidationException at
 # request time.
+#
+# EMBEDDINGS (2026-10-08): data-source document embedding (core's OpenAI
+# embedder) routes here via CORE_DATA_SOURCES_OPENAI_EMBEDDINGS_BASE_URL.
+# Core sends the OpenAI embedding model names; this account's Titan v2
+# endpoint serves ONLY the default 1024 dimensions (live-probed: every
+# dimensions/embeddingConfig request shape is rejected as extraneous), so
+# the qdrant collection c_openai_text-embedding-3-large-1536 was created at
+# 1024 to match — core never enforces a static size on the write path, the
+# collection is the dimension authority.
 # -----------------------------------------------------------------------------
 
 model_list:
+  # ---- Embeddings — Bedrock Titan v2 (1024-dim) ------------------------------
+  - model_name: text-embedding-3-large
+    litellm_params:
+      model: bedrock/amazon.titan-embed-text-v2:0
+      aws_region_name: ap-southeast-2
+  - model_name: text-embedding-3-small
+    litellm_params:
+      model: bedrock/amazon.titan-embed-text-v2:0
+      aws_region_name: ap-southeast-2
   # ---- Anthropic (Claude) — 8 models, via au. inference profiles ------------
   - model_name: claude-sonnet-5
     litellm_params:

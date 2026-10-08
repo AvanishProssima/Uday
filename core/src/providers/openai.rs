@@ -587,7 +587,17 @@ pub async fn embed(
             body["model"] = json!(get_model_id_from_internal_embeddings_id(&model_id));
             match model_id.as_str() {
                 "text-embedding-3-large-1536" => {
-                    body["dimensions"] = json!(1536);
+                    // The 1536-dim reduction is an OpenAI-endpoint feature; a
+                    // proxied embedder (LiteLLM → Bedrock Titan) serves its
+                    // own fixed geometry and REJECTS the dimensions field
+                    // (live-probed: extraneous-key ValidationException).
+                    let is_openai_endpoint = uri
+                        .host()
+                        .map(|h| h.ends_with(".openai.com"))
+                        .unwrap_or(false);
+                    if is_openai_endpoint {
+                        body["dimensions"] = json!(1536);
+                    }
                 }
                 _ => (),
             }
@@ -1159,6 +1169,13 @@ pub struct OpenAIEmbedder {
     id: String,
     host: Option<String>,
     api_key: Option<String>,
+    /// Full base URL (e.g. `http://litellm.prossima.internal:4000/v1`) from
+    /// the operator-trusted `CORE_DATA_SOURCES_OPENAI_EMBEDDINGS_BASE_URL`
+    /// env var. When set, embeddings go to `{base_url}/embeddings` instead of
+    /// `https://{host}/v1/embeddings` — the deployment path for routing
+    /// embeddings through an in-VPC OpenAI-compatible proxy (LiteLLM →
+    /// Bedrock Titan), keeping the stack off public OpenAI.
+    base_url: Option<String>,
 }
 
 impl OpenAIEmbedder {
@@ -1167,11 +1184,16 @@ impl OpenAIEmbedder {
             id,
             host: None,
             api_key: None,
+            base_url: None,
         }
     }
 
     fn uri(&self) -> Result<Uri> {
-        Ok(format!("https://{}/v1/embeddings", self.host.as_ref().unwrap()).parse::<Uri>()?)
+        if let Some(base_url) = &self.base_url {
+            Ok(format!("{}/embeddings", base_url.trim_end_matches('/')).parse::<Uri>()?)
+        } else {
+            Ok(format!("https://{}/v1/embeddings", self.host.as_ref().unwrap()).parse::<Uri>()?)
+        }
     }
 
     fn tokenizer(&self) -> Arc<RwLock<CoreBPE>> {
@@ -1223,10 +1245,22 @@ impl Embedder for OpenAIEmbedder {
 
             self.api_key = Some(key_part.to_string());
             self.host = Some(host_part.to_string());
+
+            // Operator-trusted full base URL override (same trust level as
+            // ELASTICSEARCH_URL): routes embeddings through an in-VPC
+            // OpenAI-compatible proxy (e.g. LiteLLM → Bedrock Titan). The
+            // `.openai.com` SSRF guard below stays authoritative for the
+            // key-embedded host form; the env var is deployment config, not
+            // request input.
+            self.base_url = std::env::var("CORE_DATA_SOURCES_OPENAI_EMBEDDINGS_BASE_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty());
         }
 
-        // Check host validity to protect against SSRF
-        if !self.host.as_ref().unwrap().ends_with(".openai.com") {
+        // Check host validity to protect against SSRF (the env-var base URL
+        // override is exempt: it is operator-set deployment configuration,
+        // not attacker-controllable credential content).
+        if self.base_url.is_none() && !self.host.as_ref().unwrap().ends_with(".openai.com") {
             return Err(anyhow!(
                 "Invalid OpenAI host `{}`: must end with `.openai.com`",
                 self.host.as_ref().unwrap()
@@ -1236,6 +1270,7 @@ impl Embedder for OpenAIEmbedder {
         info!(
             model = self.id,
             openai_host = self.host,
+            embeddings_base_url = self.base_url,
             "OpenAIEmbedder.initialize"
         );
         Ok(())
