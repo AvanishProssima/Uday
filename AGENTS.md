@@ -2,6 +2,56 @@
 
 # Work history
 
+## AWS COST WAVE 1 EXECUTED + REVIEWED + MERGED — $1,583/mo prod baseline, ~-$230/mo landed live; the budget-credits trap caught only by review (PR #314 merged 03884cd, added 2026-10-09)
+
+**The Oct cost program (spec #312, tickets #266-#277 + #307-#313) ran its
+WAVE 1 end-to-end**: grilling (2 rounds) → to-spec (#312, amends #265; member
+account OUT per operator — live side-projects) → to-tickets (program map on
+#312 with blocking edges) → implement → two-axis review → PR #314 MERGED.
+All legs applied LIVE (targeted saved-plan 26 changes + CLI legs) before the
+PR; evidence on every ticket; #266 closed on the measurement seam
+(.scratch/aws-cost/ce_audit.py + live_probe.py; baseline prod $1,583/mo,
+org $1,924.63/mo, ~$70-75/day).
+
+**Landed:** #268 duplicate org trail `prossima-workspace-trail` deleted
+(homed eu-north-1!; the $148/mo line was the SECOND copy — first-copy-free
+means dedup alone ≈ full win, reads stay recorded on the TF trail) · #307
+three uday-diag bastions terminated (0 active SSM sessions; remaining 8 EIPs
+ALL legit: 3 NAT + 2 NLB + 3 ALB-AZ) · #269 ECR scan ENHANCED→BASIC · #309
+lifecycle keep-8 (117GB→~30GB over a week; #249 digest-pin caveat documented)
+· #276 Config recorder 32 explicit types (TaskDefinition+NetworkInterface
+excluded = the churn pair) · #308 rotation 7d→30d · #310 S3 30d→IT · #313
+budgets $1,200 ACTUAL+FORECASTED → alerts SNS. Invariants green throughout
+(healthz 200, alarms 19/19, temporal 1/1, recorder SUCCESS).
+
+**THE REVIEW'S CATCH (why review is not optional):** aws_budgets_budget
+DEFAULTS include_credit/include_refund=true — with credits masking ~100% of
+spend the $1,200 tripwire would track ~$0 and NEVER fire (its entire
+purpose). Fixed via cost_types + the throwaway trip-test budget updated
+identically (equally silent otherwise). Also 4 README doc-sync findings + 3
+comment-accuracy calls — all closed in 8f5e22e.
+
+**Gotchas (new):** the temporal secret rotation knob is on the SECRET
+(Secrets Manager RotationRules: `aws secretsmanager rotate-secret
+--rotation-rules AutomaticallyAfterDays=30`), NOT in TF (no
+rotation_period on aws_db_instance in provider v6.58) NOR the RDS API; the
+call did NOT trigger an immediate rotation (LastRotated unchanged — the
+returned VersionId is metadata). `aws budgets update-budget` CostTypes has
+UseAmortized, not IncludeAmortized. A targeted plan can still carry a
+stowaway drift resource (the temporal param-group 1/on spelling alignment
+rode the apply — benign, documented); ALWAYS enumerate plan JSON
+(terraform show -json) and diff against the intended set before apply.
+This awscli build hides describe-registry's scanningConfiguration field and
+`aws config` is `configservice`. #313's trip test (throwaway $1 budget,
+gross-tracked) is ARMED — confirm the alerts email then DELETE the
+throwaway (out-of-TF by design).
+
+**Next: WAVE 2 (#271 NAT 3→1, then #270 endpoint prune blocked-by it,
+48h alarm watch) then WAVE 3 (#274→#272 edge, #273, #275, #309p2; #311
+Datadog verify awaits operator's DD plan page). #277 close-out verifies
+~$855/mo.** Credits still mask ~100% — operator should learn the balance/
+expiry date.
+
 ## E5 EXECUTED END-TO-END — litestream native S3 LIVE — battery 32/32; two live bugs caught (restore ?region=, AWS_CA_BUNDLE via runuser pam_env); front rolled with the KMS env (PR #294 merged bb6765f, added 2026-09-29)
 
 **The mission ran E5 (#25, the deepest-coupling ticket) end-to-end**: Phase-0 ground
