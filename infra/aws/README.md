@@ -22,6 +22,7 @@ infra/aws/
 ├── qdrant.tf         # Phase C4: Qdrant 2-node cluster on EC2 (authenticated, pinned IPs, EBS + AWS Backup)
 ├── temporal.tf       # Phase C5: self-hosted Temporal on ECS (own RDS + own OpenSearch visibility domain)
 ├── alarms.tf         # Phase D7: SNS alerts topic, 17 metric alarms, essential-exit EventBridge page, temporal readiness canary
+├── budget.tf         # Oct 2026 cost program (#313): gross-spend budget, $1,200 actual+forecast → alerts SNS (credits excluded)
 ├── route53.tf        # D1: app.prossimatech.com zone (DORMANT) + ACM certs — app-family (ISSUED, SAN set FROZEN) + dedicated connectors.prossimatech.com (08-29)
 ├── alb.tf            # D1: public ALB — TLS 443 (default app cert + connectors cert via SNI listener_certificate), 80→443 redirect, front-api target group, access logs
 ├── outputs.tf        # exported ids (vpc, subnets, kms, rds endpoints, etc.)
@@ -64,13 +65,18 @@ Phase D's ECS tasks pull from.
 - **10 repositories** under `dust/*`: `front-api`, `front-workers`, `core`,
   `connectors`, `oauth`, `egress-proxy`, `litellm`, `tika`, `web-session`,
   `datadog-agent` (the DBM thin build, spec #283). SSE-KMS with the foundation
-  CMK; account-wide ENHANCED scan-on-push.
+  CMK; account-wide scan-on-push at **BASIC** (Oct 2026 #269: ENHANCED's
+  per-image Inspector billing outpaced the risk while the lifecycle deletes
+  layers within days; flip back when compliance demands deep CVE coverage).
 - **Tag mutability** = `IMMUTABLE_WITH_EXCLUSION` (AWS provider v6): every tag
   is tamper-proof except the rolling `latest`, which is the only overwritable
   tag (re-pushed each main build).
-- **Lifecycle policy**: expire untagged images > 7 days, then keep the 30 most
-  recent images (any tag). The catch-all count floor covers semver, `sha-…`,
-  and bare-SHA tags uniformly.
+- **Lifecycle policy**: expire untagged images > 7 days, then keep the **8**
+  most recent images (any tag; 30 → 8 Oct 2026 #309 — 11 repos × 30 fat images
+  was 117GB). The catch-all count floor covers semver, `sha-…`, and bare-SHA
+  tags uniformly. CAVEAT (#249 class): ECS pins digests at task-def
+  registration; a def older than 8 newer pushes must be re-registered before
+  any relaunch.
 - **GitHub OIDC build role** (`<prefix>-gha-build-aws`): assumable with no
   long-lived keys. The trust policy matches the exact OIDC `:sub` in the new
   immutable-ID format (`repo:<owner_id>@<repo_id>:ref:refs/heads/main`) and
@@ -1090,8 +1096,10 @@ mTLS + PG TLS are the recorded post-cutover hardening items.
 **RDS-managed** (`manage_master_user_password`) — never in TF state, no
 `TF_VAR_*`, no `.env.aws-prod-temporal.local`. ECS injects it from the
 RDS-managed secret (`:password::` field extract) via the execution-role grant.
-The secret **rotates every 7 days** (RDS-managed default, not changeable via
-Terraform) — a rule → Lambda → redeploy path keeps the task in step
+The secret **rotates every 30 days** (Oct 2026 #308; was the 7-day RDS-managed
+default — the interval lives on the SECRET's Secrets Manager RotationRules,
+not in Terraform or the RDS API; see the runbook note in temporal.tf) — a rule →
+Lambda → redeploy path keeps the task in step
 (**"Password rotation & recovery"** below).
 
 ### Pre-apply (operator)
@@ -1162,10 +1170,13 @@ test "$ATTR_COUNT" -eq 3 \
 
 ### Password rotation & recovery
 
-The RDS-managed master secret **rotates every 7 days** by default (AWS
-default for RDS-managed master user passwords; the schedule is not settable
-through Terraform). ECS resolves a task's `secrets` **only at container
-start**, so the rotation needs a redeploy path:
+The RDS-managed master secret **rotates every 30 days** (Oct 2026 #308; was
+the AWS 7-day default — the interval is NOT settable through Terraform or the
+RDS API; the knob is the secret's Secrets Manager RotationRules:
+`aws secretsmanager rotate-secret --secret-id <rds-managed-arn>
+--rotation-rules AutomaticallyAfterDays=30`, re-apply if the instance is ever
+recreated). ECS resolves a task's `secrets` **only at container start**, so
+the rotation needs a redeploy path:
 
 - **Automatic (the fix):** the rotation moves the secret's `AWSCURRENT`
   staging label → EventBridge rule `prossima-prod-temporal-db-rotation`
@@ -1479,7 +1490,8 @@ per use. `TEXT_EXTRACTION_URL` on every consumer family points at tika.
   script's REQUIRED lists stay set-equal per family — run it after any
   edit to either file. **Why not the C5 RDS-managed-secret
   precedent**: no service composes DSNs from parts (full `postgresql://` /
-  `rediss://` URIs are the unit), the master secret rotates every 7d while
+  `rediss://` URIs are the unit), the master secret rotates every 30d (Oct 2026
+#308) while
   ECS resolves only at container start, and the apps connect as
   `prossima_app` (operator-held) — not `postgres`.
 - **Cloud Map pulled forward from D5**: `CORE_API`/`CONNECTORS_API`/
@@ -1723,8 +1735,8 @@ it incidentally).
 
 `TEMPORAL_ADDRESS` on every consumer task family is the stable Cloud Map
 name `temporal.prossima.internal:7233`. The DNS record follows the
-temporal task's ENI across redeploys and the ~weekly rotation-Lambda
-force-deployment — **the old IP-refresh runbook is obsolete** (pre-#111,
+temporal task's ENI across redeploys and the ~monthly (since Oct 2026 #308;
+was ~weekly) rotation-Lambda force-deployment — **the old IP-refresh runbook is obsolete** (pre-#111,
 tfvars carried the live ENI IP and every temporal restart required
 fetch+tfvars+apply+roll). If `temporal.prossima.internal` ever fails to
 resolve from a task, check the service's Cloud Map registration
@@ -1906,8 +1918,8 @@ Anthropic-on-Bedrock is a Marketplace subscription; until then Claude legs
 return INVALID_PAYMENT_INSTRUMENT and the workspace default assistant runs
 deepseek-chat). The 5 newest-gen Claude models (sonnet-5/fable-5/opus-5/
 opus-4-8/opus-4-7) are ACCOUNT-GATED by AWS ("contact AWS Sales") — mapped
-but dark until granted. The rotation Lambda that guards temporal's 7-day
-RDS password was fixed the same day (PR #151: boto3 ECS wants the literal
+but dark until granted. The rotation Lambda that guards temporal's RDS
+password (30-day rotation since Oct 2026 #308) was fixed the same day (PR #151: boto3 ECS wants the literal
 camelCase `forceNewDeployment`; + self-healing log-group perms).
 
 **Why the apply order below is load-bearing (incident L4, 2026-08-22):**
@@ -2253,6 +2265,7 @@ pages flow (the apply-time verification asserts every subscription reaches
 | `front-workers-memory-high` | ≥85% of the 4096 MB task for 15 min — the pre-OOM warning (the incident peaked at 99.49%). The NODE_OPTIONS heap cap is 3072 of the 4096 MB, so >85% means native/stack/buffers are eating the remainder (V8 alone OOMs nearer the cap) — the pre-OOM signature. | Check what the workers churn on — **check temporal first** (the incident playbook); an essential-exit page after this is the OOM landing. |
 | `canary-lambda-errors` | The canary itself cannot run (≥3 errors/hour) — monitoring-of-monitoring. | `/aws/lambda/prossima-prod-temporal-canary` logs. |
 | *EventBridge page* (not an alarm) | ANY essential-container exit in the 9 services — pages within seconds, i.e. within one ~4-min OOM loop. Deploys (`UserInitiated`) and migration gate tasks (`family:*` groups) are excluded by construction. | The email carries service, task ARN, stoppedReason, container exit code + reason. Workers OOM → check temporal first. |
+| *Budgets page* (not an alarm; #313) | GROSS monthly spend ACTUAL or FORECASTED > $1,200 (credits/refunds EXCLUDED from tracked spend — the org's promo credits mask ~100% of net, so gross is the only honest signal). | Run the measurement seam (`.scratch/aws-cost/ce_audit.py`), diff by service in Cost Explorer, kill whatever line grew. TF-managed in `budget.tf`. |
 
 ### The temporal canary (the incident-class detector)
 

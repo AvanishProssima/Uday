@@ -266,6 +266,17 @@ variable "app_s3_multipart_abort_days" {
   }
 }
 
+variable "app_s3_intelligent_tiering_days" {
+  type        = number
+  description = "Days before CURRENT objects in the app buckets transition to INTELLIGENT_TIERING (#310). IT has no retrieval or monitoring fee, so this only moves untouched objects to cheaper tiers; objects still read monthly stay Standard-priced. 30d default."
+  default     = 30
+
+  validation {
+    condition     = var.app_s3_intelligent_tiering_days >= 1
+    error_message = "app_s3_intelligent_tiering_days must be >= 1."
+  }
+}
+
 # ---------------------------------------------------------------------------
 # Phase C3 — OpenSearch Service domain.
 # ---------------------------------------------------------------------------

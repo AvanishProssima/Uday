@@ -460,6 +460,21 @@ resource "aws_sns_topic_policy" "alerts" {
           }
         }
       },
+      {
+        # AWS Budgets publishes as the budgets.amazonaws.com SERVICE
+        # principal with no IAM identity (#313) — same class as the CloudWatch
+        # statement above; SourceAccount-scoped.
+        Sid       = "AllowBudgetsPublish"
+        Effect    = "Allow"
+        Principal = { Service = "budgets.amazonaws.com" }
+        Action    = "sns:Publish"
+        Resource  = aws_sns_topic.alerts.arn
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+        }
+      },
     ]
   })
 }

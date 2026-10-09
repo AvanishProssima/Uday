@@ -27,9 +27,54 @@ resource "aws_config_configuration_recorder" "main" {
   name     = "${local.name_prefix}-recorder"
   role_arn = aws_iam_role.config.arn
 
+  # Scoped to an explicit resource-type list (#276, Oct 2026): ALL_SUPPORTED
+  # recorded EVERY type continuously, so every deploy's task-def
+  # registrations + ENI churn minted billable config items ($9.2/day peaks
+  # measured Aug 2026). The list keeps the security-relevant surface
+  # (everything the two managed rules evaluate + the prod data stores).
+  # Anything NOT listed is no longer recorded — most notably the deploy
+  # churn pair AWS::ECS::TaskDefinition and AWS::EC2::NetworkInterface
+  # (deliberate), but also every type outside the list (log groups, SSM,
+  # Events rules, EIPs, ...). Grow the list deliberately, never shrink it
+  # without checking the managed rules' inputs.
   recording_group {
-    all_supported                 = true
-    include_global_resource_types = true
+    all_supported                 = false
+    include_global_resource_types = false
+
+    resource_types = [
+      "AWS::EC2::Instance",
+      "AWS::EC2::Volume",
+      "AWS::EC2::SecurityGroup",
+      "AWS::EC2::VPC",
+      "AWS::EC2::Subnet",
+      "AWS::EC2::RouteTable",
+      "AWS::EC2::NetworkAcl",
+      "AWS::EC2::NatGateway",
+      "AWS::EC2::InternetGateway",
+      "AWS::EC2::VPCEndpoint",
+      "AWS::ECS::Cluster",
+      "AWS::ECS::Service",
+      "AWS::RDS::DBInstance",
+      "AWS::RDS::DBSubnetGroup",
+      "AWS::RDS::DBParameterGroup",
+      "AWS::ElastiCache::CacheCluster",
+      "AWS::ElastiCache::ReplicationGroup",
+      "AWS::OpenSearch::Domain",
+      "AWS::S3::Bucket",
+      "AWS::IAM::Role",
+      "AWS::IAM::User",
+      "AWS::IAM::Policy",
+      "AWS::IAM::Group",
+      "AWS::KMS::Key",
+      "AWS::Lambda::Function",
+      "AWS::CloudWatch::Alarm",
+      "AWS::ECR::Repository",
+      "AWS::SecretsManager::Secret",
+      "AWS::SNS::Topic",
+      "AWS::CloudTrail::Trail",
+      "AWS::ElasticLoadBalancingV2::LoadBalancer",
+      "AWS::ElasticLoadBalancingV2::TargetGroup",
+    ]
   }
 }
 

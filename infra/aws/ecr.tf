@@ -60,9 +60,16 @@ resource "aws_ecr_repository" "main" {
 # Account-level scan-on-push (AWS provider v6 idiom — replaces the removed
 # per-repo `image_scanning` block). The v6 resource only accepts
 # filter_type="WILDCARD", so we match every repo under the `dust/*` namespace
-# (all 7 live there) with one rule. Cheap security signal surfaced in Phase F.
+# (all 10 service repos + sbx-bedrock live there) with one rule. Cheap
+# security signal surfaced in Phase F.
+#
+# BASIC, not ENHANCED (#269, Oct 2026): ENHANCED bills per-image Inspector
+# scans (~$29-79/mo measured) to deep-scan layers that the lifecycle policy
+# deletes within days. BASIC keeps OS-level scan-on-push findings at no
+# additional charge. Flip back to ENHANCED if/when images ship to customers
+# or a compliance regime demands deep CVE coverage.
 resource "aws_ecr_registry_scanning_configuration" "main" {
-  scan_type = "ENHANCED"
+  scan_type = "BASIC"
 
   rule {
     scan_frequency = "SCAN_ON_PUSH"
@@ -74,8 +81,15 @@ resource "aws_ecr_registry_scanning_configuration" "main" {
   }
 }
 
-# Lifecycle policy: keep the last 30 images + expire untagged (>7d).
-# `latest` is re-pushed every main build so it is always under the 30-tag floor.
+# Lifecycle policy: keep the last 8 images + expire untagged (>7d).
+# `latest` is re-pushed every main build so it is always under the 8-tag floor.
+# 30 -> 8 (#309, Oct 2026): 11 repos x 30 fat images = 117GB of ECR storage
+# for images nothing ever pulls again. Running tasks are digest-pinned INSIDE
+# the keep-8 floor, but that is not an absolute guarantee — the #249 class
+# (ECS pins a digest at registration; a lifecycle-pruned blob = CannotPull on
+# the next launch) means a task def older than 8 newer pushes must be
+# re-registered before any relaunch. At deploy cadence that is ~2 days of
+# coverage; the #249 tripwire ticket carries the systemic fix.
 locals {
   ecr_lifecycle_policy = jsonencode({
     rules = [
@@ -94,14 +108,14 @@ locals {
       },
       {
         # tagStatus="any" + tagPrefixList is mutually exclusive — AWS rejects it
-        # on apply. A true catch-all on image count gives the 30-image floor
+        # on apply. A true catch-all on image count gives the 8-image floor
         # regardless of tag shape (semver, `sha-…`, or bare SHA).
         rulePriority = 2
-        description  = "Keep the 30 most recent images (any tag)."
+        description  = "Keep the 8 most recent images (any tag)."
         selection = {
           tagStatus   = "any"
           countType   = "imageCountMoreThan"
-          countNumber = 30
+          countNumber = 8
         }
         action = {
           type = "expire"

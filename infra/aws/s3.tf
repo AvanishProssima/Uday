@@ -155,6 +155,25 @@ resource "aws_s3_bucket_lifecycle_configuration" "app" {
     }
   }
 
+  # Tier current objects into Intelligent-Tiering (#310, Oct 2026) across ALL
+  # app buckets (the for_each) — llm-traces / data-sources /
+  # webhook-requests are the heavy writers, but every app bucket is
+  # write-once-ish after its first month. IT has NO retrieval fee and NO
+  # per-object monitoring fee — untouched objects drop to infrequent-access
+  # pricing automatically; objects still read monthly stay Standard-priced.
+  # Zero app change, zero access-pattern risk.
+  rule {
+    id     = "tier-current-versions-intelligent-tiering"
+    status = "Enabled"
+
+    filter {}
+
+    transition {
+      days          = var.app_s3_intelligent_tiering_days
+      storage_class = "INTELLIGENT_TIERING"
+    }
+  }
+
   depends_on = [aws_s3_bucket_versioning.app]
 }
 
