@@ -168,17 +168,18 @@ where this PR goes beyond issue #2's original scope.
 
 | Item | Estimate | Note |
 |---|---|---|
-| S3 VPC interface endpoints (6) | ~$7/mo each ≈ **$42/mo** | `ecr.api`, `ecr.dkr`, `sts`, `secretsmanager`, `logs`, `monitoring` **(added: monitoring endpoint)** |
+| S3 VPC interface endpoints (2) | ~$7.3/mo per ENI × 3 AZ × 2 ≈ **$44/mo** | `ecr.api`, `ecr.dkr` only since the Oct 2026 prune (#270) — was 6 × 3 ENIs ≈ $132/mo — ~$88/mo saved (#270). ECR stays on endpoints: ~$0.01/GB processing vs the NAT's $0.045/GB, and image layers are the only GB-scale traffic. Restore an entry in `vpc.tf`'s `interface_endpoints` to re-provision. |
 | AWS Config | **~$2/region + $0.003/configuration-item** | Recorder + managed rules **(added beyond issue #2)** |
 | CloudTrail Insights | metered on anomalous API volume | **(added)**; base management-event trail is free |
 | CloudTrail S3 storage | trivial for v1 | lifecycle expires at `cloudtrail_s3_retention_days` (365d default) |
 | Foundation KMS CMK | **$1/mo** + negligible per-request | one key, shared across services |
-| NAT Gateways (3) | **~$32/mo each ≈ $96/mo** + $0.045/GB | set `enable_nat_gateway = false` to skip in scratch accounts |
+| NAT Gateway (1) | **~$33/mo hours + ~$3.6 EIP + $0.045/GB** since Oct 2026 (#271; was 3 ≈ $110/mo — ~$73/mo saved) | `nat_gateway_count = 1`: all private subnets route to nat[0]; cross-AZ transfer to reach it bills ~$0.01/GB (negligible for API chatter — the accepted trade; arithmetic in the variable). Two-step staging when changing the count — see the variable description. `enable_nat_gateway = false` skips in scratch accounts. |
 
-**Added scope beyond issue #2:** AWS Config, the `monitoring` VPC endpoint, and
-CloudTrail Insights. The dominant fixed cost is the 6 interface endpoints (~$42)
-+ 3 NAT gateways (~$96); Config and Insights are small unless the account is
-noisy. The full estimate is also summarized in the PR description.
+**Added scope beyond issue #2:** AWS Config, CloudTrail Insights (the
+`monitoring` VPC endpoint was added then pruned Oct 2026, #270). Post-Oct-2026
+fixed network cost is 2 interface endpoints (~$44) + 1 NAT (~$37 incl. EIP); Config and
+Insights are small unless the account is noisy. The full estimate is also
+summarized in the PR description.
 
 ## Region
 

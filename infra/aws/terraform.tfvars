@@ -30,6 +30,16 @@ github_repo_id  = "1318210564"
 # are applied to the real prod account.
 enable_nat_gateway = true
 
+# NAT gateways 3 → 1 (#271, Oct 2026 cost program): saves ~$73/mo (two
+# gateways' hours + two EIPs; full arithmetic in the nat_gateway_count
+# variable description). Every private subnet routes to nat[0]; subnets in
+# other AZs reach it via ~$0.01/GB cross-AZ transfer — the accepted trade
+# at pre-scale bytes. Re-hydrate to 3 with the HA triggers (paying
+# clients / sustained load).
+# STAGING (when changing the count): apply the routes-converge config with
+# the count unchanged FIRST, then lower it — never both in one apply.
+nat_gateway_count = 1
+
 # ---------------------------------------------------------------------------
 # Phase C1 — Production RDS (Path A, fresh-create)
 # ---------------------------------------------------------------------------

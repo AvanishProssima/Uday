@@ -56,11 +56,14 @@ resource "aws_internet_gateway" "main" {
   })
 }
 
-# ---- Elastic IPs + NAT Gateways (one per AZ for HA egress) ----------------
+# ---- Elastic IPs + NAT Gateways ---------------------------------------------
 # Conditionally disabled so a `terraform plan` in a throwaway account does not
 # incur ~$32/mo/ gateway. Production v1 leaves enable_nat_gateway = true.
+# Count is var.nat_gateway_count (#271): 3 = one per AZ (per-AZ egress fault
+# isolation); 1 = single egress point, other AZs ride free same-VPC cross-AZ
+# transfer to reach it.
 resource "aws_eip" "nat" {
-  count  = var.enable_nat_gateway ? var.az_count : 0
+  count  = var.enable_nat_gateway ? var.nat_gateway_count : 0
   domain = "vpc"
 
   tags = merge(local.common_tags, {
@@ -69,7 +72,7 @@ resource "aws_eip" "nat" {
 }
 
 resource "aws_nat_gateway" "main" {
-  count = var.enable_nat_gateway ? var.az_count : 0
+  count = var.enable_nat_gateway ? var.nat_gateway_count : 0
 
   allocation_id = aws_eip.nat[count.index].id
   subnet_id     = aws_subnet.public[count.index].id
@@ -108,12 +111,18 @@ resource "aws_route_table" "private" {
 
   # NAT egress only when NAT is provisioned; otherwise private subnets are
   # endpoint-only (no direct internet path) — intentional for cost-controlled
-  # scratch validation.
+  # scratch validation. ALL private subnets route to nat[0] (#271): with
+  # nat_gateway_count < az_count the others reach it via free same-VPC
+  # cross-AZ transfer; the trade is losing per-AZ egress fault isolation.
+  # Unconditional nat[0] (not min-index) is also what makes the staged
+  # 3->1 flip safe: routes converge while all NATs are still alive, then
+  # the count drops and only idle NATs are destroyed. Cross-AZ transfer to
+  # reach nat[0] bills ~$0.01/GB — see nat_gateway_count for the arithmetic.
   dynamic "route" {
     for_each = var.enable_nat_gateway ? [1] : []
     content {
       cidr_block     = "0.0.0.0/0"
-      nat_gateway_id = aws_nat_gateway.main[count.index].id
+      nat_gateway_id = aws_nat_gateway.main[0].id
     }
   }
 
@@ -168,13 +177,20 @@ locals {
   # Interface endpoints the private-subnet tasks need to reach privately.
   # Each is DNS-enabled so the AWS SDK default endpoint hostnames resolve
   # inside the VPC.
+  #
+  # ECR PAIR ONLY (#270, Oct 2026 cost program): interface endpoints bill
+  # per ENI-hour (~$7.3/mo per ENI; the dropped four x 3 AZ = 12 ENIs was
+  # ~$88/mo of the old ~$168 endpoint line). The ECR pair EARNS its keep
+  # on bytes: endpoint data processing (~$0.01/GB) vs NAT processing
+  # ($0.045/GB) — ~4.5x cheaper per byte, and image layers are the only
+  # GB-scale traffic. sts/secretsmanager/logs/monitoring is small API
+  # chatter — since #271 it rides the single NAT (cross-AZ ~$0.01/GB,
+  # negligible at these volumes). Private DNS for the
+  # dropped services stops resolving in-VPC -> SDKs fall back to public
+  # endpoints over NAT automatically. Restore entries to re-provision.
   interface_endpoints = [
     "ecr.api",
     "ecr.dkr",
-    "sts",
-    "secretsmanager",
-    "logs",
-    "monitoring", # CloudWatch metrics/alarms (Phase D7/F)
   ]
 }
 

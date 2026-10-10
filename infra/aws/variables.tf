@@ -42,11 +42,35 @@ variable "az_count" {
 variable "enable_nat_gateway" {
   type        = bool
   description = <<EOF
-Whether to provision NAT Gateways (one per AZ). Set false for `terraform plan`
+Whether to provision NAT Gateways. Set false for `terraform plan`
 in a scratch account where egress cost is unwanted; the private subnets then
 rely on VPC endpoints only. Production v1 = true.
 EOF
   default     = true
+}
+
+variable "nat_gateway_count" {
+  type        = number
+  description = <<EOF
+How many NAT Gateways to run (#271, Oct 2026 cost program). SINGLE SOURCE
+for the arithmetic: one gateway ~= $33/mo hours + ~$3.6/mo EIP +
+$0.045/GB processed; 3 -> 1 saves ~$73/mo at pre-scale bytes. Every
+private subnet's 0.0.0.0/0 route points at nat[0] — subnets in other AZs
+reach it via cross-AZ transfer, which bills ~$0.01/GB (NOT free;
+negligible for API chatter at current volume — the accepted trade). 3
+buys per-AZ egress fault isolation; flip back to 3 alongside the HA
+re-hydration triggers. STAGING: when reducing, apply in two steps —
+first the routes-converge config with the count unchanged (all NATs
+stay alive), then lower the count (destroys only idle NATs). Never both
+in one apply: route updates and unrelated NAT destroys can interleave
+and blackhole a subnet.
+EOF
+  default     = 3
+
+  validation {
+    condition     = var.nat_gateway_count >= 1 && var.nat_gateway_count <= var.az_count
+    error_message = "nat_gateway_count must be between 1 and az_count (the subnet/AZ lists bound it)."
+  }
 }
 
 variable "allowed_admin_cidr_blocks" {
