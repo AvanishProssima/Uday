@@ -2,6 +2,48 @@
 
 # Work history
 
+## AWS COST WAVE 2 EXECUTED + REVIEWED + MERGED — NAT 3->1 (staged) + endpoints pruned to ECR pair; trip-test PASSED; the "cross-AZ is free" claim corrected (PR #316 merged, added 2026-10-10)
+
+**Wave 2 of the cost program (#312) ran end-to-end**: implement → live
+staged applies → two-axis review → PR #316 MERGED. **#313's trip test
+PASSED**: the throwaway $1 gross budget fired in ~7 min (SNS delivery 1 at
+2026-10-09T12:25Z → alerts email); gross-tracking proven by its ActualSpend
+reading $624.77 where net-of-credits would read ~$0; throwaway deleted, #313
+CLOSED. NOTE: the real $1,200 budget will keep paging FORECASTED until waves
+land (honest — run-rate still ~$1.9k).
+
+**#271 NAT 3→1 via STAGED two-apply flip** (the safety engineering): stage 1
+converged ALL private route tables onto nat[0] with all three NATs alive
+(0 destroy), stage 2 dropped `nat_gateway_count` to 1 (4 destroy). RACE
+HANDLED: EIP release after NAT destroy fails InvalidNetworkInterfaceID.
+NotFound (stale ENI ref mid-deletion) — release directly with retry, then
+state rm the stale entries. Final: 1 NAT, 6 attached EIPs (1 NAT + 2 NLB +
+3 ALB-AZ). **#270 endpoints**: dropped sts/secretsmanager/logs/monitoring
+(12 ENIs, ~$88/mo), kept ecr.api+ecr.dkr (image-layer GBs make endpoints
+~4.5x cheaper per byte). LIVE-FIRE PROOF: a one-off web-session Fargate task
+went PENDING→RUNNING post-prune (pull+secrets+ENI in one shot), then
+stopped. healthz 200 + alarms 19/19 after every apply.
+
+**Review catches (2nd consecutive round paying off):** Spec = endpoint math
+$14→$44/mo + NAT $11→$33/mo (per-AZ arithmetic errors); Standards = the
+load-bearing "**cross-AZ transfer is free**" claim was WRONG (~$0.01/GB —
+conclusion survives at current bytes, wording now honest), validation
+hardcoded 3 → `<= var.az_count`, tfvars comment narrated git history.
+Single source of numbers = the variable description.
+
+**Gotchas (new):** my first stage-1 was a NO-OP (min-index conditional kept
+per-AZ routing while count=3 — convergence must be UNCONDITIONAL nat[0]);
+`<<'EOF'` shell heredoc inside python that prints TF `EOF` markers
+TERMINATES the heredoc (use PYEOF); run-task on a service def needs the
+def's OWN networkConfiguration securityGroups (fetch from the def, not the
+service).
+
+**Next: WAVE 3** — #274 Temporal-vis → Postgres FIRST, then #272 RDS
+single-AZ (edge), #273 Redis (dependency grep first), #275 counts+tika
+(OCR load test), #309p2 image slimming (batch rolls with #275). #311
+Datadog verify awaits the operator's DD plan page. #277 close-out target
+~$855/mo.
+
 ## AWS COST WAVE 1 EXECUTED + REVIEWED + MERGED — $1,583/mo prod baseline, ~-$230/mo landed live; the budget-credits trap caught only by review (PR #314 merged 03884cd, added 2026-10-09)
 
 **The Oct cost program (spec #312, tickets #266-#277 + #307-#313) ran its
