@@ -1465,11 +1465,15 @@ resource "aws_lb_listener_rule" "connectors_webhooks" {
 # execution-role POLICY - the C5 first-boot lesson: a task that starts
 # before the secret grant propagates crash-loops on "unable to assume the
 # execution role".
+# desired 2 -> 1 (#275, Oct 2026, operator-approved HA stance): reverts
+# the #132 static HA bump; the no-running-task alarm stays the page-on-
+# death net (~4 min) and deploys self-replace. front-api already runs
+# single (the precedent). Re-hydrate to 2 with the HA triggers.
 resource "aws_ecs_service" "core" {
   name            = "${local.name_prefix}-core"
   cluster         = aws_ecs_cluster.main.id
   task_definition = aws_ecs_task_definition.core.arn
-  desired_count   = 2
+  desired_count   = 1
 
   launch_type = "FARGATE"
 
@@ -1491,11 +1495,15 @@ resource "aws_ecs_service" "core" {
   })
 }
 
+# desired 2 -> 1 (#275, Oct 2026, operator-approved HA stance): reverts
+# the #132 static HA bump; the no-running-task alarm stays the page-on-
+# death net (~4 min) and deploys self-replace. front-api already runs
+# single (the precedent). Re-hydrate to 2 with the HA triggers.
 resource "aws_ecs_service" "oauth" {
   name            = "${local.name_prefix}-oauth"
   cluster         = aws_ecs_cluster.main.id
   task_definition = aws_ecs_task_definition.oauth.arn
-  desired_count   = 2
+  desired_count   = 1
 
   launch_type = "FARGATE"
 

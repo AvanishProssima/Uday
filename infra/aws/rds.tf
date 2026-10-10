@@ -173,6 +173,13 @@ resource "aws_security_group" "rds" {
 resource "aws_db_instance" "primary" {
   identifier = "${local.name_prefix}-db-primary"
 
+  # Apply modifications immediately (Oct 2026 cost program): sizing/HA
+  # flips (MultiAZ, retention) must land when applied, not in the random
+  # per-instance maintenance window. The specific changes ridden so far
+  # (MultiAZ->single, retention) are client-non-disruptive; future engine
+  # version bumps will want a deliberate window instead.
+  apply_immediately = true
+
   engine         = "postgres"
   engine_version = var.db_engine_version
   instance_class = var.db_instance_class
@@ -180,8 +187,13 @@ resource "aws_db_instance" "primary" {
   storage_type      = "gp3"
   allocated_storage = var.db_allocated_storage_gb
 
-  multi_az          = var.db_multi_az
-  availability_zone = var.db_multi_az ? null : local.az_names[0]
+  multi_az = var.db_multi_az
+  # availability_zone stays NULL in BOTH modes (#272 near-miss, Oct 2026):
+  # pinning it on a Multi-AZ->single-AZ flip forces Terraform to plan a
+  # full REPLACE of the instance (prevent_destroy caught it). Leave null
+  # and RDS keeps the primary's current AZ when the standby drops — an
+  # in-place modify.
+  availability_zone = null
 
   # Master user: `postgres` is the RDS default and is valid. The app never logs
   # in as the master — it uses the prossima_app role created post-apply. The

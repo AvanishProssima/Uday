@@ -269,10 +269,6 @@ output "temporal_rds_master_secret_arn" {
   value       = aws_db_instance.temporal.master_user_secret[0].secret_arn
 }
 
-output "temporal_opensearch_endpoint" {
-  description = "VPC-private endpoint host of the Temporal visibility domain (no scheme). Consumed by the temporal task env only."
-  value       = aws_opensearch_domain.temporal.endpoint
-}
 
 output "temporal_ecs_cluster_name" {
   description = "The ECS cluster created in C5 (decision D1) - D2's app task definitions and services REUSE this cluster."

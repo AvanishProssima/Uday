@@ -16,11 +16,11 @@ infra/aws/
 ├── account.tf        # root MFA detection (Config) + account password policy
 ├── ecr.tf            # ECR repos (one per image component, see local.ecr_repositories) + lifecycle + registry scanning + GitHub OIDC build role
 ├── rds.tf            # Phase C1: prod RDS fresh-create (primary + replica + force_ssl)
-├── elasticache.tf    # Phase C2: two Multi-AZ Redis replication groups (REDIS_URI + REDIS_CACHE_URI)
+├── elasticache.tf    # Phase C2: two single-node Redis replication groups since #273 (REDIS_URI + REDIS_CACHE_URI)
 ├── s3.tf             # Phase C6: 9 app S3 buckets (versioned, SSE-KMS+bucket keys, TLS-only) + front task policy
 ├── opensearch.tf     # Phase C3: OpenSearch domain (FGAC master user, CMK, VPC-only, Multi-AZ)
 ├── qdrant.tf         # Phase C4: Qdrant 2-node cluster on EC2 (authenticated, pinned IPs, EBS + AWS Backup)
-├── temporal.tf       # Phase C5: self-hosted Temporal on ECS (own RDS + own OpenSearch visibility domain)
+├── temporal.tf       # Phase C5: self-hosted Temporal on ECS (own RDS; SQL visibility in temporal_visibility since #274)
 ├── alarms.tf         # Phase D7: SNS alerts topic, 17 metric alarms, essential-exit EventBridge page, temporal readiness canary
 ├── budget.tf         # Oct 2026 cost program (#313): gross-spend budget, $1,200 actual+forecast → alerts SNS (credits excluded)
 ├── route53.tf        # D1: app.prossimatech.com zone (DORMANT) + ACM certs — app-family (ISSUED, SAN set FROZEN) + dedicated connectors.prossimatech.com (08-29)
@@ -1069,27 +1069,28 @@ table; it is load-bearing for Phase D regardless).
 ## Phase C5 — Self-hosted Temporal on ECS
 
 `temporal.tf` provisions the platform's workflow engine as self-hosted
-`temporalio/auto-setup` (exact-tag pinned, arm64/Graviton) — with **its own
-RDS** (a single `temporal` database — RDS itself creates it at provision via
-`db_name`; there is **no SQL visibility DB**: with `ENABLE_ES=true`,
-auto-setup skips SQL visibility setup entirely, and the dedicated
-**OpenSearch domain** below is the visibility store — the 3 custom search
-attributes REQUIRE it, SQL-only visibility does not carry them). No shared
-resources with C1/C3 — pattern reuse only.
+`temporalio/server` (exact-tag pinned, arm64/Graviton) — with **its own
+RDS** carrying BOTH databases: `temporal` (RDS creates it at provision via
+`db_name`) and `temporal_visibility` (**SQL standard visibility since
+#274, Oct 2026** — schema applied by the bootstrap task with
+ENABLE_ES=false; the dedicated OpenSearch visibility domain is RETIRED and
+destroyed). No shared resources with C1/C3 — pattern reuse only.
 
-**Decisions (operator, 2026-08-18):** D1 — this file creates the **ECS
-cluster** (`prossima-prod-ecs`); **D2 reuses it** for the app tasks. D2
-sizing — `db.t4g.small` **Multi-AZ** + 7d backups (PITR). D3 — visibility
-domain `t3.small.search ×2` zone-aware (derived/degradable data; same
-accepted AZ-loss posture as the app domain). D4 — **plaintext in the VPC**:
+**Decisions (operator, 2026-08-18; updated Oct 2026 cost program):** D1 —
+this file creates the **ECS cluster** (`prossima-prod-ecs`); **D2 reuses
+it** for the app tasks. D2 sizing — `db.t4g.small`, **single-AZ + 7d
+backups** since #272 (was Multi-AZ; re-hydration triggers on record). D3 —
+visibility ran on a `t3.small.search ×2` domain until #274 retired it onto
+the temporal_visibility Postgres DB. D4 — **plaintext in the VPC**:
 the server serves 7233 plaintext; app clients opt in via
 `TEMPORAL_MTLS=off` (explicit only — never inferred; env-check warns at
 boot). "TLS everywhere" in the GO gate is scoped to internet-facing
 endpoints; this is the documented exception.
 
-**D4-adjacent posture (do not "fix" drive-by):** the Temporal OpenSearch
-domain has **no FGAC** and the Temporal RDS pins **`rds.force_ssl=0`** —
-auto-setup's ES/Postgres clients don't authenticate/negotiate TLS. Isolation
+**D4-adjacent posture (do not "fix" drive-by):** the (retired #274)
+visibility domain carried no FGAC, and the Temporal RDS pins
+**`rds.force_ssl=0`** — auto-setup's Postgres client doesn't negotiate TLS.
+Isolation
 = VPC-private subnets + task-SG-scoped security groups + CMK at rest. Server
 mTLS + PG TLS are the recorded post-cutover hardening items.
 
@@ -1229,15 +1230,15 @@ codepath). The app task SGs are granted 7233 ingress against the
 The Temporal RDS carries `prevent_destroy` (workflow history is not
 reproducible from any other store). Teardown = flip it to false IN CODE and
 set `temporal_db_deletion_protection=false` + `temporal_db_skip_final_snapshot=true`
-in tfvars, apply, then destroy. The OpenSearch visibility domain has NO
-prevent_destroy deliberately (derived data — re-create + re-register the
-search attributes + Temporal's reindex tool rebuilds it).
+in tfvars, apply, then destroy. (The retired #274 visibility domain had
+NO prevent_destroy deliberately — derived data; it is now simply gone.)
 
 ### Cost (ap-southeast-2, ballpark)
 
-`db.t4g.small` Multi-AZ ≈ **$50/mo** + 20 GB gp3 ≈ **$2/mo** +
-`t3.small.search ×2` ≈ **$53/mo** + 2 × 20 GB gp3 ≈ **$4/mo** + Fargate
-1 vCPU/2 GB arm64 (1 task, ~730 h) ≈ **$22/mo** ≈ **~$131/mo**.
+`db.t4g.small` single-AZ ≈ **$25/mo** (#272; was Multi-AZ $50) + 20 GB
+gp3 ≈ **$2/mo** + SQL visibility on the same instance (no extra cost;
+#274 removed the old `t3.small.search ×2` ≈ $53 + $4 EBS) + Fargate
+1 vCPU/2 GB arm64 (1 task, ~730 h) ≈ **$22/mo** ≈ **~$49/mo**.
 
 ## Phase D1 — Public ALB (internet TLS entry point)
 
@@ -1729,7 +1730,7 @@ saved-plan gate, targets explicit):
 
 Post-apply DoD: all three `/ready` answer 200 in-VPC; TG healthy. The
 503-on-DB-down path is proven by construction (unit-tested classification +
-review) — a live failure drill is optional (a Multi-AZ failover exercises
+review) — a live failure drill is optional (an instance restart exercises (single-AZ since #272; Multi-AZ failover drill is moot)
 it incidentally).
 
 ### TEMPORAL_ADDRESS (Cloud Map — #111)

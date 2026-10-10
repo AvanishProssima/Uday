@@ -127,32 +127,6 @@ resource "aws_security_group" "temporal_db" {
   })
 }
 
-resource "aws_security_group" "temporal_opensearch" {
-  name        = "${local.name_prefix}-temporal-vis"
-  description = "Inbound HTTPS (443) from the ${local.name_prefix} Temporal task SG only."
-  vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description     = "OpenSearch from the Temporal task"
-    from_port       = 443
-    to_port         = 443
-    protocol        = "tcp"
-    security_groups = [aws_security_group.temporal_task.id]
-  }
-
-  egress {
-    description = "All egress (domain does not initiate)"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = merge(local.common_tags, {
-    Name  = "${local.name_prefix}-temporal-vis"
-    Phase = "C"
-  })
-}
 
 # (2) The stateful substrate - RDS. Mirrors rds.tf (C1) minus the app-specific
 # parts: no replica (Temporal's DB is modest and Multi-AZ covers availability),
@@ -236,6 +210,9 @@ resource "aws_db_parameter_group" "temporal" {
 resource "aws_db_instance" "temporal" {
   identifier = "${local.name_prefix}-temporal-db"
 
+  # Same rationale as the primary instance (Oct 2026 cost program).
+  apply_immediately = true
+
   engine         = "postgres"
   engine_version = var.temporal_db_engine_version
   instance_class = var.temporal_db_instance_class
@@ -243,8 +220,10 @@ resource "aws_db_instance" "temporal" {
   storage_type      = "gp3"
   allocated_storage = var.temporal_db_allocated_storage_gb
 
-  multi_az          = var.temporal_db_multi_az
-  availability_zone = var.temporal_db_multi_az ? null : local.az_names[0]
+  multi_az = var.temporal_db_multi_az
+  # NULL in both modes — same #272 near-miss as the primary instance
+  # (pinning forces replace on the MultiAZ->single flip).
+  availability_zone = null
 
   # RDS-managed master secret (never in TF state; ECS reads it via the
   # execution role + ":password::" field extract - see the task definition).
@@ -302,84 +281,14 @@ resource "aws_db_instance" "temporal" {
   })
 }
 
-# (3) The stateful substrate - OpenSearch (advanced visibility). Mirrors
-# opensearch.tf (C3) minus FGAC (auto-setup's ES client cannot authenticate -
-# see the D4-ADJACENT note). NO prevent_destroy here, deliberately: the
-# visibility index is derived data (re-creatable via Temporal's reindex tool;
-# worst case re-register the 3 search attributes), unlike the app domain's
-# append-only analytics.
-resource "aws_opensearch_domain" "temporal" {
-  # OpenSearch caps domain_name at 28 chars (a-z, 0-9, hyphen):
-  # prossima-prod-temporal-vis = 26. "-vis" = the visibility store.
-  domain_name    = "${local.name_prefix}-temporal-vis"
-  engine_version = var.temporal_opensearch_engine_version
-
-  # Same accepted-outage posture as the app domain (issue #9 sizing
-  # amendment): 2 data nodes / 2 AZ / no dedicated masters loses quorum on an
-  # AZ loss - outage until node replacement. Visibility being briefly down
-  # degrades listing/search in the UI; running workflows continue.
-  cluster_config {
-    instance_type          = var.temporal_opensearch_instance_type
-    instance_count         = var.temporal_opensearch_instance_count
-    zone_awareness_enabled = true
-
-    zone_awareness_config {
-      availability_zone_count = 2
-    }
-  }
-
-  ebs_options {
-    ebs_enabled = true
-    volume_size = var.temporal_opensearch_ebs_size_gb
-    volume_type = "gp3"
-  }
-
-  # At rest via the foundation CMK; in-flight the domain endpoint is HTTPS
-  # (enforced below) - auto-setup talks ES over https on 443.
-  encrypt_at_rest {
-    enabled    = true
-    kms_key_id = aws_kms_key.foundation.arn
-  }
-
-  node_to_node_encryption {
-    enabled = true
-  }
-
-  domain_endpoint_options {
-    enforce_https       = true
-    tls_security_policy = "Policy-Min-TLS-1-2-2019-07"
-  }
-
-  vpc_options {
-    subnet_ids = [aws_subnet.private[0].id, aws_subnet.private[1].id]
-
-    # PR #75 review: without security_group_ids AWS attaches the VPC DEFAULT
-    # security group to the domain ENIs - the 443-from-task-SG ingress rule
-    # above would never be enforced and ES_SEEDS could not reach the domain.
-    # Mirrors the C3 app-domain pattern (opensearch.tf).
-    security_group_ids = [aws_security_group.temporal_opensearch.id]
-  }
-
-  # No FGAC (file header): the SG is the auth boundary - 443 from the Temporal
-  # task SG only. The broad es:ESHttp* policy exists because an unauthenticated
-  # ES client cannot pass an IAM-signed request either; VPC + SG carry it.
-  access_policies = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect    = "Allow"
-        Principal = { AWS = "*" }
-        Action    = "es:ESHttp*"
-        Resource  = "arn:aws:es:${var.region}:${data.aws_caller_identity.current.account_id}:domain/${local.name_prefix}-temporal-vis/*"
-      },
-    ]
-  })
-
-  tags = merge(local.common_tags, {
-    Name  = "${local.name_prefix}-temporal-vis"
-    Phase = "C"
-  })
-}
+# (3) VISIBILITY SUBSTRATE RETIRED (#274, Oct 2026): advanced visibility ran
+# on a dedicated 2-node OpenSearch domain until 2026-10-10; standard SQL
+# visibility now lives in the temporal_visibility database on the temporal
+# RDS instance (schema via the bootstrap task with ENABLE_ES=false; verified
+# live — executions_visibility receiving rows minutes after the cutover).
+# The domain resource is deleted; should ES-grade visibility ever be needed
+# again, restore this block + the ENABLE_ES env pair + re-run the bootstrap
+# (see README C5).
 
 # (4) Compute - the ECS CLUSTER (D1: created here, REUSED by D2's app task
 # definitions; do not create a second cluster in D2).
@@ -553,26 +462,22 @@ resource "aws_ecs_task_definition" "temporal" {
       environment = [
         # SQL persistence. RDS pre-creates the `temporal` database (db_name);
         # auto-setup only applies the schema at boot (it skips createdb when
-        # DBNAME == POSTGRES_USER). VISIBILITY_DBNAME is INERT while
-        # ENABLE_ES=true - no SQL visibility database is created or used;
-        # ES advanced visibility carries it (ES_VIS_TYPE=advanced below).
+        # DBNAME == POSTGRES_USER).
+        # VISIBILITY ON SQL (#274, Oct 2026): visibility lives in the
+        # `temporal_visibility` database on the same Postgres (standard SQL
+        # visibility, full schema applied 2026-10-10 via the bootstrap task
+        # with ENABLE_ES=false — see the (6b) note). ENABLE_ES=false + the
+        # ES_* vars removed: the dedicated OpenSearch visibility domain is
+        # gone; existing ES visibility contents were derived data (history
+        # lists rebuild as workflows are touched; Temporal's reindex tool
+        # exists if a backfill is ever wanted).
         { name = "DB", value = "postgres12" },
         { name = "DB_PORT", value = "5432" },
         { name = "POSTGRES_SEEDS", value = aws_db_instance.temporal.address },
         { name = "POSTGRES_USER", value = "temporal" },
         { name = "DBNAME", value = "temporal" },
         { name = "VISIBILITY_DBNAME", value = "temporal_visibility" },
-        # Advanced visibility on the dedicated OpenSearch domain. ES_VERSION=v7
-        # is deliberate against OpenSearch 2.x: OpenSearch speaks the ES 7.10
-        # lineage and does NOT emit the ES8 product header that a v8 client
-        # requires (a v8 client hard-rejects it). ES_SCHEME=https matches the
-        # enforced-HTTPS domain endpoint.
-        { name = "ENABLE_ES", value = "true" },
-        { name = "ES_SEEDS", value = aws_opensearch_domain.temporal.endpoint },
-        { name = "ES_PORT", value = "443" },
-        { name = "ES_SCHEME", value = "https" },
-        { name = "ES_VERSION", value = "v7" },
-        { name = "ES_VIS_TYPE", value = "advanced" },
+        { name = "ENABLE_ES", value = "false" },
         # Unified Datadog service tagging (logs + traces correlation).
         # Values are public metadata; the KEY is the secret below.
         { name = "DD_ENV", value = "prod" },
@@ -732,18 +637,17 @@ resource "aws_ecs_task_definition" "temporal_bootstrap" {
       ]
 
       environment = [
+        # SQL visibility since #274 (Oct 2026): ENABLE_ES=false makes this
+        # bootstrap create/verify the temporal_visibility database + schema
+        # instead of ES indices. Re-run this task after any temporal RDS
+        # recreation (see README C5).
         { name = "DB", value = "postgres12" },
         { name = "DB_PORT", value = "5432" },
         { name = "POSTGRES_SEEDS", value = aws_db_instance.temporal.address },
         { name = "POSTGRES_USER", value = "temporal" },
         { name = "DBNAME", value = "temporal" },
         { name = "VISIBILITY_DBNAME", value = "temporal_visibility" },
-        { name = "ENABLE_ES", value = "true" },
-        { name = "ES_SEEDS", value = aws_opensearch_domain.temporal.endpoint },
-        { name = "ES_PORT", value = "443" },
-        { name = "ES_SCHEME", value = "https" },
-        { name = "ES_VERSION", value = "v7" },
-        { name = "ES_VIS_TYPE", value = "advanced" },
+        { name = "ENABLE_ES", value = "false" },
       ]
 
       secrets = [

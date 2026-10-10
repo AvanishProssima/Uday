@@ -70,10 +70,22 @@ resource "aws_elasticache_replication_group" "main" {
   node_type            = var.redis_main_node_type
   parameter_group_name = "default.redis7" # family must match engine major
 
-  # HA: 1 replica in a second AZ, automatic failover, Multi-AZ enabled.
-  num_cache_clusters         = 2
-  automatic_failover_enabled = true
-  multi_az_enabled           = true
+  # Single node (#273, Oct 2026 cost program): the t4g.small replica +
+  # failover pair (~$17/mo) buys ~30-60s failover the pre-scale product
+  # doesn't need; a node failure is now a brief redis outage until
+  # replacement (sessions/rate-limits degrade, login locks (oauth rslock)
+  # fail during the window — apps retry). snapshot_retention_limit=1 stays:
+  # recovery = restore the snapshot into a new group. Re-hydration:
+  # num_cache_clusters=2 + both failover flags back to true with the HA
+  # triggers (paying clients / sustained load).
+  num_cache_clusters         = 1
+  automatic_failover_enabled = false
+  multi_az_enabled           = false
+
+  # Apply modifications immediately (Oct 2026 cost program): node-count
+  # changes must land when applied, not in the group's maintenance window.
+  # The changes ridden (replica removal) are client-non-disruptive.
+  apply_immediately = true
 
   # Encryption: TLS in transit (required by the rediss:// URIs), CMK at rest.
   # transit_encryption is also REQUIRED by AWS when auth_token is set.
@@ -120,9 +132,17 @@ resource "aws_elasticache_replication_group" "cache" {
   node_type            = var.redis_cache_node_type
   parameter_group_name = "default.redis7"
 
-  num_cache_clusters         = 2
-  automatic_failover_enabled = true
-  multi_az_enabled           = true
+  # Single node (#273, Oct 2026): same trade as the main group — the
+  # micro-node replica pair isn't worth failover at pre-scale. This group
+  # IS load-bearing (Stripe checkout status, WorkOS user caching,
+  # utils/cache run on it — grep-verified 2026-10-10, closing the Sep-era
+  # "eliminate if unused" arm); a node failure = cache cold-start on
+  # replacement. No snapshots by design (rebuildable).
+  num_cache_clusters         = 1
+  automatic_failover_enabled = false
+  multi_az_enabled           = false
+  # Same rationale as the main group above.
+  apply_immediately = true
 
   transit_encryption_enabled = true
   at_rest_encryption_enabled = true

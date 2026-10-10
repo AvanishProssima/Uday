@@ -531,39 +531,6 @@ variable "temporal_db_skip_final_snapshot" {
   default     = false
 }
 
-variable "temporal_opensearch_engine_version" {
-  type        = string
-  description = "OpenSearch engine version for the Temporal visibility domain. REQUIRED (no default - the operator pins explicitly, C1/C3 house pattern). Pinned to the 2.x line: auto-setup talks the ES-v7 lineage (ES_VERSION=v7) and OpenSearch 2.x is the ES-7.10-compatible server for it."
-}
-
-variable "temporal_opensearch_instance_type" {
-  type        = string
-  description = "Instance class for the Temporal visibility domain. t3.small.search x2 per operator decision 2026-08-18 (D3) - visibility is derived/degradable data."
-  default     = "t3.small.search"
-}
-
-variable "temporal_opensearch_instance_count" {
-  type        = number
-  description = "Data-node count for the Temporal visibility domain (2 = zone-aware pair; same accepted AZ-loss posture as the app domain)."
-  default     = 2
-
-  validation {
-    condition     = var.temporal_opensearch_instance_count == 2
-    error_message = "temporal_opensearch_instance_count must be 2 (zone-aware pair across 2 AZs; 1 disables zone awareness, >2 changes the recorded D3 sizing decision)."
-  }
-}
-
-variable "temporal_opensearch_ebs_size_gb" {
-  type        = number
-  description = "gp3 per-node volume for the Temporal visibility domain. 20 matches the app domain; visibility indices are small at beta scale."
-  default     = 20
-
-  validation {
-    condition     = var.temporal_opensearch_ebs_size_gb >= 10 && var.temporal_opensearch_ebs_size_gb <= 100
-    error_message = "temporal_opensearch_ebs_size_gb must be 10-100 GB (t3.small.search gp3 ceiling, verified via describe-instance-type-limits at C3)."
-  }
-}
-
 variable "temporal_bootstrap_image" {
   type        = string
   description = "One-off bootstrap image (auto-setup). Exact-tag pinned; the bootstrap task strips its broken empty-basic-auth curl args (see temporal.tf)."

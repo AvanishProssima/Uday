@@ -28,6 +28,20 @@ github_repo_id  = "1318210564"
 # regardless — there is no VPC-endpoint path for those. ~$96/mo (3 gateways)
 # + $0.045/GB. This is the flip the first-apply comment anticipated: C1/C2/C6
 # are applied to the real prod account.
+
+# ---------------------------------------------------------------------------
+# Single-AZ + shorter backup window (#272, Oct 2026 cost program): both
+# instances drop Multi-AZ (~$115/mo combined — the standby duplicates the
+# instance bill). CONSEQUENCES (operator-approved with re-hydration
+# triggers): DB failure recovery becomes a restore drill (~30-60 min RTO)
+# instead of ~60s failover; primary PITR window shrinks 30d -> 7d (bad
+# data changes must be caught within a week). Flip BOTH back BEFORE first
+# paying client onboards / sustained DB CPU >40% (see spec #312).
+# ---------------------------------------------------------------------------
+db_multi_az              = false
+temporal_db_multi_az     = false
+db_backup_retention_days = 7
+
 enable_nat_gateway = true
 
 # NAT gateways 3 → 1 (#271, Oct 2026 cost program): saves ~$73/mo (two
@@ -116,18 +130,13 @@ qdrant_deletion_protection   = true
 # PG pin mirrors the app RDS (db_engine_version above); bump both together,
 # reviewed. RDS creates the single `temporal` database at provision (db_name
 # in temporal.tf); auto-setup only applies the schema at boot - no manual SQL
-# step, and no SQL visibility DB (OpenSearch carries visibility).
+# step. Visibility: SQL on temporal_visibility since #274 (the bootstrap
+# task creates that DB + schema; the OpenSearch domain is retired).
 temporal_db_engine_version = "16.14"
 temporal_db_engine_major   = "16"
 
-# 2.x line (REQUIRED pin): auto-setup talks the ES-v7 lineage and OpenSearch
-# 2.x is the ES-7.10-compatible server for it (ES_VERSION=v7 in temporal.tf).
-temporal_opensearch_engine_version = "OpenSearch_2.19"
-
 # Exact-tag pinned (multi-arch verified 2026-08-18); bumps are a reviewed
 # tfvars change + apply (the service redeploys the task definition).
-# (Sizing, per D3: t3.small.search x2 zone-aware - visibility is derived/
-# degradable data, same accepted AZ-loss posture as the app domain.)
 # Long-running service = plain server (no bootstrap entrypoint - the
 # auto-setup curl/auth trap, see temporal.tf); one-off bootstrap task uses
 # temporal_bootstrap_image (auto-setup) with the sed-patched entrypoint.
