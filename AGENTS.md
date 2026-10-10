@@ -2,6 +2,58 @@
 
 # Work history
 
+## AWS COST WAVE 3 EXECUTED + REVIEWED + MERGED — temporal SQL visibility live (OS domain destroyed), RDS single-AZ, redis 1-node, core/oauth 1; prevent_destroy CAUGHT the replace-both-DBs plan (PR #318 merged, added 2026-10-10)
+
+**Wave 3 (the stateful wave) ran end-to-end**: #274 → #272 (edge order) →
+#273 → #275a, all applied live via targeted saved-plans before the PR,
+evidence on every ticket, two-axis review (Spec PASS; Standards
+CHANGES-REQUESTED on the recurring README class — closed in-PR).
+
+**#274 Temporal visibility → Postgres:** bootstrap re-run with
+ENABLE_ES=false override CREATED temporal_visibility + full schema
+(executions_visibility 0.0→1.6; main schema untouched at 1.14); server def
+flipped (ES vars gone) → rollout COMPLETED on :11, canary healthy→healthy;
+**proof = queried executions_visibility on the RDS: rows arriving minutes
+post-cutover** (sandboxReaper + scheduler visible); domain
+prossima-prod-temporal-vis DESTROYED (only the analytics domain remains).
+
+**#272 RDS single-AZ — THE NEAR-MISS OF THE PROGRAM:** the first plan
+wanted **delete+create on BOTH prod databases** (the availability_zone
+pin null→az[0] on single-AZ forces REPLACE); prevent_destroy refused it.
+Fix: AZ null in BOTH modes → in-place modify (8 updates, 0 destroys);
+apply_immediately added (without it, sizing flips wait for RANDOM
+maintenance windows — a silent cost-lever delay). Verified: both
+multiAZ=False/backup=7d/available.
+
+**#273 redis:** grep verdict — REDIS_CACHE_URI IS load-bearing (stripe
+checkout_status, workos user, utils/cache) → Sep's "eliminate" arm CLOSED;
+both groups 2→1 nodes (~$23/mo honest, not $55). Offered decision on
+ticket: point cache at main to eliminate the group (~$8 more, coupling).
+
+**#275a:** core/oauth desired 2→1 (reverts #132; alarm net stays).
+**tika 4→2GB REMAINS GATED** on the OCR load test (recipe on the ticket).
+**#309p2 image slimming** still open (batches with future rolls). **#311**
+Datadog verify awaits the operator's DD plan page.
+
+**Gotchas (new):** availability_zone ternary = replace-trap on HA flips;
+`aws ecs run-task` overrides on this awscli accept ONLY
+command/env/cpu/memory (no image/entryPoint — register a THROWAWAY task
+def instead: the uday-diag-vis-probe pattern, curlimages/curl or
+postgres:16-alpine + secret valueFrom, deregister after); temporal's
+grpc-gateway rejects unknown JSON bodies with misleading errors
+("WorkflowId is not set") — for visibility proof, QUERY THE TABLE
+(psql task), don't fight the API shape; the temporal SG allows 7243 ONLY
+from the canary's SG (sg-07b63b61fe960ddd0) — probes must carry it;
+SSM send-command InvalidInstanceId persisted even after
+describe-instance-information showed registered (botocore didn't help) —
+the ECS throwaway-def route is strictly better; OpenSearch domain deletes
+take ~10 min (background apply + verify list-domain-names).
+
+**State: waves 1-3 all landed (~$1,583 → ~$1,080/mo expected run-rate;
+CE after-numbers consolidate on #277).** Remaining in the program:
+#275-tika (gated), #309p2, #311, #277 close-out + the budget's
+FORECASTED pages should stop once CE catches up.
+
 ## AWS COST WAVE 2 EXECUTED + REVIEWED + MERGED — NAT 3->1 (staged) + endpoints pruned to ECR pair; trip-test PASSED; the "cross-AZ is free" claim corrected (PR #316 merged, added 2026-10-10)
 
 **Wave 2 of the cost program (#312) ran end-to-end**: implement → live
