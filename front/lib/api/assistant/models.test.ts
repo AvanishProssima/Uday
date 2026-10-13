@@ -1,5 +1,9 @@
 import { pickPreferredLargeModel } from "@app/lib/api/assistant/model_preferences";
-import { getWhitelistedProviders } from "@app/lib/api/assistant/models";
+import {
+  getFastestWhitelistedModel,
+  getSmallWhitelistedModel,
+  getWhitelistedProviders,
+} from "@app/lib/api/assistant/models";
 import { resolveModel } from "@app/lib/api/assistant/resolve_model";
 import { Authenticator } from "@app/lib/auth";
 import * as enabledModels from "@app/lib/model_tiers/enabled_models";
@@ -348,6 +352,40 @@ describe("resolveModel", () => {
       modelId: DEEPSEEK_CHAT_MODEL_CONFIG.modelId,
       reasoningEffort: DEEPSEEK_CHAT_MODEL_CONFIG.defaultReasoningEffort,
     });
+  });
+});
+
+describe("getFastestWhitelistedModel / getSmallWhitelistedModel", () => {
+  // The rationale for "servable" lives on ORDERED_FAST_MODEL_CONFIGS in
+  // models.ts; here we only lock the seam: the resolved picks must come from
+  // providers this deployment actually serves through the LiteLLM proxy.
+  // (Failed live as "Unable to generate a schedule" for every schedule-form
+  // input when the lists resolved to unstaged native providers.)
+  const SERVABLE_PROVIDERS = new Set<ModelProviderIdType>([
+    "bedrock",
+    "deepseek",
+  ]);
+
+  it("resolves the fast pick to a servable provider", async () => {
+    const workspace = await WorkspaceFactory.basic();
+    const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
+
+    const fast = getFastestWhitelistedModel(auth);
+    if (!fast) {
+      throw new Error("getFastestWhitelistedModel returned null");
+    }
+    expect(SERVABLE_PROVIDERS.has(fast.providerId)).toBe(true);
+  });
+
+  it("resolves the small pick to a servable provider", async () => {
+    const workspace = await WorkspaceFactory.basic();
+    const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
+
+    const small = getSmallWhitelistedModel(auth);
+    if (!small) {
+      throw new Error("getSmallWhitelistedModel returned null");
+    }
+    expect(SERVABLE_PROVIDERS.has(small.providerId)).toBe(true);
   });
 });
 

@@ -6,6 +6,10 @@ import type { Authenticator } from "@app/lib/auth";
 import type { UserMessageModel } from "@app/lib/models/agent/conversation";
 import { isByokTransitioningPlan } from "@app/lib/plans/plan_codes";
 import { CLAUDE_4_5_HAIKU_DEFAULT_MODEL_CONFIG } from "@app/types/assistant/models/anthropic";
+import {
+  GLM47FLASH_MODEL_CONFIG,
+  NOVALITE_MODEL_CONFIG,
+} from "@app/types/assistant/models/bedrock";
 import { GEMINI_3_5_FLASH_MODEL_CONFIG } from "@app/types/assistant/models/google_ai_studio";
 import { MISTRAL_SMALL_MODEL_CONFIG } from "@app/types/assistant/models/mistral";
 import { isModelId } from "@app/types/assistant/models/models";
@@ -124,7 +128,27 @@ export function selectEnabledModel(
   return candidates.find((m) => isModelEnabled(m, context)) ?? null;
 }
 
+// Fast/small picks lead with models this deployment actually serves through
+// the LiteLLM proxy (Bedrock-hosted). The upstream defaults (Mistral Small via
+// the native Mistral API, Gemini via Google AI Studio, OpenAI/Anthropic/xAI
+// natives) have no staged provider keys and no proxy model groups here, so
+// any list that resolved to one failed at generation time — found live as
+// "Unable to generate a schedule. Please try rephrasing." for every input on
+// the agent trigger schedule form (schedule generation and the agent/template
+// suggestion generators consume these lists directly; web summarization
+// prefers hardcoded providers and is NOT healed by this reorder). GLM 4.7
+// Flash and Nova Lite were verified live through the proxy, including the
+// forced `set_schedule` tool call the cron generator relies on —
+// deepseek-chat answers a forced tool_choice in plain text and must not lead
+// these lists. The upstream picks stay in place and self-heal if their
+// providers are ever staged. Both servable leads are largeModel:true, so a
+// non-upgraded plan still falls through to the unservable upstream picks —
+// no largeModel:false config is servable in this deployment; "enabled"
+// (whitelist+plan+region) ≠ "servable" (credentials/endpoint exist) remains
+// a known gap.
 const ORDERED_FAST_MODEL_CONFIGS: ModelConfigurationType[] = [
+  GLM47FLASH_MODEL_CONFIG,
+  NOVALITE_MODEL_CONFIG,
   MISTRAL_SMALL_MODEL_CONFIG,
   GEMINI_3_5_FLASH_MODEL_CONFIG,
 ];
@@ -165,6 +189,8 @@ export function getLargeWhitelistedModel(
 }
 
 const ORDERED_SMALL_MODEL_CONFIGS: ModelConfigurationType[] = [
+  GLM47FLASH_MODEL_CONFIG,
+  NOVALITE_MODEL_CONFIG,
   GPT_5_MINI_MODEL_CONFIG,
   CLAUDE_4_5_HAIKU_DEFAULT_MODEL_CONFIG,
   GEMINI_3_5_FLASH_MODEL_CONFIG,

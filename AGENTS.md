@@ -2,6 +2,63 @@
 
 # Work history
 
+## AGENT TRIGGER SCHEDULE GENERATION FIXED — every workspace resolved "fast/small" model picks to unservable providers; lists reordered to LiteLLM-served models, live-probed incl. forced tool call (added 2026-10-13)
+
+**The user's report**: the agent-builder "Create Schedule" form failed on ANY
+input ("run every day at 9 AM") with "Unable to generate a schedule. Please
+try rephrasing."
+
+**Root cause (live-evidenced end-to-end)**: `POST
+/api/w/:wId/assistant/agent_configurations/text_as_cron_rule` (front-api) →
+`generateScheduleRule` → `getCronTimezoneGeneration` →
+`getFastestWhitelistedModel` → `runMultiActionsAgent`, and the route passes
+only two user-input sentinels verbatim, mapping every other error to the
+generic rephrase message. The fast/small preference lists
+(front/lib/api/assistant/models.ts) led with **mistral-small-latest** — DB
+facts (all 3 workspaces `regionalModelsOnly=false`, mistral whitelisted or
+null=all, plans PRO_PLAN_120/FREE_UPGRADED pass the largeModel gate) pick it
+for EVERY workspace — but this deployment has **no MISTRAL_API_KEY staged**
+(secret check: GOOGLE_AI_STUDIO/OPENAI/MISTRAL/XAI/ANTHROPIC keys ALL absent)
+and **no such LiteLLM model group** (probe: HTTP400 "Invalid model name";
+the only registered endpoint is the eu-mistral native client). Every
+fallback was equally unservable (gpt-5-mini 400, gemini-3.5-flash 400,
+claude-haiku-4-5 500 Bedrock-denied) — the whole class
+(getFastestWhitelistedModel/getSmallWhitelistedModel consumers: schedule
+generation, agent name/description/emoji/tag suggestions, template
+suggestion, web summarization) was silently dead in this deployment.
+
+**Fix (PR, the #201 pattern applied to the fast/small lists)**:
+`ORDERED_FAST_MODEL_CONFIGS` and `ORDERED_SMALL_MODEL_CONFIGS` now lead with
+**GLM 4.7 Flash** then **Nova Lite** (Bedrock-hosted via LiteLLM), upstream
+picks retained after as self-healing fallbacks. Candidates were verified LIVE
+through the proxy with the generator's exact contract — a FORCED
+`set_schedule` tool call: glm-4-7-flash and nova-lite return correct
+`{"type":"cron","cron":"0 9 * * *","timezone":"Asia/Kolkata"}` in ~1s;
+**deepseek-chat answers a forced tool_choice in plain text** (no tool call)
+so it must NOT lead these lists despite being the large default. Regression
+test in models.test.ts (red-first: failed on main, green after — asserts the
+resolved fast/small picks come from servable providers bedrock|deepseek);
+route now `logger.error`s the underlying generation failure (user-input
+sentinels — bad timezone / too frequent — stay unlogged) instead of
+swallowing it into the generic message. Known limits, recorded on the
+lists: both servable leads are largeModel:true so a NON-upgraded plan still
+falls through to unservable picks (none exists that isn't), and web
+summarization is NOT healed (it prefers hardcoded claude/gemini before
+reaching getSmallWhitelistedModel). Deeper follow-up noted: "enabled"
+(whitelist+plan+region) ≠ "servable" (credentials/endpoint exist) — model
+enablement could filter on resolvable endpoints; #191-class obligation.
+
+**Gotchas (new):** litellm tool-call verdicts must read
+`choices[0].message.tool_calls` — content-only inspection false-negatives on
+preambling models; SSM bastion runs now need an HTTP readiness poll
+(/v1/models) before first use — tunnel warm-up flaps otherwise (timed-out
+first probes look like model failures); `describe_instances` right after
+`run_instances` can InvalidInstanceID.NotFound (eventual consistency —
+retry the describe); deepseek-chat via litellm does not honor forced
+tool_choice; the "servable provider" regression seam lives in the DB-backed
+models.test.ts (WorkspaceFactory.basic = PRO_PLAN_SEAT_29, passes the
+largeModel gate).
+
 ## AWS COST WAVE 3 EXECUTED + REVIEWED + MERGED — temporal SQL visibility live (OS domain destroyed), RDS single-AZ, redis 1-node, core/oauth 1; prevent_destroy CAUGHT the replace-both-DBs plan (PR #318 merged, added 2026-10-10)
 
 **Wave 3 (the stateful wave) ran end-to-end**: #274 → #272 (edge order) →

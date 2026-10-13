@@ -4,6 +4,7 @@ import {
   INVALID_TIMEZONE_MESSAGE,
   TOO_FREQUENT_MESSAGE,
 } from "@app/lib/api/assistant/configuration/triggers";
+import logger from "@app/logger/logger";
 import type { PostTextAsCronRuleResponseBody } from "@app/types/api/assistant/configuration/triggers";
 import type { ScheduleConfig } from "@app/types/assistant/triggers";
 import { workspaceApp } from "@front-api/middlewares/ctx";
@@ -51,10 +52,25 @@ app.post(
     const r = await generateScheduleRule(auth, body);
 
     if (r.isErr()) {
-      const cleanMessage = [
+      // The user-facing message is deliberately generic; log the underlying
+      // failure so generation outages (model not served, LLM errors) are
+      // diagnosable from logs instead of surfacing as "try rephrasing".
+      // Sentinel messages describe the user's own input (bad timezone, too
+      // frequent) — those are expected outcomes, not errors worth logging.
+      const isUserInputError = [
         INVALID_TIMEZONE_MESSAGE,
         TOO_FREQUENT_MESSAGE,
-      ].includes(r.error.message)
+      ].includes(r.error.message);
+      if (!isUserInputError) {
+        logger.error(
+          {
+            workspaceId: auth.getNonNullableWorkspace().sId,
+            error: r.error,
+          },
+          "Failed to generate schedule rule from natural language"
+        );
+      }
+      const cleanMessage = isUserInputError
         ? r.error.message
         : GENERIC_ERROR_MESSAGE;
       return apiError(ctx, {
