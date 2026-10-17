@@ -319,6 +319,9 @@ describe("sortEndpointsByPreferredRegion", () => {
     // unreachable LiteLLM endpoint wins the region sort (see the Mistral
     // shape above), so this list must only ever change TOGETHER with the
     // litellm/config.yaml alias set and the deployed proxy — never drift.
+    // (The yaml also carries core's embedding-only aliases, enumerated at
+    // CORE_LITELLM_EMBEDDING_ALIASES below — they are part of the same
+    // never-drift contract.)
     // Compare inside a helper with a widened parameter: the compare site's
     // endpoint value type no longer proves absence (the de-registration era
     // trick); the helper keeps the host filter honest if the Host union
@@ -398,7 +401,20 @@ describe("sortEndpointsByPreferredRegion", () => {
       expect(dustLitellmIds).toEqual(EXPECTED_LITELLM_ENDPOINT_IDS);
     });
 
-    it("locks the litellm/config.yaml alias set to the registered model ids", () => {
+    // The yaml alias set has a SECOND consumer besides front stream models:
+    // core's data-source embeddings path (PR #305) serves two aliases
+    // through the same proxy (LiteLLM → Bedrock Titan) that are NOT
+    // front-registered endpoints. Enumerate them explicitly so the exact-set
+    // lock below keeps its strength — a yaml alias outside
+    // stream-registered ∪ this list fails (as it should: nothing fronts it),
+    // and a new embedding alias added to the yaml without a matching entry
+    // here fails the same way.
+    const CORE_LITELLM_EMBEDDING_ALIASES = [
+      "text-embedding-3-large",
+      "text-embedding-3-small",
+    ];
+
+    it("locks the litellm/config.yaml alias set to the registered model ids + core embedding aliases", () => {
       // config.yaml's own header contract: "model_name (the alias) MUST
       // match the Dust model id exactly" — the proxy rejects unknown model
       // names, and a missing alias means the endpoint 404s at request time
@@ -422,7 +438,10 @@ describe("sortEndpointsByPreferredRegion", () => {
       expect(new Set(aliases).size).toBe(aliases.length);
 
       const registeredModelIds = [
-        ...new Set(EXPECTED_LITELLM_ENDPOINT_IDS.map((id) => id.split("/")[1])),
+        ...new Set([
+          ...EXPECTED_LITELLM_ENDPOINT_IDS.map((id) => id.split("/")[1]),
+          ...CORE_LITELLM_EMBEDDING_ALIASES,
+        ]),
       ].sort();
 
       expect([...aliases].sort()).toEqual(registeredModelIds);
