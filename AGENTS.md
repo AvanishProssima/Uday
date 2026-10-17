@@ -59,6 +59,246 @@ tool_choice; the "servable provider" regression seam lives in the DB-backed
 models.test.ts (WorkspaceFactory.basic = PRO_PLAN_SEAT_29, passes the
 largeModel gate).
 
+## AVADHRAIL WORKSPACE: DOC-COLLECTOR AGENT LIVE + SCHEDULED SWEEP ARMED — the "Collect documents" leg of the tender workflow (agent v1 id 79 `epBKD2Hu47`, trigger id 1 `trg_Q8Ac4uf35L`, Temporal schedule armed + e2e-verified live 2026-10-12)
+
+**The ask**: set up the Avadhrail workspace per the tender-workflow diagram; start
+with stage-2's FIRST item — a DEDICATED agent that collects documents: email a
+person asking for the document, and store the document whenever they reply.
+Shipped end-to-end same session; the other stages (tech/commercial fit, EMD,
+approvals, outcome tracking) remain.
+
+**What now exists in workspace 1** (script
+`.scratch/doc-collector/setup_doc_collector.py`, one transaction, snapshot +
+guards + post-checks — the enable_email.py pattern):
+(1) **Agent `doc-collector`** v1 active, scope visible, requestedSpaceIds [20]
+(Avadhrail Tender Operations), bedrock/glm-5, 7 gmail actions on the GLOBAL
+view 272 (platform_actions → workspace connection con_1479LCtn5s): **send_mail,
+create_draft, get_messages, get_thread, get_attachment, set_message_labels,
+get_labels** (agent_memory retrieve/record_entries is ambient — the ledger needs
+no action rows). (2) **Schedule trigger row** id 1, kind schedule, cron
+`*/30 9-19 * * 1-6` Asia/Kolkata (= every 30 min 09:00–19:30 IST Mon-Sat, 22
+fires/day < the 42/day default limit), editor = user 1, spaceId NULL → runs land
+in the operator's conversations (trigger conversations land in a pod ONLY when
+the space kind is `project`; space 20 is `regular` — re-home in the builder UI
+if wanted). (3) **Temporal schedule** `agent-schedule-txF19TxDsq-trg_Q8Ac4uf35L`
+(task queue agent-schedule-v1, workflow agentTriggerWorkflow, overlap SKIP) —
+created from the bastion with temporalio, because **a DB trigger row does NOT
+arm itself**: only TriggerResource.makeNew/createOrUpdateAgentSchedule (the
+app's own code path) creates the Temporal schedule; raw-SQL rows skip it.
+
+**Agent contract** (instructions): JOB A REQUEST (interactive only — user names
+doc + person; polite specific email from the team Gmail, sign "Avadhrail Tender
+Operations", ledger REQ line with the sent messageId). JOB B COLLECT (scheduled
+sweeps + on-demand): recall ledger → `from:<sender> has:attachment newer_than:21d`
+per OPEN request + a generic `has:attachment is:inbox newer_than:2d` sweep,
+includeAttachments=true → per matching reply: get_thread → **get_attachment per
+attachment (the storage step — file lands in the run's conversation)** → short
+ack reply on the same thread (sweeps ack ONLY matched OPEN requests) → mark read
+via set_message_labels (the ONLY label change allowed) → ledger REQ FILLED +
+RECV lines. JOB C REMIND (sweeps): OPEN >2 days → ONE same-thread reminder per
+7 days (NOTE ledger lines). Hard limits: sweeps never initiate new requests;
+outgoing email only request/reminder/ack, else draft-only; ledger line formats
+fixed so cross-conversation state stays parseable. **Storage model**: files land
+as conversation files in each sweep run (workspace-persistent, files_list/
+files_resolve can get them later) + the memory ledger records file name/sender/
+date — no folder write-path exists for agents (data_sources_file_system tools
+are read-only; a per-tender folder home would need a new tool or Drive sync).
+
+**THE LIVE BUG (found by test-fire, root-caused to the byte): the first fire
+ran the workflow with an EMPTY activity input (`{}`) →
+`UserResource.fetchById(undefined)` → "WHERE parameter \"sId\" has invalid
+undefined value" retried forever.** Diagnosis chain, fully reusable: Temporal
+schedule showed recent_actions=1 but ZERO conversations in the DB → fetch
+history: workflow input payload PERFECT
+(`[{"triggerId":...,"userId":...,"workspaceId":...}]`), activity input `{}` →
+the TS workflow destructured its first arg into all-undefined keys (destructuring
+an ARRAY doesn't throw — it silently yields undefined props). Root cause:
+**python SDK `ScheduleActionStartWorkflow(workflow, arg)` takes the SINGLE arg
+positionally** — `_arg_or_args` wraps whatever you pass, so passing a LIST made
+the list itself the one workflow argument. The TS app passes `args:[obj]`
+(one argument = the object); python must pass `ARG` (the dict) or
+`args=[dict]` keyword — NOT a positional list. Fixed by schedule-handle.update
+replacing the action (note: this SDK's update callback gets a
+ScheduleUpdateInput and wants `ScheduleUpdate(schedule=<Schedule>)`, NOT
+action/spec/policy kwargs), then TERMINATED the poisoned workflows (their args
+were baked in at start — retries could never heal; generic Errors retry
+forever since only TriggerNonRetryableError is non-retryable). Second fire →
+conversation 131 `Ebqs5R6B4I` + agent message 211 **succeeded in 18s** — the
+full chain (schedule → workflow → trigger fetch → conversation → mention +
+customPrompt → agent loop → gmail/ambient tools available) verified live, and
+it re-proves the Oct-10 search-attribute fix holds for triggered launches.
+
+**Worker-boot probe pattern (new, decisive)**: to see whether a Temporal worker
+runs at all, `describe_task_queue` (proto DescribeTaskQueueRequest,
+TaskQueue kind=1 ACTIVITY, report_pollers) from the bastion — agent-schedule-v1
+had 0 pollers while the front-workers container sat healthy, because a worker
+that crash-loops in-process (runWorkerWithRestart) never surfaces in ECS. To
+get the boot ERROR live: throwaway task def cloned from the LIVE front-workers
+def (command overridden to `node dist/start_worker.js -w agent_schedule`,
+firelens sidecars DROPPED + firelensConfiguration removed — "at least one
+container has to be configured with awsfirelens" error otherwise — plain
+awslogs into the existing CW group with a custom stream prefix), run-task with
+the service's networkConfiguration, read CW, stop, deregister. That probe ALSO
+answered the "is the prod worker broken?" question: NO — prod's worker picked
+the activity up the moment the probe task polled (attempt 24); prod's front-workers
+process (image 726f88f, digest 1b188e03) runs agent_schedule fine; the failure
+was purely the arg encoding. Do not assume "0 pollers = worker code missing"
+for a same-image probe — the probe itself becomes the poller.
+
+**Gotchas (new):** fresh AL2023 bastion has NO pip3 — `python3 -m ensurepip
+--user` first (dnf python3-pip fallback); temporalio py3.9 wheel exports no
+ScheduleNotFoundError (don't import it), ScheduleInfo has no `.paused`
+(introspect dir()), ScheduleActionResult attr names differ (don't hardcode
+`start_workflow_result`) — print dir() first. `pg left()` needs `::text` on
+non-text columns. The workspace grew a real tender team since the last record:
+bid-desk, pricing-analyst, tender-ingest, daily-standup, IREPS_Tender_Tracker,
+Ops-Copilot + ireps-scout v6 (all active), and a THIRD gmail view 273 now
+exists on vault/space 20 (added via UI 2026-10-12, platform_actions — correct).
+`conversations.triggerId` is the FK for trigger-run bookkeeping.
+
+**OFF again (2026-10-13, operator request "turn it off")**: the armed schedule
+had fired 10 real sweeps (09:00→17:30 IST, conversations 140–149 + the 131
+test — all "nothing outstanding" one-liner runs, all succeeded). Disabled the
+trigger row (status='disabled', the activity no-ops on non-enabled) AND deleted
+the Temporal schedule agent-schedule-txF19TxDsq-trg_Q8Ac4uf35L (confirmed gone
+— this mirrors TriggerResource.disable's status flip + schedule removal; the
+DB flip alone would leave a firing schedule). Sweep conversations were NOT
+deleted (delete via UI if unwanted). To re-enable: flip the row back to
+'enabled' + re-create the schedule (arm_schedule.py arm — the exact action
+shape that works is recorded there), or toggle the trigger in the builder UI
+and let the app reconcile.
+
+**Operator follow-ups (optional)**: test once in chat ("ask ravi@x for the GST
+certificate") — the ledger seeds from the first real request; sweeps
+acknowledge and store from then on. Tune cron/limits in the builder UI (the
+schedule was armed OUTSIDE TF/app code — a future UI edit of the trigger will
+reconcile the Temporal schedule via the app's own path). Consider a real home
+for collected docs (Drive folder sync or a files tool) if conversation-file
+storage proves awkward. Costs: ~22 LLM runs/day at one-liner size.
+
+
+## IREPS-SCOUT v6 — incremental fetch by default: memory-ledger dedupe, new-only unless explicitly asked (added 2026-10-12, later)
+
+**User requirement**: "every time I use ireps-scout it fetches me the updated tender
+data which has NOT been fetched yet, not the one already fetched last time — until I
+specifically ask for previous data." Implemented as an instructions contract on
+**active v6** (same DB-swap pattern, script `.scratch/ireps-scout-email/make_v6.py`):
+the agent keeps a **fetched-tender ledger in the ambient `agent_memory` tools**
+(`retrieve` / `record_entries` — availability "auto", already ambient on every agent,
+no attachment needed): recall the ledger at the start of every fetch → filter out
+already-reported tender/PIN numbers → report NEW only + one line noting how many
+skipped → `record_entries` one compact line per batch after presenting. Explicit
+overrides ("show previously fetched", "fetch everything again", "re-check tender X")
+skip the filter; **corrigenda/changed due dates on old tenders COUNT as new**
+information and are reported as "corrigendum for <tender no>". Portal session check
+now only runs when the task actually needs the portal (v5 made email-only asks probe
+the IREPS sidecar first). First run after the change seeds the ledger from scratch
+(prior conversations are not retroactively remembered). Caveat: memory is
+user-scoped — with one operator user the shared ledger is fine; a second workspace
+user would get their own ledger.
+
+## INCIDENT FIXED LIVE — ALL AGENT LOOPS DEAD Oct-10 12:23Z → Oct-12: PR #318's visibility cutover silently dropped the Temporal custom search-attribute mapping; re-registered from the bastion (added 2026-10-12, later)
+
+**Symptom**: every chat with every agent after 2026-10-10 12:23 UTC froze on an
+infinite spinner — agent_messages stuck in status `created` (no steps, no model
+interaction, nothing in Temporal). The user's first ireps-scout email-tender run was
+the visible casualty. **Root cause chain**: PR #318 (cost wave 3, merged 12:24 UTC
+Oct-10) destroyed the OpenSearch visibility domain and cut Temporal to SQL visibility
+— the namespace's CUSTOM SEARCH ATTRIBUTE mapping (`conversationId`, `workspaceId`,
+both KeywordList) was lost with it. EVERY workflow launch that passes custom
+`searchAttributes` (agent loop, compaction, analytics queue, usage queue, sandbox
+functions — all use exactly these two names) then failed at StartWorkflowExecution
+with `Namespace default has no mapping defined for search attribute workspaceId`, and
+`void launchAgentLoopWorkflow` (conversation/agent_loop.ts) SWALLOWS the error — the
+message row sits in `created` forever while the UI spins. Workflows without custom
+attributes (sandbox reaper, upsert queue) kept working, which masked the outage; all
+16 alarms stayed green (the D7 set has no "message created but workflow absent"
+sensor).
+
+**Diagnosis path (reusable)**: DB — agent_messages frozen at `created` on two
+DIFFERENT agents (sidekick + ireps-scout) → systemic, not config; ECS 1/1 steady +
+alarms green → infra nominally fine; temporalio SDK from the SSM bastion (pip install
+--user temporalio, gRPC 7233 reachable from the app-task SG; the HTTP API 7243 is
+canary-SG-only) → `list_workflows` had ZERO agent-loop executions ever, while
+reaper/upsert completed minutes-fresh; then the decisive A/B: diagnostic start WITHOUT
+searchAttributes → OK, WITH `{"conversationId": ["x"], "workspaceId": ["y"]}` → the
+exact mapping error.
+
+**Fix (live, one-shot)**: OperatorService AddSearchAttributes on namespace `default`
+— `conversationId` + `workspaceId` as **KeywordList (IndexedValueType int 7**; the
+pinned temporalio 1.18.2 api enum predates KEYWORD_LIST, pass the raw int) — verified
+by a diagnostic start with the exact agent-loop attribute shape → OK, cancelled.
+Then DB cleanup: the two stuck messages (204 sidekick Oct-10, 205 ireps-scout Oct-12)
+marked `failed`/`agent_loop_never_started` and both conversations' 
+`isRunningAgentLoop` flags cleared, so the UI shows honest errors and retry works.
+
+**Obligations**: (1) the lost mapping should be re-created in TF/code so the next
+visibility migration can't drop it silently — temporal search-attribute registration
+belongs in the #318-class runbook (a poke/startup check or tctl step); (2) a tripwire
+ticket: "agent_message created → Temporal workflow exists within N minutes" (the
+void-swallowed launch failure class is invisible to every current alarm); (3) the
+analytics/usage events dropped Oct-10 12:24Z→fix are lost (non-fatal queues, accepted).
+Caveat for future audits: zero agent-loop workflows appear in Temporal visibility
+before the Oct-10 cutover (SQL visibility started empty) — absence of old workflows in
+list_workflows is EXPECTED, only absence of RECENT ones is a signal.
+
+## IREPS-SCOUT EMAIL TENDERS LIVE — Gmail MCP server activated + agent v5 published (added 2026-10-12)
+
+**The user asked for the ireps-scout agent to "fetch tenders from the email".** The
+platform answer was already in the tree: the compile-time **gmail internal MCP server**
+(`front/lib/api/actions/servers/gmail/`, present since the initial commit → every
+deployed image knows it) exposes `get_messages` (Gmail-search syntax, maxResults,
+includeAttachments), `get_thread`, `get_attachment` (lands the file in the conversation)
+— reading exactly what a tender inbox needs. Its OAuth rides the **google_drive provider**
+with gmail.readonly/compose/modify scopes, and `GmailOAuthProvider
+.requiresWorkspaceConnectionForPersonalAuth = true`. Activation executed via the
+**proven DB-swap pattern** (swap_opscopilot precedent, script
+`.scratch/ireps-scout-email/enable_email.py`, snapshot + single transaction + setval):
+two `mcp_server_views` rows (system vault 1 + global vault 2, `oAuthUseCase=
+'platform_actions'`, oauthScope = the gmail scope string — mirrors the web_session/
+google_drive row shapes), then **agent v4→v5**: archive actives → insert copy with new
+description/instructions (added the EMAIL TENDER INTAKE section + dual-source PURPOSE +
+Gmail connection-check + READ-ONLY-email limits; deleted the stale "never arrive by
+email" line) → copy the 5 web_session action rows + insert 3 gmail actions
+(get_messages/get_thread/get_attachment) on the global view → copy group_agents →
+setval sequences. Post-checks: exactly one active version, 8 actions (5+3), views
+271/272 platform_actions.
+
+**Wired for the workspace (platform_actions) connection**: at tool execution the view's
+useCase decides the connectionType — anything but personal_actions resolves the
+**workspace** connection (`mcp_metadata.ts` "Determine which connection type to try"),
+so ONE admin consent covers every conversation. COMPLETED + LIVE-VERIFIED same day:
+the operator connected Gmail via the Avadhrail Tender Operations space UI (workspace
+connection con_1479LCtn5s, account theycallmeavanish28@gmail.com, gmail
+readonly/compose/modify granted) — but the UI's connect flow FLIPPED all three gmail
+views to `oAuthUseCase='personal_actions'`, which at execution demands a PERSONAL
+connection with no workspace fallback (`isToolExecution → connectionType="personal"`
+strictly) → flipped the views back to platform_actions (one UPDATE). Second blocker
+found live: **the Gmail API itself was never enabled on the GCP project owning the
+OAuth client** (project 1008992785046) — OAuth consent succeeds but every Gmail API
+call 403s "Gmail API has not been used in project …". Operator enabled it in the
+console; the full chain then verified live from the bastion: OAuth service
+`/connections/{id}/access_token` (note the token nests under `response`) → Gmail
+profile + messages.list green → the operator's own test email ("tender list") found
+by the same query shape get_messages uses. IREPS session still expired (Oct-4) —
+portal queries need the login relay; email fetching does not. Workspace programmatic
+API credits are EXHAUSTED (both sk- keys 429 on /v1 conversations) — blocked an
+API-driven agent-conversation test; browser chat testing is unaffected (seat-based).
+
+**Gotchas:** the private `/api/w/*` routes are SESSION-authed only — the workspace `sk-`
+API keys 401 there (public `/api/v1` agent_configurations is GET-only), so UI-shaped
+mutations need either a browser session or the DB-swap pattern. `rg -rn` is REPLACE
+mode, not recursive+numbers — it silently mangles output (hit twice this session).
+Internal MCP server sIds are sqids of `[firstPrefix, secondPrefix, workspaceId, id]`
+over `INTERNAL_MCP_SERVERS[name].id` (gmail id=15) — compute with
+`internalMCPServerNameToSId` from the repo (verified: web_session → ims_FLGNX2Kv43
+matches prod exactly); never hand-encode. The sidecar `/login/status` needs
+`?site=ireps` (bare /status is the browserless health). When mixing explicit-id INSERTs
+with sequence-default inserts in one transaction, give them ALL explicit ids — the
+sequence can sit exactly at your next explicit id. Two stale sidekick draft rows
+(x53tDDfVGZ Oct-11, Dls8Oz6UAS Oct-10) remain deliberately — inert, identical text to
+the old v4; delete via UI if they clutter the agent page.
+
 ## AWS COST WAVE 3 EXECUTED + REVIEWED + MERGED — temporal SQL visibility live (OS domain destroyed), RDS single-AZ, redis 1-node, core/oauth 1; prevent_destroy CAUGHT the replace-both-DBs plan (PR #318 merged, added 2026-10-10)
 
 **Wave 3 (the stateful wave) ran end-to-end**: #274 → #272 (edge order) →
