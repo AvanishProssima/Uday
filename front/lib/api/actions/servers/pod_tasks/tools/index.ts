@@ -30,8 +30,16 @@ import {
 } from "@app/lib/resources/project_task_resource";
 import type { SpaceResource } from "@app/lib/resources/space_resource";
 import { getConversationRoute } from "@app/lib/utils/router";
-import type { PodTaskActorType, PodTaskStatus } from "@app/types/project_task";
-import { POD_TASK_NO_ASSIGNEE_LABEL } from "@app/types/project_task";
+import type {
+  PodTaskActorType,
+  PodTaskPriority,
+  PodTaskStatus,
+} from "@app/types/project_task";
+import {
+  isPodTaskOverdue,
+  POD_TASK_NO_ASSIGNEE_LABEL,
+  parsePodTaskDueAt,
+} from "@app/types/project_task";
 import type { ModelId } from "@app/types/shared/model_id";
 import { Err, Ok, type Result } from "@app/types/shared/result";
 import { assertNever } from "@app/types/shared/utils/assert_never";
@@ -44,6 +52,8 @@ export type PodTaskUpdateItem = {
   assigneeUserId?: string | null;
   doneRationale?: string;
   status?: PodTaskStatus;
+  dueAt?: string | null;
+  priority?: PodTaskPriority | null;
   markAsDoneByType?: PodTaskActorType;
 };
 
@@ -150,7 +160,12 @@ export async function buildTaskUpdatePayload(
   row: ProjectTaskResource,
   item: PodTaskUpdateItem,
   agentConfigId: string | null
-): Promise<Result<{ taskUpdates: UpdateBlob }, DustError<"user_not_member">>> {
+): Promise<
+  Result<
+    { taskUpdates: UpdateBlob },
+    DustError<"user_not_member" | "invalid_due_date">
+  >
+> {
   const actorUserId = auth.user()?.id ?? null;
   const workspaceSId = auth.getNonNullableWorkspace().sId;
 
@@ -170,6 +185,27 @@ export async function buildTaskUpdatePayload(
     ...rationaleUpdate(item, row.status, nextStatus),
     ...(item.text !== undefined ? { text: item.text } : {}),
   };
+
+  if (item.dueAt !== undefined) {
+    if (item.dueAt === null) {
+      updates.dueAt = null;
+    } else {
+      const parsed = parsePodTaskDueAt(item.dueAt);
+      if (parsed === null) {
+        return new Err(
+          new DustError(
+            "invalid_due_date",
+            `Invalid due date for task ${item.taskId}: "${item.dueAt}". Use ISO 8601 (e.g. 2026-10-24 or 2026-10-24T17:00:00Z).`
+          )
+        );
+      }
+      updates.dueAt = parsed;
+    }
+  }
+
+  if (item.priority !== undefined) {
+    updates.priority = item.priority;
+  }
 
   const assignee = await resolveAssigneeUpdate(
     space,
@@ -192,10 +228,18 @@ function formatTaskListingLine(row: ProjectTaskResource): string {
   const assigneePart = json.user
     ? `${json.user.fullName} (${json.user.sId})`
     : POD_TASK_NO_ASSIGNEE_LABEL;
-  const lines = [
-    `- [${json.sId}] ${json.text}`,
-    ` Assignee: ${assigneePart} | Status: ${json.status} | Created: ${json.createdAt.toISOString().slice(0, 10)}`,
-  ];
+  const metaParts = [`Assignee: ${assigneePart}`, `Status: ${json.status}`];
+  if (json.priority) {
+    metaParts.push(`Priority: ${json.priority}`);
+  }
+  if (json.dueAt) {
+    const isOverdue = isPodTaskOverdue(json.dueAt, json.status);
+    metaParts.push(
+      `Due: ${json.dueAt.toISOString().slice(0, 10)}${isOverdue ? " (OVERDUE)" : ""}`
+    );
+  }
+  metaParts.push(`Created: ${json.createdAt.toISOString().slice(0, 10)}`);
+  const lines = [`- [${json.sId}] ${json.text}`, ` ${metaParts.join(" | ")}`];
   if (row.doneAt) {
     lines.push(`  Done: ${row.doneAt.toISOString().slice(0, 10)}`);
   }
@@ -212,6 +256,7 @@ export function createProjectTasksTools(
       assigneeFilter = "mine",
       statusFilter = "all",
       daysAgo = 7,
+      dueWithinHours,
       dustPod,
     }) => {
       return withErrorHandling(async () => {
@@ -254,6 +299,19 @@ export function createProjectTasksTools(
           );
         }
 
+        if (dueWithinHours !== undefined) {
+          const dueCutoff = Date.now() + dueWithinHours * 60 * 60 * 1000;
+          rows = rows.filter(
+            (t) =>
+              t.status !== "done" &&
+              t.dueAt !== null &&
+              t.dueAt.getTime() <= dueCutoff
+          );
+          rows.sort(
+            (a, b) => (a.dueAt?.getTime() ?? 0) - (b.dueAt?.getTime() ?? 0)
+          );
+        }
+
         if (rows.length === 0) {
           return new Ok([{ type: "text" as const, text: "No tasks found." }]);
         }
@@ -272,9 +330,11 @@ export function createProjectTasksTools(
         }
         const assigneeLabel = assigneeFilter === "mine" ? "you" : "everyone";
         const label =
-          statusFilter === "open"
-            ? `Found ${rows.length} open task(s) for ${assigneeLabel}:\n`
-            : `Found ${rows.length} task(s) for ${assigneeLabel}:\n`;
+          dueWithinHours !== undefined
+            ? `Found ${rows.length} task(s) due within ${dueWithinHours}h (overdue included):\n`
+            : statusFilter === "open"
+              ? `Found ${rows.length} open task(s) for ${assigneeLabel}:\n`
+              : `Found ${rows.length} task(s) for ${assigneeLabel}:\n`;
 
         const lines: string[] = [label];
         for (const row of rows) {
@@ -340,6 +400,17 @@ export function createProjectTasksTools(
             newUserId = soleAssigneeModelId;
           }
 
+          let dueAt: Date | null = null;
+          if (item.dueAt !== undefined) {
+            dueAt = parsePodTaskDueAt(item.dueAt);
+            if (dueAt === null) {
+              errors.push(
+                `Could not create task "${item.text}" — invalid due date: "${item.dueAt}". Use ISO 8601 (e.g. 2026-10-24 or 2026-10-24T17:00:00Z).`
+              );
+              continue;
+            }
+          }
+
           const row = await ProjectTaskResource.makeNew(auth, {
             spaceId: pod.id,
             userId: newUserId,
@@ -349,6 +420,8 @@ export function createProjectTasksTools(
             createdByUserId: creatorType === "user" ? currentUser.id : null,
             text: item.text,
             status: item.doneRationale ? "done" : "todo",
+            dueAt,
+            priority: item.priority ?? null,
             doneAt: item.doneRationale ? new Date() : null,
             actorRationale: item.doneRationale ?? null,
             agentInstructions: null,

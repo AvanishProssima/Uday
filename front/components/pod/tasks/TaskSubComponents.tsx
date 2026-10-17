@@ -3,6 +3,7 @@ import { useAgentConfigurations } from "@app/lib/swr/assistants";
 import { useUser } from "@app/lib/swr/user";
 import { timeAgoFrom } from "@app/lib/utils";
 import {
+  isPodTaskOverdue,
   POD_MANAGER_AGENT_SID,
   POD_TASK_NO_ASSIGNEE_LABEL,
   type PodTaskActorType,
@@ -266,6 +267,59 @@ export function TaskSources({
           </span>
         </span>
       ))}
+    </span>
+  );
+}
+
+// ── Due date / priority chips ────────────────────────────────────────────────
+
+const DUE_SOON_THRESHOLD_MS = 48 * 60 * 60 * 1000;
+
+const dueChipDateFormatter = new Intl.DateTimeFormat("en", {
+  month: "short",
+  day: "numeric",
+});
+
+/**
+ * Compact inline chips showing a task's priority and deadline. Renders null
+ * when neither is set. Overdue deadlines render red, deadlines within 48h
+ * amber.
+ */
+export function TaskDuePriorityChips({ task }: { task: PodTaskType }) {
+  if (task.dueAt === null && task.priority === null) {
+    return null;
+  }
+
+  const dueMs = task.dueAt !== null ? new Date(task.dueAt).getTime() : null;
+  const isOverdue = isPodTaskOverdue(task.dueAt, task.status);
+  const isDueSoon =
+    task.status !== "done" &&
+    !isOverdue &&
+    dueMs !== null &&
+    dueMs - Date.now() <= DUE_SOON_THRESHOLD_MS;
+
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs">
+      {task.priority !== null && (
+        <span className="rounded border border-border px-1 font-medium text-muted-foreground">
+          {task.priority}
+        </span>
+      )}
+      {task.dueAt !== null && (
+        <span
+          className={cn(
+            "font-medium",
+            isOverdue
+              ? "text-red-500"
+              : isDueSoon
+                ? "text-warning-500"
+                : "text-muted-foreground"
+          )}
+        >
+          Due {dueChipDateFormatter.format(new Date(task.dueAt))}
+          {isOverdue ? " · overdue" : ""}
+        </span>
+      )}
     </span>
   );
 }

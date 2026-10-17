@@ -1,4 +1,5 @@
 import { ConfigurableToolInputSchemas } from "@app/lib/actions/mcp_internal_actions/input_schemas";
+import { POD_TASK_PRIORITIES } from "@app/types/project_task";
 import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
 import { z } from "zod";
 
@@ -32,6 +33,22 @@ export const PodTasksCreateTaskInputSchema = z.object({
     .optional()
     .describe(
       "Pod member's user sId to assign this task to. Omit userId entirely (or use null) for an unassigned task, unless the Pod has exactly one assignable member (then that member is assigned)."
+    ),
+  dueAt: z
+    .string()
+    .optional()
+    .describe(
+      "Optional deadline, ISO 8601. Either a full datetime " +
+        "(e.g. 2026-10-24T17:00:00Z) or a date (2026-10-24), which means any " +
+        "time during that day. Always resolve relative words like 'Friday' " +
+        "or 'next week' to a concrete date before calling."
+    ),
+  priority: z
+    .enum(POD_TASK_PRIORITIES)
+    .optional()
+    .describe(
+      "Optional priority from P0 (urgent, highest) to P3 (low). Omit when " +
+        "the user did not express one."
     ),
   doneRationale: z
     .string()
@@ -97,6 +114,20 @@ export const PodTasksUpdateTaskItemInputSchema = z.object({
     .enum(["todo", "in_progress", "done"])
     .optional()
     .describe("The new task status. Defaults to the current status."),
+  dueAt: z
+    .union([z.string(), z.null()])
+    .optional()
+    .describe(
+      "The new deadline (ISO 8601, same format as on create). Pass null to " +
+        "clear the deadline. Omit to keep the current one."
+    ),
+  priority: z
+    .union([z.enum(POD_TASK_PRIORITIES), z.null()])
+    .optional()
+    .describe(
+      "The new priority (P0 highest to P3). Pass null to clear. Omit to " +
+        "keep the current one."
+    ),
   markAsDoneByType: z
     .enum(["user", "agent"])
     .optional()

@@ -11,6 +11,7 @@ import { PodTaskStartWorkingDropdown } from "@app/components/pod/tasks/PodTaskSt
 import { usePodTasksPanel } from "@app/components/pod/tasks/PodTasksPanelContext";
 import { TaskOverflowMenu } from "@app/components/pod/tasks/TaskOverflowMenu";
 import {
+  TaskDuePriorityChips,
   TaskMetadataTooltip,
   TaskSources,
 } from "@app/components/pod/tasks/TaskSubComponents";
@@ -118,7 +119,14 @@ export function EditableTaskItem({ task }: EditableTaskItemProps) {
               )}
               {...inlineEdit.textareaHandlers}
             />
-            <TaskSources sources={task.sources} owner={owner} isDone={isDone} />
+            <div className="flex flex-wrap items-center gap-2">
+              <TaskDuePriorityChips task={task} />
+              <TaskSources
+                sources={task.sources}
+                owner={owner}
+                isDone={isDone}
+              />
+            </div>
           </div>
         ) : (
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -176,11 +184,14 @@ export function EditableTaskItem({ task }: EditableTaskItemProps) {
               </TaskMetadataTooltip>
             </div>
             {!typing.isAnimating && (
-              <TaskSources
-                sources={task.sources}
-                owner={owner}
-                isDone={isDone}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <TaskDuePriorityChips task={task} />
+                <TaskSources
+                  sources={task.sources}
+                  owner={owner}
+                  isDone={isDone}
+                />
+              </div>
             )}
           </div>
         )}

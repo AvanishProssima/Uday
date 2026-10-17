@@ -17,7 +17,12 @@ import { ProjectTaskResource } from "@app/lib/resources/project_task_resource";
 import type { SpaceResource } from "@app/lib/resources/space_resource";
 import { GLOBAL_AGENTS_SID } from "@app/types/assistant/assistant";
 import type { APIErrorType } from "@app/types/error";
-import type { PodTaskSourceInfo, PodTaskType } from "@app/types/project_task";
+import type {
+  PodTaskPriority,
+  PodTaskSourceInfo,
+  PodTaskType,
+} from "@app/types/project_task";
+import { isPodTaskOverdue } from "@app/types/project_task";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { resolveDefaultAgentId } from "@app/types/user";
@@ -80,11 +85,15 @@ function buildTaskKickoffPrompt({
   taskText,
   sources,
   agentInstructions,
+  dueAt,
+  priority,
 }: {
   taskId: string;
   taskText: string;
   sources: PodTaskSourceInfo[];
   agentInstructions: string | null;
+  dueAt: Date | null;
+  priority: PodTaskPriority | null;
 }): string {
   const trimmedAgentInstructions = agentInstructions?.trim();
   const sourcesBlock = formatTaskSourcesMarkdown(sources);
@@ -94,14 +103,25 @@ function buildTaskKickoffPrompt({
     sId: taskId,
   });
 
+  const dueLine = dueAt
+    ? `Deadline: ${dueAt.toISOString()}${
+        isPodTaskOverdue(dueAt) ? " (OVERDUE)" : ""
+      }`
+    : null;
+  const priorityLine = priority
+    ? `Priority: ${priority} (P0 is the highest)`
+    : null;
+
   return [
     "Assist with the following Pod task. Repeating the full title is not necessary unless helpful for clarity.",
     "",
     "For tools requiring a task reference, use:",
     "",
     taskDirective,
-    "",
-    ...(sources.length > 0 ? ["## Sources", "", sourcesBlock] : []),
+    ...(dueLine || priorityLine
+      ? ["", ...[priorityLine, dueLine].filter((l): l is string => l !== null)]
+      : []),
+    ...(sources.length > 0 ? ["", "## Sources", "", sourcesBlock] : []),
     "",
     "## Instructions",
     "",
@@ -221,6 +241,8 @@ export async function startAgentForProjectTask(
     taskText: task.text,
     sources,
     agentInstructions: task.agentInstructions,
+    dueAt: task.dueAt,
+    priority: task.priority,
   });
 
   let conversationId = await task.getLatestConversationId(auth);

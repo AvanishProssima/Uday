@@ -2,14 +2,17 @@ import { Authenticator } from "@app/lib/auth";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
 import { ProjectTaskResource } from "@app/lib/resources/project_task_resource";
 import type { SpaceResource } from "@app/lib/resources/space_resource";
-import type { ProjectTaskModel } from "@app/lib/resources/storage/models/project_task";
+import {
+  type ProjectTaskModel,
+  ProjectTaskVersionModel,
+} from "@app/lib/resources/storage/models/project_task";
 import { generateRandomModelSId } from "@app/lib/resources/string_ids_server";
 import type { UserResource } from "@app/lib/resources/user_resource";
 import { createResourceTest } from "@app/tests/utils/generic_resource_tests";
 import { MembershipFactory } from "@app/tests/utils/MembershipFactory";
 import { UserFactory } from "@app/tests/utils/UserFactory";
 import type { LightWorkspaceType } from "@app/types/user";
-import type { CreationAttributes } from "sequelize";
+import type { CreationAttributes, WhereOptions } from "sequelize";
 import { beforeEach, describe, expect, it } from "vitest";
 
 // Minimal creation blob — all nullable fields set explicitly so TypeScript is
@@ -17,7 +20,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 function makeTodoBlob(
   spaceId: number,
   userId: number,
-  overrides: { text?: string } = {}
+  overrides: Partial<CreationAttributes<ProjectTaskModel>> = {}
 ): Omit<CreationAttributes<ProjectTaskModel>, "workspaceId"> {
   return {
     spaceId,
@@ -29,7 +32,7 @@ function makeTodoBlob(
     markedAsDoneByUserId: null,
     markedAsDoneByAgentConfigurationId: null,
     category: "to_do",
-    text: overrides.text ?? "Test todo",
+    text: "Test todo",
     status: "todo",
     doneAt: null,
     actorRationale: null,
@@ -37,6 +40,7 @@ function makeTodoBlob(
     agentSuggestionStatus: null,
     agentSuggestionReviewedAt: null,
     agentSuggestionReviewedByUserId: null,
+    ...overrides,
   };
 }
 
@@ -280,6 +284,71 @@ describe("ProjectTaskResource", () => {
       const updated = await todo.updateWithVersion(auth, { userId: null });
 
       expect(updated.toJSON().user).toBeNull();
+    });
+
+    it("should round-trip dueAt and priority through toJSON", async () => {
+      const dueAt = new Date("2026-11-02T23:59:59.999Z");
+      const todo = await ProjectTaskResource.makeNew(
+        auth,
+        makeTodoBlob(space.id, user.id, { dueAt, priority: "P1" })
+      );
+
+      const fetched = await ProjectTaskResource.fetchBySId(auth, todo.sId);
+      expect(fetched?.toJSON().dueAt).toEqual(dueAt);
+      expect(fetched?.toJSON().priority).toBe("P1");
+    });
+
+    it("should update dueAt and priority, snapshotting the previous values", async () => {
+      const originalDueAt = new Date("2026-11-02T23:59:59.999Z");
+      const todo = await ProjectTaskResource.makeNew(
+        auth,
+        makeTodoBlob(space.id, user.id, {
+          dueAt: originalDueAt,
+          priority: "P2",
+        })
+      );
+
+      const movedDueAt = new Date("2026-11-06T23:59:59.999Z");
+      await todo.updateWithVersion(auth, {
+        dueAt: movedDueAt,
+        priority: "P0",
+      });
+
+      const fetched = await ProjectTaskResource.fetchBySId(auth, todo.sId);
+      expect(fetched?.dueAt).toEqual(movedDueAt);
+      expect(fetched?.priority).toBe("P0");
+
+      // The version snapshot taken before the update keeps the old values,
+      // preserving the audit trail of who moved the deadline.
+      const versionWhere: WhereOptions<ProjectTaskVersionModel> = {
+        workspaceId: workspace.id,
+        projectTodoId: todo.id,
+      };
+      const versions = await ProjectTaskVersionModel.findAll({
+        where: versionWhere,
+        order: [["version", "ASC"]],
+      });
+      expect(versions).toHaveLength(1);
+      expect(versions[0]?.dueAt).toEqual(originalDueAt);
+      expect(versions[0]?.priority).toBe("P2");
+    });
+
+    it("should clear dueAt and priority on null updates", async () => {
+      const todo = await ProjectTaskResource.makeNew(
+        auth,
+        makeTodoBlob(space.id, user.id, {
+          dueAt: new Date("2026-11-02T23:59:59.999Z"),
+          priority: "P1",
+        })
+      );
+
+      const updated = await todo.updateWithVersion(auth, {
+        dueAt: null,
+        priority: null,
+      });
+
+      expect(updated.toJSON().dueAt).toBeNull();
+      expect(updated.toJSON().priority).toBeNull();
     });
   });
 

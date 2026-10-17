@@ -1,6 +1,10 @@
 import type { TaskOwnerFilter } from "@app/components/assistant/conversation/space/conversations/project_tasks/projectTasksListScope";
 import type { LightAgentConfigurationType } from "@app/types/assistant/agent";
-import type { PodTaskAssigneeType, PodTaskType } from "@app/types/project_task";
+import type {
+  PodTaskAssigneeType,
+  PodTaskPriority,
+  PodTaskType,
+} from "@app/types/project_task";
 import type { LightWorkspaceType, SpaceUserType } from "@app/types/user";
 
 export type GroupedTasksByAssignee = Array<{
@@ -46,11 +50,21 @@ export type PodTasksPanelData = {
   ) => Promise<void>;
   patchTaskItem: (
     taskId: string,
-    updates: { text?: string; assigneeUserId?: string | null }
+    updates: {
+      text?: string;
+      assigneeUserId?: string | null;
+      /** ISO 8601 string to set, or `null` to clear. */
+      dueAt?: string | null;
+      priority?: PodTaskPriority | null;
+    }
   ) => Promise<void>;
   isPodInfoLoading: boolean;
   defaultNewAssigneeId: string | null;
-  handleAddTask: (text: string, assigneeSId: string | null) => Promise<boolean>;
+  handleAddTask: (
+    text: string,
+    assigneeSId: string | null,
+    options?: { dueAt?: string; priority?: PodTaskPriority }
+  ) => Promise<boolean>;
   isTasksLoading: boolean;
   isTasksError: boolean;
   frozenLastReadAt: string | null | undefined;

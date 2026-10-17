@@ -13,6 +13,7 @@ import { createResourceTest } from "@app/tests/utils/generic_resource_tests";
 import { MembershipFactory } from "@app/tests/utils/MembershipFactory";
 import { SpaceFactory } from "@app/tests/utils/SpaceFactory";
 import { UserFactory } from "@app/tests/utils/UserFactory";
+import { parsePodTaskDueAt } from "@app/types/project_task";
 import type { LightWorkspaceType } from "@app/types/user";
 import type { CreationAttributes } from "sequelize";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -402,5 +403,151 @@ describe("buildTaskUpdatePayload", () => {
       return;
     }
     expect(result.error.message).toContain(outsider.sId);
+  });
+
+  it("sets a date-only dueAt to the end of that day UTC", async () => {
+    const row = await ProjectTaskResource.makeNew(
+      auth,
+      makeTodoBlob(space.id, user.id)
+    );
+
+    const result = await buildTaskUpdatePayload(
+      auth,
+      space,
+      row,
+      { taskId: row.sId, dueAt: "2026-11-02" },
+      null
+    );
+
+    expect(result.isOk()).toBe(true);
+    if (!result.isOk()) {
+      return;
+    }
+    expect(result.value.taskUpdates.dueAt).toEqual(
+      new Date("2026-11-02T23:59:59.999Z")
+    );
+  });
+
+  it("sets a full ISO datetime dueAt as-is", async () => {
+    const row = await ProjectTaskResource.makeNew(
+      auth,
+      makeTodoBlob(space.id, user.id)
+    );
+
+    const result = await buildTaskUpdatePayload(
+      auth,
+      space,
+      row,
+      { taskId: row.sId, dueAt: "2026-11-02T17:30:00+05:30" },
+      null
+    );
+
+    expect(result.isOk()).toBe(true);
+    if (!result.isOk()) {
+      return;
+    }
+    expect(result.value.taskUpdates.dueAt).toEqual(
+      new Date("2026-11-02T12:00:00Z")
+    );
+  });
+
+  it("clears dueAt and priority on null", async () => {
+    const row = await ProjectTaskResource.makeNew(
+      auth,
+      makeTodoBlob(space.id, user.id, {
+        dueAt: new Date("2026-11-02T23:59:59.999Z"),
+        priority: "P1",
+      })
+    );
+
+    const result = await buildTaskUpdatePayload(
+      auth,
+      space,
+      row,
+      { taskId: row.sId, dueAt: null, priority: null },
+      null
+    );
+
+    expect(result.isOk()).toBe(true);
+    if (!result.isOk()) {
+      return;
+    }
+    expect(result.value.taskUpdates.dueAt).toBeNull();
+    expect(result.value.taskUpdates.priority).toBeNull();
+  });
+
+  it("returns an invalid_due_date error for an unparseable dueAt", async () => {
+    const row = await ProjectTaskResource.makeNew(
+      auth,
+      makeTodoBlob(space.id, user.id)
+    );
+
+    const result = await buildTaskUpdatePayload(
+      auth,
+      space,
+      row,
+      { taskId: row.sId, dueAt: "next friday please" },
+      null
+    );
+
+    expect(result.isErr()).toBe(true);
+    if (!result.isErr()) {
+      return;
+    }
+    expect(result.error.code).toBe("invalid_due_date");
+  });
+
+  it("passes a priority update through unchanged", async () => {
+    const row = await ProjectTaskResource.makeNew(
+      auth,
+      makeTodoBlob(space.id, user.id)
+    );
+
+    const result = await buildTaskUpdatePayload(
+      auth,
+      space,
+      row,
+      { taskId: row.sId, priority: "P0" },
+      null
+    );
+
+    expect(result.isOk()).toBe(true);
+    if (!result.isOk()) {
+      return;
+    }
+    expect(result.value.taskUpdates.priority).toBe("P0");
+  });
+});
+
+describe("parsePodTaskDueAt", () => {
+  it("resolves a date-only value to the end of that day UTC", () => {
+    expect(parsePodTaskDueAt("2026-11-02")).toEqual(
+      new Date("2026-11-02T23:59:59.999Z")
+    );
+  });
+
+  it("uses a full UTC datetime as-is", () => {
+    expect(parsePodTaskDueAt("2026-11-02T17:00:00Z")).toEqual(
+      new Date("2026-11-02T17:00:00Z")
+    );
+  });
+
+  it("treats a naive datetime as UTC", () => {
+    expect(parsePodTaskDueAt("2026-11-02T17:00:00")).toEqual(
+      new Date("2026-11-02T17:00:00Z")
+    );
+  });
+
+  it("honors an explicit UTC offset", () => {
+    expect(parsePodTaskDueAt("2026-11-02T17:30:00+05:30")).toEqual(
+      new Date("2026-11-02T12:00:00Z")
+    );
+  });
+
+  it("returns null for invalid input", () => {
+    expect(parsePodTaskDueAt("")).toBeNull();
+    expect(parsePodTaskDueAt("  ")).toBeNull();
+    expect(parsePodTaskDueAt("tomorrow")).toBeNull();
+    expect(parsePodTaskDueAt("2026-13-45")).toBeNull();
   });
 });

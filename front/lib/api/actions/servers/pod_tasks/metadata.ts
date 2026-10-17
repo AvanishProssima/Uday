@@ -41,6 +41,17 @@ export const POD_TASKS_TOOLS_METADATA = [
         .describe(
           "When status is 'done' or 'all', limit completed tasks to this many days back. Defaults to 7."
         ),
+      dueWithinHours: z
+        .number()
+        .min(1)
+        .max(2160)
+        .optional()
+        .describe(
+          "Only return open tasks with a deadline at or before now + this many hours " +
+            "(overdue deadlines are always included; tasks without a deadline are " +
+            "excluded). Results are sorted by earliest deadline. Use for deadline " +
+            "checks, e.g. 48 for a two-day heads-up scan."
+        ),
       dustPod: ConfigurableToolInputSchemas[
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]

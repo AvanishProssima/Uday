@@ -2,7 +2,11 @@
 // Imported by the project_tasks API routes (front-api/routes/...) so there is
 // a single source of truth.
 import type { PodTaskType } from "@app/types/project_task";
-import { POD_TASK_STATUSES } from "@app/types/project_task";
+import {
+  POD_TASK_PRIORITIES,
+  POD_TASK_STATUSES,
+  parsePodTaskDueAt,
+} from "@app/types/project_task";
 import type { PodType } from "@app/types/space";
 import { z } from "zod";
 
@@ -15,15 +19,25 @@ export const PatchProjectTaskBodySchema = z
       .optional(),
     status: z.enum(POD_TASK_STATUSES).optional(),
     assigneeUserId: z.union([z.string().min(1), z.null()]).optional(),
+    /** ISO 8601 string to set (full datetime or `YYYY-MM-DD`), or `null` to clear. */
+    dueAt: z
+      .union([z.string(), z.null()])
+      .refine((v) => v === null || parsePodTaskDueAt(v) !== null, {
+        message: "Invalid due date — use ISO 8601 (e.g. 2026-10-24).",
+      })
+      .optional(),
+    priority: z.union([z.enum(POD_TASK_PRIORITIES), z.null()]).optional(),
   })
   .refine(
     (data) =>
       data.text !== undefined ||
       data.status !== undefined ||
-      data.assigneeUserId !== undefined,
+      data.assigneeUserId !== undefined ||
+      data.dueAt !== undefined ||
+      data.priority !== undefined,
     {
       message:
-        "At least one of text, status, or assigneeUserId must be provided.",
+        "At least one of text, status, assigneeUserId, dueAt, or priority must be provided.",
     }
   );
 
@@ -72,6 +86,14 @@ export const PostPodTaskBodySchema = z.object({
     .max(256, "Text must be at most 256 characters."),
   /** Omit to assign to the current user; pass `null` for unassigned (or the sole assignable member if the pod has exactly one). */
   assigneeUserId: z.union([z.string().min(1), z.null()]).optional(),
+  /** ISO 8601 — either a full datetime or a date (`YYYY-MM-DD`, meaning any time during that day). */
+  dueAt: z
+    .string()
+    .refine((v) => parsePodTaskDueAt(v) !== null, {
+      message: "Invalid due date — use ISO 8601 (e.g. 2026-10-24).",
+    })
+    .optional(),
+  priority: z.enum(POD_TASK_PRIORITIES).optional(),
 });
 
 export interface GetPodTasksResponseBody {

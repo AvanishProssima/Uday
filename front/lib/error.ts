@@ -41,6 +41,7 @@ export type DustErrorCode =
   | "user_already_member"
   | "user_not_found"
   | "user_not_member"
+  | "invalid_due_date"
   | "group_requirements_not_met"
   | "group_not_found"
   // MCP Server errors

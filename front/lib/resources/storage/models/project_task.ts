@@ -10,6 +10,7 @@ import { WorkspaceAwareModel } from "@app/lib/resources/storage/wrappers/workspa
 import type {
   AgentSuggestionStatus,
   PodTaskActorType,
+  PodTaskPriority,
   PodTaskSourceType,
   PodTaskStatus,
 } from "@app/types/project_task";
@@ -85,6 +86,17 @@ const PROJECT_TODO_MODEL_ATTRIBUTES = {
     allowNull: false,
     defaultValue: "todo",
   },
+  dueAt: {
+    type: DataTypes.DATE,
+    allowNull: true,
+    comment:
+      "Deadline for the todo — null when no deadline is set. Date-only inputs resolve to the end of that day UTC.",
+  },
+  priority: {
+    type: DataTypes.STRING,
+    allowNull: true,
+    comment: "Priority of the todo: P0 (highest) to P3 — null when unset.",
+  },
   doneAt: {
     type: DataTypes.DATE,
     allowNull: true,
@@ -147,6 +159,8 @@ export class ProjectTaskModel extends WorkspaceAwareModel<ProjectTaskModel> {
   declare category: "to_do";
   declare text: string;
   declare status: PodTaskStatus;
+  declare dueAt: Date | null;
+  declare priority: PodTaskPriority | null;
   declare doneAt: Date | null;
   declare actorRationale: string | null;
   declare agentInstructions: string | null;
@@ -172,6 +186,12 @@ ProjectTaskModel.init(
       {
         name: "project_todos_ws_space_user_idx",
         fields: ["workspaceId", "spaceId", "userId"],
+        concurrently: true,
+      },
+      {
+        // Deadline scans (agent reminder sweeps over dueWithinHours windows).
+        name: "project_todos_ws_space_due_idx",
+        fields: ["workspaceId", "spaceId", "dueAt"],
         concurrently: true,
       },
       {

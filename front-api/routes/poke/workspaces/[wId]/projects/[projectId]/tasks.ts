@@ -6,15 +6,16 @@ import { apiError, type HandlerResult } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
 import { z } from "zod";
 
-// `ProjectTaskType` declares several `Date` fields (`doneAt`,
+// `ProjectTaskType` declares several `Date` fields (`doneAt`, `dueAt`,
 // `agentSuggestionReviewedAt`, `createdAt`, `updatedAt`). On the wire these
 // JSON-serialize to ISO strings, so the response body overrides those fields
 // as `string`.
 type PokeProjectTaskWireType = Omit<
   PodTaskType,
-  "doneAt" | "agentSuggestionReviewedAt" | "createdAt" | "updatedAt"
+  "doneAt" | "dueAt" | "agentSuggestionReviewedAt" | "createdAt" | "updatedAt"
 > & {
   doneAt: string | null;
+  dueAt: string | null;
   agentSuggestionReviewedAt: string | null;
   createdAt: string;
   updatedAt: string;

@@ -98,6 +98,49 @@ describe("PATCH /api/w/:wId/spaces/:spaceId/project_tasks/:taskId", () => {
     expect(updated.doneAt).toBeNull();
   });
 
+  it("sets and clears dueAt and priority", async () => {
+    const { workspace, user } = await createPrivateApiMockRequest();
+    const project = await SpaceFactory.project(workspace, user.id);
+    const todo = await ProjectTaskFactory.create(workspace, project, {
+      userId: user.id,
+    });
+
+    const setDate = await patchTask(workspace, project.sId, todo.sId, {
+      dueAt: "2026-11-02",
+      priority: "P1",
+    });
+
+    expect(setDate.status).toBe(200);
+    const { task: dated } = await setDate.json();
+    // Date-only values resolve to the end of that day UTC.
+    expect(dated.dueAt).toBe("2026-11-02T23:59:59.999Z");
+    expect(dated.priority).toBe("P1");
+
+    const clearDate = await patchTask(workspace, project.sId, todo.sId, {
+      dueAt: null,
+      priority: null,
+    });
+
+    expect(clearDate.status).toBe(200);
+    const { task: cleared } = await clearDate.json();
+    expect(cleared.dueAt).toBeNull();
+    expect(cleared.priority).toBeNull();
+  });
+
+  it("rejects an invalid dueAt with a 400", async () => {
+    const { workspace, user } = await createPrivateApiMockRequest();
+    const project = await SpaceFactory.project(workspace, user.id);
+    const todo = await ProjectTaskFactory.create(workspace, project, {
+      userId: user.id,
+    });
+
+    const response = await patchTask(workspace, project.sId, todo.sId, {
+      dueAt: "next friday",
+    });
+
+    expect(response.status).toBe(400);
+  });
+
   it("returns 404 for a non-existent todo", async () => {
     const { workspace, user } = await createPrivateApiMockRequest();
     const project = await SpaceFactory.project(workspace, user.id);

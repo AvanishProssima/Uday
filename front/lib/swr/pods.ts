@@ -58,6 +58,7 @@ import type {
 import type { PodMetadataType } from "@app/types/project_metadata";
 import type {
   PodTaskAssigneeType,
+  PodTaskPriority,
   PodTaskStatus,
   PodTaskType,
 } from "@app/types/project_task";
@@ -759,9 +760,14 @@ export function useCreatePodTask({
   return async ({
     text,
     assigneeUserId,
+    dueAt,
+    priority,
   }: {
     text: string;
     assigneeUserId: string | null;
+    /** ISO 8601 — full datetime or `YYYY-MM-DD` (any time during that day). */
+    dueAt?: string;
+    priority?: PodTaskPriority;
   }): Promise<Result<PodTaskType, Error>> => {
     try {
       const res = await clientFetch(
@@ -769,7 +775,7 @@ export function useCreatePodTask({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, assigneeUserId }),
+          body: JSON.stringify({ text, assigneeUserId, dueAt, priority }),
         }
       );
 
@@ -812,6 +818,9 @@ export function useUpdatePodTask({
       text?: string;
       status?: PodTaskStatus;
       assigneeUserId?: string | null;
+      /** ISO 8601 string to set, or `null` to clear. */
+      dueAt?: string | null;
+      priority?: PodTaskPriority | null;
     }
   ): Promise<Result<PodTaskType, Error>> => {
     try {

@@ -39,6 +39,7 @@ import { compareAgentsForSort } from "@app/types/assistant/assistant";
 import {
   POD_TASK_UNASSIGNED_GROUP_KEY,
   type PodTaskAssigneeType,
+  type PodTaskPriority,
   type PodTaskStatus,
   type PodTaskType,
 } from "@app/types/project_task";
@@ -354,7 +355,12 @@ export function usePodTasksPanelState({
   const patchTaskItem = useCallback(
     async (
       taskId: string,
-      updates: { text?: string; assigneeUserId?: string | null }
+      updates: {
+        text?: string;
+        assigneeUserId?: string | null;
+        dueAt?: string | null;
+        priority?: PodTaskPriority | null;
+      }
     ) => {
       const result = await doUpdate(taskId, updates);
       if (result.isErr()) {
@@ -414,10 +420,16 @@ export function usePodTasksPanelState({
   );
 
   const handleAddTask = useCallback(
-    async (text: string, assigneeSId: string | null): Promise<boolean> => {
+    async (
+      text: string,
+      assigneeSId: string | null,
+      options?: { dueAt?: string; priority?: PodTaskPriority }
+    ): Promise<boolean> => {
       const result = await doCreateTask({
         text,
         assigneeUserId: assigneeSId,
+        dueAt: options?.dueAt,
+        priority: options?.priority,
       });
       if (!result.isOk()) {
         return false;

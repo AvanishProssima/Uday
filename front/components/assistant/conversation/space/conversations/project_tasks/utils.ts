@@ -8,6 +8,22 @@ export const DELETE_TASK_CONFIRM_PREVIEW_MAX_CHARS = 200;
 export const NEW_MANUAL_TASK_MAX_CHARS = 256;
 export const MANUAL_ADD_TASK_PLACEHOLDER = "Add a task...";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Local calendar date (YYYY-MM-DD) `days` days from now; the task API reads a
+// date-only dueAt as "any time during that day".
+export function localDueDateInDays(days: number): string {
+  return new Date(Date.now() + days * DAY_MS).toLocaleDateString("en-CA");
+}
+
+/** Quick-set due-date choices shared by the overflow menu and the composer. */
+export const QUICK_DUE_OPTIONS = [
+  { label: "Today", days: 0 },
+  { label: "Tomorrow", days: 1 },
+  { label: "In 3 days", days: 3 },
+  { label: "Next week", days: 7 },
+] as const;
+
 /** Tasks are visually multi-line (soft wrap) but must not contain newline characters. */
 export function stripNewlines(value: string): string {
   return value.replace(/\r\n|\r|\n/g, " ");

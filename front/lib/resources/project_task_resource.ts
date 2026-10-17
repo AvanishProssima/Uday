@@ -51,6 +51,8 @@ export type UpdateBlob = Partial<
     | "userId"
     | "text"
     | "status"
+    | "dueAt"
+    | "priority"
     | "doneAt"
     | "actorRationale"
     | "agentInstructions"
@@ -211,6 +213,8 @@ export class ProjectTaskResource extends BaseResource<ProjectTaskModel> {
       category: this.category,
       text: this.text,
       status: this.status,
+      dueAt: this.dueAt ?? null,
+      priority: this.priority ?? null,
       doneAt: this.doneAt ?? null,
       actorRationale: this.actorRationale ?? null,
       agentInstructions: this.agentInstructions ?? null,
@@ -786,6 +790,8 @@ export class ProjectTaskResource extends BaseResource<ProjectTaskModel> {
       conversationIsRunningAgentLoop: null,
       text: this.text,
       status: this.status,
+      dueAt: this.dueAt,
+      priority: this.priority,
       doneAt: this.doneAt,
       actorRationale: this.actorRationale,
       agentInstructions: this.agentInstructions,
