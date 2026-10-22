@@ -4,12 +4,13 @@ import {
   type PaidPlanTier,
 } from "@app/components/pages/onboarding/SubscriptionPlans";
 import { DontLoseSection } from "@app/components/paywall/DontLoseSection";
+import { UdayLogo } from "@app/components/UdayBrand";
 import { useAuth } from "@app/lib/auth/AuthContext";
 import { useRedirectAwayFromCheckoutIfAlreadyPaid } from "@app/lib/client/subscription";
 import { useSubmitFunction } from "@app/lib/client/utils";
 import { useAppRouter } from "@app/lib/platform";
 import type { BillingPeriod } from "@app/types/plan";
-import { Card, ContentMessage, DustLogo } from "@dust-tt/sparkle";
+import { Card, ContentMessage } from "@dust-tt/sparkle";
 import { useState } from "react";
 
 export function TrialEndedPage() {
@@ -41,7 +42,7 @@ export function TrialEndedPage() {
     <main className="flex min-h-screen flex-col items-center justify-center px-4 py-8">
       {/* Logo and headline */}
       <div className="mb-12 flex flex-col items-center">
-        <DustLogo className="h-8 w-32" />
+        <UdayLogo className="h-8 w-32" />
         <h1 className="mt-4 text-xl font-medium text-foreground">
           Your free trial has ended
         </h1>

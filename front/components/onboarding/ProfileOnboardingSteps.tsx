@@ -1,3 +1,4 @@
+import { UdayLogoSquare } from "@app/components/UdayBrand";
 import type { EmailProviderType } from "@app/lib/utils/email_provider_detection";
 import type { FavoritePlatform } from "@app/types/favorite_platforms";
 import { FAVORITE_PLATFORM_OPTIONS } from "@app/types/favorite_platforms";
@@ -10,7 +11,6 @@ import {
   Card,
   Chip,
   ConfluenceLogo,
-  DustLogoSquare,
   FrontLogo,
   GithubLogo,
   GmailLogo,
@@ -98,7 +98,7 @@ export function UserProfileStep({
     <div className="flex h-full flex-col gap-8 pt-4 md:justify-center md:pt-0">
       <Page.Header
         title={`Hello ${formData.firstName || "there"}!`}
-        icon={() => <DustLogoSquare className="-ml-11 h-10 w-32" />}
+        icon={() => <UdayLogoSquare className="-ml-11 h-10 w-32" />}
       />
       <p className="text-muted-foreground">Let's check a few things.</p>
       {!isAdmin && (

@@ -1,5 +1,6 @@
 import { PhoneNumberCodeInput } from "@app/components/trial/PhoneNumberCodeInput";
 import { PhoneNumberInput } from "@app/components/trial/PhoneNumberInput";
+import { UdayLogoSquare } from "@app/components/UdayBrand";
 import config from "@app/lib/api/config";
 import { useAuth } from "@app/lib/auth/AuthContext";
 import { useIsMetronomeCheckout } from "@app/lib/client/subscription";
@@ -17,7 +18,6 @@ import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
 import {
   ActionSparklesIcon,
   Button,
-  DustLogoSquare,
   Icon,
   Page,
   Spinner,
@@ -481,7 +481,7 @@ function PhoneInputStep({
               <>
                 <Page.Header
                   title="Phone number"
-                  icon={() => <DustLogoSquare className="-ml-11 h-10 w-32" />}
+                  icon={() => <UdayLogoSquare className="-ml-11 h-10 w-32" />}
                 />
                 <p className="-mt-4 text-muted-foreground">
                   To start your free trial, we need to verify your account with
@@ -637,7 +637,7 @@ function CaptchaStep({
           <Page.Vertical sizing="grow" gap="lg">
             <Page.Header
               title="Verify you're human"
-              icon={() => <DustLogoSquare className="-ml-11 h-10 w-32" />}
+              icon={() => <UdayLogoSquare className="-ml-11 h-10 w-32" />}
             />
             <p className="-mt-4 text-muted-foreground">
               A quick check before we send your verification code.

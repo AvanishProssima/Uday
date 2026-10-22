@@ -391,10 +391,47 @@ export async function performLogin(
   return {
     kind: "redirect",
     url: buildPostLoginUrl(
-      targetWorkspace?.sId ?? u.workspaces[0].sId,
+      pickPostLoginWorkspaceId({
+        targetWorkspaceId: targetWorkspace?.sId,
+        sessionOrganizationId: session.organizationId,
+        workspaces: u.workspaces,
+      }),
       redirectOptions
     ),
   };
+}
+
+/**
+ * Pick the workspace a completed login lands on. Priority:
+ * 1. an explicitly resolved target workspace (JWT workspaceId claim, SSO
+ *    enterprise flow, invite/domain join);
+ * 2. the workspace tied to the WorkOS organization the user just
+ *    authenticated into — AuthKit tokens carry no workspace claim of their
+ *    own, so without this an organization switch would silently land on the
+ *    first workspace in the user's list instead of the picked one;
+ * 3. the first workspace in the user's list.
+ */
+export function pickPostLoginWorkspaceId({
+  targetWorkspaceId,
+  sessionOrganizationId,
+  workspaces,
+}: {
+  targetWorkspaceId?: string;
+  sessionOrganizationId?: string | null;
+  workspaces: Pick<LightWorkspaceType, "sId" | "workOSOrganizationId">[];
+}): string {
+  if (targetWorkspaceId) {
+    return targetWorkspaceId;
+  }
+  if (sessionOrganizationId) {
+    const orgWorkspace = workspaces.find(
+      (w) => w.workOSOrganizationId === sessionOrganizationId
+    );
+    if (orgWorkspace) {
+      return orgWorkspace.sId;
+    }
+  }
+  return workspaces[0].sId;
 }
 
 const buildPostLoginUrl = (

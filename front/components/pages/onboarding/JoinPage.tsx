@@ -1,11 +1,11 @@
 import Custom404 from "@app/components/pages/Custom404";
 import OnboardingLayout from "@app/components/sparkle/OnboardingLayout";
+import { UdayLogoSquare } from "@app/components/UdayBrand";
 import { useRequiredPathParam, useSearchParam } from "@app/lib/platform";
 import { useJoinData } from "@app/lib/swr/workspaces";
 import {
   AlertCircle,
   Button,
-  DustLogoSquare,
   Hoverable,
   Icon,
   LogIn01,
@@ -96,7 +96,7 @@ export function JoinPage() {
       <div className="flex h-full flex-col gap-8 pt-4 md:justify-center md:pt-0">
         <Page.Header
           title={`Hello there!`}
-          icon={() => <DustLogoSquare className="-ml-11 h-10 w-32" />}
+          icon={() => <UdayLogoSquare className="-ml-11 h-10 w-32" />}
         />
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">

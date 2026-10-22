@@ -1,17 +1,10 @@
+import { UdayLogoSquare } from "@app/components/UdayBrand";
 import config from "@app/lib/api/config";
 import { getRegionUrl } from "@app/lib/auth/RegionContext";
 import { useUser } from "@app/lib/swr/user";
 import { usePendingInvitations } from "@app/lib/swr/workspaces";
 import type { RegionType } from "@app/types/region";
-import {
-  BarHeader,
-  Button,
-  cn,
-  DustLogoSquare,
-  Icon,
-  Page,
-  Spinner,
-} from "@dust-tt/sparkle";
+import { BarHeader, Button, cn, Icon, Page, Spinner } from "@dust-tt/sparkle";
 import { useCallback } from "react";
 
 export function InviteChoosePage() {
@@ -43,7 +36,7 @@ export function InviteChoosePage() {
       <div className="mx-auto mt-40 flex max-w-2xl flex-col gap-8">
         <div className="flex flex-col gap-2">
           <div className="items-left justify-left flex flex-row">
-            <Icon visual={DustLogoSquare} size="md" />
+            <Icon visual={UdayLogoSquare} size="md" />
           </div>
           <span className="heading-2xl text-foreground">
             Hello {user?.firstName}!

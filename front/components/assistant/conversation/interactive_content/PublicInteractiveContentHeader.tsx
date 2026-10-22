@@ -1,4 +1,5 @@
 import { AppLayoutTitle } from "@app/components/sparkle/AppLayoutTitle";
+import { UdayLogo } from "@app/components/UdayBrand";
 import config from "@app/lib/api/config";
 import { LinkWrapper } from "@app/lib/platform";
 import { TRACKING_AREAS, withTracking } from "@app/lib/tracking";
@@ -6,7 +7,6 @@ import type { UserTypeWithWorkspaces } from "@app/types/user";
 import {
   Button,
   cn,
-  DustLogo,
   MessageCircle01,
   Rocket02,
   SpaceClosed,
@@ -50,7 +50,7 @@ export function PublicInteractiveContentHeader({
             <LinkWrapper
               href={`${staticWebsiteUrl}/home${user ? "" : `?${UTM_PARAM}`}`}
             >
-              <DustLogo className="h-[20px] w-[80px]" />
+              <UdayLogo className="h-[20px] w-[80px]" />
             </LinkWrapper>
           )}
         </div>

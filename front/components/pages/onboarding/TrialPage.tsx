@@ -1,7 +1,8 @@
+import { UdayLogoSquare } from "@app/components/UdayBrand";
 import { useAuth, useFeatureFlags } from "@app/lib/auth/AuthContext";
 import { useAppRouter } from "@app/lib/platform";
 import { useKillSwitches } from "@app/lib/swr/kill";
-import { Button, Check, DustLogoSquare, Icon, Page } from "@dust-tt/sparkle";
+import { Button, Check, Icon, Page } from "@dust-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React from "react";
 
@@ -50,7 +51,7 @@ export function TrialPage() {
             <Page.Vertical sizing="grow" gap="lg">
               <Page.Header
                 title="Get started for free"
-                icon={() => <DustLogoSquare className="-ml-11 h-10 w-32" />}
+                icon={() => <UdayLogoSquare className="-ml-11 h-10 w-32" />}
               />
               <p className="-mt-4 text-muted-foreground">
                 No credit card required · No time limit
@@ -95,7 +96,7 @@ export function TrialPage() {
           <Page.Vertical sizing="grow" gap="lg">
             <Page.Header
               title="Start your free trial"
-              icon={() => <DustLogoSquare className="-ml-11 h-10 w-32" />}
+              icon={() => <UdayLogoSquare className="-ml-11 h-10 w-32" />}
             />
             <p className="-mt-4 text-muted-foreground">
               No credit card required
