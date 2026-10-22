@@ -23,6 +23,7 @@ import type { SessionWithUser } from "@app/lib/iam/provider";
 import { fetchUserFromSession } from "@app/lib/iam/users";
 import { MembershipInvitationResource } from "@app/lib/resources/membership_invitation_resource";
 import { WorkspaceResource } from "@app/lib/resources/workspace_resource";
+import { cacheWithRedis } from "@app/lib/utils/cache";
 import { getStatsDClient } from "@app/lib/utils/statsd";
 import { extractUTMParams } from "@app/lib/utils/utm";
 import { renderLightWorkspaceType } from "@app/lib/workspace";
@@ -204,6 +205,28 @@ app.all("/", validate("param", ParamsSchema), async (ctx) => {
   }
 });
 
+// This route is on the hot path of every org-picker workspace switch, and
+// WorkOS API calls cost ~250ms from this region — so the per-org ACTIVE
+// connection lookup (the getWorkOS TODO, now done) is cached. The value is
+// the active connection id, or null when the org has none (the common
+// case): either way the login URL carries organizationId, so a stale entry
+// only means an SSO org falls back to AuthKit's org-scoped flow until the
+// TTL lapses.
+const getActiveConnectionIdForOrg = cacheWithRedis(
+  async (orgId: string) => {
+    const connections = await getWorkOS().sso.listConnections({
+      organizationId: orgId,
+    });
+    const connection =
+      connections.data.length > 0
+        ? connections.data.find((c) => c.state === "active")
+        : undefined;
+    return connection ? connection.id : null;
+  },
+  (orgId: string) => `workos-active-connection-${orgId}`,
+  { ttlMs: 6 * 60 * 60 * 1000 }
+);
+
 async function handleLogin(ctx: Context) {
   try {
     const query = ctx.req.query();
@@ -231,18 +254,10 @@ async function handleLogin(ctx: Context) {
     if (organizationIdToUse) {
       enterpriseParams.organizationId = organizationIdToUse;
 
-      // TODO(workos): We will want to cache this data
-      const connections = await getWorkOS().sso.listConnections({
-        organizationId: organizationIdToUse,
-      });
-
-      const connection =
-        connections.data.length > 0
-          ? connections.data.find((c) => c.state === "active")
-          : undefined;
-
-      if (connection) {
-        enterpriseParams.connectionId = connection.id;
+      const connectionId =
+        await getActiveConnectionIdForOrg(organizationIdToUse);
+      if (connectionId) {
+        enterpriseParams.connectionId = connectionId;
       }
     }
 

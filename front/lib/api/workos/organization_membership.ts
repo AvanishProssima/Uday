@@ -4,8 +4,14 @@ import { cacheWithRedis, invalidateCacheWithRedis } from "@app/lib/utils/cache";
 
 const MAX_CONCURRENT_WORKOS_FETCH = 10;
 
-// Cache TTL for WorkOS organization memnbership data (1 hour)
-const WORKOS_ORG_CACHE_TTL_MS = 60 * 60 * 1000;
+// Cache TTL for WorkOS organization membership data. WorkOS API calls cost
+// ~250ms from this region and the result feeds GET /api/user (the workspace
+// picker) and every login landing — a cold cache is a visible stall. Our own
+// membership writes invalidate explicitly
+// (invalidateWorkOSOrganizationsCacheForUserId), so a long TTL is safe; the
+// residual risk is a WorkOS-side change (dashboard/SCIM) taking up to 24h to
+// surface.
+const WORKOS_ORG_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 async function findWorkOSOrganizationsForUserIdUncached(userId: string) {
   const response = await getWorkOS().userManagement.listOrganizationMemberships(
