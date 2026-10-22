@@ -359,4 +359,45 @@ describe("MCP Servers Metadata Snapshot", () => {
       }
     }
   });
+
+  it("rides the google_drive provider for every google-family OAuth server", () => {
+    // The gmail OAuth provider's platform_actions flow requires BYOO
+    // client_id/client_secret in extraConfig, which the MCP connect dialog
+    // never sends for internal servers. A google-family server declaring
+    // provider "gmail" therefore cannot be connected as a workspace tool,
+    // and any connect that does succeed loses the server's scope
+    // (google_drive's start() falls back to read-only drive scopes when
+    // extraConfig.scope is absent). google_drive accepts {scope} and the
+    // connect dialog forwards the server's scope as extraConfig.scope —
+    // see gmail/google_calendar metadata for the pattern.
+    for (const serverName of AVAILABLE_INTERNAL_MCP_SERVER_NAMES) {
+      const authorization =
+        INTERNAL_MCP_SERVERS[serverName].metadata.serverInfo.authorization;
+      if (!authorization) {
+        continue;
+      }
+      const scope = "scope" in authorization ? authorization.scope : undefined;
+      const scopeValues = scope?.split(" ") ?? [];
+      const isGoogleFamily = scopeValues.some((scopeValue) =>
+        scopeValue.startsWith("https://www.googleapis.com/")
+      );
+      if (!isGoogleFamily) {
+        continue;
+      }
+      expect(
+        authorization.provider,
+        `${serverName} declares googleapis.com scopes and must ride the google_drive provider (the managed Google OAuth client)`
+      ).toBe("google_drive");
+    }
+
+    // The reported bug: google_sheets declared provider "gmail", so the
+    // consent never carried the spreadsheets scope — list_spreadsheets
+    // (drive.readonly) worked while every write tool 403'd.
+    const sheetsAuthorization =
+      INTERNAL_MCP_SERVERS.google_sheets.metadata.serverInfo.authorization;
+    expect(sheetsAuthorization?.provider).toBe("google_drive");
+    expect(sheetsAuthorization?.scope).toContain(
+      "https://www.googleapis.com/auth/spreadsheets"
+    );
+  });
 });
