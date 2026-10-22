@@ -31,10 +31,13 @@ export const WorkspacePickerRadioGroup = ({
 
   const organizations = user.organizations ?? [];
   // Workspaces reached directly by id. A workspace with a matching WorkOS org
-  // row is switched to through the org login (preserves any SSO enforcement);
-  // every other workspace (e.g. one created through the app's own
-  // create-workspace flow, which has no org until an upgraded plan is
-  // granted) is reached by direct navigation.
+  // row is switched to through the org login ONLY when SSO enforcement makes
+  // the full re-authentication necessary — the AuthKit round trip costs
+  // seconds (hosted login in another region), while workspace access is
+  // resolved from the membership, not from the session's organization. An
+  // org workspace that isn't SSO-enforced is therefore opened directly,
+  // exactly like org-less workspaces created through the app's own
+  // create-workspace flow.
   const orgExternalIds = new Set(
     organizations
       .map((org) => org.externalId)
@@ -42,6 +45,9 @@ export const WorkspacePickerRadioGroup = ({
   );
   const directWorkspaces = (user.workspaces ?? []).filter(
     (ws) => !orgExternalIds.has(ws.sId)
+  );
+  const workspaceBySid = new Map(
+    (user.workspaces ?? []).map((ws) => [ws.sId, ws])
   );
 
   return (
@@ -56,10 +62,15 @@ export const WorkspacePickerRadioGroup = ({
               if (org.externalId && org.externalId !== workspace.sId) {
                 if (onSelectOrganization) {
                   onSelectOrganization(org.id);
-                } else {
+                  return;
+                }
+                const target = workspaceBySid.get(org.externalId);
+                if (!target || target.ssoEnforced) {
                   await router.push(
                     `${config.getApiBaseUrl()}/api/workos/login?organizationId=${org.id}`
                   );
+                } else {
+                  await router.push(`/w/${org.externalId}/`);
                 }
               }
             }}
