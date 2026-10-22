@@ -2,6 +2,65 @@
 
 # Work history
 
+## GOOGLE SHEETS WRITE ACCESS FIXED — root cause: the sheets server metadata declared provider "gmail" (the lone google-family outlier); one-line fix rides google_drive like gmail/calendar; the scope-forwarding machinery was never broken (added 2026-10-22)
+
+**The report**: "Google Sheet integration in the web app only provides read
+access, not write access" — the stage-4 comparative-analyst blocker from
+2026-10-20 (list_spreadsheets OK; create_spreadsheet/update_cells 403; the
+workspace connection held a drive-read-only token).
+
+**Root cause (code-pinned this session; CORRECTS the 10-20 spec's
+suspected direction)**: the scope-forwarding machinery the SCOPE_FIX_PLAN
+wanted to fix (dialog → AuthorizationInfo → extraConfig.scope →
+provider.start()) is CORRECT and deployed since September —
+`MCPServerViewResource.getAuthorization()` overrides the server scope with
+the view's oauthScope (mcp_server_view_resource.ts toJSON), the connect
+dialog forwards `authorization.scope` as extraConfig.scope
+(submitConnectMCPServerDialogForm), the setup route parses extraConfig into
+provider.start(), and the Sep-20 SPA bundle already contains both ends
+(live proof: Gmail's connect works, and the gmail provider THROWS without a
+scope so its flow cannot silently drop one). The actual bug:
+`GOOGLE_SHEETS_SERVER.serverInfo.authorization.provider` declared
+**"gmail"** — the ONLY google-family outlier (gmail, google_calendar,
+google_drive all declare "google_drive"). The gmail provider's
+`isExtraConfigValid(platform_actions)` demands client_id+client_secret
+(BYOO creds) which the connect dialog never sends for internal servers → a
+sheets connect through the canonical dialog could never carry the view's
+sheets scope; the connection that did get created rode google_drive with NO
+extraConfig.scope → google_drive's start() silently fell back to
+drive.metadata.readonly + drive.readonly + drive.labels.readonly → exactly
+the observed signature (drive reads OK, Sheets writes 403). The exact
+click-path that produced the default-scope connection was not pinned (the
+gmail-provider dialog flow 500s at validation before reaching Google);
+irrelevant to the fix — the declaration is what every UI surface derives
+the provider from.
+
+**Fix**: metadata one-liner — provider "gmail" → "google_drive" (the
+managed Google OAuth client: platform_actions + {scope} is valid; start()
+uses extraConfig.scope when present; google_drive/finalize redirect already
+registered on the GCP OAuth client). Regression test added in
+mcp_servers_metadata.test.ts: every internal server declaring
+googleapis.com scopes must ride google_drive, and google_sheets's scope
+must contain the spreadsheets scope.
+
+**Still owed at write time (deploy + heal)**: build-aws on merge →
+deploy_gate.sh deploy front-api front-workers (metadata is compiled into
+both; the stale Sep-20 SPA is FINE — it already forwards scope, proven by
+Gmail) → operator re-connects Google Sheets (consent now requests
+spreadsheets + drive.readonly; expect the known view-flip to
+personal_actions → flip views 274/275 back to platform_actions) → verify
+via tokeninfo that the token carries spreadsheets → create the "IREPS
+Comparative Analysis" sheet. If create_spreadsheet HANGS again (the 10-20
+transport hang), check the Sheets API enable is on GCP project
+1008992785046 specifically.
+
+**Gotchas (new)**: `rg -rn` is replace-mode — hit AGAIN this session, stop
+typing it. On a squashed-history fork, `git log -p --follow` reports
+"Initial commit" for every file — history questions need `git show
+<ref>:<path>` comparisons. `git show origin/main:AGENTS.md` FIRST before
+doc entries: the sheets saga lived on an unmerged docs branch, so the PR
+carries the corrected story standalone.
+
 ## AGENT TRIGGER SCHEDULE GENERATION FIXED — every workspace resolved "fast/small" model picks to unservable providers; lists reordered to LiteLLM-served models, live-probed incl. forced tool call (added 2026-10-13)
 
 **The user's report**: the agent-builder "Create Schedule" form failed on ANY

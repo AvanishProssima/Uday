@@ -335,7 +335,14 @@ export const GOOGLE_SHEETS_SERVER = {
     version: "1.0.0",
     description: "Work with spreadsheet data and tables.",
     authorization: {
-      provider: "gmail" as const,
+      // Must ride google_drive like every other google-family server (gmail,
+      // google_calendar, google_drive): the gmail provider's platform_actions
+      // flow demands client_id/client_secret the connect dialog never sends,
+      // while google_drive accepts {scope} — the connect dialog forwards this
+      // server's scope as extraConfig.scope, so the consent actually requests
+      // the spreadsheets scope. Declaring gmail here silently dropped it and
+      // tokens came back read-only.
+      provider: "google_drive" as const,
       supported_use_cases: ["personal_actions", "platform_actions"] as const,
       scope:
         "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly" as const,
