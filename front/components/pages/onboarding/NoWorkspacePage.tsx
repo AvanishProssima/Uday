@@ -1,17 +1,12 @@
 import Custom404 from "@app/components/pages/Custom404";
+import { UdayLogoSquare } from "@app/components/UdayBrand";
 import { UserMenu } from "@app/components/UserMenu";
 import WorkspacePicker from "@app/components/WorkspacePicker";
 import { useSearchParam } from "@app/lib/platform";
 import { useUser } from "@app/lib/swr/user";
 import { useWorkspaceLookup } from "@app/lib/swr/workspaces";
 import { isDevelopment } from "@app/types/shared/env";
-import {
-  BarHeader,
-  DustLogoSquare,
-  Icon,
-  Page,
-  Spinner,
-} from "@dust-tt/sparkle";
+import { BarHeader, Icon, Page, Spinner } from "@dust-tt/sparkle";
 
 export function NoWorkspacePage() {
   const flow = useSearchParam("flow");
@@ -65,7 +60,7 @@ export function NoWorkspacePage() {
       <div className="mx-auto mt-40 flex max-w-2xl flex-col gap-8">
         <div className="flex flex-col gap-2">
           <div className="items-left justify-left flex flex-row">
-            <Icon visual={DustLogoSquare} size="md" />
+            <Icon visual={UdayLogoSquare} size="md" />
           </div>
           <span className="heading-2xl text-foreground">
             Hello {user?.firstName}!

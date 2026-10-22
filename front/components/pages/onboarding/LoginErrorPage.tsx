@@ -1,6 +1,7 @@
+import { UdayLogoSquare } from "@app/components/UdayBrand";
 import config from "@app/lib/api/config";
 import { LinkWrapper, useSearchParam } from "@app/lib/platform";
-import { Button, DustLogoSquare, Icon, LogIn01, Page } from "@dust-tt/sparkle";
+import { Button, Icon, LogIn01, Page } from "@dust-tt/sparkle";
 
 const defaultErrorMessageClassName = "text-base text-primary-100";
 
@@ -159,7 +160,7 @@ export function LoginErrorPage() {
       <main className="z-10 mx-6">
         <div className="flex h-full flex-col items-center justify-center">
           <div className="flex flex-col items-center gap-6 text-center">
-            <Icon visual={DustLogoSquare} size="lg" />
+            <Icon visual={UdayLogoSquare} size="lg" />
             <div className="flex flex-col items-center gap-6">
               {errorMessage}
             </div>

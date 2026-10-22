@@ -1,4 +1,5 @@
 import { PaymentMethodRow } from "@app/components/checkout/PaymentMethodRow";
+import { UdayLogoSquare } from "@app/components/UdayBrand";
 import config from "@app/lib/api/config";
 import { useWorkspace } from "@app/lib/auth/AuthContext";
 import {
@@ -29,7 +30,6 @@ import {
   Button,
   CheckCircle,
   Chip,
-  DustLogoSquare,
   Icon,
   Input,
   Spinner,
@@ -476,7 +476,7 @@ export function CheckoutPage() {
       {/* Left pane: order summary + coupon */}
       <div className="flex w-1/2 flex-col gap-14 overflow-y-auto bg-muted-background p-24">
         <div>
-          <Icon visual={DustLogoSquare} size="lg" />
+          <Icon visual={UdayLogoSquare} size="lg" />
         </div>
 
         <div className="flex flex-col gap-11">

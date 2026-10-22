@@ -1,7 +1,8 @@
+import { UdayLogoSquare } from "@app/components/UdayBrand";
 import config from "@app/lib/api/config";
 import { useSearchParam } from "@app/lib/platform";
 import { PRODUCT_NAME } from "@app/lib/product";
-import { Button, DustLogoSquare, Icon, Page, Spinner } from "@dust-tt/sparkle";
+import { Button, Icon, Page, Spinner } from "@dust-tt/sparkle";
 import { useEffect, useRef, useState } from "react";
 
 const VALIDATION_STATUSES = [
@@ -75,7 +76,7 @@ function ConfirmView({ token }: ConfirmViewProps) {
       <main className="z-10 mx-6">
         <div className="flex h-screen flex-col items-center justify-center">
           <div className="flex flex-col items-center gap-6 text-center">
-            <Icon visual={DustLogoSquare} size="lg" />
+            <Icon visual={UdayLogoSquare} size="lg" />
             <div className="flex flex-col items-center gap-4">
               <Page.Header
                 title={<span className="text-primary-100">Processing...</span>}
@@ -148,7 +149,7 @@ function ResultView({ status, conversationId, workspaceId }: ResultViewProps) {
       <main className="z-10 mx-6">
         <div className="flex h-screen flex-col items-center justify-center">
           <div className="flex flex-col items-center gap-6 text-center">
-            <Icon visual={DustLogoSquare} size="lg" />
+            <Icon visual={UdayLogoSquare} size="lg" />
             <div className="flex flex-col items-center gap-4">
               <Page.Header title={<span className={color}>{title}</span>} />
               <p className="text-base text-primary-100">{message}</p>
@@ -204,7 +205,7 @@ function ErrorView({ errorType }: ErrorViewProps) {
       <main className="z-10 mx-6">
         <div className="flex h-screen flex-col items-center justify-center">
           <div className="flex flex-col items-center gap-6 text-center">
-            <Icon visual={DustLogoSquare} size="lg" />
+            <Icon visual={UdayLogoSquare} size="lg" />
             <div className="flex flex-col items-center gap-4">
               <Page.Header
                 title={<span className="text-warning-500">{title}</span>}
