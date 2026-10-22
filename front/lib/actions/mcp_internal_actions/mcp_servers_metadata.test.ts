@@ -377,9 +377,9 @@ describe("MCP Servers Metadata Snapshot", () => {
         continue;
       }
       const scope = "scope" in authorization ? authorization.scope : undefined;
-      const scopes = scope?.split(" ") ?? [];
-      const isGoogleFamily = scopes.some((scope) =>
-        scope.startsWith("https://www.googleapis.com/")
+      const scopeValues = scope?.split(" ") ?? [];
+      const isGoogleFamily = scopeValues.some((scopeValue) =>
+        scopeValue.startsWith("https://www.googleapis.com/")
       );
       if (!isGoogleFamily) {
         continue;
@@ -388,10 +388,6 @@ describe("MCP Servers Metadata Snapshot", () => {
         authorization.provider,
         `${serverName} declares googleapis.com scopes and must ride the google_drive provider (the managed Google OAuth client)`
       ).toBe("google_drive");
-      expect(
-        scopes.length,
-        `${serverName} must declare at least one OAuth scope`
-      ).toBeGreaterThan(0);
     }
 
     // The reported bug: google_sheets declared provider "gmail", so the
