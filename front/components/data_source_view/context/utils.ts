@@ -15,7 +15,7 @@ import type {
 } from "@app/types/data_source_view";
 import { assertNever } from "@app/types/shared/utils/assert_never";
 import type { SpaceType } from "@app/types/space";
-import { Folder } from "@dust-tt/sparkle";
+import { Folder } from "@uday-tt/sparkle";
 
 export function pathToString(path: string[]): string {
   return path.join("/");

@@ -4,8 +4,8 @@ import { useGroups, useUpdateGroupSpendLimit } from "@app/lib/swr/groups";
 import type { GroupSpendLimit } from "@app/types/api/groups/spend_limit";
 import { CAP_ELIGIBLE_GROUP_KINDS } from "@app/types/groups";
 import type { LightWorkspaceType } from "@app/types/user";
-import { DataTable, InputWithSave, Spinner, Users01 } from "@dust-tt/sparkle";
 import type { CellContext, ColumnDef } from "@tanstack/react-table";
+import { DataTable, InputWithSave, Spinner, Users01 } from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 interface GroupsUsageTableProps {

@@ -75,4 +75,4 @@ jobs:
         run: cargo test --all
 
       - name: Build Docker image
-        run: docker build -f dockerfiles/egress-proxy.Dockerfile -t dust-egress-proxy-ci .
+        run: docker build -f dockerfiles/egress-proxy.Dockerfile -t uday-egress-proxy-ci .

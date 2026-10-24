@@ -1,7 +1,7 @@
 import { HomeTrustedMarqueeCompact } from "@marketing/components/home/content/Product/HomeTrustedSection";
 import { PageMetadata } from "@marketing/components/home/PageMetadata";
 import { PublicWebsiteLogo } from "@marketing/components/home/PublicWebsiteLogo";
-import { Button, Download01 } from "@dust-tt/sparkle";
+import { Button, Download01 } from "@uday-tt/sparkle";
 import Image from "next/image";
 
 // Ungated public endpoint that streams the canonical PDF as an attachment (see
@@ -9,23 +9,23 @@ import Image from "next/image";
 const EBOOK_DOWNLOAD_URL =
   "/m/api/home/ebook/ai-enterprise-playbook?download=1";
 
-// Dust contact / demo request form.
+// Uday contact / demo request form.
 const BOOK_DEMO_URL = "/home/contact";
 
 // Standalone page: rendered bare, without LandingLayout, so there is no nav,
-// footer, or cookie/promo banner — just the Dust logo and the ebook hero.
+// footer, or cookie/promo banner — just the Uday logo and the ebook hero.
 // biome-ignore lint/plugin/nextjsPageComponentNaming: pre-existing
 export default function EbookDownload() {
   return (
     <>
       <PageMetadata
-        title="The Multiplayer AI Playbook | Dust"
-        description="Download the AI Enterprise Playbook for free. A leader's guide to building, deploying, and scaling AI agents, based on insights from 100+ companies using Dust."
+        title="The Multiplayer AI Playbook | Uday"
+        description="Download the AI Enterprise Playbook for free. A leader's guide to building, deploying, and scaling AI agents, based on insights from 100+ companies using Uday."
         pathname="/home/landing/ebook-download"
       />
 
       <div className="flex min-h-screen w-full flex-col bg-background font-sans">
-        {/* Dust logo */}
+        {/* Uday logo */}
         <div className="flex w-full justify-center pt-12 pb-2">
           <PublicWebsiteLogo />
         </div>
@@ -43,7 +43,7 @@ export default function EbookDownload() {
                 </h1>
                 <p className="copy-lg max-w-[520px] text-pretty leading-[1.55] text-muted-foreground">
                   A leader&apos;s guide to building your AI Operator workforce,
-                  based on insights from 100+ companies using Dust.
+                  based on insights from 100+ companies using Uday.
                 </p>
                 <HomeTrustedMarqueeCompact />
                 <div className="flex flex-wrap gap-3">

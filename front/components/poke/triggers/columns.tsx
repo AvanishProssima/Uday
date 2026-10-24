@@ -6,8 +6,8 @@ import { describeScheduleConfig } from "@app/lib/utils/schedule_description";
 import type { LightAgentConfigurationType } from "@app/types/assistant/agent";
 import type { TriggerType } from "@app/types/assistant/triggers";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Chip, IconButton, LinkWrapper, Trash01 } from "@dust-tt/sparkle";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Chip, IconButton, LinkWrapper, Trash01 } from "@uday-tt/sparkle";
 
 type TriggerDisplayType = TriggerWithProviderType;
 

@@ -1,8 +1,8 @@
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
-import type { GetDataSourcesResponseType } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { withSpace } from "@front-api/middlewares/with_space";
+import type { GetDataSourcesResponseType } from "@uday-tt/client";
 
 import checkUpsertQueue from "./[dsId]/check_upsert_queue";
 import documents from "./[dsId]/documents";

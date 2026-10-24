@@ -2,8 +2,8 @@ import { PokeColumnSortableHeader } from "@app/components/poke/PokeColumnSortabl
 import { TYPE_COLORS } from "@app/components/workspace/CreditsList";
 import type { PokeCreditType } from "@app/types/api/poke/credits";
 import { dateToHumanReadable } from "@app/types/shared/utils/date_utils";
-import { Chip } from "@dust-tt/sparkle";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Chip } from "@uday-tt/sparkle";
 
 export function formatMicroUsdToUsd(microUsdAmount: number): string {
   return `$${(microUsdAmount / 1_000_000).toFixed(2)}`;

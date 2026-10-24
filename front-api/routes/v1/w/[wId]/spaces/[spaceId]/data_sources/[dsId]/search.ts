@@ -4,12 +4,12 @@ import {
 } from "@app/lib/api/data_sources";
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
 import { assertNever } from "@app/types/shared/utils/assert_never";
-import type { DataSourceSearchResponseType } from "@dust-tt/client";
-import { DataSourceSearchQuerySchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type { DataSourceSearchResponseType } from "@uday-tt/client";
+import { DataSourceSearchQuerySchema } from "@uday-tt/client";
 import { z } from "zod";
 import { fromError } from "zod-validation-error";
 

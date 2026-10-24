@@ -14,8 +14,8 @@ import {
   renderEmail as renderDefaultEmail,
 } from "@app/lib/notifications/email-templates/default";
 import { usePokePageMetadata } from "@app/poke/swr/currentPage";
-import { Button, Input, TextArea } from "@dust-tt/sparkle";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Button, Input, TextArea } from "@uday-tt/sparkle";
 import type { JSONSchema7 } from "json-schema";
 import { useEffect, useMemo, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";

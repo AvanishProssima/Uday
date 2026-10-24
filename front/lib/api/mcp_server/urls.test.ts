@@ -13,9 +13,9 @@ const API_BASE_URL = "https://api.prossimatech.com";
 
 function setApiBaseUrl(url: string | undefined) {
   if (url === undefined) {
-    delete process.env.NEXT_PUBLIC_DUST_API_URL;
+    delete process.env.NEXT_PUBLIC_UDAY_API_URL;
   } else {
-    process.env.NEXT_PUBLIC_DUST_API_URL = url;
+    process.env.NEXT_PUBLIC_UDAY_API_URL = url;
   }
 }
 
@@ -43,13 +43,13 @@ describe("MCP OAuth URL builders", () => {
       setApiBaseUrl(API_BASE_URL);
       // The SPA origin serves index.html for these paths; if the resource
       // server URL ever points there again, MCP clients get HTML (F6).
-      process.env.DUST_CLIENT_FACING_URL = "https://uday.prossimatech.com";
+      process.env.UDAY_CLIENT_FACING_URL = "https://uday.prossimatech.com";
       try {
         expect(getMcpResourceServerUrl()).not.toContain(
           "uday.prossimatech.com"
         );
       } finally {
-        delete process.env.DUST_CLIENT_FACING_URL;
+        delete process.env.UDAY_CLIENT_FACING_URL;
       }
     });
 

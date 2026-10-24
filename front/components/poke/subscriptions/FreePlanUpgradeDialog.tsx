@@ -11,6 +11,7 @@ import type { FreePlanUpgradeFormType } from "@app/types/plan";
 import { FreePlanUpgradeFormSchema, isCreditPricedPlan } from "@app/types/plan";
 import { removeNulls } from "@app/types/shared/utils/general";
 import type { WorkspaceType } from "@app/types/user";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Button,
   Dialog,
@@ -22,8 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
   Spinner,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 

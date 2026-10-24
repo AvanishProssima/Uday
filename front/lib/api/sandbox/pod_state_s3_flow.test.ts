@@ -32,7 +32,7 @@ vi.mock(import("@app/lib/api/sandbox/s3/token"), async (importOriginal) => {
 
 // Hermeticity: bucket/region/KMS come from config modules that CACHE env
 // reads process-wide, and the default vitest config's globalSetup pre-sets
-// DUST_PRIVATE_UPLOADS_BUCKET to a different value — env ??= here would
+// UDAY_PRIVATE_UPLOADS_BUCKET to a different value — env ??= here would
 // lose both races (globalSetup set it first; a sibling suite may have warmed
 // the cache). Mock the two config modules instead of touching process.env.
 vi.mock("@app/lib/file_storage/config", () => ({
@@ -234,9 +234,9 @@ describe("pod-state S3 arm flow (E5)", () => {
     // strictly precedes the restore, which precedes the daemon start.
     const indexOf = (needle: string) =>
       calls.findIndex((c) => c.includes(needle));
-    const install = indexOf("/usr/bin/install -d -o dust-state");
-    const awsConfigStage = indexOf("dust-litestream-state/aws-config");
-    const credsStage = indexOf("dust-litestream-state/creds.json");
+    const install = indexOf("/usr/bin/install -d -o uday-state");
+    const awsConfigStage = indexOf("uday-litestream-state/aws-config");
+    const credsStage = indexOf("uday-litestream-state/creds.json");
     const etcConfig = indexOf("/etc/litestream.yml");
     const restore = indexOf("litestream restore");
     const start = indexOf("systemctl start litestream");
@@ -261,7 +261,7 @@ describe("pod-state S3 arm flow (E5)", () => {
     // The restore rides the staged shared config via PATHS in argv.
     const restoreCommand = calls.find((c) => c.includes("litestream restore"));
     expect(restoreCommand).toContain(
-      "AWS_CONFIG_FILE=/run/dust-litestream-state/aws-config"
+      "AWS_CONFIG_FILE=/run/uday-litestream-state/aws-config"
     );
     expect(restoreCommand).toContain(
       "s3://test-private-uploads/w/ws1/pods/spc1/state/chat.db?region=ap-southeast-2"
@@ -344,7 +344,7 @@ describe("pod-state S3 arm flow (E5)", () => {
     expect(result.isOk()).toBe(true);
     expect(mockMintSandboxMountSession).not.toHaveBeenCalled();
     const calls = renderedCalls(sandbox);
-    expect(calls.some((c) => c.includes("/run/dust-litestream-state"))).toBe(
+    expect(calls.some((c) => c.includes("/run/uday-litestream-state"))).toBe(
       false
     );
     expect(calls.some((c) => c.includes("/etc/litestream.yml"))).toBe(false);
@@ -367,7 +367,7 @@ describe("pod-state S3 arm flow (E5)", () => {
     // Refresh sequence ran: staging present, daemon restarted, liveness
     // verified — and the FUSE statfs probe is GONE on this arm.
     expect(
-      calls.some((c) => c.includes("/run/dust-litestream-state/creds.json"))
+      calls.some((c) => c.includes("/run/uday-litestream-state/creds.json"))
     ).toBe(true);
     expect(calls.some((c) => c.includes("systemctl restart"))).toBe(true);
     expect(calls.some((c) => c.includes("systemctl is-active"))).toBe(true);

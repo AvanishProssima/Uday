@@ -966,12 +966,12 @@ describe("GroupResource", () => {
       expect(members).toEqual([]);
     });
 
-    it("coexists with a provisioned dust-builders group", async () => {
+    it("coexists with a provisioned uday-builders group", async () => {
       const provisionedGroup = await GroupResource.makeNew({
         name: BUILDER_GROUP_NAME,
         workspaceId: workspace.id,
         kind: "provisioned",
-        workOSGroupId: "workos-group-dust-builders",
+        workOSGroupId: "workos-group-uday-builders",
       });
 
       await GroupResource.syncBuilderGroupMembership({

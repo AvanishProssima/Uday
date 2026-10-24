@@ -14,7 +14,7 @@ import {
   Icon,
   Rocket02,
   Users01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useRef } from "react";
 
 export interface EnterpriseChoiceModalProps {

@@ -29,8 +29,8 @@ const CareersMenuConfig: MenuConfig = {
       isExternal: true,
     },
     {
-      title: "Why Dust?",
-      href: "/blog/why-dust",
+      title: "Why Uday?",
+      href: "/blog/why-uday",
     },
   ],
 };
@@ -40,17 +40,17 @@ const SocialMenuConfig: MenuConfig = {
   items: [
     {
       title: "X",
-      href: "https://x.com/DustHQ",
+      href: "https://x.com/UdayHQ",
       isExternal: true,
     },
     {
       title: "LinkedIn",
-      href: "https://www.linkedin.com/company/dust-tt/",
+      href: "https://www.linkedin.com/company/uday-tt/",
       isExternal: true,
     },
     {
       title: "YouTube",
-      href: "https://www.youtube.com/@dust-tt",
+      href: "https://www.youtube.com/@uday-tt",
       isExternal: true,
     },
   ],
@@ -75,7 +75,7 @@ const LegalMenuConfig: MenuConfig = {
     },
     {
       title: "Trust Center",
-      href: "https://trust.dust.com",
+      href: "https://trust.uday.com",
       isExternal: true,
     },
     {
@@ -91,32 +91,32 @@ const LegalMenuConfig: MenuConfig = {
   ],
 };
 
-const IndustriesMenuConfig: MenuConfig = {
-  title: "Industries",
+const InudayriesMenuConfig: MenuConfig = {
+  title: "Inudayries",
   items: [
     {
       title: "B2B SaaS",
-      href: "/home/industry/b2b-saas",
+      href: "/home/inudayry/b2b-saas",
     },
     {
       title: "Consulting",
-      href: "/home/industry/consulting",
+      href: "/home/inudayry/consulting",
     },
     {
       title: "Financial Services",
-      href: "/home/industry/financial-services",
+      href: "/home/inudayry/financial-services",
     },
     {
       title: "Insurance",
-      href: "/home/industry/insurance",
+      href: "/home/inudayry/insurance",
     },
     {
       title: "Marketplaces",
-      href: "/home/industry/marketplace",
+      href: "/home/inudayry/marketplace",
     },
     {
       title: "Retail & E-commerce",
-      href: "/home/industry/retail-ecommerce",
+      href: "/home/inudayry/retail-ecommerce",
     },
   ],
 };
@@ -177,14 +177,14 @@ const SolutionsMenuConfig: MenuConfig = {
       title: "",
     },
     {
-      title: IndustriesMenuConfig.title,
+      title: InudayriesMenuConfig.title,
     },
-    IndustriesMenuConfig.items[0],
-    IndustriesMenuConfig.items[1],
-    IndustriesMenuConfig.items[2],
-    IndustriesMenuConfig.items[3],
-    IndustriesMenuConfig.items[4],
-    IndustriesMenuConfig.items[5],
+    InudayriesMenuConfig.items[0],
+    InudayriesMenuConfig.items[1],
+    InudayriesMenuConfig.items[2],
+    InudayriesMenuConfig.items[3],
+    InudayriesMenuConfig.items[4],
+    InudayriesMenuConfig.items[5],
   ],
 };
 
@@ -193,20 +193,20 @@ const DevelopersMenuConfig: MenuConfig = {
   items: [
     {
       title: "Developer Platform",
-      href: "/home/solutions/dust-platform",
+      href: "/home/solutions/uday-platform",
     },
     {
-      title: "Dust for Engineers",
+      title: "Uday for Engineers",
       href: "/home/solutions/engineering",
     },
     {
       title: "Platform Documentation",
-      href: "https://docs.dust.tt",
+      href: "https://uday.prossimatech.com",
       isExternal: true,
     },
     {
       title: "Github Repo",
-      href: "https://github.com/dust-tt/dust",
+      href: "https://github.com/prossima-ai/Beta-App-ProssimaAI",
       isExternal: true,
     },
   ],
@@ -239,12 +239,12 @@ const BuildMenuConfig: MenuConfig = {
   items: [
     {
       title: "Get Started ",
-      href: "https://docs.dust.tt/docs/intro",
+      href: "https://uday.prossimatech.com/docs/intro",
       isExternal: true,
     },
     {
       title: "Guides & Tutorials",
-      href: "https://docs.dust.tt/docs/use-cases",
+      href: "https://uday.prossimatech.com/docs/use-cases",
       isExternal: true,
     },
     {
@@ -259,17 +259,17 @@ const ExploreMenuConfig: MenuConfig = {
   items: [
     {
       title: "Blog",
-      href: "https://dust.tt/blog",
+      href: "https://uday.prossimatech.com/blog",
       isExternal: true,
     },
     {
       title: "Online Events",
-      href: "https://app.getcontrast.io/dust",
+      href: "https://app.getcontrast.io/uday",
       isExternal: true,
     },
     {
       title: "Events",
-      href: "https://lu.ma/dust",
+      href: "https://lu.ma/uday",
       isExternal: true,
     },
     {
@@ -284,7 +284,7 @@ const ConnectMenuConfig: MenuConfig = {
   items: [
     {
       title: "Slack Community",
-      href: "https://dust-community.tightknit.community/join",
+      href: "https://uday-community.tightknit.community/join",
       isExternal: true,
     },
 
@@ -459,22 +459,22 @@ export const menuConfig: DocsConfig = {
       items: [
         {
           title: "Slack Community",
-          href: "https://dust-community.tightknit.community/join",
+          href: "https://uday-community.tightknit.community/join",
           isExternal: true,
         },
         {
           title: "X",
-          href: "https://x.com/DustHQ",
+          href: "https://x.com/UdayHQ",
           isExternal: true,
         },
         {
           title: "LinkedIn",
-          href: "https://www.linkedin.com/company/dust-tt/",
+          href: "https://www.linkedin.com/company/uday-tt/",
           isExternal: true,
         },
         {
           title: "YouTube",
-          href: "https://www.youtube.com/@dust-tt",
+          href: "https://www.youtube.com/@uday-tt",
           isExternal: true,
         },
       ],
@@ -494,7 +494,7 @@ export const menuConfig: DocsConfig = {
         },
         {
           title: "Trust Center",
-          href: "https://trust.dust.com",
+          href: "https://trust.uday.com",
           isExternal: true,
         },
         {

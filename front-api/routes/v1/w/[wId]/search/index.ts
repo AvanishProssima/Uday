@@ -7,13 +7,13 @@ import type { SearchWarningCode } from "@app/types/core/core_api";
 import type { DataSourceType } from "@app/types/data_source";
 import type { DataSourceViewType } from "@app/types/data_source_view";
 import { isString } from "@app/types/shared/utils/general";
-import type { PostWorkspaceSearchResponseBodyType } from "@dust-tt/client";
-import { SearchRequestBodySchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import { setSSEHeaders } from "@front-api/middlewares/streaming";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type { PostWorkspaceSearchResponseBodyType } from "@uday-tt/client";
+import { SearchRequestBodySchema } from "@uday-tt/client";
 import { stream } from "hono/streaming";
 import { fromError } from "zod-validation-error";
 

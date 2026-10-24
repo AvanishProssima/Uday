@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import type { MouseEvent } from "react";
 import { useEffect, useState } from "react";

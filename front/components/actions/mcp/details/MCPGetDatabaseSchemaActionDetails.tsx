@@ -17,7 +17,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
   Table,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 export function MCPGetDatabaseSchemaActionDetails({
   toolOutput,

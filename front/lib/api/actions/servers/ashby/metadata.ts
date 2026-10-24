@@ -276,7 +276,7 @@ export const ASHBY_SERVER = {
       "Access and manage Ashby ATS (applicant tracking system) data for recruiting: candidates, job postings, interview feedback, referrals, and hiring.",
     authorization: null,
     icon: "AshbyLogo",
-    documentationUrl: "https://docs.dust.tt/docs/ashby-mcp",
+    documentationUrl: "https://uday.prossimatech.com/docs/ashby-mcp",
   },
   tools: ASHBY_TOOLS_METADATA,
 } as const satisfies ServerMetadata;

@@ -6,9 +6,9 @@ import type { PokeConversationsFetchProps } from "@app/poke/swr/conversation";
 import { usePokeConversations } from "@app/poke/swr/conversation";
 import type { ConversationWithoutContentType } from "@app/types/assistant/conversation";
 import type { LightWorkspaceType } from "@app/types/user";
-import { IconButton, LinkWrapper } from "@dust-tt/sparkle";
 import { ArrowsUpDownIcon } from "@heroicons/react/20/solid";
 import type { ColumnDef } from "@tanstack/react-table";
+import { IconButton, LinkWrapper } from "@uday-tt/sparkle";
 
 interface SelfImprovingSkillsConversationDataTableProps {
   owner: LightWorkspaceType;

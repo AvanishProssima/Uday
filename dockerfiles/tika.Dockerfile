@@ -1,5 +1,5 @@
 # Phase D2 close-out (#104) — Apache Tika thin build (the 8th ECR component,
-# dust/tika).
+# uday/tika).
 #
 # Deliberately THIN, mirroring dockerfiles/litellm.Dockerfile: pin the
 # upstream image by digest — nothing to bake, no config. Tika serves the

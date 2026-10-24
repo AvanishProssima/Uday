@@ -30,7 +30,7 @@ import {
   LinkExternal01,
   type MenuItem,
   Trash01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import capitalize from "lodash/capitalize";
 import type { MouseEvent as ReactMouseEvent, RefObject } from "react";
 import React, { useCallback, useImperativeHandle, useState } from "react";

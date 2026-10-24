@@ -61,8 +61,8 @@ async function backfillDataSource(
     execute,
     logger.child({
       slackConfig,
-      projectId: frontDataSource.dustAPIProjectId,
-      dataSourceId: frontDataSource.dustAPIDataSourceId,
+      projectId: frontDataSource.udayAPIProjectId,
+      dataSourceId: frontDataSource.udayAPIDataSourceId,
     })
   );
 }
@@ -121,8 +121,8 @@ async function backfillChannels(
       //      AND ds.project = :projectId;`, // leverages the index (ds, node_id)
       //   {
       //     replacements: {
-      //       dataSourceId: frontDataSource.dustAPIDataSourceId,
-      //       projectId: frontDataSource.dustAPIProjectId,
+      //       dataSourceId: frontDataSource.udayAPIDataSourceId,
+      //       projectId: frontDataSource.udayAPIProjectId,
       //       nodeIds,
       //     },
       //     type: QueryTypes.SELECT,

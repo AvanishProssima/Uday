@@ -8,7 +8,7 @@ import {
   CitationTitle,
   Icon,
   Table,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 export function MCPDataWarehousesBrowseDetails({
   toolOutput,

@@ -32,7 +32,7 @@ import {
   Input,
   LinkWrapper,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { ChevronLeft, ChevronRight, UsersIcon } from "lucide-react";
 import moment from "moment";
 import type { ChangeEvent } from "react";
@@ -50,7 +50,7 @@ const PLAN_TYPE_FILTER_LABELS: Record<PokePlanTypeFilter, string> = {
   business: "Business",
   free: "Free",
   friends_and_family: "Friends & Family",
-  dust: "Uday",
+  uday: "Uday",
 };
 
 interface WorkspaceListProps {

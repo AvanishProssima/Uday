@@ -20,30 +20,30 @@ import {
  * Contract suite for {@link StorageBackend}. Parametrized over both backends
  * (GCS and S3) so a behavior drift between them fails here.
  *
- * Running against a real bucket is OPT-IN: set DUST_TEST_STORAGE_BACKEND=gcs|s3
+ * Running against a real bucket is OPT-IN: set UDAY_TEST_STORAGE_BACKEND=gcs|s3
  * plus the backend's bucket + creds env. Without it, the suite skips except for
  * the always-on structural / type-conformance checks.
  *
  * IMPORTANT — every live command below MUST pass
  * `--config vitest.storage.config.mjs`. The default vite.config.mjs runs
  * vite.globalSetup.ts, which requires a test database, runs migrations, and
- * REPLACES process.env — dropping the DUST_TEST_* / AWS_* inputs and stubbing
- * DUST_UPLOAD_BUCKET / DUST_PRIVATE_UPLOADS_BUCKET to fake names — so a live
+ * REPLACES process.env — dropping the UDAY_TEST_* / AWS_* inputs and stubbing
+ * UDAY_UPLOAD_BUCKET / UDAY_PRIVATE_UPLOADS_BUCKET to fake names — so a live
  * run under the default config either fails to boot or validates nothing.
  *
  * Single bucket, GCS:
- *   DUST_TEST_STORAGE_BACKEND=gcs DUST_TEST_STORAGE_BUCKET=<bucket> \
+ *   UDAY_TEST_STORAGE_BACKEND=gcs UDAY_TEST_STORAGE_BUCKET=<bucket> \
  *   SERVICE_ACCOUNT=<path-or-json> \
  *   npx vitest --config vitest.storage.config.mjs --run lib/file_storage/backend.test.ts
  *
  * Single bucket, S3:
- *   DUST_TEST_STORAGE_BACKEND=s3 DUST_TEST_STORAGE_BUCKET=<bucket> \
+ *   UDAY_TEST_STORAGE_BACKEND=s3 UDAY_TEST_STORAGE_BUCKET=<bucket> \
  *   AWS_REGION=<region> AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... \
  *   npx vitest --config vitest.storage.config.mjs --run lib/file_storage/backend.test.ts
  *
  * C6 multi-bucket reachability smoke (S3-only — see the block below):
  *   STORAGE_BACKEND=s3 \
- *   DUST_TEST_STORAGE_BUCKETS=<the 8 configured front buckets, comma-separated> \
+ *   UDAY_TEST_STORAGE_BUCKETS=<the 8 configured front buckets, comma-separated> \
  *   AWS_REGION=<region> AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... \
  *   npx vitest --config vitest.storage.config.mjs --run lib/file_storage/backend.test.ts
  */
@@ -59,10 +59,10 @@ function getStorageContractTestConfig(): {
 } {
   return {
     backend: EnvironmentConfig.getOptionalEnvVariable(
-      "DUST_TEST_STORAGE_BACKEND"
+      "UDAY_TEST_STORAGE_BACKEND"
     ),
     bucket: EnvironmentConfig.getOptionalEnvVariable(
-      "DUST_TEST_STORAGE_BUCKET"
+      "UDAY_TEST_STORAGE_BUCKET"
     ),
   };
 }
@@ -81,7 +81,7 @@ const itLive = CAN_RUN_SINGLE ? it : it.skip;
 function makeBackend(): StorageBackend {
   if (BUCKET === undefined) {
     throw new Error(
-      "DUST_TEST_STORAGE_BUCKET is required for the single-bucket live suite"
+      "UDAY_TEST_STORAGE_BUCKET is required for the single-bucket live suite"
     );
   }
   if (BACKEND === "gcs") {
@@ -91,7 +91,7 @@ function makeBackend(): StorageBackend {
     return new S3StorageBackend(BUCKET);
   }
   throw new Error(
-    `DUST_TEST_STORAGE_BACKEND=${BACKEND ?? "<unset>"} (expected gcs|s3)`
+    `UDAY_TEST_STORAGE_BACKEND=${BACKEND ?? "<unset>"} (expected gcs|s3)`
   );
 }
 
@@ -512,39 +512,39 @@ describe.skipIf(!CAN_RUN_SINGLE)(
 //   getters (source of truth) and built through getBucketInstance (the real
 //   factory), so a green run covers exactly the application's configured
 //   buckets — never arbitrary or unrelated ones.
-// - DUST_TEST_STORAGE_BUCKETS is purely an explicit opt-in plus a
+// - UDAY_TEST_STORAGE_BUCKETS is purely an explicit opt-in plus a
 //   set-equality cross-check (exactly eight, non-blank, no duplicates, diff on
 //   mismatch). Keeping it as an opt-in matters: the bucket getters alone would
-//   fire live AWS calls on any machine that happens to have the DUST_*_BUCKET
+//   fire live AWS calls on any machine that happens to have the UDAY_*_BUCKET
 //   vars set. Any opted-in misconfiguration FAILS the suite — never skips —
 //   so a run cannot silently under-cover C6.
 const FRONT_BUCKET_SOURCES: readonly {
   envVar: string;
   get: () => string;
 }[] = [
-  { envVar: "DUST_UPLOAD_BUCKET", get: storageConfig.getPublicUploadBucket },
+  { envVar: "UDAY_UPLOAD_BUCKET", get: storageConfig.getPublicUploadBucket },
   {
-    envVar: "DUST_PRIVATE_UPLOADS_BUCKET",
+    envVar: "UDAY_PRIVATE_UPLOADS_BUCKET",
     get: storageConfig.getPrivateUploadsBucket,
   },
   {
-    envVar: "DUST_UPSERT_QUEUE_BUCKET",
+    envVar: "UDAY_UPSERT_QUEUE_BUCKET",
     get: storageConfig.getUpsertQueueBucket,
   },
   {
-    envVar: "DUST_DATA_SOURCES_BUCKET",
-    get: storageConfig.getDustDataSourcesBucket,
+    envVar: "UDAY_DATA_SOURCES_BUCKET",
+    get: storageConfig.getUdayDataSourcesBucket,
   },
   {
-    envVar: "DUST_WEBHOOK_REQUESTS_BUCKET",
+    envVar: "UDAY_WEBHOOK_REQUESTS_BUCKET",
     get: storageConfig.getWebhookRequestsBucket,
   },
-  { envVar: "DUST_LLM_TRACES_BUCKET", get: storageConfig.getLLMTracesBucket },
+  { envVar: "UDAY_LLM_TRACES_BUCKET", get: storageConfig.getLLMTracesBucket },
   {
-    envVar: "DUST_POKE_USER_CONFIG_BUCKET",
+    envVar: "UDAY_POKE_USER_CONFIG_BUCKET",
     get: storageConfig.getPokeUserConfigBucket,
   },
-  { envVar: "DUST_TABLES_BUCKET", get: storageConfig.getDustTablesBucket },
+  { envVar: "UDAY_TABLES_BUCKET", get: storageConfig.getUdayTablesBucket },
 ];
 
 type MultiBucketSmokeConfig =
@@ -570,14 +570,14 @@ function parseMultiBucketSmokeConfig(args: {
   if (requested.some((s) => s.length === 0)) {
     return {
       kind: "error",
-      reason: `DUST_TEST_STORAGE_BUCKETS has blank entries: "${rawRequested}"`,
+      reason: `UDAY_TEST_STORAGE_BUCKETS has blank entries: "${rawRequested}"`,
     };
   }
   const requestedDups = findDuplicates(requested);
   if (requestedDups.length > 0) {
     return {
       kind: "error",
-      reason: `DUST_TEST_STORAGE_BUCKETS has duplicate entries: ${requestedDups.join(", ")}`,
+      reason: `UDAY_TEST_STORAGE_BUCKETS has duplicate entries: ${requestedDups.join(", ")}`,
     };
   }
   if (appBackend !== "s3") {
@@ -600,7 +600,7 @@ function parseMultiBucketSmokeConfig(args: {
   if (missing.length > 0 || unexpected.length > 0) {
     return {
       kind: "error",
-      reason: `DUST_TEST_STORAGE_BUCKETS does not match the 8 configured front buckets — missing: [${missing.join(", ")}] unexpected: [${unexpected.join(", ")}]`,
+      reason: `UDAY_TEST_STORAGE_BUCKETS does not match the 8 configured front buckets — missing: [${missing.join(", ")}] unexpected: [${unexpected.join(", ")}]`,
     };
   }
   // Sets are equal (8 unique on both sides): return the getter order so the
@@ -625,7 +625,7 @@ function findDuplicates(values: readonly string[]): string[] {
 // var is unset, and a machine that never opted in must not crash this file.
 function resolveMultiBucketSmokeConfig(): MultiBucketSmokeConfig {
   const rawRequested = EnvironmentConfig.getOptionalEnvVariable(
-    "DUST_TEST_STORAGE_BUCKETS"
+    "UDAY_TEST_STORAGE_BUCKETS"
   );
   if (rawRequested === undefined) {
     return { kind: "off" };
@@ -637,7 +637,7 @@ function resolveMultiBucketSmokeConfig(): MultiBucketSmokeConfig {
     } catch (err) {
       return {
         kind: "error",
-        reason: `DUST_TEST_STORAGE_BUCKETS is set (opted in) but ${source.envVar} is not configured: ${normalizeError(err).message}`,
+        reason: `UDAY_TEST_STORAGE_BUCKETS is set (opted in) but ${source.envVar} is not configured: ${normalizeError(err).message}`,
       };
     }
   }
@@ -682,7 +682,7 @@ describe("multi-bucket smoke config validator (credential-free)", () => {
     }
   };
 
-  it("is off when DUST_TEST_STORAGE_BUCKETS is unset", () => {
+  it("is off when UDAY_TEST_STORAGE_BUCKETS is unset", () => {
     expect(parse(undefined)).toEqual({ kind: "off" });
   });
 
@@ -836,19 +836,19 @@ describe.skipIf(MULTI_SMOKE.kind === "off")(
 
 // Cross-backend copy: the portable fetch+save fallback is what makes the storage
 // layer work across the GCS→S3 migration. These run only when BOTH a GCS and an
-// S3 bucket are configured (DUST_TEST_GCS_BUCKET + DUST_TEST_S3_BUCKET plus the
+// S3 bucket are configured (UDAY_TEST_GCS_BUCKET + UDAY_TEST_S3_BUCKET plus the
 // S3 creds); they exercise the copyProtocol-mismatch branch of copyFile that
 // the single-backend live suite above does not reach.
 //
-//   DUST_TEST_GCS_BUCKET=<gcs-bucket> SERVICE_ACCOUNT=<gcs-key> \
-//   DUST_TEST_S3_BUCKET=<s3-bucket> AWS_REGION=<region> \
+//   UDAY_TEST_GCS_BUCKET=<gcs-bucket> SERVICE_ACCOUNT=<gcs-key> \
+//   UDAY_TEST_S3_BUCKET=<s3-bucket> AWS_REGION=<region> \
 //   AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... \
 //   npx vitest --config vitest.storage.config.mjs --run lib/file_storage/backend.test.ts
 const GCS_LIVE_BUCKET = EnvironmentConfig.getOptionalEnvVariable(
-  "DUST_TEST_GCS_BUCKET"
+  "UDAY_TEST_GCS_BUCKET"
 );
 const S3_LIVE_BUCKET = EnvironmentConfig.getOptionalEnvVariable(
-  "DUST_TEST_S3_BUCKET"
+  "UDAY_TEST_S3_BUCKET"
 );
 const CAN_RUN_CROSS_COPY =
   GCS_LIVE_BUCKET !== undefined && S3_LIVE_BUCKET !== undefined;

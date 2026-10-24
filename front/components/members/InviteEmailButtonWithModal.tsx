@@ -47,7 +47,7 @@ import {
   InfoCircle,
   Plus,
   TextArea,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { mutate } from "swr";

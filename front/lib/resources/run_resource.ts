@@ -158,13 +158,13 @@ export class RunResource extends BaseResource<RunModel> {
     return runs.map((r) => new this(this.model, r.get()));
   }
 
-  static async listByDustRunIds(
+  static async listByUdayRunIds(
     auth: Authenticator,
-    { dustRunIds }: { dustRunIds: string[] }
+    { udayRunIds }: { udayRunIds: string[] }
   ) {
     const runs = await this.model.findAll({
       where: {
-        dustRunId: { [Op.in]: dustRunIds },
+        udayRunId: { [Op.in]: udayRunIds },
         workspaceId: auth.getNonNullableWorkspace().id,
       },
     });
@@ -175,18 +175,18 @@ export class RunResource extends BaseResource<RunModel> {
   // Tag an agent-loop execution's runs with their runKey so credit cost can be
   // ceiled per execution group (matching the Metronome billing partition).
   // Idempotent: a finalize retry recomputes the same key for the same runIds.
-  static async setRunKeyForDustRunIds(
+  static async setRunKeyForUdayRunIds(
     auth: Authenticator,
-    { dustRunIds, runKey }: { dustRunIds: string[]; runKey: string }
+    { udayRunIds, runKey }: { udayRunIds: string[]; runKey: string }
   ): Promise<void> {
-    if (dustRunIds.length === 0) {
+    if (udayRunIds.length === 0) {
       return;
     }
     await this.model.update(
       { runKey },
       {
         where: {
-          dustRunId: { [Op.in]: dustRunIds },
+          udayRunId: { [Op.in]: udayRunIds },
           workspaceId: auth.getNonNullableWorkspace().id,
         },
       }
@@ -236,13 +236,13 @@ export class RunResource extends BaseResource<RunModel> {
     }));
   }
 
-  static async fetchByDustRunId(
+  static async fetchByUdayRunId(
     auth: Authenticator,
-    { dustRunId }: { dustRunId: string }
+    { udayRunId }: { udayRunId: string }
   ): Promise<RunResource | null> {
     const run = await this.model.findOne({
       where: {
-        dustRunId,
+        udayRunId,
         workspaceId: auth.getNonNullableWorkspace().id,
       },
     });

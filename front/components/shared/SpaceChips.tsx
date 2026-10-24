@@ -1,6 +1,6 @@
 import { getSpaceIcon, getSpaceName } from "@app/lib/spaces";
 import type { SpaceType } from "@app/types/space";
-import { Chip } from "@dust-tt/sparkle";
+import { Chip } from "@uday-tt/sparkle";
 
 interface SpaceChipsProps {
   spaces: SpaceType[];

@@ -52,7 +52,7 @@ import {
   Users01,
   User01,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AgentBuilderView } from "../components/AgentBuilderView";

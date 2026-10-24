@@ -1,13 +1,13 @@
-# LiteLLM proxy configuration for routing Dust's existing model families
+# LiteLLM proxy configuration for routing Uday's existing model families
 # (Anthropic Claude, Mistral, DeepSeek) through Amazon Bedrock.
 #
-# The proxy exposes one OpenAI-compatible /v1/chat/completions endpoint. Dust
+# The proxy exposes one OpenAI-compatible /v1/chat/completions endpoint. Uday
 # adds a single OpenAI-shaped client (LiteLLMStream) that points at it. LiteLLM
 # translates each request to the family-specific Bedrock InvokeModel/Converse
 # body shape and normalizes tool-calling via Converse.
 #
-# `model_name` (the alias) MUST match the Dust model id exactly, so the
-# LiteLLMStream `modelToHostModel` can stay identity. The Dust client sends the
+# `model_name` (the alias) MUST match the Uday model id exactly, so the
+# LiteLLMStream `modelToHostModel` can stay identity. The Uday client sends the
 # bare model id (e.g. "claude-sonnet-5"); LiteLLM resolves the alias here to the
 # Bedrock model id below.
 #

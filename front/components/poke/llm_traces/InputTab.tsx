@@ -13,13 +13,13 @@ import type {
 } from "@app/types/assistant/generation";
 import { isTextContent } from "@app/types/assistant/generation";
 import { isString } from "@app/types/shared/utils/general";
+import { JsonViewer } from "@textea/json-viewer";
 import {
   Chip,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@dust-tt/sparkle";
-import { JsonViewer } from "@textea/json-viewer";
+} from "@uday-tt/sparkle";
 import type { ComponentProps } from "react";
 
 interface ContentArrayViewProps {

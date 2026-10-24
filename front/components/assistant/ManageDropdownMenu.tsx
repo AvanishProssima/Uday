@@ -13,7 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Robot,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface ManageDropdownMenuProps {

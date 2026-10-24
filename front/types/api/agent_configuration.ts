@@ -91,8 +91,8 @@ const ProjectConfigurationSchema = z.object({
 
 // Actions
 
-const DustAppRunActionConfigurationSchema = z.object({
-  type: z.literal("dust_app_run_configuration"),
+const UdayAppRunActionConfigurationSchema = z.object({
+  type: z.literal("uday_app_run_configuration"),
   appWorkspaceId: z.string(),
   appId: z.string(),
 });
@@ -132,9 +132,9 @@ const MCPServerActionConfigurationSchema = z.object({
       z.null(),
     ])
   ),
-  dustAppConfiguration: DustAppRunActionConfigurationSchema.nullable(),
+  udayAppConfiguration: UdayAppRunActionConfigurationSchema.nullable(),
   secretName: z.string().nullable(),
-  dustProject: ProjectConfigurationSchema.nullable(),
+  udayProject: ProjectConfigurationSchema.nullable(),
 });
 
 const ModelConfigurationSchema = z

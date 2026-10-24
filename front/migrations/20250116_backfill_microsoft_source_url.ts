@@ -24,7 +24,7 @@ async function backfillDataSource(
   const rows: { id: number }[] = await coreSequelize.query(
     `SELECT id FROM data_sources WHERE data_source_id = :dataSourceId;`,
     {
-      replacements: { dataSourceId: frontDataSource.dustAPIDataSourceId },
+      replacements: { dataSourceId: frontDataSource.udayAPIDataSourceId },
       type: QueryTypes.SELECT,
     }
   );

@@ -4,99 +4,99 @@ import { withSuspense } from "@spa/app/routes/withSuspense";
 import type { RouteObject } from "react-router-dom";
 
 const AnalyticsPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/workspace/AnalyticsPage"),
+  () => import("@uday-tt/front/components/pages/workspace/AnalyticsPage"),
   "AnalyticsPage"
 );
 const APIKeysPage = withSuspense(
   () =>
-    import("@dust-tt/front/components/pages/workspace/developers/APIKeysPage"),
+    import("@uday-tt/front/components/pages/workspace/developers/APIKeysPage"),
   "APIKeysPage"
 );
 const CreditsUsagePage = withSuspense(
   () =>
     import(
-      "@dust-tt/front/components/pages/workspace/developers/CreditsUsagePage"
+      "@uday-tt/front/components/pages/workspace/developers/CreditsUsagePage"
     ),
   "CreditsUsagePage"
 );
 const ProvidersPage = withSuspense(
   () =>
     import(
-      "@dust-tt/front/components/pages/workspace/developers/ProvidersPage"
+      "@uday-tt/front/components/pages/workspace/developers/ProvidersPage"
     ),
   "ProvidersPage"
 );
 const SecretsPage = withSuspense(
   () =>
-    import("@dust-tt/front/components/pages/workspace/developers/SecretsPage"),
+    import("@uday-tt/front/components/pages/workspace/developers/SecretsPage"),
   "SecretsPage"
 );
 const SandboxPage = withSuspense(
   () =>
-    import("@dust-tt/front/components/pages/workspace/developers/SandboxPage"),
+    import("@uday-tt/front/components/pages/workspace/developers/SandboxPage"),
   "SandboxPage"
 );
 const SelfImprovingSkillsPage = withSuspense(
   () =>
     import(
-      "@dust-tt/front/components/pages/workspace/developers/SelfImprovingSkillsPage"
+      "@uday-tt/front/components/pages/workspace/developers/SelfImprovingSkillsPage"
     ),
   "SelfImprovingSkillsPage"
 );
 const MembersPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/workspace/MembersPage"),
+  () => import("@uday-tt/front/components/pages/workspace/MembersPage"),
   "MembersPage"
 );
 const WorkspaceIdentityProvisioningPage = withSuspense(
   () =>
     import(
-      "@dust-tt/front/components/pages/workspace/WorkspaceIdentityProvisioningPage.js"
+      "@uday-tt/front/components/pages/workspace/WorkspaceIdentityProvisioningPage.js"
     ),
   "WorkspaceIdentityProvisioningPage"
 );
 const ManageSubscriptionPage = withSuspense(
   () =>
     import(
-      "@dust-tt/front/components/pages/workspace/subscription/ManageSubscriptionPage"
+      "@uday-tt/front/components/pages/workspace/subscription/ManageSubscriptionPage"
     ),
   "ManageSubscriptionPage"
 );
 const SubscriptionPage = withSuspense(
   () =>
     import(
-      "@dust-tt/front/components/pages/workspace/subscription/SubscriptionPage"
+      "@uday-tt/front/components/pages/workspace/subscription/SubscriptionPage"
     ),
   "SubscriptionPage"
 );
 const WorkspaceSettingsPage = withSuspense(
   () =>
-    import("@dust-tt/front/components/pages/workspace/WorkspaceSettingsPage"),
+    import("@uday-tt/front/components/pages/workspace/WorkspaceSettingsPage"),
   "WorkspaceSettingsPage"
 );
 const WorkspaceBrandingPage = withSuspense(
   () =>
-    import("@dust-tt/front/components/pages/workspace/WorkspaceBrandingPage"),
+    import("@uday-tt/front/components/pages/workspace/WorkspaceBrandingPage"),
   "WorkspaceBrandingPage"
 );
 const ModelProvidersPage = withSuspense(
   () =>
     import(
-      "@dust-tt/front/components/pages/workspace/model_providers/ModelProvidersPage"
+      "@uday-tt/front/components/pages/workspace/model_providers/ModelProvidersPage"
     ),
   "ModelProvidersPage"
 );
 const UsagePage = withSuspense(
-  () => import("@dust-tt/front/components/pages/workspace/UsagePage"),
+  () => import("@uday-tt/front/components/pages/workspace/UsagePage"),
   "UsagePage"
 );
 const BillingPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/workspace/billing/BillingPage"),
+  () => import("@uday-tt/front/components/pages/workspace/billing/BillingPage"),
   "BillingPage"
 );
 const GovernancePage = withSuspense(
   () =>
     import(
-      "@dust-tt/front/components/pages/workspace/governance/GovernancePage"
+      "@uday-tt/front/components/pages/workspace/governance/GovernancePage"
     ),
   "GovernancePage"
 );

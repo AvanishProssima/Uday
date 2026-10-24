@@ -300,9 +300,9 @@ describe("matchPayload", () => {
         },
       },
       repository: {
-        name: "dust",
+        name: "uday",
         owner: {
-          login: "dust-tt",
+          login: "uday-tt",
         },
       },
     };

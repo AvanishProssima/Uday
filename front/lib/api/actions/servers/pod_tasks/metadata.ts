@@ -4,7 +4,7 @@ import {
   PodTasksCreateTasksInputSchema,
   PodTasksUpdateTasksInputSchema,
 } from "@app/lib/api/actions/servers/pod_tasks/types";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import { z } from "zod";
 
 export const POD_TASKS_SERVER_NAME = "pod_tasks" as const;
@@ -52,8 +52,8 @@ export const POD_TASKS_TOOLS_METADATA = [
             "excluded). Results are sorted by earliest deadline. Use for deadline " +
             "checks, e.g. 48 for a two-day heads-up scan."
         ),
-      dustPod: ConfigurableToolInputSchemas[
-        INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
+      udayPod: ConfigurableToolInputSchemas[
+        INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
       ]
         .optional()
         .describe(
@@ -113,8 +113,8 @@ export const POD_TASKS_TOOLS_METADATA = [
         .describe(
           "Optional additional instructions appended to the kickoff message sent to the selected agent."
         ),
-      dustPod: ConfigurableToolInputSchemas[
-        INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
+      udayPod: ConfigurableToolInputSchemas[
+        INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
       ]
         .optional()
         .describe(

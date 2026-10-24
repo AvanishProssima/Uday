@@ -4,31 +4,31 @@ import { withSuspense } from "@spa/app/routes/withSuspense";
 import type { RouteObject } from "react-router-dom";
 
 const DataSourceViewPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/DataSourceViewPage"),
+  () => import("@uday-tt/front/components/pages/spaces/DataSourceViewPage"),
   "DataSourceViewPage"
 );
 const SpaceActionsPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/SpaceActionsPage"),
+  () => import("@uday-tt/front/components/pages/spaces/SpaceActionsPage"),
   "SpaceActionsPage"
 );
 const SpaceAppsListPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/SpaceAppsListPage"),
+  () => import("@uday-tt/front/components/pages/spaces/SpaceAppsListPage"),
   "SpaceAppsListPage"
 );
 const SpaceCategoryPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/SpaceCategoryPage"),
+  () => import("@uday-tt/front/components/pages/spaces/SpaceCategoryPage"),
   "SpaceCategoryPage"
 );
 const SpacePage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/SpacePage"),
+  () => import("@uday-tt/front/components/pages/spaces/SpacePage"),
   "SpacePage"
 );
 const SpacesRedirectPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/SpacesRedirectPage"),
+  () => import("@uday-tt/front/components/pages/spaces/SpacesRedirectPage"),
   "SpacesRedirectPage"
 );
 const SpaceTriggersPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/SpaceTriggersPage"),
+  () => import("@uday-tt/front/components/pages/spaces/SpaceTriggersPage"),
   "SpaceTriggersPage"
 );
 
@@ -43,7 +43,7 @@ export const spacesRoutes: RouteObject[] = [
         element: <SpaceActionsPage />,
       },
       {
-        element: <RequireFeatureFlagLayout flag="legacy_dust_apps" />,
+        element: <RequireFeatureFlagLayout flag="legacy_uday_apps" />,
         children: [{ path: "categories/apps", element: <SpaceAppsListPage /> }],
       },
       {

@@ -75,7 +75,7 @@ export const ROLE_REGISTRY: Record<
   models_tier: {
     use: { verbs: ["use"], levels: ["instance"] },
   },
-  dust_app: {
+  uday_app: {
     admin: { verbs: ["admin"], levels: ["type"] },
   },
 };
@@ -196,7 +196,7 @@ export function workspacePermissionsFromGrants(
     billing: new Set(),
     security: new Set(),
     models_tier: new Set(),
-    dust_app: new Set(),
+    uday_app: new Set(),
   };
 
   for (const { grantType, resourceType } of grants) {

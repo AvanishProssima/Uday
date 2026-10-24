@@ -504,7 +504,7 @@
  *               fileId:
  *                 type: string
  *                 nullable: true
- *                 description: Dust file id for DB-backed files, or null for path-backed files.
+ *                 description: Uday file id for DB-backed files, or null for path-backed files.
  *               filePath:
  *                 type: string
  *                 description: Canonical scoped path for path-backed files.
@@ -1059,9 +1059,9 @@
  *           nullable: true
  *         assistantDefaultSelected:
  *           type: boolean
- *         dustAPIProjectId:
+ *         udayAPIProjectId:
  *           type: string
- *         dustAPIDataSourceId:
+ *         udayAPIDataSourceId:
  *           type: string
  *         connectorId:
  *           type: string
@@ -1681,7 +1681,7 @@
  *               fileId:
  *                 type: string
  *                 nullable: true
- *                 description: Dust file id for DB-backed files, or null for path-backed files.
+ *                 description: Uday file id for DB-backed files, or null for path-backed files.
  *               filePath:
  *                 type: string
  *                 description: Canonical scoped path for path-backed files.

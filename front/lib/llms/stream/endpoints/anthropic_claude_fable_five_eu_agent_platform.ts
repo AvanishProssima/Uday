@@ -1,8 +1,8 @@
-import { WithDustClaudeFableFiveConfig } from "@app/lib/llms/providers/anthropic/models/claude_fable_five";
-import { defineDustStreamEndpoint } from "@app/lib/llms/stream/dust_stream_endpoint";
+import { WithUdayClaudeFableFiveConfig } from "@app/lib/llms/providers/anthropic/models/claude_fable_five";
+import { defineUdayStreamEndpoint } from "@app/lib/llms/stream/uday_stream_endpoint";
 import { AnthropicClaudeFableFiveEuropeAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_fable_five_eu_agent_platform";
 
-export class DustAnthropicClaudeFableFiveEuropeAgentPlatformStream extends WithDustClaudeFableFiveConfig(
+export class UdayAnthropicClaudeFableFiveEuropeAgentPlatformStream extends WithUdayClaudeFableFiveConfig(
   AnthropicClaudeFableFiveEuropeAgentPlatformStream
 ) {
   static readonly endpointFilter = {
@@ -22,4 +22,4 @@ export class DustAnthropicClaudeFableFiveEuropeAgentPlatformStream extends WithD
   };
 }
 
-defineDustStreamEndpoint(DustAnthropicClaudeFableFiveEuropeAgentPlatformStream);
+defineUdayStreamEndpoint(UdayAnthropicClaudeFableFiveEuropeAgentPlatformStream);

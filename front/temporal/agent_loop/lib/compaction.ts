@@ -7,9 +7,9 @@ import { renderConversationAsText } from "@app/lib/api/assistant/conversation/re
 import { PREVIOUS_INTERACTIONS_TO_PRESERVE } from "@app/lib/api/assistant/conversation_rendering";
 import { isProviderWhitelistedForAuth } from "@app/lib/api/assistant/models";
 import { publishConversationEvent } from "@app/lib/api/assistant/streaming/events";
-import { DustFileSystem } from "@app/lib/api/file_system/dust_file_system";
-import type { DustFileSystemError } from "@app/lib/api/file_system/types";
+import type { UdayFileSystemError } from "@app/lib/api/file_system/types";
 import { conversationScopedPath } from "@app/lib/api/file_system/types";
+import { UdayFileSystem } from "@app/lib/api/file_system/uday_file_system";
 import type { Authenticator } from "@app/lib/auth";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
 import logger from "@app/logger/logger";
@@ -134,7 +134,7 @@ async function createCompactionHistoryFile(
     compactionMessage: CompactionMessageType;
     renderedMessages: string;
   }
-): Promise<Result<FileSystemFileEntry, DustFileSystemError>> {
+): Promise<Result<FileSystemFileEntry, UdayFileSystemError>> {
   const generatedAt = new Date();
   const relativeFilePath = `history/${formatCompactionHistoryTimestamp(generatedAt)}-compaction-${compactionMessage.sId}.history`;
   const metadataLines = [
@@ -147,7 +147,7 @@ async function createCompactionHistoryFile(
     "",
   ];
 
-  const fsResult = await DustFileSystem.forConversation(
+  const fsResult = await UdayFileSystem.forConversation(
     auth,
     targetConversation
   );

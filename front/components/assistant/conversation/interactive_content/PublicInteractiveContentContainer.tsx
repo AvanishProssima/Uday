@@ -4,7 +4,7 @@ import { UnsupportedContentRenderer } from "@app/components/assistant/conversati
 import Custom404 from "@app/components/pages/Custom404";
 import { usePublicFrame } from "@app/lib/swr/frames";
 import { frameContentType, frameSlideshowContentType } from "@app/types/files";
-import { Spinner } from "@dust-tt/sparkle";
+import { Spinner } from "@uday-tt/sparkle";
 
 interface PublicInteractiveContentContainerProps {
   shareToken: string;

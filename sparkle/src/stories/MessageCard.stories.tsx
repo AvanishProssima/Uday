@@ -43,9 +43,9 @@ const meta: Meta<typeof MessageCard> = {
   args: {
     haveImage: true,
     imageSrc:
-      "https://blog.dust.tt/content/images/size/w2000/2025/05/cover.jpg",
-    announcementTitle: "New on Dust",
-    announcementMessage: "Create interactive content with Dust Shareables",
+      "https://uday.prossimatech.com/content/images/size/w2000/2025/05/cover.jpg",
+    announcementTitle: "New on Uday",
+    announcementMessage: "Create interactive content with Uday Shareables",
     dismissible: true,
     onDismiss: () => {
       alert("Dismiss clicked!");

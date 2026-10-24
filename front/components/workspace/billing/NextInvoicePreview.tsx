@@ -14,6 +14,7 @@ import {
 } from "@app/lib/metronome/setup_common";
 import { useMetronomeInvoiceLines } from "@app/lib/swr/workspaces";
 import { formatTimestampToFriendlyDate } from "@app/lib/utils";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
   Avatar,
   ChevronDown,
@@ -21,8 +22,7 @@ import {
   cn,
   DataTable,
   Spinner,
-} from "@dust-tt/sparkle";
-import type { ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 import { useState } from "react";
 import { useSubscriptionContext } from "./SubscriptionContext";

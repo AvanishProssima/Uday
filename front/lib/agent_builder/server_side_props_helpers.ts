@@ -140,8 +140,8 @@ async function getMCPServerActionConfiguration(
       )
     : null;
 
-  builderAction.configuration.dustAppConfiguration =
-    action.dustAppConfiguration;
+  builderAction.configuration.udayAppConfiguration =
+    action.udayAppConfiguration;
 
   builderAction.configuration.childAgentId = action.childAgentId;
 
@@ -153,7 +153,7 @@ async function getMCPServerActionConfiguration(
   builderAction.configuration.additionalConfiguration =
     action.additionalConfiguration;
   builderAction.configuration.secretName = action.secretName;
-  builderAction.configuration.dustProject = action.dustProject;
+  builderAction.configuration.udayProject = action.udayProject;
 
   return { ...builderAction, id: action.sId };
 }

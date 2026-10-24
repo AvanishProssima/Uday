@@ -5,7 +5,7 @@ export function makePodConfigurationURI(
   workspaceId: string,
   podId: string
 ): string {
-  return `pod://dust/w/${workspaceId}/pods/${podId}`;
+  return `pod://uday/w/${workspaceId}/pods/${podId}`;
 }
 
 export type PodConfigInfo = {

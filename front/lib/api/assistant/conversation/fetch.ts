@@ -45,7 +45,7 @@ import {
   ConversationForDataSourceSyncSchema,
   type ConversationForDataSourceSyncType,
   // biome-ignore lint/plugin/enforceClientTypesInPublicApi: useful to convert for sync
-} from "@dust-tt/client";
+} from "@uday-tt/client";
 import { Op, type WhereOptions } from "sequelize";
 
 // Helper type to map viewType to the correct message type

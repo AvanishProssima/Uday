@@ -1,9 +1,9 @@
 import { getMembers } from "@app/lib/api/workspace";
-import type { ListMemberEmailsResponseType } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import { ensureIsSystemKey } from "@front-api/middlewares/ensure_role";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type { ListMemberEmailsResponseType } from "@uday-tt/client";
 import { z } from "zod";
 
 const QuerySchema = z.object({

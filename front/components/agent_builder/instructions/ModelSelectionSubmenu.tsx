@@ -28,7 +28,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   Icon,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import { Fragment, useState } from "react";
 import { useController } from "react-hook-form";

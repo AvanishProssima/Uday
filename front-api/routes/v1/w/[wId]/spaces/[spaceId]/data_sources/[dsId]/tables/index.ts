@@ -6,18 +6,18 @@ import { generateRandomModelSId } from "@app/lib/resources/string_ids_server";
 import { cleanTimestamp } from "@app/lib/utils/timestamps";
 import logger from "@app/logger/logger";
 import { CoreAPI } from "@app/types/core/core_api";
-import type {
-  ListTablesResponseType,
-  UpsertTableResponseType,
-} from "@dust-tt/client";
-import {
-  DUST_TABLE_MIME_TYPE,
-  UpsertDatabaseTableRequestSchema,
-} from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type {
+  ListTablesResponseType,
+  UpsertTableResponseType,
+} from "@uday-tt/client";
+import {
+  UDAY_TABLE_MIME_TYPE,
+  UpsertDatabaseTableRequestSchema,
+} from "@uday-tt/client";
 import { z } from "zod";
 
 import tId from "./[tId]";
@@ -190,8 +190,8 @@ app.get(
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
 
     const tablesRes = await coreAPI.getTables({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
     });
 
     if (tablesRes.isErr()) {
@@ -341,7 +341,7 @@ app.post(
           },
         });
       }
-      mimeType = DUST_TABLE_MIME_TYPE;
+      mimeType = UDAY_TABLE_MIME_TYPE;
     }
     // If the title is provided, we use it.
     // Otherwise, we default to either:
@@ -419,8 +419,8 @@ app.post(
 
     // Enforce that the table is a parent of itself by default.
     const upsertRes = await coreAPI.upsertTable({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       tableId,
       name,
       description,

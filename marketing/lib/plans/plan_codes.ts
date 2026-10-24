@@ -16,7 +16,7 @@ export const PRO_PLAN_SEAT_39_CODE = "PRO_PLAN_SEAT_39";
 export const CREDIT_PRICED_BUSINESS_PLAN_CODE = "CP_BUSINESS_PLAN";
 export const CREDIT_PRICED_FREE_PLAN_CODE = "CP_FREE_PLAN";
 export const CREDIT_PRICED_ENTERPRISE_DEFAULT_PLAN_CODE = "CP_ENT_DEFAULT_PLAN";
-export const CREDIT_PRICED_DUST_COMPANY_PLAN_CODE = "CP_DUST_COMPANY";
+export const CREDIT_PRICED_UDAY_COMPANY_PLAN_CODE = "CP_UDAY_COMPANY";
 
 // BYOK plan:
 export const FREE_BYOK_TRANSITIONING_PLAN_CODE = "FREE_BYOK_TRANSITIONING";
@@ -27,8 +27,8 @@ export const FREE_BYOK_PLAN_CODE = "FREE_BYOK";
  */
 export const ENT_PLAN_FAKE_CODE = "ENT_PLAN_FAKE_CODE";
 
-// Dust's own workspace plan.
-export const DUST_COMPANY_PLAN_CODE = "DUST_COMPANY";
+// Uday's own workspace plan.
+export const UDAY_COMPANY_PLAN_CODE = "UDAY_COMPANY";
 
 /** Plan codes excluded from reinforcement-related batch operations. */
 export const REINFORCEMENT_EXCLUDED_PLAN_CODES = new Set([
@@ -43,9 +43,9 @@ export const isCreditPricedPlanPrefix = (planCode: string) =>
 export const isEnterprisePlanPrefix = (planCode: string) =>
   planCode.startsWith("ENT_") || planCode.startsWith("CP_ENT_");
 
-export const isDustCompanyPlan = (planCode: string) =>
-  planCode === DUST_COMPANY_PLAN_CODE ||
-  planCode === CREDIT_PRICED_DUST_COMPANY_PLAN_CODE;
+export const isUdayCompanyPlan = (planCode: string) =>
+  planCode === UDAY_COMPANY_PLAN_CODE ||
+  planCode === CREDIT_PRICED_UDAY_COMPANY_PLAN_CODE;
 
 // If the plan code starts with PRO_, it's a pro plan
 export const isProPlanPrefix = (planCode: string) =>
@@ -70,7 +70,7 @@ export const isFreePlan = (planCode: string) =>
 export const isFreeTrialPhonePlan = (planCode: string) =>
   planCode === FREE_TRIAL_PHONE_PLAN_CODE;
 
-// Early plan when anyone could create a dust account
+// Early plan when anyone could create a uday account
 export const isOldFreePlan = (planCode: string) =>
   planCode === FREE_TEST_PLAN_CODE;
 
@@ -132,7 +132,7 @@ export function getPlanDefaultPoolLimitAwuCredits(
 }
 
 /**
- * `isUpgraded` returns true if the plan has access to all features of Dust, including large
+ * `isUpgraded` returns true if the plan has access to all features of Uday, including large
  * language models (meaning it's either a paid plan or free plan with (eg friends and family, or
  * free trial plan)).
  *

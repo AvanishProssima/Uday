@@ -125,7 +125,7 @@ export const SwitchContractBodySchema = z.object({
   // Optional recurring free AWU credit grant, applied as a contract-level
   // (non-seat) `add_recurring_credits` edit rather than baked into a
   // package — e.g. the Partner Demo shared monthly pool
-  // (dust-tt/decisions#937). Usable with any package/tier; recurs monthly,
+  // (uday-tt/decisions#937). Usable with any package/tier; recurs monthly,
   // for the life of the contract (no end date). Unlike `initialCredits`,
   // this is a pure credit grant with no invoice, so no Stripe customer is
   // required.

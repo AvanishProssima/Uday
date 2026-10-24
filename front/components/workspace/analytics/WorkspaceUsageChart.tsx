@@ -17,7 +17,7 @@ import {
   useWorkspaceUsageMetrics,
 } from "@app/lib/swr/workspaces";
 import { formatShortDate } from "@app/lib/utils/timestamps";
-import { ButtonsSwitch, ButtonsSwitchList, cn } from "@dust-tt/sparkle";
+import { ButtonsSwitch, ButtonsSwitchList, cn } from "@uday-tt/sparkle";
 import { useState } from "react";
 import {
   CartesianGrid,

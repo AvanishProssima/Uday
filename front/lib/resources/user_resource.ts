@@ -64,7 +64,7 @@ export interface DeleteUserApprovalsResponseBody {
 }
 
 const USER_METADATA_COMMA_SEPARATOR = ",";
-const USER_METADATA_COMMA_REPLACEMENT = "DUST_COMMA";
+const USER_METADATA_COMMA_REPLACEMENT = "UDAY_COMMA";
 const TOOLS_VALIDATION_WILDCARD = "*";
 const USER_SEARCH_DB_BATCH_SIZE = 1000;
 
@@ -81,7 +81,7 @@ type CachedUserData = {
   image: string | null;
   createdAt: number;
   updatedAt: number;
-  isDustSuperUser: boolean;
+  isUdaySuperUser: boolean;
   workOSUserId: string | null;
   lastLoginAt: number | null;
 };
@@ -122,7 +122,7 @@ export class UserResource extends BaseResource<UserModel> {
       | "id"
       | "createdAt"
       | "updatedAt"
-      | "isDustSuperUser"
+      | "isUdaySuperUser"
       | "providerId"
       | "imageUrl"
     > &
@@ -261,7 +261,7 @@ export class UserResource extends BaseResource<UserModel> {
       image: user.imageUrl,
       createdAt: user.createdAt.getTime(),
       updatedAt: user.updatedAt.getTime(),
-      isDustSuperUser: user.isDustSuperUser,
+      isUdaySuperUser: user.isUdaySuperUser,
       workOSUserId: user.workOSUserId,
       lastLoginAt: user.lastLoginAt?.getTime() ?? null,
     };
@@ -293,7 +293,7 @@ export class UserResource extends BaseResource<UserModel> {
       imageUrl: data.image,
       createdAt: new Date(data.createdAt),
       updatedAt: new Date(data.updatedAt),
-      isDustSuperUser: data.isDustSuperUser,
+      isUdaySuperUser: data.isUdaySuperUser,
       workOSUserId: data.workOSUserId,
       lastLoginAt: data.lastLoginAt ? new Date(data.lastLoginAt) : null,
     };

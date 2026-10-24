@@ -1,5 +1,5 @@
-import { Button, cn, DustLogo, LogIn01, Page, Spinner } from "@dust-tt/sparkle";
 import { useExtensionAuth } from "@extension/ui/components/auth/AuthProvider";
+import { Button, cn, LogIn01, Page, Spinner, UdayLogo } from "@uday-tt/sparkle";
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -22,9 +22,9 @@ export const LoginPage = () => {
   }, [navigate, user, isAuthenticated, isUserSetup]);
 
   const PRIVACY_POLICY_URL =
-    "https://dust-tt.notion.site/Website-Privacy-Policy-a118bb3472f945a1be8e11fbfb733084";
+    "https://uday-tt.notion.site/Website-Privacy-Policy-a118bb3472f945a1be8e11fbfb733084";
   const TERMS_OF_USE_URL =
-    "https://dust-tt.notion.site/Website-Terms-of-Use-ff8665f52c454e0daf02195ec0d6bafb";
+    "https://uday-tt.notion.site/Website-Terms-of-Use-ff8665f52c454e0daf02195ec0d6bafb";
 
   if (isLoading || (isAuthenticated && isUserSetup)) {
     return (
@@ -49,8 +49,8 @@ export const LoginPage = () => {
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           <div className="flex max-w-[400px] flex-col items-center space-y-9 text-center">
-            <Link to="https://dust.tt" target="_blank">
-              <DustLogo className="h-8 w-36" />
+            <Link to="https://uday.prossimatech.com" target="_blank">
+              <UdayLogo className="h-8 w-36" />
             </Link>
           </div>
           <div className="max-w-[400px] text-center">
@@ -70,14 +70,14 @@ export const LoginPage = () => {
 
           <div className="m-1 flex gap-2 text-center">
             {authError && authError.code === "user_not_found" && (
-              <Link to="https://dust.tt/home">
+              <Link to="https://uday.prossimatech.com/home">
                 <Button
                   icon={LogIn01}
                   variant="primary"
                   label="Sign up"
                   onClick={() => {
                     window.open(
-                      "https://dust.tt/api/workos/login?returnTo=/api/login",
+                      "https://uday.prossimatech.com/api/workos/login?returnTo=/api/login",
                       "_blank"
                     );
                   }}
@@ -124,7 +124,7 @@ export const LoginPage = () => {
           <Button
             label="Sign up on Uday"
             onClick={() => {
-              window.open("https://dust.tt", "_blank");
+              window.open("https://uday.prossimatech.com", "_blank");
             }}
           />
           <div className="text-center">Then</div>
@@ -157,7 +157,7 @@ export const LoginPage = () => {
               <Button
                 label="Sign up on Uday"
                 onClick={() => {
-                  window.open("https://dust.tt", "_blank");
+                  window.open("https://uday.prossimatech.com", "_blank");
                 }}
               />
               <div className="text-center">Then</div>

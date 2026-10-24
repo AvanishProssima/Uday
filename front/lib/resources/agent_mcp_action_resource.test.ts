@@ -22,7 +22,7 @@ import type {
   ConversationWithoutContentType,
 } from "@app/types/assistant/conversation";
 import type { WorkspaceType } from "@app/types/user";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 // In-memory GCS mock: writes persist content that reads can return.
@@ -378,10 +378,10 @@ describe("Output items with GCS storage", () => {
     jsonSchema: null,
     additionalConfiguration: {},
     mcpServerViewId: "test-server-view",
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     internalMCPServerId: null,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
     availability: "auto",
     permission: "never_ask",
     toolServerId: "test-server",

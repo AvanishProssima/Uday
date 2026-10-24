@@ -5,8 +5,8 @@ import type {
 } from "@app/types/shared/feature_flags";
 import { FEATURE_FLAG_STAGE_LABELS } from "@app/types/shared/feature_flags";
 import { dateToHumanReadable } from "@app/types/shared/utils/date_utils";
-import { Chip } from "@dust-tt/sparkle";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Chip } from "@uday-tt/sparkle";
 
 type FeatureFlagsDisplayType = {
   name: WhitelistableFeature;
@@ -31,7 +31,7 @@ export function makeColumnsForFeatureFlags(): ColumnDef<FeatureFlagsDisplayType>
       ),
       cell: ({ row }) => {
         const { stage } = row.original;
-        const warningStages: FeatureFlagStage[] = ["dust_only", "rolling_out"];
+        const warningStages: FeatureFlagStage[] = ["uday_only", "rolling_out"];
 
         return (
           <Chip

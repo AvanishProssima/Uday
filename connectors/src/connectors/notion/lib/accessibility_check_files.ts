@@ -7,10 +7,10 @@ import type { ModelId } from "@connectors/types";
  * The Notion accessibility-check file format (D0, issue #53).
  *
  * One module owns both sides of the format: the operator script writes CSV
- * chunks carrying the dustInternal marker, and the Temporal activity reads +
+ * chunks carrying the udayInternal marker, and the Temporal activity reads +
  * validates them — through the connectors storage facade, so the whole path
  * runs on STORAGE_BACKEND=gcs (unchanged) or s3. The marker is a security
- * check: the activity refuses to process files it cannot prove Dust wrote.
+ * check: the activity refuses to process files it cannot prove Uday wrote.
  */
 
 export const ACCESSIBILITY_CHECK_MARKER = "notion-accessibility-check";
@@ -51,7 +51,7 @@ export async function writeAccessibilityCheckChunk({
     );
   }
 
-  const bucketName = connectorsConfig.getDustTmpSyncBucketName();
+  const bucketName = connectorsConfig.getUdayTmpSyncBucketName();
   const filePath = `${gcsPrefix}/chunk_${chunkIndex}.csv`;
 
   await getConnectorsStorage()
@@ -59,7 +59,7 @@ export async function writeAccessibilityCheckChunk({
     .save(resourcesToCsv(chunk), {
       contentType: "text/csv",
       metadata: {
-        dustInternal: ACCESSIBILITY_CHECK_MARKER,
+        udayInternal: ACCESSIBILITY_CHECK_MARKER,
         connectorId: connectorId.toString(),
         chunkIndex: chunkIndex.toString(),
         resourceCount: chunk.length.toString(),
@@ -71,7 +71,7 @@ export async function writeAccessibilityCheckChunk({
 
 /**
  * Read and validate an accessibility-check chunk (reader side of the format;
- * the Temporal activity). Refuses files that do not carry the Dust marker,
+ * the Temporal activity). Refuses files that do not carry the Uday marker,
  * are empty, or contain no valid resources.
  */
 export async function getResourcesFromGCSFile({
@@ -81,16 +81,16 @@ export async function getResourcesFromGCSFile({
 }): Promise<AccessibilityCheckResource[]> {
   const localLogger = logger.child({ gcsFilePath });
 
-  const bucketName = connectorsConfig.getDustTmpSyncBucketName();
+  const bucketName = connectorsConfig.getUdayTmpSyncBucketName();
 
   try {
     const file = getConnectorsStorage().file(bucketName, gcsFilePath);
     const metadata = await file.getMetadata();
 
-    // Check if this is a Dust internal file
-    if (metadata.metadata?.dustInternal !== ACCESSIBILITY_CHECK_MARKER) {
+    // Check if this is a Uday internal file
+    if (metadata.metadata?.udayInternal !== ACCESSIBILITY_CHECK_MARKER) {
       throw new Error(
-        "Invalid file: not a Dust internal accessibility check file"
+        "Invalid file: not a Uday internal accessibility check file"
       );
     }
 

@@ -17,7 +17,7 @@ import {
   RefreshCw02,
   Spinner,
   Trash01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 
 import Output from "./Output";

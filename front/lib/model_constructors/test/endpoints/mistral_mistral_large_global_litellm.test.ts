@@ -15,7 +15,7 @@ import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 export const MistralMistralLargeGlobalLiteLLMStreamSetup: StreamSetup = {
   createInstance: () =>
     new MistralMistralLargeGlobalLiteLLMStream({
-      LITELLM_API_KEY: process.env.DUST_MANAGED_LITELLM_API_KEY ?? "",
+      LITELLM_API_KEY: process.env.UDAY_MANAGED_LITELLM_API_KEY ?? "",
     }),
   tests: {
     "simple/no-tools/t-default/r-minimal": [INPUT_CONFIGURATION_ERROR],

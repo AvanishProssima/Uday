@@ -22,7 +22,7 @@ import {
   Fingerprint04,
   FolderOpen,
   Globe01,
-  IntersectDust,
+  IntersectUday,
   Lock01,
   Palette,
   PieChart01,
@@ -34,7 +34,7 @@ import {
   Toggle01Left,
   Users01,
   Zap,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 /**
  * Check if an actual route path matches any of the given route patterns.
@@ -192,7 +192,7 @@ export const getTopNavigationTabs = (
     id: "conversations",
     label: "Work",
     href: getConversationRoute(owner.sId),
-    icon: IntersectDust,
+    icon: IntersectUday,
     sizing: "hug",
     isCurrent: (currentRoute) =>
       matchesRoutePattern(currentRoute, [
@@ -422,7 +422,7 @@ export const subNavigationAdmin = ({
         icon: Shapes,
         href: `/w/${owner.sId}/developers/providers`,
         current: isCurrent("providers"),
-        featureFlag: "legacy_dust_apps",
+        featureFlag: "legacy_uday_apps",
         disabled: !hasAdminRole,
       },
       {

@@ -1,5 +1,5 @@
 // biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
-import type { WorkOSOrganizationType } from "@dust-tt/client";
+import type { WorkOSOrganizationType } from "@uday-tt/client";
 import * as t from "io-ts";
 import { z } from "zod";
 import type {
@@ -354,12 +354,12 @@ export function isOnlyManager(
   return owner.role === "manager";
 }
 
-const DustUserEmailHeader = "x-api-user-email";
+const UdayUserEmailHeader = "x-api-user-email";
 
 export function getUserEmailFromHeaders(headers: {
   [key: string]: string | string[] | undefined;
 }) {
-  const email = headers[DustUserEmailHeader];
+  const email = headers[UdayUserEmailHeader];
   if (typeof email === "string") {
     return decodeUtf8HeaderValue(email);
   }
@@ -372,9 +372,9 @@ export function getHeaderFromUserEmail(email: string | undefined) {
     return undefined;
   }
 
-  // The email may exceed Latin-1 (internationalized addresses); DustAPI
-  // encodes extra header values on the wire (see @dust-tt/client baseHeaders).
+  // The email may exceed Latin-1 (internationalized addresses); UdayAPI
+  // encodes extra header values on the wire (see @uday-tt/client baseHeaders).
   return {
-    [DustUserEmailHeader]: email,
+    [UdayUserEmailHeader]: email,
   };
 }

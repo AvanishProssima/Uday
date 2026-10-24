@@ -1,4 +1,4 @@
-import { Hoverable, Page } from "@dust-tt/sparkle";
+import { Hoverable, Page } from "@uday-tt/sparkle";
 
 interface LinkedSectionNoticeProps {
   description: string;

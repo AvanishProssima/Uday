@@ -1,8 +1,8 @@
 "use client";
 
 import { cn } from "@app/components/poke/shadcn/lib/utils";
-import { Dialog, DialogContent, LinkWrapper, SearchMd } from "@dust-tt/sparkle";
 import type { DialogProps } from "@radix-ui/react-dialog";
+import { Dialog, DialogContent, LinkWrapper, SearchMd } from "@uday-tt/sparkle";
 import { Command as CommandPrimitive } from "cmdk";
 import * as React from "react";
 

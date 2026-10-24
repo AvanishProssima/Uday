@@ -5,6 +5,7 @@ import type {
   MembershipSeatType,
   MembershipUpgradeRequestType,
 } from "@app/types/memberships";
+import type { CellContext, ColumnDef } from "@tanstack/react-table";
 import {
   Button,
   Check,
@@ -12,8 +13,7 @@ import {
   LoadingBlock,
   Spinner,
   X,
-} from "@dust-tt/sparkle";
-import type { CellContext, ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 type RowData = {

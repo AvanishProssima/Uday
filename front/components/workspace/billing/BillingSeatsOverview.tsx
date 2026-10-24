@@ -10,7 +10,7 @@ import {
   SEAT_TYPE_ORDER,
 } from "@app/types/memberships";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Avatar, Chip, Cube01, Icon, Spinner, User01 } from "@dust-tt/sparkle";
+import { Avatar, Chip, Cube01, Icon, Spinner, User01 } from "@uday-tt/sparkle";
 
 function formatAwuCreditsPeriod(period: SeatTypeInfo["awuCreditsPeriod"]) {
   switch (period) {

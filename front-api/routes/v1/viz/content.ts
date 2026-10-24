@@ -2,10 +2,10 @@ import { extractAndVerifyVizAccessTokenFromHeader } from "@app/lib/api/viz/acces
 import { FileResource } from "@app/lib/resources/file_resource";
 import { WorkspaceResource } from "@app/lib/resources/workspace_resource";
 import { isInteractiveContentType } from "@app/types/files";
-import type { PublicVizContentResponseBodyType } from "@dust-tt/client";
 import { unauthedApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
+import type { PublicVizContentResponseBodyType } from "@uday-tt/client";
 
 // Mounted at /api/v1/viz/content.
 const app = unauthedApp();

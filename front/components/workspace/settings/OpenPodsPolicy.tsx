@@ -11,7 +11,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 const OPEN_PODS_POLICIES = [
   {

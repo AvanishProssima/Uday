@@ -16,7 +16,7 @@
 # Front is special-cased to build TWO targets (workers + front-api) from a
 # single Dockerfile, mirroring action.yml:187-240 — same image, two ECR tags.
 # litellm is a THIN build: pinned upstream digest + baked litellm/config.yaml
-# (dockerfiles/litellm.Dockerfile) — the 7th component, pushes to dust/litellm.
+# (dockerfiles/litellm.Dockerfile) — the 7th component, pushes to uday/litellm.
 
 name: Build & Push to ECR (AWS)
 
@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       component:
-        description: "Component to build (maps to an ECR repo under dust/)"
+        description: "Component to build (maps to an ECR repo under uday/)"
         required: true
         type: choice
         options:
@@ -51,7 +51,7 @@ env:
   AWS_REGION: ap-southeast-2
   # ECR registry is the 12-digit account id; resolved at runtime from STS so we
   # never hardcode it (the account id is an output of B3, not a secret here).
-  ECR_NAMESPACE: dust
+  ECR_NAMESPACE: uday
 
 jobs:
   # Resolve WHICH components this event needs to build (#229/#231). A
@@ -493,4 +493,4 @@ jobs:
             echo "::error::litellm image ${SHORT_SHA} not describable in ECR — push verification failed"
             exit 1
           fi
-          echo "Verified dust/litellm:${SHORT_SHA} → ${DIGEST}"
+          echo "Verified uday/litellm:${SHORT_SHA} → ${DIGEST}"

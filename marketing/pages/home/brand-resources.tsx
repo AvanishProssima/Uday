@@ -8,7 +8,7 @@ import {
 import type { LandingLayoutProps } from "@marketing/components/home/LandingLayout";
 import LandingLayout from "@marketing/components/home/LandingLayout";
 import { PageMetadata } from "@marketing/components/home/PageMetadata";
-import { LegacyButton as Button } from "@dust-tt/sparkle";
+import { LegacyButton as Button } from "@uday-tt/sparkle";
 import { useRouter } from "next/router";
 import type { ReactElement } from "react";
 
@@ -20,7 +20,7 @@ export async function getStaticProps() {
   };
 }
 
-const ASSET_BASE_PATH = "/static/landing/logos/dust";
+const ASSET_BASE_PATH = "/static/landing/logos/uday";
 
 // biome-ignore lint/plugin/nextjsPageComponentNaming: pre-existing
 export default function BrandResources() {
@@ -30,7 +30,7 @@ export default function BrandResources() {
     <>
       <PageMetadata
         title="Brand Resources"
-        description="Download official Dust logos in SVG and PNG formats. Includes primary and square logo variants with usage guidelines."
+        description="Download official Uday logos in SVG and PNG formats. Includes primary and square logo variants with usage guidelines."
         pathname={router.asPath}
       />
 
@@ -41,7 +41,7 @@ export default function BrandResources() {
               Brand resources
             </H1>
             <P size="lg" className="text-muted-foreground">
-              Download official Dust logos and follow the guidelines below for
+              Download official Uday logos and follow the guidelines below for
               proper usage.
             </P>
           </div>
@@ -53,13 +53,13 @@ export default function BrandResources() {
               <div className="flex flex-col gap-2">
                 <H2>Media assets</H2>
                 <P className="text-muted-foreground">
-                  The Dust wordmark is available in two shapes: standard and
+                  The Uday wordmark is available in two shapes: standard and
                   square.
                 </P>
               </div>
               <div>
                 <Button
-                  href={`${ASSET_BASE_PATH}/Dust_Brand_Logo.zip`}
+                  href={`${ASSET_BASE_PATH}/Uday_Brand_Logo.zip`}
                   variant="primary"
                   size="md"
                   label="Download brand kit"
@@ -69,7 +69,7 @@ export default function BrandResources() {
             <div className="col-span-12 xl:col-span-5 xl:col-start-8">
               <img
                 src={`${ASSET_BASE_PATH}/brand_ressources_logos.svg`}
-                alt="Dust logo variants"
+                alt="Uday logo variants"
                 className="w-full"
               />
             </div>

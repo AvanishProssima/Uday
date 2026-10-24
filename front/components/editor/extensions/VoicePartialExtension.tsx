@@ -1,7 +1,7 @@
-import { AnimatedText } from "@dust-tt/sparkle";
 import type { NodeViewProps } from "@tiptap/core";
 import { Node } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
+import { AnimatedText } from "@uday-tt/sparkle";
 
 function VoicePartialNodeView({ node }: NodeViewProps) {
   return (

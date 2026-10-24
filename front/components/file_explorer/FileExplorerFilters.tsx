@@ -1,5 +1,5 @@
 import type { FileExplorerFilter } from "@app/components/file_explorer/types";
-import { Button } from "@dust-tt/sparkle";
+import { Button } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 const FILTER_CHIPS: {

@@ -129,9 +129,9 @@ function makeServerSideToolConfiguration(
     jsonSchema: null,
     additionalConfiguration: {},
     mcpServerViewId,
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
     internalMCPServerId: null,
     originalName: name,
     mcpServerName: "server",
@@ -181,9 +181,9 @@ function makeAgentServerConfiguration({
     jsonSchema: null,
     additionalConfiguration: {},
     mcpServerViewId,
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
     internalMCPServerId: null,
   };
 }
@@ -326,7 +326,7 @@ describe("buildBaseSpecifications", () => {
         }),
       ],
       {
-        sId: "dust",
+        sId: "uday",
         actions: [
           makeAgentServerConfiguration({
             mcpServerViewId: "view_configured",

@@ -3,7 +3,8 @@ import { useSendNotification } from "@app/hooks/useNotification";
 import { useUpdateSpace } from "@app/lib/swr/spaces";
 import type { PodType } from "@app/types/space";
 import type { LightWorkspaceType, SpaceUserType } from "@app/types/user";
-import type { MenuItem } from "@dust-tt/sparkle";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { MenuItem } from "@uday-tt/sparkle";
 import {
   Avatar,
   Check,
@@ -11,8 +12,7 @@ import {
   DataTable,
   Trash01,
   XClose,
-} from "@dust-tt/sparkle";
-import type { ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useCallback, useContext, useMemo } from "react";
 
 interface PodMembersTableProps {

@@ -23,7 +23,7 @@ nothing to do. If they differ, bump:
 1. Update the `FROM …@sha256:…` line in `dockerfiles/litellm.Dockerfile`
    (and the "Resolved <date>" comment) to the new digest.
 2. Open a PR (branch `ws-1/b4-litellm-digest-bump`, refs issue #5) — the
-   push-to-main pipeline rebuilds and pushes `dust/litellm` on merge.
+   push-to-main pipeline rebuilds and pushes `uday/litellm` on merge.
 3. Re-deploy the LiteLLM ECS service (Phase D5 mechanism) so the running
    task picks up the new image.
 4. Smoke: one request per family (Claude/Mistral/DeepSeek) through the
@@ -36,8 +36,8 @@ Revert the bump commit; the previous image tags remain in ECR
 
 ## Verification
 
-- `aws ecr describe-images --repository-name dust/litellm` shows the new
+- `aws ecr describe-images --repository-name uday/litellm` shows the new
   sha tag AND `latest` moved to it (the workflow's Verify step asserts the
   sha tag post-push).
-- `docker run --rm <ecr>/dust/litellm:latest --version` reflects the new
+- `docker run --rm <ecr>/uday/litellm:latest --version` reflects the new
   upstream release.

@@ -1,5 +1,5 @@
 import type { Authenticator } from "@app/lib/auth";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import type { AgentConfigurationModel } from "@app/lib/models/agent/agent";
 import { GroupAgentModel } from "@app/lib/models/agent/group_agent";
 import { BaseResource } from "@app/lib/resources/base_resource";
@@ -55,12 +55,12 @@ import type {
 } from "sequelize";
 import { col, fn, Op, QueryTypes, UniqueConstraintError } from "sequelize";
 
-export const ADMIN_GROUP_NAME = "dust-admins";
-export const BUILDER_GROUP_NAME = "dust-builders";
-export const MANAGER_GROUP_NAME = "dust-managers";
+export const ADMIN_GROUP_NAME = "uday-admins";
+export const BUILDER_GROUP_NAME = "uday-builders";
+export const MANAGER_GROUP_NAME = "uday-managers";
 // User-facing name of the manual builders group synced from the builder role (see
 // syncBuilderGroupMembership). Distinct from BUILDER_GROUP_NAME: workspaces provisioning
-// builders via SCIM keep their "dust-builders" IdP group alongside this one.
+// builders via SCIM keep their "uday-builders" IdP group alongside this one.
 export const MANUAL_BUILDERS_GROUP_NAME = "Builders";
 
 /**
@@ -397,7 +397,7 @@ export class GroupResource extends BaseResource<GroupModel> {
     const workspace = auth.getNonNullableWorkspace();
 
     if (agent.workspaceId !== workspace.id) {
-      throw new DustError(
+      throw new UdayError(
         "internal_error",
         "Unexpected: agent and workspace mismatch"
       );
@@ -439,7 +439,7 @@ export class GroupResource extends BaseResource<GroupModel> {
   ): Promise<
     Result<
       GroupResource,
-      DustError<
+      UdayError<
         | "unauthorized"
         | "name_conflict"
         | "user_not_found"
@@ -451,7 +451,7 @@ export class GroupResource extends BaseResource<GroupModel> {
   > {
     if (!auth.isManager()) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           `Only workspace admins and ${MANAGER_ROLE_NAME}s can create groups.`
         )
@@ -463,7 +463,7 @@ export class GroupResource extends BaseResource<GroupModel> {
     const existing = await GroupResource.fetchByName(auth, name);
     if (existing) {
       return new Err(
-        new DustError(
+        new UdayError(
           "name_conflict",
           `A group named "${name}" already exists in this workspace.`
         )
@@ -480,7 +480,7 @@ export class GroupResource extends BaseResource<GroupModel> {
     const users = await UserResource.fetchByIds(uniqueMemberIds);
     if (users.length !== uniqueMemberIds.length) {
       return new Err(
-        new DustError("user_not_found", "Some users were not found.")
+        new UdayError("user_not_found", "Some users were not found.")
       );
     }
     const addResult = await group.dangerouslyAddMembers(auth, {
@@ -524,7 +524,7 @@ export class GroupResource extends BaseResource<GroupModel> {
   ): Promise<
     Result<
       GroupResource,
-      DustError<
+      UdayError<
         "group_not_found" | "internal_error" | "unauthorized" | "invalid_id"
       >
     >
@@ -540,7 +540,7 @@ export class GroupResource extends BaseResource<GroupModel> {
     });
     if (groupAgents.length === 0) {
       return new Err(
-        new DustError(
+        new UdayError(
           "group_not_found",
           "Editor group association not found for agent."
         )
@@ -549,7 +549,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
     if (groupAgents.length > 1) {
       return new Err(
-        new DustError(
+        new UdayError(
           "internal_error",
           "Multiple editor group associations found for agent."
         )
@@ -566,7 +566,7 @@ export class GroupResource extends BaseResource<GroupModel> {
     const [group] = groups.filter((g) => g.canRead(auth));
     if (!group) {
       return new Err(
-        new DustError("group_not_found", "Editor group not found for agent.")
+        new UdayError("group_not_found", "Editor group not found for agent.")
       );
     }
 
@@ -574,7 +574,7 @@ export class GroupResource extends BaseResource<GroupModel> {
       // Should not happen based on creation logic, but good to check.
       // Might change when we allow other group kinds to be associated with agents.
       return new Err(
-        new DustError(
+        new UdayError(
           "internal_error",
           "Associated group is not an agent_editors group."
         )
@@ -603,7 +603,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
     if (groupAgents.length === 0) {
       return new Err(
-        new DustError(
+        new UdayError(
           "group_not_found",
           "Editor group association not found for agent."
         )
@@ -635,7 +635,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
         if (group.kind !== "agent_editors") {
           return new Err(
-            new DustError(
+            new UdayError(
               "group_not_found",
               "Associated group is not an agent_editors group."
             )
@@ -860,7 +860,7 @@ export class GroupResource extends BaseResource<GroupModel> {
   ): Promise<
     Result<
       GroupResource,
-      DustError<"group_not_found" | "unauthorized" | "invalid_id">
+      UdayError<"group_not_found" | "unauthorized" | "invalid_id">
     >
   > {
     const groupRes = await this.fetchByIds(auth, [id]);
@@ -878,14 +878,14 @@ export class GroupResource extends BaseResource<GroupModel> {
   ): Promise<
     Result<
       GroupResource[],
-      DustError<"group_not_found" | "unauthorized" | "invalid_id">
+      UdayError<"group_not_found" | "unauthorized" | "invalid_id">
     >
   > {
     const groupModelIds = removeNulls(
       ids.map((id) => getResourceIdFromSId(id))
     );
     if (groupModelIds.length !== ids.length) {
-      return new Err(new DustError("invalid_id", "Invalid id"));
+      return new Err(new UdayError("invalid_id", "Invalid id"));
     }
 
     const groups = await this.baseFetch(auth, {
@@ -898,7 +898,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
     if (groups.length !== ids.length) {
       return new Err(
-        new DustError(
+        new UdayError(
           "group_not_found",
           ids.length === 1 ? "Group not found" : "Some groups were not found"
         )
@@ -917,7 +917,7 @@ export class GroupResource extends BaseResource<GroupModel> {
         "[GroupResource.fetchByIds] User cannot read some groups"
       );
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "Only `admins` or members can view groups"
         )
@@ -1045,11 +1045,11 @@ export class GroupResource extends BaseResource<GroupModel> {
 
   static async fetchWorkspaceSystemGroup(
     auth: Authenticator
-  ): Promise<Result<GroupResource, DustError>> {
+  ): Promise<Result<GroupResource, UdayError>> {
     // Only admins can fetch the system group.
     if (!auth.isAdmin()) {
       return new Err(
-        new DustError("unauthorized", "Only `admins` can view the system group")
+        new UdayError("unauthorized", "Only `admins` can view the system group")
       );
     }
 
@@ -1061,7 +1061,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
     if (!group) {
       return new Err(
-        new DustError("group_not_found", "System group not found")
+        new UdayError("group_not_found", "System group not found")
       );
     }
 
@@ -1070,7 +1070,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
   static async fetchWorkspaceGlobalGroup(
     auth: Authenticator
-  ): Promise<Result<GroupResource, DustError<"group_not_found">>> {
+  ): Promise<Result<GroupResource, UdayError<"group_not_found">>> {
     const [group] = await this.baseFetch(auth, {
       where: {
         kind: "global",
@@ -1079,7 +1079,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
     if (!group) {
       return new Err(
-        new DustError("group_not_found", "Global group not found")
+        new UdayError("group_not_found", "Global group not found")
       );
     }
 
@@ -1183,7 +1183,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
     // Single combined query to fetch both the global group (implicit membership for all workspace members)
     // and groups the user explicitly belongs to via group_memberships.
-    // eslint-disable-next-line dust/no-raw-sql -- Raw query to optimize memory usage as people may have a lot of groups.
+    // eslint-disable-next-line uday/no-raw-sql -- Raw query to optimize memory usage as people may have a lot of groups.
     // biome-ignore lint/plugin: Raw query to optimize memory usage as people may have a lot of groups.
     const groups = await frontSequelize.query<{ id: ModelId; kind: string }>(
       `
@@ -1576,7 +1576,7 @@ export class GroupResource extends BaseResource<GroupModel> {
   ): Promise<
     Result<
       undefined,
-      DustError<
+      UdayError<
         | "unauthorized"
         | "user_not_found"
         | "user_already_member"
@@ -1605,7 +1605,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
     if (userResources.length !== userIds.length) {
       return new Err(
-        new DustError(
+        new UdayError(
           "user_not_found",
           userIds.length === 1 ? "User not found" : "Some users were not found"
         )
@@ -1622,7 +1622,7 @@ export class GroupResource extends BaseResource<GroupModel> {
       new Set(workspaceMemberships.map((m) => m.userId)).size !== userIds.length
     ) {
       return new Err(
-        new DustError(
+        new UdayError(
           "user_not_found",
           userIds.length === 1
             ? "Cannot add: user is not a member of the workspace"
@@ -1636,7 +1636,7 @@ export class GroupResource extends BaseResource<GroupModel> {
       workspaceMemberships.some((member) => !member.isBuilder)
     ) {
       return new Err(
-        new DustError(
+        new UdayError(
           "group_requirements_not_met",
           userIds.length === 1
             ? "Cannot add: user is not a builder in the workspace"
@@ -1653,7 +1653,7 @@ export class GroupResource extends BaseResource<GroupModel> {
     );
     if (alreadyActiveUserIds.length > 0) {
       return new Err(
-        new DustError(
+        new UdayError(
           "user_already_member",
           alreadyActiveUserIds.length === 1
             ? "Cannot add: user is already a member of the group"
@@ -1704,7 +1704,7 @@ export class GroupResource extends BaseResource<GroupModel> {
   ): Promise<
     Result<
       undefined,
-      DustError<
+      UdayError<
         | "unauthorized"
         | "user_not_found"
         | "user_already_member"
@@ -1737,7 +1737,7 @@ export class GroupResource extends BaseResource<GroupModel> {
   ): Promise<
     Result<
       undefined,
-      DustError<
+      UdayError<
         | "unauthorized"
         | "user_not_found"
         | "user_not_member"
@@ -1763,7 +1763,7 @@ export class GroupResource extends BaseResource<GroupModel> {
     const userResources = await UserResource.fetchByIds(userIds);
     if (userResources.length !== userIds.length) {
       return new Err(
-        new DustError(
+        new UdayError(
           "user_not_found",
           userIds.length === 1 ? "User not found" : "Users not found"
         )
@@ -1776,7 +1776,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
     if (total !== userIds.length) {
       return new Err(
-        new DustError(
+        new UdayError(
           "user_not_member",
           userIds.length === 1
             ? "Cannot remove: user is not a member of the workspace"
@@ -1793,7 +1793,7 @@ export class GroupResource extends BaseResource<GroupModel> {
     );
     if (notActiveUserIds.length > 0) {
       return new Err(
-        new DustError(
+        new UdayError(
           "user_not_member",
           notActiveUserIds.length === 1
             ? "Cannot remove: user is not a member of the group"
@@ -1847,7 +1847,7 @@ export class GroupResource extends BaseResource<GroupModel> {
   ): Promise<
     Result<
       undefined,
-      DustError<
+      UdayError<
         | "unauthorized"
         | "user_not_found"
         | "user_not_member"
@@ -1875,14 +1875,14 @@ export class GroupResource extends BaseResource<GroupModel> {
     auth: Authenticator,
     { transaction }: { transaction?: Transaction } = {}
   ): Promise<
-    Result<undefined, DustError<"user_not_member" | "system_or_global_group">>
+    Result<undefined, UdayError<"user_not_member" | "system_or_global_group">>
   > {
     const user = auth.getNonNullableUser();
     const workspace = auth.getNonNullableWorkspace();
 
     if (!this.isRegularAuto() && this.kind !== "space_editors") {
       return new Err(
-        new DustError(
+        new UdayError(
           "system_or_global_group",
           "Users can only leave regular or space_editors groups."
         )
@@ -1907,7 +1907,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
     if (updatedCount === 0) {
       return new Err(
-        new DustError("user_not_member", "User is not a member of this group.")
+        new UdayError("user_not_member", "User is not a member of this group.")
       );
     }
 
@@ -1938,7 +1938,7 @@ export class GroupResource extends BaseResource<GroupModel> {
   ): Promise<
     Result<
       undefined,
-      DustError<
+      UdayError<
         | "unauthorized"
         | "user_not_found"
         | "user_not_member"
@@ -2218,7 +2218,7 @@ export class GroupResource extends BaseResource<GroupModel> {
   ): Promise<
     Result<
       undefined,
-      DustError<
+      UdayError<
         | "unauthorized"
         | "name_conflict"
         | "user_not_found"
@@ -2232,7 +2232,7 @@ export class GroupResource extends BaseResource<GroupModel> {
   > {
     if (!auth.isManager()) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           `Only workspace admins and ${MANAGER_ROLE_NAME}s can update groups.`
         )
@@ -2240,14 +2240,14 @@ export class GroupResource extends BaseResource<GroupModel> {
     }
 
     if (!this.isRegularManual()) {
-      return new Err(new DustError("group_not_found", "Group not found."));
+      return new Err(new UdayError("group_not_found", "Group not found."));
     }
 
     if (name !== undefined) {
       const existing = await GroupResource.fetchByName(auth, name);
       if (existing && existing.id !== this.id) {
         return new Err(
-          new DustError(
+          new UdayError(
             "name_conflict",
             `A group named "${name}" already exists in this workspace.`
           )
@@ -2256,7 +2256,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
       const updateRes = await this.updateName(auth, name);
       if (updateRes.isErr()) {
-        return new Err(new DustError("unauthorized", updateRes.error.message));
+        return new Err(new UdayError("unauthorized", updateRes.error.message));
       }
     }
 
@@ -2265,7 +2265,7 @@ export class GroupResource extends BaseResource<GroupModel> {
       const users = await UserResource.fetchByIds(uniqueMemberIds);
       if (users.length !== uniqueMemberIds.length) {
         return new Err(
-          new DustError("user_not_found", "Some users were not found.")
+          new UdayError("user_not_found", "Some users were not found.")
         );
       }
 
@@ -2285,12 +2285,12 @@ export class GroupResource extends BaseResource<GroupModel> {
   ): Promise<
     Result<
       undefined,
-      DustError<"unauthorized" | "group_not_found" | "internal_error">
+      UdayError<"unauthorized" | "group_not_found" | "internal_error">
     >
   > {
     if (!auth.isManager()) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           `Only workspace admins and ${MANAGER_ROLE_NAME}s can delete groups.`
         )
@@ -2298,12 +2298,12 @@ export class GroupResource extends BaseResource<GroupModel> {
     }
 
     if (!this.isRegularManual()) {
-      return new Err(new DustError("group_not_found", "Group not found."));
+      return new Err(new UdayError("group_not_found", "Group not found."));
     }
 
     const deleteRes = await this.delete(auth);
     if (deleteRes.isErr()) {
-      return new Err(new DustError("internal_error", deleteRes.error.message));
+      return new Err(new UdayError("internal_error", deleteRes.error.message));
     }
 
     return new Ok(undefined);
@@ -2569,7 +2569,7 @@ export class GroupResource extends BaseResource<GroupModel> {
   }
 
   /**
-   * Checks if dust-admins, dust-managers and dust-builders groups exist and are actively
+   * Checks if uday-admins, uday-managers and uday-builders groups exist and are actively
    * provisioned in the workspace. This indicates that role management should be restricted
    * in the UI.
    */
@@ -2597,7 +2597,7 @@ export class GroupResource extends BaseResource<GroupModel> {
 
   /**
    * Transitional — builder role deprecation, see
-   * https://github.com/dust-tt/tasks/issues/9459.
+   * https://github.com/uday-tt/tasks/issues/9459.
    *
    * Keeps a per-workspace "Builders" group (`regular_manual`) in sync with the `builder`
    * role so that when the role is removed, the group can be granted the builders' governance
@@ -2607,7 +2607,7 @@ export class GroupResource extends BaseResource<GroupModel> {
    * fully admin-managed.
    *
    * The group is deliberately independent from SCIM provisioning: provisioned
-   * "dust-builders" groups proved unreliable (drifted membership, stale groups after
+   * "uday-builders" groups proved unreliable (drifted membership, stale groups after
    * deprovisioning). Workspaces provisioning builders get both groups — IdP changes flow
    * through role assignment, which keeps this group in sync automatically.
    *

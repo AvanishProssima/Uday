@@ -890,7 +890,7 @@ export async function finalizeCreditStop(
           errorTitle: CREDITS_EXHAUSTED_ERROR_TITLE,
         },
       },
-      runIds: agentLoopArgs.dustRunIds ?? [],
+      runIds: agentLoopArgs.udayRunIds ?? [],
     },
     agentMessage,
     conversation,

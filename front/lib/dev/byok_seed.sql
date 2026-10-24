@@ -3,7 +3,7 @@
 -- Creates a workspace on the FREE_BYOK plan and adds an existing user as admin.
 -- If the user already has a BYOK workspace, returns the existing one.
 --
--- USAGE: psql $FRONT_DATABASE_URI -v email="'john.doe@dust.tt'" -f lib/dev/byok_seed.sql
+-- USAGE: psql $FRONT_DATABASE_URI -v email="'john.doe@prossimatech.com'" -f lib/dev/byok_seed.sql
 -- ============================================================
 
 WITH
@@ -65,7 +65,7 @@ inserted_workspace AS (
   INSERT INTO workspaces ("sId", name, metadata, "createdAt", "updatedAt")
   SELECT
     s.workspace_sid,
-    'Dust (BYOK)',
+    'Uday (BYOK)',
     '{"isBusiness": false}'::jsonb,
     NOW(),
     NOW()

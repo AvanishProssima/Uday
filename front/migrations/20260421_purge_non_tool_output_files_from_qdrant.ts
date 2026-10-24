@@ -28,9 +28,9 @@ const WORKSPACE_CONCURRENCY = 20;
  * 1. `webhook_body`: `webhook_body_<sourceId>_<epoch>.json` from
  *    `launchTriggersWorkflows` in `front/temporal/triggers/webhook_client.ts`.
  * 2. `pasted_text`: input-bar pasted attachments, mime
- *    `text/vnd.dust.attachment.pasted`.
+ *    `text/vnd.uday.attachment.pasted`.
  * 3. `slack_thread`: connector attachments, mime
- *    `text/vnd.dust.attachment.slack.thread`. Biggest single bleeder by volume.
+ *    `text/vnd.uday.attachment.slack.thread`. Biggest single bleeder by volume.
  * 4. `chrome_text`: Chrome-extension page-capture attachments, fileName starts with
  *    `"[text] "`. Created by `extension/ui/hooks/useFileUploaderService.ts`.
  * 5. `voice_audio`: audio content fragments, mime `audio/webm`. Bug: binary audio bytes
@@ -38,7 +38,7 @@ const WORKSPACE_CONCURRENCY = 20;
  *    producing garbage vectors. Scoped to `audio/webm` — the only audio mime observed in
  *    the conversation DS sample (100% of voice files). Easy to broaden later if needed.
  * 6. `tool_output_section`: tool-output files with mime
- *    `application/vnd.dust.section.json`. New writes are already stamped with
+ *    `application/vnd.uday.section.json`. New writes are already stamped with
  *    `skipDataSourceIndexing: true` at `lib/actions/action_file_helpers.ts`, but pre-flag
  *    rows remain in Qdrant — this cleans up that backlog.
  *    `browse_url_text`: tool-output `text/plain` files written by the web_search_&_browse
@@ -74,14 +74,14 @@ const WEBHOOK_BODY_RE = /^webhook_body_\d+_\d+\.json$/;
 
 // Content type emitted by the paste handler (see
 // front/components/assistant/conversation/input_bar/pasted_utils.ts).
-const PASTED_CONTENT_TYPE = "text/vnd.dust.attachment.pasted";
+const PASTED_CONTENT_TYPE = "text/vnd.uday.attachment.pasted";
 
 // Content type for Slack thread attachments pulled in by the Slack connector.
-const SLACK_THREAD_CONTENT_TYPE = "text/vnd.dust.attachment.slack.thread";
+const SLACK_THREAD_CONTENT_TYPE = "text/vnd.uday.attachment.slack.thread";
 
 // Content type for tool-output section files created at
 // lib/actions/action_file_helpers.ts. Only emitter in the codebase.
-const SECTION_JSON_CONTENT_TYPE = "application/vnd.dust.section.json";
+const SECTION_JSON_CONTENT_TYPE = "application/vnd.uday.section.json";
 
 // Chrome extension page-capture filenames (extension/ui/hooks/useFileUploaderService.ts).
 const CHROME_TEXT_PREFIX = "[text] ";
@@ -191,18 +191,18 @@ async function purgeFile(
   const dataSource = dsRes.value;
 
   const delRes = await coreAPI.deleteDataSourceDocument({
-    dataSourceId: dataSource.dustAPIDataSourceId,
+    dataSourceId: dataSource.udayAPIDataSourceId,
     documentId: file.sId,
-    projectId: dataSource.dustAPIProjectId,
+    projectId: dataSource.udayAPIProjectId,
   });
 
   if (delRes.isErr()) {
     localLogger.error(
       {
-        dataSourceId: dataSource.dustAPIDataSourceId,
+        dataSourceId: dataSource.udayAPIDataSourceId,
         error: delRes.error.message,
         fileId: file.sId,
-        projectId: dataSource.dustAPIProjectId,
+        projectId: dataSource.udayAPIProjectId,
         workspaceId: workspace.sId,
       },
       "Failed to delete document from Qdrant. Skipping metadata update"
@@ -227,8 +227,8 @@ async function purgeFile(
       fileId: file.sId,
       workspaceId: workspace.sId,
       conversationId: file.useCaseMetadata?.conversationId ?? null,
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       contentType: file.contentType,
       fileName: file.fileName,
       createdAt: file.createdAt,

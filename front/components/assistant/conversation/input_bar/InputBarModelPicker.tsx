@@ -41,7 +41,7 @@ import {
   Button,
   DropdownMenu,
   DropdownMenuTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 

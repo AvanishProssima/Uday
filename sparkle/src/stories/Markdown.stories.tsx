@@ -440,7 +440,7 @@ pie title Distribution
       },
       "Name": "Awesome Company",
       "Type": "Customer - Direct",
-      "Industry": "Apparel",
+      "Inudayry": "Apparel",
       "BillingCountry": "USA"
     },
     {
@@ -450,7 +450,7 @@ pie title Distribution
       },
       "Name": "Awesomest Company",
       "Type": "Customer - Channel",
-      "Industry": "Consulting",
+      "Inudayry": "Consulting",
       "BillingCountry": "USA"
     },
     {
@@ -460,7 +460,7 @@ pie title Distribution
       },
       "Name": "Awesomer Company",
       "Type": "Customer - Direct",
-      "Industry": "Electronics",
+      "Inudayry": "Electronics",
       "BillingCountry": null
     }
   ],

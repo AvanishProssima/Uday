@@ -23,7 +23,7 @@ import {
   Plus,
   SearchInput,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo, useRef, useState } from "react";
 
 interface AddToolCardProps {

@@ -23,7 +23,7 @@ vi.mock("@app/lib/api/config", async (importOriginal) => {
     }),
     getDocumentRendererUrl: () => "http://localhost:3100",
     getEgressPolicyBucket: () => "test-egress-policy-bucket",
-    getDustInviteTokenSecret: () => "test-invite-secret-32chars!!!!!",
+    getUdayInviteTokenSecret: () => "test-invite-secret-32chars!!!!!",
     getInvitationEmailTemplate: () => "d-test",
     getOAuthAPIConfig: () => ({
       url: "https://oauth-api.example.com",
@@ -36,10 +36,10 @@ vi.mock("@app/lib/api/config", async (importOriginal) => {
     getStripeSecretKey: () => "sk_test_front_api_setup",
     getSupportEmailAddress: () => ({
       name: "Uday team",
-      email: "test@dust.tt",
+      email: "test@prossimatech.com",
     }),
     getVizJwtSecret: () => "test-secret",
-    getVizPublicUrl: () => "https://viz.dust.tt",
+    getVizPublicUrl: () => "https://uday.prossimatech.com",
   });
 });
 

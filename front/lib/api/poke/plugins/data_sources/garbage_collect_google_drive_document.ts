@@ -14,12 +14,12 @@ export async function garbageCollectGoogleDriveDocument(
   return tracer.trace("poke.gc_gdrive_document", async (span) => {
     span?.setTag("data_source.s_id", dataSource.sId);
     span?.setTag("document.id", args.documentId);
-    span?.setTag("core.project_id", dataSource.dustAPIProjectId);
-    span?.setTag("core.data_source_id", dataSource.dustAPIDataSourceId);
+    span?.setTag("core.project_id", dataSource.udayAPIProjectId);
+    span?.setTag("core.data_source_id", dataSource.udayAPIDataSourceId);
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const getRes = await coreAPI.getDataSourceDocument({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       documentId: args.documentId,
     });
     if (getRes.isErr()) {
@@ -29,8 +29,8 @@ export async function garbageCollectGoogleDriveDocument(
     }
 
     const delRes = await coreAPI.deleteDataSourceDocument({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       documentId: args.documentId,
       caller: "poke-gc-gdrive",
     });

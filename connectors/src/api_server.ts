@@ -182,19 +182,19 @@ export function startServer(port: number) {
     getNotionWorkspaceIdHandler
   );
 
-  // (legacy) "Dust Data-sync" for indexing and handling calls to the dust bot.
+  // (legacy) "Uday Data-sync" for indexing and handling calls to the uday bot.
   app.post("/webhooks/:webhook_secret/slack", webhookSlackAPIHandler);
 
-  // (legacy) "Dust Data-sync" (legacy) when the user interacts with the dust bot.
+  // (legacy) "Uday Data-sync" (legacy) when the user interacts with the uday bot.
   app.post(
     "/webhooks/:webhook_secret/slack_interaction",
     webhookSlackInteractionsAPIHandler
   );
 
-  // "Dust" for handling calls to the dust bot.
+  // "Uday" for handling calls to the uday bot.
   app.post("/webhooks/:webhook_secret/slack_bot", webhookSlackBotAPIHandler);
 
-  // "Dust" when the user interacts with the dust bot.
+  // "Uday" when the user interacts with the uday bot.
   app.post(
     "/webhooks/:webhook_secret/slack_bot_interaction",
     webhookSlackBotInteractionsAPIHandler

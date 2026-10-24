@@ -5,6 +5,7 @@ import {
   parseCreditsString,
 } from "@app/components/workspace/api-keys/utils";
 import type { KeyType } from "@app/types/key";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Input,
   Sheet,
@@ -13,8 +14,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import { useEffect } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { z } from "zod";

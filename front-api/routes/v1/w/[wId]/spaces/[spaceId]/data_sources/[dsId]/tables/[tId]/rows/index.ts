@@ -4,16 +4,16 @@ import { DataSourceResource } from "@app/lib/resources/data_source_resource";
 import logger from "@app/logger/logger";
 import { CoreAPI } from "@app/types/core/core_api";
 import { isSlugified } from "@app/types/shared/utils/string_utils";
-import type {
-  CellValueType,
-  ListTableRowsResponseType,
-  UpsertTableRowsResponseType,
-} from "@dust-tt/client";
-import { UpsertTableRowsRequestSchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type {
+  CellValueType,
+  ListTableRowsResponseType,
+  UpsertTableRowsResponseType,
+} from "@uday-tt/client";
+import { UpsertTableRowsRequestSchema } from "@uday-tt/client";
 import { z } from "zod";
 
 import rId from "./[rId]";
@@ -229,8 +229,8 @@ app.get(
 
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const listRes = await coreAPI.getTableRows({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       tableId: tId,
       offset,
       limit,
@@ -347,8 +347,8 @@ app.post(
 
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const upsertRes = await coreAPI.upsertTableRows({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       tableId: tId,
       rows: rowsToUpsert,
       truncate,
@@ -388,8 +388,8 @@ app.post(
 
     // Upsert is succesful, retrieve the updated table.
     const tableRes = await coreAPI.getTable({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       tableId: tId,
     });
     if (tableRes.isErr()) {

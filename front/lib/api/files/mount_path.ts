@@ -74,7 +74,7 @@ export function getPodFilesBasePath({
 /**
  * Dedicated prefix for published sandbox function bundles, separate from the R/W pod files prefix.
  * `front` is the sole writer here, via the GCS API. The invocation path later mounts this prefix
- * read-only into sandboxes as DUST_FUNCTIONS_DIR, so a function can be executed but never
+ * read-only into sandboxes as UDAY_FUNCTIONS_DIR, so a function can be executed but never
  * overwritten by a sandbox.
  */
 export function getPodSandboxFunctionsBasePath({
@@ -98,10 +98,10 @@ export function getPodSandboxFunctionsMountPoint(podId: string): string {
 
 /**
  * Absolute in-sandbox path of the pod's live SQLite databases (`{name}.db` files opened by
- * `@dust/pod`'s `db()`). Local disk, not a gcsfuse mount — Litestream replicates it to GCS.
+ * `@uday/pod`'s `db()`). Local disk, not a gcsfuse mount — Litestream replicates it to GCS.
  * Front is the only layer that hardcodes this location (the paths-env.v1 contract): it is
- * passed per exec to `dsbx function run` as `DUST_POD_DATABASES_DIR`, dsbx forwards it to
- * the bun child, and `@dust/pod` reads the env var — neither carries a fallback copy.
+ * passed per exec to `dsbx function run` as `UDAY_POD_DATABASES_DIR`, dsbx forwards it to
+ * the bun child, and `@uday/pod` reads the env var — neither carries a fallback copy.
  *
  * TODO(pod-state): Track 1's parallel stack defines the same contract value as
  * `POD_STATE_DATABASES_DIR` in `front/lib/api/sandbox/db.ts` (litestream config /
@@ -112,8 +112,8 @@ export const POD_SANDBOX_DATABASES_DIR = "/pod-state/databases";
 /**
  * Per-database size quota in bytes (1 GiB). The other half of the paths-env.v1 contract: like
  * the databases dir, front owns this value and passes it per exec as
- * `DUST_POD_DATABASE_MAX_SIZE_BYTES`; both `@dust/pod`'s `db()` and the `dsbx db query` runner
- * require it and carry no fallback (see `cli/dust-sandbox/pod/db.ts`). A single source here
+ * `UDAY_POD_DATABASE_MAX_SIZE_BYTES`; both `@uday/pod`'s `db()` and the `dsbx db query` runner
+ * require it and carry no fallback (see `cli/uday-sandbox/pod/db.ts`). A single source here
  * keeps the quota the workload writes against identical to the one `db_query` enforces.
  */
 export const POD_SANDBOX_DATABASE_MAX_SIZE_BYTES = 1024 * 1024 * 1024;
@@ -124,12 +124,12 @@ export const POD_SANDBOX_DATABASE_MAX_SIZE_BYTES = 1024 * 1024 * 1024;
  * fresh object so callers can spread it into their own env without sharing a reference.
  */
 export function podDatabaseExecEnvVars(): {
-  DUST_POD_DATABASES_DIR: string;
-  DUST_POD_DATABASE_MAX_SIZE_BYTES: string;
+  UDAY_POD_DATABASES_DIR: string;
+  UDAY_POD_DATABASE_MAX_SIZE_BYTES: string;
 } {
   return {
-    DUST_POD_DATABASES_DIR: POD_SANDBOX_DATABASES_DIR,
-    DUST_POD_DATABASE_MAX_SIZE_BYTES: String(
+    UDAY_POD_DATABASES_DIR: POD_SANDBOX_DATABASES_DIR,
+    UDAY_POD_DATABASE_MAX_SIZE_BYTES: String(
       POD_SANDBOX_DATABASE_MAX_SIZE_BYTES
     ),
   };
@@ -137,7 +137,7 @@ export function podDatabaseExecEnvVars(): {
 
 /**
  * Prefix for the pod's Litestream state replica (LTX chains for the pod's SQLite databases). The
- * sandbox's litestream daemon is the only writer, through the dust-state-only gcsfuse mount at
+ * sandbox's litestream daemon is the only writer, through the uday-state-only gcsfuse mount at
  * /pod-state/replica. Never mounted under /files, never a FileResource: cleanup is a wholesale
  * prefix delete at pod deletion (see deletePodStatePrefix).
  */

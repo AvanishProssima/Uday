@@ -48,11 +48,11 @@ import type {
 import type { APIError } from "@app/types/error";
 import type { SpaceType } from "@app/types/space";
 import type { LightWorkspaceType } from "@app/types/user";
-// biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
-import { DATA_SOURCE_MIME_TYPE } from "@dust-tt/client";
-import type { MenuItem } from "@dust-tt/sparkle";
-import { cn, ScrollableDataTable, SearchInput } from "@dust-tt/sparkle";
 import type { SortingState } from "@tanstack/table-core";
+// biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
+import { DATA_SOURCE_MIME_TYPE } from "@uday-tt/client";
+import type { MenuItem } from "@uday-tt/sparkle";
+import { cn, ScrollableDataTable, SearchInput } from "@uday-tt/sparkle";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 
 const DEFAULT_VIEW_TYPE = "all";

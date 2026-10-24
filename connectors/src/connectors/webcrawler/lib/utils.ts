@@ -5,9 +5,9 @@ import type {
 import { createProxyAwareFetch } from "@connectors/lib/proxy";
 import type { WebCrawlerConfigurationResource } from "@connectors/resources/webcrawler_resource";
 import type { ContentNodeType } from "@connectors/types";
-import type { Result } from "@dust-tt/client";
-import { Err, Ok } from "@dust-tt/client";
 import { blake3 } from "@napi-rs/blake-hash";
+import type { Result } from "@uday-tt/client";
+import { Err, Ok } from "@uday-tt/client";
 import { NonRetryableError } from "crawlee";
 import dns from "dns";
 

@@ -201,7 +201,7 @@ app.post(
 
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const d = await coreAPI.createDataset({
-      projectId: appResource.dustAPIProjectId,
+      projectId: appResource.udayAPIProjectId,
       datasetId: body.dataset.name,
       data,
     });

@@ -3,10 +3,10 @@ import type { ToolHandlerResult } from "@app/lib/actions/mcp_internal_actions/to
 import { clientFetch } from "@app/lib/egress/client";
 import type { FileUploadRequestResponseBody } from "@app/types/api/files/upload_metadata";
 import { Err, Ok } from "@app/types/shared/result";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
 import { normalizeError } from "@extension/shared/lib/utils";
 import type { CaptureService } from "@extension/shared/services/capture";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 
 // Max characters of extracted text to include inline in the tool result.
 // The full content is also indexed in the conversation JIT data source.

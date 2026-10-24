@@ -12,7 +12,7 @@ import type {
 } from "@app/types/app";
 import type { BlockType, RunType } from "@app/types/run";
 import type { WorkspaceType } from "@app/types/user";
-import { Button, Label, Plus, XClose } from "@dust-tt/sparkle";
+import { Button, Label, Plus, XClose } from "@uday-tt/sparkle";
 import last from "lodash/last";
 import { useCallback, useEffect } from "react";
 import Block from "./Block";

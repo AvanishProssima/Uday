@@ -25,7 +25,7 @@ import {
   Spinner,
   Trash01,
   Zap,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 import { useState } from "react";
 
@@ -69,7 +69,7 @@ const KILL_SWITCH_DEFINITIONS: Record<KillSwitchType, KillSwitchDefinition> = {
       "Disable the Browserless browser-based web browsing provider and fall back to the static scrapers.",
     icon: Globe02,
   },
-  global_dust_agents_fallback: {
+  global_uday_agents_fallback: {
     title: "Uday Agents Fallback Provider",
     description:
       "Force Uday and Deep Dive agents to use non-Anthropic providers.",

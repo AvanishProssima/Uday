@@ -5,7 +5,7 @@ level: error
 
 # No direct sparkle notification import
 
-Discourages direct import of `useSendNotification` from `@dust-tt/sparkle`.
+Discourages direct import of `useSendNotification` from `@uday-tt/sparkle`.
 Use `@app/hooks/useNotification` instead.
 
 ```grit
@@ -17,7 +17,7 @@ direct_sparkle_notification() => `DIRECT_SPARKLE_NOTIFICATION_FORBIDDEN`
 ## Should flag direct sparkle notification import
 
 ```typescript
-import { useSendNotification } from "@dust-tt/sparkle";
+import { useSendNotification } from "@uday-tt/sparkle";
 ```
 
 ```typescript
@@ -33,5 +33,5 @@ import { useSendNotification } from "@app/hooks/useNotification";
 ## Should not flag other sparkle imports
 
 ```typescript
-import { Button } from "@dust-tt/sparkle";
+import { Button } from "@uday-tt/sparkle";
 ```

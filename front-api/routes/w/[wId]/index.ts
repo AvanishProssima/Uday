@@ -7,7 +7,7 @@ import {
   emitAuditLogEventDirect,
   getAuditLogContext,
 } from "@app/lib/api/audit/workos_audit";
-import { validateDustMcpServerAllowedRedirectUris } from "@app/lib/api/mcp_server/dust_mcp_server_settings";
+import { validateUdayMcpServerAllowedRedirectUris } from "@app/lib/api/mcp_server/uday_mcp_server_settings";
 import type { GetWorkspaceResponseBody } from "@app/lib/api/workspace";
 import {
   renameWorkspace,
@@ -44,7 +44,6 @@ import dataSources from "./data_sources";
 import dataClassificationLabels from "./data-classification-labels";
 import domains from "./domains";
 import dsync from "./dsync";
-import dustAppSecrets from "./dust_app_secrets";
 import extension from "./extension";
 import fairUseCredits from "./fair-use-credits";
 import featureFlags from "./feature-flags";
@@ -83,6 +82,7 @@ import subscriptions from "./subscriptions";
 import tags from "./tags";
 import trial from "./trial";
 import trialMessageUsage from "./trial-message-usage";
+import udayAppSecrets from "./uday_app_secrets";
 import usageSettings from "./usage_settings";
 import usageStatus from "./usage-status";
 import verification from "./verification";
@@ -146,8 +146,8 @@ const WorkspaceExtensionMcpToolsUpdateBodySchema = z.object({
   disableExtensionMcpTools: z.boolean(),
 });
 
-const WorkspaceDustMcpServerSettingsUpdateBodySchema = z.object({
-  dustMcpServerSettings: z.object({
+const WorkspaceUdayMcpServerSettingsUpdateBodySchema = z.object({
+  udayMcpServerSettings: z.object({
     disabled: z.boolean(),
     acceptAllRedirectUris: z.boolean(),
     allowedRedirectUris: z.array(z.string()),
@@ -217,7 +217,7 @@ const PostWorkspaceRequestBodySchema = z.union([
   WorkspaceAgentReinforcementUpdateBodySchema,
   WorkspaceReinforcementBatchModeUpdateBodySchema,
   WorkspaceExtensionMcpToolsUpdateBodySchema,
-  WorkspaceDustMcpServerSettingsUpdateBodySchema,
+  WorkspaceUdayMcpServerSettingsUpdateBodySchema,
   WorkspaceOpenProjectsUpdateBodySchema,
   WorkspaceManualProjectKnowledgeManagementUpdateBodySchema,
   WorkspaceSandboxAgentEgressRequestsUpdateBodySchema,
@@ -628,15 +628,15 @@ app.post(
           enabled: String(!body.disableExtensionMcpTools),
         },
       });
-    } else if ("dustMcpServerSettings" in body) {
-      const { dustMcpServerSettings } = body;
+    } else if ("udayMcpServerSettings" in body) {
+      const { udayMcpServerSettings } = body;
 
       if (
-        !dustMcpServerSettings.disabled &&
-        !dustMcpServerSettings.acceptAllRedirectUris
+        !udayMcpServerSettings.disabled &&
+        !udayMcpServerSettings.acceptAllRedirectUris
       ) {
-        const validation = validateDustMcpServerAllowedRedirectUris(
-          dustMcpServerSettings.allowedRedirectUris
+        const validation = validateUdayMcpServerAllowedRedirectUris(
+          udayMcpServerSettings.allowedRedirectUris
         );
         if (validation.isErr()) {
           return apiError(ctx, {
@@ -647,33 +647,33 @@ app.post(
             },
           });
         }
-        dustMcpServerSettings.allowedRedirectUris = validation.value;
+        udayMcpServerSettings.allowedRedirectUris = validation.value;
       }
 
       const previousMetadata = owner.metadata ?? {};
       const newMetadata = {
         ...previousMetadata,
-        dustMcpServerDisabled: dustMcpServerSettings.disabled,
-        dustMcpServerAcceptAllRedirectUris:
-          dustMcpServerSettings.acceptAllRedirectUris,
-        dustMcpServerAllowedRedirectUris:
-          dustMcpServerSettings.allowedRedirectUris,
+        udayMcpServerDisabled: udayMcpServerSettings.disabled,
+        udayMcpServerAcceptAllRedirectUris:
+          udayMcpServerSettings.acceptAllRedirectUris,
+        udayMcpServerAllowedRedirectUris:
+          udayMcpServerSettings.allowedRedirectUris,
       };
       await workspace.updateWorkspaceSettings({ metadata: newMetadata });
       owner.metadata = newMetadata;
 
       void emitAuditLogEvent({
         auth,
-        action: "dust_mcp_server.settings_updated",
+        action: "uday_mcp_server.settings_updated",
         targets: [buildAuditLogTarget("workspace", owner)],
         context: getAuditLogContext(auth),
         metadata: {
-          disabled: String(dustMcpServerSettings.disabled),
+          disabled: String(udayMcpServerSettings.disabled),
           accept_all_redirect_uris: String(
-            dustMcpServerSettings.acceptAllRedirectUris
+            udayMcpServerSettings.acceptAllRedirectUris
           ),
           allowed_redirect_uris:
-            dustMcpServerSettings.allowedRedirectUris.join(","),
+            udayMcpServerSettings.allowedRedirectUris.join(","),
         },
       });
     } else if ("allowOpenProjects" in body) {
@@ -929,7 +929,7 @@ app.post(
         targets: [buildAuditLogTarget("workspace", owner)],
         context: getAuditLogContext(auth),
         metadata: {
-          agent_id: workspaceDefaultAgentId ?? "dust",
+          agent_id: workspaceDefaultAgentId ?? "uday",
         },
       });
     } else if ("slackPersonalAllowFooterRemoval" in body) {
@@ -973,7 +973,7 @@ app.route("/data_source_views", dataSourceViews);
 app.route("/data_sources", dataSources);
 app.route("/domains", domains);
 app.route("/dsync", dsync);
-app.route("/dust_app_secrets", dustAppSecrets);
+app.route("/uday_app_secrets", udayAppSecrets);
 app.route("/extension", extension);
 app.route("/fair-use-credits", fairUseCredits);
 app.route("/files", files);

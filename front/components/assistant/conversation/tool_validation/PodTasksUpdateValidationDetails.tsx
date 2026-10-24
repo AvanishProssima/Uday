@@ -14,7 +14,7 @@ import {
 } from "@app/types/project_task";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
 import type { LightWorkspaceType, UserType } from "@app/types/user";
-import { Avatar, Checkbox, Chip, Spinner } from "@dust-tt/sparkle";
+import { Avatar, Checkbox, Chip, Spinner } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 interface PodTasksUpdateValidationDetailsProps {
@@ -364,7 +364,7 @@ export function PodTasksUpdateValidationDetails({
 }: PodTasksUpdateValidationDetailsProps) {
   const { podLabel, isPodLabelLoading } = usePodLabel({
     owner,
-    dustPodUri: input.dustPod?.uri,
+    udayPodUri: input.udayPod?.uri,
     conversationId,
   });
 

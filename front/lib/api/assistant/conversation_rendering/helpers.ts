@@ -13,7 +13,7 @@ import {
   type EnabledSkill,
   renderEnabledSkillUserMessageFromInstructions,
 } from "@app/lib/api/assistant/skills_rendering";
-import { DustFileSystem } from "@app/lib/api/file_system";
+import { UdayFileSystem } from "@app/lib/api/file_system";
 import { getConversationFileMountSignedUrl } from "@app/lib/api/files/gcs_mount/files";
 import type { Authenticator } from "@app/lib/auth";
 import { MODEL_INPUT_SIGNED_URL_EXPIRATION_DELAY_MS } from "@app/lib/file_storage/signed_url_cache";
@@ -65,11 +65,11 @@ function compactResourceItem(item: CallToolResult["content"][number]) {
   return resource;
 }
 
-async function getDustFileSystemDownloadUrl(
+async function getUdayFileSystemDownloadUrl(
   auth: Authenticator,
   filePath: string
 ) {
-  const fsResult = await DustFileSystem.fromScopedPath(auth, filePath);
+  const fsResult = await UdayFileSystem.fromScopedPath(auth, filePath);
   if (fsResult.isErr()) {
     return fsResult;
   }
@@ -195,7 +195,7 @@ async function renderActionForMultiActionsModel(
               { useCase: "conversation", conversationId },
               path
             )
-          : await getDustFileSystemDownloadUrl(auth, path);
+          : await getUdayFileSystemDownloadUrl(auth, path);
 
         if (urlRes.isOk()) {
           contentArray.push({
@@ -472,7 +472,7 @@ export function renderUserMessage(
   }
   const systemContextInstructions =
     systemContext.length > 0
-      ? `<dust_system>\n${systemContext.join("\n\n")}\n</dust_system>\n\n`
+      ? `<uday_system>\n${systemContext.join("\n\n")}\n</uday_system>\n\n`
       : "";
 
   return {
@@ -503,10 +503,10 @@ export function renderOtherAgentMessageAsUserMessage(
 
   const agentName = message.configuration.name;
 
-  const systemContext = `<dust_system>
+  const systemContext = `<uday_system>
 This is the output of another invoked agent: "@${agentName}".
 You are seeing the final response only, not the full reasoning or tool execution steps.
-</dust_system>
+</uday_system>
 
 `;
 
@@ -562,7 +562,7 @@ export function renderCompactionMessage(
   }
   return {
     role: "compaction",
-    content: `<dust_system>Context was compacted</dust_system>
+    content: `<uday_system>Context was compacted</uday_system>
 <compaction_summary>
 ${message.content}
 </compaction_summary>`,

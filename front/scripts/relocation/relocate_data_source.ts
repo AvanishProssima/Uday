@@ -84,8 +84,8 @@ makeScript(
           {
             dataSourceCoreIds: {
               id: dataSourceId,
-              dustAPIProjectId: dataSource.dustAPIProjectId,
-              dustAPIDataSourceId: dataSource.dustAPIDataSourceId,
+              udayAPIProjectId: dataSource.udayAPIProjectId,
+              udayAPIDataSourceId: dataSource.udayAPIDataSourceId,
             },
             destRegion,
             sourceRegion,

@@ -6,7 +6,7 @@ const MCP_OAUTH_PROXY_ENABLED = true;
 
 /**
  * Whether MCP OAuth metadata/token/registration should be proxied through the
- * Dust MCP host. Enabled in development only; never active in production.
+ * Uday MCP host. Enabled in development only; never active in production.
  * Toggle via `MCP_OAUTH_PROXY_ENABLED` in this file.
  */
 export function shouldUseProxy(): boolean {
@@ -16,8 +16,8 @@ export function shouldUseProxy(): boolean {
 /**
  * AuthKit Connect domain for MCP OAuth (e.g. `your-env.authkit.app`).
  *
- * This is NOT the same as `WORKOS_ISSUER_URL` / `auth-api.dust.tt`, which is
- * Dust's WorkOS API hostname used for SDK calls and SSO session JWT issuer.
+ * This is NOT the same as `WORKOS_ISSUER_URL` / `uday.prossimatech.com`, which is
+ * Uday's WorkOS API hostname used for SDK calls and SSO session JWT issuer.
  * Connect OAuth metadata and JWKS live on the AuthKit domain — find it in the
  * WorkOS dashboard under Connect → Configuration.
  */
@@ -42,13 +42,13 @@ export function getMcpResourceServerUrl(): string {
   // The resource-server URL is where MCP clients fetch
   // /.well-known/oauth-protected-resource and /mcp from — the API origin
   // (front-api serves both route families). The historical production
-  // branch used the client-facing (SPA) origin, relying on dust.tt's
+  // branch used the client-facing (SPA) origin, relying on uday.prossimatech.com's
   // ingress redirecting /mcp to the API; this SPA/API split has no such
   // redirect and the SPA edge serves index.html for these paths, so MCP
   // clients got HTML instead of OAuth metadata (2026-08-22 audit F6).
   // Same value as getMcpResourceServerUrlForClient — one origin, both
   // audiences. Dev is no longer special-cased: it already lacked the
-  // ingress redirect and resolves the same way via NEXT_PUBLIC_DUST_API_URL.
+  // ingress redirect and resolves the same way via NEXT_PUBLIC_UDAY_API_URL.
   // Normalize the base first so a trailing slash in the env var cannot
   // produce a //mcp path.
   return `${normalizeOAuthUrl(config.getApiBaseUrl().trim())}/mcp`;

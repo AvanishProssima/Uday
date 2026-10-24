@@ -28,7 +28,7 @@ import {
   Label,
   LinkExternal01,
   LinkWrapper,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useContext } from "react";
 import { useController } from "react-hook-form";
 

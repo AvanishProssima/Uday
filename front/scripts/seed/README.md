@@ -8,7 +8,7 @@ Each folder contains a `seed.ts` file. Run with:
 npx tsx scripts/seed/<folder>/seed.ts --execute
 ```
 
-By default, seeds target the `DevWkSpace` workspace created by dust-hive. To target a different workspace, set `DEV_WORKSPACE_SID`:
+By default, seeds target the `DevWkSpace` workspace created by uday-hive. To target a different workspace, set `DEV_WORKSPACE_SID`:
 
 ```bash
 DEV_WORKSPACE_SID=MyWorkspace npx tsx scripts/seed/<folder>/seed.ts --execute
@@ -19,7 +19,7 @@ DEV_WORKSPACE_SID=MyWorkspace npx tsx scripts/seed/<folder>/seed.ts --execute
 - `basics/` - Creates a custom agent with skills and sample conversations
 - `byok/` - Setup workspace to test Bring your own key
 - `mcp_tools/` - Creates data-source-backed agents with internal MCP tools
-- `reinforcement/` - Creates skills with conversations, feedbacks, Dust conversations with JIT skills for testing reinforcement
+- `reinforcement/` - Creates skills with conversations, feedbacks, Uday conversations with JIT skills for testing reinforcement
 - `sidekick/` - Creates agents and conversations for testing the agent builder sidekick feature
 - `triggers/` - Creates schedule triggers for basics agents
 

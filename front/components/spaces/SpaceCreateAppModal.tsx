@@ -19,7 +19,7 @@ import {
   SheetHeader,
   SheetTitle,
   TextArea,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface SpaceCreateAppModalProps {

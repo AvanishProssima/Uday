@@ -80,8 +80,8 @@ export const removeOldDocumentsPlugin = createPlugin({
     while (hasMore) {
       const documentsRes = await coreAPI.getDataSourceDocuments(
         {
-          projectId: dataSource.dustAPIProjectId,
-          dataSourceId: dataSource.dustAPIDataSourceId,
+          projectId: dataSource.udayAPIProjectId,
+          dataSourceId: dataSource.udayAPIDataSourceId,
         },
         { limit, offset }
       );
@@ -153,8 +153,8 @@ export const removeOldDocumentsPlugin = createPlugin({
           documentsToDelete,
           async ({ documentId }) => {
             const delRes = await coreAPI.deleteDataSourceDocument({
-              projectId: dataSource.dustAPIProjectId,
-              dataSourceId: dataSource.dustAPIDataSourceId,
+              projectId: dataSource.udayAPIProjectId,
+              dataSourceId: dataSource.udayAPIDataSourceId,
               documentId,
               caller: "poke-remove-old-documents",
             });

@@ -64,14 +64,13 @@ import { Err, Ok } from "@app/types/shared/result";
 import { assertNever } from "@app/types/shared/utils/assert_never";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { getHeaderFromUserEmail } from "@app/types/user";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { RequestMeta } from "@modelcontextprotocol/sdk/types.js";
 import type {
   AgentMessagePublicType,
   ConversationPublicType,
-} from "@dust-tt/client";
-
-import { DustAPI, INTERNAL_MIME_TYPES, isAgentMessage } from "@dust-tt/client";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { RequestMeta } from "@modelcontextprotocol/sdk/types.js";
+} from "@uday-tt/client";
+import { INTERNAL_MIME_TYPES, isAgentMessage, UdayAPI } from "@uday-tt/client";
 import assert from "assert";
 import maxBy from "lodash/maxBy";
 import type z from "zod";
@@ -221,8 +220,8 @@ const runAgent = async (
   const prodCredentials = await prodAPICredentialsForOwner(
     auth.getNonNullableWorkspace()
   );
-  const api = new DustAPI(
-    config.getDustAPIConfig(),
+  const api = new UdayAPI(
+    config.getUdayAPIConfig(),
     {
       ...prodCredentials,
       extraHeaders: {

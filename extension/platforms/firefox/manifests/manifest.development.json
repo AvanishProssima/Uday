@@ -1,13 +1,13 @@
 {
   "icons": {
-    "16": "images/dust32green.png",
-    "32": "images/dust32green.png",
-    "48": "images/dust32green.png",
-    "128": "images/dust32green.png"
+    "16": "images/uday32green.png",
+    "32": "images/uday32green.png",
+    "48": "images/uday32green.png",
+    "128": "images/uday32green.png"
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "dust-dev@dust.tt",
+      "id": "uday-dev@prossimatech.com",
       "strict_min_version": "140.0"
     }
   },
@@ -16,8 +16,8 @@
     "default_title": "Uday",
     "open_at_install": true,
     "default_icon": {
-      "16": "images/dust16green.png",
-      "32": "images/dust32green.png"
+      "16": "images/uday16green.png",
+      "32": "images/uday32green.png"
     }
   },
   "content_security_policy": {

@@ -1,6 +1,6 @@
 import { isPastedFile } from "@app/lib/files";
 
-const SLACK_THREAD_CONTENT_TYPE = "text/vnd.dust.attachment.slack.thread";
+const SLACK_THREAD_CONTENT_TYPE = "text/vnd.uday.attachment.slack.thread";
 const AUDIO_WEBM_CONTENT_TYPE = "audio/webm";
 // Chrome extension page captures : the extension uploads as text/markdown with no
 // distinguishing header or metadata, so the filename prefix is our only signal.

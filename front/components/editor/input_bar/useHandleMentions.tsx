@@ -112,7 +112,7 @@ const useHandleMentions = ({
       // Prefer the user's personal default (if set and still accessible), else the default agent.
       const defaultAgent =
         (defaultAgentId && allAgents.find((a) => a.sId === defaultAgentId)) ||
-        allAgents.find((a) => a.sId === GLOBAL_AGENTS_SID.DUST);
+        allAgents.find((a) => a.sId === GLOBAL_AGENTS_SID.UDAY);
       if (defaultAgent) {
         setSelectedSingleAgent(toRichAgentMentionType(defaultAgent));
       }

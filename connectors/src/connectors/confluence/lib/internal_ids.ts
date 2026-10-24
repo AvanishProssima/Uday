@@ -8,7 +8,7 @@
  * `confluence-folder-`.
  */
 
-import { assertNever } from "@dust-tt/client";
+import { assertNever } from "@uday-tt/client";
 
 enum ConfluenceInternalIdPrefix {
   Folder = "confluence-folder-",

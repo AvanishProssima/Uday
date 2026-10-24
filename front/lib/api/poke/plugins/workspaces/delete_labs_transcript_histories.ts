@@ -129,8 +129,8 @@ export const deleteLabsTranscriptHistoriesPlugin = createPlugin({
     const currentRegion = config.getCurrentRegion();
     const temporalNamespace =
       currentRegion === "europe-west1"
-        ? "eu-dust-front-prod.gmnlm"
-        : "dust-front-prod.gmnlm";
+        ? "eu-uday-front-prod.gmnlm"
+        : "uday-front-prod.gmnlm";
     const temporalLink = `https://cloud.temporal.io/namespaces/${temporalNamespace}/workflows?query=%60WorkflowId%60+STARTS_WITH+%22labs-transcripts-retrieve-${workspace.id}-${configuration.id}%22`;
 
     // Stop the existing workflow if it's running (don't change isActive status)

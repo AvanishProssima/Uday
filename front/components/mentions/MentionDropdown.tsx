@@ -24,7 +24,7 @@ import {
   DropdownMenuTrigger,
   Eye,
   MessagePlusCircle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React from "react";
 
 interface MentionDropdownProps {

@@ -11,7 +11,7 @@ const app = pokeApp();
 
 /** @ignoreswagger */
 app.post("/", async (ctx): HandlerResult<PullTemplatesResponseBody> => {
-  if (!config.getDustRegionSyncEnabled()) {
+  if (!config.getUdayRegionSyncEnabled()) {
     return apiError(ctx, {
       status_code: 400,
       api_error: {

@@ -570,7 +570,7 @@ export const GOOGLE_DRIVE_WRITE_TOOLS_METADATA = [
         .string()
         .optional()
         .describe(
-          'The Google Workspace domain to share with (e.g. "dust.tt"). Required when type is "domain".'
+          'The Google Workspace domain to share with (e.g. "uday.prossimatech.com"). Required when type is "domain".'
         ),
       allowFileDiscovery: z
         .boolean()
@@ -699,7 +699,7 @@ export function getGoogleDriveServerMetadata() {
         scope: GOOGLE_DRIVE_SCOPES,
       },
       icon: "DriveLogo",
-      documentationUrl: "https://docs.dust.tt/docs/google-drive",
+      documentationUrl: "https://uday.prossimatech.com/docs/google-drive",
     },
     tools: ALL_TOOLS_METADATA,
   } as const satisfies ServerMetadata;

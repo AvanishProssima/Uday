@@ -203,11 +203,11 @@ export async function createOrUpgradeAgentConfiguration({
         tables: action.tables,
         childAgentId: action.childAgentId,
         additionalConfiguration: action.additionalConfiguration,
-        dustAppConfiguration: action.dustAppConfiguration,
+        udayAppConfiguration: action.udayAppConfiguration,
         secretName: action.secretName,
         timeFrame: action.timeFrame,
         jsonSchema: action.jsonSchema,
-        dustProject: action.dustProject,
+        udayProject: action.udayProject,
       } as ServerSideMCPServerConfigurationType,
       agentConfigurationRes.value
     );

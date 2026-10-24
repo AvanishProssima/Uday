@@ -1,6 +1,6 @@
 import { UdayLogoSquare } from "@app/components/UdayBrand";
 import { LinkWrapper, useSearchParam } from "@app/lib/platform";
-import { Button, Icon, Page } from "@dust-tt/sparkle";
+import { Button, Icon, Page } from "@uday-tt/sparkle";
 
 const defaultErrorMessageClassName = "text-base text-primary-100";
 

@@ -15,7 +15,7 @@ import {
   DialogTitle,
   Mail02,
   SliderToggle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 const ENABLE_EMAIL_AGENTS_CONFIRMATION_MESSAGE =
@@ -26,7 +26,7 @@ const ENABLE_EMAIL_AGENTS_CONFIRMATION_MESSAGE =
 
 const LABEL = "Email agents";
 const DESCRIPTION = `Control whether members can reach agents by email at AGENT_NAME@${ASSISTANT_EMAIL_SUBDOMAIN}.`;
-const DOCUMENTATION_URL = "https://docs.dust.tt/docs/email-agents";
+const DOCUMENTATION_URL = "https://uday.prossimatech.com/docs/email-agents";
 
 interface EmailAgentsToggleProps {
   owner: WorkspaceType;

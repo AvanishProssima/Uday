@@ -70,8 +70,6 @@ import {
   normalizeError,
   withRetries,
 } from "@connectors/types";
-import type { DataSourceViewType } from "@dust-tt/client";
-import { DustAPI, Err, Ok } from "@dust-tt/client";
 import type {
   CodedError,
   ConversationsInfoResponse,
@@ -85,6 +83,8 @@ import type {
   MessageElement,
 } from "@slack/web-api/dist/types/response/ConversationsHistoryResponse";
 import { Context } from "@temporalio/activity";
+import type { DataSourceViewType } from "@uday-tt/client";
+import { Err, Ok, UdayAPI } from "@uday-tt/client";
 import assert from "assert";
 import { Op, Sequelize } from "sequelize";
 
@@ -1511,8 +1511,8 @@ export async function autoReadChannelActivity(
     providerVisibility: isPrivate ? "private" : "public",
   });
 
-  const dustAPI = new DustAPI(
-    { url: apiConfig.getDustFrontAPIUrl() },
+  const udayAPI = new UdayAPI(
+    { url: apiConfig.getUdayFrontAPIUrl() },
     {
       workspaceId: connector.workspaceId,
       apiKey: connector.workspaceAPIKey,
@@ -1528,14 +1528,14 @@ export async function autoReadChannelActivity(
         dataSourceId: connector.dataSourceId,
       });
 
-      const searchRes = await dustAPI.searchDataSourceViews(searchParams);
+      const searchRes = await udayAPI.searchDataSourceViews(searchParams);
       if (searchRes.isErr()) {
         mainLogger.error({
           connectorId,
           channelId,
           error: searchRes.error.message,
         });
-        return new Err(new Error("Failed to join Slack channel in Dust."));
+        return new Err(new Error("Failed to join Slack channel in Uday."));
       }
 
       const [dataSourceView] = searchRes.value;
@@ -1556,7 +1556,7 @@ export async function autoReadChannelActivity(
         await withRetries(
           mainLogger.child({ provider: "slack" }),
           async (dataSourceView: DataSourceViewType) => {
-            const updateDataSourceViewRes = await dustAPI.patchDataSourceView(
+            const updateDataSourceViewRes = await udayAPI.patchDataSourceView(
               dataSourceView,
               {
                 parentsToAdd: [

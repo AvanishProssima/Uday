@@ -4,14 +4,14 @@ import { clientFetch } from "@app/lib/egress/client";
 import { useRequiredPathParam } from "@app/lib/platform";
 import { usePokePageMetadata } from "@app/poke/swr/currentPage";
 import { usePokeDataSourceDetails } from "@app/poke/swr/data_source_details";
+import { JsonViewer } from "@textea/json-viewer";
 import {
   Button,
   Input,
   LinkWrapper,
   Spinner,
   TextArea,
-} from "@dust-tt/sparkle";
-import { JsonViewer } from "@textea/json-viewer";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 type HttpMethod = "GET" | "POST";

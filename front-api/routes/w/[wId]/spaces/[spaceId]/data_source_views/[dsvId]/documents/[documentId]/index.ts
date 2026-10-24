@@ -29,9 +29,9 @@ app.get(
     const { documentId } = ctx.req.valid("param");
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const doc = await coreAPI.getDataSourceDocument({
-      dataSourceId: dataSourceView.dataSource.dustAPIDataSourceId,
+      dataSourceId: dataSourceView.dataSource.udayAPIDataSourceId,
       documentId,
-      projectId: dataSourceView.dataSource.dustAPIProjectId,
+      projectId: dataSourceView.dataSource.udayAPIProjectId,
       viewFilter: dataSourceView.toViewFilter(),
     });
     if (doc.isErr()) {

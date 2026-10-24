@@ -1,7 +1,7 @@
-Dust is a platform to build and operate agents for work. `front` holds the business logic, the
+Uday is a platform to build and operate agents for work. `front` holds the business logic, the
 React components and the background workers behind it. It is a library workspace, not a running
 server: HTTP handlers live in `front-api` (Hono) and the browser app in `front-spa`. `front-api`
-imports `front` through the `@app/*` path alias, `front-spa` through the `@dust-tt/front/*`
+imports `front` through the `@app/*` path alias, `front-spa` through the `@uday-tt/front/*`
 workspace exports. The dependency is one-way — `front` never imports from `front-api` or
 `front-spa`.
 

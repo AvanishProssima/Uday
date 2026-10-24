@@ -12,8 +12,8 @@ let isShuttingDown = false;
 const shutdownController = new AbortController();
 let shutdownAbortTimeout: NodeJS.Timeout | undefined;
 
-export const DUST_WORKER_SHUTDOWN_ABORT_REASON =
-  "DUST_WORKER_SHUTDOWN_ABORT" as const;
+export const UDAY_WORKER_SHUTDOWN_ABORT_REASON =
+  "UDAY_WORKER_SHUTDOWN_ABORT" as const;
 
 /**
  * Marks the pod as shutting down.
@@ -58,5 +58,5 @@ function abortShutdownSignal(): void {
     return;
   }
 
-  shutdownController.abort(DUST_WORKER_SHUTDOWN_ABORT_REASON);
+  shutdownController.abort(UDAY_WORKER_SHUTDOWN_ABORT_REASON);
 }

@@ -36,7 +36,7 @@ export const CREDIT_PRICED_BUSINESS_LEGACY_LARGE_PLAN_CODE =
   "CP_BUSINESS_LEGACY_LARGE_PLAN";
 export const CREDIT_PRICED_FREE_PLAN_CODE = "CP_FREE_PLAN";
 export const CREDIT_PRICED_ENTERPRISE_DEFAULT_PLAN_CODE = "CP_ENT_DEFAULT_PLAN";
-export const CREDIT_PRICED_DUST_COMPANY_PLAN_CODE = "CP_DUST_COMPANY";
+export const CREDIT_PRICED_UDAY_COMPANY_PLAN_CODE = "CP_UDAY_COMPANY";
 
 // BYOK plan:
 export const FREE_BYOK_TRANSITIONING_PLAN_CODE = "FREE_BYOK_TRANSITIONING";
@@ -47,8 +47,8 @@ export const FREE_BYOK_PLAN_CODE = "FREE_BYOK";
  */
 export const ENT_PLAN_FAKE_CODE = "ENT_PLAN_FAKE_CODE";
 
-// Dust's own workspace plan.
-export const DUST_COMPANY_PLAN_CODE = "DUST_COMPANY";
+// Uday's own workspace plan.
+export const UDAY_COMPANY_PLAN_CODE = "UDAY_COMPANY";
 
 /** Plan codes excluded from reinforcement-related batch operations. */
 export const REINFORCEMENT_EXCLUDED_PLAN_CODES = new Set([
@@ -63,9 +63,9 @@ export const isCreditPricedPlanPrefix = (planCode: string) =>
 export const isEnterprisePlanPrefix = (planCode: string) =>
   planCode.startsWith("ENT_") || planCode.startsWith("CP_ENT_");
 
-export const isDustCompanyPlan = (planCode: string) =>
-  planCode === DUST_COMPANY_PLAN_CODE ||
-  planCode === CREDIT_PRICED_DUST_COMPANY_PLAN_CODE;
+export const isUdayCompanyPlan = (planCode: string) =>
+  planCode === UDAY_COMPANY_PLAN_CODE ||
+  planCode === CREDIT_PRICED_UDAY_COMPANY_PLAN_CODE;
 
 // If the plan code starts with PRO_, it's a pro plan
 export const isProPlanPrefix = (planCode: string) =>
@@ -88,7 +88,7 @@ export const isBusinessPlanPrefix = (planCode: string) =>
 // Everything else is free
 export const isFreePlan = (planCode: string) =>
   !isEnterprisePlanPrefix(planCode) &&
-  !isDustCompanyPlan(planCode) &&
+  !isUdayCompanyPlan(planCode) &&
   !isProPlanPrefix(planCode) &&
   !isCreditPricedBusinessPlan(planCode);
 
@@ -103,9 +103,9 @@ export const isBackendPaidGrantPlanCode = (planCode: string) =>
   isProPlanPrefix(planCode) ||
   isEnterprisePlanPrefix(planCode) ||
   isCreditPricedPlanPrefix(planCode) ||
-  isDustCompanyPlan(planCode);
+  isUdayCompanyPlan(planCode);
 
-// Early plan when anyone could create a dust account
+// Early plan when anyone could create a uday account
 export const isOldFreePlan = (planCode: string) =>
   planCode === FREE_TEST_PLAN_CODE;
 
@@ -117,7 +117,7 @@ export const isOldFreePlan = (planCode: string) =>
 // - business: CP_BUSINESS_*       (current, credit-priced business)
 // - free: FREE_*                  (all free-tier plans, incl. old-free), except F&F below
 // - friends_and_family: FREE_FRIENDSAMILY
-// - dust: DUST_* / CP_DUST_*      (Dust's own company workspace)
+// - uday: UDAY_* / CP_UDAY_*      (Uday's own company workspace)
 export const POKE_PLAN_TYPE_FILTERS = [
   "enterprise",
   "business",
@@ -125,7 +125,7 @@ export const POKE_PLAN_TYPE_FILTERS = [
   "legacy_pro",
   "free",
   "friends_and_family",
-  "dust",
+  "uday",
 ] as const;
 
 export type PokePlanTypeFilter = (typeof POKE_PLAN_TYPE_FILTERS)[number];
@@ -151,7 +151,7 @@ export const POKE_PLAN_CODE_MATCHERS: Record<
   legacy_pro: { type: "prefix", values: ["PRO_"] },
   business: { type: "prefix", values: ["CP_BUSINESS_"] },
   friends_and_family: { type: "exact", values: ["FREE_FRIENDSAMILY"] },
-  dust: { type: "prefix", values: ["DUST_", "CP_DUST_"] },
+  uday: { type: "prefix", values: ["UDAY_", "CP_UDAY_"] },
 };
 
 export function isProPlan(plan?: PlanType) {
@@ -173,7 +173,7 @@ export function isProOrBusinessPlanCode(plan?: PlanType) {
 }
 
 /**
- * `isUpgraded` returns true if the plan has access to all features of Dust, including large
+ * `isUpgraded` returns true if the plan has access to all features of Uday, including large
  * language models (meaning it's either a paid plan or free plan with (eg friends and family, or
  * free trial plan)).
  *
@@ -186,10 +186,10 @@ export const isUpgraded = (plan: PlanType | null): boolean => {
   return ![FREE_TEST_PLAN_CODE, FREE_NO_PLAN_CODE].includes(plan.code);
 };
 
-export function isEnterpriseOrDust(plan: PlanType | null): boolean {
+export function isEnterpriseOrUday(plan: PlanType | null): boolean {
   return (
     plan !== null &&
-    (isEnterprisePlanPrefix(plan.code) || isDustCompanyPlan(plan.code))
+    (isEnterprisePlanPrefix(plan.code) || isUdayCompanyPlan(plan.code))
   );
 }
 

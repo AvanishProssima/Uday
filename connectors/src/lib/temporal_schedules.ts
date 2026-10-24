@@ -2,8 +2,6 @@ import { getTemporalClient } from "@connectors/lib/temporal";
 import logger from "@connectors/logger/logger";
 import type { ConnectorResource } from "@connectors/resources/connector_resource";
 import { normalizeError } from "@connectors/types";
-import type { Result } from "@dust-tt/client";
-import { Err, Ok } from "@dust-tt/client";
 import type {
   Client,
   ScheduleHandle,
@@ -16,6 +14,8 @@ import {
   WorkflowNotFoundError,
 } from "@temporalio/client";
 import type { Duration } from "@temporalio/common";
+import type { Result } from "@uday-tt/client";
+import { Err, Ok } from "@uday-tt/client";
 
 /**
  * Terminates running workflows spawned by the given schedule.

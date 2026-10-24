@@ -1,4 +1,4 @@
-export const DUST_SQLITE_INSTRUCTIONS = `Provide a valid SQLite query to answer the user's question. Only provide that. Never add anything beyond that. Your whole output should be one single valid SQL SELECT query to fetch data.
+export const UDAY_SQLITE_INSTRUCTIONS = `Provide a valid SQLite query to answer the user's question. Only provide that. Never add anything beyond that. Your whole output should be one single valid SQL SELECT query to fetch data.
 
 For string matching within the queries, do not use strict equality (=) checks. Instead, use \`LIKE '%pattern%'\` for a flexible approach to match patterns within the data. Ensure all string comparisons are case-insensitive by applying the \`LOWER()\` function, as in \`LOWER("column_name") LIKE LOWER('%pattern%')\`. When filtering text columns that may contain keywords or enum-like values, use OR conditions to test for multiple keyword variations, like \`LOWER("column_name") LIKE '%keyword1%' OR LOWER("column_name") LIKE '%keyword2%'\`, to comprehensively capture the intended data.
 
@@ -149,7 +149,7 @@ You must follow this specific custom format:
     "condition": "AND",
     "filters": [
       // Simple condition (string values are automatically quoted in the resulting SOQL)
-      {"field": "Industry", "operator": "=", "value": "Technology"},
+      {"field": "Inudayry", "operator": "=", "value": "Technology"},
       
       // Supported operators: =, !=, >, <, >=, <=, IN, NOT IN, LIKE, NOT LIKE
       {"field": "AnnualRevenue", "operator": ">", "value": 1000000},
@@ -201,7 +201,7 @@ You must follow this specific custom format:
     "relationship": "Account",
     "fields": [
       "Name", 
-      "Industry",
+      "Inudayry",
       // Functions MUST NEVER be used in parent fields
     ]
   }],
@@ -233,7 +233,7 @@ You must follow this specific custom format:
   // Example: If you SELECT Id, Name, COUNT(Opportunities), you must GROUP BY Id, Name
   // Can be simple array or advanced (ROLLUP/CUBE)
   "groupBy": [
-    "Industry", 
+    "Inudayry", 
     "Type",
     // Functions can be used in GROUP BY, including nested functions
     {"function": "CALENDAR_MONTH", "arguments": ["CloseDate"]},
@@ -245,7 +245,7 @@ You must follow this specific custom format:
   // OR advanced grouping:
   // "groupBy": {
   //   "type": "CUBE", // or "ROLLUP"
-  //   "fields": ["Industry", "Type"]
+  //   "fields": ["Inudayry", "Type"]
   // },
   
   // Optional: Filter aggregate results

@@ -8,18 +8,18 @@ use axum::{
     Router,
 };
 use axum_tracing_opentelemetry::middleware::{OtelAxumLayer, OtelInResponseLayer};
-use dust::api::{
+use uday::api::{
     data_sources, databases, datasets, folders, nodes, projects, runs, specifications,
     sqlite_workers, tables, tags, tokenize,
 };
-use dust::{
+use uday::{
     api::api_state::APIState,
     utils::{
         emit_readiness_probe, is_shutting_down, mark_shutting_down, ready_response,
         shutting_down_response, CoreRequestMakeSpan, CoreRequestOnResponse, ReadyStatus,
     },
 };
-use dust::{
+use uday::{
     api_keys::validate_api_key,
     cache::redis_ready,
     data_sources::qdrant::{qdrant_ready, QdrantClients, QdrantCluster},
@@ -51,7 +51,7 @@ static GLOBAL: Jemalloc = Jemalloc;
 /// Index
 
 async fn index() -> &'static str {
-    "dust_api server ready"
+    "uday_api server ready"
 }
 
 /// Substantive readiness (D3 #15): a real `SELECT 1` through the store's
@@ -124,7 +124,7 @@ async fn ready(State(state): State<Arc<APIState>>) -> (StatusCode, Json<ReadySta
 // Misc
 
 fn main() {
-    dust::install_default_tls_provider();
+    uday::install_default_tls_provider();
     JSExecutor::init();
 
     let rt = tokio::runtime::Builder::new_multi_thread()
@@ -438,7 +438,7 @@ fn main() {
             tx2.send(()).ok();
         });
 
-        info!(pid = std::process::id() as u64, port = %port, "dust_api server started");
+        info!(pid = std::process::id() as u64, port = %port, "uday_api server started");
 
         let mut stream = signal(SignalKind::terminate()).unwrap();
         stream.recv().await;
@@ -470,7 +470,7 @@ fn main() {
     match r {
         Ok(_) => (),
         Err(e) => {
-            error!(error = %e, "dust_api server error");
+            error!(error = %e, "uday_api server error");
             std::process::exit(1);
         }
     }

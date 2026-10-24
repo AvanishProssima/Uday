@@ -6,9 +6,9 @@ import { MCPServerViewFactory } from "@app/tests/utils/MCPServerViewFactory";
 import { fileStorageMock } from "@app/tests/utils/mocks/file_storage";
 import { SandboxFunctionMCPActionFactory } from "@app/tests/utils/SandboxFunctionMCPActionFactory";
 import { createPersistedSandboxFunctionInvocationTokenTestContext } from "@app/tests/utils/SandboxTokenFactory";
-import type { AgentPauseOutputResourceType } from "@dust-tt/client";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { AgentPauseOutputResourceType } from "@uday-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/lib/actions/mcp_actions", async (importOriginal) => {

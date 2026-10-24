@@ -1,7 +1,7 @@
 // Tailwind base globals (preflight/theme/tokens/keyframes; emits no utilities).
 import "@marketing/styles/global.css";
 // Single unified Tailwind build: scans marketing + sparkle/src in one pass.
-// Replaces the old precompiled `@dust-tt/sparkle/dist/sparkle.css` concat.
+// Replaces the old precompiled `@uday-tt/sparkle/dist/sparkle.css` concat.
 import "@marketing/styles/components.css";
 
 import type { NextPage } from "next";
@@ -16,7 +16,7 @@ const DATADOG_CLIENT_TOKEN = process.env.NEXT_PUBLIC_DATADOG_CLIENT_TOKEN;
 const DATADOG_SERVICE = process.env.NEXT_PUBLIC_DATADOG_SERVICE;
 const COMMIT_HASH = process.env.NEXT_PUBLIC_COMMIT_HASH;
 
-const CONSOLE_MESSAGE_SHOWN_KEY = "dust_console_message_shown";
+const CONSOLE_MESSAGE_SHOWN_KEY = "uday_console_message_shown";
 
 // PostHogTracker calls useRouter at the top level, which throws during static
 // prerendering. Load it client-side only.
@@ -33,7 +33,7 @@ import { FetcherProvider } from "@marketing/components/swr/FetcherContext";
 import { SignUpModalProvider } from "@marketing/hooks/useSignUpModal";
 import { fetcher, fetcherWithBody } from "@marketing/lib/swr/fetcher";
 import { initDatadogLogs } from "@marketing/logger/datadogLogger";
-import { SparkleContext } from "@dust-tt/sparkle";
+import { SparkleContext } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 if (DATADOG_CLIENT_TOKEN) {
@@ -77,7 +77,7 @@ if (
 
         console.log(
           "%cWe're creating a new AI operating system that has the potential to change how companies operate.\n\n" +
-            "Our mission at Dust is to transform how work gets done by letting any team\n" +
+            "Our mission at Uday is to transform how work gets done by letting any team\n" +
             "and employee shape the exact agents they need to accelerate their jobs.\n\n" +
             "Want to help us build this future? We're looking for talented engineers who:\n" +
             "  • Are passionate about crafting rock-solid code and exceptional experiences at warp speed.\n" +
@@ -87,7 +87,7 @@ if (
         );
 
         console.log(
-          "%c👉 Learn more about us: %chttps://dust.tt/home/about",
+          "%c👉 Learn more about us: %chttps://uday.prossimatech.com/home/about",
           "color: #277644; font-size: 16px; font-weight: bold;",
           "color: #54B47D; font-size: 16px; font-weight: bold; text-decoration: underline;"
         );

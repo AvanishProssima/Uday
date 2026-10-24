@@ -54,7 +54,7 @@ import {
   SearchInput,
   SheetViewportProvider,
   Tree,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import omit from "lodash/omit";
 import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -256,7 +256,7 @@ export function DataSourceViewsSelector({
     const excludesConnectorIDs: string[] = [];
 
     // When selecting tables, for tables query all tables from a single warehouse
-    // (either the same remoteDb or all from Dust SQLite).
+    // (either the same remoteDb or all from Uday SQLite).
     // The data_warehouse view type (for the warehouses tool server) allows multiple warehouses.
     if (viewType === "table" && useCase === "assistantBuilder") {
       const selection = Object.values(selectionConfigurations);

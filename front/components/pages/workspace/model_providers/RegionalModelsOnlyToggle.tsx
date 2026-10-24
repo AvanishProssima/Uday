@@ -4,7 +4,7 @@ import { useRegionContext } from "@app/lib/auth/RegionContext";
 import { useUpdateWorkspaceRegionalModelsOnly } from "@app/lib/swr/workspaces";
 import type { RegionType } from "@app/types/region";
 import type { LightWorkspaceType } from "@app/types/user";
-import { ContextItem, SliderToggle } from "@dust-tt/sparkle";
+import { ContextItem, SliderToggle } from "@uday-tt/sparkle";
 
 interface RegionalModelsOnlyToggleConfig {
   label: string;

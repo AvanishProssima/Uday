@@ -8,7 +8,7 @@ import {
   File04,
   LayerSingle,
   SliderToggle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface AuditLogsToggleProps {
   owner: WorkspaceType;

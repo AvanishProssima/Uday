@@ -7,7 +7,7 @@ import { WorkspaceResource } from "@app/lib/resources/workspace_resource";
 import { makeScript } from "@app/scripts/helpers";
 import type { WhitelistableFeature } from "@app/types/shared/feature_flags";
 
-const FEATURE_FLAG_NAME: WhitelistableFeature = "legacy_dust_apps";
+const FEATURE_FLAG_NAME: WhitelistableFeature = "legacy_uday_apps";
 
 type WorkspaceIdRow = {
   workspaceId: number | null;
@@ -28,7 +28,7 @@ makeScript({}, async ({ execute }, logger) => {
   if (workspaceIds.length === 0) {
     logger.info(
       { execute },
-      "No workspaces with legacy Dust Apps found; nothing to gate."
+      "No workspaces with legacy Uday Apps found; nothing to gate."
     );
     return;
   }
@@ -60,13 +60,13 @@ makeScript({}, async ({ execute }, logger) => {
       alreadyFlaggedCount: flaggedWorkspaceIds.size,
       missingFlagCount: workspaceIdsToFlag.length,
     },
-    "Computed workspaces requiring the legacy Dust Apps feature flag."
+    "Computed workspaces requiring the legacy Uday Apps feature flag."
   );
 
   if (workspaceIdsToFlag.length === 0) {
     logger.info(
       { execute },
-      "All workspaces with Dust Apps already gated; nothing to do."
+      "All workspaces with Uday Apps already gated; nothing to do."
     );
     return;
   }
@@ -89,7 +89,7 @@ makeScript({}, async ({ execute }, logger) => {
           featureFlag: FEATURE_FLAG_NAME,
           execute,
         },
-        "Enabled legacy Dust Apps feature flag."
+        "Enabled legacy Uday Apps feature flag."
       );
     } else {
       logger.info(
@@ -100,7 +100,7 @@ makeScript({}, async ({ execute }, logger) => {
           featureFlag: FEATURE_FLAG_NAME,
           execute,
         },
-        "Would enable legacy Dust Apps feature flag."
+        "Would enable legacy Uday Apps feature flag."
       );
     }
   }
@@ -112,7 +112,7 @@ makeScript({}, async ({ execute }, logger) => {
         featureFlag: FEATURE_FLAG_NAME,
         execute,
       },
-      "Workspace had Dust Apps but could not be fetched; skipping feature flag."
+      "Workspace had Uday Apps but could not be fetched; skipping feature flag."
     );
   }
 });

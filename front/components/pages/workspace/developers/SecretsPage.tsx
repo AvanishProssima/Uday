@@ -2,8 +2,9 @@ import { useSendNotification } from "@app/hooks/useNotification";
 import { useAuth, useWorkspace } from "@app/lib/auth/AuthContext";
 import { useSubmitFunction } from "@app/lib/client/utils";
 import { clientFetch } from "@app/lib/egress/client";
-import { useDustAppSecrets } from "@app/lib/swr/apps";
-import type { DustAppSecretType } from "@app/types/dust_app_secret";
+import { useUdayAppSecrets } from "@app/lib/swr/apps";
+import type { UdayAppSecretType } from "@app/types/uday_app_secret";
+import { PencilIcon } from "@heroicons/react/20/solid";
 import {
   BookOpen01,
   Brackets,
@@ -19,8 +20,7 @@ import {
   Page,
   Plus,
   Trash01,
-} from "@dust-tt/sparkle";
-import { PencilIcon } from "@heroicons/react/20/solid";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 import { useSWRConfig } from "swr";
 
@@ -30,19 +30,19 @@ export function SecretsPage() {
 
   const { mutate } = useSWRConfig();
   const defaultSecret = { name: "", value: "" };
-  const [newDustAppSecret, setNewDustAppSecret] =
-    useState<DustAppSecretType>(defaultSecret);
+  const [newUdayAppSecret, setNewUdayAppSecret] =
+    useState<UdayAppSecretType>(defaultSecret);
   const [secretToRevoke, setSecretToRevoke] =
-    useState<DustAppSecretType | null>(null);
+    useState<UdayAppSecretType | null>(null);
   const [isNewSecretPromptOpen, setIsNewSecretPromptOpen] = useState(false);
   const [isInputNameDisabled, setIsInputNameDisabled] = useState(false);
   const sendNotification = useSendNotification();
 
-  const { secrets } = useDustAppSecrets(owner);
+  const { secrets } = useUdayAppSecrets(owner);
 
   const { submit: handleGenerate, isSubmitting: isGenerating } =
-    useSubmitFunction(async (secret: DustAppSecretType) => {
-      const r = await clientFetch(`/api/w/${owner.sId}/dust_app_secrets`, {
+    useSubmitFunction(async (secret: UdayAppSecretType) => {
+      const r = await clientFetch(`/api/w/${owner.sId}/uday_app_secrets`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -50,9 +50,9 @@ export function SecretsPage() {
         body: JSON.stringify({ name: secret.name, value: secret.value }),
       });
       if (r.ok) {
-        await mutate(`/api/w/${owner.sId}/dust_app_secrets`);
+        await mutate(`/api/w/${owner.sId}/uday_app_secrets`);
         setIsNewSecretPromptOpen(false);
-        setNewDustAppSecret(defaultSecret);
+        setNewUdayAppSecret(defaultSecret);
         sendNotification({
           type: "success",
           title: "Secret saved",
@@ -69,9 +69,9 @@ export function SecretsPage() {
     });
 
   const { submit: handleRevoke, isSubmitting: isRevoking } = useSubmitFunction(
-    async (secret: DustAppSecretType) => {
+    async (secret: UdayAppSecretType) => {
       await clientFetch(
-        `/api/w/${owner.sId}/dust_app_secrets/${secret.name}/destroy`,
+        `/api/w/${owner.sId}/uday_app_secrets/${secret.name}/destroy`,
         {
           method: "DELETE",
           headers: {
@@ -79,7 +79,7 @@ export function SecretsPage() {
           },
         }
       );
-      await mutate(`/api/w/${owner.sId}/dust_app_secrets`);
+      await mutate(`/api/w/${owner.sId}/uday_app_secrets`);
       setSecretToRevoke(null);
       sendNotification({
         type: "success",
@@ -93,8 +93,8 @@ export function SecretsPage() {
     return name.replace(/[^a-zA-Z0-9_]/g, "").toUpperCase();
   };
 
-  const handleUpdate = (secret: DustAppSecretType) => {
-    setNewDustAppSecret({ ...secret, value: "" });
+  const handleUpdate = (secret: UdayAppSecretType) => {
+    setNewUdayAppSecret({ ...secret, value: "" });
     setIsNewSecretPromptOpen(true);
     setIsInputNameDisabled(true);
   };
@@ -152,11 +152,11 @@ export function SecretsPage() {
               message="Secret names must be alphanumeric and underscore characters only."
               name="Secret Name"
               placeholder="SECRET_NAME"
-              value={newDustAppSecret.name}
+              value={newUdayAppSecret.name}
               disabled={isInputNameDisabled}
               onChange={(e) =>
-                setNewDustAppSecret({
-                  ...newDustAppSecret,
+                setNewUdayAppSecret({
+                  ...newUdayAppSecret,
                   name: cleanSecretName(e.target.value),
                 })
               }
@@ -167,10 +167,10 @@ export function SecretsPage() {
               message="Secret values are encrypted and stored securely in our database."
               name="Secret value"
               placeholder="Type the secret value"
-              value={newDustAppSecret.value}
+              value={newUdayAppSecret.value}
               onChange={(e) =>
-                setNewDustAppSecret({
-                  ...newDustAppSecret,
+                setNewUdayAppSecret({
+                  ...newUdayAppSecret,
                   value: e.target.value,
                 })
               }
@@ -186,7 +186,7 @@ export function SecretsPage() {
             rightButtonProps={{
               label: isInputNameDisabled ? "Update" : "Create",
               variant: "primary",
-              onClick: () => handleGenerate(newDustAppSecret),
+              onClick: () => handleGenerate(newUdayAppSecret),
             }}
           />
         </DialogContent>
@@ -208,7 +208,7 @@ export function SecretsPage() {
               icon={BookOpen01}
               onClick={() => {
                 window.open(
-                  "https://docs.dust.tt/reference/developer-platform-overview#developer-secrets",
+                  "https://uday.prossimatech.com/reference/developer-platform-overview#developer-secrets",
                   "_blank"
                 );
               }}
@@ -218,7 +218,7 @@ export function SecretsPage() {
                 label="Create Secret"
                 variant="primary"
                 onClick={async () => {
-                  setNewDustAppSecret(defaultSecret);
+                  setNewUdayAppSecret(defaultSecret);
                   setIsInputNameDisabled(false);
                   setIsNewSecretPromptOpen(true);
                 }}

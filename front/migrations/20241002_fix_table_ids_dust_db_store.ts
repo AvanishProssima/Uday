@@ -88,7 +88,7 @@ async function main() {
       // Special case for notion.
       // For each table, we need to fetch the content for all the rows.
       // For each row, we need to figure out the right ID:
-      //  -- if the row has `_dust_id` or `__dust_id` in `content` -> use that
+      //  -- if the row has `_uday_id` or `__uday_id` in `content` -> use that
       //  -- if the row has a `row_id` that is a UUID (let's say any string longer than 16 chars) -> use that
       //  -- otherwise, we are screwed (but shouldn't be any)
       // Then we group the rows by the ID, and for each group figure out which one is latest based on `created`. Delete all the others.
@@ -124,8 +124,8 @@ async function main() {
             const rowsByRowId = _.groupBy(rows, (r) => {
               const content = JSON.parse(r.content);
               let id: string | null = null;
-              if (content._dust_id || content.__dust_id) {
-                id = content._dust_id || content.__dust_id;
+              if (content._uday_id || content.__uday_id) {
+                id = content._uday_id || content.__uday_id;
               } else if (r.row_id && r.row_id.length > 16) {
                 id = r.row_id;
               }
@@ -174,10 +174,10 @@ async function main() {
                 }
               }
 
-              // Create the target `content` object by removing the `_dust_id` and `__dust_id` fields
+              // Create the target `content` object by removing the `_uday_id` and `__uday_id` fields
               const parsedContent = JSON.parse(latestRow.content);
-              delete parsedContent._dust_id;
-              delete parsedContent.__dust_id;
+              delete parsedContent._uday_id;
+              delete parsedContent.__uday_id;
               const targetContent = JSON.stringify(parsedContent);
 
               // Update the surviving row to point to use the target table ID and the correct row ID, and update the content

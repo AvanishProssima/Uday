@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Point kubectl at a Dust production cluster (eu or us).
+# Point kubectl at a Uday production cluster (eu or us).
 #
 # Updates your default kubeconfig (KUBECONFIG, or ~/.kube/config) and switches
 # the current context to the chosen cluster, so subsequent `kubectl` commands
@@ -22,4 +22,4 @@ REGION="$(gcp_region_for_alias "$ALIAS")"
 ensure_gcloud_auth
 connect_cluster "$REGION" "${KUBECONFIG:-$HOME/.kube/config}"
 
-echo "✅ kubectl is now pointed at ${REGION} (dust-kube)."
+echo "✅ kubectl is now pointed at ${REGION} (uday-kube)."

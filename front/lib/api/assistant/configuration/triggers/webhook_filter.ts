@@ -167,8 +167,8 @@ In addition to the exhaustive JSON Schema of the payload, you will be provided a
     Logical AND:
       (and
         (eq "ticket" "opened")
-        (eq "user.mail" "soupinou@dust.tt"))
-      Result: true if ticket is "opened" AND user email is "soupinou@dust.tt"
+        (eq "user.mail" "soupinou@prossimatech.com"))
+      Result: true if ticket is "opened" AND user email is "soupinou@prossimatech.com"
 
     Logical OR:
       (or

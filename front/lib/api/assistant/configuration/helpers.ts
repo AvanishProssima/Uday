@@ -52,7 +52,7 @@ export async function isSelfHostedImageWithValidContentType(
 ) {
   // Accept system-provided avatars (legacy upstream URLs and local paths).
   if (
-    pictureUrl.startsWith("https://dust.tt/static/") ||
+    pictureUrl.startsWith("https://uday.prossimatech.com/static/") ||
     pictureUrl.startsWith("/static/")
   ) {
     return true;

@@ -6,7 +6,7 @@ export interface BaseErrorOptions {
   cause?: Error;
 }
 
-export abstract class DustError extends Error {
+export abstract class UdayError extends Error {
   abstract readonly code: string;
   readonly requestId?: string;
   readonly statusCode?: number;
@@ -41,11 +41,11 @@ export abstract class DustError extends Error {
   }
 }
 
-export class DustAuthenticationError extends DustError {
+export class UdayAuthenticationError extends UdayError {
   readonly code = "authentication_error";
 }
 
-export class DustRateLimitError extends DustError {
+export class UdayRateLimitError extends UdayError {
   readonly code = "rate_limit_error";
   readonly retryAfterMs?: number;
 
@@ -62,7 +62,7 @@ export class DustRateLimitError extends DustError {
   }
 }
 
-export class DustValidationError extends DustError {
+export class UdayValidationError extends UdayError {
   readonly code = "validation_error";
   readonly field?: string;
 
@@ -75,7 +75,7 @@ export class DustValidationError extends DustError {
   }
 }
 
-export class DustAgentError extends DustError {
+export class UdayAgentError extends UdayError {
   readonly code = "agent_error";
   readonly agentId?: string;
 
@@ -88,7 +88,7 @@ export class DustAgentError extends DustError {
   }
 }
 
-export class DustNetworkError extends DustError {
+export class UdayNetworkError extends UdayError {
   readonly code = "network_error";
   private readonly _isRetryable: boolean;
 
@@ -105,7 +105,7 @@ export class DustNetworkError extends DustError {
   }
 }
 
-export class DustCancelledError extends DustError {
+export class UdayCancelledError extends UdayError {
   readonly code = "cancelled";
 
   constructor(message = "Operation cancelled") {
@@ -113,7 +113,7 @@ export class DustCancelledError extends DustError {
   }
 }
 
-export class DustTimeoutError extends DustError {
+export class UdayTimeoutError extends UdayError {
   readonly code = "timeout";
   readonly timeoutMs?: number;
 
@@ -130,7 +130,7 @@ export class DustTimeoutError extends DustError {
   }
 }
 
-export class DustNotFoundError extends DustError {
+export class UdayNotFoundError extends UdayError {
   readonly code = "not_found";
   readonly resourceType?: string;
   readonly resourceId?: string;
@@ -145,11 +145,11 @@ export class DustNotFoundError extends DustError {
   }
 }
 
-export class DustPermissionError extends DustError {
+export class UdayPermissionError extends UdayError {
   readonly code = "permission_denied";
 }
 
-export class DustServerError extends DustError {
+export class UdayServerError extends UdayError {
   readonly code = "server_error";
 
   override get isRetryable(): boolean {
@@ -157,11 +157,11 @@ export class DustServerError extends DustError {
   }
 }
 
-export class DustContentTooLargeError extends DustError {
+export class UdayContentTooLargeError extends UdayError {
   readonly code = "content_too_large";
 }
 
-export class DustUnknownError extends DustError {
+export class UdayUnknownError extends UdayError {
   readonly code = "unknown_error";
   readonly originalError?: APIError;
 
@@ -174,57 +174,57 @@ export class DustUnknownError extends DustError {
   }
 }
 
-export type DustErrorType =
-  | DustAuthenticationError
-  | DustRateLimitError
-  | DustValidationError
-  | DustAgentError
-  | DustNetworkError
-  | DustCancelledError
-  | DustTimeoutError
-  | DustNotFoundError
-  | DustPermissionError
-  | DustServerError
-  | DustContentTooLargeError
-  | DustUnknownError;
+export type UdayErrorType =
+  | UdayAuthenticationError
+  | UdayRateLimitError
+  | UdayValidationError
+  | UdayAgentError
+  | UdayNetworkError
+  | UdayCancelledError
+  | UdayTimeoutError
+  | UdayNotFoundError
+  | UdayPermissionError
+  | UdayServerError
+  | UdayContentTooLargeError
+  | UdayUnknownError;
 
-export type DustErrorCode = DustErrorType["code"];
+export type UdayErrorCode = UdayErrorType["code"];
 
 const errorTypeMapping: Record<
   string,
   new (
     message: string,
     options?: BaseErrorOptions
-  ) => DustError
+  ) => UdayError
 > = {
-  not_authenticated: DustAuthenticationError,
-  invalid_api_key_error: DustAuthenticationError,
-  malformed_authorization_header_error: DustAuthenticationError,
-  workspace_auth_error: DustAuthenticationError,
-  rate_limit_error: DustRateLimitError,
-  invalid_request_error: DustValidationError,
-  invalid_pagination_parameters: DustValidationError,
-  missing_required_parameters: DustValidationError,
-  file_type_not_supported: DustValidationError,
-  conversation_not_found: DustNotFoundError,
-  agent_configuration_not_found: DustNotFoundError,
-  data_source_not_found: DustNotFoundError,
-  file_not_found: DustNotFoundError,
-  message_not_found: DustNotFoundError,
-  workspace_not_found: DustNotFoundError,
-  space_not_found: DustNotFoundError,
-  user_not_found: DustNotFoundError,
-  not_found: DustNotFoundError,
-  subscription_payment_failed: DustPermissionError,
-  plan_limit_error: DustPermissionError,
-  plan_message_limit_exceeded: DustPermissionError,
-  credits_exhausted: DustPermissionError,
-  user_cap_reached: DustPermissionError,
-  subscription_required: DustPermissionError,
-  workspace_can_use_product_required_error: DustPermissionError,
-  content_too_large: DustContentTooLargeError,
-  internal_server_error: DustServerError,
-  unexpected_network_error: DustNetworkError,
+  not_authenticated: UdayAuthenticationError,
+  invalid_api_key_error: UdayAuthenticationError,
+  malformed_authorization_header_error: UdayAuthenticationError,
+  workspace_auth_error: UdayAuthenticationError,
+  rate_limit_error: UdayRateLimitError,
+  invalid_request_error: UdayValidationError,
+  invalid_pagination_parameters: UdayValidationError,
+  missing_required_parameters: UdayValidationError,
+  file_type_not_supported: UdayValidationError,
+  conversation_not_found: UdayNotFoundError,
+  agent_configuration_not_found: UdayNotFoundError,
+  data_source_not_found: UdayNotFoundError,
+  file_not_found: UdayNotFoundError,
+  message_not_found: UdayNotFoundError,
+  workspace_not_found: UdayNotFoundError,
+  space_not_found: UdayNotFoundError,
+  user_not_found: UdayNotFoundError,
+  not_found: UdayNotFoundError,
+  subscription_payment_failed: UdayPermissionError,
+  plan_limit_error: UdayPermissionError,
+  plan_message_limit_exceeded: UdayPermissionError,
+  credits_exhausted: UdayPermissionError,
+  user_cap_reached: UdayPermissionError,
+  subscription_required: UdayPermissionError,
+  workspace_can_use_product_required_error: UdayPermissionError,
+  content_too_large: UdayContentTooLargeError,
+  internal_server_error: UdayServerError,
+  unexpected_network_error: UdayNetworkError,
 };
 
 const statusCodeMapping: Record<
@@ -232,20 +232,20 @@ const statusCodeMapping: Record<
   new (
     message: string,
     options?: BaseErrorOptions
-  ) => DustError
+  ) => UdayError
 > = {
-  401: DustAuthenticationError,
-  403: DustPermissionError,
-  404: DustNotFoundError,
-  408: DustTimeoutError,
-  413: DustContentTooLargeError,
-  429: DustRateLimitError,
+  401: UdayAuthenticationError,
+  403: UdayPermissionError,
+  404: UdayNotFoundError,
+  408: UdayTimeoutError,
+  413: UdayContentTooLargeError,
+  429: UdayRateLimitError,
 };
 
-export function apiErrorToDustError(
+export function apiErrorToUdayError(
   apiError: APIError,
   statusCode?: number
-): DustError {
+): UdayError {
   const ErrorClass = errorTypeMapping[apiError.type];
   if (ErrorClass) {
     return new ErrorClass(apiError.message, { statusCode });
@@ -257,22 +257,22 @@ export function apiErrorToDustError(
       return new StatusErrorClass(apiError.message, { statusCode });
     }
     if (statusCode >= 500) {
-      return new DustServerError(apiError.message, { statusCode });
+      return new UdayServerError(apiError.message, { statusCode });
     }
   }
 
-  return new DustUnknownError(apiError.message, {
+  return new UdayUnknownError(apiError.message, {
     statusCode,
     originalError: apiError,
   });
 }
 
-export function isDustError(error: unknown): error is DustError {
-  return error instanceof DustError;
+export function isUdayError(error: unknown): error is UdayError {
+  return error instanceof UdayError;
 }
 
 export function isRetryableError(error: unknown): boolean {
-  if (error instanceof DustError) {
+  if (error instanceof UdayError) {
     return error.isRetryable;
   }
   return false;

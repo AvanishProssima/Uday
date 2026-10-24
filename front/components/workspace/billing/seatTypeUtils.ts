@@ -7,7 +7,7 @@ import {
   LayerSingle,
   LayersThree01,
   LayersTwo01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 
 const SEAT_TYPE_DISPLAY_NAMES: Record<string, string> = {

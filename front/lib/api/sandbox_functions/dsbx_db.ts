@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { DustFileSystem } from "@app/lib/api/file_system/dust_file_system";
 import { SCOPED_PREFIX_POD } from "@app/lib/api/file_system/types";
+import { UdayFileSystem } from "@app/lib/api/file_system/uday_file_system";
 import {
   podDatabaseExecEnvVars,
   TOOL_OUTPUTS_FOLDER_NAME,
@@ -22,14 +22,14 @@ import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { z } from "zod";
 
-import type { DbErrorKind } from "../../../../cli/dust-sandbox/functions-runner/types/db";
+import type { DbErrorKind } from "../../../../cli/uday-sandbox/functions-runner/types/db";
 
 const DSBX_BIN_PATH = "/opt/bin/dsbx";
 const DB_EXEC_TIMEOUT_MS = 60 * 1000;
 
 // The two error envelopes a dsbx db command can print: the runner's typed `{ok:false}`
-// (DbCommandError in cli/dust-sandbox/functions-runner/db/common.ts) and dsbx's own bare
-// `{error}` (emit_error in cli/dust-sandbox/src/commands/function/mod.rs).
+// (DbCommandError in cli/uday-sandbox/functions-runner/db/common.ts) and dsbx's own bare
+// `{error}` (emit_error in cli/uday-sandbox/src/commands/function/mod.rs).
 const dbErrorEnvelopeSchema = z.union([
   z.object({
     ok: z.literal(false),
@@ -133,7 +133,7 @@ async function execDbCommand<S extends z.ZodTypeAny>(
   return new Ok({ sandbox, envelope: envelope.value });
 }
 
-// Success mirrors the reconcile result in cli/dust-sandbox/functions-runner/db/reconcile.ts.
+// Success mirrors the reconcile result in cli/uday-sandbox/functions-runner/db/reconcile.ts.
 const reconcileEnvelopeSchema = z.union([
   z.object({
     ok: z.literal(true),
@@ -217,7 +217,7 @@ export async function reconcileDatabaseFromPodPath(
     path: scopedPath,
   }: { space: SpaceResource; database: string; path: string }
 ): Promise<Result<ReconcileDatabaseResult, SandboxFunctionError>> {
-  const fsResult = await DustFileSystem.forPod(auth, space);
+  const fsResult = await UdayFileSystem.forPod(auth, space);
   if (fsResult.isErr()) {
     return new Err(
       new SandboxFunctionError("invalid_path", fsResult.error.message)
@@ -268,7 +268,7 @@ export async function reconcileDatabaseFromPodPath(
   }
 }
 
-// Success mirrors the `dsbx db list` envelope in cli/dust-sandbox/src/commands/db/list.rs.
+// Success mirrors the `dsbx db list` envelope in cli/uday-sandbox/src/commands/db/list.rs.
 const listEnvelopeSchema = z.union([
   z.object({
     ok: z.literal(true),
@@ -314,7 +314,7 @@ const schemaEnvelopeSchema = z.union([
 ]);
 
 // Non-mounted scratch root for regenerated schema files (cf. BUILD_STAGING_ROOT).
-const DB_SCHEMA_STAGING_ROOT = "/tmp/dust-sandbox-db-schemas";
+const DB_SCHEMA_STAGING_ROOT = "/tmp/uday-sandbox-db-schemas";
 
 /**
  * `dsbx db schema`: regenerate a drizzle schema file from the live database and read its text
@@ -357,7 +357,7 @@ export async function getDatabaseSchemaOnSandbox(
   return new Ok(fileResult.value.toString("utf8"));
 }
 
-// Success mirrors QueryOutcome in cli/dust-sandbox/functions-runner/db/query.ts.
+// Success mirrors QueryOutcome in cli/uday-sandbox/functions-runner/db/query.ts.
 const queryEnvelopeSchema = z.union([
   z.object({
     ok: z.literal(true),
@@ -402,10 +402,10 @@ export async function queryDatabaseOnSandbox(
     schema: queryEnvelopeSchema,
     what: `dsbx db query ${database}`,
     // Oversized results spill into this pod-files dir (writable by agent-proxied), so the full
-    // set becomes a pod file. Mirrors the pod mount in dust_file_system.ts. The var name must
-    // match POD_QUERY_SPILL_DIR_ENV in cli/dust-sandbox/src/commands/db/query.rs.
+    // set becomes a pod file. Mirrors the pod mount in uday_file_system.ts. The var name must
+    // match POD_QUERY_SPILL_DIR_ENV in cli/uday-sandbox/src/commands/db/query.rs.
     envVars: {
-      DUST_POD_QUERY_SPILL_DIR: `/files/${SCOPED_PREFIX_POD}${space.sId}/${TOOL_OUTPUTS_FOLDER_NAME}/db`,
+      UDAY_POD_QUERY_SPILL_DIR: `/files/${SCOPED_PREFIX_POD}${space.sId}/${TOOL_OUTPUTS_FOLDER_NAME}/db`,
     },
     stdin: sql,
   });

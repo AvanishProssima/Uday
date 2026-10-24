@@ -1,15 +1,15 @@
 // import type { ModelId } from "@app/types";
 // import { QueryTypes } from "sequelize";
 
-// import { AgentDustAppRunAction } from "@app/lib/models/assistant/actions/dust_app_run";
+// import { AgentUdayAppRunAction } from "@app/lib/models/assistant/actions/uday_app_run";
 // import { AgentMessage } from "@app/lib/models/assistant/conversation";
 // import { frontSequelize } from "@app/lib/resources/storage";
 // import logger from "@app/logger/logger";
 // import { makeScript } from "@app/scripts/helpers";
 
-// const backfillDustAppRunActions = async (execute: boolean) => {
-//   let actions: AgentDustAppRunAction[] = [];
-//   actions = await AgentDustAppRunAction.findAll({
+// const backfillUdayAppRunActions = async (execute: boolean) => {
+//   let actions: AgentUdayAppRunAction[] = [];
+//   actions = await AgentUdayAppRunAction.findAll({
 //     // @ts-expect-error agentMessageId became null during this PR. But the migration still has to run to
 //     // effectively update the agentMessageId.
 //     where: {
@@ -25,7 +25,7 @@
 //   for (const action of actions) {
 //     const agentMessage = await AgentMessage.findOne({
 //       where: {
-//         agentDustAppRunActionId: action.id,
+//         agentUdayAppRunActionId: action.id,
 //       },
 //     });
 //     if (agentMessage) {
@@ -49,7 +49,7 @@
 //     *
 //   FROM
 //     agent_messages am
-//     INNER JOIN agent_dust_app_run_actions adara ON (am."agentDustAppRunActionId" = adara.id)
+//     INNER JOIN agent_uday_app_run_actions adara ON (am."agentUdayAppRunActionId" = adara.id)
 //   WHERE
 //     (
 //       am.id <> adara."agentMessageId"
@@ -71,5 +71,5 @@
 // };
 
 // makeScript({}, async ({ execute }) => {
-//   await backfillDustAppRunActions(execute);
+//   await backfillUdayAppRunActions(execute);
 // });

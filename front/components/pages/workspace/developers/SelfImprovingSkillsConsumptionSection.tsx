@@ -22,7 +22,7 @@ import {
   DropdownMenuTrigger,
   Page,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 import {
   Bar,

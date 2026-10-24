@@ -1,8 +1,8 @@
 import type { SandboxMountAdapter } from "@app/lib/api/file_system/sandbox/sandbox_mount_adapter";
 import type {
-  DustFileSystemError,
   FileSystemMount,
   SandboxOnlyMount,
+  UdayFileSystemError,
 } from "@app/lib/api/file_system/types";
 import type {
   FileSystemDirectoryEntry,
@@ -18,9 +18,9 @@ export type { FileSystemEntry } from "@app/types/api/file_system/types";
  *
  * All paths are scoped paths (`{scopedPrefix}/{relPath}`, e.g. `conversation-{cId}/report.pdf`).
  * Storage-specific translation is a private detail of each concrete backend.
- * A backend instance is workspace-scoped and created once per `DustFileSystem` factory call.
+ * A backend instance is workspace-scoped and created once per `UdayFileSystem` factory call.
  *
- * Every method that can fail returns `Result<T, DustFileSystemError>` so callers never need
+ * Every method that can fail returns `Result<T, UdayFileSystemError>` so callers never need
  * try/catch. The backend owns the catch and maps storage exceptions to the appropriate code.
  */
 export interface FileSystemBackend {
@@ -33,7 +33,7 @@ export interface FileSystemBackend {
   list(
     scopedPath: string,
     opts?: { maxFiles?: number; includeProcessed?: boolean }
-  ): Promise<Result<FileSystemEntry[], DustFileSystemError>>;
+  ): Promise<Result<FileSystemEntry[], UdayFileSystemError>>;
 
   /**
    * Returns `Ok(null)` when the file does not exist, `Ok(Readable)` on success.
@@ -42,7 +42,7 @@ export interface FileSystemBackend {
    */
   read(
     scopedPath: string
-  ): Promise<Result<Readable | null, DustFileSystemError>>;
+  ): Promise<Result<Readable | null, UdayFileSystemError>>;
 
   /**
    * Returns `Ok(null)` when the file does not exist, `Ok(metadata)` on success.
@@ -53,7 +53,7 @@ export interface FileSystemBackend {
   ): Promise<
     Result<
       { contentType: string; sizeBytes: number } | null,
-      DustFileSystemError
+      UdayFileSystemError
     >
   >;
 
@@ -62,7 +62,7 @@ export interface FileSystemBackend {
    * Unlike `stat`, this never fetches metadata, so it is cheaper for pure existence checks.
    * Returns `Err` on path or permission errors (including `invalid_path`).
    */
-  exists(scopedPath: string): Promise<Result<boolean, DustFileSystemError>>;
+  exists(scopedPath: string): Promise<Result<boolean, UdayFileSystemError>>;
 
   /**
    * When `content` is a `Readable`, the data is streamed to storage without buffering it in
@@ -72,7 +72,7 @@ export interface FileSystemBackend {
     scopedPath: string,
     content: Buffer | string | Readable,
     contentType: string
-  ): Promise<Result<void, DustFileSystemError>>;
+  ): Promise<Result<void, UdayFileSystemError>>;
 
   /**
    * Create a directory placeholder at `scopedPath`.
@@ -80,7 +80,7 @@ export interface FileSystemBackend {
    */
   mkdir(
     scopedPath: string
-  ): Promise<Result<FileSystemDirectoryEntry, DustFileSystemError>>;
+  ): Promise<Result<FileSystemDirectoryEntry, UdayFileSystemError>>;
 
   /**
    * Returns `Err("not_found")` when the path does not exist and `ignoreNotFound` is false.
@@ -89,7 +89,7 @@ export interface FileSystemBackend {
   delete(
     scopedPath: string,
     opts?: { ignoreNotFound?: boolean }
-  ): Promise<Result<void, DustFileSystemError>>;
+  ): Promise<Result<void, UdayFileSystemError>>;
 
   /** Server-side copy. Does not delete the source. */
   copy({
@@ -98,7 +98,7 @@ export interface FileSystemBackend {
   }: {
     src: string;
     dest: string;
-  }): Promise<Result<void, DustFileSystemError>>;
+  }): Promise<Result<void, UdayFileSystemError>>;
 
   /**
    * Returns a short-lived signed URL for unauthenticated download.
@@ -107,7 +107,7 @@ export interface FileSystemBackend {
   getDownloadUrl(
     scopedPath: string,
     opts?: { expiresInMs?: number; fileName?: string }
-  ): Promise<Result<string, DustFileSystemError>>;
+  ): Promise<Result<string, UdayFileSystemError>>;
 
   /**
    * Create a sandbox mount adapter for the given mounts.

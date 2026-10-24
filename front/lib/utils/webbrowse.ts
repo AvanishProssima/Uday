@@ -5,7 +5,7 @@ import { clientFetch } from "@app/lib/egress/client";
 import { untrustedFetch } from "@app/lib/egress/server";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import logger from "@app/logger/logger";
-import { dustManagedServiceCredentials } from "@app/types/api/credentials";
+import { udayManagedServiceCredentials } from "@app/types/api/credentials";
 import { assertNever } from "@app/types/shared/utils/assert_never";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import {
@@ -22,7 +22,7 @@ import type {
 import FirecrawlApp, { FirecrawlError } from "@mendable/firecrawl-js";
 import Exa from "exa-js";
 
-const credentials = dustManagedServiceCredentials();
+const credentials = udayManagedServiceCredentials();
 
 const SPIDER_API_BASE_URL = "https://api.spider.cloud";
 
@@ -344,7 +344,7 @@ const browseUrlFirecrawl = async (
 ): Promise<BrowseScrapeSuccessResponse | BrowseScrapeErrorResponse> => {
   if (!credentials.FIRECRAWL_API_KEY) {
     throw new Error(
-      "util/webbrowse: a DUST_MANAGED_FIRECRAWL_API_KEY is required"
+      "util/webbrowse: a UDAY_MANAGED_FIRECRAWL_API_KEY is required"
     );
   }
 
@@ -522,7 +522,7 @@ const browseUrlSpider = async (
 ): Promise<BrowseScrapeSuccessResponse | BrowseScrapeErrorResponse> => {
   if (!credentials.SPIDER_API_KEY) {
     throw new Error(
-      "util/webbrowse: a DUST_MANAGED_SPIDER_API_KEY is required"
+      "util/webbrowse: a UDAY_MANAGED_SPIDER_API_KEY is required"
     );
   }
 
@@ -677,7 +677,7 @@ const browseUrlExa = async (
   }
 ): Promise<BrowseScrapeSuccessResponse | BrowseScrapeErrorResponse> => {
   if (!credentials.EXA_API_KEY) {
-    throw new Error("util/webbrowse: a DUST_MANAGED_EXA_API_KEY is required");
+    throw new Error("util/webbrowse: a UDAY_MANAGED_EXA_API_KEY is required");
   }
 
   const exa = new Exa(credentials.EXA_API_KEY);
@@ -781,7 +781,7 @@ const browseUrlBrowserless = async (
   const apiKey = credentials.BROWSERLESS_API_KEY;
   if (!apiKey) {
     throw new Error(
-      "util/webbrowse: a DUST_MANAGED_BROWSERLESS_API_KEY is required"
+      "util/webbrowse: a UDAY_MANAGED_BROWSERLESS_API_KEY is required"
     );
   }
 

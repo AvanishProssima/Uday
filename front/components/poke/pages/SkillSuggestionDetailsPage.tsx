@@ -7,7 +7,7 @@ import { usePokePageMetadata } from "@app/poke/swr/currentPage";
 import { usePokeMCPServerViews } from "@app/poke/swr/mcp_server_views";
 import { usePokeSkillSuggestionDetails } from "@app/poke/swr/skill_suggestion_details";
 import type { SkillSuggestionState } from "@app/types/suggestions/skill_suggestion";
-import { Chip, LinkWrapper, Spinner } from "@dust-tt/sparkle";
+import { Chip, LinkWrapper, Spinner } from "@uday-tt/sparkle";
 import { useCallback, useMemo } from "react";
 
 export function SkillSuggestionDetailsPage() {

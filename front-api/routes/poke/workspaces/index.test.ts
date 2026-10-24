@@ -35,7 +35,7 @@ function fetchWorkspaces(params: Record<string, string>) {
 
 describe("GET /api/poke/workspaces — workspace name search", () => {
   it("matches by prefix", async () => {
-    const workspace = await createNamedWorkspace("Zorbix Industries");
+    const workspace = await createNamedWorkspace("Zorbix Inudayries");
     await createPrivateApiMockRequest({ isSuperUser: true, workspace });
 
     const response = await searchWorkspaces("Zorbix", "20");
@@ -48,10 +48,10 @@ describe("GET /api/poke/workspaces — workspace name search", () => {
   });
 
   it("matches by a word in the middle of the name", async () => {
-    const workspace = await createNamedWorkspace("Zorbix Industries");
+    const workspace = await createNamedWorkspace("Zorbix Inudayries");
     await createPrivateApiMockRequest({ isSuperUser: true, workspace });
 
-    const response = await searchWorkspaces("Industries", "20");
+    const response = await searchWorkspaces("Inudayries", "20");
 
     expect(response.status).toBe(200);
     const { workspaces } = await response.json();
@@ -61,10 +61,10 @@ describe("GET /api/poke/workspaces — workspace name search", () => {
   });
 
   it("matches case-insensitively", async () => {
-    const workspace = await createNamedWorkspace("Zorbix Industries");
+    const workspace = await createNamedWorkspace("Zorbix Inudayries");
     await createPrivateApiMockRequest({ isSuperUser: true, workspace });
 
-    const response = await searchWorkspaces("industries", "20");
+    const response = await searchWorkspaces("inudayries", "20");
 
     expect(response.status).toBe(200);
     const { workspaces } = await response.json();

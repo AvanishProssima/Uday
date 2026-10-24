@@ -6,7 +6,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
   Input,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React from "react";
 import type { Country } from "react-phone-number-input";
 import PhoneInput from "react-phone-number-input";

@@ -50,7 +50,7 @@ import {
   Star01,
   Trash01,
   User01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 
 // Store conversations by ID for lookup (for dynamically generated conversations)
@@ -117,7 +117,7 @@ function getRandomParticipants(conversation: Conversation): Participant[] {
   return shuffled.slice(0, count);
 }
 
-function DustMain() {
+function UdayMain() {
   const [_activeTab, _setActiveTab] = useState<"chat" | "spaces" | "admin">(
     "chat"
   );
@@ -680,7 +680,7 @@ function DustMain() {
               <DropdownMenuSubTrigger icon={Heart} label="Help & Support" />
               <DropdownMenuPortal>
                 <DropdownMenuSubContent>
-                  <DropdownMenuLabel label="Learn about Dust" />
+                  <DropdownMenuLabel label="Learn about Uday" />
                   <DropdownMenuItem
                     label="Quickstart Guide"
                     icon={Lightbulb04}
@@ -708,7 +708,7 @@ function DustMain() {
                   <DropdownMenuLabel label="Ask questions" />
                   <DropdownMenuItem
                     label="Ask @help"
-                    description="Ask anything about Dust"
+                    description="Ask anything about Uday"
                     icon={MessageChatSquare}
                     onClick={(e: MouseEvent) => {
                       e.preventDefault();
@@ -1608,4 +1608,4 @@ function DustMain() {
   );
 }
 
-export default DustMain;
+export default UdayMain;

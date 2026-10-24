@@ -91,7 +91,7 @@ function replaceInstructionBlocks(text: string): string {
   );
 }
 
-function replaceDustDirectives(text: string): string {
+function replaceUdayDirectives(text: string): string {
   let out = text;
   out = replaceVisualizationBlocks(out);
   out = replaceInstructionBlocks(out);
@@ -133,5 +133,5 @@ export function decodeHtmlEntities(text: string): string {
  * markdown. Citations (`:cite[…]`) are left intact.
  */
 export function stripMarkdown(text: string): string {
-  return decodeHtmlEntities(removeMarkdown(replaceDustDirectives(text)));
+  return decodeHtmlEntities(removeMarkdown(replaceUdayDirectives(text)));
 }

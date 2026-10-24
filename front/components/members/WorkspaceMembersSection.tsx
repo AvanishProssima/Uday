@@ -20,12 +20,12 @@ import type {
   WorkspaceType,
 } from "@app/types/user";
 import { isAdmin } from "@app/types/user";
+import type { PaginationState } from "@tanstack/react-table";
 import {
   ButtonsSwitch,
   ButtonsSwitchList,
   SearchInput,
-} from "@dust-tt/sparkle";
-import type { PaginationState } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useCallback, useState } from "react";
 
 const DEFAULT_PAGE_SIZE = 25;

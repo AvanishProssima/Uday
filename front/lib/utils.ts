@@ -9,7 +9,7 @@ export const MODELS_STRING_MAX_LENGTH = 255;
 
 export function getFaviconPath(): string {
   // ?v=3: static assets under /static are cached immutable for a year — bump
-  // the version whenever the favicon file itself changes (v2→v3: the Dust
+  // the version whenever the favicon file itself changes (v2→v3: the Uday
   // logo was replaced with the Uday mark).
   return isDevelopment()
     ? "/static/local_favicon.png"

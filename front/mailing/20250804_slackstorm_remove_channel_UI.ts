@@ -13,7 +13,7 @@ const AGENTS_WITH_SLACK_CHANNELS: Record<string, string[]> = {
   //   "testpr",
   //   "nknkjn",
   //   "Dayplanner",
-  //   "DustWriter",
+  //   "UdayWriter",
   //   "HubspotDataChecker",
   // ],
   "98f7d7de51": ["ITsupportExpert"],
@@ -76,16 +76,16 @@ instructions. You can review and modify these instructions as needed.
 
 Please reply to this email if you have any questions.
 
-The Dust team.
+The Uday team.
 `;
 
   const msg = {
     to: admins.members.map((a) => a.email),
-    from: "team@dust.tt",
-    cc: admins.members.map((a) => a.email).includes("spolu@dust.tt")
+    from: "team@prossimatech.com",
+    cc: admins.members.map((a) => a.email).includes("spolu@prossimatech.com")
       ? undefined
-      : "spolu@dust.tt",
-    subject: "[Dust] Update on Slack channel selection feature",
+      : "spolu@prossimatech.com",
+    subject: "[Uday] Update on Slack channel selection feature",
     text: email,
   };
 

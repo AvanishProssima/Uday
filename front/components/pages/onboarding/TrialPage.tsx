@@ -2,7 +2,7 @@ import { UdayLogoSquare } from "@app/components/UdayBrand";
 import { useAuth, useFeatureFlags } from "@app/lib/auth/AuthContext";
 import { useAppRouter } from "@app/lib/platform";
 import { useKillSwitches } from "@app/lib/swr/kill";
-import { Button, Check, Icon, Page } from "@dust-tt/sparkle";
+import { Button, Check, Icon, Page } from "@uday-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React from "react";
 

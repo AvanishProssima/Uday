@@ -1,4 +1,4 @@
-import type { LoggerInterface } from "@dust-tt/client";
+import type { LoggerInterface } from "@uday-tt/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TextExtraction } from "./index";

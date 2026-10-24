@@ -18,7 +18,7 @@ import {
   InputWithSave,
   Page,
   SliderToggle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 export function capUnitLabel(unit: ReinforcementBillingUnit): string {

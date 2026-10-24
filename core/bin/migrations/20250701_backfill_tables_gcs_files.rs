@@ -1,11 +1,11 @@
 use anyhow::Result;
 use clap::Parser;
-use dust::databases::table_upserts_background_worker::{
-    REDIS_CLIENT, REDIS_TABLE_UPSERT_HASH_NAME,
-};
 use redis::AsyncCommands;
 use std::collections::HashMap;
 use tikv_jemallocator::Jemalloc;
+use uday::databases::table_upserts_background_worker::{
+    REDIS_CLIENT, REDIS_TABLE_UPSERT_HASH_NAME,
+};
 
 #[global_allocator]
 static GLOBAL: Jemalloc = Jemalloc;

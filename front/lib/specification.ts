@@ -382,10 +382,10 @@ export function moveBlockDown(
 }
 
 export function escapeTripleBackticks(s: string): string {
-  return s.replace(/```/g, "<DUST_TRIPLE_BACKTICKS>");
+  return s.replace(/```/g, "<UDAY_TRIPLE_BACKTICKS>");
 }
 export function restoreTripleBackticks(s: string): string {
-  return s.replace(/<DUST_TRIPLE_BACKTICKS>/g, "```");
+  return s.replace(/<UDAY_TRIPLE_BACKTICKS>/g, "```");
 }
 
 export function dumpSpecification(

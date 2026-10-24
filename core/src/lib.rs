@@ -2,8 +2,8 @@
 extern crate pest_derive;
 
 #[derive(Parser)]
-#[grammar = "dust.pest"]
-pub struct DustParser;
+#[grammar = "uday.pest"]
+pub struct UdayParser;
 
 pub mod stores {
     pub mod db;

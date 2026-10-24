@@ -30,8 +30,8 @@
 CREATE ROLE prossima_app LOGIN PASSWORD :'app_password' CREATEDB;
 
 -- (2) The 5 application databases, owned by the app role.
-CREATE DATABASE dust_front            OWNER prossima_app;
-CREATE DATABASE dust_connectors       OWNER prossima_app;
-CREATE DATABASE dust_api              OWNER prossima_app;
-CREATE DATABASE dust_oauth            OWNER prossima_app;
-CREATE DATABASE dust_databases_store  OWNER prossima_app;
+CREATE DATABASE uday_front            OWNER prossima_app;
+CREATE DATABASE uday_connectors       OWNER prossima_app;
+CREATE DATABASE uday_api              OWNER prossima_app;
+CREATE DATABASE uday_oauth            OWNER prossima_app;
+CREATE DATABASE uday_databases_store  OWNER prossima_app;

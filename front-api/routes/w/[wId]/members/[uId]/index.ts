@@ -105,10 +105,10 @@ app.post(
     const featureFlags = await getFeatureFlags(auth);
     const body = ctx.req.valid("json");
 
-    // Allow Dust Super User to force role for testing
+    // Allow Uday Super User to force role for testing
     const allowForSuperUserTesting =
       showDebugTools(featureFlags) &&
-      auth.isDustSuperUser() &&
+      auth.isUdaySuperUser() &&
       body.force === "true";
 
     if (!auth.isManager() && !allowForSuperUserTesting) {

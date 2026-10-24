@@ -30,7 +30,7 @@ describe("getLlmCredentials", () => {
     );
   });
 
-  it("returns Dust-managed LLM credentials for non-BYOK workspaces", async () => {
+  it("returns Uday-managed LLM credentials for non-BYOK workspaces", async () => {
     const { authenticator } = await createResourceTest({ role: "admin" });
 
     const result = await getLlmCredentials(authenticator, {
@@ -39,7 +39,7 @@ describe("getLlmCredentials", () => {
 
     expect(result).toEqual({
       // AGENT_PLATFORM_PROJECT_ID (Vertex) is present in the map but unset in
-      // the test env — kept explicit so additions to the Dust-managed key set
+      // the test env — kept explicit so additions to the Uday-managed key set
       // surface here instead of silently passing.
       AGENT_PLATFORM_PROJECT_ID: undefined,
       ANTHROPIC_API_KEY: "",

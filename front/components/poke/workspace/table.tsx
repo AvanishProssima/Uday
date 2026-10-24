@@ -14,7 +14,7 @@ import { isDevelopment } from "@app/types/shared/env";
 import { asDisplayName } from "@app/types/shared/utils/string_utils";
 import type { WorkspaceType } from "@app/types/user";
 import type { WorkspaceDomain } from "@app/types/workspace";
-import { Chip, LinkWrapper } from "@dust-tt/sparkle";
+import { Chip, LinkWrapper } from "@uday-tt/sparkle";
 
 export function WorkspaceInfoTable({
   owner,
@@ -97,7 +97,7 @@ export function WorkspaceInfoTable({
               <PokeTableCell>Workspace Health</PokeTableCell>
               <PokeTableCell>
                 <LinkWrapper
-                  href={`https://metabase.dust.tt/dashboard/34-snowflake-workspace-health?end_date=2030-12-31&start_date=2024-01-01&tab=30-executive-summary&workspace_size_difference_margin=0.2&workspacesid=${owner.sId}`}
+                  href={`https://uday.prossimatech.com/dashboard/34-snowflake-workspace-health?end_date=2030-12-31&start_date=2024-01-01&tab=30-executive-summary&workspace_size_difference_margin=0.2&workspacesid=${owner.sId}`}
                   target="_blank"
                   className="text-xs text-highlight-400"
                 >

@@ -135,18 +135,18 @@ describe("pod state S3 arm builders (E5)", () => {
   });
 
   describe("staging commands", () => {
-    test("config stage lands at the fixed /etc path, dust-state-owned 0600, '; '-joined", () => {
+    test("config stage lands at the fixed /etc path, uday-state-owned 0600, '; '-joined", () => {
       const rendered = renderRootCommand(buildLitestreamConfigStageCommand());
       expect(rendered).toContain(`mktemp /etc/.stage.XXXXXX`);
       expect(rendered).toContain(`mv -f -- "$tmp" ${LITESTREAM_CONFIG_PATH}`);
-      expect(rendered).toContain("chown dust-state:dust-state");
+      expect(rendered).toContain("chown uday-state:uday-state");
       expect(rendered).toContain("chmod 600");
       // The PR #282 separator pin: every shell statement is "; "-joined — a
       // bare-space join turns `trap` into the command of the rest.
       expect(rendered).toContain("umask 077; ");
     });
 
-    test("session stages land under the dust-state staging root", () => {
+    test("session stages land under the uday-state staging root", () => {
       const configRendered = renderRootCommand(
         buildLitestreamAwsConfigStageCommand()
       );
@@ -157,7 +157,7 @@ describe("pod state S3 arm builders (E5)", () => {
         expect(rendered).toContain(
           `mktemp ${LITESTREAM_STAGING_ROOT}/.stage.XXXXXX`
         );
-        expect(rendered).toContain("chown dust-state:dust-state");
+        expect(rendered).toContain("chown uday-state:uday-state");
         expect(rendered).toContain("chmod 600");
       }
       expect(configRendered).toContain(
@@ -168,7 +168,7 @@ describe("pod state S3 arm builders (E5)", () => {
       );
 
       const dirRendered = renderRootCommand(buildLitestreamStagingDirCommand());
-      expect(dirRendered).toContain("-o dust-state");
+      expect(dirRendered).toContain("-o uday-state");
       expect(dirRendered).toContain("-m 700");
     });
   });
@@ -184,8 +184,8 @@ describe("pod state S3 arm builders (E5)", () => {
           tmpPath: "/pod-state/databases/.restore-chat.db",
         })
       );
-      expect(rendered).toContain("runuser -u dust-state -- /usr/bin/env");
-      // Stripped: /etc/environment's dust CA bundle leaks through runuser's
+      expect(rendered).toContain("runuser -u uday-state -- /usr/bin/env");
+      // Stripped: /etc/environment's uday CA bundle leaks through runuser's
       // pam_env and the Go SDK cannot inject it (no WithTransporter).
       expect(rendered).toContain("AWS_CA_BUNDLE=");
       expect(rendered).toContain(

@@ -22,7 +22,7 @@ import {
   Icon,
   LoadingBlock,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 function KnowledgeFooterItemReadablePath({

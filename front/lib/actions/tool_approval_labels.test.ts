@@ -1,6 +1,6 @@
 import { getApprovalArgsLabel } from "@app/lib/actions/tool_approval_labels";
 import { SpaceResource } from "@app/lib/resources/space_resource";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import { describe, expect, it, vi } from "vitest";
 
 describe("getApprovalArgsLabel", () => {
@@ -20,15 +20,15 @@ describe("getApprovalArgsLabel", () => {
         toolName: "create_conversation",
         agentName: "assistant",
         inputs: {
-          dustPod: {
-            uri: "pod://dust/w/ws123/pods/prj456",
-            mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD,
+          udayPod: {
+            uri: "pod://uday/w/ws123/pods/prj456",
+            mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD,
           },
         },
-        argumentsRequiringApproval: ["dustPod"],
+        argumentsRequiringApproval: ["udayPod"],
       })
     ).resolves.toBe(
-      'Always allow @assistant to Create Conversation in "pod://dust/w/ws123/pods/prj456".'
+      'Always allow @assistant to Create Conversation in "pod://uday/w/ws123/pods/prj456".'
     );
 
     expect(fetchByIdSpy).toHaveBeenCalledWith(auth, "prj456");
@@ -50,12 +50,12 @@ describe("getApprovalArgsLabel", () => {
         toolName: "create_conversation",
         agentName: "assistant",
         inputs: {
-          dustPod: {
-            uri: "pod://dust/w/ws123/pods/prj456",
-            mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD,
+          udayPod: {
+            uri: "pod://uday/w/ws123/pods/prj456",
+            mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD,
           },
         },
-        argumentsRequiringApproval: ["dustPod"],
+        argumentsRequiringApproval: ["udayPod"],
       })
     ).resolves.toBe(
       'Always allow @assistant to Create Conversation in "Revenue Ops".'

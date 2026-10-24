@@ -65,7 +65,7 @@ export const AUDIT_ACTIONS = [
   "credentials.revoked",
   "credentials.invalidated",
   // MCP Connections.
-  "dust_mcp_server.settings_updated",
+  "uday_mcp_server.settings_updated",
   "mcp_connection.created",
   "mcp_connection.deleted",
   // Skill import GitHub connection.

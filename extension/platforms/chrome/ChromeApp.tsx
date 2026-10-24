@@ -1,7 +1,6 @@
 import { RootLayout } from "@app/components/app/RootLayout";
 import { RegionProvider } from "@app/lib/auth/RegionContext";
 import { ClientTypeProvider } from "@app/lib/context/clientType";
-import { SparkleContext } from "@dust-tt/sparkle";
 import { ChromeExtensionWrapper } from "@extension/platforms/chrome/ChromeExtensionWrapper";
 import { PortProvider } from "@extension/platforms/chrome/context/PortContext";
 import { ChromePlatformService } from "@extension/platforms/chrome/services/platform";
@@ -12,6 +11,7 @@ import { ExtensionFetcherProvider } from "@extension/shared/lib/ExtensionFetcher
 import { ReactRouterLinkWrapper } from "@extension/shared/ReactRouterLinkWrapper";
 import { ExtensionAuthProvider } from "@extension/ui/components/auth/AuthProvider";
 import { routes } from "@extension/ui/pages/routes";
+import { SparkleContext } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 

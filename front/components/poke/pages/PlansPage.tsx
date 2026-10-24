@@ -20,7 +20,7 @@ import {
   Plus,
   Spinner,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React from "react";
 import { useSWRConfig } from "swr";
 import type { z } from "zod";

@@ -45,7 +45,7 @@ const meta = {
       options: SPINNER_TYPES,
       control: { type: "select" },
       description:
-        "Animation style — worm is the arc/dash spinner; shapes morphs through square → circle → triangle; tri is the legacy Dust Lottie spinner",
+        "Animation style — worm is the arc/dash spinner; shapes morphs through square → circle → triangle; tri is the legacy Uday Lottie spinner",
     },
     variant: {
       options: SPINNER_VARIANTS,

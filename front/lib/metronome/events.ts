@@ -126,15 +126,15 @@ function getToolUsageType(
 // Run key
 // ---------------------------------------------------------------------------
 
-// Identifies a single agent-loop execution by the set of dustRunIds it
+// Identifies a single agent-loop execution by the set of udayRunIds it
 // produced. Same runIds → same key (so Metronome deduplicates retries and the
 // credit-cost recompute groups runs the same way); a new execution
 // (interrupt/resume) has different runIds → different key → additive billing.
 // The credit-cost flow ceils intelligence cost per key, exactly matching the
 // per-execution Metronome events.
-export function computeRunKey(dustRunIds: string[]): string {
+export function computeRunKey(udayRunIds: string[]): string {
   return createHash("sha256")
-    .update([...dustRunIds].sort().join(","))
+    .update([...udayRunIds].sort().join(","))
     .digest("hex")
     .slice(0, 8);
 }

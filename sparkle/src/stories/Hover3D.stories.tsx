@@ -1,7 +1,7 @@
 import type { Meta } from "@storybook/react";
 import React from "react";
 
-import { DustLogoSquare } from "@sparkle/logo/dust";
+import { UdayLogoSquare } from "@sparkle/logo/uday";
 
 import { Div3D, GithubLogo, Hover3D, Icon } from "../index_with_tw_base";
 
@@ -52,7 +52,7 @@ export const Hover3DExample = () => (
       <div>
         <Hover3D className="rounded-[24px] bg-primary-800 p-8">
           <Div3D depth={60}>
-            <Icon visual={DustLogoSquare} size="2xl" />
+            <Icon visual={UdayLogoSquare} size="2xl" />
           </Div3D>
         </Hover3D>
       </div>
@@ -102,7 +102,7 @@ export const Hover3DExample = () => (
           fullscreenSensible
         >
           <Div3D depth={60}>
-            <Icon visual={DustLogoSquare} size="2xl" />
+            <Icon visual={UdayLogoSquare} size="2xl" />
           </Div3D>
         </Hover3D>
       </div>

@@ -15,7 +15,7 @@ import {
   Spinner,
   Tree,
   useSheetViewport,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 import React, { useCallback, useContext, useRef, useState } from "react";
 

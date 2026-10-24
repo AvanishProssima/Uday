@@ -7,7 +7,7 @@ import {
   PokeTableRow,
 } from "@app/components/poke/shadcn/ui/table";
 import type { GroupType } from "@app/types/groups";
-import { Chip } from "@dust-tt/sparkle";
+import { Chip } from "@uday-tt/sparkle";
 
 export function ViewGroupTable({ group }: { group: GroupType }) {
   return (

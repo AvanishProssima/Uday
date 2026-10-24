@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowRight, IconButton } from "@dust-tt/sparkle";
 import type { Table } from "@tanstack/react-table";
+import { ArrowLeft, ArrowRight, IconButton } from "@uday-tt/sparkle";
 
 interface DataTablePaginationProps<TData> {
   table: Table<TData>;

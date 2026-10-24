@@ -34,7 +34,7 @@ import {
   Icon,
   Spinner,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { intlFormatDistance } from "date-fns";
 import type React from "react";
 import { useState } from "react";

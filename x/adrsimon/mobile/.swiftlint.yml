@@ -1,9 +1,9 @@
 included:
-  - Dust
+  - Uday
   - SparkleTokens/Sources/SparkleTokens/Helpers
 
 excluded:
-  - Dust.xcodeproj
+  - Uday.xcodeproj
   - SparkleTokens/Sources/SparkleTokens/Generated
 
 disabled_rules:

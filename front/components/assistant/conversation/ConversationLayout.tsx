@@ -29,7 +29,7 @@ import type {
 } from "@app/types/assistant/conversation";
 import { getConversationDisplayTitle } from "@app/types/assistant/conversation";
 import type { LightWorkspaceType } from "@app/types/user";
-import { ResizablePanel, ResizablePanelGroup } from "@dust-tt/sparkle";
+import { ResizablePanel, ResizablePanelGroup } from "@uday-tt/sparkle";
 import type React from "react";
 import { useMemo } from "react";
 

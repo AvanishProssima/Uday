@@ -18,7 +18,7 @@ import { SpaceResource } from "@app/lib/resources/space_resource";
 import logger from "@app/logger/logger";
 import { Err, Ok } from "@app/types/shared/result";
 import { getHeaderFromUserEmail } from "@app/types/user";
-import { DustAPI, INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import { INTERNAL_MIME_TYPES, UdayAPI } from "@uday-tt/client";
 import assert from "assert";
 
 const handlers: ToolHandlers<typeof TOOLSETS_TOOLS_METADATA> = {
@@ -35,8 +35,8 @@ const handlers: ToolHandlers<typeof TOOLSETS_TOOLS_METADATA> = {
     const prodCredentials = await prodAPICredentialsForOwner(owner, {
       useLocalInDev: true,
     });
-    const config = apiConfig.getDustAPIConfig();
-    const api = new DustAPI(
+    const config = apiConfig.getUdayAPIConfig();
+    const api = new UdayAPI(
       config,
       {
         ...prodCredentials,
@@ -93,9 +93,9 @@ const handlers: ToolHandlers<typeof TOOLSETS_TOOLS_METADATA> = {
     const prodCredentials = await prodAPICredentialsForOwner(owner, {
       useLocalInDev: true,
     });
-    const config = apiConfig.getDustAPIConfig();
+    const config = apiConfig.getUdayAPIConfig();
 
-    const api = new DustAPI(
+    const api = new UdayAPI(
       config,
       {
         ...prodCredentials,

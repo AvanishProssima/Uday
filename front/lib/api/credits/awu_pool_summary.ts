@@ -125,7 +125,7 @@ export async function getAwuPoolSummary(
 
   // Filter to active, non-seat AWU pool credits and commits. The set of
   // seat product IDs is derived from the contract's tagged subscriptions
-  // (via the `DUST_SEAT_TYPE` custom field) rather than a hardcoded list.
+  // (via the `UDAY_SEAT_TYPE` custom field) rather than a hardcoded list.
   // The contract filter prevents sandbox prepaid commits on other contracts
   // from inflating the balance.
   const awuCreditTypeId = getCreditTypeAwuId();

@@ -1,8 +1,8 @@
 # Local dev environment, managed by process-compose. Replaces tools/mprocs.yaml.
 #
-# Run it via tools/dev.sh (sets DUST_DEV_ROOT, selects the Node version, clears
+# Run it via tools/dev.sh (sets UDAY_DEV_ROOT, selects the Node version, clears
 # stale build artifacts, runs `npm install`, then launches process-compose).
-# Do not run process-compose directly: the config relies on ${DUST_DEV_ROOT}
+# Do not run process-compose directly: the config relies on ${UDAY_DEV_ROOT}
 # being exported and on the Node version being on PATH (the _check-start-script
 # process enforces this).
 #
@@ -26,11 +26,11 @@ shell:
 processes:
   # Guard: fail loudly if process-compose was launched directly instead of via
   # tools/dev.sh (which sets up nvm, clears stale build artifacts and installs
-  # dependencies). dev.sh exports DUST_USE_DEV_SH=1. The `$$` escapes
+  # dependencies). dev.sh exports UDAY_USE_DEV_SH=1. The `$$` escapes
   # process-compose's variable expansion so the check runs at runtime.
   _check-start-script:
     command: |
-      if [ -z "$$DUST_USE_DEV_SH" ]; then
+      if [ -z "$$UDAY_USE_DEV_SH" ]; then
         echo ""
         echo "ERROR: Run tools/dev.sh instead of invoking process-compose directly."
         echo "       It sets up nvm, clears stale build artifacts, and installs dependencies."
@@ -48,7 +48,7 @@ processes:
     command: |
       docker compose up -d db
       docker compose logs -f db
-    working_dir: "${DUST_DEV_ROOT}"
+    working_dir: "${UDAY_DEV_ROOT}"
     namespace: 99-infra
     readiness_probe:
       exec:
@@ -60,7 +60,7 @@ processes:
     command: |
       docker compose up -d redis
       docker compose logs -f redis
-    working_dir: "${DUST_DEV_ROOT}"
+    working_dir: "${UDAY_DEV_ROOT}"
     namespace: 99-infra
     readiness_probe:
       exec:
@@ -72,7 +72,7 @@ processes:
     command: |
       docker compose up -d elasticsearch
       docker compose logs -f elasticsearch
-    working_dir: "${DUST_DEV_ROOT}"
+    working_dir: "${UDAY_DEV_ROOT}"
     namespace: 99-infra
     readiness_probe:
       exec:
@@ -84,7 +84,7 @@ processes:
     command: |
       docker compose up -d qdrant_primary qdrant_secondary
       docker compose logs -f qdrant_primary qdrant_secondary
-    working_dir: "${DUST_DEV_ROOT}"
+    working_dir: "${UDAY_DEV_ROOT}"
     namespace: 99-infra
     readiness_probe:
       exec:
@@ -93,7 +93,7 @@ processes:
       failure_threshold: 120
 
   # Self-hosted LiteLLM proxy sidecar that fronts Amazon Bedrock behind an
-  # OpenAI-compatible /v1/chat/completions API. Dust's LiteLLMStream client
+  # OpenAI-compatible /v1/chat/completions API. Uday's LiteLLMStream client
   # points at this. AWS creds + master key come from the operator env; the
   # alias→Bedrock-id map is the repo's litellm/config.yaml. No DB dependency.
   # Off unless the operator sets AWS creds + LITELLM_MASTER_KEY in .env.
@@ -104,10 +104,10 @@ processes:
         -e AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY \
         -e AWS_REGION=$AWS_REGION \
         -e LITELLM_MASTER_KEY=$LITELLM_MASTER_KEY \
-        -v ${DUST_DEV_ROOT}/litellm/config.yaml:/app/config.yaml:ro \
+        -v ${UDAY_DEV_ROOT}/litellm/config.yaml:/app/config.yaml:ro \
         ghcr.io/berriai/litellm:main-latest \
         --config /app/config.yaml --port 4000 --num_workers 4
-    working_dir: "${DUST_DEV_ROOT}"
+    working_dir: "${UDAY_DEV_ROOT}"
     namespace: 99-infra
     availability:
       restart: on_failure
@@ -126,14 +126,14 @@ processes:
   # localhost:4566 so front-api can run with STORAGE_BACKEND=s3 without real
   # AWS. GCS stays the default; this is opt-in — uncomment the front-api env
   # vars below and create a bucket first:
-  #   docker exec <container> awslocal s3 mb s3://<DUST_PRIVATE_UPLOADS_BUCKET>
+  #   docker exec <container> awslocal s3 mb s3://<UDAY_PRIVATE_UPLOADS_BUCKET>
   # Off unless the operator starts it explicitly (no auth required by LocalStack,
   # so it does NOT depend on AWS creds from .env).
   infra-localstack:
     command: |
       docker run --rm -p 4566:4566 -p 4510-4559:4510-4559 \
         localstack/localstack -p 4566
-    working_dir: "${DUST_DEV_ROOT}"
+    working_dir: "${UDAY_DEV_ROOT}"
     namespace: 99-infra
     availability:
       restart: on_failure
@@ -158,11 +158,11 @@ processes:
         --name conversationId --type Text \
         --name workspaceId --type Text 2>/dev/null || true
       docker compose logs -f
-    working_dir: "${DUST_DEV_ROOT}/temporal"
+    working_dir: "${UDAY_DEV_ROOT}/temporal"
     namespace: 99-infra
     readiness_probe:
       exec:
-        command: "docker compose -f ${DUST_DEV_ROOT}/temporal/docker-compose.yml exec -T temporal-admin-tools temporal operator search-attribute list 2>/dev/null | grep -q connectorId"
+        command: "docker compose -f ${UDAY_DEV_ROOT}/temporal/docker-compose.yml exec -T temporal-admin-tools temporal operator search-attribute list 2>/dev/null | grep -q connectorId"
       period_seconds: 3
       failure_threshold: 120
 
@@ -172,21 +172,21 @@ processes:
 
   sparkle:
     command: "npm run watch"
-    working_dir: "${DUST_DEV_ROOT}/sparkle"
+    working_dir: "${UDAY_DEV_ROOT}/sparkle"
     namespace: 40-sdk
     readiness_probe:
       exec:
-        command: "test -f ${DUST_DEV_ROOT}/sparkle/dist/cjs/index.js"
+        command: "test -f ${UDAY_DEV_ROOT}/sparkle/dist/cjs/index.js"
       period_seconds: 1
       failure_threshold: 600
 
   sdks-js:
     command: "./admin/dev.sh"
-    working_dir: "${DUST_DEV_ROOT}/sdks/js"
+    working_dir: "${UDAY_DEV_ROOT}/sdks/js"
     namespace: 40-sdk
     readiness_probe:
       exec:
-        command: "test -f ${DUST_DEV_ROOT}/sdks/js/dist/client.esm.js.map"
+        command: "test -f ${UDAY_DEV_ROOT}/sdks/js/dist/client.esm.js.map"
       period_seconds: 1
       failure_threshold: 600
 
@@ -196,7 +196,7 @@ processes:
 
   core:
     command: "cargo watch -x 'run --bin core-api'"
-    working_dir: "${DUST_DEV_ROOT}/core"
+    working_dir: "${UDAY_DEV_ROOT}/core"
     namespace: 20-core
     environment:
       - "CARGO_TERM_COLOR=always"
@@ -215,13 +215,13 @@ processes:
 
   sqlite-workers:
     command: "cargo watch -x 'run --bin sqlite-worker'"
-    working_dir: "${DUST_DEV_ROOT}/core"
+    working_dir: "${UDAY_DEV_ROOT}/core"
     namespace: 20-core
     environment:
       - "CARGO_TERM_COLOR=always"
       - "CORE_API=http://localhost:3001"
       - "IS_LOCAL_DEV=1"
-      - "DATABASES_STORE_DATABASE_URI=postgresql://dev:dev@localhost:5432/dust_databases_store"
+      - "DATABASES_STORE_DATABASE_URI=postgresql://dev:dev@localhost:5432/uday_databases_store"
       - "CORE_API_KEY=soupinou"
     availability:
       restart: on_failure
@@ -232,7 +232,7 @@ processes:
 
   oauth:
     command: "cargo watch -x 'run --bin oauth'"
-    working_dir: "${DUST_DEV_ROOT}/core"
+    working_dir: "${UDAY_DEV_ROOT}/core"
     namespace: 20-core
     environment:
       - "CARGO_TERM_COLOR=always"
@@ -250,7 +250,7 @@ processes:
 
   migrations:
     command: "npm -w front run migration:apply && npm -w connectors run migration:apply"
-    working_dir: "${DUST_DEV_ROOT}"
+    working_dir: "${UDAY_DEV_ROOT}"
     namespace: 00-front
     depends_on:
       sdks-js:
@@ -260,7 +260,7 @@ processes:
 
   front-api:
     command: "npm run dev"
-    working_dir: "${DUST_DEV_ROOT}/front-api"
+    working_dir: "${UDAY_DEV_ROOT}/front-api"
     namespace: 00-front
     environment:
       - "NODE_ENV=development"
@@ -307,7 +307,7 @@ processes:
 
   front-workers:
     command: "./admin/dev_worker.sh"
-    working_dir: "${DUST_DEV_ROOT}/front"
+    working_dir: "${UDAY_DEV_ROOT}/front"
     namespace: 00-front
     availability:
       restart: on_failure
@@ -320,7 +320,7 @@ processes:
 
   connectors:
     command: "./admin/dev.sh"
-    working_dir: "${DUST_DEV_ROOT}/connectors"
+    working_dir: "${UDAY_DEV_ROOT}/connectors"
     namespace: 00-front
     environment:
       # WSL2 returns an unreachable IPv6 NAT64 address for RDS; force IPv4
@@ -341,7 +341,7 @@ processes:
 
   front-spa:
     command: "npm run dev:app"
-    working_dir: "${DUST_DEV_ROOT}/front-spa"
+    working_dir: "${UDAY_DEV_ROOT}/front-spa"
     namespace: 00-front
     depends_on:
       sparkle:
@@ -351,7 +351,7 @@ processes:
 
   front-poke:
     command: "npm run dev:poke"
-    working_dir: "${DUST_DEV_ROOT}/front-spa"
+    working_dir: "${UDAY_DEV_ROOT}/front-spa"
     namespace: 00-front
     depends_on:
       sparkle:
@@ -365,7 +365,7 @@ processes:
 
   marketing-site:
     command: "npm run dev -- -p 3009"
-    working_dir: "${DUST_DEV_ROOT}/marketing"
+    working_dir: "${UDAY_DEV_ROOT}/marketing"
     namespace: 90-optional
     disabled: true
     depends_on:
@@ -374,43 +374,43 @@ processes:
 
   sparkle-storybook:
     command: "npm run storybook"
-    working_dir: "${DUST_DEV_ROOT}/sparkle"
+    working_dir: "${UDAY_DEV_ROOT}/sparkle"
     namespace: 90-optional
     disabled: true
 
   sparkle-playground:
     command: "npm install && npm run dev"
-    working_dir: "${DUST_DEV_ROOT}/sparkle/playground"
+    working_dir: "${UDAY_DEV_ROOT}/sparkle/playground"
     namespace: 90-optional
     disabled: true
 
   viz:
     command: "npm run dev"
-    working_dir: "${DUST_DEV_ROOT}/viz"
+    working_dir: "${UDAY_DEV_ROOT}/viz"
     namespace: 90-optional
     disabled: true
 
   extension-chrome:
     command: "npm run dev:chrome"
-    working_dir: "${DUST_DEV_ROOT}/extension"
+    working_dir: "${UDAY_DEV_ROOT}/extension"
     namespace: 90-optional
     disabled: true
 
   extension-firefox:
     command: "npm run dev:firefox"
-    working_dir: "${DUST_DEV_ROOT}/extension"
+    working_dir: "${UDAY_DEV_ROOT}/extension"
     namespace: 90-optional
     disabled: true
 
   ngrok:
-    # Doc: https://www.notion.so/dust-tt/Runbook-Local-Setup-Slack-2ad003fc529d4144bb0ee61b7fd797c9?source=copy_link#2a728599d941807fb71dccb4addc0234
+    # Doc: https://www.notion.so/uday-tt/Runbook-Local-Setup-Slack-2ad003fc529d4144bb0ee61b7fd797c9?source=copy_link#2a728599d941807fb71dccb4addc0234
     command: "ngrok start localhost-via-https"
     namespace: 90-optional
     disabled: true
 
   firebase-webhook-router:
     command: "docker-compose up --build"
-    working_dir: "${DUST_DEV_ROOT}/firebase-functions/webhook-router"
+    working_dir: "${UDAY_DEV_ROOT}/firebase-functions/webhook-router"
     namespace: 90-optional
     disabled: true
 
@@ -418,7 +418,7 @@ processes:
   # front-api reads its URL from TIKA_URL (set to http://localhost:9998).
   apache-tika:
     command: "docker compose up apache-tika"
-    working_dir: "${DUST_DEV_ROOT}"
+    working_dir: "${UDAY_DEV_ROOT}"
     namespace: 90-optional
     disabled: true
 
@@ -427,7 +427,7 @@ processes:
   # Requires infra-elasticsearch to be running first.
   kibana:
     command: "docker compose up kibana_settings kibana"
-    working_dir: "${DUST_DEV_ROOT}"
+    working_dir: "${UDAY_DEV_ROOT}"
     namespace: 90-optional
     disabled: true
     depends_on:
@@ -438,7 +438,7 @@ processes:
   # front-api reads its URL from DOCUMENT_RENDERER_URL (set to http://localhost:3100).
   gotenberg:
     command: "docker compose --profile gotenberg up gotenberg"
-    working_dir: "${DUST_DEV_ROOT}"
+    working_dir: "${UDAY_DEV_ROOT}"
     namespace: 90-optional
     disabled: true
 
@@ -449,7 +449,7 @@ processes:
     disabled: true
 
   stripe:
-    # Doc: https://www.notion.so/dust-tt/Runbook-Local-Dev-setup-720bffc7d67a447184cb957e9471380c?source=copy_link#5814f227351d4d258422e21e8de39c82/
+    # Doc: https://www.notion.so/uday-tt/Runbook-Local-Dev-setup-720bffc7d67a447184cb957e9471380c?source=copy_link#5814f227351d4d258422e21e8de39c82/
     command: "stripe listen --forward-to localhost:3000/api/stripe/webhook"
     namespace: 90-optional
     disabled: true

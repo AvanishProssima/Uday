@@ -18,7 +18,7 @@ import {
   SpaceClosed,
   Spinner,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import moment from "moment";
 import { useMemo } from "react";
 

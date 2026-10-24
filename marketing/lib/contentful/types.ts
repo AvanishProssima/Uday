@@ -87,8 +87,8 @@ export interface CustomerStoryFields {
   slug: string;
   companyName: string;
   body: Document;
-  industry: string;
-  industries?: string[];
+  inudayry: string;
+  inudayries?: string[];
   department: string[];
 
   // Customer info (optional)
@@ -140,8 +140,8 @@ export interface CustomerStory {
   contactPhoto: BlogImage | null;
   headlineMetric: string | null;
   keyHighlight: Document | null;
-  industry: string;
-  industries: string[];
+  inudayry: string;
+  inudayries: string[];
   department: string[];
   companySize: string | null;
   region: string[];
@@ -164,8 +164,8 @@ export interface CustomerStorySummary {
   headlineMetric: string | null;
   description: string | null;
   heroImage: BlogImage | null;
-  industry: string;
-  industries: string[];
+  inudayry: string;
+  inudayries: string[];
   department: string[];
   companySize: string | null;
   region: string[];
@@ -174,8 +174,8 @@ export interface CustomerStorySummary {
 }
 
 export interface CustomerStoryFilters {
-  industry?: string[];
-  industries?: string[];
+  inudayry?: string[];
+  inudayries?: string[];
   department?: string[];
   companySize?: string[];
   region?: string[];
@@ -183,7 +183,7 @@ export interface CustomerStoryFilters {
 }
 
 export interface CustomerStoryFilterOptions {
-  industries: string[];
+  inudayries: string[];
   departments: string[];
   companySizes: string[];
   regions: string[];
@@ -409,9 +409,9 @@ export interface AcademySettings {
 }
 
 export const DEFAULT_ACADEMY_SETTINGS: AcademySettings = {
-  academyTitle: "Dust Academy",
+  academyTitle: "Uday Academy",
   academySubtitle:
-    "Check out our courses, tutorials, and videos to learn everything about Dust",
+    "Check out our courses, tutorials, and videos to learn everything about Uday",
   searchPlaceholder: "Search...",
   continueLearning: "Continue Learning",
   backToAcademy: "Back to Academy",

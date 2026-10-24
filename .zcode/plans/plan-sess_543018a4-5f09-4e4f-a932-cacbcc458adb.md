@@ -20,7 +20,7 @@ curl -s http://localhost:3000/api/healthz
 Confirm:
 - `SERVICE_ACCOUNT` → `skipped (GCP_USE_ADC=true; not required in this mode)`
 - `GOOGLE_CLOUD_PROJECT_ID` → ok
-- `DUST_PRIVATE_UPLOADS_BUCKET` → ok
+- `UDAY_PRIVATE_UPLOADS_BUCKET` → ok
 - The 6 new bucket vars no longer appear in the optional-missing list
 - `/api/healthz` → `ok`
 
@@ -44,7 +44,7 @@ EOF
 (or scope it to just your project by changing the `name:` to `projects/project-1b1de9d0-a069-488e-840/...`). After that runs, you can:
 ```bash
 gcloud iam service-accounts keys create /dev/stdout \
-  --iam-account=dust-front-dev@project-1b1de9d0-a069-488e-840.iam.gserviceaccount.com \
+  --iam-account=uday-front-dev@project-1b1de9d0-a069-488e-840.iam.gserviceaccount.com \
   --project=project-1b1de9d0-a069-488e-840
 ```
 paste the JSON into `SERVICE_ACCOUNT` (identical in dev and prod), unset `GCP_USE_ADC`, and delete `GOOGLE_APPLICATION_CREDENTIALS`. The code already supports both modes — no code change needed for the switch.

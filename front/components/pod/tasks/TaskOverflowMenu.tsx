@@ -29,7 +29,7 @@ import {
   Flag01,
   Trash01,
   User01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 const NO_ASSIGNEE_LABEL_NEEDLE = normalizePodTaskSearchNeedle(

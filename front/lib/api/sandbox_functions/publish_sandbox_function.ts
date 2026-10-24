@@ -1,4 +1,4 @@
-import { DustFileSystem } from "@app/lib/api/file_system/dust_file_system";
+import { UdayFileSystem } from "@app/lib/api/file_system/uday_file_system";
 import { buildSandboxFunctionOnSandbox } from "@app/lib/api/sandbox_functions/build_on_sandbox";
 import { SandboxFunctionError } from "@app/lib/api/sandbox_functions/errors";
 import type { Authenticator } from "@app/lib/auth";
@@ -34,8 +34,8 @@ export async function publishSandboxFunction(
   }
 ): Promise<Result<SandboxFunctionResource, SandboxFunctionError>> {
   // Resolve the model-supplied scoped path (e.g. `pod-{id}/greet.ts`) to its absolute path inside
-  // the sandbox, reusing DustFileSystem's traversal and mount checks rather than rebuilding them.
-  const fsResult = await DustFileSystem.forPod(auth, space);
+  // the sandbox, reusing UdayFileSystem's traversal and mount checks rather than rebuilding them.
+  const fsResult = await UdayFileSystem.forPod(auth, space);
   if (fsResult.isErr()) {
     return new Err(
       new SandboxFunctionError("invalid_path", fsResult.error.message)

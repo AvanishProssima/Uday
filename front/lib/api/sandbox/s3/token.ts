@@ -90,7 +90,7 @@ const ROLE_SESSION_NAME_INVALID_CHARS_GLOBAL = /[^a-zA-Z0-9_=,.@-]/g;
 /**
  * Must match aws_iam_role.sandbox_storage_mount in infra/aws/ecs_app.tf
  * (`${local.name_prefix}-sandbox-storage-mount-role`, prod name below). The
- * DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN env (optional) overrides this for
+ * UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN env (optional) overrides this for
  * non-prod accounts or a renamed role; keep the two literals in lockstep.
  */
 const SANDBOX_STORAGE_MOUNT_ROLE_NAME =
@@ -428,7 +428,7 @@ function getCallerIdentity(): Promise<
 
 /**
  * Resolve the sandbox storage mount role ARN for minting: the optional
- * DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN env override when set, else the ARN
+ * UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN env override when set, else the ARN
  * constructed from one lazily-cached GetCallerIdentity and the TF-managed role
  * name. Lazy on purpose — until E2 wires remount-on-wake, this module is
  * dormant and must add zero boot-time network calls.

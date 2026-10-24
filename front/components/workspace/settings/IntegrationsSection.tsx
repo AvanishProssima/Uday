@@ -1,6 +1,6 @@
 import { MessagingAppToggles } from "@app/components/workspace/settings/MessagingAppToggles";
 import type { WorkspaceType } from "@app/types/user";
-import { ContextItem, Page } from "@dust-tt/sparkle";
+import { ContextItem, Page } from "@uday-tt/sparkle";
 
 interface IntegrationsSectionProps {
   owner: WorkspaceType;

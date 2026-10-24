@@ -1,4 +1,4 @@
-import { Icon, Page } from "@dust-tt/sparkle";
+import { Icon, Page } from "@uday-tt/sparkle";
 import type React from "react";
 import type { ComponentType } from "react";
 

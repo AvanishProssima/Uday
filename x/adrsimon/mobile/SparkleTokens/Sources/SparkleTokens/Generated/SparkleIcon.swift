@@ -75,7 +75,7 @@ public enum SparkleIcon: String, CaseIterable {
     case document = "Document"
     case dot = "Dot"
     case doubleQuotes = "DoubleQuotes"
-    case dust = "Dust"
+    case uday = "Uday"
     case emotionLaugh = "EmotionLaugh"
     case exclamationCircle = "ExclamationCircle"
     case expandHorizontal = "ExpandHorizontal"

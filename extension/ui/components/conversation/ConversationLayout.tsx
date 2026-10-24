@@ -12,7 +12,7 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import { useContext } from "react";
 import { useNavigate } from "react-router-dom";

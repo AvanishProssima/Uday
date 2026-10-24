@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
   Edit04,
   Trash01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface SkillDetailsButtonBarProps {

@@ -83,11 +83,11 @@ import {
   INTERNAL_MIME_TYPES,
   normalizeError,
 } from "@connectors/types";
-import type { LoggerInterface } from "@dust-tt/client";
-import { removeNulls } from "@dust-tt/client";
 import type { Client } from "@microsoft/microsoft-graph-client";
 import { GraphError } from "@microsoft/microsoft-graph-client";
 import { WorkflowNotFoundError } from "@temporalio/client";
+import type { LoggerInterface } from "@uday-tt/client";
+import { removeNulls } from "@uday-tt/client";
 import chunk from "lodash/chunk";
 
 const FILES_SYNC_CONCURRENCY = 10;

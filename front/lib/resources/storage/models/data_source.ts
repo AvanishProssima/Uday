@@ -22,8 +22,8 @@ export class DataSourceModel extends SoftDeletableWorkspaceAwareModel<DataSource
   declare name: string;
   declare description: string | null;
   declare assistantDefaultSelected: boolean;
-  declare dustAPIProjectId: string;
-  declare dustAPIDataSourceId: string;
+  declare udayAPIProjectId: string;
+  declare udayAPIDataSourceId: string;
   declare connectorId: string | null;
   declare connectorProvider: ConnectorProvider | null;
   declare vaultId: ForeignKey<SpaceModel["id"]>;
@@ -65,11 +65,11 @@ DataSourceModel.init(
       allowNull: false,
       defaultValue: true,
     },
-    dustAPIProjectId: {
+    udayAPIProjectId: {
       type: DataTypes.STRING,
       allowNull: false,
     },
-    dustAPIDataSourceId: {
+    udayAPIDataSourceId: {
       type: DataTypes.STRING,
       allowNull: false,
     },
@@ -88,15 +88,15 @@ DataSourceModel.init(
       { fields: ["workspaceId", "connectorProvider"] },
       { fields: ["workspaceId", "vaultId"] },
       { fields: ["workspaceId", "conversationId"], unique: true },
-      { fields: ["dustAPIProjectId"] },
+      { fields: ["udayAPIProjectId"] },
       {
         fields: ["conversationId"],
         name: "data_sources_conversation_id",
         concurrently: true,
       },
       {
-        fields: ["dustAPIDataSourceId"],
-        name: "data_sources_dust_api_data_source_id",
+        fields: ["udayAPIDataSourceId"],
+        name: "data_sources_uday_api_data_source_id",
         concurrently: true,
       },
     ],

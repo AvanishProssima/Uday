@@ -1,5 +1,5 @@
 import { formatCredits } from "@app/lib/client/credits";
-import type { DropdownMenuItemProps } from "@dust-tt/sparkle";
+import type { DropdownMenuItemProps } from "@uday-tt/sparkle";
 
 const BEGINNING_AGENT_TOOLTIP =
   "Credits used for this message (tokens and actions).";

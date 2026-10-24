@@ -518,8 +518,8 @@ GetBucketLocation; s3manager ⇒ multipart; **multi-replica is a hard error** �
 impossible ⇒ the transition rides the capability gate (NEW `s3_pod_state` — NEVER
 s3fuse, which 1.11.0 already carried) + S3-first restore with file:// fallback.
 
-**Live phase**: dust/sbx-bedrock:1.12.0 (digest a7067c80…) → validation template
-dust-base_0-8-61-e5rc → battery → real **dust-base_0-8-61** (1oxnjmn7g45btgo7fnb4) →
+**Live phase**: uday/sbx-bedrock:1.12.0 (digest a7067c80…) → validation template
+uday-base_0-8-61-e5rc → battery → real **uday-base_0-8-61** (1oxnjmn7g45btgo7fnb4) →
 targeted tf apply **from a detached origin/main worktree** (the first plan, built on the
 stale pre-#293 e5 branch, wanted to DESTROY aws_iam_role.d2_execution["datadog-agent"]
 — "key not in for_each map" — the stale-base artifact; re-planned clean: 3 add/2 change/
@@ -536,7 +536,7 @@ restart matrix; the pre-E5 file:// bridge (seeded replica → fallback restore �
 handoff). **Two real bugs, each found only live**: (1) URL-form `litestream restore`
 probes GetBucketLocation (denied by the session policy by design; daemon immune — its
 config carries region) → the driver's own `?region=` URL query (d65641e); (2)
-/etc/environment's AWS_CA_BUNDLE=/etc/dust/ca-bundle.pem leaks through runuser's
+/etc/environment's AWS_CA_BUNDLE=/etc/uday/ca-bundle.pem leaks through runuser's
 pam_env (systemd units have no PAM — why the daemon works) and litestream's Go SDK
 cannot inject a CA bundle into its custom HTTP client (no WithTransporter) → the
 restore argv env carries an empty AWS_CA_BUNDLE= (7267fa5). Each masked the other in
@@ -566,7 +566,7 @@ off and the sandbox subsystem goes visibly live.
 ## E1 EXECUTED END-TO-END — STS credential model live + battery ALL-GREEN; three live lessons (role-chaining cap, identity-side KMS, session-side KMS-unconditional) — PR #279 merged 4eecf70, #21 closed (added 2026-09-21, later)
 
 **E1 (#21) ran the full matt-pocock flow** (plan → tickets in .scratch/e1-sts/issues/
-→ implement → two-axis review → PR), worktree /home/dust/dust-e1, branch
+→ implement → two-axis review → PR), worktree /home/uday/uday-e1, branch
 ws-4/e1-sandbox-sts off origin/main. Delivered, ADDITIVE-ONLY (zero changes under
 gcs/, file_system/, lifecycle, providers — verified by diff): front/lib/api/sandbox/s3/
 token.ts (session-policy builder in the E0-live-tested shape with the 2048 loud-fail +
@@ -636,7 +636,7 @@ comment 5759700699 + goofys follow-up 5760126172).** Protocol first
 throwaway bucket `prossima-e0-mountpoint-test` (ap-southeast-2) + IAM user +
 15-min GetSessionToken sessions; throwaway images (sandbox-bedrock.Dockerfile
 copies — gcsfuse→mount-s3 1.24.0 .deb sha-pinned / goofys v0.24.0 binary);
-**operator pivoted the registry leg from GCP AR to ECR** — `dust/e0-mountpoint`
+**operator pivoted the registry leg from GCP AR to ECR** — `uday/e0-mountpoint`
 repo + e2b SDK `fromAWSRegistry` (accessKeyId/secret/region shape, no session
 token) — E4's production path proven incidentally (template builds ~43s from
 ECR); scratch driver `front/scripts/e0_sandbox_driver.ts` (untracked, deleted
@@ -797,18 +797,18 @@ API-ORIGIN (`https://api.prossimatech.com/api/workos/callback`, verified
 live via the login 307 — **zero WorkOS dashboard changes needed for a SPA
 hostname move**); the session cookie is `Domain=.prossimatech.com`
 (`WORKOS_SESSION_COOKIE_DOMAIN` from `local.app_domain`) so ANY
-*.prossimatech.com works; `DUST_AUTH_REDIRECT_BASE_URL` is optional and
+*.prossimatech.com works; `UDAY_AUTH_REDIRECT_BASE_URL` is optional and
 unpopulated. The SPA bundle DOES bake `getAppUrl()`/
-`getStaticWebsiteUrl()` (NEXT_PUBLIC_DUST_APP_URL via
+`getStaticWebsiteUrl()` (NEXT_PUBLIC_UDAY_APP_URL via
 .github/configs/us-central1/.env.prossima) → a rebuild is part of the
 cutover.
 
 **PR #264 (merge d2b38dc, branch ws-4/uday-hostname, worktree
-/home/dust/dust-uday):** new `local.app_hostname` in ecs_app.tf (parent-
+/home/uday/uday-uday):** new `local.app_hostname` in ecs_app.tf (parent-
 zone name — the #112 rule: app.* names never answer, parent-zone names
 like api/connectors/assets do) → `public_urls.app` flips 5 env consumers
-(NEXT_PUBLIC_DUST_APP_URL, NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL,
-DUST_CLIENT_FACING_URL, VIZ_PUBLIC_URL on front; DUST_APP_URL on
+(NEXT_PUBLIC_UDAY_APP_URL, NEXT_PUBLIC_UDAY_STATIC_WEBSITE_URL,
+UDAY_CLIENT_FACING_URL, VIZ_PUBLIC_URL on front; UDAY_APP_URL on
 connectors — bot reply links); CORS adds
 `https://uday.prossimatech.com` (app + www.app stay during transition);
 .env.prossima bakes uday; wrangler-app.toml + urls.test.ts fixture +
@@ -868,7 +868,7 @@ FINAL LIVE STATE (all probe-verified): uday serves the d2b38dc build
 pages with uday links), apex+www 301→uday (deep paths preserved), CORS
 uday 200/evil-403, and post-cutover ALL FOUR families
 (front-api:24/front-workers:23/connectors:12/connectors-workers:9) run
-the uday env (NEXT_PUBLIC_DUST_APP_URL/DUST_APP_URL ==
+the uday env (NEXT_PUBLIC_UDAY_APP_URL/UDAY_APP_URL ==
 https://uday.prossimatech.com, describe-task-definition-verified),
 gate 3/3 + post-deploy 2/2, healthz ok.
 
@@ -893,7 +893,7 @@ relaunch DETACHED (`(npm ci … &)`) so user-turn interruptions don't
 kill it. SPA build OOMs without
 `NODE_OPTIONS=--max-old-space-size=6144` (the workflow sets it). The
 root `.env` (Virtuoso key) is UNTRACKED — fresh worktrees don't have it;
-source it from /home/dust/dust/.env explicitly. privacy.html/terms.html
+source it from /home/uday/uday/.env explicitly. privacy.html/terms.html
 only exist on the (now-merged) prepaid branch, NOT main — the uday
 copies were fetched from the LIVE site and link-rewritten instead.
 Hostinger File Manager: renames to .htaccess 409-conflict while the old
@@ -1312,7 +1312,7 @@ remains the current SPA artifact.
 
 **Deployed:** build-aws `build-and-push (web-session)` success →
 `deploy_gate.sh roll web-session` → stable → running digest ==
-ECR dust/web-session:latest == `sha256:e3fb7d4184…` → in-VPC
+ECR uday/web-session:latest == `sha256:e3fb7d4184…` → in-VPC
 `/status` via SSM diag-bastion: `{"status":"ok","browserless":{"ok":true}}`
 (bastion terminated; probe script
 `.scratch/ireps-proto/probe_websession_status.py`). Migration gate
@@ -1340,11 +1340,11 @@ closing evidence on #206/#207; #209 runbook + log audit tail.
 Browserless free-plan units exhausted mid-verification (401 on EVERY
 connect — account-wide, takes down platform browse too; the operator
 upgraded + switched account). Key rotation ran the documented single-point
-path: operator staged `DUST_MANAGED_BROWSERLESS_API_KEY` in
+path: operator staged `UDAY_MANAGED_BROWSERLESS_API_KEY` in
 `.env.aws-prod-d2.local` (masked sha256 fingerprint before/after — the file
 silently NOT saving cost one round-trip; fingerprint, not content, is the
 verification) → populate both families (ONE source value feeds sidecar
-`BROWSERLESS_API_KEY` + front `DUST_MANAGED_BROWSERLESS_API_KEY`) → roll
+`BROWSERLESS_API_KEY` + front `UDAY_MANAGED_BROWSERLESS_API_KEY`) → roll
 web-session + front-api + front-workers. Verified with a real session:
 example.com via residential-IN sticky → exit IP 152.58.106.158 (Jio).
 Browserless hosts are SHARED (not account-tied) — production-sfo stays
@@ -1605,7 +1605,7 @@ inline-sed-one-liner (token pasted into the command, `history -d -2`
 after) or an editor; ALWAYS length-check the staged value masked before
 populating. tf.sh runs fine from a feature branch post-merge (config is
 what matters, not the ref). `git checkout main` fails on this host (main
-lives in the /home/dust/dust-d2 worktree) — apply from the branch.
+lives in the /home/uday/uday-d2 worktree) — apply from the branch.
 Probe-first (step 0) saved a would-be bad rollout twice now: the old
 staged token was also dead (401) and would have 401'd every browse.
 
@@ -1692,7 +1692,7 @@ ReadyForQuery boundary; checkout also deadline-bounded (the review's
 black-hole test caught v1 missing it — bb8's default connection timeout is
 30s). test_on_check_out RESOLVED: bb8 0.8.6 defaults it ON and
 bb8-postgres's is_valid = real simple_query("") per checkout — backstop left
-on deliberately. **#138** drain-aware /ready: `dust::utils` process-static
+on deliberately. **#138** drain-aware /ready: `uday::utils` process-static
 SHUTTING_DOWN flag + shutting_down_response() (front-api contract shape);
 SIGTERM marks BEFORE draining on core-api/oauth; connectors got
 lib/shutdown_signal.ts wired into /ready + gracefulShutdown (SIGINT path
@@ -1711,7 +1711,7 @@ remains).
 
 **Gotchas:** describe-tasks `containers[0]` ORDER IS NOT STABLE once a task
 has firelens/datadog sidecars — one oauth task's [0] was the datadog-agent
-(a digest absent from dust/oauth → ImageNotFoundException is the tell);
+(a digest absent from uday/oauth → ImageNotFoundException is the tell);
 ALWAYS match containers by `name`. build-aws pushes :latest per-component
 as each job finishes — a roll that overlaps the run's tail can mix old/new
 :latest across tasks; re-roll after "completed success" converges them. A
@@ -1740,7 +1740,7 @@ axes PASS, cosmetics closed in `54f1781`), full connectors suite DISPATCHED
 onto the PR branch (run 34518586534 — the `tests` check skips on unlabeled
 PRs by design; workflow_dispatch is the ungated lever) = SUCCESS; verdict
 comment posted; MERGED 19:14Z; merged-tree suite on main green; build-aws
-pushed dust/connectors + core/egress-proxy/tika/litellm. **#180 stays open
+pushed uday/connectors + core/egress-proxy/tika/litellm. **#180 stays open
 for its live leg**: deploy connectors via the gate, re-run a Drive sync with
 a PDF, confirm text lands (new error-level logs surface residual skips).
 
@@ -1805,13 +1805,13 @@ is expected, the live chat is the model-resolution proof); closing comments
 posted via `gh issue close --comment "$(cat file)"` (quoted — safe with
 backticks).
 
-## DUST→UDAY PHASE 1 COMPLETE (branding only) — every user/agent-visible surface says Uday (added 2026-09-06, final)
+## UDAY→UDAY PHASE 1 COMPLETE (branding only) — every user/agent-visible surface says Uday (added 2026-09-06, final)
 
-**Branch `ws-4/uday-rebrand` (worktree /home/dust/dust-d2), 11 commits.** The
+**Branch `ws-4/uday-rebrand` (worktree /home/uday/uday-d2), 11 commits.** The
 matt-pocock flow ran end-to-end: spec + 9 tickets in `.scratch/uday-rebrand/`
 (T01-T09 ALL done), each ticket gated by tsgo/biome/vitest; the branch-wide
 gate is `scripts/audit-uday-rebrand.py` — greps SOURCE + the BUILT front-spa
-bundles for user-visible "Dust", strips a documented keep-list (Phase-2
+bundles for user-visible "Uday", strips a documented keep-list (Phase-2
 identifiers, wire contracts, upstream URLs), exits 0 only when clean. FINAL
 STATE: **AUDIT CLEAN** on both scans; full front suite green (3 shards; the
 only failures were 5s-timeout contention artifacts — all 556 affected tests
@@ -1819,43 +1819,43 @@ pass sequentially).
 
 **What shipped:** PRODUCT_NAME constant (front/lib/product.ts) behind every
 templated title; agent prompts/skills/tools/errors say Uday (incl. "You are
-Uday", "Uday Support" skill with Dust sources stripped + negative tests);
-agent-name resolver accepts BOTH uday+dust aliases (legacy MCP clients keep
+Uday", "Uday Support" skill with Uday sources stripped + negative tests);
+agent-name resolver accepts BOTH uday+uday aliases (legacy MCP clients keep
 working); the DEFAULT agent's display name is "Uday" (virtual — resolved from
 code, no DB write needed); T04/T06 UI + email sweeps (subjects `[Uday]`,
 From "Uday team" <ashish@prossimatech.com>, self-hosted email logo, billing
 links → own app origin); T07 logo system built from the operator's two SVGs
 (udaya-app-icon-05-clear-inverse + -07-linkedin-blue): 14 sparkle components
 rewritten (names KEPT — Phase 2), PWA icons, favicon.png (index.html link
-fixed from the 404 .ico), extension icons, avatars (33 dust.tt URLs → local,
+fixed from the 404 .ico), extension icons, avatars (33 uday.prossimatech.com URLs → local,
 uday_avatar_full.png + black helper), OG images, PDF footer inline SVG;
 T05 `front/scripts/backfill_uday_identity.ts` (dry-run default, --execute,
-idempotent) rewrites persisted dust.tt pictureUrls on agent rows; T08
-extension/CLI (manifests, login, README, skill scaffold; bin `dust` KEPT);
+idempotent) rewrites persisted uday.prossimatech.com pictureUrls on agent rows; T08
+extension/CLI (manifests, login, README, skill scaffold; bin `uday` KEPT);
 T09 fixed ~90 more strings the bundle audit caught (sub-app HTML titles,
 FairUsageModal, tier descriptions, SSO warnings, analytics export filenames
 uday_*.csv client+server, frame-share emails, PDF "Created with Uday",
 browser notification titles, hubspot forms...).
 
-**KEPT deliberately (Phase 2 / decisions):** DUST_* env vars, @dust-tt
+**KEPT deliberately (Phase 2 / decisions):** UDAY_* env vars, @uday-tt
 packages (a sweep DID corrupt one import @Uday-tt/sparkle — caught by the
-vite build, fixed; grep @Uday to verify), DB slugs/sIds (dust, dust-high,
-dust-chawi...), MCP server wire `name: "Dust"`, `<dust_system>` tag,
-application/vnd.dust.* MIMEs, __dust_id, cookies (_dust_aid, dust_frame_
-session), WorkOS claim ns, docs.dust.tt/legal/academy links, community
+vite build, fixed; grep @Uday to verify), DB slugs/sIds (uday, uday-high,
+uday-chawi...), MCP server wire `name: "Uday"`, `<uday_system>` tag,
+application/vnd.uday.* MIMEs, __uday_id, cookies (_uday_aid, uday_frame_
+session), WorkOS claim ns, uday.prossimatech.com/legal/academy links, community
 Slack, store IDs, marketing/ + x/ trees, front/mailing archives, applied
-migrations, `dust` CLI bin, eslint `dust/*` rules, ECR dust/* namespace.
+migrations, `uday` CLI bin, eslint `uday/*` rules, ECR uday/* namespace.
 
 **GOTCHAS:** (a) 3 parallel vitest shards on ONE test DB race in globalSetup
 (constraint-drop collisions) — CI gives each shard its own DB; local: create
-dust_front_test_shard{1,2,3} (or run sequentially). (b) 5s-timeout failures
+uday_front_test_shard{1,2,3} (or run sequentially). (b) 5s-timeout failures
 under host load (vite build + biome + shards concurrently) are CONTENTION,
 not regressions — always re-run failures sequentially before diagnosing.
 (c) rg line output includes the FILE PATH — keep-patterns anchored to ^ fail;
-URL patterns must run BEFORE short forms like \bdust-tt\b or they eat the
-prefix and leave the slug. (d) emoji/word-list bundles contain "inDUSTrial"
+URL patterns must run BEFORE short forms like \buday-tt\b or they eat the
+prefix and leave the slug. (d) emoji/word-list bundles contain "inUDAYrial"
 — the audit keep-list handles it. (e) support identity = ashish@prossimatech
-com (63 sites; a second variant support@dust.com existed — both swept).
+com (63 sites; a second variant support@uday.com existed — both swept).
 
 **OPERATOR STILL OWES:** create the ashish@prossimatech.com mailbox (mail
 flows once it exists); SendGrid invitation template content; extension store
@@ -2013,7 +2013,7 @@ rotation failed 3× on the old code; post-fix synthetic invoke returned
 **THE ONION (each layer peeled live, programmatic where possible):**
 (1) Anthropic use-case form via `put-use-case-for-model-access` — the
 formData is a FLAT JSON (companyName/companyWebsite/intendedUsers/
-industryOption/otherIndustryOption/useCases), base64 for CLI; (2) per-model
+inudayryOption/otherInudayryOption/useCases), base64 for CLI; (2) per-model
 `create-foundation-model-agreement` (offer-token from
 list-foundation-model-agreement-offers); (3) the UNDOCUMENTED
 `POST /foundation-model-entitlement` (SigV4, application/x-amz-json-1.1,
@@ -2073,7 +2073,7 @@ the live-discovered policy fix. build-aws on the merge commit: 8/8.**
 
 **Rolled out per the README D5 runbook, verbatim:** stage A (secret shell,
 1 add) + keygen/populate (litellm secret v2b5d0633; front repopulated with
-DUST_MANAGED_LITELLM_API_KEY — one source value both payloads); stage B
+UDAY_MANAGED_LITELLM_API_KEY — one source value both payloads); stage B
 (8 adds + SG 4000-self) → **prossima-prod-litellm STABLE**; DNS + health
 verified CROSS-TASK from a bastion launched IN the d2_app_task SG (the
 4000 rule is self-only — a default-SG bastion times out); real completions
@@ -2211,7 +2211,7 @@ can exceed 40 min — `deploy_gate.sh roll <svc>` snaps it.
 
 **Hygiene:** the CI-repro postgres `test` role dropped (DROP OWNED sweep
 across DBs first — REASSIGN on one DB is not enough), local redis +
-postgres-18 cluster back to STOPPED (packages remain; dust_front_test
+postgres-18 cluster back to STOPPED (packages remain; uday_front_test
 schema kept, now owned by postgres).
 
 ## C7-infra PR #130 — two-axis reviewed, all 7 findings fixed, mergeable (added 2026-09-01)
@@ -2294,7 +2294,7 @@ CI shard 3 = 1871 tests 0 failures; shard 1 re-run post-root-cause-fix.
 **D3 #15 SUBSTANTIVE /ready PROBES — implemented, two-axis reviewed
 (MERGEABLE), PR #129 (branch ws-4/d3-ready-probes):** shared
 `db_ready` (SELECT 1 under 2s tokio timeout; cause logged, body minimal)
-+ `dust::utils::{ReadyStatus, ready_response}`; core-api + oauth
++ `uday::utils::{ReadyStatus, ready_response}`; core-api + oauth
 `/ready` outside the api-key layer (OAuthStore gained `raw_pool()`,
 mirroring Store), ECS container healthChecks → `curl :3001/:3006/ready`
 retries 5 (the single-check tradeoff documented inline); connectors
@@ -2383,7 +2383,7 @@ the same rebuild (the runner is bundled into dist/migrate.js).
 The live apply + first real gate run are OPERATOR-GATED (saved plan
 `infra/aws/d4.tfplan` = 3 add / 1 change / 0 destroy).** Session flow:
 merged the d2-closeout tail to main first (PR #124 — branch had 4 unmerged
-commits; note `main` is checked out in the /home/dust/dust-d2 worktree, so
+commits; note `main` is checked out in the /home/uday/uday-d2 worktree, so
 branch off `origin/main`), then implemented D4 on `ws-4/d4-migration-gate`
 cut from the post-merge main.
 
@@ -2392,7 +2392,7 @@ cut from the post-merge main.
 (unit-tested + mutation-verified; env-free signature because env-mutating
 tests race under cargo's parallel threads); `core/bin/init_db.rs` resolves
 BOTH DSNs through it (asserts hoisted above any connection) and calls
-`dust::install_default_tls_provider()` FIRST. (2) **CI fix** — core CI
+`uday::install_default_tls_provider()` FIRST. (2) **CI fix** — core CI
 Setup Tables now sets `CORE_DATABASE_URI` (pointed at the same throwaway
 `oauth` db the action provisions; loud-fail would break the step
 otherwise). (3) **Terraform** — 3 RUN-TASK-ONLY task defs in ecs_app.tf
@@ -2559,8 +2559,8 @@ rolled both front services, stable.
 ~16 LLM provider keys DEFER→D5 / three pure secrets KEEP / VIZ+sandbox
 JWT+SendGrid+Stripe OFF / NEW: `STATUS_PAGE_API_TOKEN` OFF
 (`/api/app-status` 500s on the unelected getter — seen live in logs).
-The KEEP wiring: `DUST_DEVELOPERS_SECRETS_SECRET`,
-`DUST_MCP_SERVER_CREDENTIALS_SECRET`, `DUST_INVITE_TOKEN_SECRET` added to
+The KEEP wiring: `UDAY_DEVELOPERS_SECRETS_SECRET`,
+`UDAY_MCP_SERVER_CREDENTIALS_SECRET`, `UDAY_INVITE_TOKEN_SECRET` added to
 `d2_front_common_secrets` + moved OPTIONAL→REQUIRED in the populate
 script + comment lists updated; contract test green (front 27 refs,
 bidirectional); targeted saved-plan apply (2 task defs replaced + 2
@@ -2705,7 +2705,7 @@ degradation (10.255.255.254:53 i/o timeouts — the documented flap) hit
 mid-session: the full `./tf.sh plan` review paste and the temporal-IP fetch
 were still pending. Everything offline-verified: fmt/validate Success,
 `tsgo --noEmit` 0 (front-api + front; a fresh worktree must `npm run build`
-in sdks/js AND sparkle first — 1.8MB of `@dust-tt/client not found` errors
+in sdks/js AND sparkle first — 1.8MB of `@uday-tt/client not found` errors
 otherwise), populate-script dry-run green against the real gitignored files.
 
 **What landed (5 tickets, .scratch/d2-review/issues/):** `ecs_app.tf` —
@@ -2751,7 +2751,7 @@ operator-held values ride the secret JSONs via
 fail-loud guards.
 
 **Follow-up issues filed:** #88 (core GCS-only stores — tables + doc
-content broken on AWS until ported; DUST_TABLE_UPDATES_BUCKET not even in
+content broken on AWS until ported; UDAY_TABLE_UPDATES_BUCKET not even in
 C6), #89 (core redis crate has NO TLS feature — can't reach ElastiCache;
 REDIS_URI still wired or the table-upserts worker panics at boot), #90
 (connectors-workers missing — sync workflows idle). Chat itself is
@@ -2764,7 +2764,7 @@ live DoD evidence on #14 → Hostinger `connectors.app` CNAME.
 
 **Round 2 (2026-08-21, reviewer killer-block-coder-95 CHANGES_REQUESTED on
 PR #91: 2×P1+1×P3 Standards, 8×P1+4×P2 Spec — ALL 15 closed same branch,
-tickets in .scratch/pr91-d2-review/issues/):** (1) `NEXT_PUBLIC_DUST_API_URL`
+tickets in .scratch/pr91-d2-review/issues/):** (1) `NEXT_PUBLIC_UDAY_API_URL`
 is an ORIGIN — `getApiBaseUrl()` callers append `/api` themselves, the
 `/api`-suffixed value produced `/api/api/...`. (2) Connectors TG/health
 checks were UNREACHABLE: 3002 ingress was self-only; the ALB SG sources
@@ -2776,7 +2776,7 @@ crash-loop bootstrap window is gone). (4) `REGION=us-central1` on the front
 family — `getCurrentRegion()` throws with NO fallback on the login-callback
 + LLM paths (AWS_REGION is a different var). (5) WorkOS completed:
 `WORKOS_SESSION_COOKIE_DOMAIN=.prossimatech.com` + `WORKOS_API_HOSTNAME=
-api.workos.com` as PLAIN env (prod-fatal / Dust-proxy-default respectively)
+api.workos.com` as PLAIN env (prod-fatal / Uday-proxy-default respectively)
 and the 4 webhook/action secrets → secrets blocks + script REQUIRED
 (operator decision: bind + REQUIRED). (6) Temporal refresh runbook fixed:
 services PIN task-def ARNs — targeting task defs alone never activates the
@@ -2785,7 +2785,7 @@ include the SERVICES, and front-api shares TEMPORAL_ADDRESS (3 consumers).
 (7) LiteLLM deferral RECORDED on #14 (comment + body/title edit; operator
 decision). (8) core+oauth container healthChecks (GET /) + `curl` added to
 both runtime Dockerfiles — bookworm-slim ships NO HTTP client. (9)
-`DUST_APP_URL` on connectors (bot links 500 without it) +
+`UDAY_APP_URL` on connectors (bot links 500 without it) +
 `GITHUB_WEBHOOK_SECRET` → REQUIRED + injected (public webhook ingress D2
 builds exists for exactly these routes). (10) Public listener restricted to
 `/webhooks/*` + `/webhooks_router_entries/*` (host-only forwarded
@@ -2921,7 +2921,7 @@ NOT the tests, NOT the shard changes.
    (~$0.16) and full runs to ~1-2 per PR + one per merge. Paths filters
    skip irrelevant merges; cancel-in-progress collapses merge bursts so only
    the LAST run tests main's final tip. **Deliberately still PR-only:**
-   marketing (never publishes from main), dust-sandbox (published by
+   marketing (never publishes from main), uday-sandbox (published by
    tag-driven releases), format-check (weekly full-repo schedule is its main
    backstop). Note "direct pushes to main get no CI" was NEVER true
    repo-wide — `build-aws.yml`, `build-extension.yml`, `build-spa.yaml`,
@@ -3131,7 +3131,7 @@ predicate on the mount destination). C7's infra half (CloudFront/OAC,
 shared ACM cert) remains D1-gated. Earlier "Phase C COMPLETE" entries mean
 C1-C6; C7 straddles phases by design. **Local test postgres was DOWN this
 session (docker CLI broken on WSL2): installed postgresql-18 natively
-(scratch cluster 18/main on 5432, dust_front_test) to run the DB-backed
+(scratch cluster 18/main on 5432, uday_front_test) to run the DB-backed
 suites.**
 
 ## C5 self-hosted Temporal — review-fix pass on PR #75 (added 2026-08-19; NOT merged)
@@ -3215,7 +3215,7 @@ re-runs — would add 33% more):
    (0.1.0-alpha.1743007075) — `npm run test:grit` resolves it from
    node_modules/.bin (40/40 pattern samples pass locally in ~1s).
 3. **Triggers `pull_request` + `push: [main]`** for all 8 touched workflows;
-   core/egress-proxy/dust-sandbox lost their per-push `dorny/paths-filter`
+   core/egress-proxy/uday-sandbox lost their per-push `dorny/paths-filter`
    `check-changes` jobs (~3 min on EVERY push × 22 runs/window each) —
    workflow-level `paths` now gates them (PR events diff the full PR branch,
    preserving the old vs-main semantics). SAFE because the repo is private on
@@ -3439,8 +3439,8 @@ host network stabilizes or in-VPC at D2); #12 stays open for it + the D2 flip
 (`STORAGE_BACKEND=s3` is D2/C7-gated — C7 avatar fallback first).
 
 **Gotchas learned live:**
-1. **The #49 matrix derives buckets from the APP's `DUST_*_BUCKET` getters** —
-   setting only `DUST_TEST_STORAGE_BUCKETS` fails closed (by design); you need
+1. **The #49 matrix derives buckets from the APP's `UDAY_*_BUCKET` getters** —
+   setting only `UDAY_TEST_STORAGE_BUCKETS` fails closed (by design); you need
    `STORAGE_BACKEND=s3` + the 8 app env vars + the opt-in var, and the default
    5s testTimeout is too tight for SSE-KMS round-trips (use ≥30s).
 2. **This WSL2 host's egress degrades intermittently** — S3 TCP connect
@@ -3699,7 +3699,7 @@ The live S3 contract suite has now been run end-to-end against a real
 versioned bucket — **Phase A is genuinely complete** (dual-cloud-safe,
 S3-verified, mergeable, Phase B unblocked).
 
-**Bucket:** `dust-test-storage-266735844563-ap-southeast-2` (account
+**Bucket:** `uday-test-storage-266735844563-ap-southeast-2` (account
 `266735844563`, versioning `Enabled`, SSE-AES256, public-access-blocked).
 Test-only bucket — appropriate for this run; **not** for prod (wrong account +
 "test" naming + single-bucket; see WS-3 for prod bucket design).
@@ -3709,15 +3709,15 @@ ran green — upload/fetch, buffer round-trip, exists/stat, save/readStream,
 list-by-prefix, copyFile, delete (+ idempotent), `deleteVersion` (proves
 versioned-bucket parity for `getSortedFileVersions`), getSignedUrl. The 3
 skips are the cross-protocol (GCS↔S3) copy tests, which skip gracefully when
-only one backend is configured (`DUST_TEST_STORAGE_BACKEND=s3`) — expected,
+only one backend is configured (`UDAY_TEST_STORAGE_BACKEND=s3`) — expected,
 not failures.
 
 **Run command** (the default `vite.config.mjs` globalSetup runs DB migrations
 that are irrelevant to this DB-free test, so a dedicated config bypasses it):
 ```
 cd front
-DUST_TEST_STORAGE_BACKEND=s3 \
-DUST_TEST_STORAGE_BUCKET=dust-test-storage-266735844563-ap-southeast-2 \
+UDAY_TEST_STORAGE_BACKEND=s3 \
+UDAY_TEST_STORAGE_BUCKET=uday-test-storage-266735844563-ap-southeast-2 \
 AWS_REGION=ap-southeast-2 \
 npx vitest --config vitest.storage.config.mjs --run lib/file_storage/backend.test.ts
 ```
@@ -3786,13 +3786,13 @@ What was done (all in `front/`):
   `outputFormat: z.undefined()` so `response_format` is never sent.
 - **BYOK / credentials** — `lib/api/provider_credentials.ts` and
   `lib/resources/provider_credential_resource.ts`: added `deepseek` to the
-  Dust-managed key map and the credential health checks. UI docs link added
+  Uday-managed key map and the credential health checks. UI docs link added
   in `KeyConfigurationSheet.tsx`.
 - **Tests** — full 40-case matrix in
   `lib/model_constructors/test/endpoints/deepseek_deepseek_chat_global_deepseek.test.ts`,
   all passing live.
 
-Key is the Dust-managed `DUST_MANAGED_DEEPSEEK_API_KEY` in `.env`. No BYOK
+Key is the Uday-managed `UDAY_MANAGED_DEEPSEEK_API_KEY` in `.env`. No BYOK
 setup is required on non-BYOK plans (e.g. `FREE_UPGRADED_PLAN`,
 `isByok = false`); the key is injected automatically.
 
@@ -3801,9 +3801,9 @@ authenticates live against `https://api.deepseek.com/v1/models` (HTTP 200).
 
 ## RDS Postgres cutover — Phase 1 (SSL code) complete (added 2026-08-01)
 
-The platform connects to **four live Postgres DBs** (`dust_front`,
-`dust_connectors`, `dust_api`/core, `dust_oauth`) plus the orphaned
-`dust_databases_store` (core uses GCS, not Postgres, for that). To migrate to
+The platform connects to **four live Postgres DBs** (`uday_front`,
+`uday_connectors`, `uday_api`/core, `uday_oauth`) plus the orphaned
+`uday_databases_store` (core uses GCS, not Postgres, for that). To migrate to
 **Amazon RDS** (1 instance, 5 logical DBs, `sslmode=require`), all three
 runtimes needed real TLS code — previously every connection was plaintext
 because core hardcoded `tokio_postgres::NoTls` (which silently ignores
@@ -3867,15 +3867,15 @@ All four live DBs run on the RDS instance
 
 | DB | Tables | Service |
 |---|---|---|
-| `dust_front` | 130 | front-api (Sequelize) |
-| `dust_connectors` | 63 | connectors (Sequelize) |
-| `dust_api` | 16 | core-api (Rust / tokio-postgres + rustls) |
-| `dust_oauth` | 2 | core-api oauth store |
-| `dust_databases_store` | 0 | orphaned (core uses GCS); created for parity |
+| `uday_front` | 130 | front-api (Sequelize) |
+| `uday_connectors` | 63 | connectors (Sequelize) |
+| `uday_api` | 16 | core-api (Rust / tokio-postgres + rustls) |
+| `uday_oauth` | 2 | core-api oauth store |
+| `uday_databases_store` | 0 | orphaned (core uses GCS); created for parity |
 
 Verified end-to-end: front-api `GET /api/healthz → 200 ok` with an **active
 RDS connection** in `pg_stat_activity` (client `152.58.155.74`); core-api
-`GET / → dust_api server ready`. The `.env` DSNs carry no `sslmode` (Sequelize
+`GET / → uday_api server ready`. The `.env` DSNs carry no `sslmode` (Sequelize
 gets SSL from `dialectOptions.ssl`); `PGSSLMODE=require` covers `psql`.
 WSL2's IPv6 NAT64 for the RDS host is handled by
 `NODE_OPTIONS=--dns-result-order=ipv4first` in `tools/process-compose.yaml`.
@@ -3907,7 +3907,7 @@ Files: `front/lib/api/instrumentation/init.ts`,
 
 ## Amazon Bedrock via LiteLLM proxy sidecar (added 2026-08-03)
 
-Dust's existing model families — **Anthropic Claude, Mistral, DeepSeek** — can
+Uday's existing model families — **Anthropic Claude, Mistral, DeepSeek** — can
 now be served through **Amazon Bedrock**, via a self-hosted **LiteLLM proxy
 sidecar**. Bedrock is an alternate **host** (not a lab) for these models: the
 same model dropdown entries, the same model ids, an alternate host selected at
@@ -3919,7 +3919,7 @@ LiteLLM infra makes adding them later a pure config + endpoint-class addition.
 `InvokeModel` body shape and streaming chunk schema, and tool-calling is native
 only on Claude (others need Bedrock's separate `Converse` API). LiteLLM collapses
 all of that into one OpenAI-compatible `/v1/chat/completions` and normalizes
-tool-calling via Converse. Dust already had 4 OpenAI-compatible clients
+tool-calling via Converse. Uday already had 4 OpenAI-compatible clients
 (openai/deepseek/fireworks/xai) — the LiteLLM client is the same ~90-line
 pattern and reuses the shared OpenAI-completions input converter unchanged.
 
@@ -3929,8 +3929,8 @@ pattern and reuses the shared OpenAI-completions input converter unchanged.
   "litellm"` to `HOSTS`. `lib/model_constructors/types/credentials.ts`: added
   `LITELLM_API_KEY?: string` to `Credentials`.
 - **Credentials** — `lib/api/provider_credentials.ts`: added
-  `LITELLM_API_KEY: env("DUST_MANAGED_LITELLM_API_KEY")` to
-  `DUST_MANAGED_OTHER_PROVIDERS_API_KEYS`. BYOK stays untouched (LiteLLM uses a
+  `LITELLM_API_KEY: env("UDAY_MANAGED_LITELLM_API_KEY")` to
+  `UDAY_MANAGED_OTHER_PROVIDERS_API_KEYS`. BYOK stays untouched (LiteLLM uses a
   single proxy master key, not per-workspace keys).
 - **Config getters** — `lib/api/config.ts`: `getLiteLLMBaseUrl()` reads
   `LITELLM_BASE_URL` (default `http://litellm-proxy:4000/v1`); `getPreferredLlmHost()`
@@ -3939,7 +3939,7 @@ pattern and reuses the shared OpenAI-completions input converter unchanged.
   extends `WithOpenAICompletionsInputConverter(StreamEndpoint<…>)`. Multi-family
   (no single lab), so each endpoint class sets `lab` explicitly (Anthropic /
   Mistral / DeepSeek), matching the Fireworks pattern. `host = LITELLM_HOST`.
-  `modelToHostModel` is identity (the proxy alias matches the Dust model id).
+  `modelToHostModel` is identity (the proxy alias matches the Uday model id).
 - **Endpoints (15 total)** — one `*_global_litellm.ts` per in-scope model,
   composing the **same per-model config mixin** the native endpoint uses into
   `LiteLLMStream`:
@@ -3948,13 +3948,13 @@ pattern and reuses the shared OpenAI-completions input converter unchanged.
   - **Mistral (4):** large, medium-3-5, small, codestral.
   - **DeepSeek (3):** deepseek-chat, v3p2, v4-pro. The latter two required new
     config mixins (`providers/deepseek/models/deepseek_v3p2.ts`,
-    `deepseek_v4_pro.ts`) and new Dust-side mixins
+    `deepseek_v4_pro.ts`) and new Uday-side mixins
     (`lib/llms/providers/deepseek/models/`) since none existed for them as
     DeepSeek-lab models — V4 Pro previously existed only as a Fireworks-hosted
     endpoint, V3P2 had no endpoint class at all.
 - **Registration (4 completeness-checked sites per endpoint):**
   `lib/model_constructors/stream/index.ts` (`STREAM_ENDPOINTS`),
-  `lib/llms/stream/index.ts` (`DUST_STREAM_ENDPOINTS`),
+  `lib/llms/stream/index.ts` (`UDAY_STREAM_ENDPOINTS`),
   `lib/model_constructors/test/endpoints/setups.ts` (`STREAM_ENDPOINT_SETUPS`),
   and one `*_global_litellm.test.ts` per endpoint. The
   `satisfies Record<StreamEndpointId, …>` guards fail the typecheck if any site
@@ -3969,7 +3969,7 @@ pattern and reuses the shared OpenAI-completions input converter unchanged.
   fallback code.** Threaded through `lib/api/llm/selectPreferredEndpointForWorkspace.ts`
   (reads `getPreferredLlmHost()`), so batch endpoints benefit too.
   `lib/llms/utils/sort_endpoints.test.ts` updated with host-preference cases.
-- **Proxy config** — `litellm/config.yaml` (repo-root): maps Dust model aliases
+- **Proxy config** — `litellm/config.yaml` (repo-root): maps Uday model aliases
   → Bedrock inference profile ids + region. AWS creds come from env
   (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`AWS_REGION`), **not** in this
   file.
@@ -3983,7 +3983,7 @@ pattern and reuses the shared OpenAI-completions input converter unchanged.
 | Var | Purpose | Default |
 |---|---|---|
 | `LITELLM_BASE_URL` | Proxy base URL | `http://litellm-proxy:4000/v1` (local: `http://localhost:4000/v1`) |
-| `DUST_MANAGED_LITELLM_API_KEY` | Proxy master key (injected into Dust) | — |
+| `UDAY_MANAGED_LITELLM_API_KEY` | Proxy master key (injected into Uday) | — |
 | `LITELLM_MASTER_KEY` | Proxy master key (read by the sidecar) | — |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` | Bedrock creds (sidecar only) | — |
 | `PREFERRED_LLM_HOST` | `litellm` = Bedrock-default; unset = native-first | unset |
@@ -4049,8 +4049,8 @@ conversation load, so chat looks broken for **all** models and workspaces.
 
 Fix: set `SERVICE_ACCOUNT` to a real GCP service-account JSON file path (or
 the JSON contents) with Storage Object Admin on the buckets, and point the
-`DUST_*_BUCKET` vars at real buckets. At minimum, `SERVICE_ACCOUNT` and
-`DUST_PRIVATE_UPLOADS_BUCKET` must be valid for chat to work.
+`UDAY_*_BUCKET` vars at real buckets. At minimum, `SERVICE_ACCOUNT` and
+`UDAY_PRIVATE_UPLOADS_BUCKET` must be valid for chat to work.
 
 ## Diagnostic notes for this environment
 
@@ -4113,13 +4113,13 @@ On the current environment the validator reports (counts): `checked: 35, ok: 22`
 - **Critical (4)** — would be fatal in prod, warn in dev:
   `SERVICE_ACCOUNT` (placeholder), `ELASTICSEARCH_PASSWORD` (placeholder),
   `E2B_API_KEY` (placeholder), `GOOGLE_CLOUD_PROJECT_ID` (missing).
-- **Optional (9):** the 6 GCS buckets (`DUST_DATA_SOURCES_BUCKET`,
-  `DUST_UPSERT_QUEUE_BUCKET`, `DUST_WEBHOOK_REQUESTS_BUCKET`,
-  `DUST_LLM_TRACES_BUCKET`, `DUST_POKE_USER_CONFIG_BUCKET`, `DUST_TABLES_BUCKET`
+- **Optional (9):** the 6 GCS buckets (`UDAY_DATA_SOURCES_BUCKET`,
+  `UDAY_UPSERT_QUEUE_BUCKET`, `UDAY_WEBHOOK_REQUESTS_BUCKET`,
+  `UDAY_LLM_TRACES_BUCKET`, `UDAY_POKE_USER_CONFIG_BUCKET`, `UDAY_TABLES_BUCKET`
   — all missing), `SENDGRID_API_KEY` (missing), `STRIPE_SECRET_KEY` (missing),
   `NOVU_SECRET_KEY` (placeholder).
-- **Passing:** `DUST_MANAGED_DEEPSEEK_API_KEY` (real), all DB URIs, Redis,
-  WorkOS auth set, `DUST_CONNECTORS_SECRET`, front-api/SPA URLs.
+- **Passing:** `UDAY_MANAGED_DEEPSEEK_API_KEY` (real), all DB URIs, Redis,
+  WorkOS auth set, `UDAY_CONNECTORS_SECRET`, front-api/SPA URLs.
 
 These map 1:1 to the manual-provisioning steps below. Read the report at boot
 with: `process-compose process logs front-api | grep -A40 env-check`.

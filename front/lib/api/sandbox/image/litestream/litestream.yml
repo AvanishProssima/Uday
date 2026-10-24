@@ -1,4 +1,4 @@
-# Managed by Dust. Static config: every path is a fixed constant of the
+# Managed by Uday. Static config: every path is a fixed constant of the
 # pod-state layout, so it is baked at image build. The litestream.service unit
 # stays disabled at build and is started by front at runtime AFTER the replica
 # gcsfuse mount and the cold-start restore — starting at boot would let the

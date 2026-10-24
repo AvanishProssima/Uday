@@ -5,7 +5,6 @@ import {
   Brackets,
   ConfluenceLogo,
   DriveLogo,
-  DustLogoSquare,
   File02,
   GithubLogo,
   GongLogo,
@@ -25,15 +24,16 @@ import {
   SnowflakeLogo,
   Table,
   Type01,
+  UdayLogoSquare,
   VolumeMax,
   ZendeskLogo,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 
-const DUST_MIME_PREFIX = "application/vnd.dust.";
+const UDAY_MIME_PREFIX = "application/vnd.uday.";
 const VND_MIME_PREFIX = "application/vnd.";
 
-/** Map provider segment from Dust internal MIME (e.g. "notion", "googledrive") to colored logo. */
+/** Map provider segment from Uday internal MIME (e.g. "notion", "googledrive") to colored logo. */
 const INTERNAL_PROVIDER_ICONS: Record<string, ComponentType> = {
   notion: NotionLogo,
   bigquery: BigQueryLogo,
@@ -47,7 +47,7 @@ const INTERNAL_PROVIDER_ICONS: Record<string, ComponentType> = {
   snowflake: SnowflakeLogo,
   salesforce: SalesforceLogo,
   gong: GongLogo,
-  dustproject: DustLogoSquare,
+  udayproject: UdayLogoSquare,
 };
 
 /**
@@ -135,9 +135,9 @@ export function getFileTypeIcon(
     return VolumeMax;
   }
 
-  // Internal Dust types (Notion, BigQuery, Slack, etc.) – use colored provider logos
-  if (contentType.startsWith(DUST_MIME_PREFIX)) {
-    const suffix = contentType.slice(DUST_MIME_PREFIX.length);
+  // Internal Uday types (Notion, BigQuery, Slack, etc.) – use colored provider logos
+  if (contentType.startsWith(UDAY_MIME_PREFIX)) {
+    const suffix = contentType.slice(UDAY_MIME_PREFIX.length);
     const provider = suffix.split(".")[0]?.toLowerCase();
     if (provider && provider in INTERNAL_PROVIDER_ICONS) {
       return INTERNAL_PROVIDER_ICONS[provider];

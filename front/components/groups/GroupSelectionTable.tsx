@@ -1,18 +1,18 @@
 import { useGroups } from "@app/lib/swr/groups";
 import type { GroupType } from "@app/types/groups";
 import type { LightWorkspaceType } from "@app/types/user";
-import {
-  createSelectionColumn,
-  DataTable,
-  SearchInput,
-  Users01,
-} from "@dust-tt/sparkle";
 import type {
   CellContext,
   ColumnDef,
   PaginationState,
   RowSelectionState,
 } from "@tanstack/react-table";
+import {
+  createSelectionColumn,
+  DataTable,
+  SearchInput,
+  Users01,
+} from "@uday-tt/sparkle";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 interface GroupRowData {

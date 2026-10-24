@@ -43,8 +43,8 @@ import type {
   DataSourceConfig,
 } from "@connectors/types";
 import { INTERNAL_MIME_TYPES, normalizeError } from "@connectors/types";
-import type { ConnectorProvider, Result } from "@dust-tt/client";
-import { assertNever, Err, Ok } from "@dust-tt/client";
+import type { ConnectorProvider, Result } from "@uday-tt/client";
+import { assertNever, Err, Ok } from "@uday-tt/client";
 
 const logger = mainLogger.child({ provider: "github" });
 

@@ -5,8 +5,8 @@ import type {
   SkillInstructionEditItemType,
   SkillSuggestionType,
 } from "@app/types/suggestions/skill_suggestion";
-import { Button, Card, DiffBlock, Hoverable } from "@dust-tt/sparkle";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { Button, Card, DiffBlock, Hoverable } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 const MAX_VISIBLE_CONVERSATIONS = 3;

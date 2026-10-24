@@ -123,7 +123,7 @@ jobs:
         run: |
           echo "Validating image tag ${{ inputs.image_tag }} exists for ${{ inputs.component }} in ${{ matrix.region }}"
 
-          IMAGE_REPO="${{ matrix.region }}-docker.pkg.dev/${{ steps.project.outputs.PROJECT_ID }}/dust-images/${{ inputs.component }}"
+          IMAGE_REPO="${{ matrix.region }}-docker.pkg.dev/${{ steps.project.outputs.PROJECT_ID }}/uday-images/${{ inputs.component }}"
 
           if ! gcloud container images describe "${IMAGE_REPO}:${{ inputs.image_tag }}" --quiet >/dev/null 2>&1; then
             echo "❌ Image tag '${{ inputs.image_tag }}' not found in registry ${IMAGE_REPO}"
@@ -163,16 +163,16 @@ jobs:
           client-id: ${{ secrets.INFRA_DISPATCH_APP_ID }}
           private-key: ${{ secrets.INFRA_DISPATCH_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: dust-infra
+          repositories: uday-infra
 
-      - name: Trigger dust-infra workflow
+      - name: Trigger uday-infra workflow
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           github-token: ${{ steps.generate-token.outputs.token }}
           script: |
             await github.rest.repos.createDispatchEvent({
               owner: '${{ github.repository_owner }}',
-              repo: 'dust-infra',
+              repo: 'uday-infra',
               event_type: 'trigger-component-revert',
               client_payload: {
                 regions: '${{ inputs.regions }}',

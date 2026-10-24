@@ -159,9 +159,9 @@ export async function isFileStorageTransferComplete({
 function makeCoreTableDestPath(
   dataSourceCoreIds: CreateDataSourceProjectResult | DataSourceCoreIds
 ): string {
-  const { dustAPIProjectId, dustAPIDataSourceId } = dataSourceCoreIds;
+  const { udayAPIProjectId, udayAPIDataSourceId } = dataSourceCoreIds;
 
-  return `project-${dustAPIProjectId}/${dustAPIDataSourceId}/`;
+  return `project-${udayAPIProjectId}/${udayAPIDataSourceId}/`;
 }
 
 export async function startTransferCoreTableFiles({
@@ -197,7 +197,7 @@ export async function startTransferCoreTableFiles({
     destBucket,
     destPath: makeCoreTableDestPath(destIds),
     destRegion,
-    sourceBucket: fileStorageConfig.getDustTablesBucket(),
+    sourceBucket: fileStorageConfig.getUdayTablesBucket(),
     sourcePath,
     sourceProjectId: config.getGcsSourceProjectId(),
     sourceRegion,

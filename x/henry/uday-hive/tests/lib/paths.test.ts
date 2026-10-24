@@ -1,0 +1,197 @@
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import {
+  CONFIG_ENV_PATH,
+  UDAY_HIVE_ENVS,
+  UDAY_HIVE_HOME,
+  findRepoRoot,
+  getDockerOverridePath,
+  getEnvDir,
+  getEnvFilePath,
+  getInitializedMarkerPath,
+  getLogPath,
+  getMetadataPath,
+  getPidPath,
+  getPortsPath,
+  getWorktreeDir,
+  HIVES_DIR,
+} from "../../src/lib/paths";
+
+describe("paths", () => {
+  const home = homedir();
+
+  describe("base directory constants", () => {
+    it("sets UDAY_HIVE_HOME to ~/.uday-hive", () => {
+      expect(UDAY_HIVE_HOME).toBe(join(home, ".uday-hive"));
+    });
+
+    it("sets UDAY_HIVE_ENVS to ~/.uday-hive/envs", () => {
+      expect(UDAY_HIVE_ENVS).toBe(join(home, ".uday-hive", "envs"));
+    });
+
+    it("sets HIVES_DIR to .hives", () => {
+      expect(HIVES_DIR).toBe(".hives");
+    });
+
+    it("sets CONFIG_ENV_PATH to ~/.uday-hive/config.env", () => {
+      expect(CONFIG_ENV_PATH).toBe(join(home, ".uday-hive", "config.env"));
+    });
+  });
+
+  describe("getEnvDir", () => {
+    it("returns correct path for environment", () => {
+      expect(getEnvDir("test")).toBe(join(home, ".uday-hive", "envs", "test"));
+    });
+
+    it("handles environment names with hyphens", () => {
+      expect(getEnvDir("my-feature")).toBe(join(home, ".uday-hive", "envs", "my-feature"));
+    });
+  });
+
+  describe("getWorktreeDir", () => {
+    it("returns correct worktree path under repo root", () => {
+      expect(getWorktreeDir("test", "/path/to/repo")).toBe("/path/to/repo/.hives/test");
+    });
+
+    it("handles environment names with hyphens", () => {
+      expect(getWorktreeDir("auth-v2", "/path/to/repo")).toBe("/path/to/repo/.hives/auth-v2");
+    });
+
+    it("returns explicit worktree paths when provided", () => {
+      expect(
+        getWorktreeDir(
+          "port-louis",
+          "/path/to/repo",
+          "/path/to/repo/.hives/external/tool/workspaces/project/port-louis"
+        )
+      ).toBe("/path/to/repo/.hives/external/tool/workspaces/project/port-louis");
+    });
+  });
+
+  describe("getEnvFilePath", () => {
+    it("returns path to env.sh in environment directory", () => {
+      expect(getEnvFilePath("test")).toBe(join(home, ".uday-hive", "envs", "test", "env.sh"));
+    });
+  });
+
+  describe("getDockerOverridePath", () => {
+    it("returns path to docker-compose.override.yml", () => {
+      expect(getDockerOverridePath("test")).toBe(
+        join(home, ".uday-hive", "envs", "test", "docker-compose.override.yml")
+      );
+    });
+  });
+
+  describe("getMetadataPath", () => {
+    it("returns path to metadata.json", () => {
+      expect(getMetadataPath("test")).toBe(
+        join(home, ".uday-hive", "envs", "test", "metadata.json")
+      );
+    });
+  });
+
+  describe("getPortsPath", () => {
+    it("returns path to ports.json", () => {
+      expect(getPortsPath("test")).toBe(join(home, ".uday-hive", "envs", "test", "ports.json"));
+    });
+  });
+
+  describe("getInitializedMarkerPath", () => {
+    it("returns path to initialized marker file", () => {
+      expect(getInitializedMarkerPath("test")).toBe(
+        join(home, ".uday-hive", "envs", "test", "initialized")
+      );
+    });
+  });
+
+  describe("getPidPath", () => {
+    it("returns correct PID file path for service", () => {
+      expect(getPidPath("test", "front")).toBe(
+        join(home, ".uday-hive", "envs", "test", "front.pid")
+      );
+      expect(getPidPath("test", "core")).toBe(join(home, ".uday-hive", "envs", "test", "core.pid"));
+      expect(getPidPath("test", "sdk")).toBe(join(home, ".uday-hive", "envs", "test", "sdk.pid"));
+    });
+
+    it("handles service names with hyphens", () => {
+      expect(getPidPath("test", "front-workers")).toBe(
+        join(home, ".uday-hive", "envs", "test", "front-workers.pid")
+      );
+    });
+  });
+
+  describe("getLogPath", () => {
+    it("returns correct log file path for service", () => {
+      expect(getLogPath("test", "front")).toBe(
+        join(home, ".uday-hive", "envs", "test", "front.log")
+      );
+      expect(getLogPath("test", "core")).toBe(join(home, ".uday-hive", "envs", "test", "core.log"));
+    });
+
+    it("handles service names with hyphens", () => {
+      expect(getLogPath("test", "front-workers")).toBe(
+        join(home, ".uday-hive", "envs", "test", "front-workers.log")
+      );
+    });
+  });
+
+  describe("path consistency", () => {
+    it("all environment-specific paths share same base directory", () => {
+      const envName = "feature-x";
+      const baseDir = getEnvDir(envName);
+
+      expect(getEnvFilePath(envName).startsWith(baseDir)).toBe(true);
+      expect(getMetadataPath(envName).startsWith(baseDir)).toBe(true);
+      expect(getPortsPath(envName).startsWith(baseDir)).toBe(true);
+      expect(getDockerOverridePath(envName).startsWith(baseDir)).toBe(true);
+      expect(getInitializedMarkerPath(envName).startsWith(baseDir)).toBe(true);
+      expect(getPidPath(envName, "front").startsWith(baseDir)).toBe(true);
+      expect(getLogPath(envName, "front").startsWith(baseDir)).toBe(true);
+    });
+  });
+
+  describe("findRepoRoot", () => {
+    const testDir = "/tmp/uday-hive-test-findRepoRoot";
+    const fakeRepoDir = join(testDir, "fake-repo");
+    const subDir = join(fakeRepoDir, "subdir");
+    const realRepoDir = join(testDir, "real-repo");
+    const realSubDir = join(realRepoDir, "subdir");
+
+    beforeAll(async () => {
+      // Clean up any previous test artifacts
+      await rm(testDir, { recursive: true, force: true });
+
+      // Create fake repo with only .git/info/exclude (no HEAD)
+      await mkdir(join(fakeRepoDir, ".git", "info"), { recursive: true });
+      await writeFile(join(fakeRepoDir, ".git", "info", "exclude"), "*.log\n");
+      await mkdir(subDir, { recursive: true });
+
+      // Create real repo with .git/HEAD
+      await mkdir(join(realRepoDir, ".git"), { recursive: true });
+      await writeFile(join(realRepoDir, ".git", "HEAD"), "ref: refs/heads/main\n");
+      await mkdir(realSubDir, { recursive: true });
+    });
+
+    afterAll(async () => {
+      await rm(testDir, { recursive: true, force: true });
+    });
+
+    it("skips .git directories without HEAD file", async () => {
+      // From a subdir with fake .git above, should return null (no valid repo found)
+      const result = await findRepoRoot(subDir);
+      expect(result).toBe(null);
+    });
+
+    it("finds real git repo with HEAD file", async () => {
+      const result = await findRepoRoot(realSubDir);
+      expect(result).toBe(realRepoDir);
+    });
+
+    it("finds real git repo from repo root", async () => {
+      const result = await findRepoRoot(realRepoDir);
+      expect(result).toBe(realRepoDir);
+    });
+  });
+});

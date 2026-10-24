@@ -52,8 +52,8 @@ import type {
   ContentNodesViewType,
   DataSourceConfig,
 } from "@connectors/types";
-import type { ConnectorProvider, Result } from "@dust-tt/client";
-import { assertNever, Err, Ok } from "@dust-tt/client";
+import type { ConnectorProvider, Result } from "@uday-tt/client";
+import { assertNever, Err, Ok } from "@uday-tt/client";
 
 export const ZENDESK_CONFIG_KEYS = {
   TICKET_TAGS_TO_INCLUDE: "zendeskTicketTagsToInclude",

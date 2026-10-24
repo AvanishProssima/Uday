@@ -17,8 +17,8 @@ import type {
 } from "@app/lib/api/assistant/observability/agent_credits";
 import { useAuth } from "@app/lib/auth/AuthContext";
 import { useWorkspaceAgentCredits } from "@app/lib/swr/workspaces";
-import { DataTable, Hoverable, Tooltip } from "@dust-tt/sparkle";
 import type { CellContext, ColumnDef } from "@tanstack/react-table";
+import { DataTable, Hoverable, Tooltip } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface AgentCreditRowData extends AgentCreditRow {

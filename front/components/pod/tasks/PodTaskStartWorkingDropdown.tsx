@@ -21,7 +21,7 @@ import {
   Robot,
   TextArea,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -115,7 +115,7 @@ export function PodTaskStartWorkingDropdown({
       const defaultAgent =
         (defaultAgentId &&
           activeAgents.find((a) => a.sId === defaultAgentId)) ||
-        activeAgents.find((a) => a.sId === GLOBAL_AGENTS_SID.DUST) ||
+        activeAgents.find((a) => a.sId === GLOBAL_AGENTS_SID.UDAY) ||
         activeAgents[0] ||
         null;
       setSelectedStartAgent(defaultAgent);
@@ -143,7 +143,7 @@ export function PodTaskStartWorkingDropdown({
   const isDefaultAgentUnavailable =
     !agentsLoading &&
     !!defaultAgentId &&
-    defaultAgentId !== GLOBAL_AGENTS_SID.DUST &&
+    defaultAgentId !== GLOBAL_AGENTS_SID.UDAY &&
     !activeAgents.some((a) => a.sId === defaultAgentId);
 
   const redirectMenuLabels = startRedirectMenuLabels(context);

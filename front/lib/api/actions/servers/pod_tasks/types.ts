@@ -1,11 +1,11 @@
 import { ConfigurableToolInputSchemas } from "@app/lib/actions/mcp_internal_actions/input_schemas";
 import { POD_TASK_PRIORITIES } from "@app/types/project_task";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import { z } from "zod";
 
-const PodTasksDustPodInputSchema =
+const PodTasksUdayPodInputSchema =
   ConfigurableToolInputSchemas[
-    INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
+    INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
   ].optional();
 
 export const PodTasksCreateTaskSourceInputSchema = z.object({
@@ -75,7 +75,7 @@ export const PodTasksCreateTasksInputSchema = z.object({
     .min(1)
     .max(30)
     .describe("List of tasks to create (max 30)."),
-  dustPod: PodTasksDustPodInputSchema.describe(
+  udayPod: PodTasksUdayPodInputSchema.describe(
     "Optional Pod to create the tasks in; falls back to the conversation's Pod."
   ),
 });
@@ -142,7 +142,7 @@ export const PodTasksUpdateTasksInputSchema = z.object({
     .min(1)
     .max(30)
     .describe("List of tasks to update (max 30)."),
-  dustPod: PodTasksDustPodInputSchema.describe(
+  udayPod: PodTasksUdayPodInputSchema.describe(
     "Optional Pod to look up the tasks in; falls back to the conversation's Pod."
   ),
 });

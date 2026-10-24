@@ -11,7 +11,7 @@ import {
   CloudArrowLeftRight,
   ShapesPlus,
   Zap,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React from "react";
 
 interface SpaceBreadcrumbProps {

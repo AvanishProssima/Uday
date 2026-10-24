@@ -9,7 +9,7 @@ export const CONFIG = {
   FETCH_TIMEOUT_MS: 20_000,
 
   // Environment secrets.
-  DUST_CONNECTORS_WEBHOOKS_SECRET: process.env.DUST_CONNECTORS_WEBHOOKS_SECRET,
+  UDAY_CONNECTORS_WEBHOOKS_SECRET: process.env.UDAY_CONNECTORS_WEBHOOKS_SECRET,
 
   // Slack environment secrets.
   SLACK_SIGNING_SECRET: process.env.SLACK_SIGNING_SECRET,
@@ -22,12 +22,12 @@ export const CONFIG = {
 
   // Endpoints.
   US_CONNECTOR_URL:
-    process.env.US_CONNECTOR_URL ?? "https://connectors.dust.tt",
+    process.env.US_CONNECTOR_URL ?? "https://uday.prossimatech.com",
   EU_CONNECTOR_URL:
-    process.env.EU_CONNECTOR_URL ?? "https://eu.connectors.dust.tt",
+    process.env.EU_CONNECTOR_URL ?? "https://uday.prossimatech.com",
 
   // Secret names.
-  SECRET_NAME: "connectors-DUST_CONNECTORS_WEBHOOKS_SECRET",
+  SECRET_NAME: "connectors-UDAY_CONNECTORS_WEBHOOKS_SECRET",
 
   // Slack related secrets.
   SLACK_SIGNING_SECRET_NAME: "SLACK_SIGNING_SECRET",
@@ -38,7 +38,7 @@ export const CONFIG = {
   // Notion related secrets.
   NOTION_SIGNING_SECRET_NAME: "NOTION_SIGNING_SECRET",
 
-  DUST_WEBHOOK_ROUTER_CONFIG_FILE_PATH: "webhook-router-config.json",
+  UDAY_WEBHOOK_ROUTER_CONFIG_FILE_PATH: "webhook-router-config.json",
 } as const;
 
 // Runtime getters for Firebase params.

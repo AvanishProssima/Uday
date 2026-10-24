@@ -63,7 +63,7 @@ import {
   Star01,
   Terminal,
   User01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useContext, useMemo, useState } from "react";
 
 interface UserMenuProps {
@@ -329,13 +329,13 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
                 <DropdownMenuItem
                   label="Guides & Documentation"
                   icon={BookOpen01}
-                  href="https://docs.dust.tt"
+                  href="https://uday.prossimatech.com"
                   target="_blank"
                 />
                 <DropdownMenuItem
                   label="Join the Slack Community"
                   icon={SlackLogo}
-                  href="https://dust-community.tightknit.community/join"
+                  href="https://uday-community.tightknit.community/join"
                   target="_blank"
                 />
                 <DropdownMenuLabel label="Ask questions" />
@@ -374,7 +374,7 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
           <DropdownMenuItem
             label="Academy"
             icon={BookOpen01}
-            href="https://dust.tt/academy"
+            href="https://uday.prossimatech.com/academy"
             target="_blank"
           />
 

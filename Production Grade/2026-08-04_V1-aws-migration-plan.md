@@ -1,6 +1,6 @@
-# AWS Production Migration Plan — Dust Platform
+# AWS Production Migration Plan — Uday Platform
 
-> **Target:** Migrate the Dust platform (github.com/dust-tt/dust) from GCP → AWS (ap-southeast-2, single region) so any paying client can use it with **all** features, including the sandbox code-execution subsystem.
+> **Target:** Migrate the Uday platform (github.com/prossima-ai/Beta-App-ProssimaAI) from GCP → AWS (ap-southeast-2, single region) so any paying client can use it with **all** features, including the sandbox code-execution subsystem.
 >
 > **Status of this document:** Built from a codebase investigation of the local checkout. Findings are cited to `file:line` where verified. Items labelled **UNVERIFIED** must be re-confirmed against live code/AWS before execution (see the grilling appendix).
 >
@@ -33,7 +33,7 @@
 
 ## 1. Executive Summary & Tractability
 
-The Dust platform is a multi-service Node + Rust monorepo **designed to run on Google Cloud (GKE)**. The entire production deploy machinery (k8s manifests, helm, terraform) lives in a **separate private `dust-infra` repo** not present in this checkout — so the AWS infrastructure layer must be authored **from scratch as Terraform**.
+The Uday platform is a multi-service Node + Rust monorepo **designed to run on Google Cloud (GKE)**. The entire production deploy machinery (k8s manifests, helm, terraform) lives in a **separate private `uday-infra` repo** not present in this checkout — so the AWS infrastructure layer must be authored **from scratch as Terraform**.
 
 This migration is tractable rather than heroic because:
 
@@ -75,7 +75,7 @@ ap-southeast-2 (Sydney) — single region
 └── Secrets Manager, KMS, ACM (TLS), CloudWatch + Datadog, WAF, GuardDuty
 ```
 
-**Why ECS Fargate over EKS:** the existing GKE manifests are in `dust-infra` (inaccessible); EKS would require re-deriving all of them. ECS task definitions map ~1:1 to existing Dockerfiles with less IaC surface. (See [decision points](#6-open-decision-points) — EKS is defensible if you want k8s skill transfer.)
+**Why ECS Fargate over EKS:** the existing GKE manifests are in `uday-infra` (inaccessible); EKS would require re-deriving all of them. ECS task definitions map ~1:1 to existing Dockerfiles with less IaC surface. (See [decision points](#6-open-decision-points) — EKS is defensible if you want k8s skill transfer.)
 
 ---
 
@@ -91,7 +91,7 @@ ap-southeast-2 (Sydney) — single region
 | 4 | oauth.Dockerfile builds `oauth` | `dockerfiles/oauth.Dockerfile:14` |
 | 5 | connectors.Dockerfile does **not** compile a `dist/migrate.js` entrypoint (front does) — migration gap | `dockerfiles/connectors.Dockerfile` |
 | 6 | Build system: Depot + GitHub Actions; CI pushes to GCP Artifact Registry (us-central1/europe-west1) | `.github/workflows/build-canary-image.yml`, `.github/actions/build-image/action.yml` |
-| 7 | Deploy dispatches to **separate private `dust-infra` repo** via `createDispatchEvent` (k8s/helm/terraform live there) | `.github/workflows/deploy.yml:294` |
+| 7 | Deploy dispatches to **separate private `uday-infra` repo** via `createDispatchEvent` (k8s/helm/terraform live there) | `.github/workflows/deploy.yml:294` |
 | 8 | This repo contains **zero** Terraform/CDK/Pulumi — all AWS IaC authored from scratch | (confirmed: no `.tf`, `cdk.json`, `Pulumi.yaml`) |
 | 9 | SPA (`front-spa/`) deploys to **Cloudflare Workers** (separate workflow), not GKE | `.github/workflows/deploy-spa*.yml` |
 | 10 | Stateful deps: postgres, redis, elasticsearch, qdrant (primary+secondary, 6333/6334), temporal (own postgres+ES) | `tools/process-compose.yaml` |
@@ -108,7 +108,7 @@ ap-southeast-2 (Sydney) — single region
 **`front/lib/file_storage/index.ts`** is concrete `@google-cloud/storage` with **no interface**. The `FileStorage` class wraps `Bucket`/`File`/`Storage` directly.
 
 - **Imports:** `index.ts:15-16` — `Bucket`, `File`, `SaveOptions`, `RETRYABLE_ERR_FN_DEFAULT`, `Storage` from `@google-cloud/storage`.
-- **Public surface (the contract 37 non-test modules depend on):** `uploadFileToBucket`, `uploadBufferToBucket`, `uploadRawContentToBucket`, `fetchFileContent`, `fetchFileBuffer`, `getSignedUrl`, `file`, `getFiles`, `getAllFilesByPrefix`, `getSortedFileVersions`, `delete`, `copyFile`, `deleteByPrefix`, + 8 bucket factories (`getPrivateUploadBucket`, `getPublicUploadBucket`, `getUpsertQueueBucket`, `getDustDataSourcesBucket`, `getWebhookRequestsBucket`, `getLLMTracesBucket`, `getPokeUserConfigBucket`, `getBucketInstance`).
+- **Public surface (the contract 37 non-test modules depend on):** `uploadFileToBucket`, `uploadBufferToBucket`, `uploadRawContentToBucket`, `fetchFileContent`, `fetchFileBuffer`, `getSignedUrl`, `file`, `getFiles`, `getAllFilesByPrefix`, `getSortedFileVersions`, `delete`, `copyFile`, `deleteByPrefix`, + 8 bucket factories (`getPrivateUploadBucket`, `getPublicUploadBucket`, `getUpsertQueueBucket`, `getUdayDataSourcesBucket`, `getWebhookRequestsBucket`, `getLLMTracesBucket`, `getPokeUserConfigBucket`, `getBucketInstance`).
 - **GCS-specific semantics baked in:** object "generations" (`getSortedFileVersions`, `copyFile({sourceGeneration})` `index.ts:361-469`), `ifGenerationMatch` preconditions (`index.ts:210`), resumable-upload thresholds (`GCS_RESUMABLE_UPLOAD_*` `index.ts:40-41`).
 - **Config getters (9):** `front/lib/file_storage/config.ts` — all GCS-named (`getGcsPublicUploadBucket`, etc.). No backend selector.
 - **Error model:** `front/lib/file_storage/types.ts` — `GCSAPIError`, `isGCSNotFoundError` (404), `isGCSPreconditionFailedError` (412). No provider-neutral type.
@@ -120,15 +120,15 @@ ap-southeast-2 (Sydney) — single region
 4. `front/temporal/upsert_tables/activities.ts:10`
 
 **There IS a swappable interface — but only covers conversation/pod files:**
-- `FileSystemBackend` at `front/lib/api/file_system/backends/file_system_backend.ts:26` (list/read/stat/exists/write/mkdir/delete/copy/getDownloadUrl/createSandboxAdapter → `Result<T, DustFileSystemError>`).
+- `FileSystemBackend` at `front/lib/api/file_system/backends/file_system_backend.ts:26` (list/read/stat/exists/write/mkdir/delete/copy/getDownloadUrl/createSandboxAdapter → `Result<T, UdayFileSystemError>`).
 - Sole impl: `GCSFileSystemBackend` (`gcs_file_system_backend.ts:83`).
-- `DustFileSystem` (`dust_file_system.ts:242,285,385`) hard-news `GCSFileSystemBackend` in 3 factory methods.
+- `UdayFileSystem` (`uday_file_system.ts:242,285,385`) hard-news `GCSFileSystemBackend` in 3 factory methods.
 
 **GCP infra services beyond storage:** Storage Transfer Service (`front/temporal/relocation/lib/file_storage/transfer.ts` — rare admin workflow); STS+CAB (sandbox tokens, see Area B).
 
 ### Area B — Sandbox code-exec subsystem (gcsfuse → S3)
 
-The runtime is **E2B** (hosted Firecracker microVMs). E2B is cloud-agnostic from Dust's side and **does not change**. The gcsfuse layer sits **on top of** E2B.
+The runtime is **E2B** (hosted Firecracker microVMs). E2B is cloud-agnostic from Uday's side and **does not change**. The gcsfuse layer sits **on top of** E2B.
 
 **Pluggable seams:**
 - `SandboxProvider` (`front/lib/api/sandbox/provider.ts:115`) — runtime axis. **Don't touch.** Sole impl: `E2BSandboxProvider` (`providers/e2b.ts:157`).
@@ -137,29 +137,29 @@ The runtime is **E2B** (hosted Firecracker microVMs). E2B is cloud-agnostic from
 
 **How the GCS adapter works:**
 - Shells out to `/usr/bin/gcsfuse` (`gcs_sandbox_mount_adapter.ts:436`) with `--token-url http://127.0.0.1:987/token/mount-N`, `--reuse-token-from-url=false`, `--only-dir`, `--implicit-dirs`.
-- **Two mount profiles:** `"workload"` (allow_other, mode 666/777) and `"pod_state_replica"` (`runuser -u dust-state`, mode 600/700, ttl 0 for litestream). Hard cap 4 concurrent mounts.
+- **Two mount profiles:** `"workload"` (allow_other, mode 666/777) and `"pod_state_replica"` (`runuser -u uday-state`, mode 600/700, ttl 0 for litestream). Hard cap 4 concurrent mounts.
 
 **Token broker (STS + Credential Access Boundaries):**
 - `front/lib/api/sandbox/gcs/token.ts:71` `exchangeToken` — POST `sts.googleapis.com/v1/token`, `grant_type=token-exchange`.
-- `:177` `buildAccessBoundaryRules` — per-prefix `storage.objectViewer`/`objectUser` + `objectListPrefix` conditions. Custom GCP role `sandbox_storage_mount` (created in `dust-infra`). CAB caps at 10 rules → 4-mount limit. **One credential per mount** (blast-radius isolation).
+- `:177` `buildAccessBoundaryRules` — per-prefix `storage.objectViewer`/`objectUser` + `objectListPrefix` conditions. Custom GCP role `sandbox_storage_mount` (created in `uday-infra`). CAB caps at 10 rules → 4-mount limit. **One credential per mount** (blast-radius isolation).
 
 **In-sandbox broker + firewall:**
 - HTTP server on `127.0.0.1:987`; nftables drops UID 1003 (`agent-proxied`) from reaching it.
-- Three in-image scripts copied to `/usr/local/bin` (source `front/lib/api/sandbox/image/token/`): `dust-gcs-token-server.py`, `dust-gcs-write-token.sh`, `dust-gcs-token-firewall.sh`.
+- Three in-image scripts copied to `/usr/local/bin` (source `front/lib/api/sandbox/image/token/`): `uday-gcs-token-server.py`, `uday-gcs-write-token.sh`, `uday-gcs-token-firewall.sh`.
 - Firewall re-installed on every `refreshCredential` (`gcs_sandbox_mount_adapter.ts:547`) because egress teardown wipes it.
 
 **Capability system:** `SandboxCapability = "gcsfuse"` ONLY (`front/lib/api/sandbox/image/types.ts:159`). `hasCapability` gates both adapter methods. Production image sets it (`image/registry.ts:803`).
 
 **Pod-state durability (DEEPEST coupling):**
-- SQLite DBs replicated by litestream daemon (user `dust-state`) to a gcsfuse-mounted GCS prefix at a `file://` path; cold-start restore reads through the FUSE mount.
+- SQLite DBs replicated by litestream daemon (user `uday-state`) to a gcsfuse-mounted GCS prefix at a `file://` path; cold-start restore reads through the FUSE mount.
 - `deletePodStatePrefix` (`db.ts:708`) deletes via GCS directly.
 - litestream config: `front/lib/api/sandbox/image/litestream/litestream.yml`.
 
 **Egress:**
-- In-sandbox MITM (`dsbx` binary, nftables redirects uid-1003) forwards to regional external egress proxy. Hostnames `eu/us.sandbox-egress.dust.tt` with **hardcoded GCP IPs** (`104.199.4.80`, `104.154.146.142`) in `types.ts:127-128`. Auth: HS256 JWT with `EGRESS_PROXY_JWT_SECRET` (`egress.ts:115`).
+- In-sandbox MITM (`dsbx` binary, nftables redirects uid-1003) forwards to regional external egress proxy. Hostnames `eu/uday.prossimatech.com` with **hardcoded GCP IPs** (`104.199.4.80`, `104.154.146.142`) in `types.ts:127-128`. Auth: HS256 JWT with `EGRESS_PROXY_JWT_SECRET` (`egress.ts:115`).
 - External `egress-proxy` (Rust) reads allow/deny **policies from GCS** (`egress-proxy/src/gcs.rs`), authed via `gcp_auth` crate. Bucket from `EGRESS_PROXY_POLICY_BUCKET`. TLS/jwt/handshake modules are cloud-agnostic.
 
-**Sandbox base image:** `dust-sbx-bedrock:1.10.0` lives in a **separate repo**, pulled from GCP Artifact Registry via `e2b_template.ts:34` `createGCPRegistryFactory` / `E2BTemplate().fromGCPRegistry`. Env `SBX_GCP_ARTIFACT_REGISTRY` / `SBX_GCP_ARTIFACT_SERVICE_ACCOUNT` (`config.ts:638-647`).
+**Sandbox base image:** `uday-sbx-bedrock:1.10.0` lives in a **separate repo**, pulled from GCP Artifact Registry via `e2b_template.ts:34` `createGCPRegistryFactory` / `E2BTemplate().fromGCPRegistry`. Env `SBX_GCP_ARTIFACT_REGISTRY` / `SBX_GCP_ARTIFACT_SERVICE_ACCOUNT` (`config.ts:638-647`).
 
 ---
 
@@ -178,7 +178,7 @@ The runtime is **E2B** (hosted Firecracker microVMs). E2B is cloud-agnostic from
 None to the app. One config rewrite:
 - Rewrite `litellm/config.yaml` from live `aws bedrock list-foundation-models --region ap-southeast-2` + `list-inference-profiles` output. Replace guesswork `model:` ids (currently `bedrock/anthropic.claude-...-v1:0`) with **verified** cross-region `apac-*` inference profile ids for models not native to ap-southeast-2.
 
-#### Terraform (new repo `dust-aws-infra`)
+#### Terraform (new repo `uday-aws-infra`)
 | Resource | Purpose | Replaces |
 |---|---|---|
 | `aws_s3_bucket` (tfstate) + `aws_dynamodb_table` (lock) | Remote state + locking | n/a |
@@ -194,11 +194,11 @@ aws sts get-caller-identity                                       # confirm cred
 aws bedrock list-foundation-models --region ap-southeast-2        # native models
 aws bedrock list-inference-profiles --region ap-southeast-2       # cross-region profiles
 # → edit litellm/config.yaml with verified ids
-# → set AWS_* + LITELLM_MASTER_KEY + DUST_MANAGED_LITELLM_API_KEY in .env
+# → set AWS_* + LITELLM_MASTER_KEY + UDAY_MANAGED_LITELLM_API_KEY in .env
 process-compose process restart infra-litellm front-api
 # smoke test via the shared test harness (RUN_LLM_TEST=true) — 1 Claude, 1 Mistral, 1 DeepSeek
 
-# 2. Terraform — runs from dust-aws-infra repo
+# 2. Terraform — runs from uday-aws-infra repo
 terraform init && terraform plan && terraform apply
 ```
 
@@ -225,7 +225,7 @@ terraform init && terraform plan && terraform apply
 **DoD:** 7 images in ECR, each boots clean with `docker run` + AWS env.
 
 #### Code changes
-1. **New GHA workflow** `.github/workflows/build-aws.yml`: Depot build (reuse existing) → push to **ECR** instead of GCP Artifact Registry. Per-repo: `dust/front-api`, `dust/front-workers`, `dust/core`, `dust/connectors`, `dust/oauth`, `dust/egress-proxy`, `dust/litellm`.
+1. **New GHA workflow** `.github/workflows/build-aws.yml`: Depot build (reuse existing) → push to **ECR** instead of GCP Artifact Registry. Per-repo: `uday/front-api`, `uday/front-workers`, `uday/core`, `uday/connectors`, `uday/oauth`, `uday/egress-proxy`, `uday/litellm`.
 2. **Patch `dockerfiles/connectors.Dockerfile`** to compile a `dist/migrate.js` entrypoint (front has it, connectors doesn't — migration gap per verified fact #5).
 3. **Build `init_db` into core image** (currently absent per fact #3): add `init_db` to the `cargo build --release --bin` list in `dockerfiles/core.Dockerfile:14`.
 
@@ -239,12 +239,12 @@ terraform init && terraform plan && terraform apply
 
 #### Commands
 ```bash
-aws ecr create-repository --repository-name dust/front-api --region ap-southeast-2
+aws ecr create-repository --repository-name uday/front-api --region ap-southeast-2
 # GHA builds on push; or locally:
 aws ecr get-login-password | docker login --username AWS --password-stdin <acct>.dkr.ecr.ap-southeast-2.amazonaws.com
-docker build -f dockerfiles/core.Dockerfile -t dust/core:aws .
-docker tag dust/core:aws <acct>.dkr.ecr.ap-southeast-2.amazonaws.com/dust/core:aws
-docker push <acct>.dkr.ecr.ap-southeast-2.amazonaws.com/dust/core:aws
+docker build -f dockerfiles/core.Dockerfile -t uday/core:aws .
+docker tag uday/core:aws <acct>.dkr.ecr.ap-southeast-2.amazonaws.com/uday/core:aws
+docker push <acct>.dkr.ecr.ap-southeast-2.amazonaws.com/uday/core:aws
 # verify boot:
 docker run --rm <image> --help   # or the healthz check
 ```
@@ -275,9 +275,9 @@ None to app logic — only env var values (`.env` → Secrets Manager in WS-4).
 | Resource | Purpose | Replaces |
 |---|---|---|
 | `aws_db_instance` (import existing RDS) + `aws_db_instance` (read replica) | Primary + replica, Multi-AZ, PITR | already RDS (adopt) |
-| `aws_elasticache_replication_group` (Redis, Multi-AZ) | Cache + queues | `dust-redis-1` docker |
+| `aws_elasticache_replication_group` (Redis, Multi-AZ) | Cache + queues | `uday-redis-1` docker |
 | `aws_opensearch_domain` | Managed ES | `dev-elasticsearch` docker |
-| `aws_instance` × 2 (Qdrant primary+secondary) + EBS + `aws_backup_plan` | Vectors (no managed offering) | `dust-qdrant_*` docker |
+| `aws_instance` × 2 (Qdrant primary+secondary) + EBS + `aws_backup_plan` | Vectors (no managed offering) | `uday-qdrant_*` docker |
 | ECS deployment of Temporal + its own `aws_db_instance` + opensearch | Workflow engine | `temporal/` docker-compose |
 | `aws_s3_bucket` × 9 (versioning, SSE-KMS, public-access-block, TLS-only policy) | Object storage | 9 GCS buckets |
 | `aws_secretsmanager_secret` × N | Secret storage | plaintext `.env` |
@@ -363,7 +363,7 @@ export const isStoragePreconditionFailed = (e): boolean;
 ```
 GCS + S3 backends each map their errors to it.
 
-**6. Port `GCSFileSystemBackend` → `S3FileSystemBackend`** in `front/lib/api/file_system/backends/`; wire selection off the same `STORAGE_BACKEND` env. Update `DustFileSystem` factory methods (`dust_file_system.ts:242,285,385`) to pick backend by env.
+**6. Port `GCSFileSystemBackend` → `S3FileSystemBackend`** in `front/lib/api/file_system/backends/`; wire selection off the same `STORAGE_BACKEND` env. Update `UdayFileSystem` factory methods (`uday_file_system.ts:242,285,385`) to pick backend by env.
 
 **7. Storage Transfer Service** (`front/temporal/relocation/lib/file_storage/transfer.ts`) — replace with S3 batch replication or AWS DataSync. **Recommend DEFER** (rare admin workflow); flag as decision.
 
@@ -415,20 +415,20 @@ Minimal — primarily config. Key touchpoints:
 | `aws_cloudwatch_log_group` × N + `aws_cloudwatch_metric_alarm` × N | Logs + alerts (healthz, 5xx, DB conns, Redis evictions) |
 | `aws_secretsmanager_secret_version` × N → task `secrets` (`valueFrom`) | Secret injection |
 
-Secrets to migrate: DB URIs, WorkOS (`WORKOS_API_KEY`/`CLIENT_ID`/`COOKIE_PASSWORD`/`ISSUER_URL`/`WEBHOOK_SECRET`), Redis URIs, ES creds, LLM keys (`DUST_MANAGED_*`, `LITELLM_MASTER_KEY`), `EGRESS_PROXY_JWT_SECRET`.
+Secrets to migrate: DB URIs, WorkOS (`WORKOS_API_KEY`/`CLIENT_ID`/`COOKIE_PASSWORD`/`ISSUER_URL`/`WEBHOOK_SECRET`), Redis URIs, ES creds, LLM keys (`UDAY_MANAGED_*`, `LITELLM_MASTER_KEY`), `EGRESS_PROXY_JWT_SECRET`.
 
 #### Commands
 ```bash
 # Deploy (rolling)
-aws ecs update-service --cluster dust --service front-api --force-new-deployment
+aws ecs update-service --cluster uday --service front-api --force-new-deployment
 # Migration pre-task (run before deploying the new app version)
-aws ecs run-task --task-definition dust-front-migrate:1 ...
-aws ecs run-task --task-definition dust-core-initdb:1 ...
+aws ecs run-task --task-definition uday-front-migrate:1 ...
+aws ecs run-task --task-definition uday-core-initdb:1 ...
 ```
 
 #### Verification
 - `curl https://<alb>/api/healthz` → 200.
-- `[MODELS_DEBUG]` log shows `count > 0` (fixes the BYOK gating from prior investigation: switch workspace to `FREE_BYOK_TRANSITIONING` so Dust-managed keys auto-inject).
+- `[MODELS_DEBUG]` log shows `count > 0` (fixes the BYOK gating from prior investigation: switch workspace to `FREE_BYOK_TRANSITIONING` so Uday-managed keys auto-inject).
 - CloudWatch alarms wired to PagerDuty/Slack.
 
 #### Rollback
@@ -461,16 +461,16 @@ The runtime (E2B) **does not change** — only the storage adapter and in-VM mac
 
 #### 5c. In-sandbox broker + firewall (Week 5)
 - Current `127.0.0.1:987` HTTP broker exists because gcsfuse supports `--token-url`. Mountpoint-for-S3 consumes credentials differently (env/profile/`credential_process`), so the broker model changes — likely a `credential_process` script reading a rotating STS session from an atomically-replaced file, written by `refreshCredential` via `sandbox.execRoot` stdin (same security pattern, different format).
-- Rewrite the 3 in-image scripts → `dust-s3-*` equivalents (source `front/lib/api/sandbox/image/token/`).
+- Rewrite the 3 in-image scripts → `uday-s3-*` equivalents (source `front/lib/api/sandbox/image/token/`).
 - nftables UID-1003 firewall on the broker stays (unchanged concept; different port/protocol).
 
 #### 5d. Sandbox bedrock image (Week 5–6)
-- Rebuild base image (`dust-sbx-bedrock`, **separate repo**): replace `gcsfuse` apt with Mountpoint-for-S3; bake `dust-s3-*` broker scripts.
+- Rebuild base image (`uday-sbx-bedrock`, **separate repo**): replace `gcsfuse` apt with Mountpoint-for-S3; bake `uday-s3-*` broker scripts.
 - Move image **GCP Artifact Registry → ECR**; update `e2b_template.ts:34` to use E2B's ECR factory instead of `fromGCPRegistry`.
 - New E2B template version; smoke-test cold start, wake (verify Mountpoint survives `betaPause`), and `refreshCredential` on wake.
 
 #### 5e. Pod-state durability (Week 6) ⚠️ deepest coupling
-- Current: litestream writes to `file://` path = gcsfuse mount; cold-start restore reads through mount as `dust-state`.
+- Current: litestream writes to `file://` path = gcsfuse mount; cold-start restore reads through mount as `uday-state`.
 - S3 path: switch litestream to its **native S3 replica** target (supported — config change in `litestream.yml`). Update `db.ts` restore to use S3 SDK directly (or `aws s3 cp`) rather than reading via FUSE.
 - `deletePodStatePrefix` (`db.ts:708`) → S3 `DeleteObjects` by prefix.
 - **Risk:** restore-on-cold-start is load-bearing for pod sessions — test exhaustively.
@@ -478,21 +478,21 @@ The runtime (E2B) **does not change** — only the storage adapter and in-VM mac
 #### 5f. Egress-proxy policy store (Week 6)
 - Port `egress-proxy/src/gcs.rs` → `s3.rs` (`aws-sdk-s3`); same object key scheme (`w/{wId}/sandbox-egress-policy.json`); new bucket `EGRESS_PROXY_POLICY_BUCKET` → S3.
 - Auth: `gcp_auth` crate → AWS SDK default credentials chain (task role).
-- Regional egress proxy hostnames (`eu/us.sandbox-egress.dust.tt`, hardcoded GCP IPs `types.ts:127-128`) → AWS-hosted egress proxies + new IPs; update `PROXY_ONLY_NETWORK_POLICY` allowlist and `front/lib/api/regions/config.ts`.
+- Regional egress proxy hostnames (`eu/uday.prossimatech.com`, hardcoded GCP IPs `types.ts:127-128`) → AWS-hosted egress proxies + new IPs; update `PROXY_ONLY_NETWORK_POLICY` allowlist and `front/lib/api/regions/config.ts`.
 
 #### Terraform
 | Resource | Purpose |
 |---|---|
 | `aws_iam_role` (scoped sandbox) + inline session policy | STS role replacing CAB |
-| ECR repo for `dust-sbx-bedrock` | Sandbox image registry |
+| ECR repo for `uday-sbx-bedrock` | Sandbox image registry |
 | `aws_s3_bucket` (private-uploads, egress-policy) | Mount targets + egress policy store |
 | ALB / Cloud Map entry for AWS-hosted egress proxy | Replaces GCP egress hosts |
 
 #### Commands
 ```bash
 # Build + push new bedrock image to ECR
-docker build -f Dockerfile.bedrock -t dust-sbx-bedrock:s3 .
-docker push <acct>.dkr.ecr.ap-southeast-2.amazonaws.com/dust-sbx-bedrock:s3
+docker build -f Dockerfile.bedrock -t uday-sbx-bedrock:s3 .
+docker push <acct>.dkr.ecr.ap-southeast-2.amazonaws.com/uday-sbx-bedrock:s3
 # Register new E2B template
 cd front && npx tsx scripts/sandbox_image_build.ts
 # Smoke test
@@ -571,7 +571,7 @@ npx tsx scripts/sandbox_exec.ts   # run code in a sandbox mounting S3
 
 | # | Decision | Options | Recommendation |
 |---|----------|---------|----------------|
-| 1 | Container orchestration | ECS Fargate vs EKS | **ECS** — less IaC surface given no access to `dust-infra` manifests. EKS if k8s skill transfer matters. |
+| 1 | Container orchestration | ECS Fargate vs EKS | **ECS** — less IaC surface given no access to `uday-infra` manifests. EKS if k8s skill transfer matters. |
 | 2 | Sandbox FUSE | Mountpoint-for-S3 vs goofys | **Mountpoint-for-S3** — AWS-supported, IAM/STS-native. goofys faster but less POSIX-correct. |
 | 3 | Temporal | self-host on ECS vs Temporal Cloud | **Self-host** — matches current behavior; Cloud if you want managed. |
 | 4 | Relocation workflow (Storage Transfer Service) | port now vs defer | **Defer** — rare admin workflow; revisit if used. |
@@ -678,7 +678,7 @@ exact implementation plan with steps I can execute.
 5. At the end you produce the deliverable described in "DELIVERABLE" below.
 
 # THE SYSTEM BEING MIGRATED
-Repo: "dust" (github.com/dust-tt/dust) — an AI assistant / agent platform. It is a
+Repo: "uday" (github.com/prossima-ai/Beta-App-ProssimaAI) — an AI assistant / agent platform. It is a
 multi-service Node + Rust monorepo DESIGNED TO RUN ON GOOGLE CLOUD (GKE), and we are
 migrating it to AWS (ap-southeast-2, single region) so ANY paying client can use it with
 ALL features. This includes the sandbox code-execution subsystem (no deferring it).
@@ -697,7 +697,7 @@ ALL features. This includes the sandbox code-execution subsystem (no deferring i
 - connectors.Dockerfile does NOT compile a dist/migrate.js entrypoint (front does).
   Migration-gap.
 - Build system: Depot + GitHub Actions. CI pushes to GCP Artifact Registry per region
-  (us-central1 / europe-west1). Deploy dispatches to a SEPARATE PRIVATE repo "dust-infra"
+  (us-central1 / europe-west1). Deploy dispatches to a SEPARATE PRIVATE repo "uday-infra"
   (k8s/helm/terraform live there). THIS repo contains ZERO Terraform/CDK/Pulumi — all
   AWS IaC must be authored from scratch.
 - The SPA (front-spa/) deploys to Cloudflare Workers (separate workflow), NOT to GKE.
@@ -713,7 +713,7 @@ ALL features. This includes the sandbox code-execution subsystem (no deferring i
   uploadBufferToBucket, fetchFileContent, fetchFileBuffer, getSignedUrl, file, getFiles,
   getAllFilesByPrefix, getSortedFileVersions, delete, copyFile, deleteByPrefix, + 8 bucket
   factories (getPrivateUploadBucket, getPublicUploadBucket, getUpsertQueueBucket,
-  getDustDataSourcesBucket, getWebhookRequestsBucket, getLLMTracesBucket,
+  getUdayDataSourcesBucket, getWebhookRequestsBucket, getLLMTracesBucket,
   getPokeUserConfigBucket, getBucketInstance).
 - It leaks GCS semantics: object "generations", ifGenerationMatch, resumable-upload
   thresholds. 37 NON-TEST modules import these bucket factories.
@@ -725,18 +725,18 @@ ALL features. This includes the sandbox code-execution subsystem (no deferring i
 - There IS a swappable FileSystemBackend interface at
   front/lib/api/file_system/backends/file_system_backend.ts:26 (list/read/stat/exists/
   write/mkdir/delete/copy/getDownloadUrl/createSandboxAdapter). Sole impl is
-  GCSFileSystemBackend. DustFileSystem (dust_file_system.ts:242,285,385) hard-news it
+  GCSFileSystemBackend. UdayFileSystem (uday_file_system.ts:242,285,385) hard-news it
   in 3 factory methods.
 - GCS-specific infra services beyond storage: Storage Transfer Service
   (front/temporal/relocation/lib/file_storage/transfer.ts — cross-region bucket move);
   STS + Credential Access Boundaries (sandbox token broker).
 - BigQuery + Resource Manager + googleapis (Drive/Sheets/Calendar/Slides) are CUSTOMER-
-  FACING connector features (Dust reads customer Google Workspace), NOT Dust infra.
+  FACING connector features (Uday reads customer Google Workspace), NOT Uday infra.
   OUT OF SCOPE for migration.
 
 ## Area B — Sandbox code-exec subsystem (front/lib/api/sandbox/)
 - Runtime is E2B (hosted Firecracker microVMs). front/lib/api/sandbox/providers/e2b.ts is
-  the SOLE SandboxProvider impl. E2B is cloud-agnostic from Dust's side — does NOT change.
+  the SOLE SandboxProvider impl. E2B is cloud-agnostic from Uday's side — does NOT change.
 - The gcsfuse layer sits ON TOP of E2B. The pluggable seams:
   * SandboxProvider (provider.ts:115) — runtime axis. Don't touch.
   * SandboxMountAdapter (file_system/sandbox/sandbox_mount_adapter.ts:11) — storage axis.
@@ -747,32 +747,32 @@ ALL features. This includes the sandbox code-execution subsystem (no deferring i
 - GCSSandboxMountAdapter shells out to /usr/bin/gcsfuse (line 436) with
   --token-url http://127.0.0.1:987/token/mount-N, --reuse-token-from-url=false,
   --only-dir, --implicit-dirs. TWO mount profiles: "workload" (allow_other, mode 666/777)
-  and "pod_state_replica" (runuser -u dust-state, mode 600/700, ttl 0 for litestream).
+  and "pod_state_replica" (runuser -u uday-state, mode 600/700, ttl 0 for litestream).
   Hard cap 4 concurrent mounts.
 - Token broker: STS token-exchange + Credential Access Boundaries
   (front/lib/api/sandbox/gcs/token.ts:71 exchangeToken, :177 buildAccessBoundaryRules).
-  Custom GCP role "sandbox_storage_mount" (created in dust-infra). CAB caps at 10 rules
+  Custom GCP role "sandbox_storage_mount" (created in uday-infra). CAB caps at 10 rules
   => 4-mount limit. One credential per mount (blast-radius isolation).
 - In-sandbox HTTP broker on 127.0.0.1:987 + nftables UID-1003 firewall. Three in-image
-  scripts copied to /usr/local/bin: dust-gcs-token-server.py, dust-gcs-write-token.sh,
-  dust-gcs-token-firewall.sh (source front/lib/api/sandbox/image/token/). The firewall is
+  scripts copied to /usr/local/bin: uday-gcs-token-server.py, uday-gcs-write-token.sh,
+  uday-gcs-token-firewall.sh (source front/lib/api/sandbox/image/token/). The firewall is
   re-installed on every refreshCredential (gcs_sandbox_mount_adapter.ts:547) because egress
   teardown wipes it.
 - Capability system: SandboxCapability = "gcsfuse" ONLY (image/types.ts:159).
   hasCapability gates both adapter methods.
 - Pod-state durability (DEEPEST coupling): SQLite DBs replicated by litestream daemon
-  (user dust-state) to a gcsfuse-mounted GCS prefix at file:// path; cold-start restore
+  (user uday-state) to a gcsfuse-mounted GCS prefix at file:// path; cold-start restore
   reads through the FUSE mount (db.ts). deletePodStatePrefix (db.ts:708) deletes via GCS.
   litestream config: front/lib/api/sandbox/image/litestream/litestream.yml.
 - Egress: in-sandbox MITM (dsbx binary, nftables redirects uid-1003) forwards to a regional
-  external egress proxy. Hostnames eu/us.sandbox-egress.dust.tt with HARDCODED GCP IPs
+  external egress proxy. Hostnames eu/uday.prossimatech.com with HARDCODED GCP IPs
   (104.199.4.80, 104.154.146.142) in types.ts:127-128. Auth: HS256 JWT with
   EGRESS_PROXY_JWT_SECRET (egress.ts:115).
 - External egress-proxy (Rust, egress-proxy/src/, dockerfiles/egress-proxy.Dockerfile)
   reads its allow/deny POLICIES FROM GCS (egress-proxy/src/gcs.rs), authed via gcp_auth
   crate. Bucket from EGRESS_PROXY_POLICY_BUCKET. The TLS/jwt/handshake modules are cloud-
   agnostic; only the policy store is GCP.
-- Sandbox base image "dust-sbx-bedrock:1.10.0" lives in a SEPARATE repo and is pulled from
+- Sandbox base image "uday-sbx-bedrock:1.10.0" lives in a SEPARATE repo and is pulled from
   GCP Artifact Registry via e2b_template.ts:34 createGCPRegistryFactory /
   E2BTemplate().fromGCPRegistry. SBX_GCP_ARTIFACT_REGISTRY / SBX_GCP_ARTIFACT_SERVICE_ACCOUNT
   env (config.ts:638-647).
@@ -796,7 +796,7 @@ WS-4 Stateless on ECS: ALB+ACM TLS, task defs from ECR, Secrets Manager→env, L
   ECS service→Bedrock, migration runner as pre-deploy task, Cloud Map inter-svc DNS,
   CloudWatch alarms.
 WS-5 Sandbox→S3: (a) AWS STS + inline session policy (s3:prefix-scoped) replacing STS+CAB;
-  (b) S3SandboxMountAdapter using Mountpoint-for-S3 (vs goofys); (c) dust-s3-* broker
+  (b) S3SandboxMountAdapter using Mountpoint-for-S3 (vs goofys); (c) uday-s3-* broker
   scripts + nftables; (d) rebuild bedrock image (gcsfuse→Mountpoint, ECR not GCR); (e)
   litestream native S3 replica + S3-SDK restore path + deletePodStatePrefix via DeleteObjects;
   (f) egress-proxy gcs.rs→s3.rs + AWS-hosted egress + new IPs.
@@ -856,8 +856,8 @@ The 17 sandbox + storage touchpoints to migrate (confirm each against live code)
 | 2 | STS token exchange + CAB rules | `token.ts:71,177` | AWS STS + inline session policy |
 | 3 | GCP auth (Workload Identity / SA key) | `token.ts:39-48` | ECS task role |
 | 4 | Custom role `sandbox_storage_mount` | `token.ts:145` | IAM role + policy |
-| 5 | Token broker on 127.0.0.1:987 + writer + firewall | `image/token/dust-gcs-*.sh` | `dust-s3-*` broker scripts |
-| 6 | nftables UID-1003 drop on port 987 | `dust-gcs-token-firewall.sh`, `egress-nftables.sh:35` | same concept, new port |
+| 5 | Token broker on 127.0.0.1:987 + writer + firewall | `image/token/uday-gcs-*.sh` | `uday-s3-*` broker scripts |
+| 6 | nftables UID-1003 drop on port 987 | `uday-gcs-token-firewall.sh`, `egress-nftables.sh:35` | same concept, new port |
 | 7 | `GCSFileSystemBackend` (whole FS layer) | `gcs_file_system_backend.ts` | `S3FileSystemBackend` |
 | 8 | `getPrivateUploadBucket` / `fileStorageConfig` | `file_storage/index.ts`, `config.ts` | `S3StorageBackend` |
 | 9 | Capability `"gcsfuse"` | `types.ts:159`, `registry.ts:803` | `"s3fuse"` capability |

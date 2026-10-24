@@ -1,4 +1,4 @@
-import { DUST_MARKUP_PERCENT } from "@app/lib/api/assistant/token_pricing";
+import { UDAY_MARKUP_PERCENT } from "@app/lib/api/assistant/token_pricing";
 import type { Authenticator } from "@app/lib/auth";
 import type { UserMessageOrigin } from "@app/types/assistant/conversation";
 import { AGENT_MESSAGE_STATUSES_TO_TRACK } from "@app/types/assistant/conversation";
@@ -55,8 +55,8 @@ const PROGRAMMATIC_USAGE_ORIGINS = Object.keys(
     USAGE_ORIGINS_CLASSIFICATION[origin as UserMessageOrigin] === "programmatic"
 );
 
-// Markup multiplier to convert raw ES costs to costs with Dust markup.
-export const MARKUP_MULTIPLIER = 1 + DUST_MARKUP_PERCENT / 100;
+// Markup multiplier to convert raw ES costs to costs with Uday markup.
+export const MARKUP_MULTIPLIER = 1 + UDAY_MARKUP_PERCENT / 100;
 
 /**
  * Calculate seconds until midnight UTC.

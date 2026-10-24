@@ -8,7 +8,7 @@ import { GLOBAL } from "@app/lib/model_constructors/types/regions";
 // native eu-mistral endpoint, so both resolve for `{ model: { eq } }`; the
 // host-preference tiebreaker decides which wins. Unlike the native endpoint
 // (region = EUROPE), Bedrock inference is region-pinned in the proxy
-// config.yaml, so the Dust-side region is GLOBAL.
+// config.yaml, so the Uday-side region is GLOBAL.
 export class MistralMistralLargeGlobalLiteLLMStream extends WithMistralLargeConfig(
   LiteLLMStream
 ) {

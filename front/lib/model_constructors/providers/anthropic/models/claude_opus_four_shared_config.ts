@@ -11,7 +11,7 @@ import { z } from "zod";
 // top_k are rejected with a 400 on Opus 4.7+). Opus 4.6 differs on both axes
 // (no `xhigh`, and it accepts a temperature), so it has its own config in
 // `claude_opus_four_dot_six.ts` rather than sharing this one.
-// Real model spec. The Dust product cap (250k) is applied in the llms layer.
+// Real model spec. The Uday product cap (250k) is applied in the llms layer.
 const OPUS_CONTEXT_SIZE = 1_000_000;
 const OPUS_MAX_OUTPUT_TOKENS = 128_000;
 
@@ -59,9 +59,9 @@ export function withAnthropicOpusConfig<const M extends Model>(modelId: M) {
         unknown
       > = opusConfigSchema;
 
-      // Typed as `number` (not the literal) so the Dust layer can cap it.
+      // Typed as `number` (not the literal) so the Uday layer can cap it.
       static readonly contextSize: number = OPUS_CONTEXT_SIZE;
-      // Typed as `number` (not the literal) so the Dust layer can cap it.
+      // Typed as `number` (not the literal) so the Uday layer can cap it.
       static readonly maxOutputTokens: number = OPUS_MAX_OUTPUT_TOKENS;
     }
 

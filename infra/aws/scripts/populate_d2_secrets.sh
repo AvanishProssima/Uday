@@ -51,7 +51,7 @@
 # LITELLM_MASTER_KEY=<64-hex> in .env.aws-prod-d2.local (openssl rand -hex
 # 32). It feeds TWO payload keys so rotation stays single-point:
 #   litellm family: LITELLM_MASTER_KEY (the proxy's general_settings key)
-#   front family:   DUST_MANAGED_LITELLM_API_KEY (the Dust-side bearer key)
+#   front family:   UDAY_MANAGED_LITELLM_API_KEY (the Uday-side bearer key)
 #
 # Usage:
 #   ./scripts/populate_d2_secrets.sh --dry-run   # inventory + source check
@@ -203,7 +203,7 @@ def check(key, v):
             continue
         if w in low:
             sys.exit(f"FATAL: {key} looks like a placeholder (contains '{w}') - set the real value in .env.aws-prod-d2.local")
-    if key.startswith("NEXT_PUBLIC_") or key == "DUST_APP_URL":
+    if key.startswith("NEXT_PUBLIC_") or key == "UDAY_APP_URL":
         if "localhost" in low or "127.0.0.1" in low:
             sys.exit(f"FATAL: {key} is localhost-shaped - set the prod value in .env.aws-prod-d2.local")
     if key.endswith("_DATABASE_URI") and not v.startswith("postgresql://"):
@@ -215,7 +215,7 @@ def from_rds(k):   return rds.get(k), ".env.aws-prod-rds.local"
 def from_os(k):    return opensearch.get(k), ".env.aws-prod-opensearch.local"
 def from_qd(k):    return qdrant.get(k), ".env.aws-prod-qdrant.local"
 def composed(k):   return {"REDIS_URI": REDIS_URI, "REDIS_CACHE_URI": REDIS_CACHE_URI}[k], "composed (token + terraform output)"
-# D5 (#17): ONE source value feeds two payload keys - the Dust bearer key IS
+# D5 (#17): ONE source value feeds two payload keys - the Uday bearer key IS
 # the proxy master key, so resolving it from the LITELLM_MASTER_KEY source
 # keeps rotation single-point.
 def from_litellm_master(k): return val("LITELLM_MASTER_KEY")
@@ -224,7 +224,7 @@ def from_litellm_master(k): return val("LITELLM_MASTER_KEY")
 # payload keys again - the sidecar's BROWSERLESS_API_KEY IS the front
 # family's managed Browserless token, so rotation stays single-point (same
 # shape as from_litellm_master).
-def from_browserless(k): return val("DUST_MANAGED_BROWSERLESS_API_KEY")
+def from_browserless(k): return val("UDAY_MANAGED_BROWSERLESS_API_KEY")
 
 # GitHub App (oauth family): the PEM rides the operator file base64-wrapped
 # (multi-line values cannot live in a KEY=VALUE file); decode + sanity-check
@@ -266,16 +266,16 @@ REQUIRED_FRONT = [
     "WORKOS_ENVIRONMENT_ID", "WORKOS_COOKIE_PASSWORD",
     "WORKOS_WEBHOOK_SECRET", "WORKOS_WEBHOOK_SIGNING_SECRET",
     "WORKOS_ACTION_SECRET", "WORKOS_ACTION_SIGNING_SECRET",
-    "DUST_CONNECTORS_SECRET", "DUST_CONNECTORS_WEBHOOKS_SECRET",
-    "E2B_API_KEY", "DUST_MANAGED_DEEPSEEK_API_KEY", "NOVU_SECRET_KEY",
+    "UDAY_CONNECTORS_SECRET", "UDAY_CONNECTORS_WEBHOOKS_SECRET",
+    "E2B_API_KEY", "UDAY_MANAGED_DEEPSEEK_API_KEY", "NOVU_SECRET_KEY",
     # KEEP-elected 2026-08-26 (#108): self-generatable pure secrets now
     # referenced by the front task-def secrets blocks (audit F7 fix).
-    "DUST_DEVELOPERS_SECRETS_SECRET", "DUST_MCP_SERVER_CREDENTIALS_SECRET",
-    "DUST_INVITE_TOKEN_SECRET",
-    # D5 (#17): the Dust-side LiteLLM proxy bearer key (referenced by the
+    "UDAY_DEVELOPERS_SECRETS_SECRET", "UDAY_MCP_SERVER_CREDENTIALS_SECRET",
+    "UDAY_INVITE_TOKEN_SECRET",
+    # D5 (#17): the Uday-side LiteLLM proxy bearer key (referenced by the
     # front task-def secrets blocks) - resolved from the SAME source value
     # as the litellm family's LITELLM_MASTER_KEY (see dispatch below).
-    "DUST_MANAGED_LITELLM_API_KEY",
+    "UDAY_MANAGED_LITELLM_API_KEY",
     # Google Drive OAuth (2026-09-08): the client ID builds the authorize
     # URL - public value, but PAIRED with the oauth family's Drive secret
     # (one operator file feeds both families via the gdrive dispatch below,
@@ -286,7 +286,7 @@ REQUIRED_FRONT = [
     # REQUIRED because the front task-def secrets blocks reference it
     # (check_d2_secret_contract.sh); populate the REAL token BEFORE the
     # task-def apply - a stand-in 401s every browse (README #182).
-    "DUST_MANAGED_BROWSERLESS_API_KEY",
+    "UDAY_MANAGED_BROWSERLESS_API_KEY",
     # SendGrid transactional email (2026-09-15): the Web API key (Mail Send
     # scope). REQUIRED because the front task-def secrets blocks reference it
     # (check_d2_secret_contract.sh) - populate the REAL key (SG.…) from
@@ -312,8 +312,8 @@ REQUIRED_FRONT = [
 # ecs_app.tf.
 OPTIONAL_FRONT = [
     "E2B_DOMAIN",
-    "VIZ_JWT_SECRET", "DUST_SANDBOX_JWT_SECRET",
-    "DUST_AUTH_REDIRECT_BASE_URL",
+    "VIZ_JWT_SECRET", "UDAY_SANDBOX_JWT_SECRET",
+    "UDAY_AUTH_REDIRECT_BASE_URL",
 ]
 def build(secret, required, optional):
     payload, manifest, errors = {}, [], []
@@ -335,7 +335,7 @@ def build(secret, required, optional):
             add(k, from_os)
         elif k == "QDRANT_CLUSTER_0_API_KEY":
             add(k, from_qd)
-        elif k == "DUST_MANAGED_LITELLM_API_KEY":
+        elif k == "UDAY_MANAGED_LITELLM_API_KEY":
             add(k, from_litellm_master)
         elif k == "BROWSERLESS_API_KEY":
             add(k, from_browserless)
@@ -402,7 +402,7 @@ p, m = build("litellm", ["LITELLM_MASTER_KEY"], [])
 secrets["litellm"] = (p, m)
 
 # Web-session sidecar (#203/#205 as amended) - exactly one key, same
-# Browserless source value as the front family's DUST_MANAGED_BROWSERLESS_API_KEY.
+# Browserless source value as the front family's UDAY_MANAGED_BROWSERLESS_API_KEY.
 p, m = build("web-session", ["BROWSERLESS_API_KEY"], [])
 secrets["web-session"] = (p, m)
 
@@ -415,7 +415,7 @@ secrets["egress-proxy"] = (p, m)
 p, m = build("connectors",
     ["CONNECTORS_DATABASE_URI", "CONNECTORS_DATABASE_READ_REPLICA_URI",
      "REDIS_URI", "REDIS_CACHE_URI",
-     "DUST_CONNECTORS_SECRET", "DUST_CONNECTORS_WEBHOOKS_SECRET",
+     "UDAY_CONNECTORS_SECRET", "UDAY_CONNECTORS_WEBHOOKS_SECRET",
      "GITHUB_WEBHOOK_SECRET"],
     ["FIRECRAWL_API_KEY", "INTERCOM_CLIENT_SECRET"])
 secrets["connectors"] = (p, m)

@@ -4,7 +4,7 @@ import { useWorkspace } from "@app/lib/auth/AuthContext";
 import { useRequiredPathParam } from "@app/lib/platform";
 import { usePokePageMetadata } from "@app/poke/swr/currentPage";
 import { usePokeGroupDetails } from "@app/poke/swr/group_details";
-import { LinkWrapper, Spinner } from "@dust-tt/sparkle";
+import { LinkWrapper, Spinner } from "@uday-tt/sparkle";
 
 export function GroupPage() {
   const owner = useWorkspace();

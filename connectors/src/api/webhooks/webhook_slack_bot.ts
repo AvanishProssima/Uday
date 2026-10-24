@@ -76,9 +76,9 @@ const _webhookSlackBotAPIHandler = async (
       };
 
       const requestFromRouter =
-        typeof req.headers["x-dust-clientid"] === "string" &&
+        typeof req.headers["x-uday-clientid"] === "string" &&
         ["slack-webhook-router", "webhook-router"].includes(
-          req.headers["x-dust-clientid"]
+          req.headers["x-uday-clientid"]
         );
 
       if (requestFromRouter) {

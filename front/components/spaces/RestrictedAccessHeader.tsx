@@ -1,4 +1,4 @@
-import { Page, SliderToggle } from "@dust-tt/sparkle";
+import { Page, SliderToggle } from "@uday-tt/sparkle";
 
 interface RestrictedAccessHeaderProps {
   isRestricted: boolean;

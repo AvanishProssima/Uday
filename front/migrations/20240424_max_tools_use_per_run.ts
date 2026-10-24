@@ -1,7 +1,7 @@
 // import { removeNulls } from "@app/types";
 // import * as _ from "lodash";
 
-// import { AgentDustAppRunConfiguration } from "@app/lib/models/assistant/actions/dust_app_run";
+// import { AgentUdayAppRunConfiguration } from "@app/lib/models/assistant/actions/uday_app_run";
 // import { AgentRetrievalConfiguration } from "@app/lib/models/assistant/actions/retrieval";
 // import { AgentTablesQueryConfiguration } from "@app/lib/models/assistant/actions/tables_query";
 // import {
@@ -22,17 +22,17 @@
 
 //   const retrievalConfigs = await AgentRetrievalConfiguration.findAll();
 //   const tablesQueryConfigs = await AgentTablesQueryConfiguration.findAll();
-//   const dustAppRunConfigs = await AgentDustAppRunConfiguration.findAll();
+//   const udayAppRunConfigs = await AgentUdayAppRunConfiguration.findAll();
 
 //   const actionsByAgentId: Record<
 //     number,
 //     (
 //       | AgentRetrievalConfiguration
-//       | AgentDustAppRunConfiguration
+//       | AgentUdayAppRunConfiguration
 //       | AgentTablesQueryConfiguration
 //     )[]
 //   > = _.groupBy(
-//     [...retrievalConfigs, ...dustAppRunConfigs, ...tablesQueryConfigs],
+//     [...retrievalConfigs, ...udayAppRunConfigs, ...tablesQueryConfigs],
 //     (action) => action.agentConfigurationId
 //   );
 

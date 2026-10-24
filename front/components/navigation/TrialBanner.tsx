@@ -5,7 +5,7 @@ import {
 import { useAppRouter } from "@app/lib/platform";
 import type { SubscriptionType } from "@app/types/plan";
 import { isCreditPricedPlan } from "@app/types/plan";
-import { Button, cn } from "@dust-tt/sparkle";
+import { Button, cn } from "@uday-tt/sparkle";
 import { useEffect, useMemo, useRef } from "react";
 
 const SUBSCRIPTION_BANNER_DISPLAY_THRESHOLD_DAYS = 30;

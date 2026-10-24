@@ -71,11 +71,11 @@ locals {
       #   WORKOS_AUTHKIT_DOMAIN, WORKOS_ENVIRONMENT_ID, WORKOS_COOKIE_PASSWORD,
       #   WORKOS_WEBHOOK_SECRET, WORKOS_WEBHOOK_SIGNING_SECRET,
       #   WORKOS_ACTION_SECRET, WORKOS_ACTION_SIGNING_SECRET
-      #   DUST_CONNECTORS_SECRET, DUST_CONNECTORS_WEBHOOKS_SECRET
-      #   E2B_API_KEY, DUST_MANAGED_DEEPSEEK_API_KEY, NOVU_SECRET_KEY,
-      #   DUST_DEVELOPERS_SECRETS_SECRET, DUST_MCP_SERVER_CREDENTIALS_SECRET,
-      #   DUST_INVITE_TOKEN_SECRET (KEEP - elected 2026-08-26, #108)
-      #   DUST_MANAGED_LITELLM_API_KEY (D5 #17: the Dust-side LiteLLM proxy
+      #   UDAY_CONNECTORS_SECRET, UDAY_CONNECTORS_WEBHOOKS_SECRET
+      #   E2B_API_KEY, UDAY_MANAGED_DEEPSEEK_API_KEY, NOVU_SECRET_KEY,
+      #   UDAY_DEVELOPERS_SECRETS_SECRET, UDAY_MCP_SERVER_CREDENTIALS_SECRET,
+      #   UDAY_INVITE_TOKEN_SECRET (KEEP - elected 2026-08-26, #108)
+      #   UDAY_MANAGED_LITELLM_API_KEY (D5 #17: the Uday-side LiteLLM proxy
       #   master key - same value as the litellm family's LITELLM_MASTER_KEY;
       #   wired into the task-def secrets blocks with the D5 endpoint
       #   registration).
@@ -83,7 +83,7 @@ locals {
       #   value, but PAIRED with the oauth family's Drive client secret: the
       #   one gdrive operator file feeds BOTH families, so the authorize-URL
       #   /token-exchange pair cannot diverge on client recreation).
-      #   DUST_MANAGED_BROWSERLESS_API_KEY (#182: webbrowser's browser-based
+      #   UDAY_MANAGED_BROWSERLESS_API_KEY (#182: webbrowser's browser-based
       #   browse provider - default when present; the REAL token must be
       #   populated first, a stand-in 401s every browse).
       #   SENDGRID_API_KEY (2026-09-15: transactional email went live -
@@ -96,7 +96,7 @@ locals {
       #   STRIPE_CREDIT_PURCHASE_PRICE_ID).
       # (Optional keys the script may also carry - unreferenced, inert until
       # a task-def secrets entry exists: E2B_DOMAIN,
-      # VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET.
+      # VIZ_JWT_SECRET, UDAY_SANDBOX_JWT_SECRET.
       # WORKOS_API_HOSTNAME and
       # WORKOS_SESSION_COOKIE_DOMAIN are PLAIN task-def env, not secret
       # payload - see d2_front_common_env.)
@@ -125,22 +125,22 @@ locals {
     connectors = {
       name = "${local.name_prefix}-secret-connectors"
       # CONNECTORS_DATABASE_URI, CONNECTORS_DATABASE_READ_REPLICA_URI,
-      # REDIS_URI, REDIS_CACHE_URI, DUST_CONNECTORS_SECRET,
-      # DUST_CONNECTORS_WEBHOOKS_SECRET, GITHUB_WEBHOOK_SECRET
+      # REDIS_URI, REDIS_CACHE_URI, UDAY_CONNECTORS_SECRET,
+      # UDAY_CONNECTORS_WEBHOOKS_SECRET, GITHUB_WEBHOOK_SECRET
       # (optional, unreferenced: FIRECRAWL_API_KEY, INTERCOM_CLIENT_SECRET)
     }
     # D5 (#17): the LiteLLM proxy's OWN single-key secret. Same shell/no-
     # version contract; populated by the same script run as the front
-    # family's DUST_MANAGED_LITELLM_API_KEY (ONE operator-held source value
+    # family's UDAY_MANAGED_LITELLM_API_KEY (ONE operator-held source value
     # in .env.aws-prod-d2.local feeds both payload keys - the proxy's master
-    # key IS the Dust-side managed key by design).
+    # key IS the Uday-side managed key by design).
     litellm = {
       name = "${local.name_prefix}-secret-litellm"
       # LITELLM_MASTER_KEY
     }
     # Web-session sidecar (#203/#205 as amended): ONE key - the SAME
     # Browserless token value as the front family's
-    # DUST_MANAGED_BROWSERLESS_API_KEY (one operator-held source value in
+    # UDAY_MANAGED_BROWSERLESS_API_KEY (one operator-held source value in
     # .env.aws-prod-d2.local feeds both payload keys, the LITELLM_MASTER_KEY
     # precedent - rotation stays single-point).
     web-session = {
@@ -175,7 +175,7 @@ locals {
     # E6 (#26): the egress proxy's ONE app secret - the SAME source value as
     # the front family's EGRESS_PROXY_JWT_SECRET (one operator-held value in
     # .env.aws-prod-d2.local feeds both payload keys, the
-    # DUST_MANAGED_BROWSERLESS_API_KEY precedent): front mints the sandbox
+    # UDAY_MANAGED_BROWSERLESS_API_KEY precedent): front mints the sandbox
     # egress JWTs, the proxy validates them, and the pair cannot diverge.
     egress-proxy = {
       name = "${local.name_prefix}-secret-egress-proxy"
@@ -270,7 +270,7 @@ resource "aws_iam_role" "sandbox_storage_mount" {
   # DEFAULT_SANDBOX_MOUNT_SESSION_DURATION_SECONDS in
   # front/lib/api/sandbox/s3/token.ts. The role name literal is reconstructed
   # by that module's SANDBOX_STORAGE_MOUNT_ROLE_NAME constant (or overridden
-  # via the DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN env) - keep them in lockstep.
+  # via the UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN env) - keep them in lockstep.
   max_session_duration = 43200
 
   assume_role_policy = jsonencode({
@@ -493,7 +493,7 @@ locals {
   # family -> { images, log_groups, secrets }
   d2_execution = {
     front = {
-      images     = ["dust/front-api", "dust/front-workers"]
+      images     = ["uday/front-api", "uday/front-workers"]
       log_groups = ["/aws/ecs/${local.name_prefix}-front-api", "/aws/ecs/${local.name_prefix}-front-workers"]
       secrets    = ["front", "datadog"]
     }
@@ -502,15 +502,15 @@ locals {
     # family secret (exactly one extra key: OAUTH_DATABASE_URI). Plus litellm
     # since the Bedrock-embeddings change: core injects the proxy master key
     # as CORE_DATA_SOURCES_OPENAI_API_KEY.
-    core       = { images = ["dust/core"], log_groups = ["/aws/ecs/${local.name_prefix}-core"], secrets = ["core", "oauth", "litellm", "datadog"] }
-    oauth      = { images = ["dust/oauth"], log_groups = ["/aws/ecs/${local.name_prefix}-oauth"], secrets = ["oauth", "datadog"] }
-    connectors = { images = ["dust/connectors"], log_groups = ["/aws/ecs/${local.name_prefix}-connectors", "/aws/ecs/${local.name_prefix}-connectors-workers"], secrets = ["connectors", "datadog"] }
+    core       = { images = ["uday/core"], log_groups = ["/aws/ecs/${local.name_prefix}-core"], secrets = ["core", "oauth", "litellm", "datadog"] }
+    oauth      = { images = ["uday/oauth"], log_groups = ["/aws/ecs/${local.name_prefix}-oauth"], secrets = ["oauth", "datadog"] }
+    connectors = { images = ["uday/connectors"], log_groups = ["/aws/ecs/${local.name_prefix}-connectors", "/aws/ecs/${local.name_prefix}-connectors-workers"], secrets = ["connectors", "datadog"] }
     # tika: thin upstream image, no APP secrets - but D8 gave it a log_router,
     # so its execution role reads the shared datadog secret (exactly one key).
-    tika = { images = ["dust/tika"], log_groups = ["/aws/ecs/${local.name_prefix}-tika"], secrets = ["datadog"] }
+    tika = { images = ["uday/tika"], log_groups = ["/aws/ecs/${local.name_prefix}-tika"], secrets = ["datadog"] }
     # D5 (#17): litellm thin build - ONE app secret (the master key family).
     litellm = {
-      images     = ["dust/litellm"]
+      images     = ["uday/litellm"]
       log_groups = ["/aws/ecs/${local.name_prefix}-litellm"]
       secrets    = ["litellm", "datadog"]
     }
@@ -518,7 +518,7 @@ locals {
     # (the Browserless token, same source value as the front family's managed
     # key) + the D8 shared datadog secret for its log_router.
     web-session = {
-      images     = ["dust/web-session"]
+      images     = ["uday/web-session"]
       log_groups = ["/aws/ecs/${local.name_prefix}-web-session"]
       secrets    = ["web-session", "datadog"]
     }
@@ -528,7 +528,7 @@ locals {
     # plain awslogs via the execution role's WriteOwnLogs - but the agent
     # process itself cannot ship a byte to Datadog without the key).
     datadog-agent = {
-      images     = ["dust/datadog-agent"]
+      images     = ["uday/datadog-agent"]
       log_groups = ["/aws/ecs/${local.name_prefix}-datadog-agent"]
       secrets    = ["datadog-db", "datadog"]
     }
@@ -536,7 +536,7 @@ locals {
     # secret, same source value as the front family's) + the D8 shared
     # datadog secret for its log_router.
     egress-proxy = {
-      images     = ["dust/egress-proxy"]
+      images     = ["uday/egress-proxy"]
       log_groups = ["/aws/ecs/${local.name_prefix}-egress-proxy"]
       secrets    = ["egress-proxy", "datadog"]
     }
@@ -866,11 +866,11 @@ locals {
   # C7 the assets CloudFront distribution is a second, read-only entry
   # point (avatars - GET/HEAD only, no ALB involvement).
   #
-  # `api` is an ORIGIN on purpose: every consumer of NEXT_PUBLIC_DUST_API_URL
+  # `api` is an ORIGIN on purpose: every consumer of NEXT_PUBLIC_UDAY_API_URL
   # goes through getApiBaseUrl() (front/lib/api/config.ts) and appends
   # "/api/..." itself (signup.ts, enterprise_connection.ts, the WorkOS
   # callback) - an /api-suffixed value here would produce /api/api/...
-  # (NEXT_PUBLIC_DUST_APP_URL shares the same origin). It is the API HOST
+  # (NEXT_PUBLIC_UDAY_APP_URL shares the same origin). It is the API HOST
   # (api.prossimatech.com - the ALB), not the SPA host: the server-side
   # WorkOS redirect_uri is built from it and must land on the API, and the
   # SPA bundle bakes the same value (.github/configs/us-central1/.env.prossima).
@@ -1061,7 +1061,7 @@ resource "aws_ecs_task_definition" "core" {
   container_definitions = jsonencode([
     {
       name      = "core"
-      image     = "${local.ecr_registry}/dust/core:latest"
+      image     = "${local.ecr_registry}/uday/core:latest"
       essential = true
 
       portMappings = [
@@ -1140,7 +1140,7 @@ resource "aws_ecs_task_definition" "core" {
         # The LiteLLM proxy master key — core's embedding auth when
         # CORE_DATA_SOURCES_OPENAI_EMBEDDINGS_BASE_URL points at the proxy
         # (the same value the front family injects as
-        # DUST_MANAGED_LITELLM_API_KEY).
+        # UDAY_MANAGED_LITELLM_API_KEY).
         { name = "CORE_DATA_SOURCES_OPENAI_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["litellm"].arn}:LITELLM_MASTER_KEY::" },
       ]
 
@@ -1180,7 +1180,7 @@ resource "aws_ecs_task_definition" "oauth" {
   container_definitions = jsonencode([
     {
       name      = "oauth"
-      image     = "${local.ecr_registry}/dust/oauth:latest"
+      image     = "${local.ecr_registry}/uday/oauth:latest"
       essential = true
 
       portMappings = [
@@ -1294,14 +1294,14 @@ locals {
     # The 2 D0 buckets, wired via the purpose->env-var pair (s3.tf).
     { name = local.connectors_buckets["tmp-sync"], value = aws_s3_bucket.connectors["tmp-sync"].id },
     { name = local.connectors_buckets["webhook-router-config"], value = aws_s3_bucket.connectors["webhook-router-config"].id },
-    { name = "DUST_FRONT_API", value = local.cloudmap.front_api },
+    { name = "UDAY_FRONT_API", value = local.cloudmap.front_api },
     { name = "OAUTH_API", value = local.cloudmap.oauth },
     { name = "CONNECTORS_PUBLIC_URL", value = local.public_urls.connectors },
-    # Bot response paths build conversation links via getDustAppUrl()
-    # (connectors/src/lib/api/config.ts) - without DUST_APP_URL (and no
-    # DUST_CLIENT_FACING_URL fallback) every bot reply 500s. Public app
+    # Bot response paths build conversation links via getUdayAppUrl()
+    # (connectors/src/lib/api/config.ts) - without UDAY_APP_URL (and no
+    # UDAY_CLIENT_FACING_URL fallback) every bot reply 500s. Public app
     # origin, same value the front family serves under.
-    { name = "DUST_APP_URL", value = local.public_urls.app },
+    { name = "UDAY_APP_URL", value = local.public_urls.app },
     # Binary-document text extraction (#104): the tika service on Cloud Map
     # (the TextExtraction client calls ${URL}/tika/).
     { name = "TEXT_EXTRACTION_URL", value = local.cloudmap.tika },
@@ -1320,8 +1320,8 @@ locals {
     { name = "CONNECTORS_DATABASE_READ_REPLICA_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:CONNECTORS_DATABASE_READ_REPLICA_URI::" },
     { name = "REDIS_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:REDIS_URI::" },
     { name = "REDIS_CACHE_URI", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:REDIS_CACHE_URI::" },
-    { name = "DUST_CONNECTORS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:DUST_CONNECTORS_SECRET::" },
-    { name = "DUST_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:DUST_CONNECTORS_WEBHOOKS_SECRET::" },
+    { name = "UDAY_CONNECTORS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:UDAY_CONNECTORS_SECRET::" },
+    { name = "UDAY_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["connectors"].arn}:UDAY_CONNECTORS_WEBHOOKS_SECRET::" },
     # GitHub webhook HMAC verification (middleware/auth.ts): absent =
     # 500 "Webhook secret is not defined." on every POST to
     # /webhooks/:secret/github. The public listener rule (8) exists for
@@ -1347,7 +1347,7 @@ resource "aws_ecs_task_definition" "connectors" {
   container_definitions = jsonencode([
     {
       name      = "connectors"
-      image     = "${local.ecr_registry}/dust/connectors:latest"
+      image     = "${local.ecr_registry}/uday/connectors:latest"
       essential = true
 
       portMappings = [
@@ -1588,7 +1588,7 @@ resource "aws_ecs_task_definition" "connectors_workers" {
   container_definitions = jsonencode([
     {
       name      = "connectors-workers"
-      image     = "${local.ecr_registry}/dust/connectors:latest"
+      image     = "${local.ecr_registry}/uday/connectors:latest"
       essential = true
 
       # Worker entry, not the API server (the image's default CMD). The npm
@@ -1688,7 +1688,7 @@ resource "aws_ecs_task_definition" "tika" {
   container_definitions = jsonencode([
     {
       name      = "tika"
-      image     = "${local.ecr_registry}/dust/tika:latest"
+      image     = "${local.ecr_registry}/uday/tika:latest"
       essential = true
 
       portMappings = [
@@ -1758,13 +1758,13 @@ resource "aws_ecs_service" "tika" {
 }
 
 # (7d) D5 (#17): the LITELLM proxy - the OpenAI-compatible Bedrock front
-# door (thin ECR build dust/litellm: pinned upstream digest + baked
+# door (thin ECR build uday/litellm: pinned upstream digest + baked
 # litellm/config.yaml with the 11 B2-verified ap-southeast-2 aliases).
 # Internal-only like tika (no ALB, no public route): the front family's
 # LiteLLMStream client reaches it at litellm.prossima.internal:4000. Bedrock
 # auth = the TASK ROLE above (ECS credential chain; zero static keys); caller
-# auth = the LITELLM_MASTER_KEY family secret (the same value Dust injects as
-# DUST_MANAGED_LITELLM_API_KEY on the front family).
+# auth = the LITELLM_MASTER_KEY family secret (the same value Uday injects as
+# UDAY_MANAGED_LITELLM_API_KEY on the front family).
 #
 # Deploy ORDER is load-bearing (live incident L4, 2026-08-22): the proxy
 # service must be deployed + reachable BEFORE the LiteLLM endpoint
@@ -1788,7 +1788,7 @@ resource "aws_ecs_task_definition" "litellm" {
   container_definitions = jsonencode([
     {
       name      = "litellm"
-      image     = "${local.ecr_registry}/dust/litellm:latest"
+      image     = "${local.ecr_registry}/uday/litellm:latest"
       essential = true
 
       portMappings = [
@@ -1862,7 +1862,7 @@ resource "aws_ecs_service" "litellm" {
 }
 
 # (9b) Web-session sidecar (#203/#205 as amended): thin Node service
-# (dust/web-session) that drives short Browserless browser sessions for
+# (uday/web-session) that drives short Browserless browser sessions for
 # GENERIC authenticated web fetching - per-domain cookie jars, per-site
 # login-relay adapters (IREPS is the first configured site). No task role -
 # it touches no AWS APIs (egress to Browserless rides the shared NAT path
@@ -1889,7 +1889,7 @@ resource "aws_ecs_task_definition" "web_session" {
   container_definitions = jsonencode([
     {
       name      = "web-session"
-      image     = "${local.ecr_registry}/dust/web-session:latest"
+      image     = "${local.ecr_registry}/uday/web-session:latest"
       essential = true
 
       portMappings = [
@@ -2026,7 +2026,7 @@ locals {
       # bucket dies in the intersection (E1 battery lesson) — replication
       # would be list-only. Plain non-secret ARN, not an IAM change; E4
       # deferred the KMS wiring to the first S3-path consumer (this).
-      { name = "DUST_SANDBOX_STORAGE_KMS_KEY_ARN", value = aws_kms_key.foundation.arn },
+      { name = "UDAY_SANDBOX_STORAGE_KMS_KEY_ARN", value = aws_kms_key.foundation.arn },
       # REGION (app-level union; D6 set it to the honest AWS region) is NOT
       # AWS_REGION: getCurrentRegion() (front/lib/api/regions/config.ts)
       # reads it with NO fallback and throws - it is on the login-callback
@@ -2041,8 +2041,8 @@ locals {
       # SESSION_COOKIE_DOMAIN is PROD-FATAL when absent (the getter throws
       # outside dev; read on the login callback [action].ts:506 + logout
       # :699) - leading dot so the session cookie spans subdomains (share
-      # frames read it, frame_session.ts). API_HOSTNAME overrides Dust's
-      # own default "auth-api.dust.tt" proxy with the real WorkOS API host.
+      # frames read it, frame_session.ts). API_HOSTNAME overrides Uday's
+      # own default "uday.prossimatech.com" proxy with the real WorkOS API host.
       { name = "WORKOS_SESSION_COOKIE_DOMAIN", value = ".${local.app_domain}" },
       { name = "WORKOS_API_HOSTNAME", value = "api.workos.com" },
       # VIZ_PUBLIC_URL: read by getVizPublicUrl() (config.ts:419, THROWS when
@@ -2051,22 +2051,22 @@ locals {
       # placeholder origin keeps the getter satisfied - screenshot/chart/PDF
       # rendering (the only real viz callers) fails per-use until one exists.
       { name = "VIZ_PUBLIC_URL", value = local.public_urls.app },
-      { name = "NEXT_PUBLIC_DUST_API_URL", value = local.public_urls.api },
+      { name = "NEXT_PUBLIC_UDAY_API_URL", value = local.public_urls.api },
       # Stripe credit-purchase PRICE id override (spec #251): a public
       # price_ identifier that would ride plain env (WORKOS_API_HOSTNAME
       # precedent) - points the prepaid-pack charge rail at THIS deployment's
-      # Stripe account instead of the hardcoded upstream (dust-tt) ids.
+      # Stripe account instead of the hardcoded upstream (uday-tt) ids.
       # Deliberately UNSET: the setup wizard (.scratch/prepaid-packs/
       # setup_stripe.sh) stages the real price_ id and the entry is added at
       # activation - a placeholder here would be consumed as a live price id
       # (the code also guards REPLACE_WITH_* values).
-      { name = "NEXT_PUBLIC_DUST_APP_URL", value = local.public_urls.app },
-      { name = "NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL", value = local.public_urls.app },
-      # DUST_CLIENT_FACING_URL: front/lib/api/mcp_server/urls.ts reads it via
+      { name = "NEXT_PUBLIC_UDAY_APP_URL", value = local.public_urls.app },
+      { name = "NEXT_PUBLIC_UDAY_STATIC_WEBSITE_URL", value = local.public_urls.app },
+      # UDAY_CLIENT_FACING_URL: front/lib/api/mcp_server/urls.ts reads it via
       # the THROWING getEnvVariable at MODULE LOAD (MCP URL construction) -
       # without it front-api exits(1) before env-check even reports. Same
-      # origin as NEXT_PUBLIC_DUST_APP_URL (the client-facing app).
-      { name = "DUST_CLIENT_FACING_URL", value = local.public_urls.app },
+      # origin as NEXT_PUBLIC_UDAY_APP_URL (the client-facing app).
+      { name = "UDAY_CLIENT_FACING_URL", value = local.public_urls.app },
       { name = "CORE_API", value = local.cloudmap.core },
       { name = "CONNECTORS_API", value = local.cloudmap.connectors },
       { name = "OAUTH_API", value = local.cloudmap.oauth },
@@ -2180,18 +2180,18 @@ locals {
     { name = "WORKOS_WEBHOOK_SIGNING_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_WEBHOOK_SIGNING_SECRET::" },
     { name = "WORKOS_ACTION_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_ACTION_SECRET::" },
     { name = "WORKOS_ACTION_SIGNING_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_ACTION_SIGNING_SECRET::" },
-    { name = "DUST_CONNECTORS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_CONNECTORS_SECRET::" },
-    { name = "DUST_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_CONNECTORS_WEBHOOKS_SECRET::" },
+    { name = "UDAY_CONNECTORS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_CONNECTORS_SECRET::" },
+    { name = "UDAY_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_CONNECTORS_WEBHOOKS_SECRET::" },
     { name = "E2B_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:E2B_API_KEY::" },
-    { name = "DUST_MANAGED_DEEPSEEK_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MANAGED_DEEPSEEK_API_KEY::" },
-    # D5 (#17): the Dust-side LiteLLM proxy master key (same value as the
+    { name = "UDAY_MANAGED_DEEPSEEK_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_MANAGED_DEEPSEEK_API_KEY::" },
+    # D5 (#17): the Uday-side LiteLLM proxy master key (same value as the
     # litellm family's LITELLM_MASTER_KEY). The LiteLLMStream client sends
     # it as the proxy's bearer key (LITELLM_API_KEY credential).
-    { name = "DUST_MANAGED_LITELLM_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MANAGED_LITELLM_API_KEY::" },
+    { name = "UDAY_MANAGED_LITELLM_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_MANAGED_LITELLM_API_KEY::" },
     # E6 (#26): the sandbox egress JWT secret - front MINTS the sandbox
     # egress tokens (mintEgressJwt) and the egress-proxy family validates
     # them; ONE source value in .env.aws-prod-d2.local feeds both payload
-    # keys so the pair cannot diverge (DUST_MANAGED_BROWSERLESS_API_KEY
+    # keys so the pair cannot diverge (UDAY_MANAGED_BROWSERLESS_API_KEY
     # precedent). Populate BEFORE the task-def apply: a missing key fails
     # the front tasks at secret resolution (the loud bootstrap gate).
     { name = "EGRESS_PROXY_JWT_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:EGRESS_PROXY_JWT_SECRET::" },
@@ -2202,12 +2202,12 @@ locals {
     { name = "NOVU_SECRET_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:NOVU_SECRET_KEY::" },
     # W2 (#108) first-use-500 fix: three self-generatable pure secrets
     # (openssl rand -hex 32) whose features are core-adjacent - workspace
-    # Dust App Secrets (encryption.ts), internal MCP server credentials,
+    # Uday App Secrets (encryption.ts), internal MCP server credentials,
     # workspace invite tokens. Elected KEEP 2026-08-26; wiring makes them
     # resolve at start instead of throwing at first use (audit F7).
-    { name = "DUST_DEVELOPERS_SECRETS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_DEVELOPERS_SECRETS_SECRET::" },
-    { name = "DUST_MCP_SERVER_CREDENTIALS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MCP_SERVER_CREDENTIALS_SECRET::" },
-    { name = "DUST_INVITE_TOKEN_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_INVITE_TOKEN_SECRET::" },
+    { name = "UDAY_DEVELOPERS_SECRETS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_DEVELOPERS_SECRETS_SECRET::" },
+    { name = "UDAY_MCP_SERVER_CREDENTIALS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_MCP_SERVER_CREDENTIALS_SECRET::" },
+    { name = "UDAY_INVITE_TOKEN_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_INVITE_TOKEN_SECRET::" },
     # Google Drive OAuth client ID (2026-09-08, review round 1): builds the
     # consent URL. A public value, but PAIRED with the oauth family's Drive
     # client secret - both families resolve from the ONE gdrive operator
@@ -2225,7 +2225,7 @@ locals {
     # Optional endpoint override BROWSERLESS_BASE_URL is deliberately NOT
     # set here (the code defaults to production-sfo.browserless.io); add a
     # plain d2_front_common_env entry only when pointing elsewhere.
-    { name = "DUST_MANAGED_BROWSERLESS_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MANAGED_BROWSERLESS_API_KEY::" },
+    { name = "UDAY_MANAGED_BROWSERLESS_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_MANAGED_BROWSERLESS_API_KEY::" },
     # SendGrid transactional email (2026-09-15): the Web API key (Mail Send
     # scope only - created Restricted in the operator's SendGrid account).
     # getSgMailClient() resolves it lazily on first send (email.ts), so an
@@ -2266,7 +2266,7 @@ resource "aws_ecs_task_definition" "front_api" {
   container_definitions = jsonencode([
     {
       name      = "front-api"
-      image     = "${local.ecr_registry}/dust/front-api:latest"
+      image     = "${local.ecr_registry}/uday/front-api:latest"
       essential = true
 
       portMappings = [
@@ -2340,7 +2340,7 @@ resource "aws_ecs_task_definition" "front_workers" {
   container_definitions = jsonencode([
     {
       name      = "front-workers"
-      image     = "${local.ecr_registry}/dust/front-workers:latest"
+      image     = "${local.ecr_registry}/uday/front-workers:latest"
       essential = true
 
       # No portMappings: worker-only (start_worker.js has no HTTP listener)
@@ -2497,7 +2497,7 @@ resource "aws_ecs_task_definition" "core_migrate" {
   container_definitions = jsonencode([
     {
       name      = "core-migrate"
-      image     = "${local.ecr_registry}/dust/core:latest"
+      image     = "${local.ecr_registry}/uday/core:latest"
       essential = true
 
       # init_db creates both stores' tables (idempotent IF NOT EXISTS) and -
@@ -2549,7 +2549,7 @@ resource "aws_ecs_task_definition" "connectors_migrate" {
   container_definitions = jsonencode([
     {
       name      = "connectors-migrate"
-      image     = "${local.ecr_registry}/dust/connectors:latest"
+      image     = "${local.ecr_registry}/uday/connectors:latest"
       essential = true
 
       # The image's WORKDIR is /app/connectors: esbuild bundles
@@ -2594,7 +2594,7 @@ resource "aws_ecs_task_definition" "front_migrate" {
   container_definitions = jsonencode([
     {
       name      = "front-migrate"
-      image     = "${local.ecr_registry}/dust/front-workers:latest"
+      image     = "${local.ecr_registry}/uday/front-workers:latest"
       essential = true
 
       # The front-WORKERS image (not front-api): it carries the front

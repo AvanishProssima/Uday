@@ -1,4 +1,4 @@
-import { DustFileSystem } from "@app/lib/api/file_system/dust_file_system";
+import { UdayFileSystem } from "@app/lib/api/file_system/uday_file_system";
 import {
   ensurePodStateOnWake,
   setupPodStateOnColdStart,
@@ -36,7 +36,7 @@ export interface EnsureSandboxReadyResult {
 
 type SandboxReadyConfig = {
   ensureActive: () => Promise<Result<EnsureSandboxResult, Error>>;
-  getFileSystem: () => Promise<Result<DustFileSystem, Error>>;
+  getFileSystem: () => Promise<Result<UdayFileSystem, Error>>;
   runtimeOwner: SandboxRuntimeOwner;
   // Which owner policy file (`w/{wId}/sandboxes/{ownerId}.json`) this
   // sandbox's egress is scoped to. Distinct from runtimeOwner: conversations
@@ -107,9 +107,9 @@ async function ensureOwnerSandboxReady(
 
       // Only mount on first creation. e2b preserves the FUSE mount and the
       // root-owned token server across betaPause + connect (verified empirically),
-      // so on wake we just need fresh per-mount credentials in /run/dust-gcs.
+      // so on wake we just need fresh per-mount credentials in /run/uday-gcs.
       if (freshlyCreated) {
-        // The image seeds /etc/dust/ca-bundle.pem with system roots, and
+        // The image seeds /etc/uday/ca-bundle.pem with system roots, and
         // gcsfuse runs as root to storage.googleapis.com, which the in-sandbox
         // nftables ruleset never touches: every rule is scoped to the agent uid
         // (1003) and the chains default to accept, so root egress is never
@@ -232,7 +232,7 @@ export async function ensureConversationSandboxReady(
   return ensureOwnerSandboxReady(auth, {
     ensureActive: () =>
       ConversationSandboxAdapter.ensureSandboxActive(auth, conversation),
-    getFileSystem: () => DustFileSystem.forConversation(auth, conversation),
+    getFileSystem: () => UdayFileSystem.forConversation(auth, conversation),
     runtimeOwner: {
       kind: "conversation",
       conversationId: conversation.sId,
@@ -251,7 +251,7 @@ export async function ensurePodSandboxReady(
   return ensureOwnerSandboxReady(auth, {
     ensureActive: () => PodSandboxAdapter.ensureSandboxActive(auth, pod),
     getFileSystem: () =>
-      DustFileSystem.forPod(auth, pod, {
+      UdayFileSystem.forPod(auth, pod, {
         sandboxOnlyMounts: podSandboxOnlyMounts(pod),
       }),
     runtimeOwner: {

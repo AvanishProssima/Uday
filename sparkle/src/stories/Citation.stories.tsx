@@ -99,15 +99,15 @@ export const CitationsExample = () => (
 
       <Citation className="w-48">
         <CitationImage
-          imgSrc="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+          imgSrc="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
           title="screenshot.png"
-          downloadUrl="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+          downloadUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
         />
       </Citation>
 
       <Citation className="w-48">
         <CitationImage
-          imgSrc="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+          imgSrc="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
           title="screenshot.png (loading)"
           isLoading={true}
         />
@@ -151,7 +151,7 @@ export const CitationsExample = () => (
 
       <Citation className="w-48">
         <CitationImage
-          imgSrc="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+          imgSrc="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
           title="screenshot.png"
           onClose={() => alert("Close clicked")}
         />

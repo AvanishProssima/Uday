@@ -13,7 +13,7 @@ import { getFoldersToSync } from "@connectors/connectors/google_drive/temporal/a
 import { syncOneFile } from "@connectors/connectors/google_drive/temporal/file";
 import { getMimeTypesToSync } from "@connectors/connectors/google_drive/temporal/mime_types";
 import {
-  driveObjectToDustType,
+  driveObjectToUdayType,
   getAuthObject,
   getCachedLabels,
   getDriveClient,
@@ -191,7 +191,7 @@ export async function incrementalSync(
         continue;
       }
 
-      const file = await driveObjectToDustType(
+      const file = await driveObjectToUdayType(
         connectorId,
         change.file,
         authCredentials
@@ -247,7 +247,7 @@ export async function incrementalSync(
       const dataSourceConfig = dataSourceConfigFromConnector(connector);
 
       await heartbeat();
-      const driveFile: GoogleDriveObjectType = await driveObjectToDustType(
+      const driveFile: GoogleDriveObjectType = await driveObjectToUdayType(
         connectorId,
         change.file,
         authCredentials
@@ -516,7 +516,7 @@ async function recurseUpdateParentsInner(
 
   // Move updates recurse from the moved folder itself, so `parentIds[0]` is
   // the current node and only deeper repeats indicate a real parent cycle.
-  if (parentIds.slice(1).includes(file.dustFileId)) {
+  if (parentIds.slice(1).includes(file.udayFileId)) {
     logger.warn(
       {
         fileId: file.driveFileId,
@@ -533,7 +533,7 @@ async function recurseUpdateParentsInner(
     await recurseUpdateParentsInner(
       connector,
       child,
-      [child.dustFileId, ...parentIds],
+      [child.udayFileId, ...parentIds],
       logger,
       enqueueUpdate
     );

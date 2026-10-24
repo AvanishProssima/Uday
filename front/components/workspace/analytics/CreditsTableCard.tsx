@@ -1,5 +1,5 @@
-import { DataTable, SearchInput, Spinner } from "@dust-tt/sparkle";
 import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable, SearchInput, Spinner } from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 
 // Minimal row shape DataTable accepts (its optional row-interaction fields).

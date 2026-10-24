@@ -1,5 +1,5 @@
 import type { Authenticator } from "@app/lib/auth";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { BaseResource } from "@app/lib/resources/base_resource";
 import type { GroupResource } from "@app/lib/resources/group_resource";
 import type { SpaceResource } from "@app/lib/resources/space_resource";
@@ -55,7 +55,7 @@ export abstract class GroupSpaceBaseResource extends BaseResource<GroupSpaceMode
   ): Promise<
     Result<
       undefined,
-      DustError<
+      UdayError<
         | "unauthorized"
         | "user_not_found"
         | "user_already_member"
@@ -71,7 +71,7 @@ export abstract class GroupSpaceBaseResource extends BaseResource<GroupSpaceMode
     );
     if (!canAddResults.every((result) => result)) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "You're not authorized to add group members"
         )
@@ -102,7 +102,7 @@ export abstract class GroupSpaceBaseResource extends BaseResource<GroupSpaceMode
   ): Promise<
     Result<
       undefined,
-      DustError<
+      UdayError<
         | "unauthorized"
         | "user_not_found"
         | "user_not_member"
@@ -117,7 +117,7 @@ export abstract class GroupSpaceBaseResource extends BaseResource<GroupSpaceMode
     );
     if (!canRemoveResults.every((result) => result)) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "You're not authorized to remove group members"
         )
@@ -149,7 +149,7 @@ export abstract class GroupSpaceBaseResource extends BaseResource<GroupSpaceMode
   ): Promise<
     Result<
       undefined,
-      DustError<
+      UdayError<
         | "unauthorized"
         | "user_not_found"
         | "user_not_member"
@@ -182,7 +182,7 @@ export abstract class GroupSpaceBaseResource extends BaseResource<GroupSpaceMode
       !canRemoveResults.every((result) => result)
     ) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "You're not authorized to change group members"
         )

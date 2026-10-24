@@ -13,7 +13,7 @@ import {
   Avatar,
   Button,
   MessageChatSquare,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 interface MentionValidationRequiredProps {

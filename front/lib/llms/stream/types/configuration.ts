@@ -13,7 +13,7 @@ export type ReasoningEffortOf<C extends InputConfig> = NonNullable<
 // each endpoint to declare its properties explicitly and drop the ones that are
 // deprecated in the new router (e.g. `regionalAvailability`, `recommendedTopK`,
 // ...) rather than carrying the whole legacy config forward.
-export type DustStreamEndpointConfiguration<C extends InputConfig> = {
+export type UdayStreamEndpointConfiguration<C extends InputConfig> = {
   modelConfig: ModelConfigurationType;
 } & BaseEndpointConfiguration<C> & {
     // Description

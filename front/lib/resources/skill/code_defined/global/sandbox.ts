@@ -1,4 +1,4 @@
-import { isDustLikeAgent } from "@app/lib/api/assistant/global_agents/prompt_context";
+import { isUdayLikeAgent } from "@app/lib/api/assistant/global_agents/prompt_context";
 import { TOOL_OUTPUTS_FOLDER_NAME } from "@app/lib/api/files/mount_path";
 import { readWorkspacePolicy } from "@app/lib/api/sandbox/egress_policy";
 import {
@@ -349,9 +349,9 @@ async function buildSandboxInstructions(
 
   const manifest = createToolManifest(toolsResult.value);
   const compactManifest = toolManifestToCompactText(manifest);
-  const dustToolDetailsSection = buildToolDetailsSection(
+  const udayToolDetailsSection = buildToolDetailsSection(
     "Uday",
-    toolsResult.value.filter((tool) => tool.isDustTool)
+    toolsResult.value.filter((tool) => tool.isUdayTool)
   );
 
   return `${sandboxInstructions}
@@ -371,7 +371,7 @@ possible. Call \`describe_toolset\` for full descriptions and usage metadata.
 System tools include standard preinstalled command-line utilities and
 non-standard helpers provided by Uday.
 
-${dustToolDetailsSection}Run \`<command> --help\` for detailed modes and flags. Use ONLY the tools listed
+${udayToolDetailsSection}Run \`<command> --help\` for detailed modes and flags. Use ONLY the tools listed
 above, NOTHING ELSE.
 
 `;
@@ -412,13 +412,13 @@ export const sandboxSkill = {
   mcpServers: [{ name: "sandbox" }],
   version: 1,
   icon: "CommandLineIcon",
-  // Auto-enabled for dust-like agents, which are heavy users of it.
+  // Auto-enabled for uday-like agents, which are heavy users of it.
   // This allows adding the bash tool eagerly, as it's used for a wide variety of use cases and deferring it would
   // increase significantly the number of tool searches ran overall.
   // Auto-equipped for every other agent unless the workspace has disabled the
   // Computer, but not enabled until the agent decides to use it.
   getAutoEnabledOrEquippedForAgentLoop: ({ agentConfiguration }) =>
-    isDustLikeAgent(agentConfiguration.sId) ? "enabled" : "equipped",
+    isUdayLikeAgent(agentConfiguration.sId) ? "enabled" : "equipped",
   isRestricted: async (auth: Authenticator) => {
     const flags = await getFeatureFlags(auth);
 

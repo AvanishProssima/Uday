@@ -1,4 +1,4 @@
-import "@dust-tt/sparkle/styles/allotment.css";
+import "@uday-tt/sparkle/styles/allotment.css";
 
 import {
   RefreshCw01,
@@ -26,7 +26,7 @@ import {
   XClose,
   useCopyToClipboard,
   useSendNotification,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { Allotment } from "allotment";
 import { useMemo, useState } from "react";
 

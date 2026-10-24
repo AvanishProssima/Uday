@@ -80,8 +80,8 @@ jobs:
             --platform linux/amd64 \
             --provenance=false \
             -f dockerfiles/sandbox-bedrock.Dockerfile \
-            -t us-central1-docker.pkg.dev/or1g1n-186209/dust-sbx/dust-sbx-bedrock:${VERSION} \
-            -t us-central1-docker.pkg.dev/or1g1n-186209/dust-sbx/dust-sbx-bedrock:latest \
+            -t us-central1-docker.pkg.dev/or1g1n-186209/uday-sbx/uday-sbx-bedrock:${VERSION} \
+            -t us-central1-docker.pkg.dev/or1g1n-186209/uday-sbx/uday-sbx-bedrock:latest \
             --push \
             .
 
@@ -101,5 +101,5 @@ jobs:
             echo ""
             echo "Released **${VERSION}**"
             echo ""
-            echo "Image: \`us-central1-docker.pkg.dev/or1g1n-186209/dust-sbx/dust-sbx-bedrock:${VERSION}\`"
+            echo "Image: \`us-central1-docker.pkg.dev/or1g1n-186209/uday-sbx/uday-sbx-bedrock:${VERSION}\`"
           } >> "$GITHUB_STEP_SUMMARY"

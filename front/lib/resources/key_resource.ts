@@ -46,7 +46,7 @@ export interface KeyAuthType {
   monthlyCapMicroUsd: number | null;
 }
 
-export const DEFAULT_SYSTEM_KEY_NAME = "DustSystemKey";
+export const DEFAULT_SYSTEM_KEY_NAME = "UdaySystemKey";
 export const SECRET_KEY_PREFIX = "sk-";
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
@@ -407,7 +407,7 @@ export class KeyResource extends BaseResource<KeyModel> {
    * Idempotent ensure-state sync mirroring `GroupResource.syncBuilderGroupMembership` for
    * users: after the call, the key's membership in the workspace's manual Builders group
    * matches `isBuilder`. Only caller today is `updateRole` (an admin CLI command), so the
-   * extra workspace fetch here is cheap; see dust-tt/tasks#9710.
+   * extra workspace fetch here is cheap; see uday-tt/tasks#9710.
    */
   async syncBuilderGroupMembership({
     isBuilder,

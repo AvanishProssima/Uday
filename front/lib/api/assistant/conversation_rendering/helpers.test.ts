@@ -7,7 +7,7 @@ import { mockFullAgentMessage } from "@app/tests/utils/conversation_test_factori
 import { createResourceTest } from "@app/tests/utils/generic_resource_tests";
 import { SkillFactory } from "@app/tests/utils/SkillFactory";
 import type { TextContent } from "@app/types/assistant/generation";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import assert from "assert";
 import { describe, expect, it } from "vitest";
 import { getSteps, renderUserMessage } from "./helpers";
@@ -79,11 +79,11 @@ describe("renderUserMessage", () => {
     expect(res.content[0].type).toBe("text");
     const text = (res.content[0] as TextContent).text;
 
-    // Should include a dust system block and a Sender line.
-    expect(text).toEqual(`<dust_system>
+    // Should include a uday system block and a Sender line.
+    expect(text).toEqual(`<uday_system>
 - Sender: John Doe (:mention_user[John Doe]{sId=user_123}) <john@example.com>
 - Conversation: ${conversation.sId}
-</dust_system>
+</uday_system>
 
 Hello!`);
   });
@@ -101,10 +101,10 @@ Hello!`);
     expect(res.name).toBe("jdoe");
     expect(res.content[0].type).toBe("text");
     const text = (res.content[0] as TextContent).text;
-    expect(text).toEqual(`<dust_system>
+    expect(text).toEqual(`<uday_system>
 - Sender: John Doe (:mention_user[John Doe]{sId=user_123}) <john@example.com>
 - Conversation: ${conversation.sId}
-</dust_system>
+</uday_system>
 
 Hello!`);
   });
@@ -182,9 +182,9 @@ Hello!`);
     const text = (res.content[0] as TextContent).text;
 
     // Should still include the conversation sId even without user info
-    expect(text).toEqual(`<dust_system>
+    expect(text).toEqual(`<uday_system>
 - Conversation: ${conversation.sId}
-</dust_system>
+</uday_system>
 
 Just text`);
   });
@@ -215,12 +215,12 @@ describe("skill rendering helpers", () => {
       content: [
         {
           type: "text",
-          text: `<dust_system>
+          text: `<uday_system>
 The following skills are available for use with the skill_management__enable_skill tool:
 
 - **commit**: Create a git commit with a descriptive message.
 - **review-pr**: Review a pull request for code quality and correctness.
-</dust_system>`,
+</uday_system>`,
         },
       ],
     });
@@ -282,9 +282,9 @@ The following skills are available for use with the skill_management__enable_ski
           {
             type: "text",
             text:
-              "<dust_system>\n<commit>\n" +
+              "<uday_system>\n<commit>\n" +
               "Create a git commit with a descriptive message.\n" +
-              "</commit>\n</dust_system>",
+              "</commit>\n</uday_system>",
           },
         ],
       },
@@ -323,7 +323,7 @@ describe("vision image rendering in getSteps", () => {
       `w/${workspaceId}/conversations/${conversationId}/files/photo.png`;
 
     const visionResource = {
-      uri: "dust://files/conversation/photo.png",
+      uri: "uday://files/conversation/photo.png",
       mimeType: INTERNAL_MIME_TYPES.TOOL_OUTPUT.MODEL_VISION_IMAGE,
       text: "" as const,
       filePath: gcsPath,
@@ -398,7 +398,7 @@ describe("vision image rendering in getSteps", () => {
     // mimeType (a pure internal type discriminator the model never reads).
     expect(parsed).toEqual([
       {
-        uri: "dust://files/conversation/photo.png",
+        uri: "uday://files/conversation/photo.png",
         text: "",
         filePath: `w/${workspaceId}/conversations/${conversationId}/files/photo.png`,
         imageContentType: "image/png",

@@ -4,7 +4,7 @@ import { CreateSkillSuggestionSheet } from "@app/components/poke/skills/CreateSk
 import { makeColumnsForSkills } from "@app/components/poke/skills/columns";
 import { usePokeSkills } from "@app/poke/swr/skills";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Button } from "@dust-tt/sparkle";
+import { Button } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface SkillsDataTableProps {

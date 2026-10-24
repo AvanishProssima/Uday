@@ -13,12 +13,17 @@ import {
   useReinforcementBillingUnit,
   useSkillsSelfImprovingSpend,
 } from "@app/lib/swr/useSelfImprovingSkillsSettings";
-import { DUST_AVATAR_URL } from "@app/types/assistant/avatar";
+import { UDAY_AVATAR_URL } from "@app/types/assistant/avatar";
 import type {
   SkillReinforcementMode,
   SkillWithoutInstructionsAndToolsWithRelationsType,
 } from "@app/types/assistant/skill_configuration";
 import type { LightWorkspaceType, UserType } from "@app/types/user";
+import type {
+  CellContext,
+  ColumnDef,
+  PaginationState,
+} from "@tanstack/react-table";
 import {
   DataTable,
   InputWithSave,
@@ -26,12 +31,7 @@ import {
   SearchInput,
   SliderToggle,
   Spinner,
-} from "@dust-tt/sparkle";
-import type {
-  CellContext,
-  ColumnDef,
-  PaginationState,
-} from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useCallback, useMemo, useState } from "react";
 
 interface SelfImprovingSkillsListSectionProps {
@@ -116,7 +116,7 @@ function getColumns(
               visual: editor.image,
               isRounded: true,
             }))
-          : [{ name: "Uday", visual: DUST_AVATAR_URL, isRounded: false }];
+          : [{ name: "Uday", visual: UDAY_AVATAR_URL, isRounded: false }];
         return (
           <DataTable.CellContent avatarStack={{ items, nbVisibleItems: 4 }} />
         );

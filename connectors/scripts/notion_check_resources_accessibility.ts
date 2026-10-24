@@ -164,7 +164,7 @@ makeScript(
 
     // D0: chunks go through the connectors storage facade (one module owns
     // the accessibility-check file format — the writer carries the
-    // dustInternal marker the Temporal reader validates).
+    // udayInternal marker the Temporal reader validates).
     const gcsPrefix = `notion-check-accessibility/${connectorId}/${name}/${Date.now()}`;
 
     // Upload chunks to storage and collect file paths

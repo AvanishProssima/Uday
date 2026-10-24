@@ -1,22 +1,22 @@
 const PROJECTS = {
-  app: "app-dust-tt",
-  poke: "poke-dust-tt",
+  app: "app-uday-tt",
+  poke: "poke-uday-tt",
 };
 
-const WORKERS_SUBDOMAIN = "dust-account.workers.dev";
+const WORKERS_SUBDOMAIN = "uday-account.workers.dev";
 
 export default {
   async fetch(request) {
     const url = new URL(request.url);
     // Expected formats:
-    //   branch--app.preview.dust.tt         → branch.app-dust-tt.pages.dev (Pages, legacy)
-    //   branch--app-worker.preview.dust.tt  → branch-app-dust-tt.dust-account.workers.dev (Workers preview alias)
-    const prefix = url.hostname.split(".preview.dust.tt")[0];
+    //   uday.prossimatech.com         → branch.app-uday-tt.pages.dev (Pages, legacy)
+    //   uday.prossimatech.com  → branch-app-uday-tt.uday-account.workers.dev (Workers preview alias)
+    const prefix = url.hostname.split(".uday.prossimatech.com")[0];
     const separatorIndex = prefix.lastIndexOf("--");
 
     if (separatorIndex === -1) {
       return new Response(
-        "Expected format: <branch>--<app|poke>.preview.dust.tt",
+        "Expected format: <branch>--<app|poke>.uday.prossimatech.com",
         { status: 400 }
       );
     }

@@ -37,7 +37,7 @@
 
 //   const frontDataSourcesById = frontDataSources.reduce(
 //     (acc, ds) => {
-//       acc[`${ds.dustAPIProjectId}-${ds.dustAPIDataSourceId}`] = ds;
+//       acc[`${ds.udayAPIProjectId}-${ds.udayAPIDataSourceId}`] = ds;
 //       return acc;
 //     },
 //     {} as Record<string, (typeof frontDataSources)[0]>
@@ -79,7 +79,7 @@
 
 //         await launchScrubDataSourceWorkflow({
 //           wId: "scrub_orphaned",
-//           dustAPIProjectId: `${coreDataSource.project}`,
+//           udayAPIProjectId: `${coreDataSource.project}`,
 //         });
 //       }
 //     }

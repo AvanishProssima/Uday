@@ -1,8 +1,8 @@
-import { PostMCPRequestsRequestQuerySchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import { streamingTag } from "@front-api/middlewares/streaming";
 import { validate } from "@front-api/middlewares/validator";
 import { streamMcpRequests } from "@front-api/routes/sse/v1/w/[wId]/mcp/requests";
+import { PostMCPRequestsRequestQuerySchema } from "@uday-tt/client";
 
 // Mounted at /api/v1/w/:wId/mcp/requests.
 const app = publicApiApp();
@@ -15,7 +15,7 @@ app.use("*", streamingTag);
  *   get:
  *     summary: Stream MCP tool requests for a workspace
  *     description: |
- *       [Documentation](https://docs.dust.tt/docs/client-side-mcp-server)
+ *       [Documentation](https://uday.prossimatech.com/docs/client-side-mcp-server)
  *       Server-Sent Events (SSE) endpoint that streams MCP tool requests for a workspace.
  *       This endpoint is used by client-side MCP servers to listen for tool requests in real-time.
  *       The connection will remain open and events will be sent as new tool requests are made.

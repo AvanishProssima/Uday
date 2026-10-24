@@ -45,7 +45,7 @@ export async function validateBotFrameworkToken(
     const { payload } = await jwtVerify(cleanToken, JWKS, {
       issuer: "https://api.botframework.com",
       audience: expectedAppId,
-      clockTolerance: "5 minutes", // Industry standard clock skew
+      clockTolerance: "5 minutes", // Inudayry standard clock skew
     });
 
     const verifiedPayload = payload as BotFrameworkClaims;

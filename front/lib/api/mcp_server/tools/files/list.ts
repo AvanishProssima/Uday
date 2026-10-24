@@ -1,7 +1,7 @@
-import { registerDustMcpTool } from "@app/lib/api/mcp_server/tools/register";
+import { registerUdayMcpTool } from "@app/lib/api/mcp_server/tools/register";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { mcpError, mcpJsonResponse } from "../response";
-import { getDustFileSystemForScope, scopedPrefixForScope } from "./context";
+import { getUdayFileSystemForScope, scopedPrefixForScope } from "./context";
 import { formatFileListOutput } from "./list_output";
 import { FILES_SCOPE_SCHEMA } from "./schemas";
 
@@ -12,7 +12,7 @@ const inputSchema = {
 };
 
 export function registerFilesListTool(server: McpServer) {
-  registerDustMcpTool(
+  registerUdayMcpTool(
     server,
     "files_list",
     {
@@ -23,7 +23,7 @@ export function registerFilesListTool(server: McpServer) {
       inputSchema,
     },
     async (auth, { scope }) => {
-      const fsResult = await getDustFileSystemForScope(auth, scope);
+      const fsResult = await getUdayFileSystemForScope(auth, scope);
       if (fsResult.isErr()) {
         return mcpError(fsResult.error);
       }

@@ -43,7 +43,7 @@ export const EXA_TOOLS_METADATA = [
   {
     name: "search_companies",
     description:
-      "Find a company, business, or startup by name, industry, or criteria using Exa's company directory. Looks up company profiles, identifies competitors, and surfaces firms matching a sector or market (e.g. 'French fintech startups', 'competitors of Notion').",
+      "Find a company, business, or startup by name, inudayry, or criteria using Exa's company directory. Looks up company profiles, identifies competitors, and surfaces firms matching a sector or market (e.g. 'French fintech startups', 'competitors of Notion').",
     schema: {
       query: z
         .string()

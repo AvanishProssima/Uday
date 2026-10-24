@@ -5,7 +5,7 @@ import {
   getFilePreviewMarkdownDirective,
 } from "@app/lib/markdown/file_preview";
 import { LightWorkspaceFactory } from "@app/tests/utils/LightWorkspaceFactory";
-import { DUST_FILE_ID_HEADER, frameContentType } from "@app/types/files";
+import { frameContentType, UDAY_FILE_ID_HEADER } from "@app/types/files";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -183,7 +183,7 @@ describe("getFilePreviewPlugin", () => {
     mockClientFetch.mockResolvedValue(
       new Response(null, {
         status: 200,
-        headers: { [DUST_FILE_ID_HEADER]: "fil_frame" },
+        headers: { [UDAY_FILE_ID_HEADER]: "fil_frame" },
       })
     );
 

@@ -6,7 +6,7 @@ import {
   processAndUpsertToDataSource,
 } from "@app/lib/api/files/upsert";
 import type { Authenticator } from "@app/lib/auth";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { FileResource } from "@app/lib/resources/file_resource";
 import { FileFactory } from "@app/tests/utils/FileFactory";
 import { createResourceTest } from "@app/tests/utils/generic_resource_tests";
@@ -115,7 +115,7 @@ describe("maybeUpsertFileAttachment", () => {
 
   it("generates snippets for pasted files without indexing them", async () => {
     const file = await FileFactory.create(auth, null, {
-      contentType: "text/vnd.dust.attachment.pasted",
+      contentType: "text/vnd.uday.attachment.pasted",
       fileName: "pasted-text-1_2026-06-22_10-00-00.txt",
       fileSize: 500,
       status: "ready",
@@ -144,7 +144,7 @@ describe("maybeUpsertFileAttachment", () => {
 
   it("generates missing snippets for pasted files already attached to a conversation", async () => {
     const file = await FileFactory.create(auth, null, {
-      contentType: "text/vnd.dust.attachment.pasted",
+      contentType: "text/vnd.uday.attachment.pasted",
       fileName: "pasted-text-2_2026-06-22_10-00-00.txt",
       fileSize: 500,
       status: "ready",
@@ -186,7 +186,7 @@ describe("maybeUpsertFileAttachment", () => {
 
     vi.mocked(processAndUpsertToDataSource).mockResolvedValue(
       new Err(
-        new DustError(
+        new UdayError(
           "invalid_csv_content",
           CSV_UNSUPPORTED_ENCODING_ERROR_MESSAGE
         )
@@ -217,7 +217,7 @@ describe("maybeUpsertFileAttachment", () => {
     });
 
     vi.mocked(processAndUpsertToDataSource).mockResolvedValue(
-      new Err(new DustError("internal_error", "Failed to generate snippet."))
+      new Err(new UdayError("internal_error", "Failed to generate snippet."))
     );
 
     const result = await maybeUpsertFileAttachment(auth, {

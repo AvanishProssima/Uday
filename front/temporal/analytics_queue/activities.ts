@@ -317,8 +317,8 @@ async function fetchRunUsagesForMessage(
     return [];
   }
 
-  const runResources = await RunResource.listByDustRunIds(auth, {
-    dustRunIds: agentMessage.runIds,
+  const runResources = await RunResource.listByUdayRunIds(auth, {
+    udayRunIds: agentMessage.runIds,
   });
   return RunResource.listRunUsagesForRuns(auth, {
     runs: runResources,
@@ -979,7 +979,7 @@ async function appendNegativeFeedbackTracesToLangfuseDataset({
   for (const feedback of negativeFeedbacks) {
     await addTraceToLangfuseDataset({
       datasetName,
-      dustTraceId: latestTraceId,
+      udayTraceId: latestTraceId,
       feedbackId: feedback.id,
       workspaceId,
       feedbackContent: feedback.content,

@@ -1,6 +1,6 @@
 use anyhow::Result;
 use clap::Parser;
-use dust::data_sources::qdrant::{QdrantClients, QdrantCluster};
+use uday::data_sources::qdrant::{QdrantClients, QdrantCluster};
 
 /// Read-only Qdrant smoke: list the collections of a cluster through the
 /// SAME authenticated gRPC client core-api uses (QDRANT_CLUSTER_0_URL +

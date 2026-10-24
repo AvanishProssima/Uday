@@ -54,7 +54,7 @@ export const Example: Story = {
       <div className="flex w-full max-w-4xl flex-col gap-6 p-2 @sm-conversation:gap-8 @md-conversation:gap-10">
         <ConversationMessageContainer messageType="me" type="user">
           <ConversationMessageAvatar
-            avatarUrl="https://dust.tt/static/droidavatar/Droid_Lime_1.jpg"
+            avatarUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_1.jpg"
             name="Edouard"
             type="user"
           />
@@ -70,7 +70,7 @@ export const Example: Story = {
         </ConversationMessageContainer>
         <ConversationMessageContainer messageType="user" type="user">
           <ConversationMessageAvatar
-            avatarUrl="https://dust.tt/static/droidavatar/Droid_Green_2.jpg"
+            avatarUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Green_2.jpg"
             name="Alex"
             type="user"
           />
@@ -85,7 +85,7 @@ export const Example: Story = {
         </ConversationMessageContainer>
         <ConversationMessageContainer messageType="me" type="user">
           <ConversationMessageAvatar
-            avatarUrl="https://dust.tt/static/droidavatar/Droid_Lime_1.jpg"
+            avatarUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_1.jpg"
             name="Edouard"
             type="user"
           />
@@ -116,7 +116,7 @@ export const Example: Story = {
         </ConversationMessageContainer>
         <ConversationMessageContainer messageType="user" type="user">
           <ConversationMessageAvatar
-            avatarUrl="https://dust.tt/static/droidavatar/Droid_Orange_4.jpg"
+            avatarUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Orange_4.jpg"
             name="Maya"
             type="user"
           />
@@ -146,7 +146,7 @@ export const Example: Story = {
 
         <ConversationMessageContainer messageType="agent" type="agent">
           <ConversationMessageAvatar
-            avatarUrl="https://dust.tt/static/droidavatar/Droid_Pink_3.jpg"
+            avatarUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg"
             name="@agent"
             type="agent"
           />
@@ -183,7 +183,7 @@ export const Example: Story = {
 
         <ConversationMessageContainer messageType="agent" type="agent">
           <ConversationMessageAvatar
-            avatarUrl="https://dust.tt/static/droidavatar/Droid_Pink_3.jpg"
+            avatarUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg"
             name="@agent"
             type="agent"
           />
@@ -214,7 +214,7 @@ export const Example: Story = {
 
         <ConversationMessageContainer messageType="agent" type="agent">
           <ConversationMessageAvatar
-            avatarUrl="https://dust.tt/static/droidavatar/Droid_Pink_3.jpg"
+            avatarUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg"
             name="@agent"
             type="agent"
           />

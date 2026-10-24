@@ -1,11 +1,11 @@
 use anyhow::{anyhow, Result};
 use clap::Parser;
-use dust::{
+use tracing::debug;
+use uday::{
     databases::{database::SqlDialect, remote_databases::remote_database::get_remote_database},
     project::Project,
     stores::{postgres, store},
 };
-use tracing::debug;
 
 #[derive(Parser)]
 #[command(
@@ -27,7 +27,7 @@ struct Args {
 #[tokio::main]
 async fn main() -> Result<()> {
     // TLSes to the remote DB - see the provider note in oauth.rs.
-    dust::install_default_tls_provider();
+    uday::install_default_tls_provider();
 
     tracing_subscriber::fmt::init();
 
@@ -97,7 +97,7 @@ async fn main() -> Result<()> {
             };
 
             let dialect_name = match remote_db.dialect() {
-                SqlDialect::DustSqlite => "DustSqlite",
+                SqlDialect::UdaySqlite => "UdaySqlite",
                 SqlDialect::Snowflake => "Snowflake",
                 SqlDialect::Bigquery => "BigQuery",
             };

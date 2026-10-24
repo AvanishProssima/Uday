@@ -24,8 +24,8 @@ import type {
 } from "@app/lib/api/llm/types/options";
 import { emitTokenUsageMetrics } from "@app/lib/api/llm/usage_metrics";
 import type { Authenticator } from "@app/lib/auth";
-import type { DustBatchEndpointConstructor } from "@app/lib/llms/batch/dust_batch_endpoint";
-import type { DustStreamEndpointConstructor } from "@app/lib/llms/stream/dust_stream_endpoint";
+import type { UdayBatchEndpointConstructor } from "@app/lib/llms/batch/uday_batch_endpoint";
+import type { UdayStreamEndpointConstructor } from "@app/lib/llms/stream/uday_stream_endpoint";
 import type { RunUsageType } from "@app/lib/resources/run_resource";
 import { RunResource } from "@app/lib/resources/run_resource";
 import { getStatsDClient } from "@app/lib/utils/statsd";
@@ -47,10 +47,10 @@ import startCase from "lodash/startCase";
 
 export abstract class LLM<
   TEndpoint extends
-    | DustStreamEndpointConstructor
-    | DustBatchEndpointConstructor =
-    | DustStreamEndpointConstructor
-    | DustBatchEndpointConstructor,
+    | UdayStreamEndpointConstructor
+    | UdayBatchEndpointConstructor =
+    | UdayStreamEndpointConstructor
+    | UdayBatchEndpointConstructor,
   TPayload = unknown,
 > {
   protected modelId: ModelIdType;
@@ -170,7 +170,7 @@ export abstract class LLM<
     this.generation.updateTrace({
       name: startCase(this.context.operationType),
       metadata: {
-        dustTraceId: this.traceId,
+        udayTraceId: this.traceId,
         // Prompt-cache diagnostics: the previous response id we threaded into this
         // request (the current one is added below from the `interaction_id` event).
         ...(previousMessageId && { previousMessageId }),
@@ -353,9 +353,9 @@ export abstract class LLM<
 
         const run = await RunResource.makeNew({
           appId: null,
-          dustRunId: this.traceId,
+          udayRunId: this.traceId,
           runType: "deploy",
-          // Assumption made that this class exclusively uses Dust credentials.
+          // Assumption made that this class exclusively uses Uday credentials.
           useWorkspaceCredentials: false,
           workspaceId: this.authenticator.getNonNullableWorkspace().id,
         });
@@ -545,7 +545,7 @@ export abstract class LLM<
 
       const run = await RunResource.makeNew({
         appId: null,
-        dustRunId: traceId,
+        udayRunId: traceId,
         runType: "deploy",
         useWorkspaceCredentials: false,
         workspaceId: this.authenticator.getNonNullableWorkspace().id,
@@ -563,7 +563,7 @@ export abstract class LLM<
         }
       }
 
-      enrichedResults.set(customId, { events, dustRunId: traceId });
+      enrichedResults.set(customId, { events, udayRunId: traceId });
     }
 
     return enrichedResults;
@@ -595,7 +595,7 @@ export abstract class LLM<
 
       generation.updateTrace({
         metadata: {
-          dustTraceId: traceId,
+          udayTraceId: traceId,
           batchCustomId: customId,
           ...(this.authenticator.user()?.sId && {
             actualUserId: this.authenticator.user()!.sId,

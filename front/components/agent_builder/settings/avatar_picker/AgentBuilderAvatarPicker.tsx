@@ -2,6 +2,7 @@ import AgentBuilderCustomUpload from "@app/components/agent_builder/settings/ava
 import AgentBuilderEmojiPicker from "@app/components/agent_builder/settings/avatar_picker/AgentBuilderEmojiPicker";
 import type { AvatarPickerTabElement } from "@app/components/agent_builder/settings/avatar_picker/types";
 import type { WorkspaceType } from "@app/types/user";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import {
   Avatar,
   FaceSmile,
@@ -17,8 +18,7 @@ import {
   TabsList,
   TabsTrigger,
   Upload01,
-} from "@dust-tt/sparkle";
-import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import { useMemo, useRef, useState } from "react";
 

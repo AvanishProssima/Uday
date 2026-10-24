@@ -1,7 +1,7 @@
 use anyhow::{anyhow, Context, Error, Result};
-use dust::data_sources::data_source::{DataSource, DocumentVersion};
-use dust::stores::{db::DbPool, postgres, store};
 use tokio_postgres::Row;
+use uday::data_sources::data_source::{DataSource, DocumentVersion};
+use uday::stores::{db::DbPool, postgres, store};
 
 use futures::prelude::*;
 use futures::{StreamExt, TryStreamExt};

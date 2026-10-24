@@ -2,8 +2,8 @@ import { PokeColumnSortableHeader } from "@app/components/poke/PokeColumnSortabl
 import type { PokeProjectKnowledgeFromConnectorItem } from "@app/lib/api/poke/projects";
 import { formatTimestampToFriendlyDate } from "@app/lib/utils";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Chip, LinkWrapper, Tooltip } from "@dust-tt/sparkle";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Chip, LinkWrapper, Tooltip } from "@uday-tt/sparkle";
 
 function sourceCell(
   item: PokeProjectKnowledgeFromConnectorItem,

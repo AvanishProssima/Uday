@@ -2,8 +2,8 @@ import { PokeColumnSortableHeader } from "@app/components/poke/PokeColumnSortabl
 import { formatTimestampToFriendlyDate } from "@app/lib/utils";
 import type { PodTaskType } from "@app/types/project_task";
 import type { WorkspaceType } from "@app/types/user";
-import { Chip, LinkWrapper, Tooltip } from "@dust-tt/sparkle";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Chip, LinkWrapper, Tooltip } from "@uday-tt/sparkle";
 
 function statusChip(task: PodTaskType) {
   switch (task.status) {

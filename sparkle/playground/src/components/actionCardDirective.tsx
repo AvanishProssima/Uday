@@ -2,12 +2,12 @@ import React from "react";
 import type { Node } from "unist";
 import { visit } from "unist-util-visit";
 
-import { Avatar } from "@dust-tt/sparkle/components/Avatar";
+import { Avatar } from "@uday-tt/sparkle/components/Avatar";
 import {
   CardVariantType,
   CARD_VARIANTS,
-} from "@dust-tt/sparkle/components/Card";
-import * as PlatformLogos from "@dust-tt/sparkle/logo/platforms";
+} from "@uday-tt/sparkle/components/Card";
+import * as PlatformLogos from "@uday-tt/sparkle/logo/platforms";
 
 const ACTION_CARD_STATES = [
   "active",

@@ -42,9 +42,9 @@ describe("isTextBasedStorageContentType", () => {
     expect(isTextBasedStorageContentType("image/svg+xml")).toBe(true);
   });
 
-  it("classifies the Dust Frame content type as text", () => {
+  it("classifies the Uday Frame content type as text", () => {
     expect(isTextBasedStorageContentType(frameContentType)).toBe(true);
-    expect(isTextBasedStorageContentType("application/vnd.dust.frame")).toBe(
+    expect(isTextBasedStorageContentType("application/vnd.uday.frame")).toBe(
       true
     );
   });

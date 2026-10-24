@@ -5,7 +5,7 @@ import {
   ObservabilityPeriodSelector,
 } from "@app/components/observability/SharedObservabilityFilterSelector";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@dust-tt/sparkle";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 type InsightsSubTab = "analytics" | "feedback";

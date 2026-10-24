@@ -25,9 +25,9 @@ import {
 } from "@app/lib/models/agent/agent";
 import { AgentDataRetentionModel } from "@app/lib/models/agent/agent_data_retention";
 import { TagAgentModel } from "@app/lib/models/agent/tag_agent";
-import { DustAppSecretModel } from "@app/lib/models/dust_app_secret";
 import { MembershipInvitationModel } from "@app/lib/models/membership_invitation";
 import { SubscriptionModel } from "@app/lib/models/plan";
+import { UdayAppSecretModel } from "@app/lib/models/uday_app_secret";
 import { AgentMemoryResource } from "@app/lib/resources/agent_memory_resource";
 import { AgentSuggestionResource } from "@app/lib/resources/agent_suggestion_resource";
 import { AppResource } from "@app/lib/resources/app_resource";
@@ -467,7 +467,7 @@ export async function deleteAppsActivity({
   });
 }
 
-export async function deleteRunOnDustAppsActivity({
+export async function deleteRunOnUdayAppsActivity({
   workspaceId,
 }: {
   workspaceId: string;
@@ -508,8 +508,8 @@ export async function deleteRunOnDustAppsActivity({
       runs,
       async (run, idx) => {
         const res = await coreAPI.deleteRun({
-          projectId: run.app.dustAPIProjectId,
-          runId: run.dustRunId,
+          projectId: run.app.udayAPIProjectId,
+          runId: run.udayRunId,
         });
         if (res.isErr()) {
           throw new Error(`Error deleting Run from Core: ${res.error.message}`);
@@ -815,7 +815,7 @@ export async function deleteWorkspaceActivity({
   });
   await ExtensionConfigurationResource.deleteForWorkspace(auth, {});
   await ProviderCredentialResource.deleteAllForWorkspace(auth);
-  await DustAppSecretModel.destroy({
+  await UdayAppSecretModel.destroy({
     where: {
       workspaceId: workspace.id,
     },

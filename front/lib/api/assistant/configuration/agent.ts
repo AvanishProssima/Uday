@@ -20,7 +20,7 @@ import {
 import config from "@app/lib/api/config";
 import { Authenticator } from "@app/lib/auth";
 import { isRemoteDatabase } from "@app/lib/data_sources";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { getModelsForAuth } from "@app/lib/model_tiers/enabled_models";
 import { AgentDataSourceConfigurationModel } from "@app/lib/models/agent/actions/data_sources";
 import {
@@ -77,7 +77,7 @@ import { CoreAPI } from "@app/types/core/core_api";
 import type { ModelId } from "@app/types/shared/model_id";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import { normalizeAsInternalDustError } from "@app/types/shared/utils/error_utils";
+import { normalizeAsInternalUdayError } from "@app/types/shared/utils/error_utils";
 import { removeNulls } from "@app/types/shared/utils/general";
 import type { TagType } from "@app/types/tag";
 import type { UserType } from "@app/types/user";
@@ -147,7 +147,7 @@ export async function createPendingAgentConfiguration(
     });
     await auth.refresh({ transaction: t });
     if (!group.canWrite(auth)) {
-      throw new DustError(
+      throw new UdayError(
         "unauthorized",
         "User does not have write permission for the agent editors group."
       );
@@ -483,10 +483,10 @@ export async function resolveAgentConfigurationIdByName(
     normalizedAgentName === "uday" ||
     normalizedAgentName === "uday agent" ||
     // Legacy aliases kept so pre-rebrand MCP clients keep resolving.
-    normalizedAgentName === "dust" ||
-    normalizedAgentName === "dust agent"
+    normalizedAgentName === "uday" ||
+    normalizedAgentName === "uday agent"
   ) {
-    return GLOBAL_AGENTS_SID.DUST;
+    return GLOBAL_AGENTS_SID.UDAY;
   }
 
   const workspaceMatches = await searchAgentConfigurationsByName(
@@ -889,7 +889,7 @@ export async function createAgentConfiguration(
               },
               `Error setting members to agent ${existingAgent.sId}: You are not authorized to manage the editors of this agent`
             );
-            throw new DustError(
+            throw new UdayError(
               "unauthorized",
               "You are not authorized to manage the editors of this agent"
             );
@@ -1017,7 +1017,7 @@ export async function createAgentConfiguration(
     if (error instanceof SyntaxError) {
       return new Err(new Error(error.message));
     }
-    if (error instanceof DustError) {
+    if (error instanceof UdayError) {
       return new Err(error);
     }
     if (error instanceof Error) {
@@ -1142,7 +1142,7 @@ export async function createGenericAgentConfiguration(
       tables: null,
       childAgentId: null,
       additionalConfiguration: {},
-      dustAppConfiguration: null,
+      udayAppConfiguration: null,
       timeFrame: null,
       jsonSchema: null,
     } as ServerSideMCPServerConfigurationType,
@@ -1175,7 +1175,7 @@ export async function createGenericAgentConfiguration(
         tables: null,
         childAgentId: null,
         additionalConfiguration: {},
-        dustAppConfiguration: null,
+        udayAppConfiguration: null,
         timeFrame: null,
         jsonSchema: null,
       } as ServerSideMCPServerConfigurationType,
@@ -1216,8 +1216,8 @@ export async function createGenericAgentConfiguration(
     }
 
     const tablesRes = await coreAPI.getTables({
-      projectId: dsView.dataSource.dustAPIProjectId,
-      dataSourceId: dsView.dataSource.dustAPIDataSourceId,
+      projectId: dsView.dataSource.udayAPIProjectId,
+      dataSourceId: dsView.dataSource.udayAPIDataSourceId,
       viewFilter: dsView.toViewFilter(),
     });
 
@@ -1257,7 +1257,7 @@ export async function createGenericAgentConfiguration(
           tables: tableConfigs,
           childAgentId: null,
           additionalConfiguration: {},
-          dustAppConfiguration: null,
+          udayAppConfiguration: null,
           timeFrame: null,
           jsonSchema: null,
         } as ServerSideMCPServerConfigurationType,
@@ -1328,7 +1328,7 @@ export async function createGenericAgentConfiguration(
       tables: null,
       childAgentId: subAgentConfiguration.sId,
       additionalConfiguration: {},
-      dustAppConfiguration: null,
+      udayAppConfiguration: null,
       timeFrame: null,
       jsonSchema: null,
     } as ServerSideMCPServerConfigurationType,
@@ -1462,7 +1462,7 @@ export async function restoreAgentConfiguration(
 ): Promise<
   Result<
     { restored: boolean },
-    DustError<"name_conflict" | "internal_error" | "unauthorized">
+    UdayError<"name_conflict" | "internal_error" | "unauthorized">
   >
 > {
   const owner = auth.getNonNullableWorkspace();
@@ -1477,12 +1477,12 @@ export async function restoreAgentConfiguration(
   });
   if (!latestConfig) {
     return new Err(
-      new DustError("internal_error", "Could not find agent configuration")
+      new UdayError("internal_error", "Could not find agent configuration")
     );
   }
   if (latestConfig.status !== "archived") {
     return new Err(
-      new DustError("internal_error", "Agent configuration is not archived")
+      new UdayError("internal_error", "Agent configuration is not archived")
     );
   }
 
@@ -1491,7 +1491,7 @@ export async function restoreAgentConfiguration(
     const { canPublish, message } = await canPublishAgent(auth);
     if (!canPublish) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           message ?? "Publishing agents is restricted."
         )
@@ -1510,7 +1510,7 @@ export async function restoreAgentConfiguration(
   });
   if (existingActive) {
     return new Err(
-      new DustError(
+      new UdayError(
         "name_conflict",
         `Cannot restore: an active agent named "${latestConfig.name}" already exists.`
       )
@@ -1814,7 +1814,7 @@ export async function updateAgentPermissions(
 ): Promise<
   Result<
     undefined,
-    DustError<
+    UdayError<
       | "group_not_found"
       | "internal_error"
       | "unauthorized"
@@ -1841,7 +1841,7 @@ export async function updateAgentPermissions(
         // Check authorization for agent_editors groups (allowing members and admins)
         if (!editorGroupRes.value.canAdministrate(auth)) {
           return new Err(
-            new DustError(
+            new UdayError(
               "unauthorized",
               "Only admins or group editors can add group members"
             )
@@ -1860,7 +1860,7 @@ export async function updateAgentPermissions(
         // Check authorization for agent_editors groups (allowing members and admins)
         if (!editorGroupRes.value.canAdministrate(auth)) {
           return new Err(
-            new DustError(
+            new UdayError(
               "unauthorized",
               "Only admins or group editors can remove group members"
             )
@@ -1894,7 +1894,7 @@ export async function updateAgentPermissions(
         });
 
       if (triggersToDisable.isErr()) {
-        return new Err(normalizeAsInternalDustError(triggersToDisable.error));
+        return new Err(normalizeAsInternalUdayError(triggersToDisable.error));
       }
       for (const trigger of triggersToDisable.value) {
         const disableResult = await trigger.disable(auth);
@@ -1915,7 +1915,7 @@ export async function updateAgentPermissions(
     return new Ok(undefined);
   } catch (error) {
     // Catch errors thrown from within the transaction
-    return new Err(normalizeAsInternalDustError(error));
+    return new Err(normalizeAsInternalUdayError(error));
   }
 }
 

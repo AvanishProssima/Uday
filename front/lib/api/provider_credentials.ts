@@ -48,28 +48,28 @@ export async function getLlmCredentials(
   const env = (key: string) =>
     EnvironmentConfig.getOptionalEnvVariable(key) ?? "";
 
-  const DUST_MANAGED_BYOK_PROVIDERS_API_KEYS: Record<
+  const UDAY_MANAGED_BYOK_PROVIDERS_API_KEYS: Record<
     ProviderCredentialKey,
     string
   > = {
-    ANTHROPIC_API_KEY: env("DUST_MANAGED_ANTHROPIC_API_KEY"),
-    OPENAI_API_KEY: env("DUST_MANAGED_OPENAI_API_KEY"),
-    GOOGLE_AI_STUDIO_API_KEY: env("DUST_MANAGED_GOOGLE_AI_STUDIO_API_KEY"),
-    DEEPSEEK_API_KEY: env("DUST_MANAGED_DEEPSEEK_API_KEY"),
+    ANTHROPIC_API_KEY: env("UDAY_MANAGED_ANTHROPIC_API_KEY"),
+    OPENAI_API_KEY: env("UDAY_MANAGED_OPENAI_API_KEY"),
+    GOOGLE_AI_STUDIO_API_KEY: env("UDAY_MANAGED_GOOGLE_AI_STUDIO_API_KEY"),
+    DEEPSEEK_API_KEY: env("UDAY_MANAGED_DEEPSEEK_API_KEY"),
   };
 
-  const DUST_MANAGED_OTHER_PROVIDERS_API_KEYS = {
-    AZURE_OPENAI_API_KEY: env("DUST_MANAGED_AZURE_OPENAI_API_KEY"),
-    AZURE_OPENAI_ENDPOINT: env("DUST_MANAGED_AZURE_OPENAI_ENDPOINT"),
-    MISTRAL_API_KEY: env("DUST_MANAGED_MISTRAL_API_KEY"),
-    TEXTSYNTH_API_KEY: env("DUST_MANAGED_TEXTSYNTH_API_KEY"),
-    GOOGLE_AI_STUDIO_API_KEY: env("DUST_MANAGED_GOOGLE_AI_STUDIO_API_KEY"),
-    DEEPSEEK_API_KEY: env("DUST_MANAGED_DEEPSEEK_API_KEY"),
-    FIREWORKS_API_KEY: env("DUST_MANAGED_FIREWORKS_API_KEY"),
-    XAI_API_KEY: env("DUST_MANAGED_XAI_API_KEY"),
+  const UDAY_MANAGED_OTHER_PROVIDERS_API_KEYS = {
+    AZURE_OPENAI_API_KEY: env("UDAY_MANAGED_AZURE_OPENAI_API_KEY"),
+    AZURE_OPENAI_ENDPOINT: env("UDAY_MANAGED_AZURE_OPENAI_ENDPOINT"),
+    MISTRAL_API_KEY: env("UDAY_MANAGED_MISTRAL_API_KEY"),
+    TEXTSYNTH_API_KEY: env("UDAY_MANAGED_TEXTSYNTH_API_KEY"),
+    GOOGLE_AI_STUDIO_API_KEY: env("UDAY_MANAGED_GOOGLE_AI_STUDIO_API_KEY"),
+    DEEPSEEK_API_KEY: env("UDAY_MANAGED_DEEPSEEK_API_KEY"),
+    FIREWORKS_API_KEY: env("UDAY_MANAGED_FIREWORKS_API_KEY"),
+    XAI_API_KEY: env("UDAY_MANAGED_XAI_API_KEY"),
     // LiteLLM proxy master key. BYOK stays untouched: LiteLLM uses a single
     // proxy master key (not per-workspace), so it is injected from env.
-    LITELLM_API_KEY: env("DUST_MANAGED_LITELLM_API_KEY"),
+    LITELLM_API_KEY: env("UDAY_MANAGED_LITELLM_API_KEY"),
   };
 
   // Safer to always point to the same hosting region while we handle US first,
@@ -77,24 +77,24 @@ export async function getLlmCredentials(
   const BASE_VARIABLES = {
     OPENAI_USE_EU_ENDPOINT:
       config.getRegion() === "europe-west1" ? "true" : "false",
-    OPENAI_BASE_URL: env("DUST_MANAGED_OPENAI_BASE_URL"),
+    OPENAI_BASE_URL: env("UDAY_MANAGED_OPENAI_BASE_URL"),
     AGENT_PLATFORM_PROJECT_ID: config.getVertexAiProjectId(),
   };
 
   if (!plan.isByok) {
     return {
       ...BASE_VARIABLES,
-      ...DUST_MANAGED_OTHER_PROVIDERS_API_KEYS,
-      ...DUST_MANAGED_BYOK_PROVIDERS_API_KEYS,
+      ...UDAY_MANAGED_OTHER_PROVIDERS_API_KEYS,
+      ...UDAY_MANAGED_BYOK_PROVIDERS_API_KEYS,
     };
   }
 
   const featureFlags = await getFeatureFlags(auth);
 
-  if (featureFlags.includes("use_dust_keys")) {
+  if (featureFlags.includes("use_uday_keys")) {
     return {
       ...BASE_VARIABLES,
-      ...DUST_MANAGED_BYOK_PROVIDERS_API_KEYS,
+      ...UDAY_MANAGED_BYOK_PROVIDERS_API_KEYS,
     };
   }
 
@@ -117,10 +117,10 @@ export async function getLlmCredentials(
     return shouldUseByokKeys
       ? {
           ...BASE_VARIABLES,
-          ...DUST_MANAGED_BYOK_PROVIDERS_API_KEYS,
+          ...UDAY_MANAGED_BYOK_PROVIDERS_API_KEYS,
           ...healthyCredentials,
         }
-      : { ...BASE_VARIABLES, ...DUST_MANAGED_BYOK_PROVIDERS_API_KEYS };
+      : { ...BASE_VARIABLES, ...UDAY_MANAGED_BYOK_PROVIDERS_API_KEYS };
   }
 
   const credentials = mapOauthCredentialsToLlmCredentials(

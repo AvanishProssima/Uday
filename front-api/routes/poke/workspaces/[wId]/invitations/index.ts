@@ -28,7 +28,7 @@ app.delete(
     const owner = auth.getNonNullableWorkspace();
     const { email } = ctx.req.valid("json");
 
-    // !! this is ok because we're in Poke as dust super user, do not copy paste
+    // !! this is ok because we're in Poke as uday super user, do not copy paste
     // this mindlessly !!
     const workspaceAdminAuth = await Authenticator.internalAdminForWorkspace(
       owner.sId

@@ -113,12 +113,12 @@ export const GroupKindCodec = z.enum([
   "provisioned",
 ]);
 
-const DustGroupIdsHeader = "X-Dust-Group-Ids";
+const UdayGroupIdsHeader = "X-Uday-Group-Ids";
 
 export function getGroupIdsFromHeaders(
   headers: Record<string, string | string[] | undefined>
 ): string[] | undefined {
-  const groupIds = headers[DustGroupIdsHeader.toLowerCase()];
+  const groupIds = headers[UdayGroupIdsHeader.toLowerCase()];
   if (typeof groupIds === "string" && groupIds.trim().length > 0) {
     return groupIds.split(",").map((id) => id.trim());
   } else {
@@ -132,16 +132,16 @@ export function getHeaderFromGroupIds(groupIds: string[] | undefined) {
   }
 
   return {
-    [DustGroupIdsHeader]: groupIds.join(","),
+    [UdayGroupIdsHeader]: groupIds.join(","),
   };
 }
 
-const DustRoleHeader = "X-Dust-Role";
+const UdayRoleHeader = "X-Uday-Role";
 
 export function getRoleFromHeaders(
   headers: Record<string, string | string[] | undefined>
 ): RoleType | undefined {
-  let role = headers[DustRoleHeader.toLowerCase()];
+  let role = headers[UdayRoleHeader.toLowerCase()];
   if (typeof role === "string") {
     role = role.trim();
     if (role.length > 0 && isRoleType(role)) {
@@ -159,7 +159,7 @@ export function getHeaderFromRole(role: RoleType | undefined) {
     return undefined;
   }
   return {
-    [DustRoleHeader]: role,
+    [UdayRoleHeader]: role,
   };
 }
 

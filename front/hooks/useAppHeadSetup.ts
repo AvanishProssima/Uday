@@ -26,7 +26,7 @@ export function useAppHeadSetup() {
     // Favicon
     appendLink({ rel: "icon", type: "image/png", href: faviconPath });
 
-    // Apple touch icons (?v=2: AppIcon files swapped from Dust to Uday marks;
+    // Apple touch icons (?v=2: AppIcon files swapped from Uday to Uday marks;
     // /static is immutable-cached, so the version busts stale entries)
     for (const size of APPLE_TOUCH_ICON_SIZES) {
       const href = size

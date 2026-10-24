@@ -36,7 +36,7 @@ export async function getDataSourceFolders({
   const filter: CoreAPINodesSearchFilter = {
     data_source_views: [
       {
-        data_source_id: dataSourceCoreIds.dustAPIDataSourceId,
+        data_source_id: dataSourceCoreIds.udayAPIDataSourceId,
         // Only paginate through data source nodes.
         search_scope: "nodes_titles",
         // Leaving empty to get all folders.

@@ -1,6 +1,6 @@
 import assert from "node:assert";
 
-import { DUST_MARKUP_PERCENT } from "@app/lib/api/assistant/token_pricing";
+import { UDAY_MARKUP_PERCENT } from "@app/lib/api/assistant/token_pricing";
 import { USAGE_ORIGINS_CLASSIFICATION } from "@app/lib/api/programmatic_usage/common";
 import {
   hasReachedDailyUsageCap,
@@ -333,10 +333,10 @@ export function computeCreditAlertThresholdKey(
 export async function trackProgrammaticCost(
   auth: Authenticator,
   {
-    dustRunIds,
+    udayRunIds,
     userMessageOrigin,
   }: {
-    dustRunIds: string[];
+    udayRunIds: string[];
     userMessageOrigin: UserMessageOrigin;
   },
   parentLogger?: Logger
@@ -356,14 +356,14 @@ export async function trackProgrammaticCost(
   }
 
   // Retrieve all runs for the given run ids.
-  const runs = await RunResource.listByDustRunIds(auth, { dustRunIds });
+  const runs = await RunResource.listByUdayRunIds(auth, { udayRunIds });
 
   // Compute the token usage for each run.
   const runUsages = await RunResource.listRunUsagesForRuns(auth, { runs });
 
   // There is a race condition where the run is not created before we emit the event.
-  if (runUsages.length === 0 && dustRunIds.length > 0) {
-    logger.error({ dustRunIds }, "No run usages found for the given run ids");
+  if (runUsages.length === 0 && udayRunIds.length > 0) {
+    logger.error({ udayRunIds }, "No run usages found for the given run ids");
   }
 
   // Compute the price for all the runs.
@@ -373,7 +373,7 @@ export async function trackProgrammaticCost(
   );
 
   const costWithMarkupMicroUsd = Math.ceil(
-    runsCostMicroUsd * (1 + DUST_MARKUP_PERCENT / 100)
+    runsCostMicroUsd * (1 + UDAY_MARKUP_PERCENT / 100)
   );
   const { totalConsumedMicroUsd, totalInitialMicroUsd, activeCredits } =
     await decreaseProgrammaticCredits(

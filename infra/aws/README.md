@@ -45,13 +45,13 @@ infra/aws/
   WorkOS dashboard change).
 - Hostnames are single-sourced in `ecs_app.tf`: `local.app_hostname` (SPA)
   and `local.public_urls` — the rename is a one-local change plus the SPA
-  rebuild (`NEXT_PUBLIC_DUST_APP_URL` is baked into the bundle via
+  rebuild (`NEXT_PUBLIC_UDAY_APP_URL` is baked into the bundle via
   `.github/configs/us-central1/.env.prossima`).
 
 ## Why in-repo
 
 The AWS Terraform lives in this app monorepo (`infra/aws/`) rather than a
-separate `dust-aws-infra` workspace. The decision, rationale, and revisit
+separate `uday-aws-infra` workspace. The decision, rationale, and revisit
 trigger are recorded in [ADR-001](../../Production%20Grade/ADR-001-aws-infra-in-monorepo.md).
 Short version: the downstream phases (B2/B3/B4) already stack on `infra/aws/`,
 and one repo gives a single CI/PR flow; separation is deferred until
@@ -62,7 +62,7 @@ multi-account or regulated-environment isolation forces it.
 `ecr.tf` provisions the image registry that B4's `build-aws.yml` pushes to and
 Phase D's ECS tasks pull from.
 
-- **10 repositories** under `dust/*`: `front-api`, `front-workers`, `core`,
+- **10 repositories** under `uday/*`: `front-api`, `front-workers`, `core`,
   `connectors`, `oauth`, `egress-proxy`, `litellm`, `tika`, `web-session`,
   `datadog-agent` (the DBM thin build, spec #283). SSE-KMS with the foundation
   CMK; account-wide scan-on-push at **BASIC** (Oct 2026 #269: ENHANCED's
@@ -286,12 +286,12 @@ PGPASSWORD="$MASTER_PW" psql -X -v ON_ERROR_STOP=1 \
 #    because RDS has force_ssl=1). This mirrors prod .env, which carries no
 #    sslmode either:
 PW="$PROSSIMA_APP_PASSWORD"   # set in step 3
-FRONT_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:15432/dust_front" \
+FRONT_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:15432/uday_front" \
   npm -w front run migration:apply
-CONNECTORS_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:15432/dust_connectors" \
+CONNECTORS_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:15432/uday_connectors" \
   npm -w connectors run migration:apply
-CORE_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:15432/dust_api" \
-OAUTH_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:15432/dust_oauth" \
+CORE_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:15432/uday_api" \
+OAUTH_DATABASE_URI="postgresql://prossima_app:${PW}@localhost:15432/uday_oauth" \
   ( cd core && cargo run --bin init_db )
 # then verify: SHOW ssl = on; tables present in each DB.
 # NOTE: the runner prints failed psql command lines INCLUDING the password —
@@ -507,14 +507,14 @@ curl -fsSI "https://assets.prossimatech.com/files/w/<ws>/<file>/public"
 
 | Purpose | Env var | Front access |
 |---|---|---|
-| uploads | `DUST_UPLOAD_BUCKET` | CRUD |
-| private-uploads | `DUST_PRIVATE_UPLOADS_BUCKET` | CRUD |
-| upsert-queue | `DUST_UPSERT_QUEUE_BUCKET` | CRUD |
-| data-sources | `DUST_DATA_SOURCES_BUCKET` | CRUD |
-| webhook-requests | `DUST_WEBHOOK_REQUESTS_BUCKET` | CRUD |
-| llm-traces | `DUST_LLM_TRACES_BUCKET` | CRUD |
-| poke-user-config | `DUST_POKE_USER_CONFIG_BUCKET` | CRUD |
-| tables | `DUST_TABLES_BUCKET` | CRUD |
+| uploads | `UDAY_UPLOAD_BUCKET` | CRUD |
+| private-uploads | `UDAY_PRIVATE_UPLOADS_BUCKET` | CRUD |
+| upsert-queue | `UDAY_UPSERT_QUEUE_BUCKET` | CRUD |
+| data-sources | `UDAY_DATA_SOURCES_BUCKET` | CRUD |
+| webhook-requests | `UDAY_WEBHOOK_REQUESTS_BUCKET` | CRUD |
+| llm-traces | `UDAY_LLM_TRACES_BUCKET` | CRUD |
+| poke-user-config | `UDAY_POKE_USER_CONFIG_BUCKET` | CRUD |
+| tables | `UDAY_TABLES_BUCKET` | CRUD |
 | egress-policy | `EGRESS_PROXY_POLICY_BUCKET` | **read-only** (front only reads it — `getEgressPolicyBucket`; egress-proxy/E6 owns writes) |
 
 Version growth is bounded (#64): **noncurrent versions expire after 30 days**
@@ -540,9 +540,9 @@ for b in $(terraform output -json app_bucket_names | jq -r '.[]'); do
 done
 ```
 
-Then set the 8 `DUST_*_BUCKET` env vars from `app_bucket_names` (paired with
+Then set the 8 `UDAY_*_BUCKET` env vars from `app_bucket_names` (paired with
 `app_bucket_env_vars` for the names), flip `STORAGE_BACKEND=s3`, and run the
-multi-bucket smoke (`DUST_TEST_STORAGE_BUCKETS=...`, the #49 matrix) — the
+multi-bucket smoke (`UDAY_TEST_STORAGE_BUCKETS=...`, the #49 matrix) — the
 issue #12 DoD.
 
 ### Teardown (break-glass)
@@ -1888,7 +1888,7 @@ are F2/F3 levers.
 
 What exists: the **litellm** ECS service (`ecs_app.tf` §7d) — an internal-only
 Fargate task (512/1024, X86_64) on the reused cluster running the thin ECR
-image `dust/litellm` (pinned upstream digest + the baked
+image `uday/litellm` (pinned upstream digest + the baked
 `litellm/config.yaml` with the 11 B2-verified ap-southeast-2 aliases), port
 4000, behind Cloud Map **`litellm.prossima.internal`**, container health via
 the proxy's own `/health/liveliness` (python urllib — curl is not guaranteed
@@ -1900,7 +1900,7 @@ a native foundation model; if a future alias uses a cross-region inference
 profile, its ARN class must be added to the role policy). Caller auth is the
 proxy master key, held in the **litellm Secrets-Manager family**
 (`prossima-prod-secret-litellm`, key `LITELLM_MASTER_KEY`) and injected into
-the front family as `DUST_MANAGED_LITELLM_API_KEY` — **one source value**
+the front family as `UDAY_MANAGED_LITELLM_API_KEY` — **one source value**
 (`LITELLM_MASTER_KEY=` in `.env.aws-prod-d2.local`) feeds both payloads, so
 rotation is single-point. The front family env carries
 `LITELLM_BASE_URL=http://litellm.prossima.internal:4000/v1` +
@@ -1937,8 +1937,8 @@ passes).
 
 ### Runbook (every apply is a saved-plan targeted apply; assume-role per command)
 
-Prereq: the D5 PR is MERGED and `build-aws` has rebuilt `dust/front-api` +
-`dust/front-workers` (the images carrying the 11 registrations) — check
+Prereq: the D5 PR is MERGED and `build-aws` has rebuilt `uday/front-api` +
+`uday/front-workers` (the images carrying the 11 registrations) — check
 `gh run watch` on the merge commit's Build & Push run (8/8). Stages A/B may
 run before or after the merge; **stage C only after it**.
 
@@ -2104,7 +2104,7 @@ The browser-session sidecar family (`prossima-prod-web-session`, Cloud Map
 reaches it via `WEB_SESSION_BASE_URL` in `d2_front_common_env`). First
 deploy is the litellm two-stage secrets shape PLUS an ordering constraint
 litellm didn't have: build-aws only builds from `main`, and the GHA push
-role only gets `dust/web-session` rights when this TF lands — so the
+role only gets `uday/web-session` rights when this TF lands — so the
 REGISTRY surface must exist before the merge (else the merge build 403s),
 and the SERVICE only after the image exists (else the task cannot pull,
 sits at zero running tasks, and the D7 no-running-task alarm pages mid-
@@ -2132,22 +2132,22 @@ old-revision deregisters. Anything else = drift; stop and reconcile.
    build-aws push):
    ```bash
    ./tf.sh plan -out=ws-b.tfplan \
-     -target='aws_ecr_repository.main["dust/web-session"]' \
-     -target='aws_ecr_lifecycle_policy.main["dust/web-session"]' \
+     -target='aws_ecr_repository.main["uday/web-session"]' \
+     -target='aws_ecr_lifecycle_policy.main["uday/web-session"]' \
      -target='aws_iam_role_policy.gha_build_push["build-aws.yml"]'
    chmod 600 ws-b.tfplan        # review: 2 adds + 1 in-place policy, then:
    ./tf.sh apply ws-b.tfplan && rm ws-b.tfplan
    ```
 
 3. **Populate** (ONE key — the SAME Browserless source value as the front
-   family's `DUST_MANAGED_BROWSERLESS_API_KEY`; rotation stays single-point):
+   family's `UDAY_MANAGED_BROWSERLESS_API_KEY`; rotation stays single-point):
    ```bash
    cd <repo root>
    infra/aws/scripts/populate_d2_secrets.sh --dry-run   # expect: web-session: 1 key
    infra/aws/scripts/populate_d2_secrets.sh
    ```
 
-4. **MERGE the PR** — build-aws builds + pushes `dust/web-session:latest`
+4. **MERGE the PR** — build-aws builds + pushes `uday/web-session:latest`
    (watch the merge commit's Build & Push run; 9/9 components now).
 
 5. **Stage C — the ECS surface** (fresh plan; the task can now pull the
@@ -2446,7 +2446,7 @@ Unlike the static scrapers (firecrawl/spider/exa), browserless renders pages
 in a real headless browser — the capability needed for JavaScript-gated
 sites (the ireps.gov.in class: JS-built POST navigation, anti-bot walls).
 The API key rides the front family's secret as
-`DUST_MANAGED_BROWSERLESS_API_KEY`; **when present, browserless becomes the
+`UDAY_MANAGED_BROWSERLESS_API_KEY`; **when present, browserless becomes the
 DEFAULT browse provider** — one key enables the capability fleet-wide.
 
 ### Enabling (order matters)
@@ -2457,7 +2457,7 @@ DEFAULT browse provider** — one key enables the capability fleet-wide.
    residential proxy meters 6 units/MB. Paid ladder: $25 (20k units) /
    $140 / $350 per month.
 2. Add the token to `.env.aws-prod-d2.local`
-   (`DUST_MANAGED_BROWSERLESS_API_KEY=...`) and run
+   (`UDAY_MANAGED_BROWSERLESS_API_KEY=...`) and run
    `infra/aws/scripts/populate_d2_secrets.sh --dry-run` to confirm the
    front payload picks it up, then run it for real.
 3. Apply via the **targeted** saved-plan flow (an untargeted apply also

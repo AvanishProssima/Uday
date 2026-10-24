@@ -14,7 +14,7 @@ import {
 import type { OAuthProvider } from "@app/types/oauth/lib";
 import { getOverridablePersonalAuthInputs } from "@app/types/oauth/lib";
 import type { LightWorkspaceType, UserType } from "@app/types/user";
-import { ActionCardBlock, Button, Check, XClose } from "@dust-tt/sparkle";
+import { ActionCardBlock, Button, Check, XClose } from "@uday-tt/sparkle";
 import { useMemo, useRef, useState } from "react";
 
 export type PersonalAuthResolutionOutcome = "completed" | "denied";

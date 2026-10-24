@@ -12,6 +12,7 @@ import { getFileProcessedUrl, useFileContentByUrl } from "@app/lib/swr/files";
 import { stripMimeParameters } from "@app/types/files";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
 import type { LightWorkspaceType } from "@app/types/user";
+import type { CellContext, ColumnDef } from "@tanstack/react-table";
 import {
   CodeBlock,
   cn,
@@ -19,8 +20,7 @@ import {
   Markdown,
   ScrollableDataTable,
   Spinner,
-} from "@dust-tt/sparkle";
-import type { CellContext, ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 
 export const MAX_CSV_ROWS = 200;
 export const MAX_TEXT_CHARS = 100_000;

@@ -87,14 +87,16 @@ export const Default: Story = {
           <div className="grid gap-3 pt-2 sm:grid-cols-2">
             <Card>
               <div className="flex flex-col gap-1">
-                <div className="text-sm font-medium">ilias@dust.tt</div>
+                <div className="text-sm font-medium">
+                  ilias@prossimatech.com
+                </div>
                 <div className="text-xs text-muted-foreground">1 month ago</div>
                 <div className="mt-2 text-sm">View conversation</div>
               </div>
             </Card>
             <Card>
               <div className="flex flex-col gap-1">
-                <div className="text-sm font-medium">okal@dust.tt</div>
+                <div className="text-sm font-medium">okal@prossimatech.com</div>
                 <div className="text-xs text-muted-foreground">1 month ago</div>
                 <div className="mt-2 text-sm">View conversation</div>
               </div>

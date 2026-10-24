@@ -3,6 +3,7 @@ import { classNames } from "@app/lib/utils";
 import type { DataSourceViewType } from "@app/types/data_source_view";
 import type { SpaceType } from "@app/types/space";
 import type { WorkspaceType } from "@app/types/user";
+import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import {
   Button,
   Hoverable,
@@ -12,8 +13,7 @@ import {
   PopoverTrigger,
   ScrollArea,
   SearchInput,
-} from "@dust-tt/sparkle";
-import { ChevronDownIcon } from "@heroicons/react/20/solid";
+} from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 
 export default function DataSourcePicker({

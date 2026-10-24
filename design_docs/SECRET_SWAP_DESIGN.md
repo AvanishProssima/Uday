@@ -122,7 +122,7 @@ gets a fresh random nonce).
 Why a stable nonce: the placeholder is an opaque alias. Substitution
 fires when dsbx observes the placeholder *and* the request destination
 is in the secret's allowedDomains *and* the sandbox has the secret
-provisioned in `/run/dust/egress-secrets.json`. Whether the placeholder
+provisioned in `/run/uday/egress-secrets.json`. Whether the placeholder
 string itself rotates buys us nothing security-wise:
 
 - An attacker who exfiltrates a placeholder can't use it: they don't
@@ -288,9 +288,9 @@ that now.
 
 The MITM CA is **per-sandbox-VM**, not per-dsbx-process. dsbx generates
 the CA cert + private key on first start of a sandbox VM and persists
-both to **tmpfs** at `/run/dust/egress-ca.pem` (cert, root 0644 so the
+both to **tmpfs** at `/run/uday/egress-ca.pem` (cert, root 0644 so the
 boot script can install it into the system trust store; the agent UID
-can read it but doesn't need to) and `/run/dust/egress-ca.key` (key,
+can read it but doesn't need to) and `/run/uday/egress-ca.key` (key,
 root 0600, never readable by the agent UID). On any subsequent dsbx
 restart within the same sandbox VM, dsbx reads the existing CA from
 tmpfs and reuses it.
@@ -391,17 +391,17 @@ The replace/append distinction drives the trust setup. The sandbox image
 maintains two files and points each env var at the right one. To avoid
 an early-boot race where replace-style env vars resolve to a missing
 file before dsbx writes the CA, the image **pre-populates
-`/etc/dust/ca-bundle.pem` at build time** as a copy of the system
+`/etc/uday/ca-bundle.pem` at build time** as a copy of the system
 bundle. From boot zero, replace-style env vars resolve to a valid trust
 set (the system bundle); the runtime install step later atomically
 rebuilds the file with the dsbx CA appended.
 
 1. **Install the dsbx-issued CA into the system store** at boot:
    ```
-   cp /run/dust/egress-ca.pem /usr/local/share/ca-certificates/dust-egress.crt
+   cp /run/uday/egress-ca.pem /usr/local/share/ca-certificates/uday-egress.crt
    update-ca-certificates
    ```
-2. **Maintain `/etc/dust/ca-bundle.pem` = system bundle ∪ dust-egress
+2. **Maintain `/etc/uday/ca-bundle.pem` = system bundle ∪ uday-egress
    CA**, computed at boot from `/etc/ssl/certs/ca-certificates.crt`.
    This is what replace-style env vars point at. The image build
    pre-populates this file with the system bundle so the path
@@ -414,22 +414,22 @@ rebuilds the file with the dsbx CA appended.
    get the single-CA file:
    ```
    # replace-style, must contain the full trust set
-   SSL_CERT_FILE=/etc/dust/ca-bundle.pem
+   SSL_CERT_FILE=/etc/uday/ca-bundle.pem
    SSL_CERT_DIR=/etc/ssl/certs
-   CURL_CA_BUNDLE=/etc/dust/ca-bundle.pem
-   REQUESTS_CA_BUNDLE=/etc/dust/ca-bundle.pem
-   AWS_CA_BUNDLE=/etc/dust/ca-bundle.pem
-   GIT_SSL_CAINFO=/etc/dust/ca-bundle.pem
+   CURL_CA_BUNDLE=/etc/uday/ca-bundle.pem
+   REQUESTS_CA_BUNDLE=/etc/uday/ca-bundle.pem
+   AWS_CA_BUNDLE=/etc/uday/ca-bundle.pem
+   GIT_SSL_CAINFO=/etc/uday/ca-bundle.pem
 
    # append-style, single CA, added to the runtime's built-in bundle
-   NODE_EXTRA_CA_CERTS=/run/dust/egress-ca.pem
-   DENO_CERT=/run/dust/egress-ca.pem
+   NODE_EXTRA_CA_CERTS=/run/uday/egress-ca.pem
+   DENO_CERT=/run/uday/egress-ca.pem
    DENO_TLS_CA_STORE=system,mozilla
    ```
 4. **Java keystore import at boot** (the CA is per-sandbox-VM):
    ```
    keytool -importcert -noprompt -trustcacerts \
-     -alias dust-egress -file /run/dust/egress-ca.pem \
+     -alias uday-egress -file /run/uday/egress-ca.pem \
      -keystore "$JAVA_HOME/lib/security/cacerts" -storepass changeit
    ```
 5. **Boot order**: dsbx starts and writes the CA → env exports happen →
@@ -494,7 +494,7 @@ In scope:
 
 - Hard-coded substitution in dsbx:
   ```
-  __DUST_EXPERIMENT_PLACEHOLDER__   →   __SUCCESSFULLY_REPLACED________
+  __UDAY_EXPERIMENT_PLACEHOLDER__   →   __SUCCESSFULLY_REPLACED________
   ```
   Both 31 bytes (including leading/trailing `__`). Equal length avoids
   HTTP framing complications.
@@ -504,20 +504,20 @@ In scope:
   `allowedDomains`, no per-secret table, no JWT cross-check.
 - TLS MITM via ephemeral in-memory CA generated at dsbx startup.
 - Trust setup limited to `update-ca-certificates` plus `SSL_CERT_FILE`
-  and `CURL_CA_BUNDLE` pointing at `/etc/dust/ca-bundle.pem`. curl is
+  and `CURL_CA_BUNDLE` pointing at `/etc/uday/ca-bundle.pem`. curl is
   the only client used in Phase 0.
 - New endpoint on `front`: `POST/GET /api/v1/w/[wId]/sandbox/egress-experiment`,
-  gated by a shared bearer token in `X-Dust-Experiment-Token`. Returns
+  gated by a shared bearer token in `X-Uday-Experiment-Token`. Returns
   `404` unless both `EGRESS_MITM_EXPERIMENT_HOST` and
   `EGRESS_MITM_EXPERIMENT_TOKEN` are set; `401` on missing/wrong token.
-  Logs the inbound `X-Dust-Experiment` header to Datadog and echoes it
+  Logs the inbound `X-Uday-Experiment` header to Datadog and echoes it
   back. No DB writes.
 - Smoke flow runnable from inside the sandbox. The shared token is
-  injected as `$DUST_EXPERIMENT_TOKEN` whenever the experiment is
+  injected as `$UDAY_EXPERIMENT_TOKEN` whenever the experiment is
   enabled:
   ```
-  curl -H "X-Dust-Experiment: __DUST_EXPERIMENT_PLACEHOLDER__" \
-       -H "X-Dust-Experiment-Token: $DUST_EXPERIMENT_TOKEN" \
+  curl -H "X-Uday-Experiment: __UDAY_EXPERIMENT_PLACEHOLDER__" \
+       -H "X-Uday-Experiment-Token: $UDAY_EXPERIMENT_TOKEN" \
        https://<experiment-host>/api/v1/w/<wId>/sandbox/egress-experiment
   ```
   Expected: Datadog log `received == "__SUCCESSFULLY_REPLACED________"`.
@@ -529,7 +529,7 @@ Out of scope for Phase 0:
 - DB schema changes, model migrations, admin UI.
 - Changes to the existing `WorkspaceSandboxEnvVar` flow.
 - The random-nonce `__DSEC_<32hex>__` format.
-- The `/run/dust/egress-secrets.json` per-sandbox file.
+- The `/run/uday/egress-secrets.json` per-sandbox file.
 - CA persistence on tmpfs (Phase 0 regenerates on dsbx start; if
   `tools/index.ts` restarts dsbx mid-experiment the trust bundle goes
   stale - acceptable for a controlled smoke test, not for production).
@@ -552,7 +552,7 @@ Acceptance criteria:
 
 Implementation footprint:
 
-- `cli/dust-sandbox`: ~200-400 LOC plus tests. Ephemeral CA via `rcgen`,
+- `cli/uday-sandbox`: ~200-400 LOC plus tests. Ephemeral CA via `rcgen`,
   per-SNI leaf signing with an LRU cache, single-rule substring replacer
   on HTTP/1.1 request headers, scoped to the experiment hostname.
 - `front`: ~50-100 LOC. One endpoint file (marked `@ignoreswagger`
@@ -578,7 +578,7 @@ paths:
    in HTTPS requests only, scoped to a per-secret `allowedDomains`
    list. The agent env contains only the placeholder under the
    `DSEC_*` prefix; the real value lives in
-   `/run/dust/egress-secrets.json` (tmpfs, root-owned 0600) as
+   `/run/uday/egress-secrets.json` (tmpfs, root-owned 0600) as
    plaintext, and is substituted on the wire by dsbx when the
    destination domain matches the secret's allowlist. Cannot be used
    offline (no real value in env).
@@ -642,7 +642,7 @@ explicitly promote sensitive ones to `kind = 'https_secret'` and set
   (exact match or leading-`*.` wildcard). Other 443 traffic stays on
   the existing TCP-splice path. The allowlist union is computed by
   `front` at sandbox boot and shipped in
-  `/run/dust/egress-secrets.json`.
+  `/run/uday/egress-secrets.json`.
 - **Full HTTP/1.1 message loop in the rewriter**, not the Phase 0
   "first-headers + raw-copy" shape. Every request on a keep-alive
   connection is parsed individually, Host/`:authority:` validated
@@ -689,12 +689,12 @@ explicitly promote sensitive ones to `kind = 'https_secret'` and set
     catches anything that bypasses admin UI (direct DB writes, future
     code paths).
 - **CA persisted on tmpfs**: dsbx writes the per-sandbox-VM CA to
-  `/run/dust/egress-ca.{pem,key}` on first start; reuses on restart.
+  `/run/uday/egress-ca.{pem,key}` on first start; reuses on restart.
   Key is root-owned 0600. Cert is root-owned 0644 so the boot script
   can install it into the system store.
 - `WorkspaceSandboxEnvVar` split into config vars and secrets (see
   above). Secrets gain `allowedDomains: string[]` and `placeholderNonce`.
-- `front` writes `/run/dust/egress-secrets.json` (tmpfs, root-owned
+- `front` writes `/run/uday/egress-secrets.json` (tmpfs, root-owned
   0600) at sandbox provisioning **and on the wake path** (before any
   agent code runs after a paused sandbox resumes). The file is
   plaintext with the schema documented above (`name`, `placeholder`,
@@ -716,9 +716,9 @@ explicitly promote sensitive ones to `kind = 'https_secret'` and set
 
   ```
   install -o root -g root -m 600 \
-      /dev/stdin /run/dust/.egress-secrets.json.<rand>.tmp \
-    && mv /run/dust/.egress-secrets.json.<rand>.tmp \
-          /run/dust/egress-secrets.json
+      /dev/stdin /run/uday/.egress-secrets.json.<rand>.tmp \
+    && mv /run/uday/.egress-secrets.json.<rand>.tmp \
+          /run/uday/egress-secrets.json
   ```
 
   Run via `sandbox.exec(..., { user: "root", stdin: jsonContent })`.
@@ -947,14 +947,14 @@ with secrets. With Phase 3 they can, after the admin sets
   all agree on a domain in the matching secret's `allowedDomains`.
   Closes the SNI/Host confused-deputy edge case.
 - **CA lifecycle**: per-sandbox-VM, persisted on tmpfs at
-  `/run/dust/egress-ca.{pem,key}`. Survives dsbx restart. Cert is
+  `/run/uday/egress-ca.{pem,key}`. Survives dsbx restart. Cert is
   root-owned 0644 (boot script needs to install it into the system
   store); key is root-owned 0600. tmpfs is RAM-backed, never hits
   durable storage. Combined with the no-escalation invariant, the agent
   UID has no path to the key.
 - **Live update / rotation**: **deferred** out of Phase 1. Phase 1
   ships rewrite-on-wake only: front rewrites
-  `/run/dust/egress-secrets.json` at sandbox create and on the wake
+  `/run/uday/egress-secrets.json` at sandbox create and on the wake
   path before any agent code runs, so rotations/deletions land on
   the next wake. Push-to-active-sandbox via file-watch (inotify +
   atomic write + fail-closed parse + race serialization) lands in
@@ -968,7 +968,7 @@ with secrets. With Phase 3 they can, after the admin sets
   new value via the rewritten secrets file - no env refresh needed,
   same placeholder substitutes to the new value.
 - **Secrets-file write mechanism**: `front` writes
-  `/run/dust/egress-secrets.json` via a single privileged exec
+  `/run/uday/egress-secrets.json` via a single privileged exec
   with the JSON piped on **stdin**, calling `install -o root -g root
   -m 600 /dev/stdin <tmp>` and atomically renaming onto the target.
   No agent-readable temp file, no secret in argv, no logging

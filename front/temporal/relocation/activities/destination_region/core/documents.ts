@@ -51,7 +51,7 @@ export async function processDataSourceDocuments({
   const res = await concurrentExecutor(
     data.blobs.documents,
     async (d) => {
-      // If the source URL starts with the source region Dust URL, replace it with the destination region Dust URL.
+      // If the source URL starts with the source region Uday URL, replace it with the destination region Uday URL.
       const sourceUrl =
         d.source_url && d.source_url.startsWith(sourceRegionApiBaseUrl)
           ? d.source_url.replace(sourceRegionApiBaseUrl, destRegionApiBaseUrl)
@@ -78,8 +78,8 @@ export async function processDataSourceDocuments({
 
       return coreAPI.upsertDataSourceDocument({
         // Override the project and data source ids to the ones in the destination region.
-        projectId: destIds.dustAPIProjectId,
-        dataSourceId: destIds.dustAPIDataSourceId,
+        projectId: destIds.udayAPIProjectId,
+        dataSourceId: destIds.udayAPIDataSourceId,
         documentId: d.document_id,
         timestamp: d.timestamp,
         tags: d.tags,

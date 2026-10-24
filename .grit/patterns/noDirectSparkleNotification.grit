@@ -1,21 +1,21 @@
 engine biome(1.0)
 language js
 
-// Discourages direct import of useSendNotification from @dust-tt/sparkle.
+// Discourages direct import of useSendNotification from @uday-tt/sparkle.
 // Use @app/hooks/useNotification instead for better logging and monitoring.
 //
 // Note: Due to Biome GritQL bug #5801, import patterns with multiple named
 // specifiers don't match. This handles single-specifier imports only.
-// Multi-specifier cases (import { useSendNotification, X } from "@dust-tt/sparkle")
+// Multi-specifier cases (import { useSendNotification, X } from "@uday-tt/sparkle")
 // are not caught but are uncommon in practice.
 pattern direct_sparkle_notification() {
-    `import { useSendNotification } from "@dust-tt/sparkle"`
+    `import { useSendNotification } from "@uday-tt/sparkle"`
 }
 
 direct_sparkle_notification() as $import where {
     register_diagnostic(
         span = $import,
-        message = "Avoid importing useSendNotification from @dust-tt/sparkle. Use 'import { useSendNotification } from \"@app/hooks/useNotification\"' instead.",
+        message = "Avoid importing useSendNotification from @uday-tt/sparkle. Use 'import { useSendNotification } from \"@app/hooks/useNotification\"' instead.",
         severity = "error"
     )
 }

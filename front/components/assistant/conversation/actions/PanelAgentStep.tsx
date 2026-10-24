@@ -11,7 +11,7 @@ import type {
   ParsedContentItem,
 } from "@app/types/assistant/conversation";
 import type { LightWorkspaceType } from "@app/types/user";
-import { ContentMessage, Markdown } from "@dust-tt/sparkle";
+import { ContentMessage, Markdown } from "@uday-tt/sparkle";
 
 interface AgentStepProps {
   stepNumber: number;

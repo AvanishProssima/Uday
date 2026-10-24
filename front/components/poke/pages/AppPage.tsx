@@ -13,6 +13,7 @@ import { usePokeAppDetails } from "@app/poke/swr/app_details";
 import { usePokePageMetadata } from "@app/poke/swr/currentPage";
 import type { AppType, SpecificationType } from "@app/types/app";
 import type { LightWorkspaceType } from "@app/types/user";
+import { JsonViewer } from "@textea/json-viewer";
 import {
   Button,
   DropdownMenu,
@@ -20,8 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Spinner,
-} from "@dust-tt/sparkle";
-import { JsonViewer } from "@textea/json-viewer";
+} from "@uday-tt/sparkle";
 
 export function AppPage() {
   const owner = useWorkspace();

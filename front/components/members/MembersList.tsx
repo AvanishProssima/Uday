@@ -12,14 +12,14 @@ import { useFeatureFlags } from "@app/lib/auth/AuthContext";
 import assert from "@app/lib/utils/assert";
 import type { MembershipOriginType } from "@app/types/memberships";
 import type { RoleType, UserType } from "@app/types/user";
+import type { CellContext, PaginationState } from "@tanstack/react-table";
 import {
   Chip,
   DataTable,
   IconButton,
   LoadingBlock,
   XClose,
-} from "@dust-tt/sparkle";
-import type { CellContext, PaginationState } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import capitalize from "lodash/capitalize";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React, { useMemo } from "react";

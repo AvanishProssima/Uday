@@ -11,7 +11,7 @@ import assert from "assert";
  * Governance capability seeders: the single source of truth for where each capability's default
  * grant should land, shared by two call sites:
  *
- * - `seedWorkspaceCapabilities`, called once from workspace provisioning (dust-tt/tasks#9454), to
+ * - `seedWorkspaceCapabilities`, called once from workspace provisioning (uday-tt/tasks#9454), to
  *   set a fresh workspace's default state.
  * - `migrations/20260721_backfill_governance_capabilities.ts`, which backfills existing
  *   workspaces from their current legacy state (feature flags, roles, etc).
@@ -59,19 +59,19 @@ export const CAPABILITY_SEEDERS: CapabilitySeeder[] = [
     capability: { grantType: "publish", resourceType: "frame" },
     resolveTarget: async (_auth) => "everyone",
   },
-  // Dust apps are a legacy feature gated by the `legacy_dust_apps` flag. Only workspaces that
+  // Uday apps are a legacy feature gated by the `legacy_uday_apps` flag. Only workspaces that
   // still have it should keep builder-level administration of apps; everywhere else it defaults to
   // admins-only. The "builders" target degrades to "admins_only" when the workspace has no
   // Builders group (i.e. no builder-role members), so this naturally lands on builders only for
   // legacy workspaces that actually have builders.
   {
-    capability: { grantType: "admin", resourceType: "dust_app" },
+    capability: { grantType: "admin", resourceType: "uday_app" },
     resolveTarget: async (auth) => {
-      const hasLegacyDustApps = await FeatureFlagResource.isEnabledForWorkspace(
+      const hasLegacyUdayApps = await FeatureFlagResource.isEnabledForWorkspace(
         auth.getNonNullableWorkspace(),
-        "legacy_dust_apps"
+        "legacy_uday_apps"
       );
-      return hasLegacyDustApps ? "builders" : "admins_only";
+      return hasLegacyUdayApps ? "builders" : "admins_only";
     },
   },
   {

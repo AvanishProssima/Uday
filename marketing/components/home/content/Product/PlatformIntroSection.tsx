@@ -1,6 +1,6 @@
 import { H1, P } from "@marketing/components/home/ContentComponents";
 import { classNames } from "@marketing/lib/utils";
-import { LegacyButton as Button } from "@dust-tt/sparkle";
+import { LegacyButton as Button } from "@uday-tt/sparkle";
 
 export function PlatformIntroSection() {
   return (
@@ -11,7 +11,7 @@ export function PlatformIntroSection() {
       )}
     >
       <P size="lg" className="text-muted-foreground">
-        Dust Platform
+        Uday Platform
       </P>
       <H1
         mono
@@ -29,7 +29,7 @@ export function PlatformIntroSection() {
           label="Go to Documentation"
           size="md"
           className="mt-8"
-          href="https://docs.dust.tt"
+          href="https://uday.prossimatech.com"
           target="_blank"
         />
       </div>

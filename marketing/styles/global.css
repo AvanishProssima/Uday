@@ -1,13 +1,13 @@
 @import "./fonts.css";
 
 /* Preflight, the Tailwind theme, and sparkle's theme are already emitted by the
-   unified build (components.css → @dust-tt/sparkle/styles/tailwind.css, imported
+   unified build (components.css → @uday-tt/sparkle/styles/tailwind.css, imported
    alongside this file in _app.tsx). Pulling them in here too would ship a second
    copy of preflight and the default-theme :root block. Reference them instead:
    `@reference` gives this entry the theme context it needs to resolve `@apply`
    (h-full, bg-panel-background) without emitting any bytes. */
 @reference "tailwindcss";
-@reference "@dust-tt/sparkle/styles/theme.css";
+@reference "@uday-tt/sparkle/styles/theme.css";
 
 @layer base {
   /* v4 changed border-color default from gray-200 to currentColor.

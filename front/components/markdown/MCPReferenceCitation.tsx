@@ -1,4 +1,4 @@
-import type { AllSupportedWithDustSpecificFileContentType } from "@app/types/files";
+import type { AllSupportedWithUdaySpecificFileContentType } from "@app/types/files";
 
 // TODO(interactive_content 2025-08-27): Use proper and distinct types for Interactive Content.
 export interface MCPReferenceCitation {
@@ -6,7 +6,7 @@ export interface MCPReferenceCitation {
   description?: string;
   href?: string;
   title: string;
-  contentType: AllSupportedWithDustSpecificFileContentType;
+  contentType: AllSupportedWithUdaySpecificFileContentType;
   fileId?: string;
   ref?: string;
 }

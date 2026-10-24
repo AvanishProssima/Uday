@@ -27,6 +27,7 @@ import {
   TEMPLATES_TAGS_CONFIG,
 } from "@app/types/assistant/templates";
 import { removeNulls } from "@app/types/shared/utils/general";
+import { ioTsResolver } from "@hookform/resolvers/io-ts";
 import {
   AssistantCard,
   Button,
@@ -45,8 +46,7 @@ import {
   Input,
   Markdown,
   TextArea,
-} from "@dust-tt/sparkle";
-import { ioTsResolver } from "@hookform/resolvers/io-ts";
+} from "@uday-tt/sparkle";
 import map from "lodash/map";
 import { ChevronDownIcon } from "lucide-react";
 import type React from "react";

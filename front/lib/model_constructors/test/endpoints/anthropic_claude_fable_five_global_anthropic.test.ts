@@ -13,7 +13,7 @@ export const AnthropicClaudeFableFiveGlobalAnthropicStreamSetup: StreamSetup = {
     new AnthropicClaudeFableFiveGlobalAnthropicStream({
       ANTHROPIC_API_KEY:
         process.env.ANTHROPIC_EAP_API_KEY ??
-        process.env.DUST_MANAGED_ANTHROPIC_API_KEY ??
+        process.env.UDAY_MANAGED_ANTHROPIC_API_KEY ??
         "",
     }),
   // `null` runs the case with its default checkers; a checker array overrides

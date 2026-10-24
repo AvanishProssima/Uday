@@ -610,7 +610,7 @@ export async function workspaceRelocateDataSourceCoreWorkflow({
   });
 
   await executeChild(workspaceRelocateCoreDataSourceResourcesWorkflow, {
-    workflowId: `workspaceRelocateCoreDataSourceResourcesWorkflow-${workspaceId}-${dataSourceCoreIds.dustAPIDataSourceId}`,
+    workflowId: `workspaceRelocateCoreDataSourceResourcesWorkflow-${workspaceId}-${dataSourceCoreIds.udayAPIDataSourceId}`,
     searchAttributes: parentSearchAttributes,
     args: [
       {
@@ -663,7 +663,7 @@ export async function workspaceRelocateCoreDataSourceResourcesWorkflow({
     resourcesRelocationWorkflows,
     async (w) => {
       await executeChild(w.fn, {
-        workflowId: `${w.workflowId}-${workspaceId}-${dataSourceCoreIds.dustAPIDataSourceId}`,
+        workflowId: `${w.workflowId}-${workspaceId}-${dataSourceCoreIds.udayAPIDataSourceId}`,
         searchAttributes: parentSearchAttributes,
         args: [
           {
@@ -919,7 +919,7 @@ export async function workspaceRelocateAppsWorkflow({
   let currentId: ModelId | undefined = lastProcessedId;
 
   do {
-    const { dustAPIProjectIds, hasMore, lastId } =
+    const { udayAPIProjectIds, hasMore, lastId } =
       await sourceRegionActivities.retrieveAppsCoreIdsBatch({
         lastId: currentId,
         workspaceId,
@@ -928,15 +928,15 @@ export async function workspaceRelocateAppsWorkflow({
     hasMoreRows = hasMore;
     currentId = lastId;
 
-    for (const dustAPIProjectId of dustAPIProjectIds) {
+    for (const udayAPIProjectId of udayAPIProjectIds) {
       const { dataPath } = await sourceRegionActivities.getApp({
-        dustAPIProjectId,
+        udayAPIProjectId,
         workspaceId,
         sourceRegion,
       });
 
       await destinationRegionActivities.processApp({
-        dustAPIProjectId,
+        udayAPIProjectId,
         dataPath,
         destRegion,
         sourceRegion,
@@ -950,20 +950,20 @@ export async function workspaceRelocateAppWorkflow({
   workspaceId,
   sourceRegion,
   destRegion,
-  dustAPIProjectId,
-}: RelocationWorkflowBase & { dustAPIProjectId: string }) {
+  udayAPIProjectId,
+}: RelocationWorkflowBase & { udayAPIProjectId: string }) {
   const sourceRegionActivities = getCoreSourceRegionActivities(sourceRegion);
   const destinationRegionActivities =
     getCoreDestinationRegionActivities(destRegion);
 
   const { dataPath } = await sourceRegionActivities.getApp({
-    dustAPIProjectId,
+    udayAPIProjectId,
     workspaceId,
     sourceRegion,
   });
 
   await destinationRegionActivities.processApp({
-    dustAPIProjectId,
+    udayAPIProjectId,
     dataPath,
     destRegion,
     sourceRegion,

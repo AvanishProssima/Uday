@@ -42,7 +42,7 @@ export const sendActivationNudgePlugin = createPlugin({
     id: "send-activation-nudge",
     name: "Send Activation Nudge",
     description:
-      "Nudge selected members of this Activation Pod, starting a @dust " +
+      "Nudge selected members of this Activation Pod, starting a @uday " +
       "conversation running the activation workflow. All members are selected " +
       "by default: deselect to nudge only a subset.",
     resourceTypes: ["spaces"],

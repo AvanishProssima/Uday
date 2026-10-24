@@ -50,13 +50,13 @@ export async function checkCostAndSubagentsThresholds({
     };
   }
 
-  const { dustRunIds, descendantAgenticUserMessageCount } =
+  const { udayRunIds, descendantAgenticUserMessageCount } =
     await collectDescendantData(auth, {
       rootAgentMessageId: eventData.agentMessageId,
     });
 
   const totalCostMicroUsd = await getCumulativeCostMicroUsd(auth, {
-    dustRunIds,
+    udayRunIds,
   });
 
   if (totalCostMicroUsd > 0) {
@@ -109,13 +109,13 @@ export async function checkCostAndSubagentsThresholds({
 
 async function getCumulativeCostMicroUsd(
   auth: Authenticator,
-  { dustRunIds }: { dustRunIds: string[] }
+  { udayRunIds }: { udayRunIds: string[] }
 ): Promise<number> {
-  if (dustRunIds.length === 0) {
+  if (udayRunIds.length === 0) {
     return 0;
   }
 
-  const runResources = await RunResource.listByDustRunIds(auth, { dustRunIds });
+  const runResources = await RunResource.listByUdayRunIds(auth, { udayRunIds });
   const runUsages = await RunResource.listRunUsagesForRuns(auth, {
     runs: runResources,
   });
@@ -135,7 +135,7 @@ async function collectDescendantData(
   auth: Authenticator,
   { rootAgentMessageId }: { rootAgentMessageId: string }
 ): Promise<{
-  dustRunIds: string[];
+  udayRunIds: string[];
   descendantAgenticUserMessageCount: number;
 }> {
   const workspace = auth.getNonNullableWorkspace();
@@ -238,7 +238,7 @@ async function collectDescendantData(
   }
 
   return {
-    dustRunIds: [...runIds],
+    udayRunIds: [...runIds],
     descendantAgenticUserMessageCount: descendantAgenticUserMessageRowIds.size,
   };
 }

@@ -54,7 +54,7 @@ export interface ToolEntry {
   readonly usage?: string;
   readonly returns?: string;
   readonly runtime: ToolRuntime;
-  readonly isDustTool?: boolean;
+  readonly isUdayTool?: boolean;
   readonly profile?: ToolProfile | readonly ToolProfile[];
 }
 
@@ -130,9 +130,9 @@ export const PROXY_ONLY_NETWORK_POLICY: NetworkPolicy = {
     "api.datadoghq.eu",
     // Regional egress proxy — the forwarder (root) connects by resolved IP,
     // but E2B's domain-based allowOut needs the wildcard too.
-    "*.sandbox-egress.dust.tt",
-    "104.199.4.80/32", // eu.sandbox-egress.dust.tt
-    "104.154.146.142/32", // us.sandbox-egress.dust.tt
+    "*.uday.prossimatech.com",
+    "104.199.4.80/32", // uday.prossimatech.com
+    "104.154.146.142/32", // uday.prossimatech.com
     // AWS egress proxy (E6, #26): NLB with per-AZ Elastic IPs and an ACM
     // certificate for the hostname. ADDITIVE ONLY until the GCP proxy
     // decommissions (post-soak): every GCP entry above is load-bearing for
@@ -174,7 +174,7 @@ export interface ToolManifest {
  * The Docker image must actually have the corresponding tooling installed. The capability tag tells
  * orchestration it is safe to attempt the feature.
  *
- * `s3fuse` (Mountpoint-for-S3) is registered on dust-base since E4 (#24),
+ * `s3fuse` (Mountpoint-for-S3) is registered on uday-base since E4 (#24),
  * alongside gcsfuse — the dual-tool transition image carries both binaries.
  * Inert in production until the file-system backend cutover constructs the
  * S3 mount adapter; capability gating remains that adapter's safety rail

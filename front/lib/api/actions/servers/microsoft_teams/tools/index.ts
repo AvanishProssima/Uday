@@ -528,7 +528,7 @@ const handlers: ToolHandlers<typeof MICROSOFT_TEAMS_TOOLS_METADATA> = {
         );
       }
 
-      // Add footer with link to Dust conversation if agent context is available
+      // Add footer with link to Uday conversation if agent context is available
       let finalContent = messageContent;
 
       if (isAgentLoopRunContext(runContext)) {

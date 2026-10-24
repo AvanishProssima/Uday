@@ -26,12 +26,12 @@ const PostAppBodySchema = z.object({
 // Mounted under /api/w/:wId/spaces/:spaceId/apps.
 const app = workspaceApp();
 
-// Legacy Uday Apps are gated behind the `legacy_dust_apps` feature flag. This
+// Legacy Uday Apps are gated behind the `legacy_uday_apps` feature flag. This
 // gates the whole surface: listing, creation, and every per-app sub-route
 // (datasets, runs, state) mounted under /:aId below.
 app.use(
   "*",
-  withFeatureFlag("legacy_dust_apps", {
+  withFeatureFlag("legacy_uday_apps", {
     message: "Uday Apps are not enabled for this workspace.",
   })
 );
@@ -61,7 +61,7 @@ app.post(
 
     if (
       !space.canWrite(auth) ||
-      !(await auth.hasWorkspacePermission("admin", "dust_app"))
+      !(await auth.hasWorkspacePermission("admin", "uday_app"))
     ) {
       return apiError(ctx, {
         status_code: 403,
@@ -103,7 +103,7 @@ app.post(
         sId: generateRandomModelSId(),
         name,
         description: description || null,
-        dustAPIProjectId: p.value.project.project_id.toString(),
+        udayAPIProjectId: p.value.project.project_id.toString(),
         workspaceId: owner.id,
         visibility: "private",
       },

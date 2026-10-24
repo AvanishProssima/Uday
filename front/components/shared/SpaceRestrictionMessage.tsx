@@ -2,7 +2,7 @@ import { getPodRoute, getSpaceRoute } from "@app/lib/utils/router";
 import type { SpaceType } from "@app/types/space";
 import { isProjectType } from "@app/types/space";
 import type { LightWorkspaceType } from "@app/types/user";
-import { ContentMessage, Hoverable, Users01 } from "@dust-tt/sparkle";
+import { ContentMessage, Hoverable, Users01 } from "@uday-tt/sparkle";
 import { Fragment } from "react";
 
 interface SpaceRestrictionMessageProps {

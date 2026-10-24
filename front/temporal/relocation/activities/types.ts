@@ -36,13 +36,13 @@ export const CORE_API_LIST_TABLES_BATCH_SIZE = 8;
 
 export interface DataSourceCoreIds {
   id: ModelId;
-  dustAPIProjectId: string;
-  dustAPIDataSourceId: string;
+  udayAPIProjectId: string;
+  udayAPIDataSourceId: string;
 }
 
 export interface CreateDataSourceProjectResult {
-  dustAPIProjectId: string;
-  dustAPIDataSourceId: string;
+  udayAPIProjectId: string;
+  udayAPIDataSourceId: string;
 }
 
 export interface APIRelocationBlob<

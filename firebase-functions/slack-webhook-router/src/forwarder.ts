@@ -97,7 +97,7 @@ export class WebhookForwarder {
       method,
       headers: {
         "Content-Type": headers["content-type"] || "application/json",
-        "x-dust-clientid": "slack-webhook-router",
+        "x-uday-clientid": "slack-webhook-router",
       },
       body: typeof body === "string" ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(CONFIG.FETCH_TIMEOUT_MS),

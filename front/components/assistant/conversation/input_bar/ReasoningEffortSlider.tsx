@@ -9,7 +9,7 @@ import {
 } from "@app/components/assistant/conversation/input_bar/modelPickerUtils";
 import { classNames } from "@app/lib/utils";
 import type { ReasoningEffort } from "@app/types/assistant/models/types";
-import { SliderSteps, Tooltip } from "@dust-tt/sparkle";
+import { SliderSteps, Tooltip } from "@uday-tt/sparkle";
 
 interface ReasoningEffortSliderProps {
   stops: EffortStop[];

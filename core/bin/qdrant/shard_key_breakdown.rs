@@ -14,14 +14,14 @@
 
 use anyhow::{anyhow, Error, Result};
 use clap::Parser;
-use dust::data_sources::{
-    data_source::DataSourceConfig,
-    qdrant::{env_var_prefix_for_cluster, DustQdrantClient, QdrantClients, QdrantCluster},
-};
-use dust::stores::{postgres::PostgresStore, store::Store};
 use regex::Regex;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
+use uday::data_sources::{
+    data_source::DataSourceConfig,
+    qdrant::{env_var_prefix_for_cluster, QdrantClients, QdrantCluster, UdayQdrantClient},
+};
+use uday::stores::{postgres::PostgresStore, store::Store};
 use url::Url;
 
 #[derive(Parser, Debug)]
@@ -426,7 +426,7 @@ async fn gather_data_source_counts(
             }
         };
 
-        let shard_key_id = match DustQdrantClient::shard_key_id_from_internal_id(&internal_id) {
+        let shard_key_id = match UdayQdrantClient::shard_key_id_from_internal_id(&internal_id) {
             Ok(shard_key_id) => shard_key_id,
             Err(_) => {
                 skipped += 1;

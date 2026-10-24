@@ -1,7 +1,7 @@
 import { useFreeSeatCounts } from "@app/lib/swr/memberships";
 import type { SubscriptionType } from "@app/types/plan";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Icon, InfoSquare, Spinner } from "@dust-tt/sparkle";
+import { Icon, InfoSquare, Spinner } from "@uday-tt/sparkle";
 
 interface FreePlanSeatsSectionProps {
   owner: LightWorkspaceType;

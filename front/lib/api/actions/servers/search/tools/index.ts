@@ -34,8 +34,8 @@ import {
   parseTimeFrame,
   timeFrameFromNow,
 } from "@app/types/shared/utils/time_frame";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import assert from "assert";
 
 export async function searchFunction(
@@ -162,7 +162,7 @@ export async function searchFunction(
     (doc): SearchResultResourceType => {
       const dataSourceView = coreSearchArgs.find(
         (args) =>
-          args.dataSourceView.dataSource.dustAPIDataSourceId ===
+          args.dataSourceView.dataSource.udayAPIDataSourceId ===
           doc.data_source_id
       )?.dataSourceView;
 

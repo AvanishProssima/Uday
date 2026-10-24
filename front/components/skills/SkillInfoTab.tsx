@@ -25,7 +25,7 @@ import {
   Separator,
   Spinner,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import sortBy from "lodash/sortBy";
 import { useCallback, useMemo, useState } from "react";
 

@@ -16,7 +16,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
   Separator,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 type MCPServerDetailsInfoProps = {

@@ -27,7 +27,7 @@ import {
   Separator,
   SliderToggle,
   TextArea,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React, { useMemo } from "react";
 import { useController, useFormContext } from "react-hook-form";
@@ -120,7 +120,7 @@ function WebhookEditionExecutionLimit({
         quota.
         <br /> (
         <LinkWrapper
-          href="https://docs.dust.tt/update/docs/rate-limiting#/"
+          href="https://uday.prossimatech.com/update/docs/rate-limiting#/"
           target="_blank"
           rel="noreferrer"
           className="underline"

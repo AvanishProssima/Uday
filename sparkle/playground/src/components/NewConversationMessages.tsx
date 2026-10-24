@@ -24,7 +24,7 @@ import {
   Edit04,
   Trash01,
   cn,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { EmojiMartData } from "@emoji-mart/data";
 import emojiMartData from "@emoji-mart/data";
 import { cva } from "class-variance-authority";

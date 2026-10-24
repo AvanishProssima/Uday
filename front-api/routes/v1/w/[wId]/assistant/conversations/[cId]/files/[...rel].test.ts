@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // have localStorage initialized when mock factories evaluate, which crashes
 // tests whose mocked libs transitively import AuthContext. Stub it here.
 vi.mock("@app/components/dev/devModeConstants", () => ({
-  DEV_MODE_STORAGE_KEY: "dust_dev_mode",
+  DEV_MODE_STORAGE_KEY: "uday_dev_mode",
   DEV_MODE_ACTIVE: false,
 }));
 
@@ -33,7 +33,7 @@ async function setup() {
   );
 
   const conversation = await ConversationFactory.create(userAuth, {
-    agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+    agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
     messagesCreatedAt: [new Date()],
   });
   return { workspace, key, conversation };

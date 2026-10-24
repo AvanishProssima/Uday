@@ -5,7 +5,7 @@ import {
   InfoCircle,
   RefreshCw02,
   UsersPlus,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 type BuilderType = "agent" | "skill";
 

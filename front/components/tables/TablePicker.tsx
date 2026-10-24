@@ -12,6 +12,7 @@ import { MIN_SEARCH_QUERY_SIZE } from "@app/types/core/utils";
 import type { DataSourceViewContentNode } from "@app/types/data_source_view";
 import type { SpaceType } from "@app/types/space";
 import type { LightWorkspaceType } from "@app/types/user";
+import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import {
   Button,
   PopoverContent,
@@ -21,8 +22,7 @@ import {
   ScrollBar,
   SearchInput,
   Spinner,
-} from "@dust-tt/sparkle";
-import { ChevronDownIcon } from "@heroicons/react/20/solid";
+} from "@uday-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React, { useEffect, useState } from "react";
 

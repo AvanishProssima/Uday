@@ -4,8 +4,8 @@ export const SUPPORTED_REGIONS = ["europe-west1", "us-central1"] as const;
 export type RegionType = (typeof SUPPORTED_REGIONS)[number];
 
 export const connectorsConfig = {
-  getDustTmpSyncBucketName: (): string => {
-    return EnvironmentConfig.getEnvVariable("DUST_TMP_SYNC_BUCKET_NAME");
+  getUdayTmpSyncBucketName: (): string => {
+    return EnvironmentConfig.getEnvVariable("UDAY_TMP_SYNC_BUCKET_NAME");
   },
   getServiceAccount: (): string => {
     return EnvironmentConfig.getEnvVariable("SERVICE_ACCOUNT");

@@ -9,12 +9,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 // D0 path coverage: the github code repository manager writes files, index
 // files, and directory placeholders through STORAGE_BACKEND=s3 — and the
-// index files VALIDATE their dustInternalMarker/gcsBasePath metadata on
+// index files VALIDATE their udayInternalMarker/gcsBasePath metadata on
 // read-back. This is the review's dropped-metadata P1 proven fixed on the
 // exact path that motivated it (validateIndexFile used to reject every
 // generated index).
 
-const BUCKET_ENV = "DUST_TMP_SYNC_BUCKET_NAME";
+const BUCKET_ENV = "UDAY_TMP_SYNC_BUCKET_NAME";
 
 describe("GCSRepositoryManager on STORAGE_BACKEND=s3 (D0)", () => {
   let previousBucket: string | undefined;
@@ -74,14 +74,14 @@ describe("GCSRepositoryManager on STORAGE_BACKEND=s3 (D0)", () => {
     const manager = new GCSRepositoryManager();
     await manager.uploadFile("repo/src/a.ts", "console.log(1);", {
       contentType: "text/plain",
-      metadata: { dustInternalMarker: "x", repoId: "9" },
+      metadata: { udayInternalMarker: "x", repoId: "9" },
     });
 
     const content = await manager.downloadFile("repo/src/a.ts");
     expect(content.toString()).toBe("console.log(1);");
 
     const stored = fake.objects("tmp-sync-test").get("repo/src/a.ts");
-    expect(stored?.metadata).toEqual({ dustInternalMarker: "x", repoId: "9" });
+    expect(stored?.metadata).toEqual({ udayInternalMarker: "x", repoId: "9" });
   });
 
   it("createIndexFiles -> readFilesFromIndex/readDirectoriesFromIndex round-trip (markers validated)", async () => {
@@ -125,8 +125,8 @@ describe("GCSRepositoryManager on STORAGE_BACKEND=s3 (D0)", () => {
     // The generated index files carry the marker metadata in S3.
     for (const p of indexPaths) {
       const stored = fake.objects("tmp-sync-test").get(p);
-      expect(stored?.metadata?.dustInternalMarker).toBe(
-        "DUST_INTERNAL_INDEX_v1"
+      expect(stored?.metadata?.udayInternalMarker).toBe(
+        "UDAY_INTERNAL_INDEX_v1"
       );
       expect(stored?.metadata?.gcsBasePath).toBe(basePath);
       expect(stored?.contentType).toBe("application/json");
@@ -138,17 +138,17 @@ describe("GCSRepositoryManager on STORAGE_BACKEND=s3 (D0)", () => {
     const basePath = "gh/9/102";
     // Write a plausible index body WITHOUT the marker metadata.
     await manager.uploadFile(
-      `${basePath}/._dust_internal_index_files_0.json`,
+      `${basePath}/._uday_internal_index_files_0.json`,
       JSON.stringify({ files: [{ gcsPath: "x", relativePath: "x" }] }),
       { contentType: "application/json" }
     );
 
     await expect(
       manager.readFilesFromIndex(
-        `${basePath}/._dust_internal_index_files_0.json`,
+        `${basePath}/._uday_internal_index_files_0.json`,
         basePath
       )
-    ).rejects.toThrow(/not a Dust internal index file/i);
+    ).rejects.toThrow(/not a Uday internal index file/i);
   });
 
   it("uploadFileStream: buffered small path and streaming large path both store", async () => {

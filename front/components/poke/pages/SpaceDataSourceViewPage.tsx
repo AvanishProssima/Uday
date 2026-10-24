@@ -7,7 +7,7 @@ import { usePokePageMetadata } from "@app/poke/swr/currentPage";
 import { usePokeDataSourceViewDetails } from "@app/poke/swr/data_source_view_details";
 import { usePokeInfiniteDataSourceViewContentNodes } from "@app/poke/swr/data_source_views";
 import { defaultSelectionConfiguration } from "@app/types/data_source_view";
-import { LinkWrapper, Spinner } from "@dust-tt/sparkle";
+import { LinkWrapper, Spinner } from "@uday-tt/sparkle";
 
 export function SpaceDataSourceViewPage() {
   const owner = useWorkspace();

@@ -8,7 +8,7 @@ import {
   ContentMessage,
   InfoCircle,
   ReverseLeft,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 import { useFormContext, useFormState } from "react-hook-form";
 

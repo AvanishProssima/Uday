@@ -1,7 +1,7 @@
 import { MAX_CONVERSATION_DEPTH } from "@app/lib/api/assistant/conversation/constants";
 import { retryBlockedActions } from "@app/lib/api/assistant/conversation/retry_blocked_actions";
 import type { Authenticator } from "@app/lib/auth";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
 import logger from "@app/logger/logger";
 import type { Result } from "@app/types/shared/result";
@@ -16,7 +16,7 @@ export async function resumeAncestorConversations(
   auth: Authenticator,
   conversation: ConversationResource,
   { agentMessageId }: { agentMessageId: string }
-): Promise<Result<void, DustError<"internal_error">>> {
+): Promise<Result<void, UdayError<"internal_error">>> {
   const owner = auth.getNonNullableWorkspace();
 
   let cursor: {
@@ -55,7 +55,7 @@ export async function resumeAncestorConversations(
 
     if (retryRes.isErr()) {
       const isAlreadyRunning =
-        retryRes.error instanceof DustError &&
+        retryRes.error instanceof UdayError &&
         retryRes.error.code === "agent_loop_already_running";
 
       if (!isAlreadyRunning) {
@@ -69,7 +69,7 @@ export async function resumeAncestorConversations(
           "Failed to retry blocked actions on parent conversation"
         );
         return new Err(
-          new DustError(
+          new UdayError(
             "internal_error",
             "Failed to resume parent conversation"
           )

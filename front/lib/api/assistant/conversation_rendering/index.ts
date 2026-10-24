@@ -108,7 +108,7 @@ export async function renderConversationForModel(
     enablePreviousInteractionsPruning?: boolean;
     agentConfiguration?: AgentLoopExecutionData["agentConfiguration"];
     enabledSkills: EnabledSkill[];
-    // Opt-in StatsD emission. This function has callers with very different budgets (Dust app
+    // Opt-in StatsD emission. This function has callers with very different budgets (Uday app
     // history injection, reinforcement batches, scripts) whose renders would skew the pruning
     // dashboards, so only callers that name themselves are measured.
     metricsCaller?: ConversationRenderingMetricsCaller;
@@ -222,7 +222,7 @@ export async function renderConversationForModel(
     tokensMargin: TOKENS_MARGIN,
     messageCount: messages.length,
     interactionCount: interactions.length,
-    pokeUrl: `https://poke.dust.tt/${conversation.owner.sId}/conversation/${conversation.sId}`,
+    pokeUrl: `https://uday.prossimatech.com/${conversation.owner.sId}/conversation/${conversation.sId}`,
   };
 
   const pruneRes = pruneConversationToBudget(interactions, {

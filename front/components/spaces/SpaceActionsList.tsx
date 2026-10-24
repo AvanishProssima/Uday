@@ -21,8 +21,8 @@ import { isDevelopment } from "@app/types/shared/env";
 import { isString } from "@app/types/shared/utils/general";
 import type { SpaceType } from "@app/types/space";
 import type { LightWorkspaceType } from "@app/types/user";
-import { DataTable, Spinner } from "@dust-tt/sparkle";
 import type { CellContext, ColumnDef } from "@tanstack/react-table";
+import { DataTable, Spinner } from "@uday-tt/sparkle";
 import type { ParsedUrlQuery } from "querystring";
 import * as React from "react";
 

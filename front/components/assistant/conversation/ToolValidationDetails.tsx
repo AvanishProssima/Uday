@@ -46,7 +46,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
   Markdown,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 function humanizeFieldName(name: string): string {

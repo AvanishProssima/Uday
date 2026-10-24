@@ -1,4 +1,4 @@
-import type { KnownModelLLMId } from "@dust-tt/client";
+import type { KnownModelLLMId } from "@uday-tt/client";
 import { describe, expect, it } from "vitest";
 
 import type { StaticModelIdType } from "./models";
@@ -8,7 +8,7 @@ import type { StaticModelIdType } from "./models";
 // line below, the failing type names the drifted model id(s) directly: add
 // them to the `KnownModelLLMId` union in sdks/js/src/types.ts. External SDK
 // consumers rely on that union for autocomplete and type narrowing;
-// out-of-sync ids cause drift like dust-tt/tasks#8200.
+// out-of-sync ids cause drift like uday-tt/tasks#8200.
 //
 // The check is intentionally one-directional (front ⊆ SDK). The SDK union is
 // a loose superset that keeps deprecated ids around for backwards compat with
@@ -17,7 +17,7 @@ import type { StaticModelIdType } from "./models";
 // build time) are dynamic by design and not covered here.
 //
 // Lives in a `.test.ts` file because the SDK is the public API contract and
-// front internals are otherwise not allowed to import from `@dust-tt/client`
+// front internals are otherwise not allowed to import from `@uday-tt/client`
 // (enforced by `.grit/patterns/enforceClientTypesInPublicApi.grit`). Test
 // files are exempt, and `tsgo` still typechecks them in CI.
 type _SdkModelIdDrift = Exclude<StaticModelIdType, KnownModelLLMId>;

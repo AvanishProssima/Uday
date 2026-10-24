@@ -2,7 +2,7 @@ import { GovernanceSettingRowLayout } from "@app/components/pages/workspace/gove
 import { useExtensionMcpToolsToggle } from "@app/hooks/useExtensionMcpToolsToggle";
 import { useFeatureFlags } from "@app/lib/auth/AuthContext";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Page, PuzzlePiece01, SliderToggle } from "@dust-tt/sparkle";
+import { Page, PuzzlePiece01, SliderToggle } from "@uday-tt/sparkle";
 
 import { WorkspaceSection } from "./WorkspaceSection";
 

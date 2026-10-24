@@ -176,7 +176,7 @@ async function getDataSourceId(
   frontSequelize: Sequelize
 ) {
   const dataSourceRows = await frontSequelize.query(
-    `SELECT "dustAPIDataSourceId"
+    `SELECT "udayAPIDataSourceId"
      FROM data_sources
      WHERE "connectorId" = :connectorId`,
     {
@@ -188,8 +188,8 @@ async function getDataSourceId(
   if (dataSourceRows.length === 0) {
     throw new Error(`No data source found for connector ${connector.id}`);
   }
-  const dataSource = dataSourceRows[0] as { dustAPIDataSourceId: string };
-  return dataSource.dustAPIDataSourceId;
+  const dataSource = dataSourceRows[0] as { udayAPIDataSourceId: string };
+  return dataSource.udayAPIDataSourceId;
 }
 
 async function updateParentsFieldForConnector({
@@ -218,8 +218,8 @@ async function updateParentsFieldForConnector({
     dataSourceId: dataSourceConfig.dataSourceId,
   });
 
-  const dustAPIDataSourceId = await getDataSourceId(connector, frontSequelize);
-  logger.info({ dustAPIDataSourceId }, "MIGRATE");
+  const udayAPIDataSourceId = await getDataSourceId(connector, frontSequelize);
+  logger.info({ udayAPIDataSourceId }, "MIGRATE");
 
   let nodeCount = 0;
   let nextPageCursor: string | null = null;
@@ -228,7 +228,7 @@ async function updateParentsFieldForConnector({
     const coreRes = await coreAPI.searchNodes({
       filter: {
         data_source_views: [
-          { data_source_id: dustAPIDataSourceId, view_filter: [] },
+          { data_source_id: udayAPIDataSourceId, view_filter: [] },
         ],
         parent_id: "root",
       },

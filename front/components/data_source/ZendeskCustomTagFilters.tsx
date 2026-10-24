@@ -14,7 +14,7 @@ import {
   Tooltip,
   ZendeskLogo,
   ZendeskWhiteLogo,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useMemo, useState } from "react";
 
 interface CustomField {

@@ -1,5 +1,5 @@
 import { processAndUpsertToDataSource } from "@app/lib/api/files/upsert";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { FileResource } from "@app/lib/resources/file_resource";
 import { createPublicApiMockRequest } from "@app/tests/utils/generic_public_api_tests";
 import { Err } from "@app/types/shared/result";
@@ -232,7 +232,7 @@ describe("POST /api/v1/w/[wId]/files/[fileId]", () => {
 
     const csvErrorMessage = "This CSV file is not UTF-8 encoded.";
     vi.mocked(processAndUpsertToDataSource).mockResolvedValueOnce(
-      new Err(new DustError("invalid_csv_content", csvErrorMessage))
+      new Err(new UdayError("invalid_csv_content", csvErrorMessage))
     );
 
     const response = await request(workspace, key, "test_file_id", {

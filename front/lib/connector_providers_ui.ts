@@ -19,7 +19,6 @@ import {
   ConfluenceLogo,
   DiscordLogo,
   DriveLogo,
-  DustLogoSquare,
   Folder,
   GithubLogo,
   GithubWhiteLogo,
@@ -31,9 +30,10 @@ import {
   SalesforceLogo,
   SlackLogo,
   SnowflakeLogo,
+  UdayLogoSquare,
   ZendeskLogo,
   ZendeskWhiteLogo,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import type { ComponentType } from "react";
 
@@ -141,7 +141,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     limitations:
       "Uday indexes pages in selected global spaces without any view restrictions. If a page, or its parent pages, have view restrictions, it won't be indexed.",
     mismatchError: `You cannot select another Confluence Domain.\nPlease contact us at ashish@prossimatech.com if you initially selected the wrong Domain.`,
-    guideLink: "https://docs.dust.tt/docs/confluence-connection",
+    guideLink: "https://uday.prossimatech.com/docs/confluence-connection",
     selectLabel: "Select pages",
     getLogoComponent: () => {
       return ConfluenceLogo;
@@ -158,7 +158,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
       "Authorize granular access to your company's Notion workspace, by top-level pages.",
     limitations: "External files and content behind links are not indexed.",
     mismatchError: `You cannot select another Notion Workspace.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong Workspace.`,
-    guideLink: "https://docs.dust.tt/docs/notion-connection",
+    guideLink: "https://uday.prossimatech.com/docs/notion-connection",
     selectLabel: "Synchronized content",
     getLogoComponent: () => {
       return NotionLogo;
@@ -176,7 +176,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     limitations:
       "Files with empty text content or with more than 750KB of extracted text are ignored. By default, PDF files are not indexed. Email us at ashish@prossimatech.com to enable PDF indexing.",
     mismatchError: `You cannot select another Google Drive Domain.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong shared Drive.`,
-    guideLink: "https://docs.dust.tt/docs/google-drive-connection",
+    guideLink: "https://uday.prossimatech.com/docs/google-drive-connection",
     selectLabel: "Select folders and files",
     getLogoComponent: () => {
       return DriveLogo;
@@ -197,7 +197,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
       "Authorize granular access to your Slack workspace on a channel-by-channel basis.",
     limitations: "External files and content behind links are not indexed.",
     mismatchError: `You cannot select another Slack Team.\nPlease contact us at ashish@prossimatech.com if you initially selected the wrong Team.`,
-    guideLink: "https://docs.dust.tt/docs/slack-connection",
+    guideLink: "https://uday.prossimatech.com/docs/slack-connection",
     selectLabel: "Select channels",
     getLogoComponent: () => {
       return SlackLogo;
@@ -219,7 +219,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     description: "N/A",
     limitations: "N/A",
     mismatchError: `You cannot select another Slack Team.\nPlease contact us at ashish@prossimatech.com if you initially selected the wrong Team.`,
-    guideLink: "https://docs.dust.tt/docs/slack-connection",
+    guideLink: "https://uday.prossimatech.com/docs/slack-connection",
     selectLabel: "N/A",
     getLogoComponent: () => {
       return SlackLogo;
@@ -239,7 +239,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     description: "N/A",
     limitations: "N/A",
     mismatchError: "N/A",
-    guideLink: "https://docs.dust.tt/docs/discord-bot",
+    guideLink: "https://uday.prossimatech.com/docs/discord-bot",
     selectLabel: "N/A",
     getLogoComponent: () => {
       return DiscordLogo;
@@ -259,7 +259,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     limitations:
       "Uday gathers data from issues, discussions, and pull-requests (top-level discussion, but not in-code comments). It synchronizes your code only if enabled. At this time, Uday cannot sync code repositories over 10GB. Please contact ashish@prossimatech.com if you need to sync larger repositories.",
     mismatchError: `You cannot select another GitHub Organization.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong Organization or if you completely uninstalled the GitHub app.`,
-    guideLink: "https://docs.dust.tt/docs/github-connection",
+    guideLink: "https://uday.prossimatech.com/docs/github-connection",
     selectLabel: "Authorized content",
     getLogoComponent: (isDark?: boolean) => {
       return isDark ? GithubWhiteLogo : GithubLogo;
@@ -278,7 +278,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     limitations:
       "Uday will index only the conversations from the selected Teams that were initiated within the past 90 days and concluded (marked as closed). For the Help Center data, Uday will index every Article published within a selected Collection.",
     mismatchError: `You cannot select another Intercom Workspace.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong Workspace.`,
-    guideLink: "https://docs.dust.tt/docs/intercom-connection",
+    guideLink: "https://uday.prossimatech.com/docs/intercom-connection",
     selectLabel: "Select pages",
     getLogoComponent: () => {
       return IntercomLogo;
@@ -297,7 +297,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     limitations:
       "Uday will only index documents accessible to the account used when making the connection. Only organizational accounts are supported (Sharepoint). At the time, OneDrive cannot be synced.",
     mismatchError: `You cannot select another Microsoft account.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong account.`,
-    guideLink: "https://docs.dust.tt/docs/microsoft-connection",
+    guideLink: "https://uday.prossimatech.com/docs/microsoft-connection",
     selectLabel: "Select folders and files",
     emptyNodeLabel: "Select the folder to enable file synchronization.",
     getLogoComponent: () => {
@@ -321,7 +321,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
       "Enable your Microsoft Teams bot integration to interact with Uday directly from Teams.",
     limitations: "Bot must be enabled in organization settings.",
     mismatchError: `You cannot select another Microsoft tenant.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong tenant.`,
-    guideLink: "https://docs.dust.tt/docs/dust-in-teams",
+    guideLink: "https://uday.prossimatech.com/docs/uday-in-teams",
     selectLabel: "Bot configuration",
     getLogoComponent: () => {
       return MicrosoftLogo;
@@ -339,7 +339,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     description: "Crawl a website.",
     limitations: null,
     mismatchError: `You cannot change the URL. Please add a new Public URL instead.`,
-    guideLink: "https://docs.dust.tt/docs/website-connection",
+    guideLink: "https://uday.prossimatech.com/docs/website-connection",
     getLogoComponent: () => {
       return Globe01;
     },
@@ -358,7 +358,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
       return SnowflakeLogo;
     },
     isNested: true,
-    guideLink: "https://docs.dust.tt/docs/snowflake-connection",
+    guideLink: "https://uday.prossimatech.com/docs/snowflake-connection",
     selectLabel: "Select tables",
     permissions: {
       selected: "read",
@@ -372,7 +372,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     limitations:
       "Uday will index the content accessible to the authorized account only. Attachments are not indexed.",
     mismatchError: `You cannot select another Zendesk Workspace.\nPlease contact us at ashish@prossimatech.com if you initially selected a wrong Workspace.`,
-    guideLink: "https://docs.dust.tt/docs/zendesk-connection",
+    guideLink: "https://uday.prossimatech.com/docs/zendesk-connection",
     getLogoComponent: (isDark?: boolean) => {
       return isDark ? ZendeskWhiteLogo : ZendeskLogo;
     },
@@ -394,7 +394,7 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
     },
     optionsComponent: BigQueryUseMetadataForDBMLView,
     isNested: true,
-    guideLink: "https://docs.dust.tt/docs/bigquery",
+    guideLink: "https://uday.prossimatech.com/docs/bigquery",
     selectLabel: "Select tables",
     permissions: {
       selected: "read",
@@ -416,14 +416,14 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
       selected: "read",
       unselected: "none",
     },
-    guideLink: "https://docs.dust.tt/docs/salesforce",
+    guideLink: "https://uday.prossimatech.com/docs/salesforce",
   },
   gong: {
     isResourceSelectionDisabled: true,
     optionsComponent: GongOptionComponent,
     hide: false,
     description: "Authorize access to Gong for indexing call transcripts.",
-    guideLink: "https://docs.dust.tt/docs/gong-connection",
+    guideLink: "https://uday.prossimatech.com/docs/gong-connection",
     getLogoComponent: () => {
       return GongLogo;
     },
@@ -438,14 +438,14 @@ export const CONNECTOR_UI_CONFIGURATIONS: Record<
       "participants from that profile.",
     mismatchError: `You cannot change the Gong account. Please add a new Gong connection instead.`,
   },
-  dust_project: {
+  uday_project: {
     hide: true,
     description: "Use Uday Pod as a data source.",
     limitations: null,
     mismatchError: `You cannot change the Uday Pod. Please add a new Uday Pod connection instead.`,
     guideLink: null,
     getLogoComponent: () => {
-      return DustLogoSquare;
+      return UdayLogoSquare;
     },
     isNested: false,
     permissions: {

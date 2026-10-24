@@ -57,7 +57,7 @@ and hardened the running platform. The architecture now in production:
   qdrant 2-node raft on the rotated AL2023 AMI.
 - **Product identity**: the fork rebranded user-visible surfaces to **Uday**
   (PRODUCT_NAME constant, prompts/skills/UI/email; Phase-2 identifiers —
-  DUST_* env vars, @dust-tt packages, DB slugs — deliberately KEPT; the
+  UDAY_* env vars, @uday-tt packages, DB slugs — deliberately KEPT; the
   rebrand audit's keep-list is that scope document).
 - **Pre-E backlog emptied by triage** (Batch 0-5, 2026-09-10/12): closed on
   live re-verification #65 #8 #57 #12 #2 #4 #5 #19 #17 #18 + #50 #15 #16
@@ -208,7 +208,7 @@ Phase A (storage abstraction) was implemented in the same pass.
 - `init_db.rs:12` silently no-ops on missing env (`print!`, no newline, exit 0).
 - `e2b_template.ts` path is `providers/`, not `image/`; SDK method is
   `fromAWSRegistry`, not `fromECRRegistry`.
-- SPA workflow is at repo-root `.github/workflows/`; `DUST_API_URL` is a literal
+- SPA workflow is at repo-root `.github/workflows/`; `UDAY_API_URL` is a literal
   in `wrangler-app.toml:11`.
 
 ### Phase A status (V2)

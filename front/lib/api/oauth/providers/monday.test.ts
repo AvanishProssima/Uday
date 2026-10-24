@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/lib/api/config", () => ({
   default: {
-    getAuthRedirectBaseUrl: () => "https://dust.tt",
+    getAuthRedirectBaseUrl: () => "https://uday.prossimatech.com",
     getOAuthMondayClientId: () => "client-id",
   },
 }));

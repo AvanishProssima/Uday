@@ -1,0 +1,11 @@
+[Unit]
+Description=Uday egress nftables rules for agent-proxied
+After=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/etc/uday/egress-nftables.sh
+
+[Install]
+WantedBy=multi-user.target

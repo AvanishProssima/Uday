@@ -18,7 +18,7 @@ import {
   NotionLogo,
   SalesforceLogo,
   SlackLogo,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useState } from "react";
 
 export type EditingPlanType = {

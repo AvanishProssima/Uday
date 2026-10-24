@@ -183,14 +183,14 @@ function warnDocumentationAck(documentationAckLabel: string) {
     "Files in `front-api/routes/` have been modified and the PR has the `" +
       documentationAckLabel +
       "` label. \n" +
-      "Don't forget to run `npm -w front-api run docs` and use the `Deploy OpenAPI Docs` Github action to update https://docs.dust.tt/reference."
+      "Don't forget to run `npm -w front-api run docs` and use the `Deploy OpenAPI Docs` Github action to update https://uday.prossimatech.com/reference."
   );
 }
 
 function checkAppsRegistry() {
   warn(
     `File \`front/lib/registry.ts\` has been modified.
-    Please check [Runbook: Update Assistant dust-apps](https://www.notion.so/dust-tt/Runbook-Update-Assistant-dust-apps-18c28599d94180d78dabe92f445157a8)
+    Please check [Runbook: Update Assistant uday-apps](https://www.notion.so/uday-tt/Runbook-Update-Assistant-uday-apps-18c28599d94180d78dabe92f445157a8)
     `
   );
 }
@@ -213,9 +213,9 @@ async function checkSparkleVersionConsistency() {
     fs.readFileSync("../extension/package.json", "utf8")
   );
 
-  const frontVersion = frontPackageJson.dependencies?.["@dust-tt/sparkle"];
+  const frontVersion = frontPackageJson.dependencies?.["@uday-tt/sparkle"];
   const extensionVersion =
-    extensionPackageJson.dependencies?.["@dust-tt/sparkle"];
+    extensionPackageJson.dependencies?.["@uday-tt/sparkle"];
 
   if (!frontVersion || !extensionVersion) {
     return;
@@ -326,7 +326,7 @@ function failSandboxImageAck() {
       "Live sandboxes pin the registered (baseImage, version) tuple at " +
       "creation time, so any image change must be paired with:\n" +
       "  1. A bump to the corresponding image `tag` in the registry " +
-      "(e.g. `DUST_BASE_IMAGE_VERSION`).\n" +
+      "(e.g. `UDAY_BASE_IMAGE_VERSION`).\n" +
       "  2. After deploy, opening `/poke/kill` (Kill Switches) and " +
       "requesting a kill of older versions for the affected image so " +
       "existing conversations get fresh sandboxes.\n\n" +
@@ -610,7 +610,7 @@ async function checkDiffFiles() {
     checkSDKLabel();
   }
 
-  // dust-apps registry
+  // uday-apps registry
   const modifiedAppsRegistry = diffFiles.filter((path) => {
     return path === "front/lib/registry.ts";
   });

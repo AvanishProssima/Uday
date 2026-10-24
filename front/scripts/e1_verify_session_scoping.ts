@@ -18,7 +18,7 @@ import { parseArgs } from "node:util";
  * — STS cannot chain):
  *
  *   export AWS_REGION=ap-southeast-2
- *   export DUST_PRIVATE_UPLOADS_BUCKET=<the private-uploads bucket>
+ *   export UDAY_PRIVATE_UPLOADS_BUCKET=<the private-uploads bucket>
  *   # ... deploy-role assume-role env exports ...
  *   E1_VERIFY_EXPLICIT=1 npx tsx scripts/e1_verify_session_scoping.ts \
  *     --role-arn arn:aws:iam::372303522230:role/prossima-prod-sandbox-storage-mount-role \
@@ -210,7 +210,7 @@ async function main(): Promise<void> {
   } catch (err) {
     logger.error(
       { err },
-      "Pre-flight failed: export AWS_REGION and DUST_PRIVATE_UPLOADS_BUCKET (or pass --bucket). See the runbook in this file's header."
+      "Pre-flight failed: export AWS_REGION and UDAY_PRIVATE_UPLOADS_BUCKET (or pass --bucket). See the runbook in this file's header."
     );
     process.exit(1);
   }

@@ -39,8 +39,8 @@ import { getActivityLogger } from "@connectors/logger/logger";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
 import type { DataSourceConfig, ModelId } from "@connectors/types";
 import { readableStreamToReadable } from "@connectors/types/shared/utils/streams";
-import { Err, INTERNAL_MIME_TYPES, Ok } from "@dust-tt/client";
 import { ApplicationFailure, Context } from "@temporalio/activity";
+import { Err, INTERNAL_MIME_TYPES, Ok } from "@uday-tt/client";
 
 // Files are uploaded asynchronously, so we can use a high number of parallel uploads.
 const PARALLEL_FILE_UPLOADS = 128;

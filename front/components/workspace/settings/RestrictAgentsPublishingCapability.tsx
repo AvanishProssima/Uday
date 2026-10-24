@@ -1,4 +1,4 @@
-import { ContextItem, Lock01, SliderToggle } from "@dust-tt/sparkle";
+import { ContextItem, Lock01, SliderToggle } from "@uday-tt/sparkle";
 
 export function RestrictAgentsPublishingCapability({
   subElement,

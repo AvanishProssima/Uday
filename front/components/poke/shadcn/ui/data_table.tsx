@@ -8,7 +8,6 @@ import {
   PokeTableHeader,
   PokeTableRow,
 } from "@app/components/poke/shadcn/ui/table";
-import { Input } from "@dust-tt/sparkle";
 import type {
   ColumnDef,
   ColumnFiltersState,
@@ -26,6 +25,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
+import { Input } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface Facet {

@@ -103,7 +103,8 @@ const data: TransformedData[] = [
     addedBy: "User1",
     lastUpdated: "July 8, 2023",
     size: "32kb",
-    avatarUrl: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+    avatarUrl:
+      "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
     roundedAvatar: true,
     onClick: () => alert("Marketing clicked"),
   },

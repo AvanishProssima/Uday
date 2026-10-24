@@ -5,7 +5,7 @@ import {
 } from "@app/components/agent_builder/capabilities/mcp/utils/toolDisplayUtils";
 import type { SelectedTool } from "@app/components/agent_builder/capabilities/shared/types";
 import { getSkillIcon } from "@app/lib/skill";
-import { Chip } from "@dust-tt/sparkle";
+import { Chip } from "@uday-tt/sparkle";
 
 interface CapabilitiesFooterProps {
   localSelectedTools: SelectedTool[];

@@ -7,6 +7,7 @@ import {
   SOUND_NOTIFICATION_METADATA_KEYS,
   SOUND_NOTIFICATION_OPTIONS,
 } from "@app/types/notification_preferences";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Button,
   Check,
@@ -18,8 +19,7 @@ import {
   Icon,
   SettingsList,
   SliderToggle,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 import type { Control } from "react-hook-form";
 import { useController, useForm } from "react-hook-form";

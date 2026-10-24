@@ -1,7 +1,7 @@
 import { loadAllModels } from "@app/admin/db";
 import { hardDeleteSpace } from "@app/lib/api/spaces";
 import { Authenticator } from "@app/lib/auth";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { ConversationSelectedSpaceModel } from "@app/lib/models/agent/conversation_selected_space";
 import { GroupResource } from "@app/lib/resources/group_resource";
 import { GroupSpaceEditorResource } from "@app/lib/resources/group_space_editor_resource";
@@ -194,7 +194,7 @@ describe("SpaceResource", () => {
 
         expect(result.isErr()).toBe(true);
         if (result.isErr()) {
-          expect(result.error).toBeInstanceOf(DustError);
+          expect(result.error).toBeInstanceOf(UdayError);
           expect(result.error.code).toBe("unauthorized");
           expect(result.error.message).toBe(
             "You do not have permission to update space permissions."
@@ -216,7 +216,7 @@ describe("SpaceResource", () => {
 
         expect(result.isErr()).toBe(true);
         if (result.isErr()) {
-          expect(result.error).toBeInstanceOf(DustError);
+          expect(result.error).toBeInstanceOf(UdayError);
           expect(result.error.code).toBe("unauthorized");
         }
       });
@@ -670,7 +670,7 @@ describe("SpaceResource", () => {
 
         expect(result.isErr()).toBe(true);
         if (result.isErr()) {
-          expect(result.error).toBeInstanceOf(DustError);
+          expect(result.error).toBeInstanceOf(UdayError);
         }
       });
 

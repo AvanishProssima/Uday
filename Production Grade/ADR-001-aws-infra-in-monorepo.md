@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-08
 - **Authority:** `Production Grade/GLM5.2-Execution-Prompt.md:16` — "Edit/Write:
-  author real code and Terraform as files (in-repo or a new `dust-aws-infra`
+  author real code and Terraform as files (in-repo or a new `uday-aws-infra`
   workspace)." This ADR records which of the two permitted options was chosen.
 - **Supersedes:** none
 - **Revisit trigger:** multi-account fan-out or regulated-environment isolation
@@ -15,7 +15,7 @@ The AWS cutover needs a home for its Terraform. Two options were on the table:
 
 1. **In-repo** — fold the AWS Terraform into the existing app monorepo under
    `infra/aws/`.
-2. **Separate workspace** — spin up a dedicated `dust-aws-infra` repo (or
+2. **Separate workspace** — spin up a dedicated `uday-aws-infra` repo (or
    workspace) and consume it from the app via remote state / CI references.
 
 At decision time the downstream phases (B2 — RDS/ElastiCache/OpenSearch, B3 —

@@ -135,7 +135,7 @@ function createMockAuthenticator(): Authenticator {
     isAdmin: () => true,
     isBuilder: () => true,
     isUser: () => true,
-    isDustSuperUser: () => true,
+    isUdaySuperUser: () => true,
     role: () => "admin",
     user: () => mockUser,
     groups: () => [],
@@ -166,7 +166,7 @@ async function getToolsFromServer(
   });
 
   const mcpClient = new Client({
-    name: "dust-mcp-metadata-test",
+    name: "uday-mcp-metadata-test",
     version: "1.0.0",
   });
 

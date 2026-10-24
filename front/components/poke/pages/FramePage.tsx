@@ -13,7 +13,7 @@ import {
   Page,
   Spinner,
   useCopyToClipboard,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 export function FramePage() {
   const owner = useWorkspace();

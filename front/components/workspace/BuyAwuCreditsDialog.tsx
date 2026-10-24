@@ -45,7 +45,7 @@ import {
   TabsList,
   TabsTrigger,
   XCircle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 type PurchaseState = "idle" | "processing" | "success" | "error";
@@ -713,7 +713,7 @@ export function BuyAwuCreditsDialog({
                   <span className="text-sm text-foreground">
                     I agree to the{" "}
                     <Hoverable
-                      href="https://dust.tt/terms"
+                      href="https://uday.prossimatech.com/terms"
                       variant="highlight"
                       target="_blank"
                     >
@@ -721,7 +721,7 @@ export function BuyAwuCreditsDialog({
                     </Hoverable>{" "}
                     and{" "}
                     <Hoverable
-                      href="https://dust.tt/privacy"
+                      href="https://uday.prossimatech.com/privacy"
                       variant="highlight"
                       target="_blank"
                     >

@@ -72,7 +72,7 @@ const backfillActionConfigs = async () => {
   //   );
   // }
 
-  // const dustAppRunConfigs = await AgentDustAppRunConfiguration.findAll({
+  // const udayAppRunConfigs = await AgentUdayAppRunConfiguration.findAll({
   //   // @ts-expect-error agentConfigurationId is marked as required in the model, but we are looking for null values
   //   where: {
   //     agentConfigurationId: null,
@@ -80,25 +80,25 @@ const backfillActionConfigs = async () => {
   // });
 
   // logger.info(
-  //   `Found ${dustAppRunConfigs.length} dust app run configurations without agent configuration`
+  //   `Found ${udayAppRunConfigs.length} uday app run configurations without agent configuration`
   // );
 
-  // for (const chunk of _.chunk(dustAppRunConfigs, 16)) {
+  // for (const chunk of _.chunk(udayAppRunConfigs, 16)) {
   //   await Promise.all(
   //     chunk.map(async (darc) => {
   //       const agent = await AgentConfiguration.findOne({
   //         where: {
-  //           dustAppRunConfigurationId: darc.id,
+  //           udayAppRunConfigurationId: darc.id,
   //         },
   //       });
   //       if (!agent) {
   //         logger.warn(
-  //           `No agent found for dust app run configuration ${darc.id}`
+  //           `No agent found for uday app run configuration ${darc.id}`
   //         );
   //         return;
   //       }
   //       logger.info(
-  //         `Backfilling dust app run configuration ${darc.id} with \`agentConfigurationId=${agent.id}\` [execute: ${execute}]`
+  //         `Backfilling uday app run configuration ${darc.id} with \`agentConfigurationId=${agent.id}\` [execute: ${execute}]`
   //       );
   //       if (execute) {
   //         await darc.update({ agentConfigurationId: agent.id });

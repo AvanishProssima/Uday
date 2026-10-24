@@ -1,10 +1,10 @@
 import { MCPServerViewResource } from "@app/lib/resources/mcp_server_view_resource";
-import type { GetMCPServerViewsResponseType } from "@dust-tt/client";
-import { GetMCPServerViewsQuerySchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
 import { withSpace } from "@front-api/middlewares/with_space";
+import type { GetMCPServerViewsResponseType } from "@uday-tt/client";
+import { GetMCPServerViewsQuerySchema } from "@uday-tt/client";
 
 /**
  * @swagger

@@ -9,7 +9,7 @@ import {
   DropdownMenuContent,
   DropdownMenuSearchbar,
   DropdownMenuTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 export type AgentModelFilterType = {

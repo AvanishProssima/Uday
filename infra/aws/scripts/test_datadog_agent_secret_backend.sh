@@ -3,7 +3,7 @@
 # DBM (spec #283) - functional tests for the datadog-agent image's secret
 # backend (dockerfiles/datadog-agent/read_secret.sh).
 #
-# The script bakes into dust/datadog-agent and is the ONLY thing standing
+# The script bakes into uday/datadog-agent and is the ONLY thing standing
 # between the agent and the DBM passwords: if its response does not match the
 # agent's protocol, EVERY handle fails and no check config loads (a global
 # JSON unmarshal failure, not a per-handle one) - DBM arrives dead at the T7

@@ -1,7 +1,7 @@
 import type { SlackUserInfo } from "@connectors/connectors/slack/lib/slack_client";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
-import { DustAPI, Ok } from "@dust-tt/client";
 import { ErrorCode, WebClient } from "@slack/web-api";
+import { Ok, UdayAPI } from "@uday-tt/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock(import("@connectors/lib/api/config"), async (importOriginal) => {
@@ -10,13 +10,13 @@ vi.mock(import("@connectors/lib/api/config"), async (importOriginal) => {
     ...original,
     apiConfig: {
       ...original.apiConfig,
-      getDustFrontAPIUrl: () => "https://dust.test",
+      getUdayFrontAPIUrl: () => "https://uday.test",
     },
   };
 });
 
 vi.mock(import("@connectors/lib/bot/conversation_utils"), () => ({
-  makeDustAppUrl: () => "https://dust.test",
+  makeUdayAppUrl: () => "https://uday.test",
 }));
 
 vi.mock(import("@connectors/types"), async (importOriginal) => {
@@ -81,7 +81,7 @@ function makeSlackPlatformError(error: string) {
 describe("notifyIfSlackUserIsNotAllowed", () => {
   beforeEach(() => {
     vi.spyOn(
-      DustAPI.prototype,
+      UdayAPI.prototype,
       "getWorkspaceVerifiedDomains"
     ).mockResolvedValue(new Ok([]));
   });

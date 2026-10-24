@@ -75,7 +75,7 @@ You can split the implementation across several files on the Pod and import them
 relative imports into one module. The bundle is a snapshot taken at publish time, so editing an
 imported helper has no effect until you re-publish.
 
-The external packages you can import are \`zod\`, \`drizzle-orm\` and \`@dust/pod\`. Other npm packages
+The external packages you can import are \`zod\`, \`drizzle-orm\` and \`@uday/pod\`. Other npm packages
 are not available at build time.
 
 #### Persisting state across calls
@@ -94,7 +94,7 @@ Functions of the same Pod can share durable SQLite databases (via \`drizzle-orm\
 - **Apply the schema file with \`${toolName("db_reconcile")}\`**; it creates the database and
   applies additive DDL after edits, and enforces the rules below. Publishing does not touch
   databases; an unreconciled database does not exist at runtime.
-- **At runtime open a database with \`db(name)\` from \`@dust/pod\`** and query it with the imported
+- **At runtime open a database with \`db(name)\` from \`@uday/pod\`** and query it with the imported
   table objects.
 
 \`\`\`ts
@@ -109,7 +109,7 @@ export const messages = sqliteTable("messages", {
 }, (t) => [index("messages_created_idx").on(t.createdAt)]);
 
 // post-message.ts; declares schema.databases: ["chat"], then inside fetch:
-import { db } from "@dust/pod";
+import { db } from "@uday/pod";
 import { messages } from "./databases/chat.db.ts";
 const row = db("chat").insert(messages)
   .values({ author, body, createdAt: new Date() })
@@ -170,7 +170,7 @@ return inline is written to a pod file whose path it reports), and \`${toolName(
 
 #### Calling a function from a Frame
 
-A Frame calls published functions through the injected \`@dust/react-hooks\` module, not the
+A Frame calls published functions through the injected \`@uday/react-hooks\` module, not the
 \`call\` tool. Always pass the fully qualified \`<podId>/<slug>\` reference reported by
 \`${toolName("get")}\`. Never pass a bare slug or infer the function from the Frame's current Pod.
 This keeps the reference stable if the Frame is moved.
@@ -180,7 +180,7 @@ in flight, and keeps previous data visible while revalidating. Pass \`null\` as 
 disable the query.
 
 \`\`\`tsx
-import { usePodFunction } from "@dust/react-hooks"
+import { usePodFunction } from "@uday/react-hooks"
 
 const { data, error, isLoading, isValidating, mutate } = usePodFunction(
   "<podId>/list-comments",
@@ -193,7 +193,7 @@ Use \`usePodFunctionMutation\` for writes and other side effects. Mutations only
 Revalidate the affected read explicitly after the mutation succeeds.
 
 \`\`\`tsx
-import { usePodFunction, usePodFunctionMutation } from "@dust/react-hooks"
+import { usePodFunction, usePodFunctionMutation } from "@uday/react-hooks"
 
 const comments = usePodFunction("<podId>/list-comments", { threadId })
 const addComment = usePodFunctionMutation("<podId>/post-comment")
@@ -213,7 +213,7 @@ value described by \`schema.output\`. Mutation \`trigger\` accepts \`schema.inpu
 the parsed and validated value described by \`schema.output\`.
 
 Function call failures are normalized as \`SandboxFunctionCallError\` instances, also exported by
-\`@dust/react-hooks\`. Query failures are exposed through \`error\`. Mutation failures update
+\`@uday/react-hooks\`. Query failures are exposed through \`error\`. Mutation failures update
 \`error\` and reject \`trigger\`. Each error carries a \`message\`, an optional HTTP \`status\`, and
 a \`code\`. Render loading and error states like for any other network call. Treat \`code\` as an
 open string because it is whatever classified the failure. Branch on the codes you handle and

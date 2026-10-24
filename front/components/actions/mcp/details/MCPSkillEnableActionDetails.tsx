@@ -10,7 +10,7 @@ import { isSkillEnableInputType } from "@app/lib/actions/mcp_internal_actions/ty
 import { getEnableSkillIdFromOutputBlock } from "@app/lib/api/actions/servers/skill_management/rendering";
 import { SKILL_ICON } from "@app/lib/skill";
 import { useSkill } from "@app/lib/swr/skill_configurations";
-import { ContentMessage, Spinner } from "@dust-tt/sparkle";
+import { ContentMessage, Spinner } from "@uday-tt/sparkle";
 
 export function MCPSkillEnableActionDetails({
   owner,

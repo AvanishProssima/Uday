@@ -39,7 +39,7 @@ import {
   ContentMessageInline,
   EmptyCTA,
   InfoCircle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import {
   useVirtuosoLocation,
   useVirtuosoMethods,

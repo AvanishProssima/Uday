@@ -13,7 +13,7 @@ export const GoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStreamSetup: St
     createInstance: () =>
       new GoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream({
         GOOGLE_AI_STUDIO_API_KEY:
-          process.env.DUST_MANAGED_GOOGLE_AI_STUDIO_API_KEY ?? "",
+          process.env.UDAY_MANAGED_GOOGLE_AI_STUDIO_API_KEY ?? "",
       }),
     debug: true,
     // `null` runs the case with its default checkers; a checker array overrides

@@ -82,9 +82,9 @@ import type { Transaction } from "sequelize";
 
 const { ACTIVATE_ALL_FEATURES_DEV = false } = process.env;
 
-const DUST_INTERNAL_EMAIL_REGEXP = /^[^@]+@dust\.tt$/;
+const UDAY_INTERNAL_EMAIL_REGEXP = /^[^@]+@prossimatech\.com$/;
 
-const DustApiKeyNameHeader = "x-dust-api-key-name";
+const UdayApiKeyNameHeader = "x-uday-api-key-name";
 
 export type AuthMethodType =
   | "system_api_key"
@@ -124,7 +124,7 @@ export interface AuthenticatorType {
 
 /**
  * This is a class that will be used to check if a user can perform an action on a resource.
- * It acts as a central place to enforce permissioning across all of Dust.
+ * It acts as a central place to enforce permissioning across all of Uday.
  *
  * It explicitly does not store a reference to the current user to make sure our permissions are
  * workspace oriented. Use `getUserFromSession` if needed.
@@ -386,7 +386,7 @@ export class Authenticator {
 
     if (workspace) {
       [groups, subscription] = await Promise.all([
-        user?.isDustSuperUser
+        user?.isUdaySuperUser
           ? GroupResource.internalFetchAllWorkspaceGroups({
               workspaceId: workspace.id,
             })
@@ -404,7 +404,7 @@ export class Authenticator {
       authMethod: "session",
       workspace,
       user,
-      role: user?.isDustSuperUser ? "admin" : "none",
+      role: user?.isUdaySuperUser ? "admin" : "none",
       groupModelIds: groups.map((g) => g.id),
       subscription,
       providersHealth,
@@ -899,7 +899,7 @@ export class Authenticator {
 
   /**
    * Creates an Authenticator for a given workspace (with role `builder`). Used for internal calls
-   * to the Dust API or other functions, when the system is calling something for the workspace.
+   * to the Uday API or other functions, when the system is calling something for the workspace.
    * @param workspaceId string
    */
   static async internalBuilderForWorkspace(
@@ -1289,16 +1289,16 @@ export class Authenticator {
     return user;
   }
 
-  isDustSuperUser(): boolean {
+  isUdaySuperUser(): boolean {
     if (!this._user) {
       return false;
     }
 
-    const { email, isDustSuperUser = false } = this._user;
-    const isDustInternal =
-      isDevelopment() || DUST_INTERNAL_EMAIL_REGEXP.test(email);
+    const { email, isUdaySuperUser = false } = this._user;
+    const isUdayInternal =
+      isDevelopment() || UDAY_INTERNAL_EMAIL_REGEXP.test(email);
 
-    return isDustInternal && isDustSuperUser;
+    return isUdayInternal && isUdaySuperUser;
   }
 
   groupIds(): string[] {
@@ -1716,12 +1716,12 @@ export async function getOrCreateSystemApiKey(
  * Retrieves a system API key for the given owner, creating one if needed.
  *
  * In development mode, we retrieve the system API key from the environment variable
- * `DUST_DEVELOPMENT_SYSTEM_API_KEY`, so that we always use our own `dust` workspace in production
+ * `UDAY_DEVELOPMENT_SYSTEM_API_KEY`, so that we always use our own `uday` workspace in production
  * to iterate on the design of the packaged apps. When that's the case, the `owner` paramater (which
  * is local) is ignored.
  *
  * @param owner WorkspaceType
- * @returns DustAPICredentials
+ * @returns UdayAPICredentials
  */
 export async function prodAPICredentialsForOwner(
   owner: LightWorkspaceType,
@@ -1736,12 +1736,12 @@ export async function prodAPICredentialsForOwner(
 }> {
   if (
     isDevelopment() &&
-    !config.getDustAPIConfig().url.startsWith("http://localhost") &&
+    !config.getUdayAPIConfig().url.startsWith("http://localhost") &&
     !useLocalInDev
   ) {
     return {
-      apiKey: config.getDustDevelopmentSystemAPIKey(),
-      workspaceId: config.getDustDevelopmentWorkspaceId(),
+      apiKey: config.getUdayDevelopmentSystemAPIKey(),
+      workspaceId: config.getUdayDevelopmentWorkspaceId(),
     };
   }
 
@@ -1885,7 +1885,7 @@ export function invalidateGlobalFeatureFlagsCache(): void {
 export function getApiKeyNameFromHeaders(headers: {
   [key: string]: string | string[] | undefined;
 }) {
-  const apiKeyName = headers[DustApiKeyNameHeader];
+  const apiKeyName = headers[UdayApiKeyNameHeader];
   if (isString(apiKeyName)) {
     return decodeUtf8HeaderValue(apiKeyName);
   }
@@ -1896,15 +1896,15 @@ export function getApiKeyNameHeader(auth: Authenticator) {
   // Prefer the attribution key name over the request's own key so the original
   // caller's key name propagates transitively through nested internal system-key
   // calls (e.g. a sub-agent that itself spawns sub-agents). Without this, a nested
-  // call would forward the system key name ("DustSystemKey") and lose attribution.
+  // call would forward the system key name ("UdaySystemKey") and lose attribution.
   const name = auth.attributionKey()?.name ?? auth.key()?.name;
   if (!name) {
     return undefined;
   }
 
-  // The name may exceed Latin-1 (emoji, non-Latin scripts); DustAPI encodes
-  // extra header values on the wire (see @dust-tt/client baseHeaders).
+  // The name may exceed Latin-1 (emoji, non-Latin scripts); UdayAPI encodes
+  // extra header values on the wire (see @uday-tt/client baseHeaders).
   return {
-    [DustApiKeyNameHeader]: name,
+    [UdayApiKeyNameHeader]: name,
   };
 }

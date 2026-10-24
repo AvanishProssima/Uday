@@ -1,5 +1,5 @@
 import config from "@app/lib/api/config";
-import { DUST_COOKIES_ACCEPTED } from "@app/lib/cookies";
+import { UDAY_COOKIES_ACCEPTED } from "@app/lib/cookies";
 import { readAnonymousIdFromCookies } from "@app/lib/utils/anonymous_id";
 import { rateLimiter } from "@app/lib/utils/rate_limiter";
 import logger from "@app/logger/logger";
@@ -82,7 +82,7 @@ export async function trackPageview({
     undefined;
 
   // Determine consent status from cookie.
-  const consentCookie = parseCookieValue(cookieHeader, DUST_COOKIES_ACCEPTED);
+  const consentCookie = parseCookieValue(cookieHeader, UDAY_COOKIES_ACCEPTED);
   const hasConsent = consentCookie === "true" || consentCookie === "auto";
 
   // The anonymous device ID is the primary identifier. If the user is logged
@@ -100,7 +100,7 @@ export async function trackPageview({
         user_agent: userAgent,
         // Only include IP when the visitor has given consent (or is non-GDPR auto-accepted).
         ip: hasConsent ? ip : null,
-        dust_anonymous_id: anonymousId ?? null,
+        uday_anonymous_id: anonymousId ?? null,
       },
     });
   } catch (err) {

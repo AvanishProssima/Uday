@@ -1,5 +1,5 @@
 {
-  "name": "@dust-tt/sandbox-benchmark-daytona",
+  "name": "@uday-tt/sandbox-benchmark-daytona",
   "private": true,
   "version": "0.0.0",
   "description": "Local dependency scope for Daytona sandbox benchmark",

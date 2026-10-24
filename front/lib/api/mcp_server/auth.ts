@@ -1,10 +1,10 @@
 import config from "@app/lib/api/config";
 import {
   areRedirectUrisAllowed,
-  getDustMcpServerAllowedRedirectUris,
-  getDustMcpServerRedirectUriPolicy,
-  isDustMcpServerEnabled,
-} from "@app/lib/api/mcp_server/dust_mcp_server_settings";
+  getUdayMcpServerAllowedRedirectUris,
+  getUdayMcpServerRedirectUriPolicy,
+  isUdayMcpServerEnabled,
+} from "@app/lib/api/mcp_server/uday_mcp_server_settings";
 import {
   getMcpResourceMetadataUrl,
   getMcpResourceServerUrl,
@@ -31,8 +31,8 @@ export type McpServerAuthVariables = {
 };
 
 const WORKOS_AUTHKIT_DOMAIN = getWorkOSAuthKitDomain();
-const DUST_MCP_SERVER_URL = getMcpResourceServerUrl();
-const resourceMetadataUrl = getMcpResourceMetadataUrl(DUST_MCP_SERVER_URL);
+const UDAY_MCP_SERVER_URL = getMcpResourceServerUrl();
+const resourceMetadataUrl = getMcpResourceMetadataUrl(UDAY_MCP_SERVER_URL);
 
 // WorkOS Connect MCP access tokens — see https://workos.com/docs/authkit/mcp
 const JWKS = createRemoteJWKSet(
@@ -102,7 +102,7 @@ export const mcpServerAuthMiddleware = createMiddleware<{
         tokenLength: token.length,
         looksLikeInspectorProxyToken: /^[0-9a-f]{64}$/i.test(token),
       },
-      "[dust-mcp-server] Bearer token is not a JWT — returning 401 challenge so the client can start OAuth. If using MCP Inspector: disable any custom Authorization header in the sidebar and clear stored OAuth tokens for this server URL."
+      "[uday-mcp-server] Bearer token is not a JWT — returning 401 challenge so the client can start OAuth. If using MCP Inspector: disable any custom Authorization header in the sidebar and clear stored OAuth tokens for this server URL."
     );
     return unauthorizedResponse(c, {
       error: "invalid_token",
@@ -123,7 +123,7 @@ export const mcpServerAuthMiddleware = createMiddleware<{
       throw new Error("Token missing sub claim");
     }
 
-    if (!tokenAudienceMatchesResource(payload.aud, DUST_MCP_SERVER_URL)) {
+    if (!tokenAudienceMatchesResource(payload.aud, UDAY_MCP_SERVER_URL)) {
       logger.info(
         { aud: payload.aud },
         "Token audience does not match MCP resource URL, falling back to application:client_id claim"
@@ -184,7 +184,7 @@ export const mcpServerAuthMiddleware = createMiddleware<{
             org_id: payload.org_id,
           },
         },
-        "[dust-mcp-server] Failed to build workspace-scoped authenticator"
+        "[uday-mcp-server] Failed to build workspace-scoped authenticator"
       );
 
       return unauthorizedResponse(c, {
@@ -197,22 +197,22 @@ export const mcpServerAuthMiddleware = createMiddleware<{
     const workspace = authenticator.workspace();
     const workspaceMetadata = workspace.metadata;
 
-    if (!isDustMcpServerEnabled(workspaceMetadata)) {
+    if (!isUdayMcpServerEnabled(workspaceMetadata)) {
       logger.warn(
         { workspaceId: workspace.sId },
-        "[dust-mcp-server] MCP server is disabled for workspace"
+        "[uday-mcp-server] MCP server is disabled for workspace"
       );
       return forbiddenResponse(c, {
         description: "MCP server is disabled for this workspace",
       });
     }
 
-    if (getDustMcpServerRedirectUriPolicy(workspaceMetadata) === "allowlist") {
+    if (getUdayMcpServerRedirectUriPolicy(workspaceMetadata) === "allowlist") {
       const clientId = payload["application:client_id"];
       if (typeof clientId !== "string" || !clientId.trim()) {
         logger.warn(
           { workspaceId: workspace.sId },
-          "[dust-mcp-server] Access token missing application:client_id claim"
+          "[uday-mcp-server] Access token missing application:client_id claim"
         );
         return forbiddenResponse(c, {
           description:
@@ -230,7 +230,7 @@ export const mcpServerAuthMiddleware = createMiddleware<{
             clientId: clientId.trim(),
             err: applicationResult.error,
           },
-          "[dust-mcp-server] Failed to fetch WorkOS Connect application"
+          "[uday-mcp-server] Failed to fetch WorkOS Connect application"
         );
         return forbiddenResponse(c, {
           description: "Failed to validate Connect application redirect URIs",
@@ -244,7 +244,7 @@ export const mcpServerAuthMiddleware = createMiddleware<{
           : [];
 
       const allowedPatterns =
-        getDustMcpServerAllowedRedirectUris(workspaceMetadata);
+        getUdayMcpServerAllowedRedirectUris(workspaceMetadata);
       if (!areRedirectUrisAllowed(redirectUris, allowedPatterns)) {
         logger.warn(
           {
@@ -253,7 +253,7 @@ export const mcpServerAuthMiddleware = createMiddleware<{
             redirectUris,
             allowedPatterns,
           },
-          "[dust-mcp-server] Connect application redirect URIs are not allowed"
+          "[uday-mcp-server] Connect application redirect URIs are not allowed"
         );
         return forbiddenResponse(c, {
           description:
@@ -285,10 +285,10 @@ export const mcpServerAuthMiddleware = createMiddleware<{
           : undefined,
         expected: {
           issuer: WORKOS_AUTHKIT_DOMAIN,
-          audience: DUST_MCP_SERVER_URL,
+          audience: UDAY_MCP_SERVER_URL,
         },
       },
-      "[dust-mcp-server] Token validation failed"
+      "[uday-mcp-server] Token validation failed"
     );
 
     return unauthorizedResponse(c, {

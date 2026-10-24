@@ -1,4 +1,4 @@
-import { DustFileSystem } from "@app/lib/api/file_system";
+import { UdayFileSystem } from "@app/lib/api/file_system";
 import { resolveCanonicalScopedPath } from "@app/lib/api/files/mount_path";
 import type { Authenticator } from "@app/lib/auth";
 import type { SpaceResource } from "@app/lib/resources/space_resource";
@@ -27,7 +27,7 @@ export async function validatePinnedFramePath(
     return new Err(new Error("Invalid pinned frame path."));
   }
 
-  const fsResult = await DustFileSystem.forPod(auth, space);
+  const fsResult = await UdayFileSystem.forPod(auth, space);
   if (fsResult.isErr()) {
     return new Err(new Error("Failed to initialize file system."));
   }

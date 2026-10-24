@@ -18,7 +18,7 @@ import {
   DropdownMenuTrigger,
   Input,
   Label,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect } from "react";
 
 import Block from "./Block";

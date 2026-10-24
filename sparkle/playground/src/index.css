@@ -1,7 +1,7 @@
 /* Single unified Tailwind build for the sparkle playground.
  *
  * Replaces the old `@import "tailwindcss"` + `@config "../tailwind.config.cjs"`
- * (prefix `s`) bridge. The playground aliases `@dust-tt/sparkle` to sparkle's
+ * (prefix `s`) bridge. The playground aliases `@uday-tt/sparkle` to sparkle's
  * source (`../src`), so it consumes unprefixed sparkle components directly; a
  * single Tailwind pass that imports sparkle's source entry (which scans
  * `sparkle/src`) plus scans the playground's own sources emits one correctly

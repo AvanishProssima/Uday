@@ -3,6 +3,7 @@ import { useNotionLastSyncedUrls } from "@app/lib/swr/data_sources";
 import { GetPostNotionSyncResponseBodySchema } from "@app/types/api/spaces";
 import type { DataSourceType } from "@app/types/data_source";
 import type { WorkspaceType } from "@app/types/user";
+import type { CellContext } from "@tanstack/react-table";
 import {
   Button,
   CheckCircle,
@@ -16,8 +17,7 @@ import {
   Tooltip,
   Trash01,
   XCircle,
-} from "@dust-tt/sparkle";
-import type { CellContext } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useCallback, useState } from "react";
 
 // Notion content can be reached through several domains: the classic notion.so,
@@ -60,7 +60,7 @@ export function AdvancedNotionManagement({
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [urlStatus, setUrlStatus] = useState<{
     notion: { exists: boolean; type?: "page" | "database" };
-    dust: {
+    uday: {
       synced: boolean;
       lastSync?: string;
       breadcrumbs?: Array<{
@@ -221,7 +221,7 @@ export function AdvancedNotionManagement({
       const data = await response.json();
       setUrlStatus({
         notion: data.notion,
-        dust: data.dust,
+        uday: data.uday,
         summary: data.summary,
       });
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -364,7 +364,7 @@ export function AdvancedNotionManagement({
               </div>
               <div>
                 <span className="font-medium">Uday:</span>{" "}
-                {urlStatus.dust.synced ? (
+                {urlStatus.uday.synced ? (
                   <>
                     <Icon
                       visual={CheckCircle}
@@ -372,11 +372,11 @@ export function AdvancedNotionManagement({
                       className="inline text-success-500"
                     />{" "}
                     Synced
-                    {urlStatus.dust.lastSync && (
+                    {urlStatus.uday.lastSync && (
                       <span className="text-element-600">
                         {" "}
                         (last sync:{" "}
-                        {new Date(urlStatus.dust.lastSync).toLocaleString()})
+                        {new Date(urlStatus.uday.lastSync).toLocaleString()})
                       </span>
                     )}
                   </>
@@ -391,13 +391,13 @@ export function AdvancedNotionManagement({
                   </>
                 )}
               </div>
-              {urlStatus.dust.synced &&
-                urlStatus.dust.breadcrumbs &&
-                urlStatus.dust.breadcrumbs.length > 0 && (
+              {urlStatus.uday.synced &&
+                urlStatus.uday.breadcrumbs &&
+                urlStatus.uday.breadcrumbs.length > 0 && (
                   <div className="mt-2">
                     <span className="font-medium">Location:</span>{" "}
                     <span className="text-element-600">
-                      {urlStatus.dust.breadcrumbs.map((crumb, index) => (
+                      {urlStatus.uday.breadcrumbs.map((crumb, index) => (
                         <span key={crumb.id}>
                           {index > 0 && " › "}
                           {crumb.title}

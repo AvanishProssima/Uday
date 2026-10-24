@@ -1,4 +1,4 @@
-export type DustErrorCode =
+export type UdayErrorCode =
   | "core_api_error"
   | "internal_error"
   | "invalid_id"
@@ -71,7 +71,7 @@ export type DustErrorCode =
   | "metronome_error"
   | "coupon_redemption_error";
 
-export class DustError<T extends DustErrorCode = DustErrorCode> extends Error {
+export class UdayError<T extends UdayErrorCode = UdayErrorCode> extends Error {
   constructor(
     readonly code: T,
     message: string

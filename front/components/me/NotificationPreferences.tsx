@@ -19,6 +19,7 @@ import {
 } from "@app/types/notification_preferences";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import type { LightWorkspaceType } from "@app/types/user";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Button,
   DropdownMenu,
@@ -27,8 +28,7 @@ import {
   DropdownMenuTrigger,
   SettingsList,
   SliderToggle,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import cloneDeep from "lodash/cloneDeep";
 import { useEffect, useState } from "react";
 import type { Control } from "react-hook-form";

@@ -7,13 +7,13 @@ import { usePathParam } from "@app/lib/platform";
 import { usePublicFrame } from "@app/lib/swr/frames";
 import { useShareFrameMetadata } from "@app/lib/swr/share";
 import { getFaviconPath } from "@app/lib/utils";
-import { Spinner } from "@dust-tt/sparkle";
+import { Spinner } from "@uday-tt/sparkle";
 import { usePostHog } from "posthog-js/react";
 import { useEffect, useMemo, useState } from "react";
 
 // Origins from which the share frame is considered as embedded.
 // We hide the header for embedded origins.
-const EMBEDDED_ORIGINS = ["https://dust.tt/blog/"];
+const EMBEDDED_ORIGINS = ["https://uday.prossimatech.com/blog/"];
 
 export function SharedFramePage() {
   const token = usePathParam("token");

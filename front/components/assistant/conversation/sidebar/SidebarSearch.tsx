@@ -1,4 +1,4 @@
-import { SearchInput } from "@dust-tt/sparkle";
+import { SearchInput } from "@uday-tt/sparkle";
 import { useEffect, useRef } from "react";
 
 interface SidebarSearchProps {

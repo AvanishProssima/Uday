@@ -36,7 +36,8 @@ import type {
 import { WEBHOOK_PRESETS } from "@app/types/triggers/webhooks";
 import { CLIENT_SIDE_WEBHOOK_PRESETS } from "@app/types/triggers/webhooks_client_side";
 import type { LightWorkspaceType } from "@app/types/user";
-import type { MultiPageSheetPage, RegularButtonProps } from "@dust-tt/sparkle";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { MultiPageSheetPage, RegularButtonProps } from "@uday-tt/sparkle";
 import {
   Button,
   InfoCircle,
@@ -48,8 +49,7 @@ import {
   TabsList,
   TabsTrigger,
   Trash01,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import uniq from "lodash/uniq";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";

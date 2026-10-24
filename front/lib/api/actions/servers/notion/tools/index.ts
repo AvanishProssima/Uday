@@ -21,7 +21,6 @@ import {
   parseTimeFrame,
   timeFrameFromNow,
 } from "@app/types/shared/utils/time_frame";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { Client, isFullDataSource, isFullPage } from "@notionhq/client";
 import type {
@@ -30,6 +29,7 @@ import type {
   RichTextItemResponse,
 } from "@notionhq/client/build/src/api-endpoints";
 import { APIResponseError } from "@notionhq/client/build/src/errors";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import { parseISO } from "date-fns";
 
 async function withNotionClient<T>(

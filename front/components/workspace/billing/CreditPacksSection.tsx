@@ -8,12 +8,12 @@ import {
   usePurchaseCreditPack,
   workspaceAuthContextUrl,
 } from "@app/lib/swr/workspaces";
-import { Button, Page, Spinner } from "@dust-tt/sparkle";
 import {
   EmbeddedCheckout,
   EmbeddedCheckoutProvider,
 } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
+import { Button, Page, Spinner } from "@uday-tt/sparkle";
 import { useCallback, useState } from "react";
 import { useSWRConfig } from "swr";
 

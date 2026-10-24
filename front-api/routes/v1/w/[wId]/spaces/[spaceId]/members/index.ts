@@ -2,17 +2,17 @@ import { notifyPodMembersAdded } from "@app/lib/notifications/workflows/pod-adde
 import { SpaceResource } from "@app/lib/resources/space_resource";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import { assertNever } from "@app/types/shared/utils/assert_never";
-import type {
-  GetSpaceMembersResponseBody,
-  PostSpaceMembersResponseBody,
-} from "@dust-tt/client";
-import { PostSpaceMembersRequestBodySchema } from "@dust-tt/client";
 import type { PublicApiCtx } from "@front-api/middlewares/ctx";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import { ensureIsAdmin } from "@front-api/middlewares/ensure_role";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type {
+  GetSpaceMembersResponseBody,
+  PostSpaceMembersResponseBody,
+} from "@uday-tt/client";
+import { PostSpaceMembersRequestBodySchema } from "@uday-tt/client";
 import { createMiddleware } from "hono/factory";
 import uniqBy from "lodash/uniqBy";
 import { z } from "zod";

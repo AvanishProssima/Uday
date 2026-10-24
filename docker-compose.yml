@@ -48,7 +48,7 @@ services:
       - 6379:6379
     command: redis-server --maxmemory 512mb --maxmemory-policy allkeys-lfu
   apache-tika:
-    # Same image as production (dust/tika pins this digest; the tag is the
+    # Same image as production (uday/tika pins this digest; the tag is the
     # resolved version). Tika 4.x changed /tika content negotiation — local
     # dev must exercise the same behavior as prod (#173, #175).
     image: apache/tika:4.0.0-full@sha256:80072bb73dd320a9de9709beb0b16d14dd6d2680376f8d31e498f55b633ba593

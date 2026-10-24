@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
   Input,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useMemo, useState } from "react";
 
 interface SlackChannelPatternInputProps {

@@ -1,7 +1,7 @@
-import Custom404 from "@dust-tt/front/components/pages/Custom404";
-import type { APIErrorResponse } from "@dust-tt/front/types/error";
-import { isAPIErrorResponse } from "@dust-tt/front/types/error";
-import { AlertCircle, Button, Icon } from "@dust-tt/sparkle";
+import Custom404 from "@uday-tt/front/components/pages/Custom404";
+import type { APIErrorResponse } from "@uday-tt/front/types/error";
+import { isAPIErrorResponse } from "@uday-tt/front/types/error";
+import { AlertCircle, Button, Icon } from "@uday-tt/sparkle";
 
 interface AuthErrorPageProps {
   error: APIErrorResponse | Error;

@@ -5,7 +5,7 @@ import {
 } from "@app/lib/api/assistant/conversation";
 import { batchRenderMessages } from "@app/lib/api/assistant/messages";
 import type { Authenticator } from "@app/lib/auth";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { serializeMention } from "@app/lib/mentions/format";
 import {
   AgentMCPActionModel,
@@ -148,7 +148,7 @@ export async function mergeConversationBranch(
 ): Promise<
   Result<
     { mergedUserMessageId: string; mergedAgentMessageIds: string[] },
-    DustError<MergeConversationBranchErrorCode>
+    UdayError<MergeConversationBranchErrorCode>
   >
 > {
   const owner = auth.getNonNullableWorkspace();
@@ -159,7 +159,7 @@ export async function mergeConversationBranch(
   );
   if (!conversationResource) {
     return new Err(
-      new DustError("conversation_not_found", "Conversation not found.")
+      new UdayError("conversation_not_found", "Conversation not found.")
     );
   }
 
@@ -170,16 +170,16 @@ export async function mergeConversationBranch(
   );
 
   if (!branch) {
-    return new Err(new DustError("branch_not_found", "Branch not found."));
+    return new Err(new UdayError("branch_not_found", "Branch not found."));
   }
 
   if (branch.conversationId !== conversationResource.id) {
-    return new Err(new DustError("branch_not_found", "Branch not found."));
+    return new Err(new UdayError("branch_not_found", "Branch not found."));
   }
 
   if (branch.userId !== auth.getNonNullableUser().id) {
     return new Err(
-      new DustError(
+      new UdayError(
         "branch_write_not_authorized",
         "Not authorized to modify this branch."
       )
@@ -187,7 +187,7 @@ export async function mergeConversationBranch(
   }
 
   if (branch.state !== "open") {
-    return new Err(new DustError("branch_not_open", "Branch is not open."));
+    return new Err(new UdayError("branch_not_open", "Branch is not open."));
   }
 
   const branchMessages = await branch.fetchAllMessages(auth);
@@ -199,7 +199,7 @@ export async function mergeConversationBranch(
     "light"
   );
   if (renderedRes.isErr()) {
-    return new Err(new DustError("internal_error", renderedRes.error.message));
+    return new Err(new UdayError("internal_error", renderedRes.error.message));
   }
   const rendered = renderedRes.value;
 
@@ -209,7 +209,7 @@ export async function mergeConversationBranch(
 
   if (!firstBranchUserMessage?.userMessage) {
     return new Err(
-      new DustError("branch_has_no_user_message", "Branch has no user message.")
+      new UdayError("branch_has_no_user_message", "Branch has no user message.")
     );
   }
 
@@ -221,7 +221,7 @@ export async function mergeConversationBranch(
     !isUserMessageType(renderedFirstUserMessage)
   ) {
     return new Err(
-      new DustError("branch_has_no_user_message", "Branch has no user message.")
+      new UdayError("branch_has_no_user_message", "Branch has no user message.")
     );
   }
 
@@ -272,15 +272,15 @@ export async function mergeConversationBranch(
         : undefined,
     // We do not want to run any tool validations for those synthesized messages.
     skipToolsValidation: true,
-    // We do not want to auto-mention @dust for branches's merge.
-    skipDustAutoMention: true,
+    // We do not want to auto-mention @uday for branches's merge.
+    skipUdayAutoMention: true,
     // Ensure we don't accidentally attribute to someone else.
     doNotAssociateUser: false,
   });
   if (postRes.isErr()) {
     // We only expose branch-level error codes here.
     return new Err(
-      new DustError("internal_error", postRes.error.api_error.message)
+      new UdayError("internal_error", postRes.error.api_error.message)
     );
   }
 
@@ -329,7 +329,7 @@ export async function mergeConversationBranch(
       content: contentOnly,
       citationsAndFilesFromOutputItems,
       agentConfiguration: {
-        sId: GLOBAL_AGENTS_SID.DUST,
+        sId: GLOBAL_AGENTS_SID.UDAY,
         version: 0,
       },
       skipToolsValidation: branchAgentMessage.agentMessage!.skipToolsValidation,
@@ -372,7 +372,7 @@ export async function closeConversationBranch(
 ): Promise<
   Result<
     { closedBranchId: number; conversationDeleted: boolean },
-    DustError<CloseConversationBranchErrorCode>
+    UdayError<CloseConversationBranchErrorCode>
   >
 > {
   const owner = auth.getNonNullableWorkspace();
@@ -386,7 +386,7 @@ export async function closeConversationBranch(
     );
     if (!conversation) {
       return new Err(
-        new DustError("conversation_not_found", "Conversation not found.")
+        new UdayError("conversation_not_found", "Conversation not found.")
       );
     }
 
@@ -397,16 +397,16 @@ export async function closeConversationBranch(
     );
 
     if (!branch) {
-      return new Err(new DustError("branch_not_found", "Branch not found."));
+      return new Err(new UdayError("branch_not_found", "Branch not found."));
     }
 
     if (branch.conversationId !== conversation.id) {
-      return new Err(new DustError("branch_not_found", "Branch not found."));
+      return new Err(new UdayError("branch_not_found", "Branch not found."));
     }
 
     if (branch.userId !== auth.getNonNullableUser().id) {
       return new Err(
-        new DustError(
+        new UdayError(
           "branch_write_not_authorized",
           "Not authorized to modify this branch."
         )
@@ -414,7 +414,7 @@ export async function closeConversationBranch(
     }
 
     if (branch.state !== "open") {
-      return new Err(new DustError("branch_not_open", "Branch is not open."));
+      return new Err(new UdayError("branch_not_open", "Branch is not open."));
     }
 
     await ConversationBranchModel.update(
@@ -454,7 +454,7 @@ export async function closeConversationBranch(
   );
   if (!conversation) {
     return new Err(
-      new DustError("conversation_not_found", "Conversation not found.")
+      new UdayError("conversation_not_found", "Conversation not found.")
     );
   }
   await conversation.updateVisibilityToDeleted(auth);
@@ -497,7 +497,7 @@ export async function getMostRecentOpenBranchForConversation(
 ): Promise<
   Result<
     RenderedOpenBranch | null,
-    DustError<"conversation_not_found" | "internal_error">
+    UdayError<"conversation_not_found" | "internal_error">
   >
 > {
   const conversation = await ConversationResource.fetchById(
@@ -506,7 +506,7 @@ export async function getMostRecentOpenBranchForConversation(
   );
   if (!conversation) {
     return new Err(
-      new DustError("conversation_not_found", "Conversation not found.")
+      new UdayError("conversation_not_found", "Conversation not found.")
     );
   }
 
@@ -529,7 +529,7 @@ export async function getMostRecentOpenBranchForConversation(
     "light"
   );
   if (renderedRes.isErr()) {
-    return new Err(new DustError("internal_error", renderedRes.error.message));
+    return new Err(new UdayError("internal_error", renderedRes.error.message));
   }
 
   return new Ok({

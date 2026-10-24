@@ -5,7 +5,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 import { createContext, useEffect, useRef, useState } from "react";
 

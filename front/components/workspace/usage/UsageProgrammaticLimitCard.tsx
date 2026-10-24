@@ -2,7 +2,7 @@ import {
   useProgrammaticUsageLimit,
   useUpdateProgrammaticUsageLimit,
 } from "@app/lib/swr/usage_settings";
-import { InputWithSave, Page, SettingsList } from "@dust-tt/sparkle";
+import { InputWithSave, Page, SettingsList } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface UsageProgrammaticLimitCardProps {

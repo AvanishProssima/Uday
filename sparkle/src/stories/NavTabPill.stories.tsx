@@ -3,7 +3,7 @@ import React from "react";
 
 import {
   Planet,
-  IntersectDust,
+  IntersectUday,
   NavTabPill,
   NavTabPillContent,
   NavTabPillList,
@@ -39,7 +39,7 @@ export const Default: Story = {
     <div className="w-80">
       <NavTabPill defaultValue="overview">
         <NavTabPillList>
-          <NavTabPillTrigger value="overview" icon={IntersectDust}>
+          <NavTabPillTrigger value="overview" icon={IntersectUday}>
             Work
           </NavTabPillTrigger>
           <NavTabPillTrigger value="analytics" icon={Planet}>

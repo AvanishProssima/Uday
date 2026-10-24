@@ -5,4 +5,4 @@ Statement 0
 */
 SET SESSION statement_timeout = 3000;
 SET SESSION lock_timeout = 3000;
-ALTER TABLE "public"."dust_project_conversations" DROP CONSTRAINT "dust_project_conversations_conversationId_key";
+ALTER TABLE "public"."uday_project_conversations" DROP CONSTRAINT "uday_project_conversations_conversationId_key";

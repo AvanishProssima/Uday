@@ -92,7 +92,7 @@ export function extractUsageFromExecutions(
  * Drains a CoreAPI `createRunStream` result: parses `block_execution` SSE events to aggregate
  * token usages, optionally records the trace list (for blocking responses), forwards each raw
  * chunk to `onChunk` (used by SSE streaming responses to write to the client), and on completion
- * creates the `RunResource` row and records the usage. Returns the dustRunId so the caller can
+ * creates the `RunResource` row and records the usage. Returns the udayRunId so the caller can
  * fetch run status / shape the response.
  *
  * The shared usage/trace bookkeeping is identical across blocking/streaming/non-blocking
@@ -102,7 +102,7 @@ export async function consumeRunStream({
   auth,
   appModelId,
   workspaceModelId,
-  useDustCredentials,
+  useUdayCredentials,
   blocksConfig,
   runStream,
   collectTraces,
@@ -111,18 +111,18 @@ export async function consumeRunStream({
   auth: Authenticator;
   appModelId: ModelId;
   workspaceModelId: ModelId;
-  useDustCredentials: boolean;
+  useUdayCredentials: boolean;
   blocksConfig: Record<string, any>;
   runStream: {
     chunkStream: AsyncIterable<Uint8Array>;
-    dustRunId: Promise<string>;
+    udayRunId: Promise<string>;
   };
   collectTraces: boolean;
   onChunk?: (chunk: Uint8Array) => void | Promise<void>;
 }): Promise<{
   usages: RunUsageType[];
   traces: RunTrace[];
-  dustRunId: string;
+  udayRunId: string;
 }> {
   const usages: RunUsageType[] = [];
   const traces: RunTrace[] = [];
@@ -167,17 +167,17 @@ export async function consumeRunStream({
 
   // TODO(2025-04-23): We should record usage earlier, as soon as we get the runId. So we know
   // that the run is available before we yield the "agent_message_success" event.
-  const dustRunId = await runStream.dustRunId;
+  const udayRunId = await runStream.udayRunId;
   const run = await RunResource.makeNew({
-    dustRunId,
+    udayRunId,
     appId: appModelId,
     runType: "deploy",
     workspaceId: workspaceModelId,
-    useWorkspaceCredentials: !useDustCredentials,
+    useWorkspaceCredentials: !useUdayCredentials,
   });
 
   await run.recordRunUsage(auth, usages);
-  return { usages, traces, dustRunId };
+  return { usages, traces, udayRunId };
 }
 
 export async function getSpecification(
@@ -187,7 +187,7 @@ export async function getSpecification(
   const coreAPI = new CoreAPI(apiConfig.getCoreAPIConfig(), logger);
 
   const s = await coreAPI.getSpecification({
-    projectId: app.dustAPIProjectId,
+    projectId: app.udayAPIProjectId,
     specificationHash,
   });
 
@@ -196,8 +196,8 @@ export async function getSpecification(
   }
   // TODO(spolu): check type compatibility at run time.
   const libDir = path.join(process.cwd(), "lib");
-  const dustPegJs = fs.readFileSync(libDir + "/dust.pegjs", "utf8");
-  const specParser = peg.generate(dustPegJs);
+  const udayPegJs = fs.readFileSync(libDir + "/uday.pegjs", "utf8");
+  const specParser = peg.generate(udayPegJs);
 
   const spec = specParser.parse(
     s.value.specification.data
@@ -217,7 +217,7 @@ export async function getRun(
 } | null> {
   const coreAPI = new CoreAPI(apiConfig.getCoreAPIConfig(), logger);
   const r = await coreAPI.getRunStatus({
-    projectId: app.dustAPIProjectId,
+    projectId: app.udayAPIProjectId,
     runId: runId as string,
   });
   if (r.isErr()) {

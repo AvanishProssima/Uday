@@ -1,7 +1,7 @@
 import { WorkspaceDefaultAgentPicker } from "@app/components/workspace/settings/WorkspaceDefaultAgentPicker";
 import { useFeatureFlags } from "@app/lib/auth/AuthContext";
 import type { WorkspaceType } from "@app/types/user";
-import { ContextItem, Page } from "@dust-tt/sparkle";
+import { ContextItem, Page } from "@uday-tt/sparkle";
 
 interface PreferencesSectionProps {
   owner: WorkspaceType;

@@ -2,7 +2,7 @@ import { GovernanceSettingRowLayout } from "@app/components/pages/workspace/gove
 import { useWorkspaceAnalyticsToggle } from "@app/hooks/useWorkspaceAnalyticsToggle";
 import { useFeatureFlags } from "@app/lib/auth/AuthContext";
 import type { WorkspaceType } from "@app/types/user";
-import { BarChart01, ContextItem, SliderToggle } from "@dust-tt/sparkle";
+import { BarChart01, ContextItem, SliderToggle } from "@uday-tt/sparkle";
 
 const LABEL = "Workspace Analyst";
 const DESCRIPTION =

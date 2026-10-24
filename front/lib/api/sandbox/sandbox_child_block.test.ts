@@ -83,9 +83,9 @@ describe("resolveSandboxChildBlock", () => {
       jsonSchema: null,
       additionalConfiguration: {},
       mcpServerViewId: "test-server-view",
-      dustAppConfiguration: null,
+      udayAppConfiguration: null,
       secretName: null,
-      dustProject: null,
+      udayProject: null,
       internalMCPServerId: null,
       availability: "auto",
       permission: "low",
@@ -264,7 +264,7 @@ describe("resolveSandboxChildBlock", () => {
   });
 
   it("defers while a sibling of the same parent is still blocked, then relaunches once on the last", async () => {
-    // Bash issued `dust call A & dust call B & wait`: two blocked children of
+    // Bash issued `uday call A & uday call B & wait`: two blocked children of
     // the same parent. Resolving A alone must not relaunch — only resolving
     // the last one does.
     const { sId: parentId } = await createAction({

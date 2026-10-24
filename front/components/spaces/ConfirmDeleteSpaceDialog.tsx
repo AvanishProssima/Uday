@@ -13,7 +13,7 @@ import {
   DialogTrigger,
   Spinner,
   Trash01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface ConfirmDeleteSpaceDialogProps {
   space: SpaceType;

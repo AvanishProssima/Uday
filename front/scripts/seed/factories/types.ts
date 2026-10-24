@@ -84,7 +84,7 @@ export interface ConversationAsset {
 
 export interface ConversationsAsset {
   customAgentConversations: ConversationAsset[];
-  dustAgentConversations: ConversationAsset[];
+  udayAgentConversations: ConversationAsset[];
 }
 
 export interface FeedbackAsset {

@@ -1,9 +1,9 @@
-import { DUST_FILE_ID_HEADER } from "@app/types/files";
+import { UDAY_FILE_ID_HEADER } from "@app/types/files";
 import { cors } from "@front-api/middlewares/cors";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 
-const APP_ORIGIN = "https://app.dust.tt";
+const APP_ORIGIN = "https://uday.prossimatech.com";
 
 function createApp() {
   const app = new Hono();
@@ -25,7 +25,7 @@ describe("cors middleware", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(getExposedHeaders(response)).toContain(DUST_FILE_ID_HEADER);
+    expect(getExposedHeaders(response)).toContain(UDAY_FILE_ID_HEADER);
   });
 
   it("exposes the linked file id header on preflight responses", async () => {
@@ -35,6 +35,6 @@ describe("cors middleware", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(getExposedHeaders(response)).toContain(DUST_FILE_ID_HEADER);
+    expect(getExposedHeaders(response)).toContain(UDAY_FILE_ID_HEADER);
   });
 });

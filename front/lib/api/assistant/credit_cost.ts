@@ -201,7 +201,7 @@ export function computeAgentMessageCredits({
  * total), so re-runs (interrupt/resume) overwrite the stored value with the complete cost. Only
  * persists for statuses we track for billing, matching the Metronome gate.
  *
- * Before recomputing, this execution's runs are tagged with their runKey (from `dustRunIds`) so the
+ * Before recomputing, this execution's runs are tagged with their runKey (from `udayRunIds`) so the
  * intelligence cost is ceiled per agent-loop execution — exactly matching the per-execution
  * Metronome events. Tagging is idempotent (same runIds → same runKey), so it stays overwrite-safe
  * across Temporal retries.
@@ -210,8 +210,8 @@ export async function computeAndStoreAgentMessageCredits(
   auth: Authenticator,
   {
     agentMessageId,
-    dustRunIds,
-  }: { agentMessageId: string; dustRunIds?: string[] }
+    udayRunIds,
+  }: { agentMessageId: string; udayRunIds?: string[] }
 ): Promise<number | null> {
   const creditContext =
     await ConversationResource.fetchAgentMessageCreditContext(auth, {
@@ -237,10 +237,10 @@ export async function computeAndStoreAgentMessageCredits(
   // recompute (which reads the message's full accumulated runIds) ceils each
   // execution's intelligence cost independently. Prior executions tagged their
   // own runs in their own finalize.
-  if (dustRunIds && dustRunIds.length > 0) {
-    await RunResource.setRunKeyForDustRunIds(auth, {
-      dustRunIds,
-      runKey: computeRunKey(dustRunIds),
+  if (udayRunIds && udayRunIds.length > 0) {
+    await RunResource.setRunKeyForUdayRunIds(auth, {
+      udayRunIds,
+      runKey: computeRunKey(udayRunIds),
     });
   }
 
@@ -323,13 +323,13 @@ async function fetchRunUsagesForAgentMessage(
   auth: Authenticator,
   runIds: string[] | null
 ): Promise<(RunUsageType & { runKey: string | null })[]> {
-  const dustRunIds = [...new Set(runIds ?? [])];
-  if (dustRunIds.length === 0) {
+  const udayRunIds = [...new Set(runIds ?? [])];
+  if (udayRunIds.length === 0) {
     return [];
   }
 
   // All runs are fetched from this message's own runIds, so every usage they
   // produce belongs to this message.
-  const runs = await RunResource.listByDustRunIds(auth, { dustRunIds });
+  const runs = await RunResource.listByUdayRunIds(auth, { udayRunIds });
   return RunResource.listRunUsagesForRuns(auth, { runs });
 }

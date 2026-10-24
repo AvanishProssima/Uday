@@ -2,7 +2,7 @@ import { WebhookRequestStatusBadge } from "@app/components/agent_builder/trigger
 import { usePokeTriggerExecutionStats } from "@app/poke/swr/trigger_execution_stats";
 import { WEBHOOK_REQUEST_TRIGGER_STATUSES } from "@app/types/assistant/triggers";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Spinner, Tooltip } from "@dust-tt/sparkle";
+import { Spinner, Tooltip } from "@uday-tt/sparkle";
 
 interface ExecutionStatsProps {
   owner: LightWorkspaceType;

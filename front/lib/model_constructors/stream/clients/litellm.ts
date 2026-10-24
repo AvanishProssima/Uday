@@ -17,7 +17,7 @@ import type {
 import type { z } from "zod";
 
 // LiteLLM is a self-hosted proxy sidecar that fronts Amazon Bedrock behind an
-// OpenAI-compatible /v1/chat/completions API. Dust reuses the shared
+// OpenAI-compatible /v1/chat/completions API. Uday reuses the shared
 // OpenAI-completions input converter unchanged: LiteLLM accepts the standard
 // OpenAI request shape (messages, tools, tool_choice, reasoning_effort,
 // response_format) and translates it to each Bedrock family's InvokeModel /
@@ -26,7 +26,7 @@ import type { z } from "zod";
 // endpoint class, the same way Fireworks hosts DeepSeek-lab models.
 //
 // Auth is a single proxy master key (not per-workspace), injected from env.
-// Bedrock's own AWS credentials live on the proxy, not in Dust.
+// Bedrock's own AWS credentials live on the proxy, not in Uday.
 //
 // The client is widened to the base `InputConfig` (like `xai.ts`); each
 // concrete endpoint class composes a per-model config mixin on top that
@@ -56,7 +56,7 @@ export abstract class LiteLLMStream extends WithOpenAICompletionsInputConverter(
     });
   }
 
-  // The LiteLLM proxy alias (`model_name` in config.yaml) matches the Dust model
+  // The LiteLLM proxy alias (`model_name` in config.yaml) matches the Uday model
   // id exactly, so the identity mapping is the default. Endpoints may override
   // this if a given Bedrock profile needs a different alias.
   modelToHostModel = (modelId: Model): string => modelId;

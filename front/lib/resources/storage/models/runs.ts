@@ -8,11 +8,11 @@ export class RunModel extends WorkspaceAwareModel<RunModel> {
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 
-  declare dustRunId: string;
+  declare udayRunId: string;
   declare runType: string;
   declare useWorkspaceCredentials: boolean | null;
   // Identifies the agent-loop execution this run belongs to (sha256 of the
-  // execution's sorted dustRunIds). Set at finalize so per-execution credit
+  // execution's sorted udayRunIds). Set at finalize so per-execution credit
   // costs can be ceiled per group, matching the Metronome billing partition.
   // Null for non-agent-loop runs and legacy rows.
   declare runKey: string | null;
@@ -34,7 +34,7 @@ RunModel.init(
       allowNull: false,
       defaultValue: DataTypes.NOW,
     },
-    dustRunId: {
+    udayRunId: {
       type: DataTypes.STRING,
       allowNull: false,
     },
@@ -57,7 +57,7 @@ RunModel.init(
     indexes: [
       { fields: ["workspaceId", "appId", "runType", "createdAt"] },
       { fields: ["workspaceId", "createdAt"] },
-      { unique: true, fields: ["dustRunId"] },
+      { unique: true, fields: ["udayRunId"] },
     ],
   }
 );

@@ -17,7 +17,7 @@ import {
   SheetTitle,
   Tool02,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -314,7 +314,7 @@ export function InputBar({
               variant="ghost-secondary"
               icon={Robot}
               size="xs"
-              label="Dust"
+              label="Uday"
               tooltip="Mention an Agent"
             />
             <Button

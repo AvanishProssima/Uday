@@ -13,16 +13,16 @@ import {
   Server03,
   Terminal,
   Zap,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 
 export type { SpaceSectionGroupType } from "@app/lib/spaces_utils";
 // Re-export non-UI utilities for backward compatibility.
 export {
-  dustAppsListUrl,
   getSpaceName,
   groupSpacesForDisplay,
   isPrivateSpacesLimitReached,
+  udayAppsListUrl,
 } from "@app/lib/spaces_utils";
 
 export function getSpaceIcon(
@@ -67,7 +67,7 @@ export const CATEGORY_DETAILS: {
   apps: {
     label: "Apps",
     icon: Terminal,
-    flag: "legacy_dust_apps",
+    flag: "legacy_uday_apps",
   },
   actions: {
     label: "Tools",

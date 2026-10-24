@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Plus,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 export default function NewBlock({
   spec,

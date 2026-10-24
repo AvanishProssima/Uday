@@ -87,7 +87,7 @@ runs:
       if: contains(inputs.component, 'front')
       shell: bash
       run: |
-        gcloud storage cp gs://bkt-dust-infra-model-configs/custom.json front/custom-models.json 2>/dev/null || echo '{"models":[]}' > front/custom-models.json
+        gcloud storage cp gs://bkt-uday-infra-model-configs/custom.json front/custom-models.json 2>/dev/null || echo '{"models":[]}' > front/custom-models.json
 
     - name: "Setup Depot"
       uses: "depot/setup-action@15c09a5f77a0840ad4bce955686522a257853461" # v1.7.1
@@ -164,7 +164,7 @@ runs:
           fi
         fi
 
-        # Override NEXT_PUBLIC_DUST_APP_URL for *-edge components (the .env.edge
+        # Override NEXT_PUBLIC_UDAY_APP_URL for *-edge components (the .env.edge
         # files don't set it; only .env.prod does). marketing-edge needs it for
         # the same reason as front-edge: `next build` inlines it into the
         # client bundle at compile time.
@@ -172,14 +172,14 @@ runs:
         # lowercase, replace non-alphanumeric with '-', collapse multiple '-', trim '-', truncate to 28 chars.
         if [[ "$COMPONENT" == "front-edge" || "$COMPONENT" == "marketing-edge" ]]; then
           CF_BRANCH=$(echo "${{ github.ref_name }}" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')
-          echo "🏗️ Setting build arg NEXT_PUBLIC_DUST_APP_URL=https://${CF_BRANCH}--app.preview.dust.tt"
-          build_args+=("--build-arg NEXT_PUBLIC_DUST_APP_URL=https://${CF_BRANCH}--app.preview.dust.tt")
+          echo "🏗️ Setting build arg NEXT_PUBLIC_UDAY_APP_URL=https://${CF_BRANCH}--uday.prossimatech.com"
+          build_args+=("--build-arg NEXT_PUBLIC_UDAY_APP_URL=https://${CF_BRANCH}--uday.prossimatech.com")
         fi
 
         # Tag with 'latest' for main branch prod non-canary builds
         LATEST_TAGS=()
         if [[ "$ENV" == "prod" && "$COMPONENT" == "$BASE_COMPONENT" && "${{ github.ref_name }}" == "main" ]]; then
-          REGISTRY="${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/dust-images"
+          REGISTRY="${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/uday-images"
           LATEST_TAGS+=("-t" "${REGISTRY}/${COMPONENT}:latest")
         fi
 
@@ -202,11 +202,11 @@ runs:
             --cache-to type=gha,mode=max,scope=${{ inputs.component }}-deps \
             --cache-to type=gha,mode=max,scope=${{ inputs.component }}-workers \
             -f ./dockerfiles/${BASE_COMPONENT}.Dockerfile \
-            -t ${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/dust-images/${COMPONENT}-workers:${{ inputs.commit_sha }} \
+            -t ${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/uday-images/${COMPONENT}-workers:${{ inputs.commit_sha }} \
             "${LATEST_TAGS_WORKERS[@]}" \
             --build-arg COMMIT_HASH=${{ inputs.commit_sha }} \
             --build-arg COMMIT_HASH_LONG=${{ inputs.commit_sha_long }} \
-            --build-arg DD_GIT_REPOSITORY_URL=https://github.com/dust-tt/dust \
+            --build-arg DD_GIT_REPOSITORY_URL=https://github.com/prossima-ai/Beta-App-ProssimaAI \
             --build-arg DD_GIT_COMMIT_SHA=${{ inputs.commit_sha_long }} \
             ${build_args[@]} \
             --push \
@@ -229,11 +229,11 @@ runs:
             --cache-to type=gha,mode=max,scope=${{ inputs.component }}-deps \
             --cache-to type=gha,mode=max,scope=${{ inputs.component }}-front-api \
             -f ./dockerfiles/${BASE_COMPONENT}.Dockerfile \
-            -t ${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/dust-images/${API_COMPONENT}:${{ inputs.commit_sha }} \
+            -t ${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/uday-images/${API_COMPONENT}:${{ inputs.commit_sha }} \
             "${LATEST_TAGS_API[@]}" \
             --build-arg COMMIT_HASH=${{ inputs.commit_sha }} \
             --build-arg COMMIT_HASH_LONG=${{ inputs.commit_sha_long }} \
-            --build-arg DD_GIT_REPOSITORY_URL=https://github.com/dust-tt/dust \
+            --build-arg DD_GIT_REPOSITORY_URL=https://github.com/prossima-ai/Beta-App-ProssimaAI \
             --build-arg DD_GIT_COMMIT_SHA=${{ inputs.commit_sha_long }} \
             ${build_args[@]} \
             --push \
@@ -247,11 +247,11 @@ runs:
             --cache-from type=gha,scope=${{ inputs.component }} \
             --cache-to type=gha,mode=max,scope=${{ inputs.component }} \
             -f ./dockerfiles/${BASE_COMPONENT}.Dockerfile \
-            -t ${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/dust-images/${COMPONENT}:${{ inputs.commit_sha }} \
+            -t ${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/uday-images/${COMPONENT}:${{ inputs.commit_sha }} \
             "${LATEST_TAGS[@]}" \
             --build-arg COMMIT_HASH=${{ inputs.commit_sha }} \
             --build-arg COMMIT_HASH_LONG=${{ inputs.commit_sha_long }} \
-            --build-arg DD_GIT_REPOSITORY_URL=https://github.com/dust-tt/dust \
+            --build-arg DD_GIT_REPOSITORY_URL=https://github.com/prossima-ai/Beta-App-ProssimaAI \
             --build-arg DD_GIT_COMMIT_SHA=${{ inputs.commit_sha_long }} \
             ${build_args[@]} \
             --push \
@@ -269,7 +269,7 @@ runs:
         echo "🔍 Getting current deployed version for ${COMPONENT} in ${{ inputs.region }}..."
 
         # Get all tags, exclude the current one we're building, get the most recent
-        ALL_TAGS=$(gcloud container images list-tags "${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/dust-images/${COMPONENT}" \
+        ALL_TAGS=$(gcloud container images list-tags "${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/uday-images/${COMPONENT}" \
           --limit=10 \
           --sort-by=~timestamp \
           --format="value(tags[0])" 2>/dev/null || echo "")

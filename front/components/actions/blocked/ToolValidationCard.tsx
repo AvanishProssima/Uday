@@ -32,7 +32,7 @@ import {
   ContentMessage,
   Label,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 type ToolOverride = {
@@ -45,13 +45,13 @@ type ToolOverride = {
 const MCP_TOOL_OVERRIDES: Partial<
   Record<string, Partial<Record<string, ToolOverride>>>
 > = {
-  "dust-chrome-extension": {
+  "uday-chrome-extension": {
     interact_with_page: {
       title: (inputs) => `Allow agent to ${inputs.humanReadableDescription}?`,
       alwaysAllowLabel: () => "Allow all the interactions with this tab",
     },
   },
-  "dust-firefox-extension": {
+  "uday-firefox-extension": {
     interact_with_page: {
       title: (inputs) => `Allow agent to ${inputs.humanReadableDescription}?`,
       alwaysAllowLabel: () => "Allow all the interactions with this tab",

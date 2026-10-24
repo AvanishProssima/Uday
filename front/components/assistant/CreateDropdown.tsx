@@ -21,7 +21,7 @@ import {
   Plus,
   PuzzlePiece01,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface CreateDropdownProps {

@@ -8,7 +8,7 @@ import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 export const ZAiGlmFiveDotTwoGlobalFireworksStreamSetup: StreamSetup = {
   createInstance: () =>
     new ZAiGlmFiveDotTwoGlobalFireworksStream({
-      FIREWORKS_API_KEY: process.env.DUST_MANAGED_FIREWORKS_API_KEY ?? "",
+      FIREWORKS_API_KEY: process.env.UDAY_MANAGED_FIREWORKS_API_KEY ?? "",
     }),
   tests: {
     "simple/no-tools/t-default/r-default": null,

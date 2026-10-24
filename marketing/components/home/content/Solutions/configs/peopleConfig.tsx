@@ -12,7 +12,7 @@ import type {
 } from "@marketing/components/home/content/Solutions/configs/utils";
 import type { DemoVideoProps } from "@marketing/components/home/content/Solutions/DemoVideoSection";
 import type { UseCaseProps } from "@marketing/components/home/content/Solutions/UseCasesSection";
-import { CheckCircle, MagicWand02, Rocket02, Users01 } from "@dust-tt/sparkle";
+import { CheckCircle, MagicWand02, Rocket02, Users01 } from "@uday-tt/sparkle";
 
 // Config exports
 export const pageSettings: pageSettingsProps = {
@@ -146,14 +146,14 @@ export const UseCases: UseCaseProps = {
 
 export const Quote: QuoteProps = {
   quote:
-    "We asked ourselves for years: what if your team had 20% more time? Dust has made it possible, empowering our employees to work smarter, innovate, and push boundaries.",
+    "We asked ourselves for years: what if your team had 20% more time? Uday has made it possible, empowering our employees to work smarter, innovate, and push boundaries.",
   name: "Matthieu Birach",
   title: "Chief People Officer at Doctolib",
   logo: "/static/landing/logos/color/doctolib.png",
 };
 
 export const DemoVideo: DemoVideoProps = {
-  sectionTitle: "Watch Dust in motion",
+  sectionTitle: "Watch Uday in motion",
   videoUrl: "https://fast.wistia.net/embed/iframe/eu73efeak9",
   showCaptions: true,
 };
@@ -164,20 +164,20 @@ export const Stories: CustomerStory[] = [
     content:
       "Doctolib's People team laid the foundations for AI transformation, driving 70% weekly usage across 3,000 employees through cultural change.",
     href: "/customers/why-doctolib-made-company-wide-enterprise-ai-a-national-cause",
-    src: "https://blog.dust.tt/content/images/size/w2000/2025/07/Doctolib-__-Dust---Part-1.jpg",
+    src: "https://uday.prossimatech.com/content/images/size/w2000/2025/07/Doctolib-__-Uday---Part-1.jpg",
   },
   {
-    title: "30% time savings in HR: How Alan's People team scaled with Dust",
+    title: "30% time savings in HR: How Alan's People team scaled with Uday",
     content:
-      "Alan's HR team quadrupled AI adoption and saved 30% of time spent on employee queries by deploying custom Dust agents for people operations.",
-    href: "/customers/how-lucas-people-analyst-at-alan-introduced-dust-to-his-hr-team",
-    src: "https://blog.dust.tt/content/images/size/w2000/2025/07/Alan-__-Dust-1--1-.png",
+      "Alan's HR team quadrupled AI adoption and saved 30% of time spent on employee queries by deploying custom Uday agents for people operations.",
+    href: "/customers/how-lucas-people-analyst-at-alan-introduced-uday-to-his-hr-team",
+    src: "https://uday.prossimatech.com/content/images/size/w2000/2025/07/Alan-__-Uday-1--1-.png",
   },
   {
-    title: "Clay accelerates team onboarding with Dust AI agents",
+    title: "Clay accelerates team onboarding with Uday AI agents",
     content:
-      "Clay uses Dust AI agents to onboard new GTM engineers faster and reduce bottlenecks, achieving 100% adoption and saving 58 hours monthly across their growing team",
+      "Clay uses Uday AI agents to onboard new GTM engineers faster and reduce bottlenecks, achieving 100% adoption and saving 58 hours monthly across their growing team",
     href: "/customers/clay-scaling-gtme-team",
-    src: "https://blog.dust.tt/content/images/size/w2000/2025/06/clay_dust_agents.jpg",
+    src: "https://uday.prossimatech.com/content/images/size/w2000/2025/06/clay_uday_agents.jpg",
   },
 ];

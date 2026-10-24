@@ -1,7 +1,7 @@
 import config from "@app/lib/api/config";
 import { clientFetch } from "@app/lib/egress/client";
 import { useAppRouter } from "@app/lib/platform";
-import { DUST_ANONYMOUS_ID_COOKIE } from "@app/lib/utils/anonymous_id";
+import { UDAY_ANONYMOUS_ID_COOKIE } from "@app/lib/utils/anonymous_id";
 import { useEffect, useRef } from "react";
 
 /**
@@ -25,7 +25,7 @@ export function useServerPageView() {
 
       const aidCookie = document.cookie
         .split("; ")
-        .find((c) => c.startsWith(`${DUST_ANONYMOUS_ID_COOKIE}=`));
+        .find((c) => c.startsWith(`${UDAY_ANONYMOUS_ID_COOKIE}=`));
       const anonymousId = aidCookie ? aidCookie.split("=")[1] : undefined;
 
       const body = JSON.stringify({

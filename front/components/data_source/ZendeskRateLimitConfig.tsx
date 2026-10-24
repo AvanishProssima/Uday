@@ -11,7 +11,7 @@ import {
   Input,
   ZendeskLogo,
   ZendeskWhiteLogo,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 
 export function ZendeskRateLimitConfig({

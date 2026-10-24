@@ -11,7 +11,7 @@ import {
   LinkExternal01,
   PuzzlePiece01,
   Rocket02,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 import type { IntegrationBase } from "../types";
 
@@ -57,7 +57,7 @@ export function IntegrationHeroSection({
           <Button
             variant="highlight"
             size="md"
-            label="Get started with Dust"
+            label="Get started with Uday"
             icon={Rocket02}
             href="/home/contact"
             onClick={withTracking(

@@ -4,7 +4,7 @@ import { createDataSourceAndConnectorForProject } from "@app/lib/api/projects/co
 import { deleteOwnerPolicy } from "@app/lib/api/sandbox/egress_policy";
 import { getWorkspaceAdministrationVersionLock } from "@app/lib/api/workspace";
 import type { Authenticator } from "@app/lib/auth";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { AgentConfigurationModel } from "@app/lib/models/agent/agent";
 import { AppResource } from "@app/lib/resources/app_resource";
 import { ConversationSelectedSpaceResource } from "@app/lib/resources/conversation_selected_space_resource";
@@ -458,7 +458,7 @@ export async function createSpaceAndGroup(
 ): Promise<
   Result<
     SpaceResource,
-    DustError<
+    UdayError<
       | "limit_reached"
       | "space_already_exists"
       | "internal_error"
@@ -471,7 +471,7 @@ export async function createSpaceAndGroup(
   // Regular spaces require admin permissions
   if (params.spaceKind !== "project" && !auth.isAdmin()) {
     return new Err(
-      new DustError(
+      new UdayError(
         "unauthorized",
         "Only users that are `admins` can create regular spaces."
       )
@@ -492,7 +492,7 @@ export async function createSpaceAndGroup(
 
     if (isLimitReached && !ignoreWorkspaceLimit && spaceKind !== "project") {
       return new Err(
-        new DustError(
+        new UdayError(
           "limit_reached",
           "The maximum number of spaces has been reached."
         )
@@ -512,7 +512,7 @@ export async function createSpaceAndGroup(
     const nameAvailable = await SpaceResource.isNameAvailable(auth, name, t);
     if (!nameAvailable) {
       return new Err(
-        new DustError(
+        new UdayError(
           "space_already_exists",
           "This space name is already used."
         )
@@ -532,7 +532,7 @@ export async function createSpaceAndGroup(
     } catch (err) {
       if (err instanceof UniqueConstraintError) {
         return new Err(
-          new DustError(
+          new UdayError(
             "space_already_exists",
             "This pod name is already used."
           )
@@ -613,7 +613,7 @@ export async function createSpaceAndGroup(
         );
         if (!membersGroup.canWrite(auth)) {
           return new Err(
-            new DustError(
+            new UdayError(
               "unauthorized",
               "Only admins can change group members"
             )
@@ -631,7 +631,7 @@ export async function createSpaceAndGroup(
             "Failed to add members to the member group"
           );
           return new Err(
-            new DustError("internal_error", "The space cannot be created.")
+            new UdayError("internal_error", "The space cannot be created.")
           );
         }
         break;
@@ -652,7 +652,7 @@ export async function createSpaceAndGroup(
               "The space cannot be created - failed to fetch groups"
             );
             return new Err(
-              new DustError("internal_error", "The space cannot be created.")
+              new UdayError("internal_error", "The space cannot be created.")
             );
           }
 
@@ -686,7 +686,7 @@ export async function createSpaceAndGroup(
   if (result.isOk()) {
     const space = result.value;
     if (space.kind === "project") {
-      // If this is a project space, create the dust_project connector
+      // If this is a project space, create the uday_project connector
       // Create connector outside transaction to avoid long-running transaction
       // The connector creation involves external API calls
       const connectorRes = await createDataSourceAndConnectorForProject(
@@ -700,7 +700,7 @@ export async function createSpaceAndGroup(
             spaceId: space.sId,
             workspaceId: owner.sId,
           },
-          "Failed to create dust_project connector for Pod, but space was created"
+          "Failed to create uday_project connector for Pod, but space was created"
         );
         // Don't fail space creation if connector creation fails
         // The connector can be created later if needed

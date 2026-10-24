@@ -667,7 +667,7 @@ export const SLACK_PERSONAL_SERVER = {
       supported_use_cases: ["personal_actions"] as const,
     },
     icon: "SlackLogo",
-    documentationUrl: "https://docs.dust.tt/docs/slack-mcp",
+    documentationUrl: "https://uday.prossimatech.com/docs/slack-mcp",
   },
   tools: SLACK_PERSONAL_TOOLS_METADATA,
 } as const satisfies ServerMetadata;

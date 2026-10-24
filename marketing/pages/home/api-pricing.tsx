@@ -4,7 +4,7 @@ import type { LandingLayoutProps } from "@marketing/components/home/LandingLayou
 import LandingLayout from "@marketing/components/home/LandingLayout";
 import { PageMetadata } from "@marketing/components/home/PageMetadata";
 import {
-  DUST_MARKUP_PERCENT,
+  UDAY_MARKUP_PERCENT,
   MODEL_PRICING,
 } from "@marketing/lib/api/assistant/token_pricing";
 import { SUPPORTED_MODEL_CONFIGS } from "@marketing/types/assistant/models/models";
@@ -13,7 +13,7 @@ import {
   MODEL_PROVIDER_IDS,
 } from "@marketing/types/assistant/models/providers";
 import type { ModelProviderIdType } from "@marketing/types/assistant/models/types";
-import { LegacyButton as Button, SearchInput } from "@dust-tt/sparkle";
+import { LegacyButton as Button, SearchInput } from "@uday-tt/sparkle";
 import { useRouter } from "next/router";
 import type { ReactElement } from "react";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
@@ -44,7 +44,7 @@ interface PricingRow {
 }
 
 function applyMarkup(price: number): number {
-  return price * (1 + DUST_MARKUP_PERCENT / 100);
+  return price * (1 + UDAY_MARKUP_PERCENT / 100);
 }
 
 function formatPrice(price: number): string {
@@ -243,8 +243,8 @@ export default function ApiPricingPage() {
   return (
     <>
       <PageMetadata
-        title="Dust API Pricing: Model Costs for Programmatic Usage"
-        description="Explore Dust API pricing for all supported AI models. View input and output token costs, cache pricing, and compare providers."
+        title="Uday API Pricing: Model Costs for Programmatic Usage"
+        description="Explore Uday API pricing for all supported AI models. View input and output token costs, cache pricing, and compare providers."
         pathname={router.asPath}
       />
       <HeaderContentBlock

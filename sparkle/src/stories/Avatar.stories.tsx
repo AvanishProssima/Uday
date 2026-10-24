@@ -141,7 +141,7 @@ export const AvatarExample: Story = {
       <div className="flex gap-4">
         <Avatar
           size="xs"
-          visual="https://dust.tt/static/emojis/bg-cyan-100/lotus/1fab7"
+          visual="https://uday.prossimatech.com/static/emojis/bg-cyan-100/lotus/1fab7"
         />
       </div>
       <div>With emoji</div>
@@ -180,22 +180,22 @@ export const AvatarExample: Story = {
         <Avatar
           size="xs"
           name="Isabelle Doe"
-          visual="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+          visual="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
         />
         <Avatar
           size="sm"
           name="Rafael Doe"
-          visual="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+          visual="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
         />
         <Avatar
           size="md"
           name="Aria Doe"
-          visual="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+          visual="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
         />
         <Avatar
           size="lg"
           name="Omar Doe"
-          visual="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+          visual="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
         />
       </div>
       <div>Visual as empty string should be treated as null</div>
@@ -277,19 +277,23 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Isabelle Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
             },
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
             {
               name: "Aria Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
             },
             {
               name: "Omar Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
             },
           ]}
         />
@@ -300,22 +304,26 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
             { name: "Mason Johnson" },
             {
               name: "Omar Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
             },
             { name: "Eleanor Wright" },
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
             { name: "Mason Johnson" },
             {
               name: "Omar Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
             },
             { name: "Eleanor Wright" },
           ]}
@@ -327,15 +335,18 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Isabelle Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
             },
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
             {
               name: "Aria Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
             },
             { name: "Omar Doe" },
             { name: "Priya Doe" },
@@ -356,7 +367,8 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
           ]}
         />
@@ -369,19 +381,23 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Isabelle Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
             },
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
             {
               name: "Aria Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
             },
             {
               name: "Omar Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
             },
           ]}
         />
@@ -392,12 +408,14 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
             { name: "Mason Johnson" },
             {
               name: "Omar Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
             },
             { name: "Eleanor Wright" },
           ]}
@@ -409,15 +427,18 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Isabelle Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
             },
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
             {
               name: "Aria Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
             },
             { name: "Omar Doe" },
             { name: "Priya Doe" },
@@ -437,7 +458,8 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
           ]}
         />
@@ -450,19 +472,23 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Isabelle Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
             },
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
             {
               name: "Aria Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
             },
             {
               name: "Omar Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
             },
           ]}
         />
@@ -472,19 +498,23 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Isabelle Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
             },
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
             {
               name: "Aria Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
             },
             {
               name: "Omar Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
             },
           ]}
         />
@@ -494,15 +524,18 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Isabelle Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
             },
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
             {
               name: "Aria Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
             },
             { name: "Omar Doe" },
             { name: "Priya Doe" },
@@ -521,7 +554,8 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
           ]}
         />
@@ -536,21 +570,25 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Isabelle Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
               isRounded: true,
             },
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
               isRounded: true,
             },
             {
               name: "Aria Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
             },
             {
               name: "Omar Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
             },
           ]}
         />
@@ -562,20 +600,24 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Isabelle Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
             },
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
               isRounded: true,
             },
             {
               name: "Aria Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
             },
             {
               name: "Omar Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
               isRounded: true,
             },
           ]}
@@ -588,20 +630,24 @@ export const AvatarStackExample: Story = {
           avatars={[
             {
               name: "Isabelle Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
               isRounded: true,
             },
             {
               name: "Rafael Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
             },
             {
               name: "Aria Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
             },
             {
               name: "Omar Doe",
-              visual: "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+              visual:
+                "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
               isRounded: true,
             },
           ]}
@@ -627,22 +673,22 @@ export const AvatarStackExample: Story = {
                   {
                     name: "Isabelle Doe",
                     visual:
-                      "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+                      "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
                   },
                   {
                     name: "Rafael Doe",
                     visual:
-                      "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+                      "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
                   },
                   {
                     name: "Aria Doe",
                     visual:
-                      "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+                      "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
                   },
                   {
                     name: "Omar Doe",
                     visual:
-                      "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+                      "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
                   },
                 ]}
               />
@@ -658,22 +704,22 @@ export const AvatarStackExample: Story = {
                     {
                       name: "Isabelle Doe",
                       visual:
-                        "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+                        "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
                     },
                     {
                       name: "Rafael Doe",
                       visual:
-                        "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+                        "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
                     },
                     {
                       name: "Aria Doe",
                       visual:
-                        "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+                        "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
                     },
                     {
                       name: "Omar Doe",
                       visual:
-                        "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+                        "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
                     },
                   ]}
                 />
@@ -701,25 +747,25 @@ export const AvatarStackExample: Story = {
                     {
                       name: "Isabelle Doe",
                       visual:
-                        "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+                        "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
                       isRounded: true,
                     },
                     {
                       name: "Rafael Doe",
                       visual:
-                        "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+                        "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
                       isRounded: true,
                     },
                     {
                       name: "Aria Doe",
                       visual:
-                        "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+                        "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
                       isRounded: true,
                     },
                     {
                       name: "Omar Doe",
                       visual:
-                        "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+                        "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
                       isRounded: true,
                     },
                   ]}
@@ -738,25 +784,25 @@ export const AvatarStackExample: Story = {
                     {
                       name: "Isabelle Doe",
                       visual:
-                        "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+                        "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
                       isRounded: true,
                     },
                     {
                       name: "Rafael Doe",
                       visual:
-                        "https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg",
+                        "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg",
                       isRounded: true,
                     },
                     {
                       name: "Aria Doe",
                       visual:
-                        "https://dust.tt/static/droidavatar/Droid_Red_3.jpg",
+                        "https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg",
                       isRounded: true,
                     },
                     {
                       name: "Omar Doe",
                       visual:
-                        "https://dust.tt/static/droidavatar/Droid_Pink_3.jpg",
+                        "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg",
                       isRounded: true,
                     },
                   ]}
@@ -806,22 +852,22 @@ export const AvatarGridExample: Story = {
       <Avatar
         size="auto"
         name="Isabelle Doe"
-        visual="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+        visual="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
       />
       <Avatar
         size="auto"
         name="Rafael Doe"
-        visual="https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg"
+        visual="https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg"
       />
       <Avatar
         size="auto"
         name="Aria Doe"
-        visual="https://dust.tt/static/droidavatar/Droid_Red_3.jpg"
+        visual="https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg"
       />
       <Avatar
         size="auto"
         name="Omar Doe"
-        visual="https://dust.tt/static/droidavatar/Droid_Pink_3.jpg"
+        visual="https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg"
       />
     </div>
   ),
@@ -874,25 +920,25 @@ export const AvatarBusyExample: Story = {
           busy
           size="xs"
           name="Isabelle Doe"
-          visual="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+          visual="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
         />
         <Avatar
           busy
           size="sm"
           name="Rafael Doe"
-          visual="https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg"
+          visual="https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg"
         />
         <Avatar
           busy
           size="md"
           name="Aria Doe"
-          visual="https://dust.tt/static/droidavatar/Droid_Red_3.jpg"
+          visual="https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg"
         />
         <Avatar
           busy
           size="lg"
           name="Omar Doe"
-          visual="https://dust.tt/static/droidavatar/Droid_Pink_3.jpg"
+          visual="https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg"
         />
       </div>
     </div>
@@ -943,25 +989,25 @@ export const AvatarClickableExample: Story = {
         <Avatar
           size="xs"
           name="Isabelle Doe"
-          visual="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+          visual="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
           clickable
         />
         <Avatar
           size="sm"
           name="Rafael Doe"
-          visual="https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg"
+          visual="https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg"
           clickable
         />
         <Avatar
           size="md"
           name="Aria Doe"
-          visual="https://dust.tt/static/droidavatar/Droid_Red_3.jpg"
+          visual="https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg"
           clickable
         />
         <Avatar
           size="lg"
           name="Omar Doe"
-          visual="https://dust.tt/static/droidavatar/Droid_Pink_3.jpg"
+          visual="https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg"
           clickable
         />
       </div>

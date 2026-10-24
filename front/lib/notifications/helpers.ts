@@ -13,7 +13,7 @@ import {
   getAgentsDataRetention,
   getConversationsDataRetention,
 } from "@app/lib/data_retention";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import {
   conversationUsesAgentsWithRetention,
   conversationWithoutContentForResource,
@@ -289,7 +289,7 @@ const runConversationSummaryToolCall = async (
 ): Promise<
   Result<
     Record<string, unknown>,
-    DustError<"no_whitelisted_model_found" | "generation_failed">
+    UdayError<"no_whitelisted_model_found" | "generation_failed">
   >
 > => {
   const owner = auth.getNonNullableWorkspace();
@@ -297,7 +297,7 @@ const runConversationSummaryToolCall = async (
   const model = await getSmallWhitelistedModel(auth);
   if (!model) {
     return new Err(
-      new DustError("no_whitelisted_model_found", "No whitelisted model found")
+      new UdayError("no_whitelisted_model_found", "No whitelisted model found")
     );
   }
 
@@ -338,13 +338,13 @@ const runConversationSummaryToolCall = async (
   );
 
   if (res.isErr()) {
-    return new Err(new DustError("generation_failed", res.error.message));
+    return new Err(new UdayError("generation_failed", res.error.message));
   }
 
   const args = res.value.actions?.[0]?.arguments;
   if (!args) {
     return new Err(
-      new DustError("generation_failed", "No tool call result generated")
+      new UdayError("generation_failed", "No tool call result generated")
     );
   }
 
@@ -377,7 +377,7 @@ const generateUnreadMessagesSummary = async ({
 }): Promise<
   Result<
     string,
-    DustError<
+    UdayError<
       | "conversation_not_found"
       | "no_unread_messages_found"
       | "no_whitelisted_model_found"
@@ -404,7 +404,7 @@ const generateUnreadMessagesSummary = async ({
 
   if (conversationRes.isErr()) {
     return new Err(
-      new DustError("conversation_not_found", "Failed to get conversation")
+      new UdayError("conversation_not_found", "Failed to get conversation")
     );
   }
 
@@ -416,7 +416,7 @@ const generateUnreadMessagesSummary = async ({
 
   if (unreadMessages.length === 0) {
     return new Err(
-      new DustError("no_unread_messages_found", "No unread messages")
+      new UdayError("no_unread_messages_found", "No unread messages")
     );
   }
 
@@ -426,7 +426,7 @@ const generateUnreadMessagesSummary = async ({
 
   if (!userFullName) {
     return new Err(
-      new DustError("user_not_found", "User not found for summary generation")
+      new UdayError("user_not_found", "User not found for summary generation")
     );
   }
   // Generate LLM summary
@@ -437,9 +437,9 @@ const generateUnreadMessagesSummary = async ({
     `# Input Format\n` +
     `You'll receive a JSON array of UNREAD messages (not the full conversation history, only what ${userFullName} hasn't seen yet). Each message has:\n` +
     `- "role": "user" (human) or "assistant" (AI agent)\n` +
-    `- "name": sender's display name (e.g., "Sarah Chen", "dust")\n` +
-    `- "content": message text (human messages start with <dust_system> block with sender details)\n\n` +
-    `Use "role", "name", and <dust_system> to attribute senders correctly. Use message text for what happened. Never guess.\n\n` +
+    `- "name": sender's display name (e.g., "Sarah Chen", "uday")\n` +
+    `- "content": message text (human messages start with <uday_system> block with sender details)\n\n` +
+    `Use "role", "name", and <uday_system> to attribute senders correctly. Use message text for what happened. Never guess.\n\n` +
     `# Writing Rules\n` +
     `1. **Length**: 1-2 sentences maximum\n` +
     `2. **Second person**: Use "you/your/yours" when referring to ${userFullName} - NEVER write "${userFullName}"\n` +
@@ -509,7 +509,7 @@ const generateUnreadMessagesSummary = async ({
   }
 
   return new Err(
-    new DustError("generation_failed", "No conversation summary generated")
+    new UdayError("generation_failed", "No conversation summary generated")
   );
 };
 
@@ -590,7 +590,7 @@ const generateActivationRecommendation = async ({
 }): Promise<
   Result<
     { purpose: string; summary: string },
-    DustError<
+    UdayError<
       | "conversation_not_found"
       | "no_whitelisted_model_found"
       | "generation_failed"
@@ -611,7 +611,7 @@ const generateActivationRecommendation = async ({
 
   if (conversationRes.isErr()) {
     return new Err(
-      new DustError("conversation_not_found", "Failed to get conversation")
+      new UdayError("conversation_not_found", "Failed to get conversation")
     );
   }
 
@@ -623,7 +623,7 @@ const generateActivationRecommendation = async ({
 
   if (!userFullName) {
     return new Err(
-      new DustError("user_not_found", "User not found for summary generation")
+      new UdayError("user_not_found", "User not found for summary generation")
     );
   }
 
@@ -704,7 +704,7 @@ const generateActivationRecommendation = async ({
   }
 
   return new Err(
-    new DustError("generation_failed", "No recommendation content generated")
+    new UdayError("generation_failed", "No recommendation content generated")
   );
 };
 

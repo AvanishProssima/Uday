@@ -1975,8 +1975,8 @@ exports[`MCP Servers Metadata Snapshot > should have stable tool billing info ac
       "toolCostCategory": "basic",
     },
   },
-  "run_dust_app": {
-    "run_dust_app": {
+  "run_uday_app": {
+    "run_uday_app": {
       "freeUsage": false,
       "toolCostCategory": "basic",
     },
@@ -3194,8 +3194,8 @@ exports[`MCP Servers Metadata Snapshot > should have stable tool stakes across a
   "run_agent": {
     "run_agent": "never_ask",
   },
-  "run_dust_app": {
-    "run_dust_app": "never_ask",
+  "run_uday_app": {
+    "run_uday_app": "never_ask",
   },
   "salesforce": {
     "create_object": "medium",

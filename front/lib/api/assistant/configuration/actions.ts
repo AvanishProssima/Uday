@@ -70,7 +70,7 @@ export async function createAgentActionConfiguration(
             : null,
         singleToolDescriptionOverride:
           serverDescription !== action.description ? action.description : null,
-        appId: action.dustAppConfiguration?.appId ?? null,
+        appId: action.udayAppConfiguration?.appId ?? null,
         secretName: action.secretName ?? null,
       },
       { transaction: t }
@@ -98,9 +98,9 @@ export async function createAgentActionConfiguration(
       });
     }
     // Creating the ProjectConfiguration if configured
-    if (action.dustProject) {
+    if (action.udayProject) {
       await createProjectConfiguration(auth, t, {
-        projectConfiguration: action.dustProject,
+        projectConfiguration: action.udayProject,
         mcpConfig,
       });
     }
@@ -118,9 +118,9 @@ export async function createAgentActionConfiguration(
       childAgentId: action.childAgentId,
       timeFrame: action.timeFrame,
       additionalConfiguration: action.additionalConfiguration,
-      dustAppConfiguration: action.dustAppConfiguration,
+      udayAppConfiguration: action.udayAppConfiguration,
       secretName: action.secretName,
-      dustProject: action.dustProject,
+      udayProject: action.udayProject,
       jsonSchema: action.jsonSchema,
     });
   });

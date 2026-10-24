@@ -1,5 +1,5 @@
 import { H2, P } from "@marketing/components/home/ContentComponents";
-import { ChevronUp, Separator } from "@dust-tt/sparkle";
+import { ChevronUp, Separator } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface FeatureItem {
@@ -19,7 +19,7 @@ const features: FeatureItem[] = [
     id: "integrations",
     title: "Build custom integrations",
     description:
-      "Connect Dust to your internal systems and workflows, such as Slack, GitHub, Notion and more.",
+      "Connect Uday to your internal systems and workflows, such as Slack, GitHub, Notion and more.",
   },
   {
     id: "tools",
@@ -31,13 +31,13 @@ const features: FeatureItem[] = [
     id: "access",
     title: "Access from your tools",
     description:
-      "Integrate Dust directly into your existing development environment.",
+      "Integrate Uday directly into your existing development environment.",
   },
   {
     id: "workflows",
     title: "Add to workflows",
     description:
-      "Automate complex workflows with Dust agents like multi-step processes, data orchestration, and more.",
+      "Automate complex workflows with Uday agents like multi-step processes, data orchestration, and more.",
   },
 ];
 
@@ -69,7 +69,7 @@ const getImageSrc = (activeFeature: string) => {
     case "access":
       return "/static/landing/product/slack-ticket.svg";
     case "workflows":
-      return "/static/landing/product/zendesk-dust.svg";
+      return "/static/landing/product/zendesk-uday.svg";
     default:
       return "";
   }

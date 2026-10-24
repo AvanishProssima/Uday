@@ -2,7 +2,7 @@
 import { H1, P } from "@marketing/components/home/ContentComponents";
 import { HeroVisual } from "@marketing/components/home/content/Product/HeroVisual";
 import TrustedBy from "@marketing/components/home/TrustedBy";
-import { LegacyButton as Button, Rocket02 } from "@dust-tt/sparkle";
+import { LegacyButton as Button, Rocket02 } from "@uday-tt/sparkle";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -19,7 +19,7 @@ export function ProductIntroSection() {
             Build your team of&nbsp;AI&nbsp;agents
           </H1>
           <P size="lg" className="text-base text-muted-foreground sm:text-lg">
-            Dust empowers teams to create agents that actually understand your
+            Uday empowers teams to create agents that actually understand your
             company context,&nbsp; fully customized to match how you actually
             work. Deploy everything from simple workflows to complex enterprise
             integrations.
@@ -29,7 +29,7 @@ export function ProductIntroSection() {
               <Button
                 variant="highlight"
                 size="md"
-                label="Try Dust Now"
+                label="Try Uday Now"
                 icon={Rocket02}
               />
             </Link>

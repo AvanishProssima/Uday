@@ -46,7 +46,7 @@ import {
 import { isContentNodeAttachmentType } from "@app/lib/api/assistant/conversation/attachments";
 import { getLightConversation } from "@app/lib/api/assistant/conversation/fetch";
 import config from "@app/lib/api/config";
-import { DustFileSystem, SCOPED_PREFIX_POD } from "@app/lib/api/file_system";
+import { SCOPED_PREFIX_POD, UdayFileSystem } from "@app/lib/api/file_system";
 import {
   addContentNodeToProject,
   listProjectContextAttachments,
@@ -79,7 +79,7 @@ import {
 import { extractDataSourceIdFromNodeId } from "@app/types/core/content_node";
 import { Err, Ok } from "@app/types/shared/result";
 import { assertNever } from "@app/types/shared/utils/assert_never";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import { AGENT_LESS_DEFAULT_RETRIEVAL_TOP_K } from "../../data_sources_file_system/tools/search";
 import { formatConversationsForDisplay } from "./conversation_formatting";
 
@@ -116,7 +116,7 @@ export function createProjectManagerTools(
       return withErrorHandling(async () => {
         const contextRes = await getWritablePodContext(auth, {
           toolContext,
-          dustPod: params.dustPod,
+          udayPod: params.udayPod,
         });
         if (contextRes.isErr()) {
           return contextRes;
@@ -135,7 +135,7 @@ export function createProjectManagerTools(
           );
         }
 
-        const dataSource = await DataSourceResource.fetchByDustAPIDataSourceId(
+        const dataSource = await DataSourceResource.fetchByUdayAPIDataSourceId(
           auth,
           dataSourceId
         );
@@ -206,7 +206,7 @@ export function createProjectManagerTools(
       return withErrorHandling(async () => {
         const contextRes = await getWritablePodContext(auth, {
           toolContext,
-          dustPod: params.dustPod,
+          udayPod: params.udayPod,
         });
         if (contextRes.isErr()) {
           return contextRes;
@@ -245,7 +245,7 @@ export function createProjectManagerTools(
       return withErrorHandling(async () => {
         const contextRes = await getPod(auth, {
           toolContext,
-          dustPod: params.dustPod,
+          udayPod: params.udayPod,
         });
         if (contextRes.isErr()) {
           return contextRes;
@@ -357,7 +357,7 @@ export function createProjectManagerTools(
       return withErrorHandling(async () => {
         const contextRes = await getPod(auth, {
           toolContext,
-          dustPod: params.dustPod,
+          udayPod: params.udayPod,
         });
         if (contextRes.isErr()) {
           return contextRes;
@@ -413,7 +413,7 @@ export function createProjectManagerTools(
       return withErrorHandling(async () => {
         const contextRes = await getPod(auth, {
           toolContext,
-          dustPod: params.dustPod,
+          udayPod: params.udayPod,
         });
         if (contextRes.isErr()) {
           return contextRes;
@@ -559,7 +559,7 @@ export function createProjectManagerTools(
       return withErrorHandling(async () => {
         const contextRes = await getPod(auth, {
           toolContext,
-          dustPod: params.dustPod,
+          udayPod: params.udayPod,
         });
         if (contextRes.isErr()) {
           return contextRes;
@@ -583,7 +583,7 @@ export function createProjectManagerTools(
             dataSourceViewId: node.nodeDataSourceViewId,
           }));
 
-        const fsResult = await DustFileSystem.forPod(auth, pod);
+        const fsResult = await UdayFileSystem.forPod(auth, pod);
         if (fsResult.isErr()) {
           return new Err(
             new MCPError("Failed to initialise file system for this Pod.", {
@@ -632,7 +632,7 @@ export function createProjectManagerTools(
       return withErrorHandling(async () => {
         const contextRes = await getPod(auth, {
           toolContext,
-          dustPod: params.dustPod,
+          udayPod: params.udayPod,
         });
         if (contextRes.isErr()) {
           return contextRes;
@@ -830,9 +830,9 @@ export function createProjectManagerTools(
         const pods = pagePods.map((pod) => ({
           id: pod.sId,
           name: pod.name,
-          dustPod: {
+          udayPod: {
             uri: makePodConfigurationURI(workspaceSId, pod.sId),
-            mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD,
+            mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD,
           },
         }));
 
@@ -861,7 +861,7 @@ export function createProjectManagerTools(
               `Found ${pods.length} of ${total} ${accessLabel}${filterLabel}.` +
               (hasMore
                 ? " Pass nextPageCursor to fetch more Pods."
-                : " Use each entry's dustPod as the dustPod argument for other pod_manager tools."),
+                : " Use each entry's udayPod as the udayPod argument for other pod_manager tools."),
           })
         );
       }, "Failed to list Pods");
@@ -1018,9 +1018,9 @@ export function createProjectManagerTools(
               id: pod.sId,
               title: pod.name,
               access: pod.isOpen() ? "open" : "restricted",
-              dustPod: {
+              udayPod: {
                 uri: makePodConfigurationURI(owner.sId, pod.sId),
-                mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD,
+                mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD,
               },
               url: projectUrl,
             },
@@ -1042,7 +1042,7 @@ export function createProjectManagerTools(
 
         const contextRes = await getPod(auth, {
           toolContext,
-          dustPod: params.dustPod,
+          udayPod: params.udayPod,
         });
         if (contextRes.isErr()) {
           return contextRes;
@@ -1101,7 +1101,7 @@ export function createProjectManagerTools(
         const scope = params.searchScope ?? "all";
         const contextRes = await getPod(auth, {
           toolContext,
-          dustPod: params.dustPod,
+          udayPod: params.udayPod,
         });
         if (contextRes.isErr()) {
           return contextRes;
@@ -1135,7 +1135,7 @@ export function createProjectManagerTools(
       return withErrorHandling(async () => {
         const contextRes = await getWritablePodContext(auth, {
           toolContext,
-          dustPod: params.dustPod,
+          udayPod: params.udayPod,
         });
         if (contextRes.isErr()) {
           return contextRes;
@@ -1218,7 +1218,7 @@ export function createProjectManagerTools(
           },
           skipToolsValidation: false,
           doNotAssociateUser: true,
-          skipDustAutoMention: true,
+          skipUdayAutoMention: true,
         });
 
         if (messageRes.isErr()) {
@@ -1253,7 +1253,7 @@ export function createProjectManagerTools(
       return withErrorHandling(async () => {
         const contextRes = await getPod(auth, {
           toolContext,
-          dustPod: params.dustPod,
+          udayPod: params.udayPod,
         });
         if (contextRes.isErr()) {
           return contextRes;
@@ -1403,7 +1403,7 @@ export function createProjectManagerTools(
       return withErrorHandling(async () => {
         const contextRes = await getWritablePodContext(auth, {
           toolContext,
-          dustPod: params.dustPod,
+          udayPod: params.udayPod,
         });
         if (contextRes.isErr()) {
           return contextRes;
@@ -1509,7 +1509,7 @@ export function createProjectManagerTools(
           },
           skipToolsValidation: false,
           doNotAssociateUser: true,
-          skipDustAutoMention: true,
+          skipUdayAutoMention: true,
         });
 
         if (messageRes.isErr()) {
@@ -1582,9 +1582,9 @@ export function createProjectManagerTools(
         );
 
         if (params.destination === "pod") {
-          if (!params.dustPod) {
+          if (!params.udayPod) {
             return new Err(
-              new MCPError("dustPod is required when destination is 'pod'.", {
+              new MCPError("udayPod is required when destination is 'pod'.", {
                 tracked: false,
               })
             );
@@ -1592,7 +1592,7 @@ export function createProjectManagerTools(
 
           const contextRes = await getPod(auth, {
             toolContext,
-            dustPod: params.dustPod,
+            udayPod: params.udayPod,
           });
           if (contextRes.isErr()) {
             return contextRes;

@@ -52,26 +52,26 @@ describe("config.isMainRegion (D6)", () => {
   });
 });
 
-describe("config.getDustRegionSyncEnabled (D6 sync trap)", () => {
+describe("config.getUdayRegionSyncEnabled (D6 sync trap)", () => {
   it("is false in ap-southeast-2 (the AWS flip must not enable sync)", () => {
     setRegion("ap-southeast-2");
-    expect(config.getDustRegionSyncEnabled()).toBe(false);
+    expect(config.getUdayRegionSyncEnabled()).toBe(false);
   });
 
   it("is false in us-central1 (byte-identical to the pre-D6 behavior)", () => {
     setRegion("us-central1");
-    expect(config.getDustRegionSyncEnabled()).toBe(false);
+    expect(config.getUdayRegionSyncEnabled()).toBe(false);
   });
 
   it("is true in europe-west1 (the EU deployment syncs from the main region)", () => {
     setRegion("europe-west1");
-    expect(config.getDustRegionSyncEnabled()).toBe(true);
+    expect(config.getUdayRegionSyncEnabled()).toBe(true);
   });
 
   it("is true in development regardless of region", () => {
     vi.mocked(isDevelopment).mockReturnValue(true);
     setRegion("us-central1");
-    expect(config.getDustRegionSyncEnabled()).toBe(true);
+    expect(config.getUdayRegionSyncEnabled()).toBe(true);
   });
 });
 

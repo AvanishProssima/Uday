@@ -5,7 +5,7 @@ import type { KeyType } from "@app/types/key";
 import type { ModelId } from "@app/types/shared/model_id";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
 import type { RoleType } from "@app/types/user";
-import { Button, cn } from "@dust-tt/sparkle";
+import { Button, cn } from "@uday-tt/sparkle";
 import sortBy from "lodash/sortBy";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React from "react";

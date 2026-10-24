@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "title": "DUST API Documentation",
+    "title": "UDAY API Documentation",
     "version": "1.0.2",
-    "description": "The OpenAPI specification for the Dust.tt API",
+    "description": "The OpenAPI specification for the Uday.tt API",
     "license": {
       "name": "MIT",
       "url": "https://opensource.org/licenses/MIT"
@@ -11,12 +11,12 @@
   },
   "servers": [
     {
-      "url": "https://dust.tt",
-      "description": "Dust.tt API (us-central1)"
+      "url": "https://uday.prossimatech.com",
+      "description": "Uday.tt API (us-central1)"
     },
     {
-      "url": "https://eu.dust.tt",
-      "description": "Dust.tt API (europe-west1)"
+      "url": "https://uday.prossimatech.com",
+      "description": "Uday.tt API (europe-west1)"
     }
   ],
   "tags": [
@@ -26,7 +26,7 @@
     },
     {
       "name": "Apps",
-      "description": "Dust apps"
+      "description": "Uday apps"
     },
     {
       "name": "Conversations",
@@ -2771,7 +2771,7 @@
     "/api/v1/w/{wId}/mcp/deregister": {
       "post": {
         "summary": "Deregister a client-side MCP server",
-        "description": "[Documentation](https://docs.dust.tt/docs/client-side-mcp-server)\nRemove a previously registered client-side MCP server registration.\n",
+        "description": "[Documentation](https://uday.prossimatech.com/docs/client-side-mcp-server)\nRemove a previously registered client-side MCP server registration.\n",
         "tags": [
           "MCP"
         ],
@@ -2826,7 +2826,7 @@
     "/api/v1/w/{wId}/mcp/heartbeat": {
       "post": {
         "summary": "Update heartbeat for a client-side MCP server",
-        "description": "[Documentation](https://docs.dust.tt/docs/client-side-mcp-server)\nUpdate the heartbeat for a previously registered client-side MCP server.\nThis extends the TTL for the server registration.\n",
+        "description": "[Documentation](https://uday.prossimatech.com/docs/client-side-mcp-server)\nUpdate the heartbeat for a previously registered client-side MCP server.\nThis extends the TTL for the server registration.\n",
         "tags": [
           "MCP"
         ],
@@ -2903,7 +2903,7 @@
     "/api/v1/w/{wId}/mcp/register": {
       "post": {
         "summary": "Register a client-side MCP server",
-        "description": "[Documentation](https://docs.dust.tt/docs/client-side-mcp-server)\nRegister a client-side MCP server to Dust.\nThe registration is scoped to the current user and workspace.\nA serverId identifier is generated and returned in the response.\n",
+        "description": "[Documentation](https://uday.prossimatech.com/docs/client-side-mcp-server)\nRegister a client-side MCP server to Uday.\nThe registration is scoped to the current user and workspace.\nA serverId identifier is generated and returned in the response.\n",
         "tags": [
           "MCP"
         ],
@@ -2977,7 +2977,7 @@
     "/api/v1/w/{wId}/mcp/requests": {
       "get": {
         "summary": "Stream MCP tool requests for a workspace",
-        "description": "[Documentation](https://docs.dust.tt/docs/client-side-mcp-server)\nServer-Sent Events (SSE) endpoint that streams MCP tool requests for a workspace.\nThis endpoint is used by client-side MCP servers to listen for tool requests in real-time.\nThe connection will remain open and events will be sent as new tool requests are made.\n",
+        "description": "[Documentation](https://uday.prossimatech.com/docs/client-side-mcp-server)\nServer-Sent Events (SSE) endpoint that streams MCP tool requests for a workspace.\nThis endpoint is used by client-side MCP servers to listen for tool requests in real-time.\nThe connection will remain open and events will be sent as new tool requests are made.\n",
         "tags": [
           "MCP"
         ],
@@ -3054,7 +3054,7 @@
     "/api/v1/w/{wId}/mcp/results": {
       "post": {
         "summary": "Submit MCP tool execution results",
-        "description": "[Documentation](https://docs.dust.tt/docs/client-side-mcp-server)\nEndpoint for client-side MCP servers to submit the results of tool executions.\nThis endpoint accepts the output from tools that were executed locally.\n",
+        "description": "[Documentation](https://uday.prossimatech.com/docs/client-side-mcp-server)\nEndpoint for client-side MCP servers to submit the results of tool executions.\nThis endpoint accepts the output from tools that were executed locally.\n",
         "tags": [
           "MCP"
         ],
@@ -3904,9 +3904,9 @@
                             "type": "string",
                             "description": "Saved run identifier of the app"
                           },
-                          "dustAPIProjectId": {
+                          "udayAPIProjectId": {
                             "type": "string",
-                            "description": "ID of the associated Dust API project"
+                            "description": "ID of the associated Uday API project"
                           }
                         }
                       }
@@ -10813,7 +10813,7 @@
                 "fileId": {
                   "type": "string",
                   "nullable": true,
-                  "description": "Dust file id for DB-backed files, or null for path-backed files."
+                  "description": "Uday file id for DB-backed files, or null for path-backed files."
                 },
                 "filePath": {
                   "type": "string",
@@ -11669,10 +11669,10 @@
           "assistantDefaultSelected": {
             "type": "boolean"
           },
-          "dustAPIProjectId": {
+          "udayAPIProjectId": {
             "type": "string"
           },
-          "dustAPIDataSourceId": {
+          "udayAPIDataSourceId": {
             "type": "string"
           },
           "connectorId": {
@@ -12756,7 +12756,7 @@
                 "fileId": {
                   "type": "string",
                   "nullable": true,
-                  "description": "Dust file id for DB-backed files, or null for path-backed files."
+                  "description": "Uday file id for DB-backed files, or null for path-backed files."
                 },
                 "filePath": {
                   "type": "string",
@@ -13668,7 +13668,7 @@
                                   "fileId": {
                                     "type": "string",
                                     "nullable": true,
-                                    "description": "Dust file id for DB-backed files, or null for path-backed files."
+                                    "description": "Uday file id for DB-backed files, or null for path-backed files."
                                   },
                                   "filePath": {
                                     "type": "string",
@@ -13965,9 +13965,9 @@
             "description": "Description of the datasource",
             "example": "Contains all customer-related information and FAQs"
           },
-          "dustAPIProjectId": {
+          "udayAPIProjectId": {
             "type": "string",
-            "description": "ID of the associated Dust API project",
+            "description": "ID of the associated Uday API project",
             "example": "5e9d8c7b6a"
           },
           "connectorId": {
@@ -14161,7 +14161,7 @@
           "repoUrl": {
             "type": "string",
             "description": "URL of the source repository, when applicable",
-            "example": "https://github.com/dust-tt/skills"
+            "example": "https://github.com/uday-tt/skills"
           },
           "filePath": {
             "type": "string",
@@ -14688,7 +14688,7 @@
       "BearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Your DUST API key is a Bearer token."
+        "description": "Your UDAY API key is a Bearer token."
       }
     }
   }

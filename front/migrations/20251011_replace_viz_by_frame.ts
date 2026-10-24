@@ -113,7 +113,7 @@ async function updateLegacyVizByFrame(
                 tables: null,
                 childAgentId: null,
                 additionalConfiguration: {},
-                dustAppConfiguration: null,
+                udayAppConfiguration: null,
                 timeFrame: null,
                 jsonSchema: null,
               } as ServerSideMCPServerConfigurationType,

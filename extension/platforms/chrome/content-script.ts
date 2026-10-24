@@ -3,15 +3,15 @@
 const DEFAULT_SIDEBAR_WIDTH = 450;
 const MIN_SIDEBAR_WIDTH = 300;
 const MAX_SIDEBAR_WIDTH = 1200;
-const SIDEBAR_ID = "dust-extension-sidebar";
-const IFRAME_ID = "dust-extension-iframe";
-const RESIZE_HANDLE_ID = "dust-extension-resize-handle";
-const HEADER_ID = "dust-extension-header";
-const CLOSE_BUTTON_ID = "dust-extension-close-button";
+const SIDEBAR_ID = "uday-extension-sidebar";
+const IFRAME_ID = "uday-extension-iframe";
+const RESIZE_HANDLE_ID = "uday-extension-resize-handle";
+const HEADER_ID = "uday-extension-header";
+const CLOSE_BUTTON_ID = "uday-extension-close-button";
 const HEADER_HEIGHT = 40;
 const SIDEBAR_MARGIN = 8;
-const STORAGE_KEY_VISIBLE = "dustSidebarVisible";
-const STORAGE_KEY_WIDTH = "dustSidebarWidth";
+const STORAGE_KEY_VISIBLE = "udaySidebarVisible";
+const STORAGE_KEY_WIDTH = "udaySidebarWidth";
 
 // Must exceed SIDEBAR_MARGIN so the rounded edge is fully out of view.
 const SIDEBAR_SLIDE_OUT = `translateX(calc(100% + ${SIDEBAR_MARGIN * 2}px))`;
@@ -325,7 +325,7 @@ function showSidebar(): void {
     if (iframeElement) {
       iframeElement.contentWindow?.focus();
       iframeElement.contentWindow?.postMessage(
-        { type: "DUST_SIDEBAR_SHOWN" },
+        { type: "UDAY_SIDEBAR_SHOWN" },
         "*"
       );
     }

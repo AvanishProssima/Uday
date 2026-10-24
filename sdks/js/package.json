@@ -1,20 +1,20 @@
 {
-  "name": "@dust-tt/client",
+  "name": "@uday-tt/client",
   "version": "1.2.8",
   "engines": {
     "node": ">=24.16.0"
   },
-  "description": "Client for Dust API",
+  "description": "Client for Uday API",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dust-tt/dust.git"
+    "url": "git+https://github.com/prossima-ai/Beta-App-ProssimaAI.git"
   },
-  "author": "Dust (Permutation Labs SAS)",
+  "author": "Uday (Permutation Labs SAS)",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/dust-tt/dust/issues"
+    "url": "https://github.com/prossima-ai/Beta-App-ProssimaAI/issues"
   },
-  "homepage": "https://github.com/dust-tt/dust-sdk-js",
+  "homepage": "https://github.com/prossima-ai/Beta-App-ProssimaAI-sdk-js",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "module": "dist/client.esm.js",

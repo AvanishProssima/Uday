@@ -37,7 +37,7 @@ pattern: connect hydrated from the jar ≤ 105s, close; never a held browser.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `BROWSERLESS_API_KEY` | — (required) | Task-def secret; same source value as the front family's `DUST_MANAGED_BROWSERLESS_API_KEY` (single rotation point). |
+| `BROWSERLESS_API_KEY` | — (required) | Task-def secret; same source value as the front family's `UDAY_MANAGED_BROWSERLESS_API_KEY` (single rotation point). |
 | `BROWSERLESS_BASE_URL` | `https://production-sfo.browserless.io` | |
 | `BROWSERLESS_SESSION_TIMEOUT_MS` | `105000` | Must stay ≤ 120000 — the plan's hard session cap (probe evidence 2026-09-14). Boot fails loud above (and on any non-integer value). |
 | `BROWSERLESS_PROXY_COUNTRY` | `in` | India residential exit; sites log client IPs. |

@@ -48,10 +48,10 @@ export function renderEquippedSkillsUserMessage(
   );
 
   return renderSystemSkillMessage(
-    `<dust_system>\n` +
+    `<uday_system>\n` +
       `The following skills are available for use with the ${enableSkillToolName} tool:\n\n` +
       `${lines.join("\n")}\n` +
-      `</dust_system>`
+      `</uday_system>`
   );
 }
 
@@ -63,6 +63,6 @@ export function renderEnabledSkillUserMessageFromInstructions({
   const skillInstructions = getEnabledSkillInstructions(skill);
 
   return renderSystemSkillMessage(
-    `<dust_system>\n${skillInstructions}\n</dust_system>`
+    `<uday_system>\n${skillInstructions}\n</uday_system>`
   );
 }

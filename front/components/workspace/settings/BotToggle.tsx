@@ -18,7 +18,7 @@ import {
   ContextItem,
   RefreshCw02,
   SliderToggle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 export function BotToggle({

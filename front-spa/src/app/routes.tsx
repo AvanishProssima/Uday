@@ -1,4 +1,3 @@
-import Custom404 from "@dust-tt/front/components/pages/Custom404";
 import { GlobalErrorFallback } from "@spa/app/components/GlobalErrorFallback";
 import { AppContentRouterLayout } from "@spa/app/layouts/AppContentRouterLayout";
 import { RootRouterLayout } from "@spa/app/layouts/RootRouterLayout";
@@ -28,11 +27,12 @@ import {
   spacesRoutes,
 } from "@spa/app/routes/spacesRoutes";
 import { withSuspense } from "@spa/app/routes/withSuspense";
+import Custom404 from "@uday-tt/front/components/pages/Custom404";
 import type { RouteObject } from "react-router-dom";
 import { useLocation } from "react-router-dom";
 
 const MaintenancePage = withSuspense(
-  () => import("@dust-tt/front/components/pages/MaintenancePage"),
+  () => import("@uday-tt/front/components/pages/MaintenancePage"),
   "MaintenancePage"
 );
 
@@ -45,31 +45,31 @@ const MaintenancePage = withSuspense(
 // Without these routes, /w/:wId/oauth/*, /share/* and /email/* hit the
 // catch-all 404. Lazy-loaded: the main bundle does not pay for them.
 const OAuthSetupRedirectPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/oauth/OAuthSetupRedirectPage"),
+  () => import("@uday-tt/front/components/pages/oauth/OAuthSetupRedirectPage"),
   "OAuthSetupRedirectPage"
 );
 const OAuthFinalizePage = withSuspense(
-  () => import("@dust-tt/front/components/pages/oauth/OAuthFinalizePage"),
+  () => import("@uday-tt/front/components/pages/oauth/OAuthFinalizePage"),
   "OAuthFinalizePage"
 );
 const SharedFramePage = withSuspense(
-  () => import("@dust-tt/front/components/pages/share/SharedFramePage"),
+  () => import("@uday-tt/front/components/pages/share/SharedFramePage"),
   "SharedFramePage"
 );
 const SharedFilePage = withSuspense(
-  () => import("@dust-tt/front/components/pages/share/SharedFilePage"),
+  () => import("@uday-tt/front/components/pages/share/SharedFilePage"),
   "SharedFilePage"
 );
 const ShareOgPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/share/ShareOgPage"),
+  () => import("@uday-tt/front/components/pages/share/ShareOgPage"),
   "ShareOgPage"
 );
 const ValidationPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/email/ValidationPage"),
+  () => import("@uday-tt/front/components/pages/email/ValidationPage"),
   "ValidationPage"
 );
 
-// Redirect /poke/* to the poke app (poke.dust.tt)
+// Redirect /poke/* to the poke app (uday.prossimatech.com)
 function PokeRedirect() {
   const location = useLocation();
   const pokePath = location.pathname.replace(/^\/poke/, "");
@@ -115,7 +115,7 @@ export const routes: RouteObject[] = [
       },
       // Login (authenticated routes + logout)
       ...loginAuthenticatedRoutes,
-      // Redirect /poke/* to the poke app (e.g., poke.dust.tt)
+      // Redirect /poke/* to the poke app (e.g., uday.prossimatech.com)
       { path: "/poke/*", element: <PokeRedirect /> },
       // Login (unauthenticated routes)
       ...loginUnauthenticatedRoutes,

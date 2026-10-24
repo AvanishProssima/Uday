@@ -57,7 +57,7 @@ export function getStripeCheckoutSessionProductId(owner: WorkspaceType) {
 }
 
 export function getCreditPurchasePriceId() {
-  // The hardcoded ids belong to the upstream (dust-tt) Stripe account; this
+  // The hardcoded ids belong to the upstream (uday-tt) Stripe account; this
   // deployment's own account must set STRIPE_CREDIT_PURCHASE_PRICE_ID (the
   // $0.01-unit credit-purchase price with a USD currency option).
   const envPriceId = EnvironmentConfig.getOptionalEnvVariable(
@@ -168,7 +168,7 @@ const SUPPORTED_PAYMENT_METHODS = ["card", "sepa_debit"] as const;
 export const ENTERPRISE_N30_PAYMENTS_DAYS = 30;
 
 // We allow for 3 retries of invoices (not counting first payment)
-// before we give up, void the invoice and remove resources pending payment on Dust
+// before we give up, void the invoice and remove resources pending payment on Uday
 // At the time of writing, this is only used for Credit Purchase self-serve flow
 export const MAX_PRO_INVOICE_ATTEMPTS_BEFORE_VOIDED = 3;
 
@@ -284,7 +284,7 @@ export const createStripeSubscriptionCheckoutSession = async ({
     custom_text: {
       terms_of_service_acceptance: {
         message:
-          "I have read and accept the [Master Services Agreement](https://dust-tt.notion.site/Master-Services-Agreement-2bdcf30156db4a40bcb20d27b0b1bd4e?pvs=4) and [Data Processing Addendum](https://www.notion.so/dust-tt/Data-Processing-Addendum-466528e861e34f08949428e06eecd5f4?pvs=4).",
+          "I have read and accept the [Master Services Agreement](https://uday-tt.notion.site/Master-Services-Agreement-2bdcf30156db4a40bcb20d27b0b1bd4e?pvs=4) and [Data Processing Addendum](https://www.notion.so/uday-tt/Data-Processing-Addendum-466528e861e34f08949428e06eecd5f4?pvs=4).",
       },
     },
   });
@@ -379,7 +379,7 @@ export const createEmbeddedMetronomeSetupCheckoutSession = async ({
     custom_text: {
       terms_of_service_acceptance: {
         message:
-          "I have read and accept the [Master Services Agreement](https://dust-tt.notion.site/Master-Services-Agreement-2bdcf30156db4a40bcb20d27b0b1bd4e?pvs=4) and [Data Processing Addendum](https://www.notion.so/dust-tt/Data-Processing-Addendum-466528e861e34f08949428e06eecd5f4?pvs=4).",
+          "I have read and accept the [Master Services Agreement](https://uday-tt.notion.site/Master-Services-Agreement-2bdcf30156db4a40bcb20d27b0b1bd4e?pvs=4) and [Data Processing Addendum](https://www.notion.so/uday-tt/Data-Processing-Addendum-466528e861e34f08949428e06eecd5f4?pvs=4).",
       },
     },
   });
@@ -879,7 +879,7 @@ export async function clearScheduledSubscriptionCancellation({
 // Business yearly migration, so the `customer.subscription.deleted` webhook
 // knows to refund the unused prepaid days when it ends.
 export const YEARLY_MIGRATION_REFUND_METADATA_KEY =
-  "dust_yearly_migration_refund";
+  "uday_yearly_migration_refund";
 
 export async function markSubscriptionForMigrationRefund({
   stripeSubscriptionId,
@@ -1169,7 +1169,7 @@ export async function createStripeBusinessSubscription({
 }
 
 /**
- * Checks that a subscription created in Stripe is usable by Dust, returns an
+ * Checks that a subscription created in Stripe is usable by Uday, returns an
  * error otherwise.
  */
 export function assertStripeSubscriptionIsValid(

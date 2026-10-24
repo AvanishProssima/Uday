@@ -12,7 +12,7 @@ import {
   ContextItem,
   Icon,
   InfoCircle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface ConfigureButtonProps {

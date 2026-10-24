@@ -164,8 +164,8 @@ async function resolveDefaultAgentIdForTask(
     hasWorkspaceDefaultAgentFeature: hasWorkspaceDefaultAgent,
     hasPodDefaultAgentFeature: hasPodDefaultAgent,
   });
-  if (!candidateId || candidateId === GLOBAL_AGENTS_SID.DUST) {
-    return GLOBAL_AGENTS_SID.DUST;
+  if (!candidateId || candidateId === GLOBAL_AGENTS_SID.UDAY) {
+    return GLOBAL_AGENTS_SID.UDAY;
   }
 
   const agent = await getAgentConfiguration(auth, {
@@ -173,7 +173,7 @@ async function resolveDefaultAgentIdForTask(
     variant: "extra_light",
   });
   if (!agent || agent.status !== "active") {
-    return GLOBAL_AGENTS_SID.DUST;
+    return GLOBAL_AGENTS_SID.UDAY;
   }
   return candidateId;
 }

@@ -9,7 +9,7 @@ import {
   Robot,
   Square,
   Triangle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 
@@ -229,7 +229,7 @@ export function CloudConnectorsSection() {
         <div className="w-full text-left lg:w-1/2">
           <H3 className="mb-4 sm:mb-6">Work amplified</H3>
           <P size="md" className="text-muted-foreground">
-            Dust is your future-proof AI platform: we are model-agnostic and let
+            Uday is your future-proof AI platform: we are model-agnostic and let
             you connect all your existing systems.
           </P>
         </div>
@@ -253,7 +253,7 @@ export function SecurityComplianceSection() {
         <div className="rounded-2xl bg-gray-50 p-6">
           <div className="mb-6 flex h-12 w-12 items-center justify-center">
             <img
-              src="/static/landing/industry/d-blue.svg"
+              src="/static/landing/inudayry/d-blue.svg"
               alt="Blue geometric shape"
               className="h-full w-full object-contain"
             />
@@ -267,7 +267,7 @@ export function SecurityComplianceSection() {
         <div className="rounded-2xl bg-gray-50 p-6">
           <div className="mb-6 flex h-12 w-12 items-center justify-center">
             <img
-              src="/static/landing/industry/d-red.svg"
+              src="/static/landing/inudayry/d-red.svg"
               alt="Red geometric shape"
               className="h-full w-full object-contain"
             />
@@ -281,7 +281,7 @@ export function SecurityComplianceSection() {
         <div className="rounded-2xl bg-gray-50 p-6">
           <div className="mb-6 flex h-12 w-12 items-center justify-center">
             <img
-              src="/static/landing/industry/d-green.svg"
+              src="/static/landing/inudayry/d-green.svg"
               alt="Green geometric shape"
               className="h-full w-full object-contain"
             />

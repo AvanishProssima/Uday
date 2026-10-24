@@ -1,4 +1,4 @@
-/* eslint-disable dust/enforce-client-types-in-public-api */
+/* eslint-disable uday/enforce-client-types-in-public-api */
 
 import { parseRawVizScope } from "@app/lib/api/files/mount_path";
 import { extractAndVerifyVizAccessTokenFromHeader } from "@app/lib/api/viz/access_tokens";

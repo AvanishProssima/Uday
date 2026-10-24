@@ -7,16 +7,6 @@ use axum::{
 };
 use axum_tracing_opentelemetry::middleware::{OtelAxumLayer, OtelInResponseLayer};
 
-use dust::{
-    databases::table::{LocalTable, Table},
-    databases_store::{self, object_storage::ObjectStorageDatabasesStore},
-    open_telemetry::init_subscribers,
-    sqlite_workers::{
-        client::HEARTBEAT_INTERVAL_MS,
-        sqlite_database::{SqliteDatabase, SqliteDatabaseError},
-    },
-    utils::{self, error_response, APIResponse},
-};
 use hyper::StatusCode;
 use lazy_static::lazy_static;
 use reqwest::Method;
@@ -37,6 +27,16 @@ use tokio::{
     signal::unix::{signal, SignalKind},
 };
 use tracing::{error, info};
+use uday::{
+    databases::table::{LocalTable, Table},
+    databases_store::{self, object_storage::ObjectStorageDatabasesStore},
+    open_telemetry::init_subscribers,
+    sqlite_workers::{
+        client::HEARTBEAT_INTERVAL_MS,
+        sqlite_database::{SqliteDatabase, SqliteDatabaseError},
+    },
+    utils::{self, error_response, APIResponse},
+};
 
 #[global_allocator]
 static GLOBAL: Jemalloc = Jemalloc;
@@ -403,7 +403,7 @@ fn make_router(state: Arc<WorkerState>) -> Router {
 }
 
 fn main() {
-    dust::install_default_tls_provider();
+    uday::install_default_tls_provider();
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(32)
         .enable_all()

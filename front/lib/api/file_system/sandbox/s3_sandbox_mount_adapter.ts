@@ -29,16 +29,16 @@ const MOUNT_TIMEOUT_MS = 30_000;
 
 /**
  * Staging root for S3 mount credentials and the generated AWS config (the
- * /run/dust-gcs pattern; tmpfs, recreated on cold start and preserved across
+ * /run/uday-gcs pattern; tmpfs, recreated on cold start and preserved across
  * betaPause snapshot/restore — E0-verified on #20). Root-owned: mount-s3 runs
  * as root and reads its credentials at mount time. The pod_state_replica
- * root (dust-state-owned, E2-era) is GONE — E5 (#25) removed the profile:
+ * root (uday-state-owned, E2-era) is GONE — E5 (#25) removed the profile:
  * the pod-state replica moved to litestream's native s3 driver, which needs
  * no FUSE mount, and the S3 backend now filters pod_state mounts out
  * (s3_file_system_backend.createSandboxAdapter). The GCS adapter keeps the
  * GCS replica mount for GCS-path pods and the pre-E5 restore fallback.
  */
-const CREDENTIALS_DIRECTORY = "/run/dust-s3-sbx";
+const CREDENTIALS_DIRECTORY = "/run/uday-s3-sbx";
 const MOUNT_S3_PATH = "/usr/bin/mount-s3";
 
 /**
@@ -49,7 +49,7 @@ const MOUNT_S3_PATH = "/usr/bin/mount-s3";
  */
 const STAGING_ROOTS: ReadonlyArray<{
   path: string;
-  owner: "root" | "dust-state";
+  owner: "root" | "uday-state";
 }> = [{ path: CREDENTIALS_DIRECTORY, owner: "root" }];
 
 /**
@@ -71,7 +71,7 @@ class S3MountToolUnavailableError extends Error {
 }
 
 function profileId(index: number): string {
-  return `dust-sbx-mount-${index}`;
+  return `uday-sbx-mount-${index}`;
 }
 
 function credentialPathInRoot(stagingRoot: string, index: number): string {
@@ -87,7 +87,7 @@ function awsConfigPathInRoot(stagingRoot: string): string {
  * as root with `--allow-other` so the unprivileged sandbox users can access
  * it; permissive file/dir modes. All agent-facing mounts (conversations,
  * pods, published sandbox-function bundles). The pod_state_replica profile
- * (dust-state runuser FUSE mount) was removed with the pod-state replica's
+ * (uday-state runuser FUSE mount) was removed with the pod-state replica's
  * move to litestream's native s3 driver — the GCS adapter still carries the
  * GCS-side equivalent for GCS-path pods.
  */
@@ -183,7 +183,7 @@ function workloadMountEnvVars(targetIndex: number): Record<string, string> {
  * — E0-verified — so the wake path is a full remount, see refreshCredential).
  *
  * DORMANT in production since E4 (#24) registered the s3fuse capability on
- * dust-base: nothing constructs the S3 backend (the tree instantiates the
+ * uday-base: nothing constructs the S3 backend (the tree instantiates the
  * GCS backend at its factory sites until the data-plane cutover), so
  * `setup` and `refreshCredential` never run for production sandboxes.
  * Capability gating remains the safety rail that makes the image flip
@@ -239,7 +239,7 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
     const kmsKeyArn = config.getOptionalSandboxStorageKmsKeyArn();
     if (kmsKeyArn === undefined) {
       childLogger.warn(
-        "DUST_SANDBOX_STORAGE_KMS_KEY_ARN is unset: minted sessions cannot write to the SSE-KMS private-uploads bucket (every PutObject dies in the policy intersection — E1 battery lesson). Reads and lists still work."
+        "UDAY_SANDBOX_STORAGE_KMS_KEY_ARN is unset: minted sessions cannot write to the SSE-KMS private-uploads bucket (every PutObject dies in the policy intersection — E1 battery lesson). Reads and lists still work."
       );
     }
     return new Ok({ roleArn: roleArnResult.value, kmsKeyArn });

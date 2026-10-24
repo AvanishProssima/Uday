@@ -14,7 +14,7 @@ const SEE_ALL_PRESS_HREF = "/home/about";
 
 // News & press section per Figma node 3554:4468, conformed to the page's
 // section conventions (bg-background, py-24, max-w-1180). Quiet editorial
-// list with hover delight: outlet color cycles through the Dust palette,
+// list with hover delight: outlet color cycles through the Uday palette,
 // chevron slides in on hover, title nudges right, border accents under.
 //
 // News data is marketing-managed in a Google Sheet and fetched at build

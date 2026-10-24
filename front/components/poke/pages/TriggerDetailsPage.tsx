@@ -7,7 +7,7 @@ import { useWorkspace } from "@app/lib/auth/AuthContext";
 import { useRequiredPathParam } from "@app/lib/platform";
 import { usePokePageMetadata } from "@app/poke/swr/currentPage";
 import { usePokeTriggerDetails } from "@app/poke/swr/trigger_details";
-import { LinkWrapper, Spinner } from "@dust-tt/sparkle";
+import { LinkWrapper, Spinner } from "@uday-tt/sparkle";
 
 export function TriggerDetailsPage() {
   const owner = useWorkspace();

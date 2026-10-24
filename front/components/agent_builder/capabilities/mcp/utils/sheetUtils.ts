@@ -7,7 +7,7 @@ import type { MCPServerViewTypeWithLabel } from "@app/components/shared/tools_pi
 import type { BuilderAction } from "@app/components/shared/tools_picker/types";
 import { getMcpServerViewDisplayName } from "@app/lib/actions/mcp_helper";
 import { pluralize } from "@app/types/shared/utils/string_utils";
-import type { RegularButtonProps } from "@dust-tt/sparkle";
+import type { RegularButtonProps } from "@uday-tt/sparkle";
 import type { Dispatch, SetStateAction } from "react";
 import type { UseFormReturn } from "react-hook-form";
 

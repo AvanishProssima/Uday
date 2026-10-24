@@ -50,7 +50,7 @@ export async function upsertDocumentActivity(
   // STORAGE_BACKEND, credentials handled by the backend) instead of
   // constructing a native GCS Storage() client. The bucket is resolved and
   // validated through config.getUpsertQueueBucket() inside
-  // getUpsertQueueBucket() — the single source of truth for DUST_UPSERT_QUEUE_BUCKET.
+  // getUpsertQueueBucket() — the single source of truth for UDAY_UPSERT_QUEUE_BUCKET.
   const fileBuffer = await getUpsertQueueBucket().fetchFileBuffer(
     `${upsertQueueId}.json`
   );
@@ -105,10 +105,10 @@ export async function upsertDocumentActivity(
 
   const upsertTimestamp = Date.now();
 
-  // Create document with the Dust internal API.
+  // Create document with the Uday internal API.
   const upsertRes = await coreAPI.upsertDataSourceDocument({
-    projectId: dataSource.dustAPIProjectId,
-    dataSourceId: dataSource.dustAPIDataSourceId,
+    projectId: dataSource.udayAPIProjectId,
+    dataSourceId: dataSource.udayAPIDataSourceId,
     documentId: upsertQueueItem.documentId,
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
     tags: ((upsertQueueItem.tags as string[] | null) || []).map((tag) =>
@@ -148,7 +148,7 @@ export async function upsertDocumentActivity(
     );
 
     const error: WorkflowError = {
-      __is_dust_error: true,
+      __is_uday_error: true,
       message: `Upsert error: ${upsertRes.error.message}`,
       type: "upsert_queue_upsert_document_error",
     };

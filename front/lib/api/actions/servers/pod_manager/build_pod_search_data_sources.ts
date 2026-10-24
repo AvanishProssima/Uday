@@ -16,7 +16,7 @@ import {
 import type { Authenticator } from "@app/lib/auth";
 import type { SpaceResource } from "@app/lib/resources/space_resource";
 import type { ContentNodeAttachmentType } from "@app/types/api/assistant/conversation/attachments";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 
 export type PodSemanticSearchScope = "files" | "conversations" | "all";
 
@@ -92,7 +92,7 @@ function podDataSourceFilter(
 
 /**
  * Data sources for semantic search over a Pod, scoped to files (Pod files, metadata,
- * searchable content nodes), conversations (transcripts in the dust_project connector), or
+ * searchable content nodes), conversations (transcripts in the uday_project connector), or
  * both. The Pod data source view mixes files and conversations; scope selects via parents
  * filters on that view.
  */

@@ -367,7 +367,7 @@ export async function getAgentConfigurationsForView<
 
   if (
     agentsGetView === "admin_internal" &&
-    !auth.isDustSuperUser() &&
+    !auth.isUdaySuperUser() &&
     !auth.isAdmin()
   ) {
     throw new Error(

@@ -174,7 +174,7 @@ export const createUserMentions = async (
       // TODO: Alternative approach would be to always set pending_project_membership for
       // project conversations and decide at render time whether to show "add to project"
       // (for editors) or "request access" (for non-editors). This would require building
-      // a request access flow. See https://github.com/dust-tt/dust/issues/20852
+      // a request access flow. See https://github.com/prossima-ai/Beta-App-ProssimaAI/issues/20852
       const status = await getMentionStatus(auth, {
         conversation,
         message,

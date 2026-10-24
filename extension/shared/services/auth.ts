@@ -1,6 +1,6 @@
 import type { RegionInfo } from "@app/types/region";
 import type { Result } from "@app/types/shared/result";
-import { DUST_EU_URL, DUST_US_URL } from "@extension/shared/lib/config";
+import { UDAY_EU_URL, UDAY_US_URL } from "@extension/shared/lib/config";
 import type { StorageService } from "@extension/shared/services/storage";
 
 export type StoredTokens = {
@@ -100,7 +100,7 @@ export abstract class AuthService {
   ): Promise<Result<StoredTokens, AuthError>>;
 }
 
-const REGION_CLAIM = `https://dust.tt/region`;
+const REGION_CLAIM = `https://uday.prossimatech.com/region`;
 
 export function getRegionInfoFromClaims(
   claims: Record<string, string>
@@ -109,7 +109,7 @@ export function getRegionInfoFromClaims(
   const regionName: RegionType = isRegionType(region) ? region : "us-central1";
   return {
     name: regionName,
-    url: (isRegionType(region) && DOMAIN_FOR_REGION[region]) || DUST_US_URL,
+    url: (isRegionType(region) && DOMAIN_FOR_REGION[region]) || UDAY_US_URL,
   };
 }
 
@@ -124,6 +124,6 @@ const isRegionType = (region: string): region is RegionType =>
   REGIONS.includes(region as RegionType);
 
 const DOMAIN_FOR_REGION: Record<RegionType, string> = {
-  "us-central1": DUST_US_URL,
-  "europe-west1": DUST_EU_URL,
+  "us-central1": UDAY_US_URL,
+  "europe-west1": UDAY_EU_URL,
 };

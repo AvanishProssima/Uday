@@ -9,7 +9,7 @@ import { ChartTooltipCard } from "@app/components/charts/ChartTooltip";
 import { useSelectableSeries } from "@app/components/charts/useSelectableSeries";
 import { useAgentContextOrigin } from "@app/lib/swr/assistants";
 import { isString } from "@app/types/shared/utils/general";
-import { cn } from "@dust-tt/sparkle";
+import { cn } from "@uday-tt/sparkle";
 import { Cell, Pie, PieChart, Tooltip } from "recharts";
 
 interface SourceChartProps {
