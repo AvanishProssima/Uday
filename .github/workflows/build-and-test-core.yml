@@ -36,9 +36,14 @@ jobs:
     # init_db + cargo test), so an unlabeled PR push runs nothing here.
     # Measured: ≈ 26 billed min/run.
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
-    runs-on: ubuntu-latest
-    # Circuit breaker: GHA default is 360 min.
-    timeout-minutes: 45
+    # $0 CI (#229 follow-up): WSL2 self-hosted runner (label `wsl2`) — zero
+    # billed minutes. Rust toolchains/deps now compile locally: cold first
+    # run is slow (rust-cache warms it from the second run on), disk is ample.
+    runs-on: [self-hosted, wsl2]
+    # Circuit breaker: GHA default is 360 min. 120 hosts the cold local
+    # first build (v8/sentencepiece/aws-lc from scratch, no hosted-runner
+    # preinstalled toolchains); steady-state hosted was ~26 min.
+    timeout-minutes: 120
     # JOB-level build profile: every step shares ONE fingerprint. The
     # SIGBUS/no-space class (2026-08-25, 3 rounds) was aggravated by the
     # env living on the Test step only: `cargo run --bin init_db` (Setup
@@ -139,3 +144,12 @@ jobs:
           OAUTH_ENCRYPTION_KEY: ${{ secrets.TEST_OAUTH_ENCRYPTION_KEY }}
           OAUTH_SLACK_CLIENT_ID: "test_slack_client_id"
           OAUTH_SLACK_CLIENT_SECRET: "test_slack_client_secret"
+
+      - name: Cleanup CI service containers
+        # Self-hosted hygiene: both the redis and postgres ACTIONS spawn
+        # sibling docker containers that a hosted runner's throwaway VM
+        # would absorb; on the persistent WSL2 box a leak holds 5433/5434
+        # and breaks the next job's binds. See the twin step in
+        # build-and-test-front-api.yml for the full rationale.
+        if: always()
+        run: docker ps -q --filter publish=5433 --filter publish=5434 | xargs -r docker rm -f || echo cleanup-nothing-to-remove

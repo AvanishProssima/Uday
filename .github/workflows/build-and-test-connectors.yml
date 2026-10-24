@@ -37,11 +37,13 @@ concurrency:
 
 jobs:
   tsgo:
-    runs-on: ubuntu-latest
+    # $0 CI (#229 follow-up): WSL2 self-hosted runner (label `wsl2`) — zero
+    # billed minutes. Queues while the box is offline.
+    runs-on: [self-hosted, wsl2]
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
-    # (apt mirror, npm registry) bills for hours before failing. 15 is the
-    # tsgo policy (healthy wall-clock ~4 min).
-    timeout-minutes: 15
+    # (apt mirror, npm registry) runs for hours before failing. 25 hosts a
+    # cold first run (npm cache seeding); healthy wall-clock is ~4 min.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies
@@ -63,11 +65,13 @@ jobs:
     # manual dispatch ALWAYS run the full suite — the merged-tree backstop
     # is never gated. Measured: ≈ 4 billed min/run gated vs 12 full.
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
-    runs-on: ubuntu-latest
+    # $0 CI: self-hosted WSL2 runner — see the tsgo job above.
+    runs-on: [self-hosted, wsl2]
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
-    # (apt mirror, npm registry) bills for hours before failing. Healthy
-    # wall-clock is 7-13 min (measured 2026-08-18/19); 20 is ~2x the max.
-    timeout-minutes: 20
+    # (apt mirror, npm registry) runs for hours before failing. Healthy
+    # wall-clock was 7-13 min hosted (2026-08-18/19); 30 adds cold-cache
+    # headroom for the persistent runner's first run.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies
@@ -103,3 +107,10 @@ jobs:
           flaky_summary: true
           group_suite: true
           check_name: Tests Report
+      - name: Cleanup CI service containers
+        # Self-hosted hygiene: sweep the action-spawned postgres off the CI
+        # ports so the next job can bind them — the hosted runner's throwaway
+        # VM used to absorb this. See the twin step in
+        # build-and-test-front-api.yml for the full rationale.
+        if: always()
+        run: docker ps -q --filter publish=5433 --filter publish=5434 | xargs -r docker rm -f || echo cleanup-nothing-to-remove

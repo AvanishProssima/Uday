@@ -71,11 +71,17 @@ jobs:
         # constant.
         shardIndex: [ 1, 2, 3, 4, 5, 6, 7, 8 ]
         shardTotal: [ 8 ]
-    runs-on: ubuntu-latest
+    # $0 CI (#229 follow-up): WSL2 self-hosted runner (label `wsl2`) — zero
+    # billed minutes. One runner serializes the 8 shards (no parallel
+    # wall-clock win; billing is what moved to zero). Queues while the box
+    # is offline.
+    runs-on: [self-hosted, wsl2]
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
-    # (apt mirror, npm registry) bills for hours before failing. 20 min is
-    # ~2x the healthy shard wall-clock.
-    timeout-minutes: 20
+    # (apt mirror, npm registry) bills for hours before failing. 30 min:
+    # hosted shards ran ~8 min; the persistent runner keeps warm caches so
+    # steady state is comparable, with headroom for cold first runs
+    # (node_modules/rust toolchain seeding).
+    timeout-minutes: 30
     services:
       redis:
         image: redis:7.2.5
@@ -131,9 +137,19 @@ jobs:
           group_suite: true
           check_name: Tests Report (Shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
           test_files_prefix: front-api
+      - name: Cleanup CI service containers
+        # Self-hosted hygiene: the postgres ACTION spawns a sibling docker
+        # container that a hosted runner's throwaway VM would absorb; on the
+        # persistent WSL2 box a leaked container holds port 5433 and the NEXT
+        # job's postgres cannot bind. `services:` containers (redis) are
+        # runner-managed and already removed — this sweeps the action-spawned
+        # ones. Both ports filtered: harmless overlap with core/connectors.
+        if: always()
+        run: docker ps -q --filter publish=5433 --filter publish=5434 | xargs -r docker rm -f || echo cleanup-nothing-to-remove
   tsgo:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # $0 CI: self-hosted WSL2 runner — see the tests job above.
+    runs-on: [self-hosted, wsl2]
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies
