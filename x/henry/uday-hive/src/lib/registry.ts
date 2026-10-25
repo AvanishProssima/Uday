@@ -233,7 +233,7 @@ export async function checkServiceHealth(
   timeoutMs = 2000
 ): Promise<boolean> {
   const config = SERVICE_REGISTRY[service];
-  if (!config.readinessCheck || config.readinessCheck.type !== "http") {
+  if (config.readinessCheck?.type !== "http") {
     return true; // No HTTP health check defined, assume healthy if running
   }
 

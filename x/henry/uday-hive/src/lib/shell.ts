@@ -23,6 +23,7 @@ export function buildShell(config: ShellConfig): string {
   }
 
   if (config.sourceNvm) {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: literal shell syntax
     parts.push('export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"');
     parts.push('[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"');
     parts.push("nvm use");

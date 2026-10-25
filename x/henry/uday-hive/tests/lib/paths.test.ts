@@ -4,8 +4,6 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   CONFIG_ENV_PATH,
-  UDAY_HIVE_ENVS,
-  UDAY_HIVE_HOME,
   findRepoRoot,
   getDockerOverridePath,
   getEnvDir,
@@ -17,6 +15,8 @@ import {
   getPortsPath,
   getWorktreeDir,
   HIVES_DIR,
+  UDAY_HIVE_ENVS,
+  UDAY_HIVE_HOME,
 } from "../../src/lib/paths";
 
 describe("paths", () => {

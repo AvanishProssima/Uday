@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { isErrnoException } from "./errors";
 import { directoryExists } from "./fs";
-import { UDAY_HIVE_ENVS, UDAY_HIVE_HOME, getPortsPath } from "./paths";
+import { getPortsPath, UDAY_HIVE_ENVS, UDAY_HIVE_HOME } from "./paths";
 import { getPidsOnPort, getProcessCommand } from "./platform";
 import { isProcessRunning, killProcess } from "./process";
 

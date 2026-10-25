@@ -27,6 +27,7 @@ describe("shell", () => {
         run: "npm run dev",
       });
       expect(result).toBe(
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: literal shell fixture
         'set -e && set -o pipefail && export NVM_DIR="${NVM_DIR:-$HOME/.nvm}" && [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" && nvm use && npm run dev'
       );
     });
@@ -38,6 +39,7 @@ describe("shell", () => {
         run: "npm run dev",
       });
       expect(result).toBe(
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: literal shell fixture
         'set -e && set -o pipefail && source \'/path/to/env.sh\' && export NVM_DIR="${NVM_DIR:-$HOME/.nvm}" && [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" && nvm use && npm run dev'
       );
     });
@@ -50,6 +52,7 @@ describe("shell", () => {
       });
 
       expect(result).toBe(
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: literal shell fixture
         'set -e && set -o pipefail && source \'/home/user/.uday-hive/envs/test/env.sh\' && export NVM_DIR="${NVM_DIR:-$HOME/.nvm}" && [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" && nvm use && npm install && npm run build && npm run dev'
       );
     });
@@ -99,6 +102,7 @@ describe("shell", () => {
         run: "npm run watch",
       });
       expect(result).toBe(
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: literal shell fixture
         'set -e && set -o pipefail && export NVM_DIR="${NVM_DIR:-$HOME/.nvm}" && [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" && nvm use && npm run watch'
       );
     });

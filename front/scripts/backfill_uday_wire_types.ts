@@ -16,6 +16,7 @@ import { FileModel } from "@app/lib/resources/storage/models/files";
 import { withTransaction } from "@app/lib/utils/sql_utils";
 import type { Logger } from "@app/logger/logger";
 import { makeScript } from "@app/scripts/helpers";
+import type { ModelStaticWorkspaceAware } from "@app/lib/resources/storage/wrappers/workspace_models";
 import { Op } from "sequelize";
 
 // Prefix mappings applied to every contentType value. Each pair is a plain
@@ -35,12 +36,13 @@ function mapContentType(value: string): string {
 }
 
 // Both models expose the same contentType attribute; the shared static type
-// keeps the loop below on one typed findAll path.
-const MODELS: Array<{ name: string; model: typeof FileModel }> = [
+// keeps the loop below on one typed findAll path. The workspace-aware static
+// is what makes the cross-workspace bypass option typecheck.
+const MODELS: Array<{ name: string; model: ModelStaticWorkspaceAware<FileModel> }> = [
   { name: "files", model: FileModel },
   {
     name: "content_fragments",
-    model: ContentFragmentModel as unknown as typeof FileModel,
+    model: ContentFragmentModel as unknown as ModelStaticWorkspaceAware<FileModel>,
   },
 ];
 

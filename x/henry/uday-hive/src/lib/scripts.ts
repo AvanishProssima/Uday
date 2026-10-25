@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import { UDAY_HIVE_SCRIPTS, getServiceLogsTuiPath } from "./paths";
+import { getServiceLogsTuiPath, UDAY_HIVE_SCRIPTS } from "./paths";
 import { ALL_SERVICES } from "./services";
 
 /**
