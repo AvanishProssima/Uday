@@ -61,11 +61,16 @@ jobs:
   # `latest` for untouched components stays at the last commit that built
   # them — correct, because their image inputs did not change.
   resolve-components:
-    # $0 CI (#229 follow-up): the WSL2 self-hosted runner (label `wsl2`) —
-    # self-hosted jobs bill zero Actions minutes. Jobs queue while the box is
-    # offline and run on its next wake; deploy workflows stay hosted on
-    # purpose so production trains never depend on the laptop.
-    runs-on: [self-hosted, wsl2]
+    # Stays GitHub-hosted, deliberately: (1) OIDC (`getIDToken`) is NOT
+    # issued to self-hosted runners — proven live 2026-10-25, the
+    # configure-aws-credentials step failed with "Failed to get ID Token"
+    # after a 64s timeout — and the no-static-keys auth model (B3's
+    # gha_build role) must not be traded for long-lived credentials;
+    # (2) this is the deploy-critical workflow: main pushes build the
+    # images deploy.yml rolls, so it must never queue behind a sleeping
+    # laptop. The $0-CI move (#229 follow-up) covers the test suites,
+    # not this.
+    runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set.outputs.matrix }}
     steps:
@@ -139,8 +144,7 @@ jobs:
     concurrency:
       group: build-aws-${{ matrix.component }}
       cancel-in-progress: false
-    # $0 CI: self-hosted WSL2 runner — see resolve-components.
-    runs-on: [self-hosted, wsl2]
+    runs-on: ubuntu-latest
     strategy:
       matrix:
         component: ${{ fromJson(needs.resolve-components.outputs.matrix) }}
