@@ -56,6 +56,12 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
       CARGO_INCREMENTAL: "0"
+      # sentencepiece-sys 0.11.3's bundled C++ uses uint32_t without
+      # including <cstdint>; GCC >= 13 (the WSL2 runner ships 15.2) dropped
+      # the transitive include the hosted runners' older GCC still carried —
+      # 'uint32_t does not name a type'. Force-include cstdint for every C++
+      # translation unit; additive-only, a no-op on older GCC.
+      CXXFLAGS: "-include cstdint"
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
