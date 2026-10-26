@@ -19,6 +19,7 @@ on:
       - sparkle/**
       - .github/workflows/build-and-test-front.yml
       - .github/actions/setup-node-deps/**
+      - .github/actions/cleanup-ci-containers/**
       - .github/actions/sandbox-tools/**
   push:
     branches: [main]
@@ -29,6 +30,7 @@ on:
       - sparkle/**
       - .github/workflows/build-and-test-front.yml
       - .github/actions/setup-node-deps/**
+      - .github/actions/cleanup-ci-containers/**
       - .github/actions/sandbox-tools/**
   # Manual dispatch bypasses the ci:full label gate (full suite, no paths
   # filter) — the "run it now" lever for near-merge PRs.
@@ -65,10 +67,11 @@ jobs:
     # is offline.
     runs-on: [self-hosted, wsl2]
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
-    # (apt mirror, npm registry) runs for hours before failing. 30 min:
-    # hosted shards ran well under 20; headroom for cold first runs on the
-    # persistent runner (cache seeding).
-    timeout-minutes: 30
+    # (apt mirror, npm registry) runs for hours before failing. front-api
+    # shards measured 15-21 min warm on the box (2026-10-25, one runner
+    # serializes); front shards are the same scale, and a cold first run
+    # adds the one-time node_modules seeding (~15 min). 45 covers it.
+    timeout-minutes: 45
     services:
       redis:
         image: redis:7.2.5
@@ -123,13 +126,10 @@ jobs:
           flaky_summary: true
           group_suite: true
           check_name: Tests Report (Shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
+      # Rationale + fail-closed contract live in the action (single source).
       - name: Cleanup CI service containers
-        # Self-hosted hygiene: sweep the action-spawned postgres (and any
-        # straggler) off the CI ports so the next job can bind them — the
-        # hosted runner's throwaway VM used to absorb this. See the twin step
-        # in build-and-test-front-api.yml for the full rationale.
         if: always()
-        run: docker ps -q --filter publish=5433 --filter publish=5434 | xargs -r docker rm -f || echo cleanup-nothing-to-remove
+        uses: ./.github/actions/cleanup-ci-containers
   tsgo:
     # $0 CI: self-hosted WSL2 runner — see the tests job above.
     runs-on: [self-hosted, wsl2]
