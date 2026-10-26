@@ -27,6 +27,11 @@ from pathlib import Path
 
 BASE64_SPAN = re.compile(r"base64,[A-Za-z0-9+/=]{8,}")
 DUST = re.compile(r"dust", re.IGNORECASE)
+# The English word family inDUSTRy contains the byte sequence; strip it
+# before matching so correctly-spelled prose/paths are not stragglers. (The
+# rebrand must never rename this family — the round-1 review repaired it to
+# its correct spelling on purpose.)
+INDUSTRY_FAMILY = re.compile(r"industr\w*", re.IGNORECASE)
 
 
 def tracked(root: Path) -> list[bytes]:
@@ -42,6 +47,31 @@ def excluded(path: str) -> bool:
         or path.startswith("LICENSE")
         or path.startswith(".scratch/")
         or path == "scripts/audit-uday-rebrand.py"  # self-referential: contains the pattern
+        # Rebrand compat window: the populate script emits pre-rebrand DUST_*
+        # secret-key aliases so pre-rebrand task defs keep launching until the
+        # cutover completes. REMOVE together with add_legacy_aliases() (see
+        # infra/aws/scripts/populate_d2_secrets.sh) per UDAY_REBRAND_CUTOVER.md
+        # step 9, then remove this exception.
+        or path == "infra/aws/scripts/populate_d2_secrets.sh"
+        # Dated compat artifacts, per UDAY_REBRAND_CUTOVER.md: the guarded
+        # migrations carry the dust_project→uday_project value backfills and
+        # the wire-type backfill script carries the vnd.dust search patterns
+        # it exists to rewrite. Both stay until the cutover completes; the
+        # backfill script can then be deleted outright.
+        or path
+        in {
+            "front/migrations/post-deploy/20261023000000_rename_rebrand_legacy_identifiers.sql",
+            "connectors/migrations/post-deploy/20261023000000_rename_rebrand_legacy_identifiers.sql",
+            "front/scripts/backfill_uday_wire_types.ts",
+        }
+        # Personal identities that happen to contain the byte sequence —
+        # not the brand; renaming would falsify real people's handles.
+        or path in {".authors", "marketing/components/home/content/shared/team.ts"}
+        # HOST-LEVEL paths: start-local.sh navigates this machine's actual
+        # home directory (~/dust) and its systemd units — out of rebrand
+        # scope until the homedir itself is renamed (UDAY_REBRAND_CUTOVER.md
+        # does not cover host naming).
+        or path == "start-local.sh"
         or path == "core/vendor/eventsource-client/LICENSE.txt"
         # Applied-migration FILENAMES are bookkeeping keys (Umzug/pg-schema-diff
         # track applied migrations by name) and must never be renamed — their
@@ -69,7 +99,7 @@ def main() -> int:
         rel = raw.decode("utf-8", "replace")
         if excluded(rel):
             continue
-        if DUST.search(rel):
+        if DUST.search(INDUSTRY_FAMILY.sub("", rel)):
             stragglers.append((rel, "PATH"))
             continue
         target = root / rel
@@ -79,7 +109,7 @@ def main() -> int:
         if b"\0" in blob:
             continue  # binary asset
         text = blob.decode("utf-8", "replace")
-        cleaned = BASE64_SPAN.sub("base64,", text)
+        cleaned = BASE64_SPAN.sub("base64,", INDUSTRY_FAMILY.sub("", text))
         for i, line in enumerate(cleaned.splitlines(), 1):
             if DUST.search(line):
                 stragglers.append((rel, f"line {i}"))

@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# Dust local stack — one-command startup (infra + temporal + litellm + apps)
+# Uday local stack — one-command startup (infra + temporal + litellm + apps)
 # Idempotent + self-healing: retries failed container starts, re-pulls images
 # if the docker content store got corrupted by an abrupt WSL shutdown.
 # Runs automatically at WSL boot via dust-apps.service; also fine manually:

@@ -358,12 +358,40 @@ def build(secret, required, optional):
         check(k, payload.get(k))
     return payload, manifest
 
+def add_legacy_aliases(payload):
+    """Rebrand compat window (REMOVE after the cutover completes).
+
+    Emits, next to every UDAY_* key, the pre-rebrand DUST_-prefixed alias of
+    the same value, and rewrites the legacy DSN aliases back to /dust_* dbnames.
+    This is what makes BOTH task-def generations resolvable during the
+    migration: pre-rebrand task defs (DUST_* names, dust_* databases) keep
+    launching cleanly from populate-time until every service has rolled,
+    closing the crash-loop window where a task recycle meets a half-migrated
+    secret. Keys absent from a task-def secrets block are inert (see NOTE
+    above), so the extra aliases cost nothing.
+
+    UDAY_REBRAND_CUTOVER.md step 8 removes this function (and the audit's
+    exception for it) once no pre-rebrand task def can launch again.
+    """
+    out = dict(payload)
+    for k, v in payload.items():
+        if not k.startswith("UDAY_"):
+            continue
+        legacy = "DUST_" + k[len("UDAY_"):]
+        if k.endswith("_DATABASE_URI") or k.endswith("_DATABASE_READ_REPLICA_URI"):
+            out[legacy] = v.replace("/uday_", "/dust_")
+        else:
+            out[legacy] = v
+    return out
+
 secrets = {}
 p, m = build("front", REQUIRED_FRONT, OPTIONAL_FRONT)
+p = add_legacy_aliases(p)
 secrets["front"] = (p, m)
 
 p, m = build("core",
     ["CORE_DATABASE_URI", "ELASTICSEARCH_PASSWORD", "QDRANT_CLUSTER_0_API_KEY", "REDIS_URI"], [])
+p = add_legacy_aliases(p)
 secrets["core"] = (p, m)
 
 p, m = build("oauth",
@@ -384,9 +412,11 @@ p, m = build("oauth",
 # Other providers follow the same one-at-a-time pattern: add the key here
 # AND a task-def secrets entry (ECS secrets blocks are static - never a
 # dynamic per-provider set).
+p = add_legacy_aliases(p)
 secrets["oauth"] = (p, m)
 
 p, m = build("temporal-datadog", ["DD_API_KEY"], [])
+p = add_legacy_aliases(p)
 secrets["temporal-datadog"] = (p, m)
 
 # D8: the SHARED datadog secret (ecs_app.tf d2_secrets["datadog"]) - the
@@ -394,22 +424,26 @@ secrets["temporal-datadog"] = (p, m)
 # DD_API_KEY edit + one script run updates BOTH secrets, then a re-roll of
 # the datadog-carrying services picks it up.
 p, m = build("datadog", ["DD_API_KEY"], [])
+p = add_legacy_aliases(p)
 secrets["datadog"] = (p, m)
 
 # D5 (#17): the LiteLLM proxy's own family (ecs_app.tf d2_secrets["litellm"])
 # - exactly one key, same source value as the front family's bearer key.
 p, m = build("litellm", ["LITELLM_MASTER_KEY"], [])
+p = add_legacy_aliases(p)
 secrets["litellm"] = (p, m)
 
 # Web-session sidecar (#203/#205 as amended) - exactly one key, same
 # Browserless source value as the front family's UDAY_MANAGED_BROWSERLESS_API_KEY.
 p, m = build("web-session", ["BROWSERLESS_API_KEY"], [])
+p = add_legacy_aliases(p)
 secrets["web-session"] = (p, m)
 
 # E6 (#26): the egress proxy's own family (ecs_app.tf d2_secrets["egress-proxy"])
 # - exactly one key, the SAME source value as the front family's
 # EGRESS_PROXY_JWT_SECRET (identical key names, one operator-held value).
 p, m = build("egress-proxy", ["EGRESS_PROXY_JWT_SECRET"], [])
+p = add_legacy_aliases(p)
 secrets["egress-proxy"] = (p, m)
 
 p, m = build("connectors",
@@ -418,6 +452,7 @@ p, m = build("connectors",
      "UDAY_CONNECTORS_SECRET", "UDAY_CONNECTORS_WEBHOOKS_SECRET",
      "GITHUB_WEBHOOK_SECRET"],
     ["FIRECRAWL_API_KEY", "INTERCOM_CLIENT_SECRET"])
+p = add_legacy_aliases(p)
 secrets["connectors"] = (p, m)
 
 # DBM (spec #283): the datadog DB monitoring user's passwords, one per RDS

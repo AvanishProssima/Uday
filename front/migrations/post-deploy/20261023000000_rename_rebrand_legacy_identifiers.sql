@@ -1,3 +1,8 @@
+-- ⚠️  CUTOVER-COUPLED MIGRATION — DO NOT LET THIS APPLY ON A ROUTINE DEPLOY.
+-- This file renames schema objects the pre-rebrand code still references.
+-- It must apply only inside the UDAY_REBRAND_CUTOVER.md sequence (step 6,
+-- after the connectors drain). If you are deploying this image for any
+-- other reason, stop and read UDAY_REBRAND_CUTOVER.md first.
 -- Phase-2 rebrand: rename legacy-named schema objects to their rebranded
 -- forms, matching the renamed sequelize models. Catalog-only renames: instant,
 -- no rewrites; constraints and foreign keys follow automatically.
