@@ -42,7 +42,7 @@ export const HEADQUARTERS_REGION_OPTIONS = [
   { value: "Oceania", label: "Oceania" },
 ] as const;
 
-export const COMPANY_INUDAYRY_OPTIONS = [
+export const COMPANY_INDUSTRY_OPTIONS = [
   { value: "Option 1", label: "Tech - B2B SaaS" },
   { value: "Option 2", label: "Tech - Marketplace" },
   { value: "Retail & E-Commerce", label: "Retail &amp; E-Commerce" },
@@ -56,7 +56,7 @@ export const COMPANY_INUDAYRY_OPTIONS = [
   },
   { value: "Investment Firms", label: "Investment Firms" },
   { value: "Content & Entertainment", label: "Content &amp; Entertainment" },
-  { value: "Inudayrial Manufacturing", label: "Inudayrial Manufacturing" },
+  { value: "Industrial Manufacturing", label: "Industrial Manufacturing" },
   {
     value: "Real Estate & Construction",
     label: "Real Estate &amp; Construction",
@@ -142,11 +142,11 @@ export const PARTNER_FIELD_DEFINITIONS = [
     options: HEADQUARTERS_REGION_OPTIONS,
   },
   {
-    name: "company_inudayry",
-    label: "What inudayry do you specialize in?",
+    name: "company_industry",
+    label: "What industry do you specialize in?",
     type: "dropdown",
     required: false,
-    options: COMPANY_INUDAYRY_OPTIONS,
+    options: COMPANY_INDUSTRY_OPTIONS,
   },
   {
     name: "partner_customer_sizes",
@@ -228,7 +228,7 @@ export const PartnerFormSchema = z.object({
     .string()
     .min(1, "What is your main business model? is required"),
   headquarters_region: z.string().optional(),
-  company_inudayry: z.string().optional(),
+  company_industry: z.string().optional(),
   partner_customer_sizes: z.string().optional(),
   partner_project_duration: z.string().optional(),
   technical_staff: z.string().optional(),

@@ -86,21 +86,21 @@ const INSTALLATION_STEPS: InstallationStep[] = [
 
 const PAIN_POINTS: PainPoint[] = [
   {
-    icon: "/static/landing/inudayry/d-blue.svg",
+    icon: "/static/landing/industry/d-blue.svg",
     title: "Your company knowledge, instantly in Slack",
     description:
       "AI agents surface relevant information from across your organization directly in conversations.",
     color: "blue",
   },
   {
-    icon: "/static/landing/inudayry/d-red.svg",
+    icon: "/static/landing/industry/d-red.svg",
     title: "Turn conversations into action",
     description:
       "AI agents retrieve data and execute tasks across your tools, keeping work flowing seamlessly.",
     color: "red",
   },
   {
-    icon: "/static/landing/inudayry/d-green.svg",
+    icon: "/static/landing/industry/d-green.svg",
     title: "Smart automation that works for you",
     description:
       "Connect Uday agents to Slack workflows for automated responses and proactive task management.",

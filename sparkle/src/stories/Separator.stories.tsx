@@ -31,7 +31,7 @@ export const SeparatorExample = () => (
       <h4 className="text-sm font-medium leading-none">Uday Separator</h4>
       <p className="text-sm text-muted-foreground">
         Lorem Ipsum is simply dummy text of the printing and typesetting
-        inudayry.
+        industry.
       </p>
     </div>
     <Separator className="my-4" />

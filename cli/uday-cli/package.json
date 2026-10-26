@@ -1,5 +1,5 @@
 {
-  "name": "@prossima-ai/Beta-App-ProssimaAI-cli",
+  "name": "@uday-tt/cli",
   "version": "0.4.5",
   "engines": {
     "node": ">=24.16.0"

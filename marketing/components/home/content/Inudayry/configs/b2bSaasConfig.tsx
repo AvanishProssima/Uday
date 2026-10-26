@@ -1,8 +1,8 @@
-import type { InudayryPageConfig } from "@marketing/components/home/content/Inudayry/configs/utils";
-import { createLayoutConfig } from "@marketing/components/home/content/Inudayry/configs/utils";
+import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
+import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { Building04 } from "@uday-tt/sparkle";
 
-export const b2bSaasConfig: InudayryPageConfig = {
+export const b2bSaasConfig: IndustryPageConfig = {
   seo: {
     title: "Uday for B2B SaaS",
     description:
@@ -59,8 +59,8 @@ export const b2bSaasConfig: InudayryPageConfig = {
       textColor: "text-white",
     },
     decorativeShapes: {
-      topRight: "/static/landing/inudayry/shapes/rounded-rectangle.svg",
-      bottomLeft: "/static/landing/inudayry/shapes/diamond.svg",
+      topRight: "/static/landing/industry/shapes/rounded-rectangle.svg",
+      bottomLeft: "/static/landing/industry/shapes/diamond.svg",
     },
   },
   aiAgents: {
@@ -77,21 +77,21 @@ export const b2bSaasConfig: InudayryPageConfig = {
     title: "Transform how you work",
     painPoints: [
       {
-        icon: "/static/landing/inudayry/d-blue.svg",
+        icon: "/static/landing/industry/d-blue.svg",
         title: "Automate busywork that slows you down",
         description:
           "Stop wasting hours on research, data entry, and repetitive tasks. Deploy AI that works your way—understanding your processes, terminology, and decision-making patterns",
         color: "red",
       },
       {
-        icon: "/static/landing/inudayry/d-red.svg",
+        icon: "/static/landing/industry/d-red.svg",
         title: "Build your intelligence engine",
         description:
           "Transform scattered conversations, documents, and insights across all departments into a unified knowledge base that gets smarter with every interaction",
         color: "blue",
       },
       {
-        icon: "/static/landing/inudayry/d-green.svg",
+        icon: "/static/landing/industry/d-green.svg",
         title: "Scale your best people instantly",
         description:
           "New team members gain immediate access to the expertise and methodologies that typically take years to develop, with AI agents that work exactly how your organization works",
@@ -104,7 +104,7 @@ export const b2bSaasConfig: InudayryPageConfig = {
     useCases: [
       {
         title: "GTM operations & sales enablement",
-        image: "/static/landing/inudayry/features/Sales_agent.webp",
+        image: "/static/landing/industry/features/Sales_agent.webp",
         bgColor: "bg-blue-100",
         features: [
           {
@@ -135,7 +135,7 @@ export const b2bSaasConfig: InudayryPageConfig = {
       },
       {
         title: "Marketing operations",
-        image: "/static/landing/inudayry/features/Content_localization.webp",
+        image: "/static/landing/industry/features/Content_localization.webp",
         bgColor: "bg-rose-100",
         features: [
           {
@@ -160,7 +160,7 @@ export const b2bSaasConfig: InudayryPageConfig = {
       },
       {
         title: "Customer experience",
-        image: "/static/landing/inudayry/features/Connection_management.webp",
+        image: "/static/landing/industry/features/Connection_management.webp",
         bgColor: "bg-green-100",
         features: [
           {
@@ -191,7 +191,7 @@ export const b2bSaasConfig: InudayryPageConfig = {
       },
       {
         title: "Engineering operations",
-        image: "/static/landing/inudayry/features/Eng_debug.webp",
+        image: "/static/landing/industry/features/Eng_debug.webp",
         bgColor: "bg-gray-100",
         features: [
           {

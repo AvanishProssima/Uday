@@ -185,8 +185,8 @@ export interface LayoutConfig {
   sections: SectionConfig[];
 }
 
-// Main Inudayry Config (Updated)
-export interface InudayryPageConfig {
+// Main Industry Config (Updated)
+export interface IndustryPageConfig {
   // SEO configuration
   seo: SeoConfig;
 

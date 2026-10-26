@@ -87,8 +87,8 @@ export interface CustomerStoryFields {
   slug: string;
   companyName: string;
   body: Document;
-  inudayry: string;
-  inudayries?: string[];
+  industry: string;
+  industries?: string[];
   department: string[];
 
   // Customer info (optional)
@@ -140,8 +140,8 @@ export interface CustomerStory {
   contactPhoto: BlogImage | null;
   headlineMetric: string | null;
   keyHighlight: Document | null;
-  inudayry: string;
-  inudayries: string[];
+  industry: string;
+  industries: string[];
   department: string[];
   companySize: string | null;
   region: string[];
@@ -164,8 +164,8 @@ export interface CustomerStorySummary {
   headlineMetric: string | null;
   description: string | null;
   heroImage: BlogImage | null;
-  inudayry: string;
-  inudayries: string[];
+  industry: string;
+  industries: string[];
   department: string[];
   companySize: string | null;
   region: string[];
@@ -174,8 +174,8 @@ export interface CustomerStorySummary {
 }
 
 export interface CustomerStoryFilters {
-  inudayry?: string[];
-  inudayries?: string[];
+  industry?: string[];
+  industries?: string[];
   department?: string[];
   companySize?: string[];
   region?: string[];
@@ -183,7 +183,7 @@ export interface CustomerStoryFilters {
 }
 
 export interface CustomerStoryFilterOptions {
-  inudayries: string[];
+  industries: string[];
   departments: string[];
   companySizes: string[];
   regions: string[];

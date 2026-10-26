@@ -1,10 +1,10 @@
-import type { InudayryPageConfig } from "@marketing/components/home/content/Inudayry/configs/utils";
-import { createLayoutConfig } from "@marketing/components/home/content/Inudayry/configs/utils";
+import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
+import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { BarChart01 } from "@uday-tt/sparkle";
 
-export const inudayrialFirmsConfig: InudayryPageConfig = {
+export const industrialFirmsConfig: IndustryPageConfig = {
   seo: {
-    title: "Uday for Inudayrial Manufacturing",
+    title: "Uday for Industrial Manufacturing",
     description:
       "Empower every team with AI-powered workflows. From sales proposals to technical troubleshooting, give your entire organization instant access to expertise and streamlined operations.",
   },
@@ -16,14 +16,14 @@ export const inudayrialFirmsConfig: InudayryPageConfig = {
   ]),
   hero: {
     chip: {
-      label: "Inudayrial Manufacturing",
+      label: "Industrial Manufacturing",
       color: "highlight",
       icon: BarChart01,
     },
     title: (
       <>
         Uday for
-        <br /> Inudayrial
+        <br /> Industrial
         <br /> Manufacturing
       </>
     ),
@@ -40,29 +40,29 @@ export const inudayrialFirmsConfig: InudayryPageConfig = {
       },
     },
     heroImage: {
-      src: "/static/landing/inudayry/Uday_connectors_microsoft.webp",
-      alt: "Inudayrial Manufacturing AI-powered workflows illustration",
+      src: "/static/landing/industry/Uday_connectors_microsoft.webp",
+      alt: "Industrial Manufacturing AI-powered workflows illustration",
     },
   },
   painPoints: {
     title: "Transform how you work",
     painPoints: [
       {
-        icon: "/static/landing/inudayry/d-blue.svg",
+        icon: "/static/landing/industry/d-blue.svg",
         title: "Break down knowledge silos across functions",
         description:
           "Make technical expertise, safety procedures, and commercial knowledge instantly accessible to every employee across manufacturing, engineering, sales, and operations.",
         color: "blue",
       },
       {
-        icon: "/static/landing/inudayry/d-red.svg",
+        icon: "/static/landing/industry/d-red.svg",
         title: "Eliminate manual processes that drain productivity",
         description:
           "Let AI handle repetitive tasks like processing vendor documents, navigating compliance manuals, or updating systems while experts focus on strategic work.",
         color: "red",
       },
       {
-        icon: "/static/landing/inudayry/d-green.svg",
+        icon: "/static/landing/industry/d-green.svg",
         title: "Connect systems while maintaining security control",
         description:
           "Unify scattered enterprise systems—CRM, ERP, SharePoint, technical databases—into one intelligent platform with enterprise-grade security and departmental access control.",
@@ -71,11 +71,11 @@ export const inudayrialFirmsConfig: InudayryPageConfig = {
     ],
   },
   udayInAction: {
-    title: "Top Use Cases for Inudayrial Firms",
+    title: "Top Use Cases for Industrial Firms",
     useCases: [
       {
         title: "Commercial & Sales",
-        image: "/static/landing/inudayry/features/Sales_agent.webp",
+        image: "/static/landing/industry/features/Sales_agent.webp",
         bgColor: "bg-blue-100",
         features: [
           {
@@ -106,7 +106,7 @@ export const inudayrialFirmsConfig: InudayryPageConfig = {
       },
       {
         title: "Technical Operations",
-        image: "/static/landing/inudayry/features/Document_generator.webp",
+        image: "/static/landing/industry/features/Document_generator.webp",
         bgColor: "bg-green-100",
         features: [
           {
@@ -137,7 +137,7 @@ export const inudayrialFirmsConfig: InudayryPageConfig = {
       },
       {
         title: "Training & Internal Support",
-        image: "/static/landing/inudayry/features/Technical_helpdesk.webp",
+        image: "/static/landing/industry/features/Technical_helpdesk.webp",
         bgColor: "bg-orange-100",
         features: [
           {
@@ -168,7 +168,7 @@ export const inudayrialFirmsConfig: InudayryPageConfig = {
       },
       {
         title: "Marketing & Intelligence",
-        image: "/static/landing/inudayry/features/Radar_Monitoring.webp",
+        image: "/static/landing/industry/features/Radar_Monitoring.webp",
         bgColor: "bg-rose-100",
         features: [
           {

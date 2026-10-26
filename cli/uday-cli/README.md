@@ -7,7 +7,7 @@ A command-line interface for interacting with Uday.
 To install the Uday CLI globally, run:
 
 ```bash
-npm install -g @prossima-ai/Beta-App-ProssimaAI-cli
+npm install -g @uday-tt/cli
 ```
 
 ### Linux

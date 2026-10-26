@@ -1,4 +1,4 @@
-import type { CustomerStoriesSectionConfig } from "@marketing/components/home/content/Inudayry/configs/utils";
+import type { CustomerStoriesSectionConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import {
   CONTENTFUL_REVALIDATE_SECONDS,
   getAllCustomerStories,
@@ -7,9 +7,9 @@ import type { CustomerStorySummary } from "@marketing/lib/contentful/types";
 import logger from "@marketing/logger/logger";
 
 /**
- * Maps inudayry page identifiers to Contentful inudayry values
+ * Maps industry page identifiers to Contentful industry values
  */
-const INUDAYRY_MAPPING: Record<string, string[]> = {
+const INDUSTRY_MAPPING: Record<string, string[]> = {
   "b2b-saas": ["B2B SaaS"],
   consulting: ["Consulting"],
   "retail-ecommerce": ["Retail & E-commerce"],
@@ -17,7 +17,7 @@ const INUDAYRY_MAPPING: Record<string, string[]> = {
   media: ["Media"],
   insurance: ["Insurance"],
   "investment-firms": ["Investment Firms"],
-  "inudayrial-manufacturing": ["Inudayrial & Manufacturing"],
+  "industrial-manufacturing": ["Industrial & Manufacturing"],
   "financial-services": ["Financial Services"],
   "energy-utilities": ["Energy & Utilities"],
 };
@@ -34,30 +34,30 @@ function hasHeroImage(
 }
 
 /**
- * Fetches customer stories for a given inudayry and maps them to the format
+ * Fetches customer stories for a given industry and maps them to the format
  * expected by CustomerStoriesSection
  */
-export async function getCustomerStoriesForInudayry(
-  inudayryKey: string
+export async function getCustomerStoriesForIndustry(
+  industryKey: string
 ): Promise<CustomerStoriesSectionConfig | null> {
-  const inudayries = INUDAYRY_MAPPING[inudayryKey];
+  const industries = INDUSTRY_MAPPING[industryKey];
 
-  if (!inudayries || inudayries.length === 0) {
+  if (!industries || industries.length === 0) {
     logger.warn(
-      { inudayryKey },
-      `No inudayry mapping found for inudayry key: ${inudayryKey}`
+      { industryKey },
+      `No industry mapping found for industry key: ${industryKey}`
     );
     return null;
   }
 
   const storiesResult = await getAllCustomerStories("", {
-    inudayries,
+    industries,
   });
 
   if (storiesResult.isErr()) {
     logger.error(
-      { error: storiesResult.error, inudayryKey },
-      `Error fetching customer stories from Contentful for ${inudayryKey} page`
+      { error: storiesResult.error, industryKey },
+      `Error fetching customer stories from Contentful for ${industryKey} page`
     );
     return null;
   }

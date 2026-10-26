@@ -1,8 +1,8 @@
-import type { InudayryPageConfig } from "@marketing/components/home/content/Inudayry/configs/utils";
-import { createLayoutConfig } from "@marketing/components/home/content/Inudayry/configs/utils";
+import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
+import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { BookOpen01 } from "@uday-tt/sparkle";
 
-export const mediaConfig: InudayryPageConfig = {
+export const mediaConfig: IndustryPageConfig = {
   seo: {
     title: "Uday for Media Companies",
     description:
@@ -40,7 +40,7 @@ export const mediaConfig: InudayryPageConfig = {
       },
     },
     heroImage: {
-      src: "/static/landing/inudayry/Uday_connectors_microsoft.webp",
+      src: "/static/landing/industry/Uday_connectors_microsoft.webp",
       alt: "Media Companies AI-powered workflows illustration",
     },
   },
@@ -48,21 +48,21 @@ export const mediaConfig: InudayryPageConfig = {
     title: "Transform how you work",
     painPoints: [
       {
-        icon: "/static/landing/inudayry/d-blue.svg",
+        icon: "/static/landing/industry/d-blue.svg",
         title: "Content excellence: accelerated production workflows",
         description:
           "Streamline editorial processes and boost content quality across multiple channels. Transform tight deadlines into competitive advantages with intelligent production workflows.",
         color: "blue",
       },
       {
-        icon: "/static/landing/inudayry/d-red.svg",
+        icon: "/static/landing/industry/d-red.svg",
         title: "Audience intelligence: smart personalization at scale",
         description:
           "Unlock deeper audience insights and deliver precisely targeted content experiences. Turn diverse audience segments into engaged communities through intelligent personalization.",
         color: "red",
       },
       {
-        icon: "/static/landing/inudayry/d-green.svg",
+        icon: "/static/landing/industry/d-green.svg",
         title: "Revenue growth: optimized engagement & monetization",
         description:
           "Maximize audience retention and revenue potential by adapting instantly to consumption patterns. Convert changing market dynamics into sustainable growth opportunities.",
@@ -75,7 +75,7 @@ export const mediaConfig: InudayryPageConfig = {
     useCases: [
       {
         title: "Editorial & newsroom operations",
-        image: "/static/landing/inudayry/features/Radar_pressdigest.webp",
+        image: "/static/landing/industry/features/Radar_pressdigest.webp",
         bgColor: "bg-blue-100",
         features: [
           {
@@ -112,7 +112,7 @@ export const mediaConfig: InudayryPageConfig = {
       },
       {
         title: "Audience & engagement",
-        image: "/static/landing/inudayry/features/Social_post.webp",
+        image: "/static/landing/industry/features/Social_post.webp",
         bgColor: "bg-pink-100",
         features: [
           {
@@ -149,7 +149,7 @@ export const mediaConfig: InudayryPageConfig = {
       },
       {
         title: "Strategic intelligence",
-        image: "/static/landing/inudayry/features/Radar_AIDigest.webp",
+        image: "/static/landing/industry/features/Radar_AIDigest.webp",
         bgColor: "bg-gray-900",
         features: [
           {
@@ -174,14 +174,14 @@ export const mediaConfig: InudayryPageConfig = {
             icon: "bg-green-500 rounded-bl-full",
             title: "Market trend monitoring",
             description:
-              "Track inudayry developments, regulatory changes, and technological advancements affecting media landscape.",
+              "Track industry developments, regulatory changes, and technological advancements affecting media landscape.",
           },
         ],
       },
       {
         title: "Legal & business affairs",
         image:
-          "/static/landing/inudayry/features/Compliance_verification_2.webp",
+          "/static/landing/industry/features/Compliance_verification_2.webp",
         bgColor: "bg-yellow-100",
         features: [
           {
@@ -194,7 +194,7 @@ export const mediaConfig: InudayryPageConfig = {
             icon: "bg-blue-500 rounded-tl-full",
             title: "Regulatory compliance monitoring",
             description:
-              "Stay updated on media regulations, privacy laws, and inudayry standards affecting content publication.",
+              "Stay updated on media regulations, privacy laws, and industry standards affecting content publication.",
           },
           {
             icon: "bg-purple-500 rounded-tr-full",

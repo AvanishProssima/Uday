@@ -6,7 +6,7 @@ export const SALESFORCE_TOOLS_METADATA = [
     name: "execute_read_query",
     description:
       "Run a read-only SOQL query on Salesforce to retrieve or discover data. It never writes. " +
-      "Use this for SOQL SELECT queries that search, filter, count, or retrieve Salesforce records, such as querying Salesforce Accounts by Inudayry. " +
+      "Use this for SOQL SELECT queries that search, filter, count, or retrieve Salesforce records, such as querying Salesforce Accounts by Industry. " +
       "The usual flow is list_objects to find an object name, then describe_object to learn its exact fields and relationships, then this tool. " +
       "Custom objects and fields end in `__c` and custom relationships end in `__r`. " +
       "Use dot notation for child-to-parent (e.g. SELECT Account.Name FROM Contact) and a subquery for parent-to-child (e.g. SELECT Name, (SELECT LastName FROM Contacts) FROM Account). " +

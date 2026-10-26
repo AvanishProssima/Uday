@@ -2013,7 +2013,7 @@ rotation failed 3× on the old code; post-fix synthetic invoke returned
 **THE ONION (each layer peeled live, programmatic where possible):**
 (1) Anthropic use-case form via `put-use-case-for-model-access` — the
 formData is a FLAT JSON (companyName/companyWebsite/intendedUsers/
-inudayryOption/otherInudayryOption/useCases), base64 for CLI; (2) per-model
+industryOption/otherIndustryOption/useCases), base64 for CLI; (2) per-model
 `create-foundation-model-agreement` (offer-token from
 list-foundation-model-agreement-offers); (3) the UNDOCUMENTED
 `POST /foundation-model-entitlement` (SigV4, application/x-amz-json-1.1,

@@ -795,8 +795,8 @@ export async function getRelatedPosts(
 
 // Zod schema for customer story filters
 const CustomerStoryFiltersSchema = z.object({
-  inudayry: z.array(z.string()).optional(),
-  inudayries: z.array(z.string()).optional(),
+  industry: z.array(z.string()).optional(),
+  industries: z.array(z.string()).optional(),
   department: z.array(z.string()).optional(),
   companySize: z.array(z.string()).optional(),
   region: z.array(z.string()).optional(),
@@ -808,8 +808,8 @@ function buildCustomerStoryQuery(
   options?: {
     limit?: number;
     slug?: string;
-    inudayry?: string;
-    inudayriesIn?: string[];
+    industry?: string;
+    industriesIn?: string[];
     departmentIn?: string[];
   }
 ): Record<string, string | number | boolean> {
@@ -822,12 +822,12 @@ function buildCustomerStoryQuery(
     query["fields.slug"] = options.slug;
   }
 
-  if (options?.inudayry) {
-    query["fields.inudayry"] = options.inudayry;
+  if (options?.industry) {
+    query["fields.industry"] = options.industry;
   }
 
-  if (options?.inudayriesIn && options.inudayriesIn.length > 0) {
-    query["fields.inudayries[in]"] = options.inudayriesIn.join(",");
+  if (options?.industriesIn && options.industriesIn.length > 0) {
+    query["fields.industries[in]"] = options.industriesIn.join(",");
   }
 
   if (options?.departmentIn && options.departmentIn.length > 0) {
@@ -839,11 +839,11 @@ function buildCustomerStoryQuery(
 
     if (result.success) {
       const parsed = result.data;
-      if (parsed.inudayry && parsed.inudayry.length > 0) {
-        query["fields.inudayry[in]"] = parsed.inudayry.join(",");
+      if (parsed.industry && parsed.industry.length > 0) {
+        query["fields.industry[in]"] = parsed.industry.join(",");
       }
-      if (parsed.inudayries && parsed.inudayries.length > 0) {
-        query["fields.inudayries[in]"] = parsed.inudayries.join(",");
+      if (parsed.industries && parsed.industries.length > 0) {
+        query["fields.industries[in]"] = parsed.industries.join(",");
       }
       if (parsed.department && parsed.department.length > 0) {
         query["fields.department[in]"] = parsed.department.join(",");
@@ -868,8 +868,8 @@ const CustomerStoryFieldsSchema = z.object({
   title: z.string().default(""),
   slug: z.string().optional(),
   companyName: z.string().default(""),
-  inudayry: z.string().default(""),
-  inudayries: z.array(z.string()).default([]),
+  industry: z.string().default(""),
+  industries: z.array(z.string()).default([]),
   department: z.array(z.string()).default([]),
   publishedAt: z.string().optional(),
   metaDescription: z.string().optional(),
@@ -926,8 +926,8 @@ function contentfulEntryToCustomerStory(
     contactPhoto: contentfulAssetToBlogImage(contactPhoto, "Contact photo"),
     headlineMetric: parsed.headlineMetric ?? null,
     keyHighlight,
-    inudayry: parsed.inudayry,
-    inudayries: parsed.inudayries,
+    industry: parsed.industry,
+    industries: parsed.industries,
     department: parsed.department,
     companySize: parsed.companySize ?? null,
     region: parsed.region ?? [],
@@ -956,8 +956,8 @@ function contentfulEntryToCustomerStorySummary(
     headlineMetric: story.headlineMetric,
     description: story.description,
     heroImage: story.heroImage,
-    inudayry: story.inudayry,
-    inudayries: story.inudayries,
+    industry: story.industry,
+    industries: story.industries,
     department: story.department,
     companySize: story.companySize,
     region: story.region,
@@ -1015,7 +1015,7 @@ export async function getCustomerStoryBySlug(
 
 export async function getRelatedCustomerStories(
   currentSlug: string,
-  inudayries: string[],
+  industries: string[],
   department: string[],
   limit: number,
   resolvedUrl: string
@@ -1025,16 +1025,16 @@ export async function getRelatedCustomerStories(
 
     let stories: CustomerStorySummary[] = [];
 
-    // First try to find stories in the same inudayries
-    if (inudayries.length > 0) {
-      const inudayriesQuery = buildCustomerStoryQuery(undefined, {
-        inudayriesIn: inudayries,
+    // First try to find stories in the same industries
+    if (industries.length > 0) {
+      const industriesQuery = buildCustomerStoryQuery(undefined, {
+        industriesIn: industries,
         limit: limit + 1,
       });
 
       const response =
         await contentfulClient.getEntries<CustomerStorySkeleton>(
-          inudayriesQuery
+          industriesQuery
         );
 
       stories = response.items

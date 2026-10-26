@@ -40,14 +40,14 @@ function sortCompanySizes(sizes: string[]): string[] {
 function extractFilterOptions(
   stories: CustomerStorySummary[]
 ): CustomerStoryFilterOptions {
-  const inudayries = new Set<string>();
+  const industries = new Set<string>();
   const departments = new Set<string>();
   const companySizes = new Set<string>();
   const regions = new Set<string>();
 
   for (const story of stories) {
-    for (const ind of story.inudayries) {
-      inudayries.add(ind);
+    for (const ind of story.industries) {
+      industries.add(ind);
     }
     for (const dept of story.department) {
       departments.add(dept);
@@ -61,7 +61,7 @@ function extractFilterOptions(
   }
 
   return {
-    inudayries: [...inudayries].sort(),
+    industries: [...industries].sort(),
     departments: [...departments].sort(),
     companySizes: sortCompanySizes([...companySizes]),
     regions: [...regions].sort(),
@@ -82,7 +82,7 @@ export const getServerSideProps: GetServerSideProps<
       props: {
         stories: [],
         filterOptions: {
-          inudayries: [],
+          industries: [],
           departments: [],
           companySizes: [],
           regions: [],
@@ -186,13 +186,13 @@ export default function CustomerStoriesListing({
 
   const [page, setPage] = useState<number>(initialPage);
 
-  const selectedInudayries = useMemo(() => {
-    const param = router.query.inudayry;
+  const selectedIndustries = useMemo(() => {
+    const param = router.query.industry;
     if (!param) {
       return [];
     }
     return Array.isArray(param) ? param : [param];
-  }, [router.query.inudayry]);
+  }, [router.query.industry]);
 
   const selectedDepartments = useMemo(() => {
     const param = router.query.department;
@@ -221,7 +221,7 @@ export default function CustomerStoriesListing({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [
-    selectedInudayries,
+    selectedIndustries,
     selectedDepartments,
     selectedCompanySizes,
     selectedRegions,
@@ -252,8 +252,8 @@ export default function CustomerStoriesListing({
   const filteredStories = useMemo(() => {
     return stories.filter((story) => {
       if (
-        selectedInudayries.length > 0 &&
-        !story.inudayries.some((ind) => selectedInudayries.includes(ind))
+        selectedIndustries.length > 0 &&
+        !story.industries.some((ind) => selectedIndustries.includes(ind))
       ) {
         return false;
       }
@@ -280,14 +280,14 @@ export default function CustomerStoriesListing({
     });
   }, [
     stories,
-    selectedInudayries,
+    selectedIndustries,
     selectedDepartments,
     selectedCompanySizes,
     selectedRegions,
   ]);
 
   const hasActiveFilters =
-    selectedInudayries.length > 0 ||
+    selectedIndustries.length > 0 ||
     selectedDepartments.length > 0 ||
     selectedCompanySizes.length > 0 ||
     selectedRegions.length > 0;
@@ -355,7 +355,7 @@ export default function CustomerStoriesListing({
         <div className="col-span-12 pt-12">
           <H1 className="text-5xl">Customer Stories</H1>
           <P size="lg" className="mt-4 text-muted-foreground">
-            See how teams across inudayries are transforming their work with
+            See how teams across industries are transforming their work with
             Uday
           </P>
         </div>
@@ -384,10 +384,10 @@ export default function CustomerStoriesListing({
               />
 
               <FilterSection
-                title="Inudayry"
-                options={filterOptions.inudayries}
-                selected={selectedInudayries}
-                onChange={(values) => updateFilters("inudayry", values)}
+                title="Industry"
+                options={filterOptions.industries}
+                selected={selectedIndustries}
+                onChange={(values) => updateFilters("industry", values)}
               />
 
               <FilterSection
@@ -459,10 +459,10 @@ export default function CustomerStoriesListing({
                           </p>
                         )}
                         <div className="mt-auto flex flex-wrap gap-2">
-                          {story.inudayries.map((inudayry) => (
+                          {story.industries.map((industry) => (
                             <Chip
-                              key={inudayry}
-                              label={inudayry}
+                              key={industry}
+                              label={industry}
                               size="xs"
                               color="primary"
                             />

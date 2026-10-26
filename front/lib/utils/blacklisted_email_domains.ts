@@ -320,7 +320,7 @@ const BLACKLISTED_EMAIL_DOMAINS = new Set([
   "amicuswe.us",
   "amilegit.com",
   "amiri.net",
-  "amiriinudayries.com",
+  "amiriindustries.com",
   "amplewe.us",
   "amplifiedwe.us",
   "amplifywe.us",

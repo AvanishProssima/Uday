@@ -150,7 +150,7 @@ export async function submitToHubSpotPartnerForm(params: {
   // Step 2 fields (conditional — defaults for when step is skipped, since
   // HubSpot requires these fields on the form definition)
   addField("headquarters_region", formData.headquarters_region || "N/A");
-  addField("company_inudayry", formData.company_inudayry || "N/A");
+  addField("company_industry", formData.company_industry || "N/A");
   addField("partner_customer_sizes", formData.partner_customer_sizes || "N/A");
   addField(
     "partner_project_duration",

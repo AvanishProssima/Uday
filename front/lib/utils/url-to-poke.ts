@@ -127,7 +127,7 @@ export function convertUrlToPoke(url: string): string | null {
     const urlObj = new URL(url);
 
     // Check if it's a Uday domain (uday.prossimatech.com or any subdomain like uday.prossimatech.com) or localhost
-    // Must be exactly uday.prossimatech.com or *.uday.prossimatech.com (not *uday.prossimatech.com which would match notuday.tt)
+    // Must be exactly uday.prossimatech.com or *.uday.prossimatech.com (not *uday.prossimatech.com which would match notuday.prossimatech.com)
     const isValidHostname =
       urlObj.hostname === "uday.prossimatech.com" ||
       urlObj.hostname.endsWith(".uday.prossimatech.com") ||
@@ -180,7 +180,7 @@ export function convertPokeToUrl(pokeUrl: string): string | null {
     const urlObj = new URL(pokeUrl);
 
     // Check if it's a Uday domain (uday.prossimatech.com or any subdomain like uday.prossimatech.com) or localhost
-    // Must be exactly uday.prossimatech.com or *.uday.prossimatech.com (not *uday.prossimatech.com which would match notuday.tt)
+    // Must be exactly uday.prossimatech.com or *.uday.prossimatech.com (not *uday.prossimatech.com which would match notuday.prossimatech.com)
     const isValidHostname =
       urlObj.hostname === "uday.prossimatech.com" ||
       urlObj.hostname.endsWith(".uday.prossimatech.com") ||

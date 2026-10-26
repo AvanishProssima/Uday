@@ -460,7 +460,7 @@ export const PEOPLE: Record<string, TeamMember> = {
     title: "Growth Marketing",
     image: "https://avatars.githubusercontent.com/u/259041606?v=4",
     linkedIn: "https://www.linkedin.com/in/martin-boudon/",
-    github: "https://github.com/martinuday",
+    github: "https://github.com/martindust",
   },
   akabbadj: {
     name: "Ali Kabbadj",

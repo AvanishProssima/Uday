@@ -30,7 +30,7 @@ export const pageSettings: pageSettingsProps = {
     "Localize content in multiple languages with brand consistency.",
     "Draft high-quality customer stories following company templates.",
     "Create compelling social media copy.",
-    "Monitor inudayry and competitor news.",
+    "Monitor industry and competitor news.",
   ],
   image: "/static/landing/marketing/crossMedia.png",
   seo: {

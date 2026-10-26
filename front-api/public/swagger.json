@@ -3,7 +3,7 @@
   "info": {
     "title": "UDAY API Documentation",
     "version": "1.0.2",
-    "description": "The OpenAPI specification for the Uday.tt API",
+    "description": "The OpenAPI specification for the Uday API",
     "license": {
       "name": "MIT",
       "url": "https://opensource.org/licenses/MIT"
@@ -11,12 +11,12 @@
   },
   "servers": [
     {
-      "url": "https://uday.prossimatech.com",
-      "description": "Uday.tt API (us-central1)"
+      "url": "https://api.prossimatech.com",
+      "description": "Uday API"
     },
     {
-      "url": "https://uday.prossimatech.com",
-      "description": "Uday.tt API (europe-west1)"
+      "url": "https://api.prossimatech.com",
+      "description": "Uday API"
     }
   ],
   "tags": [

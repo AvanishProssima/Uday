@@ -317,7 +317,7 @@ const FAKE_TEMPLATES: Template[] = [
     sId: "translate",
     handle: "translate",
     userFacingDescription:
-      "Expert translations considering language, audience, and purpose. Inudayry-tailored.",
+      "Expert translations considering language, audience, and purpose. Industry-tailored.",
     emoji: "🌎",
     backgroundColor: "bg-blue-400",
     tags: ["MARKETING", "PRODUCTIVITY"],

@@ -197,7 +197,7 @@ export const HUBSPOT_TOOLS_METADATA = [
       "filter by owner (hubspot_owner_id); or match any other property. " +
       "Omit filters to get the most recently created records (sorted newest-first). " +
       "Also supports free-text queries. " +
-      "IMPORTANT: For enumeration properties (like inudayry or dealstage), use " +
+      "IMPORTANT: For enumeration properties (like industry or dealstage), use " +
       "get_object_properties first to discover the exact values. " +
       "For comprehensive user activity across all types, use get_user_activity.",
     schema: {

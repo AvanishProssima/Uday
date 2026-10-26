@@ -1,8 +1,8 @@
-import type { InudayryPageConfig } from "@marketing/components/home/content/Inudayry/configs/utils";
-import { createLayoutConfig } from "@marketing/components/home/content/Inudayry/configs/utils";
+import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
+import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { BarChart01 } from "@uday-tt/sparkle";
 
-export const investmentConfig: InudayryPageConfig = {
+export const investmentConfig: IndustryPageConfig = {
   seo: {
     title: "Uday for Investment Firms",
     description:
@@ -40,7 +40,7 @@ export const investmentConfig: InudayryPageConfig = {
       },
     },
     heroImage: {
-      src: "/static/landing/inudayry/Uday_Connectors.webp",
+      src: "/static/landing/industry/Uday_Connectors.webp",
       alt: "Investment Firms AI-powered workflows illustration",
     },
   },
@@ -48,21 +48,21 @@ export const investmentConfig: InudayryPageConfig = {
     title: "Transform how you work",
     painPoints: [
       {
-        icon: "/static/landing/inudayry/d-blue.svg",
+        icon: "/static/landing/industry/d-blue.svg",
         title: "Deal sourcing excellence: accelerated target identification",
         description:
-          "Transform deal sourcing with intelligent market scanning and automated target research. Turn scattered inudayry data into comprehensive investment opportunities with instant competitive intelligence.",
+          "Transform deal sourcing with intelligent market scanning and automated target research. Turn scattered industry data into comprehensive investment opportunities with instant competitive intelligence.",
         color: "blue",
       },
       {
-        icon: "/static/landing/inudayry/d-red.svg",
+        icon: "/static/landing/industry/d-red.svg",
         title: "Due diligence speed: comprehensive analysis at scale",
         description:
           "Accelerate due diligence processes with automated document analysis and risk assessment. Transform weeks of manual review into rapid, thorough evaluations with consistent quality.",
         color: "red",
       },
       {
-        icon: "/static/landing/inudayry/d-green.svg",
+        icon: "/static/landing/industry/d-green.svg",
         title: "Portfolio optimization: data-driven value creation",
         description:
           "Maximize portfolio performance with real-time monitoring and strategic insights. Convert complex data across investments into actionable recommendations for sustainable growth.",
@@ -75,7 +75,7 @@ export const investmentConfig: InudayryPageConfig = {
     useCases: [
       {
         title: "Target Identification & Research",
-        image: "/static/landing/inudayry/features/Search_assistant.webp",
+        image: "/static/landing/industry/features/Search_assistant.webp",
         bgColor: "bg-blue-100",
         features: [
           {
@@ -98,15 +98,15 @@ export const investmentConfig: InudayryPageConfig = {
           },
           {
             icon: "bg-yellow-400 rounded-br-full",
-            title: "Inudayry News",
+            title: "Industry News",
             description:
-              "Monitor inudayry trends and developments by pulling insights from newsletters, reports, and market intelligence.",
+              "Monitor industry trends and developments by pulling insights from newsletters, reports, and market intelligence.",
           },
         ],
       },
       {
         title: "Due Diligence",
-        image: "/static/landing/inudayry/features/Doc_analysis_2.webp",
+        image: "/static/landing/industry/features/Doc_analysis_2.webp",
         bgColor: "bg-rose-100",
         features: [
           {
@@ -131,7 +131,7 @@ export const investmentConfig: InudayryPageConfig = {
       },
       {
         title: "Portfolio Support",
-        image: "/static/landing/inudayry/features/Radar_partner.webp",
+        image: "/static/landing/industry/features/Radar_partner.webp",
         bgColor: "bg-green-100",
         features: [
           {
@@ -161,7 +161,7 @@ export const investmentConfig: InudayryPageConfig = {
       },
       {
         title: "Reporting & Content",
-        image: "/static/landing/inudayry/features/Quarterly_update.webp",
+        image: "/static/landing/industry/features/Quarterly_update.webp",
         bgColor: "bg-orange-100",
         features: [
           {

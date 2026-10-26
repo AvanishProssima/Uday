@@ -183,7 +183,7 @@ export default function PlatformPrivacy() {
                   Professional or Employment-Related Data
                 </H3>
                 <P size="sm" className="mb-2">
-                  Job position, job title, workplace, and inudayry
+                  Job position, job title, workplace, and industry
                 </P>
                 <P size="sm" className="text-muted-foreground">
                   <Strong>Source:</Strong> When you order and use our Platform,
@@ -575,7 +575,7 @@ export default function PlatformPrivacy() {
           >
             <H2>8. How do we secure your Personal Data?</H2>
             <P size="md">
-              We use inudayry-standard physical, procedural, and electronic
+              We use industry-standard physical, procedural, and electronic
               security measures to protect your Personal Data held with our
               service providers and us, and keep them updated taking into
               account the state of the art-

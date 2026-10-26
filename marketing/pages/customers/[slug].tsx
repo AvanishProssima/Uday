@@ -61,7 +61,7 @@ export const getStaticProps: GetStaticProps<CustomerStoryPageProps> = async (
 
   const relatedStoriesResult = await getRelatedCustomerStories(
     slug,
-    story.inudayries,
+    story.industries,
     story.department,
     3,
     resolvedUrl
@@ -221,18 +221,18 @@ export default function CustomerStoryPage({
                     />
                   </div>
                 )}
-                {story.inudayries.length > 0 && (
+                {story.industries.length > 0 && (
                   <div>
                     <dt className="text-sm font-medium text-muted-foreground">
-                      {story.inudayries.length > 1 ? "Inudayries" : "Inudayry"}
+                      {story.industries.length > 1 ? "Industries" : "Industry"}
                     </dt>
                     <dd className="mt-2 flex flex-wrap gap-1">
-                      {story.inudayries.map((inudayry) => (
+                      {story.industries.map((industry) => (
                         <Link
-                          key={inudayry}
-                          href={`/customers?inudayry=${encodeURIComponent(inudayry)}`}
+                          key={industry}
+                          href={`/customers?industry=${encodeURIComponent(industry)}`}
                         >
-                          <Chip label={inudayry} size="xs" color="primary" />
+                          <Chip label={industry} size="xs" color="primary" />
                         </Link>
                       ))}
                     </dd>
@@ -437,10 +437,10 @@ export default function CustomerStoryPage({
                       </p>
                     )}
                     <div className="mt-auto flex flex-wrap gap-2">
-                      {relatedStory.inudayries.map((inudayry) => (
+                      {relatedStory.industries.map((industry) => (
                         <Chip
-                          key={inudayry}
-                          label={inudayry}
+                          key={industry}
+                          label={industry}
                           size="xs"
                           color="primary"
                         />

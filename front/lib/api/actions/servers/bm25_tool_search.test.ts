@@ -735,7 +735,7 @@ const QUERIES: LabeledQuery[] = [
     expected: "salesforce.execute_read_query",
   },
   {
-    query: "query salesforce accounts by inudayry",
+    query: "query salesforce accounts by industry",
     expected: "salesforce.execute_read_query",
   },
   {
