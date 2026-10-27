@@ -592,6 +592,28 @@ describe("the governed write path", () => {
     expect(rows.rows).toHaveLength(1);
   });
 
+  it("rejects duplicate master-value creation at apply time", async () => {
+    const action = await propose("create_master_value", {
+      kind: "consignee",
+      name: "Integral Coach Factory",
+    });
+    const res = await approve(action.id);
+    expect(res.status).toBe(409);
+    expect((res.body["error"] as { type: string; message: string }).type).toBe(
+      "apply_failed"
+    );
+    expect((res.body["error"] as { message: string }).message).toContain(
+      "already exists in master data"
+    );
+    const view = await app.inject({
+      method: "GET",
+      path: `/api/actions/${action.id}`,
+    });
+    expect((view.json() as { action: ActionView }).action.status).toBe(
+      "failed"
+    );
+  });
+
   it("guards double decisions and invalid proposals", async () => {
     const action = await propose("create_master_value", {
       kind: "department",

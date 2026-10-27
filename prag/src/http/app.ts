@@ -7,6 +7,7 @@ import type { PragConfig } from "../config.js";
 import { appLogger } from "../logger.js";
 import { registerActionsRoute } from "./routes/actions.js";
 import { registerHealthzRoute } from "./routes/healthz.js";
+import { registerMasterRoute } from "./routes/master.js";
 
 export type AppDeps = {
   pool: Pool;
@@ -23,5 +24,6 @@ export function buildApp(
   const app = Fastify({ loggerInstance: logger });
   registerHealthzRoute(app, config);
   registerActionsRoute(app, deps.pool);
+  registerMasterRoute(app, deps.pool);
   return app;
 }

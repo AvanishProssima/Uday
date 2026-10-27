@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { z } from "zod";
 import { fromError } from "zod-validation-error";
 
+import { errorBody } from "../errors.js";
 import {
   approveAction,
   getAction,
@@ -10,11 +11,7 @@ import {
   proposeAction,
   rejectAction,
 } from "../../actions/service.js";
-import {
-  ACTION_STATUSES,
-  ACTION_TYPES,
-  type ActionError,
-} from "../../actions/types.js";
+import { ACTION_STATUSES, ACTION_TYPES } from "../../actions/types.js";
 
 const ProposeBodySchema = z.object({
   actionType: z.enum(ACTION_TYPES),
@@ -33,24 +30,6 @@ const ListQuerySchema = z.object({
 });
 
 const ID_SCHEMA = z.coerce.number().int().positive();
-
-const STATUS_FOR_ERROR: Record<ActionError["type"], number> = {
-  validation: 400,
-  not_found: 404,
-  conflict: 409,
-  apply_failed: 409,
-  storage: 500,
-};
-
-function errorBody(error: ActionError): {
-  statusCode: number;
-  payload: { error: ActionError };
-} {
-  return {
-    statusCode: STATUS_FOR_ERROR[error.type],
-    payload: { error },
-  };
-}
 
 export function registerActionsRoute(app: FastifyInstance, pool: Pool): void {
   app.post("/api/actions", async (req, reply) => {

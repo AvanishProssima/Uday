@@ -61,7 +61,7 @@ export type ActionDefinition<P extends AnyPayload> = {
 // Master data helpers (shared by several actions)
 // ---------------------------------------------------------------------------
 
-const MASTER_KIND_META: Record<
+export const MASTER_KIND_META: Record<
   MasterKind,
   { table: string; label: string; insertSql: string }
 > = {
