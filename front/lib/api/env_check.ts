@@ -521,18 +521,6 @@ function buildChecks(): Check[] {
       probe: () => void config.getSendgridApiKey(),
     },
     {
-      envVar: "STRIPE_SECRET_KEY",
-      critical: false,
-      rejectPlaceholderValue: true,
-      probe: () => void config.getStripeSecretKey(),
-    },
-    {
-      envVar: "STRIPE_SECRET_WEBHOOK_KEY",
-      critical: false,
-      rejectPlaceholderValue: true,
-      probe: () => void config.getStripeSecretWebhookKey(),
-    },
-    {
       envVar: "RAZORPAY_KEY_ID",
       critical: false,
       rejectPlaceholderValue: true,

@@ -90,10 +90,10 @@ locals {
       #   now REQUIRED + referenced by the front secrets blocks, with the
       #   three SENDGRID_*_TEMPLATE_ID plain env entries in
       #   d2_front_common_env; source: .env.aws-prod-d2.local).
-      #   STRIPE_SECRET_KEY + STRIPE_SECRET_WEBHOOK_KEY (spec #251: prepaid
-      #   credit packs - REQUIRED + referenced by the front secrets blocks;
-      #   the credit-purchase PRICE id override rides PLAIN env
-      #   STRIPE_CREDIT_PURCHASE_PRICE_ID).
+      #   RAZORPAY_KEY_ID + RAZORPAY_KEY_SECRET + RAZORPAY_WEBHOOK_SECRET
+      #   (spec #333: prepaid credit packs on Razorpay - REQUIRED +
+      #   referenced by the front secrets blocks; the Stripe pair is gone
+      #   with the Stripe rail).
       # (Optional keys the script may also carry - unreferenced, inert until
       # a task-def secrets entry exists: E2B_DOMAIN,
       # VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET.
@@ -2238,12 +2238,17 @@ locals {
     # The three SENDGRID_*_TEMPLATE_ID companions ride
     # PLAIN env (d2_front_common_env - public identifiers, not secrets).
     { name = "SENDGRID_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:SENDGRID_API_KEY::" },
-    # Stripe (spec #251, prepaid credit packs): immediate-charge invoices +
+    # Razorpay (spec #333, prepaid credit packs): payment-link creation +
     # webhook signature verification. Populate BEFORE the task-def apply -
     # referenced-but-absent keys fail the task at start (the intended loud
     # gate; shared with front-migrate, so the D4 pre-deploy gate blocks too).
-    { name = "STRIPE_SECRET_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:STRIPE_SECRET_KEY::" },
-    { name = "STRIPE_SECRET_WEBHOOK_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:STRIPE_SECRET_WEBHOOK_KEY::" },
+    # The Stripe pair this block used to carry is gone with the Stripe rail
+    # (#278's stand-in era ends); test keys (rzp_test_...) must never be
+    # staged here - env_check rejects them and #339's drill uses the test
+    # account's keys only in TEST mode against the drill secret values.
+    { name = "RAZORPAY_KEY_ID", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:RAZORPAY_KEY_ID::" },
+    { name = "RAZORPAY_KEY_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:RAZORPAY_KEY_SECRET::" },
+    { name = "RAZORPAY_WEBHOOK_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:RAZORPAY_WEBHOOK_SECRET::" },
   ]
 }
 
