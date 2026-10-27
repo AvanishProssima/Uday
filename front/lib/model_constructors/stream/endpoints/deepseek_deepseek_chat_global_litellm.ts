@@ -1,5 +1,5 @@
 import { WithDeepSeekChatConfig } from "@app/lib/model_constructors/providers/deepseek/models/deepseek_chat";
-import { LiteLLMStream } from "@app/lib/model_constructors/stream/clients/litellm";
+import { DsmlLiteLLMStream } from "@app/lib/model_constructors/stream/clients/dsml";
 import type { StreamEndpointConstructor } from "@app/lib/model_constructors/stream/configuration";
 import { DEEPSEEK_LAB } from "@app/lib/model_constructors/types/labs";
 import { GLOBAL } from "@app/lib/model_constructors/types/regions";
@@ -13,7 +13,7 @@ import { GLOBAL } from "@app/lib/model_constructors/types/regions";
 // warned about was corrected in litellm/config.yaml then; deepseek-v3p2
 // maps to the same Bedrock model).
 export class DeepSeekDeepSeekChatGlobalLiteLLMStream extends WithDeepSeekChatConfig(
-  LiteLLMStream
+  DsmlLiteLLMStream
 ) {
   // Bedrock on-demand rates for DeepSeek (USD per 1M tokens).
   // !! TODO(verify): confirm against the target AWS account/region.

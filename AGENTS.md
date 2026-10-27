@@ -61,6 +61,74 @@ typing it. On a squashed-history fork, `git log -p --follow` reports
 doc entries: the sheets saga lived on an unmerged docs branch, so the PR
 carries the corrected story standalone.
 
+## DSML TOOL-CALL LEAK FIXED IN CODE — `<|DSML|function_calls` junk lines in agent chat root-caused to deepseek-chat via litellm (Bedrock Converse fails to lift DeepSeek's native DSML serialization, emitting a dangling opener as text); streaming filter + parser shipped client-side on 6 litellm endpoints — NOT YET DEPLOYED (added 2026-10-20)
+
+**The bug (screenshot)**: the daily-standup agent's replies showed literal
+`< | DSML | function_calls` lines between narration steps; the user asked to
+"make the real thing show". **Root cause (live-verified end-to-end)**: the
+agent runs on **deepseek-chat via the LiteLLM proxy** (NOT glm-5 as assumed —
+`agent_step_contents.value->'metadata'` says `modelId: deepseek-chat,
+clientId: deepseek, inferenceProvider: litellm` on every leaking row).
+DeepSeek V3.x serializes tool calls in its native **DSML** markup
+(`<｜DSML｜function_calls><｜DSML｜invoke name="…"><｜DSML｜parameter
+name="p" string="true">v</｜DSML｜parameter>…` — **fullwidth U+FF5C bars**, the
+same grammar as vLLM's `deepseek_v32/v4` parsers; ASCII-pipe variants do NOT
+occur, verified against prod bytes). On Bedrock Converse the lift to native
+toolUse mostly works, but the model also emits a **dangling
+`<｜DSML｜function_calls` opener (no close, no invokes) as a text false-start**
+right before the real native call — that orphan line renders in chat. Message
+257 (the screenshot run): 8 steps, each `text_content` ending in the orphan
+opener + a sibling `function_call` with a real `tooluse_…` id — **tools DID
+execute; only the visible junk was wrong**.
+
+**The fix (`front/lib/model_constructors/stream/clients/dsml.ts`, new)**:
+(1) `DsmlStreamFilter` — streaming text filter that passes narration through
+(holding back ≤6 chars that could still grow into a marker), captures complete
+DSML blocks, and at end-of-stream returns a dangling opener as an INCOMPLETE
+block; (2) `parseDsmlBlock` — vLLM-semantics parser (`string="true"` literal,
+else JSON-parse-fallback-literal; missing attr = non-string; JSON-payload
+invoke variant; wrapper-less invokes; `function_calls`/`tool_calls`/
+`toolcalls`/`tool` wrapper spellings; sole `arguments`/`input` wrapper unwrap;
+truncated blocks keep only complete invokes); (3) `extractDsmlToolCallEvents` —
+rewrites the endpoint event stream: strips markup from text, re-emits parsed
+calls as buffered `tool_call_started`+`tool_call` events at the parent's text
+flush (mirrors native text-then-tool_calls ordering; narration between blocks
+is preserved — the screenshot model legitimately narrates between calls);
+a COMPLETE block with zero parseable invokes is restored as visible text
+(false-positive guard for prose about DSML); (4) `DsmlLiteLLMStream` /
+`DsmlFireworksStream` — concrete client subclasses (NOT a generic mixin: TS
+forbids `super.abstractMethod`, and the generic-mixin form broke endpoint
+inference → fireworks.test.ts type errors; concrete subclasses typecheck
+clean). Wired into **6 endpoints**: deepseek-chat + deepseek-v3p2 litellm (the
+actual leakers), bedrock glm-5/glm-4.7/glm-4.7-flash litellm + z_ai glm-5.2
+fireworks (same DSML family, insurance). Tests: 20 in dsml.test.ts incl. the
+exact production dangling-opener bytes. tsgo 0 errors, biome clean,
+model_constructors suite 243 passed.
+
+**Diagnosis chain (reusable)**: simple litellm probes (curl from a bastion,
+single + 10 tools + parallel + forced/required tool_choice + tool-history)
+showed glm-5 AND later deepseek shapes lifting natively → the trigger is
+request-specific, not systematic → stopped guessing and queried prod:
+`agent_step_contents WHERE value::text LIKE '%DSML%'` gave the leaking model,
+the exact bytes (fullwidth confirmed, 2 pipes, zero ASCII) and the
+truncation shape (all texts end AT the opener → parser must tolerate
+unclosed blocks). Bastion probe gotchas: `run_instances` + SSM wait pattern
+in .scratch/model-check/launch_bastion.py; LiteLLM reachable from the
+app-task SG at `http://litellm.prossima.internal:4000/v1`, bearer =
+`DUST_MANAGED_LITELLM_API_KEY` from `prossima-prod-secret-front`; psql from
+the AL2023 bastion needs `dnf install postgresql16`; **bash strips inner
+double quotes in SSM-send-command SQL — write the SQL to a file with a quoted
+heredoc and `psql -f`**; `agent_step_contents` columns are camelCase
+(`"agentMessageId"`, `"createdAt"`) and the text of a text block is
+`value->>'value'`. Bastion terminated, keys shredded.
+
+**DEPLOY OWE**: front-api + front-workers roll carries the fix (model layer
+lives in both). Until then the junk lines keep appearing; after the roll the
+narration stays and the orphan lines vanish. If a future leak shows a
+COMPLETE DSML block in text (tool calls visibly not executing, not just junk
+lines), that's the rarer lift-failure mode — the parser now executes those
+calls synthetically (`dsml_N` ids) instead of dropping them.
+
 ## AGENT TRIGGER SCHEDULE GENERATION FIXED — every workspace resolved "fast/small" model picks to unservable providers; lists reordered to LiteLLM-served models, live-probed incl. forced tool call (added 2026-10-13)
 
 **The user's report**: the agent-builder "Create Schedule" form failed on ANY

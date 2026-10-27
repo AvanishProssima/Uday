@@ -1,0 +1,27 @@
+name: "Cleanup CI service containers"
+description: "Remove action-spawned postgres/redis containers from the CI ports (5433/5434) so the next job on the runner can bind them"
+
+# Self-hosted hygiene: the postgres/redis service ACTIONS spawn sibling
+# docker containers that a hosted runner's throwaway VM would absorb; on
+# the persistent WSL2 box a leaked container holds ports 5433/5434 and
+# breaks the NEXT job's binds. `services:` containers (e.g. the redis
+# block in the front/front-api workflows) are runner-managed and already
+# removed — this sweeps only the action-spawned ones. Both ports are
+# filtered so every workflow's step is interchangeable.
+#
+# Fail-closed: an empty sweep is a plain success (xargs -r exits 0), but a
+# docker failure (dead daemon, un-removable container holding a port) must
+# fail the step loudly — masking it would green-light a run whose leak
+# breaks the next job. Same convention as the sandbox-tools PATH probe.
+
+runs:
+  using: "composite"
+  steps:
+    - name: Sweep CI ports 5433/5434
+      shell: bash
+      run: |
+        set -o pipefail
+        if ! docker ps -q --filter publish=5433 --filter publish=5434 | xargs -r docker rm -f; then
+          echo "::error::Failed to remove CI service containers holding ports 5433/5434 — the next job on this runner will fail to bind. Inspect with: docker ps --filter publish=5433 --filter publish=5434" >&2
+          exit 1
+        fi

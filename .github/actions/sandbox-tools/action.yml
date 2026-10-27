@@ -34,7 +34,10 @@ runs:
       id: cache-tools
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
       with:
-        path: /home/runner/.sandbox-tools
+        # $HOME, not the hosted-runner literal /home/runner: these jobs run
+        # on the WSL2 self-hosted runner (user `dust`); on hosted runners
+        # $HOME IS /home/runner, so behavior there is unchanged.
+        path: ~/.sandbox-tools
         key: sandbox-tools-v2-rg${{ inputs.ripgrep-version }}-fd${{ inputs.fd-version }}-sd${{ inputs.sd-version }}
 
     - name: Download sandbox tools
@@ -46,7 +49,7 @@ runs:
         SD_VERSION: ${{ inputs.sd-version }}
       run: |
         set -euo pipefail
-        DEST=/home/runner/.sandbox-tools
+        DEST="$HOME/.sandbox-tools"
         mkdir -p "$DEST" /tmp/st-downloads
         cd /tmp/st-downloads
 
@@ -95,10 +98,10 @@ runs:
     - name: Add sandbox tools to PATH
       shell: bash
       run: |
-        echo "/home/runner/.sandbox-tools" >> "$GITHUB_PATH"
+        echo "$HOME/.sandbox-tools" >> "$GITHUB_PATH"
         # Runs on cache hits too: cheap (~50ms) fail-closed probe that the
         # restored binaries actually execute, so a corrupt cache fails here
         # instead of mid-test with a confusing error.
-        /home/runner/.sandbox-tools/rg --version | head -n1
-        /home/runner/.sandbox-tools/fd --version | head -n1
-        /home/runner/.sandbox-tools/sd --version | head -n1
+        "$HOME/.sandbox-tools/rg" --version | head -n1
+        "$HOME/.sandbox-tools/fd" --version | head -n1
+        "$HOME/.sandbox-tools/sd" --version | head -n1
