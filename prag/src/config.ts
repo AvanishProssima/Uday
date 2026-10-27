@@ -1,0 +1,55 @@
+/**
+ * Type-safe access to environment configuration.
+ *
+ * CODING_RULES [GEN11]: environment variables are read exactly once, here, and
+ * validated with zod [GEN13]. No other module may touch `process.env` — import
+ * `loadConfig` / `getConfig` instead.
+ */
+import { createRequire } from "node:module";
+import { z } from "zod";
+
+const EnvSchema = z.object({
+  PORT: z.coerce.number().int().positive().default(3300),
+  HOST: z.string().min(1).default("127.0.0.1"),
+  LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
+});
+
+const PackageSchema = z.object({ version: z.string() });
+
+export type PragLogLevel = "debug" | "info" | "warn" | "error";
+
+export type PragNodeEnv = "development" | "test" | "production";
+
+export type PragConfig = {
+  port: number;
+  host: string;
+  logLevel: PragLogLevel;
+  nodeEnv: PragNodeEnv;
+  appVersion: string;
+};
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): PragConfig {
+  const parsed = EnvSchema.parse(env);
+  // The require call is relative to this source file, so it resolves the app
+  // root's package.json both from src/ (tsx, vitest) and from dist/ (tsc build).
+  const require = createRequire(import.meta.url);
+  const pkg = PackageSchema.parse(require("../package.json"));
+  return {
+    port: parsed.PORT,
+    host: parsed.HOST,
+    logLevel: parsed.LOG_LEVEL,
+    nodeEnv: parsed.NODE_ENV,
+    appVersion: pkg.version,
+  };
+}
+
+let cached: PragConfig | null = null;
+
+/** Process-wide config, loaded once. Tests use `loadConfig` with explicit env. */
+export function getConfig(): PragConfig {
+  cached ??= loadConfig();
+  return cached;
+}

@@ -1,0 +1,16 @@
+import Fastify from "fastify";
+import type { FastifyBaseLogger, FastifyInstance } from "fastify";
+
+import type { PragConfig } from "../config.js";
+import { appLogger } from "../logger.js";
+import { registerHealthzRoute } from "./routes/healthz.js";
+
+export function buildApp(config: PragConfig): FastifyInstance {
+  // Pinning the pino instance to FastifyBaseLogger keeps Fastify's Logger
+  // generic at its default, so the instance keeps the shared FastifyInstance
+  // shape every route helper takes.
+  const logger: FastifyBaseLogger = appLogger();
+  const app = Fastify({ loggerInstance: logger });
+  registerHealthzRoute(app, config);
+  return app;
+}

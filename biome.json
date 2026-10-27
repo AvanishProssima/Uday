@@ -57,7 +57,8 @@
       "front-api/**",
       "marketing/**",
       "cli/dust-sandbox/functions-runner/**",
-      "cli/dust-sandbox/pod/**"
+      "cli/dust-sandbox/pod/**",
+      "prag/**"
     ],
     "rules": {
       "preset": "none",
