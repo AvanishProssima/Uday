@@ -1,62 +1,60 @@
 import { useSendNotification } from "@app/hooks/useNotification";
-import config from "@app/lib/api/config";
-import { useWorkspace } from "@app/lib/auth/AuthContext";
+import { useFeatureFlags, useWorkspace } from "@app/lib/auth/AuthContext";
 import { clientFetch } from "@app/lib/egress/client";
 import {
-  useCardSetup,
   useCreditPacks,
   usePurchaseCreditPack,
   workspaceAuthContextUrl,
 } from "@app/lib/swr/workspaces";
-import { Button, Page, Spinner } from "@dust-tt/sparkle";
-import {
-  EmbeddedCheckout,
-  EmbeddedCheckoutProvider,
-} from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { Button, Page } from "@dust-tt/sparkle";
 import { useCallback, useState } from "react";
 import { useSWRConfig } from "swr";
 
-// Lazily initialised so Stripe.js loads only when the embedded checkout is
-// actually rendered.
-let stripePromise: ReturnType<typeof loadStripe> | null = null;
-function getStripePromise() {
-  if (!stripePromise) {
-    stripePromise = loadStripe(config.getStripePublishableKey());
-  }
-  return stripePromise;
-}
-
-// Prepaid packs (spec #251): buy a tier+credits pack with an immediate card
-// charge. First purchase captures a card through the embedded Stripe setup
-// checkout; 3DS challenges complete at the hosted payment URL. Mutations and
-// reads live in the SWR hooks (REACT2); only the status polling (a one-off
-// wait on a specific invoice) stays local.
+// Prepaid packs (spec #333): buy a tier+credits pack through a hosted
+// Razorpay payment page (INR — UPI, cards, netbanking). No card-on-file:
+// each purchase opens its own payment link in a new tab; the signed
+// payment_link.paid webhook activates the pack. Hidden unless the
+// prepaid_packs_razorpay feature flag is on for the workspace.
 export function CreditPacksSection() {
   const owner = useWorkspace();
   const sendNotification = useSendNotification();
+  const { hasFeature } = useFeatureFlags();
   const { mutate: globalMutate } = useSWRConfig();
   const { packs } = useCreditPacks({ workspaceId: owner.sId });
-  const { clientSecret, startSetup, confirmSetup } = useCardSetup({
-    workspaceId: owner.sId,
-  });
   const { purchasePack } = usePurchaseCreditPack({ workspaceId: owner.sId });
 
   const [busyPack, setBusyPack] = useState<string | null>(null);
-  const [isSetupLoading, setIsSetupLoading] = useState(false);
 
   const refreshAuthContext = useCallback(
     () => globalMutate(workspaceAuthContextUrl(owner.sId)),
     [globalMutate, owner.sId]
   );
 
+  // Closes the webhook-arrival window: the row flips to active when
+  // payment_link.paid lands. A gone row (404) means the purchase was
+  // cancelled/abandoned — exit early with an honest failure instead of
+  // spinning the full window.
   const pollPurchaseStatus = useCallback(
-    async (invoiceId: string, packName: string) => {
+    async (paymentId: string, packName: string) => {
+      let notFoundCount = 0;
       for (let attempt = 0; attempt < 30; attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 2000));
         const r = await clientFetch(
-          `/api/w/${owner.sId}/credit-packs/status?invoiceId=${encodeURIComponent(invoiceId)}`
+          `/api/w/${owner.sId}/credit-packs/status?paymentId=${encodeURIComponent(paymentId)}`
         );
+        if (r.status === 404) {
+          notFoundCount++;
+          if (notFoundCount >= 2) {
+            sendNotification({
+              title: "Payment not completed",
+              type: "info",
+              description:
+                "The payment was not completed — nothing was charged. You can try again.",
+            });
+            return;
+          }
+          continue;
+        }
         if (!r.ok) {
           continue;
         }
@@ -86,117 +84,63 @@ export function CreditPacksSection() {
     try {
       const outcome = await purchasePack(packCode);
       if (outcome.status === "error") {
-        if (outcome.requiresCard) {
-          sendNotification({
-            title: "Add a payment method first",
-            type: "info",
-            description: "Use “Add payment method” below, then buy the pack.",
-          });
-          void startSetup();
-        } else {
-          sendNotification({
-            title: "Purchase failed",
-            type: "error",
-            description: outcome.message,
-          });
-        }
+        sendNotification({
+          title: "Purchase failed",
+          type: "error",
+          description: outcome.message,
+        });
         return;
       }
 
-      if (outcome.paymentUrl) {
-        sendNotification({
-          title: "Complete your payment",
-          type: "info",
-          description:
-            "Your bank requires confirmation — finish the payment in the opened page.",
-        });
-        window.open(outcome.paymentUrl, "_blank");
-      }
-      if (outcome.invoiceId) {
-        void pollPurchaseStatus(outcome.invoiceId, packName);
-      }
+      window.open(outcome.paymentUrl, "_blank");
+      sendNotification({
+        title: "Complete your payment",
+        type: "info",
+        description:
+          "Finish the payment on the opened Razorpay page — the pack activates as soon as it lands.",
+      });
+      void pollPurchaseStatus(outcome.paymentId, packName);
     } finally {
       setBusyPack(null);
     }
   };
 
-  const handleStartSetup = async () => {
-    setIsSetupLoading(true);
-    try {
-      const ok = await startSetup();
-      if (!ok) {
-        sendNotification({
-          title: "Could not start card setup",
-          type: "error",
-          description: "Please try again in a moment.",
-        });
-      }
-    } finally {
-      setIsSetupLoading(false);
-    }
-  };
+  if (!hasFeature("prepaid_packs_razorpay")) {
+    return null;
+  }
 
   return (
     <Page.Vertical gap="sm" align="left">
       <Page.H variant="h5">Prepaid packs</Page.H>
       <Page.P>
-        One-time purchase: your card is charged immediately, the pack's tier is
+        One-time purchase in ₹ (UPI, cards, netbanking): the pack's tier is
         active for 30 days, and its value lands as prepaid credits for chat and
         API usage.
       </Page.P>
 
-      {clientSecret ? (
-        <div className="w-full max-w-xl rounded-lg border p-4">
-          <EmbeddedCheckoutProvider
-            stripe={getStripePromise()}
-            options={{
-              clientSecret,
-              onComplete: () => {
-                void confirmSetup();
-              },
-            }}
+      <div className="flex flex-wrap gap-2">
+        {packs.map((pack) => (
+          <div
+            key={pack.code}
+            className="flex w-64 flex-col gap-2 rounded-lg border p-4"
           >
-            <EmbeddedCheckout />
-          </EmbeddedCheckoutProvider>
-        </div>
-      ) : (
-        <>
-          <div className="flex flex-wrap gap-2">
-            {packs.map((pack) => (
-              <div
-                key={pack.code}
-                className="flex w-64 flex-col gap-2 rounded-lg border p-4"
-              >
-                <div className="text-sm font-semibold">{pack.name}</div>
-                <div className="text-2xl font-bold">
-                  ${(pack.priceMicroUsd / 1_000_000).toFixed(0)}
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  {pack.description}
-                </div>
-                <Button
-                  label={busyPack === pack.code ? "Processing…" : "Buy"}
-                  variant="primary"
-                  size="sm"
-                  disabled={busyPack !== null}
-                  onClick={() => void buyPack(pack.code, pack.name)}
-                />
-              </div>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2">
+            <div className="text-sm font-semibold">{pack.name}</div>
+            <div className="text-2xl font-bold">
+              ₹{(pack.amountInrPaise / 100).toLocaleString("en-IN")}
+            </div>
+            <div className="text-sm text-muted-foreground">
+              {pack.description}
+            </div>
             <Button
-              label={isSetupLoading ? "Loading…" : "Add payment method"}
-              variant="outline"
+              label={busyPack === pack.code ? "Processing…" : "Buy"}
+              variant="primary"
               size="sm"
-              disabled={isSetupLoading}
-              onClick={() => void handleStartSetup()}
+              disabled={busyPack !== null}
+              onClick={() => void buyPack(pack.code, pack.name)}
             />
-            {isSetupLoading && <Spinner size="sm" />}
           </div>
-        </>
-      )}
+        ))}
+      </div>
     </Page.Vertical>
   );
 }
