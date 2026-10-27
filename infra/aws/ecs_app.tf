@@ -2052,14 +2052,10 @@ locals {
       # rendering (the only real viz callers) fails per-use until one exists.
       { name = "VIZ_PUBLIC_URL", value = local.public_urls.app },
       { name = "NEXT_PUBLIC_DUST_API_URL", value = local.public_urls.api },
-      # Stripe credit-purchase PRICE id override (spec #251): a public
-      # price_ identifier that would ride plain env (WORKOS_API_HOSTNAME
-      # precedent) - points the prepaid-pack charge rail at THIS deployment's
-      # Stripe account instead of the hardcoded upstream (dust-tt) ids.
-      # Deliberately UNSET: the setup wizard (.scratch/prepaid-packs/
-      # setup_stripe.sh) stages the real price_ id and the entry is added at
-      # activation - a placeholder here would be consumed as a live price id
-      # (the code also guards REPLACE_WITH_* values).
+      # REMOVED-IN-EFFECT (spec #333): the Stripe credit-purchase PRICE id
+      # override (spec #251) was never added - the pack flow left Stripe
+      # before activation; no entry exists and none will. The Razorpay rail
+      # needs no price-id env (amounts come from the pack catalog).
       { name = "NEXT_PUBLIC_DUST_APP_URL", value = local.public_urls.app },
       { name = "NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL", value = local.public_urls.app },
       # DUST_CLIENT_FACING_URL: front/lib/api/mcp_server/urls.ts reads it via
@@ -2243,9 +2239,12 @@ locals {
     # referenced-but-absent keys fail the task at start (the intended loud
     # gate; shared with front-migrate, so the D4 pre-deploy gate blocks too).
     # The Stripe pair this block used to carry is gone with the Stripe rail
-    # (#278's stand-in era ends); test keys (rzp_test_...) must never be
-    # staged here - env_check rejects them and #339's drill uses the test
-    # account's keys only in TEST mode against the drill secret values.
+    # (#278's stand-in era ends).
+    # Staging sequence (#339): the drill window stages the Razorpay TEST
+    # keys here (rzp_test_... - env_check flags them warn-only, which is the
+    # drill's expected boot signal); LIVE keys (rzp_live_...) replace them
+    # at go-live - a rzp_test value surviving to go-live is the failure
+    # mode the env_check probe exists to surface.
     { name = "RAZORPAY_KEY_ID", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:RAZORPAY_KEY_ID::" },
     { name = "RAZORPAY_KEY_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:RAZORPAY_KEY_SECRET::" },
     { name = "RAZORPAY_WEBHOOK_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:RAZORPAY_WEBHOOK_SECRET::" },
