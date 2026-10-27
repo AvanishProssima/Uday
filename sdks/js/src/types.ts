@@ -808,6 +808,7 @@ const WhitelistableFeaturesSchema = FlexibleEnumSchema<
   | "openai_o1_high_reasoning_feature"
   | "openai_usage_mcp"
   | "power_bi_mcp"
+  | "prepaid_packs_razorpay"
   | "reinforced_agents"
   | "self_improvement_beta_tester"
   | "legacy_billing"
