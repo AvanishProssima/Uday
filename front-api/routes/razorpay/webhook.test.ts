@@ -306,7 +306,7 @@ describe("POST /api/razorpay/webhook", () => {
     expect(res.status).toBe(200);
   });
 
-  it("answers 403-style error when routing notes are absent (not our flow)", async () => {
+  it("answers 200 without granting when routing notes are absent (not our flow)", async () => {
     const res = await postWebhook({
       event: "payment_link.paid",
       payload: {
@@ -318,5 +318,38 @@ describe("POST /api/razorpay/webhook", () => {
     // Handled as not-ours: success (Razorpay must not retry), no grant.
     expect(res.status).toBe(200);
     expect(await CreditResource.listAll(auth)).toHaveLength(0);
+  });
+
+  it("answers 400 on valid-signature malformed JSON", async () => {
+    const rawBody = "not json at all";
+    const res = await honoApp.request("/api/razorpay/webhook", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-razorpay-signature": sign(rawBody),
+      },
+      body: rawBody,
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("answers 200 without granting when notes reference an unknown workspace", async () => {
+    const res = await postWebhook(
+      paymentLinkPaidEvent({
+        linkId: "plink_unknown_ws",
+        workspaceId: "w_doesnotexist",
+        packCode: pack.code,
+      })
+    );
+    expect(res.status).toBe(200);
+    expect(await CreditResource.listAll(auth)).toHaveLength(0);
+  });
+
+  it("answers 200 on the GET probe", async () => {
+    const res = await honoApp.request("/api/razorpay/webhook", {
+      method: "GET",
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ success: true });
   });
 });

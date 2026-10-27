@@ -62,7 +62,7 @@ export interface Check {
 // a false negative here, so we match explicit placeholder vocabulary and the
 // documented `local-placeholder` stub.
 const PLACEHOLDER_PATTERN =
-  /placeholder|local-placeholder|^stub$|^changeme$|^your[-_]|^xxx+$|^todo$|^replace[-_]?me$|^dummy$|^example$|^test[-_]?key$/i;
+  /placeholder|local-placeholder|^stub$|^changeme$|^your[-_]|^xxx+$|^todo$|^replace[-_]?me$|^dummy$|^example$|^test[-_]?key$|^rzp_test/i;
 
 // Real secrets, tokens, JWT signing keys, and connection URIs are all well
 // over this length. A "secret" shorter than this is almost certainly a stub.

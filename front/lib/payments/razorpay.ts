@@ -16,6 +16,11 @@ import crypto from "crypto";
 
 export const RAZORPAY_API_BASE = "https://api.razorpay.com/v1";
 
+// House convention (webbrowse, upload_from_url, egress_policy): outbound
+// fetches carry an explicit timeout so a hung provider connection cannot
+// stall the caller up to undici's ~300s defaults.
+const RAZORPAY_REQUEST_TIMEOUT_MS = 30_000;
+
 export type RazorpayPaymentLinkStatus =
   | "created"
   | "partially_paid"
@@ -39,6 +44,31 @@ export interface RazorpayPaymentLink {
   created_at: number;
 }
 
+export interface RazorpayWebhookEvent {
+  event: string;
+  payload: {
+    payment_link?: { entity: RazorpayWebhookPaymentLink };
+    payment?: { entity: RazorpayWebhookPayment };
+  };
+}
+
+export interface RazorpayWebhookPaymentLink {
+  id: string;
+  status: string;
+  reference_id: string | null;
+  notes: Record<string, string>;
+}
+
+export interface RazorpayWebhookPayment {
+  id: string;
+  status: string;
+  error_description?: string | null;
+  // Link-based payments usually carry the link id; not contractually
+  // guaranteed — correlation is best-effort (see chargeback).
+  payment_link_id?: string | null;
+  notes?: Record<string, string>;
+}
+
 export class RazorpayApiError extends Error {
   constructor(
     message: string,
@@ -60,6 +90,7 @@ async function razorpayRequest<T>(
 
   const res = await fetch(`${RAZORPAY_API_BASE}${path}`, {
     ...init,
+    signal: AbortSignal.timeout(RAZORPAY_REQUEST_TIMEOUT_MS),
     headers: {
       authorization: `Basic ${authorization}`,
       "content-type": "application/json",
