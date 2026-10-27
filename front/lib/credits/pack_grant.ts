@@ -16,9 +16,12 @@ import logger from "@app/logger/logger";
  * the first delivery and the tier unreachable — the latent bug this
  * extraction corrects from the original inline Stripe block.
  *
- * Never throws: callers are webhook handlers where a throw would either
- * retry-loop the delivery or, worse, roll nothing (payment is already
- * captured). Every failure is loud in logs and returns a typed outcome.
+ * Never throws on DOMAIN failures: every expected failure is loud in logs
+ * and returns a typed outcome. Infra failures (DB down, query errors)
+ * propagate deliberately so the calling webhook 5xxs and the provider
+ * retries the delivery — retrying until the grant lands beats swallowing a
+ * transient failure into a typed outcome + 200 + Poké repair. Consumers
+ * should branch on the outcome union exhaustively.
  */
 export type PackGrantOutcome =
   | { status: "granted" }
@@ -79,6 +82,21 @@ export async function grantCreditPackForPayment({
   // the DB level (conditional on startDate being null).
   const startResult = await credit.start(auth);
   if (startResult.isErr()) {
+    // Lost-race disambiguation: the start is a conditional UPDATE, so a
+    // concurrent duplicate delivery that also passed the guard loses here
+    // with "Credit already started" while the winner grants. If the row is
+    // now started, this delivery lost the race — the grant happened, do
+    // not double-grant and do not count a false error.
+    const afterRace = await CreditResource.fetchByInvoiceOrLineItemId(
+      auth,
+      paymentReference
+    );
+    if (afterRace?.startDate != null) {
+      log.info(
+        "[Pack Grant] Lost the start race to a concurrent delivery — grant already happened"
+      );
+      return { status: "already_granted" };
+    }
     log.error(
       { error: startResult.error, creditId: credit.id },
       "[Pack Grant] Failed to start the pack's credit"
