@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CreditPacksSection } from "./CreditPacksSection";
@@ -102,31 +102,30 @@ describe("CreditPacksSection", () => {
     // ₹2,499 charge (INR display) ...
     expect(screen.getByText("₹2,499")).toBeTruthy();
     // ... and the USD credits line from the pack description.
-    expect(screen.getByText(/Pro tier for 30 days \+ \$30 of credits/))
-      .toBeTruthy;
+    expect(
+      screen.getByText(/Pro tier for 30 days \+ \$30 of credits/)
+    ).toBeTruthy();
   });
 
-  it("opens the hosted payment page in a new tab on purchase", async () => {
+  it("opens the hosted payment page (noopener) in a new tab on purchase", async () => {
+    vi.useFakeTimers();
     const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
     // The poll's first fetch never resolves to active within this test.
     mockedClientFetch.mockResolvedValue({ ok: false });
 
-    const { fireEvent } = await import("@testing-library/react");
     render(<CreditPacksSection />);
     fireEvent.click(screen.getByText("Buy"));
+    await vi.advanceTimersByTimeAsync(0);
 
-    await waitFor(() => {
-      expect(openSpy).toHaveBeenCalledWith(
-        "https://rzp.io/i/plink_test_1",
-        "_blank"
-      );
-    });
+    expect(openSpy).toHaveBeenCalledWith(
+      "https://rzp.io/i/plink_test_1",
+      "_blank",
+      "noopener"
+    );
     expect(mockedPurchasePack).toHaveBeenCalledWith("PRO_PACK_30");
-    await waitFor(() => {
-      expect(mockedNotifications.map((n) => n.title)).toContain(
-        "Complete your payment"
-      );
-    });
+    expect(mockedNotifications.map((n) => n.title)).toContain(
+      "Complete your payment"
+    );
   });
 
   it("activates when the status poll reports active", async () => {
@@ -136,7 +135,6 @@ describe("CreditPacksSection", () => {
       ok: true,
       json: async () => ({ status: "active" }),
     });
-    const { fireEvent } = await import("@testing-library/react");
     render(<CreditPacksSection />);
     fireEvent.click(screen.getByText("Buy"));
 
@@ -149,11 +147,46 @@ describe("CreditPacksSection", () => {
     );
   }, 10_000);
 
+  it("surfaces a purchase error without opening anything", async () => {
+    mockedPurchasePack.mockResolvedValue({
+      status: "error",
+      message: "Pack purchases are not enabled for this workspace.",
+    });
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
+
+    render(<CreditPacksSection />);
+    fireEvent.click(screen.getByText("Buy"));
+
+    await waitFor(() => {
+      expect(mockedNotifications.map((n) => n.title)).toContain(
+        "Purchase failed"
+      );
+    });
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(mockedClientFetch).not.toHaveBeenCalled();
+  });
+
+  it("falls back to 'Payment processing' when the poll window is exhausted", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(window, "open").mockReturnValue(null);
+    mockedClientFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ status: "pending" }),
+    });
+
+    render(<CreditPacksSection />);
+    fireEvent.click(screen.getByText("Buy"));
+
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(mockedNotifications.map((n) => n.title)).toContain(
+      "Payment processing"
+    );
+  }, 10_000);
+
   it("exits the poll with an honest failure when the purchase row is gone", async () => {
     vi.useFakeTimers();
     vi.spyOn(window, "open").mockReturnValue(null);
     mockedClientFetch.mockResolvedValue({ status: 404, ok: false });
-    const { fireEvent } = await import("@testing-library/react");
     render(<CreditPacksSection />);
     fireEvent.click(screen.getByText("Buy"));
 

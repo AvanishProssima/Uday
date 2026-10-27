@@ -20,7 +20,11 @@ export function CreditPacksSection() {
   const sendNotification = useSendNotification();
   const { hasFeature } = useFeatureFlags();
   const { mutate: globalMutate } = useSWRConfig();
-  const { packs } = useCreditPacks({ workspaceId: owner.sId });
+  // REACT2: no catalog fetch for workspaces that can't see the section.
+  const { packs } = useCreditPacks({
+    workspaceId: owner.sId,
+    disabled: !hasFeature("prepaid_packs_razorpay"),
+  });
   const { purchasePack } = usePurchaseCreditPack({ workspaceId: owner.sId });
 
   const [busyPack, setBusyPack] = useState<string | null>(null);
@@ -43,6 +47,8 @@ export function CreditPacksSection() {
           `/api/w/${owner.sId}/credit-packs/status?paymentId=${encodeURIComponent(paymentId)}`
         );
         if (r.status === 404) {
+          // Belt-and-braces: one anomalous 404 shouldn't kill an in-flight
+          // purchase; two consecutive is definitive.
           notFoundCount++;
           if (notFoundCount >= 2) {
             sendNotification({
@@ -92,7 +98,7 @@ export function CreditPacksSection() {
         return;
       }
 
-      window.open(outcome.paymentUrl, "_blank");
+      window.open(outcome.paymentUrl, "_blank", "noopener");
       sendNotification({
         title: "Complete your payment",
         type: "info",

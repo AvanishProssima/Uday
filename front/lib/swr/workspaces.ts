@@ -1514,12 +1514,18 @@ export type CreditPackOutcome =
 // card-on-file rail — one-off purchases, never re-billed. Network lives
 // here per REACT2 — the CreditPacksSection component only renders and
 // calls these.
-export function useCreditPacks({ workspaceId }: { workspaceId: string }) {
+export function useCreditPacks({
+  workspaceId,
+  disabled,
+}: {
+  workspaceId: string;
+  disabled?: boolean;
+}) {
   const { fetcher } = useFetcher();
   const packsFetcher: Fetcher<{ packs: CreditPackDefinition[] }> = fetcher;
 
   const { data, error } = useSWRWithDefaults(
-    `/api/w/${workspaceId}/credit-packs/purchase`,
+    disabled ? null : `/api/w/${workspaceId}/credit-packs/purchase`,
     packsFetcher
   );
 
@@ -1556,10 +1562,18 @@ export function usePurchaseCreditPack({
             message: body?.error?.message ?? "Purchase failed.",
           };
         }
+        // A 200 without both fields is a broken contract — surface it as
+        // an error rather than opening about:blank and polling forever.
+        if (!body?.paymentId || !body?.paymentUrl) {
+          return {
+            status: "error",
+            message: "Malformed purchase response.",
+          };
+        }
         return {
           status: "success",
-          paymentId: body?.paymentId ?? "",
-          paymentUrl: body?.paymentUrl ?? "",
+          paymentId: body.paymentId,
+          paymentUrl: body.paymentUrl,
         };
       } catch (err) {
         return {
