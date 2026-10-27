@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 
 import { runMigrations } from "../../src/db/migrate.js";
+import "../../src/db/pgtypes.js";
 
 /**
  * Test database harness: provisions a THROWAWAY database per run on the prag

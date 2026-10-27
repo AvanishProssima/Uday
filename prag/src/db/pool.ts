@@ -1,6 +1,7 @@
 import pg from "pg";
 
 import { getConfig } from "../config.js";
+import "./pgtypes.js";
 
 let pool: pg.Pool | null = null;
 

@@ -45,13 +45,19 @@ export async function runMigrations(
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         name TEXT PRIMARY KEY,
-        checksum CHAR(64) NOT NULL,
+        checksum CHAR(64),
         applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )
     `);
+    // CREATE TABLE IF NOT EXISTS never evolves an existing table (databases
+    // provisioned before the checksum ledger); add the column and backfill
+    // checksums for rows the older runner wrote.
+    await client.query(
+      "ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum CHAR(64)"
+    );
     const applied = await client.query<{
       name: string;
-      checksum: string;
+      checksum: string | null;
     }>("SELECT name, checksum FROM schema_migrations");
     const appliedByName = new Map(
       applied.rows.map((row) => [row.name, row.checksum])
@@ -67,6 +73,14 @@ export async function runMigrations(
       const checksum = sha256(sql);
       const appliedChecksum = appliedByName.get(name);
       if (appliedChecksum !== undefined) {
+        if (appliedChecksum === null) {
+          // Row written by the pre-checksum runner: adopt the file's hash.
+          await client.query(
+            "UPDATE schema_migrations SET checksum = $2 WHERE name = $1",
+            [name, checksum]
+          );
+          continue;
+        }
         if (appliedChecksum !== checksum) {
           throw new Error(
             `migration ${name} changed after it was applied (checksum mismatch) — add a new migration instead of editing this one`

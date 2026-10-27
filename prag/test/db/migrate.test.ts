@@ -140,6 +140,34 @@ describe("runMigrations", () => {
   });
 });
 
+describe("runMigrations on a pre-checksum schema_migrations table", () => {
+  let db: TestDb;
+
+  beforeAll(async () => {
+    db = await createTestDb();
+    // Simulate a database provisioned by the pre-checksum runner: applied
+    // rows exist, checksums absent.
+    await db.pool.query("ALTER TABLE schema_migrations DROP COLUMN checksum");
+  });
+
+  afterAll(async () => {
+    await db.close();
+  });
+
+  it("adds the checksum column, backfills, and stays a no-op after", async () => {
+    const applied = await runMigrations(db.pool);
+    expect(applied).toEqual([]);
+    const rows = await db.pool.query<{ checksum: string | null }>(
+      "SELECT checksum FROM schema_migrations ORDER BY name"
+    );
+    expect(rows.rows.length).toBeGreaterThan(0);
+    for (const row of rows.rows) {
+      expect(row.checksum).toMatch(/^[0-9a-f]{64}$/);
+    }
+    expect(await runMigrations(db.pool)).toEqual([]);
+  });
+});
+
 describe("sweepStaleTestDbs", () => {
   it("drops only prag_test_* databases older than an hour", async () => {
     const adminUrl = "postgres://prag:prag@127.0.0.1:5434/postgres";
