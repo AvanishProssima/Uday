@@ -15,6 +15,11 @@ const EnvSchema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),
+  // The dedicated prag Postgres (see README setup).
+  DATABASE_URL: z
+    .string()
+    .url()
+    .default("postgres://prag:prag@127.0.0.1:5434/prag"),
 });
 
 const PackageSchema = z.object({ version: z.string() });
@@ -28,6 +33,7 @@ export type PragConfig = {
   host: string;
   logLevel: PragLogLevel;
   nodeEnv: PragNodeEnv;
+  databaseUrl: string;
   appVersion: string;
 };
 
@@ -42,6 +48,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): PragConfig {
     host: parsed.HOST,
     logLevel: parsed.LOG_LEVEL,
     nodeEnv: parsed.NODE_ENV,
+    databaseUrl: parsed.DATABASE_URL,
     appVersion: pkg.version,
   };
 }

@@ -47,13 +47,14 @@ npm run dev            # serves http://127.0.0.1:3300
 
 ## Commands
 
-| Command            | What it does                    |
-| ------------------ | ------------------------------- |
-| `npm run dev`      | dev server with watch (tsx)     |
-| `npm run build`    | tsc build to `dist/`            |
-| `npm start`        | run the built app               |
-| `npm run typecheck`| strict `tsc --noEmit`           |
-| `npm test`         | vitest run                      |
+| Command             | What it does                       |
+| ------------------- | ---------------------------------- |
+| `npm run dev`       | dev server with watch (tsx)        |
+| `npm run build`     | tsc build to `dist/`               |
+| `npm start`         | run the built app                  |
+| `npm run migrate`   | apply pending SQL migrations       |
+| `npm run typecheck` | strict `tsc --noEmit`              |
+| `npm test`          | vitest run (throwaway test DBs)    |
 
 ## Status
 
