@@ -137,7 +137,7 @@ describe("POST /api/w/:wId/credit-packs/purchase", () => {
         pack_plan_code: "PRO_PLAN_30",
         pack_duration_days: "30",
       },
-      referenceId: expect.stringMatching(/:PRO_PACK_30:[a-z0-9]+$/),
+      referenceId: expect.stringMatching(/-PRO_PACK_30-[a-z0-9]+$/),
     });
 
     // A pending committed credit keyed to the link holds the pack value.
@@ -223,6 +223,62 @@ describe("POST /api/w/:wId/credit-packs/purchase", () => {
     const response = await postPurchase(ws, { packCode: "NOT_A_PACK" });
 
     expect(response.status).toBe(400);
+  });
+
+  it("refuses loudly when the row write fails after link creation — no paymentUrl leaks", async () => {
+    const ws = await adminWorkspaceWithFlag();
+    const auth = await Authenticator.internalAdminForWorkspace(ws.sId);
+    // Force the row write to fail (the branch a real unique-index
+    // violation or DB outage would take).
+    vi.spyOn(CreditResource, "makeNew").mockRejectedValueOnce(
+      new Error("row write failed")
+    );
+
+    const response = await postPurchase(ws, { packCode: "PRO_PACK_30" });
+
+    expect(response.status).toBe(502);
+    const body = await response.json();
+    expect(JSON.stringify(body)).not.toContain("rzp.io");
+    // No row was recorded for the link the buyer never saw.
+    const credits = await CreditResource.listAll(auth);
+    expect(credits).toHaveLength(0);
+  });
+
+  it("skips non-Razorpay pending rows in the sweep", async () => {
+    const ws = await adminWorkspaceWithFlag();
+    const auth = await Authenticator.internalAdminForWorkspace(ws.sId);
+    await CreditResource.makeNew(auth, {
+      type: "committed",
+      initialAmountMicroUsd: 30_000_000,
+      consumedAmountMicroUsd: 0,
+      invoiceOrLineItemId: "in_legacy_stripe_row",
+    });
+
+    const response = await postPurchase(ws, { packCode: "PRO_PACK_30" });
+
+    expect(response.status).toBe(200);
+    const credits = await CreditResource.listAll(auth);
+    expect(credits.map((c) => c.invoiceOrLineItemId)).toContain(
+      "in_legacy_stripe_row"
+    );
+  });
+
+  it("keeps pending rows whose links are still live in the sweep", async () => {
+    const ws = await adminWorkspaceWithFlag();
+    const auth = await Authenticator.internalAdminForWorkspace(ws.sId);
+    fakeRazorpay.state.links.set("plink_alive", { status: "created" });
+    await CreditResource.makeNew(auth, {
+      type: "committed",
+      initialAmountMicroUsd: 30_000_000,
+      consumedAmountMicroUsd: 0,
+      invoiceOrLineItemId: "plink_alive",
+    });
+
+    const response = await postPurchase(ws, { packCode: "PRO_PACK_30" });
+
+    expect(response.status).toBe(200);
+    const credits = await CreditResource.listAll(auth);
+    expect(credits.map((c) => c.invoiceOrLineItemId)).toContain("plink_alive");
   });
 
   it("lists the catalog with INR prices", async () => {

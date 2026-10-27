@@ -165,21 +165,21 @@ export async function deletePendingCreditRowForLink(
   if (!credit) {
     log.info(
       { paymentLinkId: linkId },
-      "[Razorpay Webhook] Link has no credit row — nothing to clean"
+      "[Pack Payments] Link has no credit row — nothing to clean"
     );
     return;
   }
   if (credit.startDate != null) {
     log.info(
       { paymentLinkId: linkId },
-      "[Razorpay Webhook] Link already granted — leaving the started credit"
+      "[Pack Payments] Link already granted — leaving the started credit"
     );
     return;
   }
   await credit.delete(auth);
   log.info(
     { paymentLinkId: linkId, creditId: credit.id },
-    "[Razorpay Webhook] Deleted the pending credit row of a dead link"
+    "[Pack Payments] Deleted the pending credit row of a dead link"
   );
 }
 

@@ -32,12 +32,19 @@ async function ensurePackPlanRow(pack: CreditPackDefinition) {
   }
 }
 
-// Razorpay reference_id: unique per link, ≤40 chars, no PII.
+// Razorpay reference_id: unique per link, ≤40 chars, alphanumeric only
+// (the docs describe an alphanumeric charset — no ':' separators), no PII.
+// Construction note (spec #333 decision 7 amendment): the row id cannot
+// ride the reference — links are created BEFORE their credit rows
+// (link-before-row ordering). Uniqueness is time-anchored instead:
+// same-millisecond collisions need the 36^6 random suffix to collide.
 function packPaymentReferenceId(
   workspaceSId: string,
   packCode: string
 ): string {
-  return `${workspaceSId}:${packCode}:${Math.random().toString(36).slice(2, 10)}`;
+  return `${workspaceSId}-${packCode}-${Date.now().toString(36)}${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
 }
 
 // Default payment-link validity: long enough for a buyer to fetch their

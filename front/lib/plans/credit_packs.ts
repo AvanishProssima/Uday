@@ -16,6 +16,9 @@ export interface CreditPackDefinition {
   code: CreditPackCode;
   name: string;
   description: string;
+  // LEGACY display-only (spec #333): no charging consumer remains — the
+  // charge is amountInrPaise. Kept for the wallet/credits display until
+  // the frontend rework (#337) decides its fate.
   priceMicroUsd: number;
   // Charge price in paise (₹2,499 → 249_900). The CHARGE is INR via
   // Razorpay (spec #333); the credits granted stay USD-micros (LLM usage
