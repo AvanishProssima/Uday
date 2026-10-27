@@ -533,6 +533,24 @@ function buildChecks(): Check[] {
       probe: () => void config.getStripeSecretWebhookKey(),
     },
     {
+      envVar: "RAZORPAY_KEY_ID",
+      critical: false,
+      rejectPlaceholderValue: true,
+      probe: () => void config.getRazorpayKeyId(),
+    },
+    {
+      envVar: "RAZORPAY_KEY_SECRET",
+      critical: false,
+      rejectPlaceholderValue: true,
+      probe: () => void config.getRazorpayKeySecret(),
+    },
+    {
+      envVar: "RAZORPAY_WEBHOOK_SECRET",
+      critical: false,
+      rejectPlaceholderValue: true,
+      probe: () => void config.getRazorpayWebhookSecret(),
+    },
+    {
       envVar: "NOVU_SECRET_KEY",
       critical: false,
       rejectPlaceholderValue: true,
