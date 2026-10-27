@@ -21,19 +21,36 @@ WORKTREE="$(cd "$(dirname "$0")/../../.." && pwd)"
 
 hr() { printf '\n\033[1m== %s ==\033[0m\n' "$*"; }
 note() { printf '   %s\n' "$*"; }
-ask() { read -r -p "   $1 " REPLY; echo "$REPLY"; }
+# NOTE: `ask` is often used inside $( ) — exit inside a substitution only
+# exits the subshell, so callers using substitution MUST propagate failure
+# (`x="$(ask ...)" || exit 1`), which every call site here does.
+ask() {
+  local r
+  read -r -p "   $1 " r || { note "(EOF) exiting." >&2; exit 1; }
+  printf '%s' "$r"
+}
+ask_secret() { # prompt -> non-empty value (propagates EOF)
+  local v
+  while :; do
+    v="$(ask "$1")" || exit 1
+    [[ -n "$v" ]] && break
+    note "Empty value — try again (Ctrl-C to abort)."
+  done
+  printf '%s' "$v"
+}
 confirm_danger() {
   read -r -p "   TYPE '$1' to proceed: " REPLY
   [[ "$REPLY" == "$1" ]] || { note "Aborted (no match)."; exit 1; }
 }
-ensure_env_entry() { # key value -> append or replace in ENV_FILE
-  local key="$1" value="$2"
+ensure_env_entry() { # key value -> replace or append in ENV_FILE
+  # delete-then-append: sed replacement would corrupt values containing
+  # '&' or '|' (key secrets / webhook secrets are not guaranteed clean).
+  local key="$1" value="$2" tmp
   touch "$ENV_FILE" && chmod 600 "$ENV_FILE"
-  if grep -q "^${key}=" "$ENV_FILE" 2>/dev/null; then
-    sed -i.bak "s|^${key}=.*|${key}=${value}|" "$ENV_FILE" && rm -f "$ENV_FILE.bak"
-  else
-    printf '%s=%s\n' "$key" "$value" >>"$ENV_FILE"
-  fi
+  tmp="$(mktemp)"
+  grep -v "^${key}=" "$ENV_FILE" >"$tmp" || true
+  printf '%s=%s\n' "$key" "$value" >>"$tmp"
+  mv "$tmp" "$ENV_FILE" && chmod 600 "$ENV_FILE"
 }
 
 step_account() {
@@ -43,7 +60,7 @@ step_account() {
   note "account before LIVE keys work. TEST mode works immediately."
   note "While you are there, confirm the ₹ pack prices (spec defaults:"
   note "₹2,499 Pro Pack / ₹9,999 Max Pack) — the catalog carries them."
-  open "$DASHBOARD" 2>/dev/null || true
+  (xdg-open "$DASHBOARD" 2>/dev/null || wslview "$DASHBOARD" 2>/dev/null || true)
   [[ "$(ask 'Done? (y/N)')" == "y" ]] || note "Re-run this step when ready."
 }
 
@@ -55,16 +72,20 @@ step_test_keys() {
   note "  URL:  $WEBHOOK_URL"
   note "  Events: $EVENTS"
   note "  → it shows a Webhook Secret; copy it."
-  open "$DASHBOARD" 2>/dev/null || true
+  (xdg-open "$DASHBOARD" 2>/dev/null || wslview "$DASHBOARD" 2>/dev/null || true)
+  note "Webhook facts (ticket #339): Razorpay delivers on ports 80/443"
+  note "only - the ALB path complies; optionally allowlist Razorpay's"
+  note "published webhook IPs in the security group."
   local kid ksec whsec
-  kid="$(ask 'RAZORPAY_KEY_ID (rzp_test_...):')"
-  ksec="$(ask 'RAZORPAY_KEY_SECRET:')"
-  whsec="$(ask 'RAZORPAY_WEBHOOK_SECRET:')"
-  [[ "$kid" == rzp_test_* ]] || { note "Expected a rzp_test_ key id for the drill window. Aborting."; exit 1; }
+  kid="$(ask_secret 'RAZORPAY_KEY_ID (rzp_test_...):')" || exit 1
+  ksec="$(ask_secret 'RAZORPAY_KEY_SECRET:')" || exit 1
+  whsec="$(ask_secret 'RAZORPAY_WEBHOOK_SECRET:')" || exit 1
+  [[ "$kid" == rzp_test_* ]] || { note "Expected a rzp_test_ key id for the drill window. Aborting (nothing written)."; exit 1; }
   ensure_env_entry "RAZORPAY_KEY_ID" "$kid"
   ensure_env_entry "RAZORPAY_KEY_SECRET" "$ksec"
   ensure_env_entry "RAZORPAY_WEBHOOK_SECRET" "$whsec"
-  note "Captured into $ENV_FILE (0600). Next step stages them."
+  note "Captured (masked): ${kid} ($(( ${#kid} )) chars), key secret ${#ksec} chars, webhook secret ${#whsec} chars."
+  note "Written to $ENV_FILE (0600). Next step stages them."
 }
 
 step_stage() {
@@ -73,13 +94,24 @@ step_stage() {
   note "(same single-source path as always; re-running creates a new version)."
   confirm_danger "STAGE"
   (cd "$WORKTREE" && ./infra/aws/scripts/populate_d2_secrets.sh)
-  note "Staged. The task-def secrets list (RAZORPAY trio, from PR #367)"
-  note "resolves at the NEXT task-def registration — until then ECS keeps"
-  note "the old definitions running (no boot risk before the apply)."
+  note "Staged. Masked read-back:"
+  aws secretsmanager get-secret-value --secret-id "$SECRET_NAME" \
+    --query SecretString --output text \
+    | python3 -c 'import json,sys; d=json.load(sys.stdin); print("   KEY_ID:", d["RAZORPAY_KEY_ID"][:11]+"...", "KEY_SECRET:", str(len(d.get("RAZORPAY_KEY_SECRET","")))+" chars", "WEBHOOK:", str(len(d.get("RAZORPAY_WEBHOOK_SECRET","")))+" chars")'
+  note "Window facts: RUNNING tasks are unaffected (secrets resolved at"
+  note "launch); the transitional payload still carries the Stripe pair"
+  note "(inert once unreferenced), so NEW launches of the OLD task-def"
+  note "revisions keep booting. Run STEP 4 next — and until it lands,"
+  note "the RAZORPAY trio is unreferenced (new defs don't exist yet either)"
+  note "— no boot exposure in either direction. After STEP 4, new defs"
+  note "require the trio (staged above)."
 }
 
 step_apply() {
   hr "STEP 4 — Task-def apply window (front family)"
+  note "PREREQUISITE: STEP 3 must have run — after this apply, any front"
+  note "launch requires the RAZORPAY trio in the secret. If STEP 3 has"
+  note "not run, STOP here."
   note "The tf change (RAZORPAY in / STRIPE out) lands NOW — after this,"
   note "any front-family re-registration requires the trio (staged above)."
   note "Run from the infra dir with the operator env recipe:"
@@ -96,7 +128,7 @@ step_apply() {
 verify_boot() {
   hr "VERIFY — boot + running env (read-only)"
   note "1) Task-def revisions registered and tasks boot (front-api/-workers/-migrate):"
-  note "     aws ecs describe-task-definitions | latest front family revisions"
+  note "     aws ecs list-task-definitions --family-prefix front- | tail -5"
   note "2) Running env carries the trio, Stripe absent (masked):"
   note "     aws ecs describe-task-definition --task-definition front-api | jq '.taskDefinition.containerDefinitions[0].secrets[].name'"
   note "3) env_check report: front logs on boot — RAZORPAY_* flagged"
@@ -145,6 +177,9 @@ step_golive() {
   note "6) Post evidence on #339 and close spec #333."
   note "A surviving rzp_test value here is the failure mode the env_check"
   note "probe exists to surface — verify-boot shows it loudly."
+  note ""
+  note "$ENV_FILE now carries LIVE payment secrets — keep it 0600 and"
+  note "exclude it from backups/sync."
 }
 
 menu() {
@@ -154,7 +189,7 @@ menu() {
   note " v) verify-boot (read-only)  5) Test-mode drill"
   note " 6) GO-LIVE                  q) quit"
   local step
-  step="$(ask 'Step:')"
+  step="$(ask 'Step:')" || exit 0
   case "$step" in
     1) step_account ;;
     2) step_test_keys ;;
