@@ -27,7 +27,9 @@ for r in runs:
                           capture_output=True, text=True).stdout
     for line in jobs.strip().split("\n"):
         if not line.strip(): continue
-        s, e, grp = (line.split("\t") + [""])[:3]
+        parts = line.split("\t")
+        if len(parts) < 3: continue  # queued/malformed rows carry no timing
+        s, e, grp = parts[0], parts[1], parts[2]
         if not e: continue
         dur = max((datetime.fromisoformat(e.replace("Z","+00:00"))
                   - datetime.fromisoformat(s.replace("Z","+00:00"))).total_seconds()/60, 0)
