@@ -41,7 +41,7 @@ jobs:
   tsgo:
     # $0 CI: container-free — rides the wsl2-node runner (agent 2); the
     # postgres tests job below keeps the exclusive wsl2 runner (CI ports).
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, wsl2]
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
     # (apt mirror, npm registry) runs for hours before failing. 25 hosts a
     # cold first run (npm cache seeding); healthy wall-clock is ~4 min.
@@ -68,7 +68,7 @@ jobs:
     # is never gated. Measured: ≈ 4 billed min/run gated vs 12 full.
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
     # $0 CI: self-hosted WSL2 runner — see the tsgo job above.
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, wsl2]
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
     # (apt mirror, npm registry) runs for hours before failing. Healthy
     # wall-clock was 7-13 min hosted (2026-08-18/19); a COLD first run on
