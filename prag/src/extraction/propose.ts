@@ -84,8 +84,10 @@ async function planParty(
 async function currentAttempt(pool: Pool, documentId: number): Promise<number> {
   const res = await pool.query<{ count: string }>(
     `SELECT count(*) AS count FROM pending_actions
-     WHERE idempotency_key LIKE $1 AND status <> 'pending'`,
-    [`po-doc-${documentId}%`]
+     WHERE (idempotency_key LIKE $1 OR idempotency_key LIKE $2)
+       AND status <> 'pending'`,
+    // Delimiter-aware: `po-doc-12` must not count `po-doc-120`'s keys.
+    [`po-doc-${documentId}:%`, `po-doc-${documentId}-r%`]
   );
   return Number(res.rows[0]?.count ?? "0");
 }

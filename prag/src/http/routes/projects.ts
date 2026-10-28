@@ -14,6 +14,16 @@ import {
   ProposeFromPoInputSchema,
   proposeProjectFromPo,
 } from "../../extraction/propose.js";
+import {
+  MA_SYSTEM_PROMPT,
+  MaExtractionSchema,
+  maExtractionPrompt,
+} from "../../extraction/ma.js";
+import {
+  ProposeMaInputSchema,
+  proposeMaAmendment,
+  resolveProjectForMa,
+} from "../../extraction/ma_flow.js";
 
 const DocumentRefSchema = z.object({
   id: z.number().int().positive(),
@@ -93,6 +103,55 @@ export function registerProjectsRoute(
     const result = await proposeProjectFromPo(
       pool,
       parsed.data,
+      extraction.value
+    );
+    if (result.isErr()) {
+      const { statusCode, payload } = errorBody(result.error);
+      return reply.status(statusCode).send(payload);
+    }
+    return reply.status(201).send({ actions: result.value });
+  });
+
+  app.post("/api/projects/amend-from-ma", async (req, reply) => {
+    const parsed = ProposeMaInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: {
+          type: "validation",
+          message: fromError(parsed.error).toString(),
+        },
+      });
+    }
+
+    const resolved = await resolveProjectForMa(pool, parsed.data.documentId);
+    if (resolved.isErr()) {
+      const { statusCode, payload } = errorBody(resolved.error);
+      return reply.status(statusCode).send(payload);
+    }
+
+    const extraction = await completeStructured(llmConfig(), {
+      system: MA_SYSTEM_PROMPT,
+      user: maExtractionPrompt(resolved.value.documentText),
+      schema: MaExtractionSchema,
+      schemaName: "ma_extraction",
+    });
+    if (extraction.isErr()) {
+      const status = extraction.error.type === "not_configured" ? 503 : 502;
+      return reply.status(status).send({
+        error: {
+          type:
+            extraction.error.type === "not_configured"
+              ? "validation"
+              : "storage",
+          message: extraction.error.message,
+        },
+      });
+    }
+
+    const result = await proposeMaAmendment(
+      pool,
+      parsed.data,
+      resolved.value.projectId,
       extraction.value
     );
     if (result.isErr()) {
