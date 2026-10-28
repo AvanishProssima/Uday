@@ -131,8 +131,9 @@ jobs:
         if: always()
         uses: ./.github/actions/cleanup-ci-containers
   tsgo:
-    # $0 CI: self-hosted WSL2 runner — see the tests job above.
-    runs-on: [self-hosted, wsl2]
+    # $0 CI: container-free — rides the wsl2-node runner (agent 2); the
+    # postgres tests-matrix job above keeps the exclusive wsl2 runner (CI ports).
+    runs-on: [self-hosted, wsl2-node]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
