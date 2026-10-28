@@ -9,6 +9,7 @@ import { registerActionsRoute } from "./routes/actions.js";
 import { registerDocumentsRoute } from "./routes/documents.js";
 import { registerHealthzRoute } from "./routes/healthz.js";
 import { registerMasterRoute } from "./routes/master.js";
+import { registerProjectsRoute } from "./routes/projects.js";
 import { LocalDiskStorage } from "../storage/local_disk.js";
 import type { StorageAdapter } from "../storage/adapter.js";
 
@@ -31,5 +32,6 @@ export function buildApp(
   registerActionsRoute(app, deps.pool);
   registerMasterRoute(app, deps.pool);
   registerDocumentsRoute(app, deps.pool, storage);
+  registerProjectsRoute(app, deps.pool, () => config.llm);
   return app;
 }

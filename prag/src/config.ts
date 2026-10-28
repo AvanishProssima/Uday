@@ -23,6 +23,12 @@ const EnvSchema = z.object({
   // Local-disk storage root for uploaded documents (LocalDiskStorage).
   // Relative paths resolve against the process working directory.
   STORAGE_ROOT: z.string().min(1).default("data/storage"),
+  // OpenAI-compatible LLM endpoint for extraction (LiteLLM in production).
+  // Empty means the extraction routes answer with a not-configured error.
+  LLM_BASE_URL: z.string().default(""),
+  LLM_API_KEY: z.string().default(""),
+  LLM_MODEL: z.string().default(""),
+  LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
 });
 
 const PackageSchema = z.object({ version: z.string() });
@@ -38,6 +44,12 @@ export type PragConfig = {
   nodeEnv: PragNodeEnv;
   databaseUrl: string;
   storageRoot: string;
+  llm: {
+    baseUrl: string;
+    apiKey: string;
+    model: string;
+    timeoutMs: number;
+  };
   appVersion: string;
 };
 
@@ -54,6 +66,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): PragConfig {
     nodeEnv: parsed.NODE_ENV,
     databaseUrl: parsed.DATABASE_URL,
     storageRoot: parsed.STORAGE_ROOT,
+    llm: {
+      baseUrl: parsed.LLM_BASE_URL,
+      apiKey: parsed.LLM_API_KEY,
+      model: parsed.LLM_MODEL,
+      timeoutMs: parsed.LLM_TIMEOUT_MS,
+    },
     appVersion: pkg.version,
   };
 }
