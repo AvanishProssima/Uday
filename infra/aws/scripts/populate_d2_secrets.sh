@@ -319,6 +319,14 @@ OPTIONAL_FRONT = [
     "E2B_DOMAIN",
     "VIZ_JWT_SECRET", "DUST_SANDBOX_JWT_SECRET",
     "DUST_AUTH_REDIRECT_BASE_URL",
+    # TRANSITIONAL (spec #333 / #338, remove in #340 post-apply cleanup):
+    # the LIVE pre-apply front task-def revisions still reference the Stripe
+    # pair, and put-secret-value replaces the payload wholesale - dropping
+    # them here would kill any NEW front launch between key staging and the
+    # task-def apply (the #278 class). Inert once the apply removes the
+    # references (payload key with no task-def secrets entry); keep the
+    # documented stand-ins in .env.aws-prod-d2.local until then.
+    "STRIPE_SECRET_KEY", "STRIPE_SECRET_WEBHOOK_KEY",
 ]
 def build(secret, required, optional):
     payload, manifest, errors = {}, [], []
