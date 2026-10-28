@@ -14,6 +14,7 @@ import {
   voidFailedProCreditPurchaseInvoice,
 } from "@app/lib/credits/committed";
 import { grantFreeCreditsForSubscription } from "@app/lib/credits/free";
+import { grantCreditPackForPayment } from "@app/lib/credits/pack_grant";
 import {
   allocatePAYGCreditsOnCycleRenewal,
   invoiceEnterprisePAYGCredits,
@@ -33,7 +34,6 @@ import {
   resolveCurrencyFromStripe,
   resolvePackageAliasForCurrency,
 } from "@app/lib/plans/billing_currency";
-import { getCreditPackByCode } from "@app/lib/plans/credit_packs";
 import {
   isDustCompanyPlan,
   isEnterprisePlanPrefix,
@@ -782,64 +782,23 @@ export async function processStripeWebhookEvent({
         break;
       }
       if (isCreditPurchaseInvoice(invoice)) {
-        await startCreditFromPaidInvoice({
-          invoice,
-          auth: ctx.auth,
-          isEnterprise: ctx.isEnterprise,
-        });
-
-        // Prepaid credit packs: the payment also buys the pack's tier for
-        // its window — grant/extend it through the shared backend grant.
-        // Failures are loud but non-throwing: the payment is captured and
-        // the credit started; a missed tier grant is operator-repairable
-        // via Poké without risking webhook-retry loops over the (already
-        // idempotent) credit start.
+        // Prepaid credit packs: the pack payment is granted end-to-end by
+        // the provider-agnostic pack-grant module — replay guard → wallet
+        // start → tier grant, in that order (the guard's marker is the
+        // startDate that the start sets, so the guard must run first).
         const packCode = invoice.metadata?.credit_pack;
         if (packCode) {
-          const pack = getCreditPackByCode(packCode);
-          if (!pack) {
-            logger.error(
-              { packCode, invoiceId: invoice.id },
-              "[Stripe Webhook] Paid credit-pack invoice references an unknown pack"
-            );
-            break;
-          }
-          try {
-            // Replay guard: this invoice's credit starting is the one-time
-            // processing marker — once set, any redelivery (Stripe retry or
-            // manual resend) must not grant again, whatever the workspace's
-            // current plan (a later legitimate plan move must not be undone
-            // or re-windowed by a replay).
-            const existingCredit =
-              await CreditResource.fetchByInvoiceOrLineItemId(
-                ctx.auth,
-                invoice.id
-              );
-            if (existingCredit?.startDate != null) {
-              logger.info(
-                { invoiceId: invoice.id, packCode },
-                "[Stripe Webhook] Pack invoice already processed — skipping replayed grant"
-              );
-              break;
-            }
-
-            await SubscriptionResource.internalGrantOrExtendBackendPlan({
-              workspaceId: ctx.auth.getNonNullableWorkspace().sId,
-              planCode: pack.planCode,
-              durationDays: pack.durationDays,
-            });
-          } catch (error) {
-            logger.error(
-              {
-                panic: true,
-                packCode,
-                invoiceId: invoice.id,
-                workspaceId: ctx.auth.getNonNullableWorkspace().sId,
-                error,
-              },
-              "[Stripe Webhook] Paid credit-pack invoice but tier grant FAILED — repair via Poké"
-            );
-          }
+          await grantCreditPackForPayment({
+            auth: ctx.auth,
+            paymentReference: invoice.id,
+            packCode,
+          });
+        } else {
+          await startCreditFromPaidInvoice({
+            invoice,
+            auth: ctx.auth,
+            isEnterprise: ctx.isEnterprise,
+          });
         }
       } else if (isAwuPurchaseInvoice(invoice)) {
         // AWU credit purchases are now provisioned as Metronome
