@@ -21,8 +21,12 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # $0 CI (#332 review gap 1): WSL2 self-hosted runner (label `wsl2`) —
+    # pure node job (typecheck/test/lint/build, no service containers),
+    # same class as the #328/#332 set. Without this the steady-state
+    # "build-aws + gates only" claim broke on every sidecar change.
+    runs-on: [self-hosted, wsl2]
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-node-deps
