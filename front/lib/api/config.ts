@@ -171,6 +171,15 @@ const config = {
   getStripeSecretWebhookKey: (): string => {
     return EnvironmentConfig.getEnvVariable("STRIPE_SECRET_WEBHOOK_KEY");
   },
+  getRazorpayKeyId: (): string => {
+    return EnvironmentConfig.getEnvVariable("RAZORPAY_KEY_ID");
+  },
+  getRazorpayKeySecret: (): string => {
+    return EnvironmentConfig.getEnvVariable("RAZORPAY_KEY_SECRET");
+  },
+  getRazorpayWebhookSecret: (): string => {
+    return EnvironmentConfig.getEnvVariable("RAZORPAY_WEBHOOK_SECRET");
+  },
   // Twilio (workspace verification - OTP).
   getTwilioAccountSid: (): string => {
     return EnvironmentConfig.getEnvVariable("TWILIO_ACCOUNT_SID");

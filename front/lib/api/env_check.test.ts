@@ -62,6 +62,14 @@ describe("classifyValue (placeholder guard — TICKET-23)", () => {
     }
   });
 
+  it("flags Razorpay test-mode keys — they must never ship to prod (spec #333)", () => {
+    // Real live keys are rzp_live_…; the anchored shape cannot false-positive.
+    for (const v of ["rzp_test_ABC123", "rzp_test_front_api_setup"]) {
+      expect(classifyValue(v, baseCheck)).toBe("placeholder");
+    }
+    expect(classifyValue("rzp_live_ABC123DEF456", baseCheck)).toBe("ok");
+  });
+
   it("flags a secret shorter than the length floor as placeholder", () => {
     // 11 chars -> below the 12-char floor -> placeholder.
     expect(classifyValue("abcdefghijk", baseCheck)).toBe("placeholder");
