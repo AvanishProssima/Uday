@@ -20,6 +20,9 @@ const EnvSchema = z.object({
     .string()
     .url()
     .default("postgres://prag:prag@127.0.0.1:5434/prag"),
+  // Local-disk storage root for uploaded documents (LocalDiskStorage).
+  // Relative paths resolve against the process working directory.
+  STORAGE_ROOT: z.string().min(1).default("data/storage"),
 });
 
 const PackageSchema = z.object({ version: z.string() });
@@ -34,6 +37,7 @@ export type PragConfig = {
   logLevel: PragLogLevel;
   nodeEnv: PragNodeEnv;
   databaseUrl: string;
+  storageRoot: string;
   appVersion: string;
 };
 
@@ -49,6 +53,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): PragConfig {
     logLevel: parsed.LOG_LEVEL,
     nodeEnv: parsed.NODE_ENV,
     databaseUrl: parsed.DATABASE_URL,
+    storageRoot: parsed.STORAGE_ROOT,
     appVersion: pkg.version,
   };
 }

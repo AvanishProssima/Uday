@@ -56,6 +56,9 @@ npm run dev            # serves http://127.0.0.1:3300
 | `npm run typecheck` | strict `tsc --noEmit`              |
 | `npm test`          | vitest run (throwaway test DBs)    |
 
+Uploads land under `STORAGE_ROOT` (default `data/storage/`, gitignored),
+content-addressed by sha256.
+
 ## Status
 
 Ticket-by-ticket delivery is tracked on the monorepo tracker (#342–#356, label
