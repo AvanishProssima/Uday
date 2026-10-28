@@ -1,22 +1,27 @@
+import { deletePendingCreditRowForLink } from "@app/lib/api/razorpay/webhook_handler";
 import type { Authenticator } from "@app/lib/auth";
-import { createProCreditPurchase } from "@app/lib/credits/committed";
+import { hasFeatureFlag } from "@app/lib/auth";
 import { PlanModel } from "@app/lib/models/plan";
+import {
+  createRazorpayPaymentLink,
+  fetchRazorpayPaymentLink,
+  RazorpayApiError,
+} from "@app/lib/payments/razorpay";
 import {
   type CreditPackDefinition,
   getCreditPackByCode,
 } from "@app/lib/plans/credit_packs";
 import { PRO_PLAN_30_CODE } from "@app/lib/plans/plan_codes";
 import { PRO_PLAN_30_DATA } from "@app/lib/plans/pro_plans";
-import { getStripeClient } from "@app/lib/plans/stripe";
-import { WorkspaceResource } from "@app/lib/resources/workspace_resource";
+import { CreditResource } from "@app/lib/resources/credit_resource";
 import logger from "@app/logger/logger";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 
 export type PurchaseCreditPackError =
   | { code: "pack_not_found" }
-  | { code: "no_payment_method" }
-  | { code: "stripe_error"; message: string };
+  | { code: "payments_disabled" }
+  | { code: "payment_error"; message: string };
 
 // The pack plan rows are backend-granted tiers that prod never seeds via
 // upsertProPlans — self-seed them on first purchase (the grant-script
@@ -27,64 +32,70 @@ async function ensurePackPlanRow(pack: CreditPackDefinition) {
   }
 }
 
-// Get (or create) the workspace's own Stripe customer. The card itself is
-// captured by the embedded setup checkout (ticket #256) and promoted to the
-// customer's default payment method — one-off invoices charge that default.
-export async function ensureStripeCustomerForWorkspace(
-  auth: Authenticator
-): Promise<Result<string, { code: "stripe_error"; message: string }>> {
-  const workspace = auth.getNonNullableWorkspace();
-
-  if (workspace.stripeCustomerId) {
-    return new Ok(workspace.stripeCustomerId);
-  }
-
-  const stripe = getStripeClient();
-  try {
-    const customer = await stripe.customers.create({
-      name: workspace.name,
-      metadata: { workspaceId: workspace.sId },
-    });
-    const updateResult = await WorkspaceResource.updateStripeCustomerId(
-      workspace.id,
-      customer.id
-    );
-    if (updateResult.isErr()) {
-      return new Err({
-        code: "stripe_error",
-        message: "Failed to save Stripe customer for workspace.",
-      });
-    }
-    return new Ok(customer.id);
-  } catch (error) {
-    logger.error(
-      { workspaceId: workspace.sId, error },
-      "[CreditPacks] Failed to create Stripe customer"
-    );
-    return new Err({
-      code: "stripe_error",
-      message: "Failed to create Stripe customer.",
-    });
-  }
+// Razorpay reference_id: unique per link, ≤40 chars, alphanumeric only
+// (the docs describe an alphanumeric charset — no ':' separators), no PII.
+// Construction note (spec #333 decision 7 amendment): the row id cannot
+// ride the reference — links are created BEFORE their credit rows
+// (link-before-row ordering). Uniqueness is time-anchored instead:
+// same-millisecond collisions need the 36^6 random suffix to collide.
+function packPaymentReferenceId(
+  workspaceSId: string,
+  packCode: string
+): string {
+  return `${workspaceSId}-${packCode}-${Date.now().toString(36)}${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
 }
 
-async function customerHasDefaultPaymentMethod(
-  stripeCustomerId: string
-): Promise<boolean> {
-  const stripe = getStripeClient();
-  const customer = await stripe.customers.retrieve(stripeCustomerId);
-  if (customer.deleted) {
-    return false;
+// Default payment-link validity: long enough for a buyer to fetch their
+// OTP/UPI app, short enough that abandoned purchases self-clean.
+const PACK_LINK_VALIDITY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Lazily enforce link expiry (spec #333 decision 12): an abandoned link
+ * fires no webhook, so the next purchase sweeps this workspace's pending
+ * Razorpay-keyed rows and deletes the ones whose links are dead
+ * (expired/cancelled/never-created). Never throws — cleanup is best-effort
+ * and pending rows never block a new purchase.
+ */
+export async function cleanupDeadPackLinks(auth: Authenticator): Promise<void> {
+  const workspace = auth.getNonNullableWorkspace();
+  const pending = await CreditResource.listPendingCommitted(auth);
+  const log = logger.child({ workspaceId: workspace.sId });
+  for (const credit of pending) {
+    const linkId = credit.invoiceOrLineItemId;
+    if (!linkId?.startsWith("plink_")) {
+      continue;
+    }
+    try {
+      const link = await fetchRazorpayPaymentLink(linkId);
+      if (link.status === "expired" || link.status === "cancelled") {
+        await deletePendingCreditRowForLink(auth, linkId, log);
+      }
+    } catch (error) {
+      if (error instanceof RazorpayApiError && error.status === 404) {
+        // The link was never created (purchase failed post-row) or was
+        // purged: the row is an orphan.
+        await deletePendingCreditRowForLink(auth, linkId, log);
+        continue;
+      }
+      log.warn(
+        { linkId, error },
+        "[CreditPacks] Link status check failed during lazy cleanup — skipping"
+      );
+    }
   }
-  return customer.invoice_settings?.default_payment_method != null;
 }
 
 /**
- * Buy a prepaid credit pack: an immediate one-off charge on the workspace's
- * default card. The `invoice.paid` webhook starts the pending credit (the
- * existing invoice-keyed lifecycle) and grants/extends the pack's plan via
- * the shared backend grant — payment first, grant on confirmation, nothing
- * granted unpaid.
+ * Buy a prepaid credit pack (Razorpay rail, spec #333): create a hosted
+ * INR payment link and a pending credit row keyed by the link id. The
+ * signed `payment_link.paid` webhook grants wallet + tier through the
+ * shared pack-grant module — payment first, grant on confirmation, nothing
+ * granted unpaid. No card-on-file: one-off purchases, never re-billed.
+ *
+ * Gated by the `prepaid_packs_razorpay` workspace feature flag (default
+ * OFF until Razorpay keys are live).
  */
 export async function purchaseCreditPack({
   auth,
@@ -93,150 +104,74 @@ export async function purchaseCreditPack({
   auth: Authenticator;
   packCode: string;
 }): Promise<
-  Result<
-    { invoiceId: string; paymentUrl: string | null },
-    PurchaseCreditPackError
-  >
+  Result<{ paymentId: string; paymentUrl: string }, PurchaseCreditPackError>
 > {
   const pack = getCreditPackByCode(packCode);
   if (!pack) {
     return new Err({ code: "pack_not_found" });
   }
+  if (!(await hasFeatureFlag(auth, "prepaid_packs_razorpay"))) {
+    return new Err({ code: "payments_disabled" });
+  }
 
   const workspace = auth.getNonNullableWorkspace();
+  const log = logger.child({ workspaceId: workspace.sId, packCode });
 
   await ensurePackPlanRow(pack);
+  await cleanupDeadPackLinks(auth);
 
-  const customerResult = await ensureStripeCustomerForWorkspace(auth);
-  if (customerResult.isErr()) {
-    return new Err(customerResult.error);
-  }
-  const stripeCustomerId = customerResult.value;
-
+  const expireBy = new Date(Date.now() + PACK_LINK_VALIDITY_MS);
+  let link;
   try {
-    if (!(await customerHasDefaultPaymentMethod(stripeCustomerId))) {
-      return new Err({ code: "no_payment_method" });
-    }
+    link = await createRazorpayPaymentLink({
+      amount: pack.amountInrPaise,
+      currency: "INR",
+      description: `${pack.name}: ${pack.description}`,
+      referenceId: packPaymentReferenceId(workspace.sId, pack.code),
+      expireBy,
+      notes: {
+        workspace_id: workspace.sId,
+        credit_pack: pack.code,
+        pack_plan_code: pack.planCode,
+        pack_duration_days: pack.durationDays.toString(),
+      },
+    });
   } catch (error) {
-    logger.error(
-      { workspaceId: workspace.sId, error },
-      "[CreditPacks] Failed to retrieve Stripe customer"
+    log.error(
+      { error },
+      "[CreditPacks] Failed to create Razorpay payment link"
     );
     return new Err({
-      code: "stripe_error",
-      message: "Failed to look up payment method.",
+      code: "payment_error",
+      message: "Failed to create the payment link.",
     });
   }
 
-  const purchaseResult = await createProCreditPurchase({
-    auth,
-    billingTarget: {
-      type: "workspace-customer",
-      stripeCustomerId,
-      currency: "usd",
-    },
-    amountMicroUsd: pack.creditMicroUsd,
-    boughtByUserId: auth.user()?.id,
-    metadata: {
-      credit_pack: pack.code,
-      pack_plan_code: pack.planCode,
-      pack_duration_days: pack.durationDays.toString(),
-    },
-  });
-
-  if (purchaseResult.isErr()) {
-    return new Err({
-      code: "stripe_error",
-      message: purchaseResult.error.message,
-    });
-  }
-
-  return new Ok(purchaseResult.value);
-}
-
-export type ConfirmCardSetupError =
-  | { code: "incomplete" }
-  | { code: "no_customer" }
-  | { code: "stripe_error"; message: string };
-
-/**
- * Complete a card-capture setup checkout: bind the created Stripe customer
- * to the workspace and promote the captured card to the customer's default
- * payment method (what one-off pack invoices charge). Idempotent: re-running
- * on an already-confirmed session re-binds the same customer/PM.
- */
-export async function confirmCardSetupForWorkspace({
-  auth,
-  sessionId,
-}: {
-  auth: Authenticator;
-  sessionId: string;
-}): Promise<Result<{ status: "complete" }, ConfirmCardSetupError | Error>> {
-  const workspace = auth.getNonNullableWorkspace();
-  const stripe = getStripeClient();
-
-  let session: Awaited<ReturnType<typeof stripe.checkout.sessions.retrieve>>;
+  // Row after link: the plink id keys the row, and an unpaid link with no
+  // row is harmless (payment_link.paid cannot arrive without payment; the
+  // lazy sweep removes rows whose links were never completed).
   try {
-    session = await stripe.checkout.sessions.retrieve(sessionId);
+    await CreditResource.makeNew(auth, {
+      type: "committed",
+      initialAmountMicroUsd: pack.creditMicroUsd,
+      consumedAmountMicroUsd: 0,
+      invoiceOrLineItemId: link.id,
+      boughtByUserId: auth.user()?.id,
+    });
   } catch (error) {
-    logger.error(
-      { workspaceId: workspace.sId, error },
-      "[CreditPacks] Failed to retrieve setup session"
+    log.error(
+      { error, paymentLinkId: link.id },
+      "[CreditPacks] Payment link created but the pending credit row FAILED — buyer must not pay this link"
     );
     return new Err({
-      code: "stripe_error",
-      message: "Failed to retrieve setup session.",
+      code: "payment_error",
+      message: "Failed to record the purchase.",
     });
   }
 
-  if (session.status !== "complete") {
-    return new Err({ code: "incomplete" });
-  }
-
-  const customerId =
-    typeof session.customer === "string"
-      ? session.customer
-      : session.customer?.id;
-  if (!customerId) {
-    return new Err({ code: "no_customer" });
-  }
-
-  const updateResult = await WorkspaceResource.updateStripeCustomerId(
-    workspace.id,
-    customerId
+  log.info(
+    { paymentLinkId: link.id, amountInrPaise: pack.amountInrPaise },
+    "[CreditPacks] Payment link created for pack purchase"
   );
-  if (updateResult.isErr()) {
-    return new Err(updateResult.error);
-  }
-
-  const setupIntentId =
-    typeof session.setup_intent === "string"
-      ? session.setup_intent
-      : session.setup_intent?.id;
-  if (setupIntentId) {
-    try {
-      const setupIntent = await stripe.setupIntents.retrieve(setupIntentId);
-      const paymentMethodId =
-        typeof setupIntent.payment_method === "string"
-          ? setupIntent.payment_method
-          : setupIntent.payment_method?.id;
-      if (paymentMethodId) {
-        // Promote via the client getter directly (rather than the stripe.ts
-        // helper) so the whole confirm path runs against the same client
-        // seam as the rest of the pack flows.
-        await stripe.customers.update(customerId, {
-          invoice_settings: { default_payment_method: paymentMethodId },
-        });
-      }
-    } catch (error) {
-      logger.error(
-        { workspaceId: workspace.sId, error },
-        "[CreditPacks] Failed to promote default payment method"
-      );
-      // Non-fatal: the customer is bound; the PM promotion is retried on the
-      // next confirm call and purchases fail loudly without a default PM.
-    }
-  }
-
-  return new Ok({ status: "complete" });
+  return new Ok({ paymentId: link.id, paymentUrl: link.short_url });
 }
