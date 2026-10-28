@@ -68,7 +68,7 @@ import type { APIErrorResponse, RegionRedirectError } from "@app/types/error";
 import type { BillingPeriod } from "@app/types/plan";
 import { safeParseJSON } from "@app/types/shared/utils/json_utils";
 import type { LightWorkspaceType } from "@app/types/user";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { type Fetcher, useSWRConfig } from "swr";
 
 // Type guard to check if response is a region redirect
@@ -1506,19 +1506,26 @@ export function useRedeemAccessCoupon({
 }
 
 export type CreditPackOutcome =
-  | { status: "success"; invoiceId: string; paymentUrl: string | null }
-  | { status: "error"; message: string; requiresCard?: boolean };
+  | { status: "success"; paymentId: string; paymentUrl: string }
+  | { status: "error"; message: string };
 
-// Prepaid credit packs (spec #251): list packs, capture a card (embedded
-// Stripe setup checkout), confirm the capture (binds the customer + default
-// PM), and buy a pack (immediate charge). Network lives here per REACT2 —
-// the CreditPacksSection component only renders and calls these.
-export function useCreditPacks({ workspaceId }: { workspaceId: string }) {
+// Prepaid credit packs (spec #333): list packs and buy one through a hosted
+// Razorpay payment link (INR). The card-capture hooks died with the
+// card-on-file rail — one-off purchases, never re-billed. Network lives
+// here per REACT2 — the CreditPacksSection component only renders and
+// calls these.
+export function useCreditPacks({
+  workspaceId,
+  disabled,
+}: {
+  workspaceId: string;
+  disabled?: boolean;
+}) {
   const { fetcher } = useFetcher();
   const packsFetcher: Fetcher<{ packs: CreditPackDefinition[] }> = fetcher;
 
   const { data, error } = useSWRWithDefaults(
-    `/api/w/${workspaceId}/credit-packs/purchase`,
+    disabled ? null : `/api/w/${workspaceId}/credit-packs/purchase`,
     packsFetcher
   );
 
@@ -1526,48 +1533,6 @@ export function useCreditPacks({ workspaceId }: { workspaceId: string }) {
     packs: data?.packs ?? emptyArray(),
     isPacksLoading: !error && !data,
   };
-}
-
-export function useCardSetup({ workspaceId }: { workspaceId: string }) {
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
-  const sessionIdRef = useRef<string | null>(null);
-
-  const confirmSetup = useCallback(async () => {
-    const sessionId = sessionIdRef.current;
-    if (!sessionId) {
-      return;
-    }
-    const r = await clientFetch(
-      `/api/w/${workspaceId}/credit-packs/setup/confirm`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId }),
-      }
-    );
-    if (r.ok) {
-      setClientSecret(null);
-      sessionIdRef.current = null;
-    }
-  }, [workspaceId]);
-
-  const startSetup = useCallback(async (): Promise<boolean> => {
-    const r = await clientFetch(`/api/w/${workspaceId}/credit-packs/setup`, {
-      method: "POST",
-    });
-    if (!r.ok) {
-      return false;
-    }
-    const body = (await r.json()) as {
-      clientSecret: string;
-      sessionId: string;
-    };
-    sessionIdRef.current = body.sessionId;
-    setClientSecret(body.clientSecret);
-    return true;
-  }, [workspaceId]);
-
-  return { clientSecret, startSetup, confirmSetup };
 }
 
 export function usePurchaseCreditPack({
@@ -1587,22 +1552,28 @@ export function usePurchaseCreditPack({
           }
         );
         const body = (await r.json().catch(() => null)) as {
-          invoiceId?: string;
-          paymentUrl?: string | null;
+          paymentId?: string;
+          paymentUrl?: string;
           error?: { message?: string };
         } | null;
         if (!r.ok) {
-          const message = body?.error?.message ?? "Purchase failed.";
           return {
             status: "error",
-            message,
-            requiresCard: message.includes("No card on file"),
+            message: body?.error?.message ?? "Purchase failed.",
+          };
+        }
+        // A 200 without both fields is a broken contract — surface it as
+        // an error rather than opening about:blank and polling forever.
+        if (!body?.paymentId || !body?.paymentUrl) {
+          return {
+            status: "error",
+            message: "Malformed purchase response.",
           };
         }
         return {
           status: "success",
-          invoiceId: body?.invoiceId ?? "",
-          paymentUrl: body?.paymentUrl ?? null,
+          paymentId: body.paymentId,
+          paymentUrl: body.paymentUrl,
         };
       } catch (err) {
         return {
