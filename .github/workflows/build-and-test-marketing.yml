@@ -23,7 +23,7 @@ concurrency:
 jobs:
   tsgo:
     # $0 CI (#229 follow-up): WSL2 self-hosted runner (label `wsl2`).
-    runs-on: [self-hosted, wsl2-node]
+    runs-on: ubuntu-latest
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
     # (apt mirror, npm registry) bills for hours before failing. Healthy
     # wall-clock is 3-9 min (measured 2026-08-18); 15 is the tsgo policy.
