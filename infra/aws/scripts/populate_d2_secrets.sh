@@ -294,9 +294,14 @@ REQUIRED_FRONT = [
     # the front tasks at secret resolution (loud, by design). The three
     # SENDGRID_*_TEMPLATE_ID values are plain task-def env, not payload.
     "SENDGRID_API_KEY",
-    # Stripe (spec #251): secret key + webhook signing secret - referenced by
-    # d2_front_common_secrets (REQUIRED; populate before the task-def apply).
-    "STRIPE_SECRET_KEY", "STRIPE_SECRET_WEBHOOK_KEY",
+    # Razorpay (spec #333): key id + key secret + webhook signing secret -
+    # referenced by d2_front_common_secrets (REQUIRED; populate before the
+    # task-def apply). Source: .env.aws-prod-d2.local. Sequence (#339): the
+    # drill window stages TEST keys (rzp_test_... - env_check flags them
+    # warn-only, the expected drill signal); LIVE keys replace them at
+    # go-live. The webhook drill runs against prod (the webhook URL is the
+    # ALB path), so test keys must be staged HERE, not run from a local env.
+    "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET",
     # Egress (E6, #26): the sandbox egress JWT secret - ONE source value in
     # .env.aws-prod-d2.local feeds BOTH this key and the egress-proxy
     # family's payload key (same name), so front-minted tokens and the
