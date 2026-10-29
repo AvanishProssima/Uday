@@ -582,12 +582,12 @@ describe("the governed write path", () => {
 
   it("creates a document type through an approved action", async () => {
     const action = await propose("add_document_type", {
-      name: "Warranty Certificate",
+      name: "Dispatch Clearance Certificate",
       description: "Issued with each dispatch",
     });
     expect((await approve(action.id)).status).toBe(200);
     const rows = await db.pool.query<{ name: string }>(
-      "SELECT name FROM document_types WHERE name = 'Warranty Certificate'"
+      "SELECT name FROM document_types WHERE name = 'Dispatch Clearance Certificate'"
     );
     expect(rows.rows).toHaveLength(1);
   });

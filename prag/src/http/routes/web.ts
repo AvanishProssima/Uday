@@ -8,6 +8,12 @@ import {
   rejectAction,
   revisePendingAction,
 } from "../../actions/service.js";
+import {
+  createRequirement,
+  listRequirementsForLots,
+  transitionRequirement,
+  type RequirementRow,
+} from "../../requirements/requirements.js";
 import { errorBody } from "../errors.js";
 import {
   hasValidSession,
@@ -264,7 +270,7 @@ ${unassigned === undefined ? "" : `<p><a href="/queue">${String(unassigned)} pen
             .send(layout("Not found", "<p>Project not found.</p>"));
         }
         const lots = await pool.query<Record<string, unknown>>(
-          "SELECT seq, quantity_rmpu, start_date, end_date, status FROM lots WHERE project_id = $1 ORDER BY seq",
+          "SELECT id, seq, quantity_rmpu, start_date, end_date, status FROM lots WHERE project_id = $1 ORDER BY seq",
           [id.data]
         );
         const changes = await pool.query<Record<string, unknown>>(
@@ -277,6 +283,69 @@ ${unassigned === undefined ? "" : `<p><a href="/queue">${String(unassigned)} pen
            WHERE project_id = $1 AND status = 'pending' ORDER BY id ASC`,
           [id.data]
         );
+        const docTypes = await pool.query<{ id: number; name: string }>(
+          "SELECT id, name FROM document_types ORDER BY name"
+        );
+        const departments = await pool.query<{ id: number; name: string }>(
+          "SELECT id, name FROM departments ORDER BY name"
+        );
+        const docTypeOptions = docTypes.rows
+          .map(
+            (dt) =>
+              `<option value="${String(dt.id)}">${escapeHtml(dt.name)}</option>`
+          )
+          .join("");
+        const departmentOptions = departments.rows
+          .map(
+            (d) =>
+              `<option value="${String(d.id)}">${escapeHtml(d.name)}</option>`
+          )
+          .join("");
+        // One batched fetch for every lot of the project (GEN14): grouped
+        // in-process below.
+        const lotIds = lots.rows.map((lot) => Number(lot["id"]));
+        const requirementsByLot = new Map<number, RequirementRow[]>();
+        for (const requirement of await listRequirementsForLots(pool, lotIds)) {
+          const existing = requirementsByLot.get(requirement.lotId) ?? [];
+          existing.push(requirement);
+          requirementsByLot.set(requirement.lotId, existing);
+        }
+        const requirementBlocks: string[] = [];
+        for (const lot of lots.rows) {
+          const lotId = Number(lot["id"]);
+          const requirements = requirementsByLot.get(lotId) ?? [];
+          const requirementRows = requirements
+            .map(
+              (requirement) => `<tr>
+  <td>${escapeHtml(requirement.source)}</td>
+  <td>${escapeHtml(
+    docTypes.rows.find((dt) => dt.id === requirement.documentTypeId)?.name ??
+      `#${String(requirement.documentTypeId)}`
+  )}</td>
+  <td>${requirement.departmentId === null ? "—" : escapeHtml(departments.rows.find((d) => d.id === requirement.departmentId)?.name ?? `#${String(requirement.departmentId)}`)}</td>
+  <td>${escapeHtml(requirement.status)}</td>
+  <td>${requirement.documentId === null ? "—" : `doc #${String(requirement.documentId)}`}</td>
+  <td>${
+    requirement.status === "requested"
+      ? `<form method="post" action="/requirements/${String(requirement.id)}/transition" style="display:inline"><input type="hidden" name="toStatus" value="sourced"><button type="submit">Mark sourced</button></form>`
+      : requirement.status === "sourced"
+        ? `<form method="post" action="/requirements/${String(requirement.id)}/transition" style="display:inline"><input type="hidden" name="toStatus" value="attached"><button type="submit">Attach</button></form>`
+        : "✓"
+  }</td>
+</tr>`
+            )
+            .join("\n");
+          requirementBlocks.push(`<div class="card">
+<h4>Lot ${String(lot["seq"])} — document requirements</h4>
+${requirementRows === "" ? "<p class='muted'>None requested yet.</p>" : `<table><thead><tr><th>Source</th><th>Document type</th><th>Department</th><th>Status</th><th>Document</th><th></th></tr></thead><tbody>${requirementRows}</tbody></table>`}
+<form method="post" action="/lots/${String(lotId)}/requirements">
+  <select name="documentTypeId">${docTypeOptions}</select>
+  <select name="source"><option value="upload">upload</option><option value="email">email</option></select>
+  <select name="departmentId">${departmentOptions}<option value="">— (upload)</option></select>
+  <button type="submit">Add requirement</button>
+</form>
+</div>`);
+        }
         const lotRows = lots.rows
           .map(
             (lot) => `<tr>
@@ -322,6 +391,7 @@ ${unassigned === undefined ? "" : `<p><a href="/queue">${String(unassigned)} pen
 <p>${p["description"] === null ? "" : escapeHtml(String(p["description"]))}</p>
 <h3>Lots</h3>
 <table><thead><tr><th>Seq</th><th>Quantity (RMPUs)</th><th>Start</th><th>End</th><th>Status</th></tr></thead><tbody>${lotRows}</tbody></table>
+${requirementBlocks.join("\n")}
 <h3>Pending actions</h3>
 ${pendingCards === "" ? "<p>Nothing pending.</p>" : pendingCards}
 <h3>Change log</h3>
@@ -426,6 +496,80 @@ ${inputs}
               layout(
                 "Edit rejected",
                 `<div class="error">${escapeHtml(payload.error.message)}</div><p><a href="/actions/${String(id.data)}/edit">Back to the form</a></p>`
+              )
+            );
+        }
+        return reply.redirect("/queue");
+      }
+    );
+
+    webApp.post<{ Params: { lotId: string } }>(
+      "/lots/:lotId/requirements",
+      async (req, reply) => {
+        const lotId = z.coerce
+          .number()
+          .int()
+          .positive()
+          .safeParse(req.params.lotId);
+        const body = z.record(z.string(), z.string()).safeParse(req.body ?? {});
+        if (!lotId.success || !body.success) {
+          return reply
+            .type("text/html")
+            .code(400)
+            .send(layout("Bad request", "<p>Invalid requirement form.</p>"));
+        }
+        const departmentId =
+          body.data["departmentId"] === undefined ||
+          body.data["departmentId"] === ""
+            ? undefined
+            : Number(body.data["departmentId"]);
+        const result = await createRequirement(pool, {
+          lotId: lotId.data,
+          documentTypeId: Number(body.data["documentTypeId"] ?? 0),
+          source: body.data["source"] === "email" ? "email" : "upload",
+          departmentId,
+        });
+        if (result.isErr()) {
+          const { statusCode, payload } = errorBody(result.error);
+          return reply
+            .type("text/html")
+            .code(statusCode)
+            .send(
+              layout(
+                "Requirement rejected",
+                `<div class="error">${escapeHtml(payload.error.message)}</div>`
+              )
+            );
+        }
+        return reply.redirect("/queue");
+      }
+    );
+
+    webApp.post<{ Params: { id: string } }>(
+      "/requirements/:id/transition",
+      async (req, reply) => {
+        const id = z.coerce.number().int().positive().safeParse(req.params.id);
+        const body = z.record(z.string(), z.string()).safeParse(req.body ?? {});
+        if (!id.success || !body.success) {
+          return reply
+            .type("text/html")
+            .code(400)
+            .send(layout("Bad request", "<p>Invalid transition form.</p>"));
+        }
+        const result = await transitionRequirement(pool, {
+          requirementId: id.data,
+          toStatus:
+            body.data["toStatus"] === "attached" ? "attached" : "sourced",
+        });
+        if (result.isErr()) {
+          const { statusCode, payload } = errorBody(result.error);
+          return reply
+            .type("text/html")
+            .code(statusCode)
+            .send(
+              layout(
+                "Transition rejected",
+                `<div class="error">${escapeHtml(payload.error.message)}</div>`
               )
             );
         }

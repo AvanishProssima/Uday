@@ -127,7 +127,7 @@ describe("runMigrations", () => {
       [project.rows[0]?.id]
     );
     const docType = await db.pool.query<{ id: string }>(
-      `INSERT INTO document_types (name) VALUES ('Packing List') RETURNING id`
+      `INSERT INTO document_types (name) VALUES ('Migration Test Report') RETURNING id`
     );
     await expect(
       db.pool.query(
