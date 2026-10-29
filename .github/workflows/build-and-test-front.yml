@@ -65,7 +65,7 @@ jobs:
     # $0 CI (#229 follow-up): WSL2 self-hosted runner (label `wsl2`) — zero
     # billed minutes. One runner serializes the shards; queues while the box
     # is offline.
-    runs-on: [self-hosted, wsl2]
+    runs-on: ubuntu-latest
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
     # (apt mirror, npm registry) runs for hours before failing. front-api
     # shards measured 15-21 min warm on the box (2026-10-25, one runner
@@ -133,7 +133,7 @@ jobs:
   tsgo:
     # $0 CI: container-free — rides the wsl2-node runner (agent 2); the
     # postgres tests-matrix job above keeps the exclusive wsl2 runner (CI ports).
-    runs-on: [self-hosted, wsl2]
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
