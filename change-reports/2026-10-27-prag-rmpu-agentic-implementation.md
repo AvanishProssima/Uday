@@ -528,3 +528,72 @@ within minutes via the REST API — that PR's own thread untouched.
   sourcing), T11 (email adapter + poller), T12 (docx autofill), T13
   (dashboard read models), T14 (LLM resilience), T15 (deploy leg) — all
   published, frontier at T9/T10.
+
+## Continued — 2026-10-27, later (T9 operator UI + session auth)
+
+**Range:** after the second report → PR #377 (ticket #350 CLOSED). ~1,050 new
+lines across `src/web/{auth,forms}.ts`, `src/http/routes/web.ts`, the
+`revisePendingAction` service function, config `OPERATOR_TOKEN`, and
+`test/web/ui.test.ts` (8 tests). Cumulative: 14 test files, **102 tests**.
+
+**`src/web/auth.ts`** — single-operator session auth.
+**Code:** login presents `OPERATOR_TOKEN`; the session cookie is
+HMAC-SHA256(token, domain label) — stateless across restarts, never the
+token itself; timing-safe compares on both the cookie and the token (length
+pre-check + `timingSafeEqual`); deny-all when the token is unconfigured
+(both `hasValidSession` and `loginMatches`).
+**Logic:** the hook is scoped to the UI routes via a Fastify encapsulated
+plugin — /healthz and the JSON API keep their own contracts (API hardening
+explicitly deferred to T15's exposure work, recorded in the PR).
+**Technical:** the cookie is deterministic and non-expiring — documented MVP
+trade-off; HttpOnly + SameSite=Lax.
+
+**`src/web/forms.ts` + `revisePendingAction`** — edit-before-approve.
+**Code:** per-type editable field specs (create_project fields, lot fields
+with nullable-date clears, per-change newValues for MA amendments, master
+names/emails, status select); form→payload merge coerces by the old value's
+type (numbers stay numbers, empty nullable-dates → null, empty texts →
+removed); `revisePendingAction` re-validates the merged payload through the
+registry schema, re-renders the briefing, and rewrites payload + rendering
+under a FOR UPDATE + status=pending guard.
+**Logic:** the corrected value is what approval applies (the ticket's core
+AC — asserted against the applied project row); decided rows are
+untouchable at every door (edit GET, edit POST, approve, reject all 409 —
+crafted-POST regression tested).
+**Technical:** registry schema validation is the single validation point for
+edits — no parallel form schemas to drift.
+
+**`src/http/routes/web.ts`** — server-rendered pages (no client framework,
+no build chain): /login; project list (with pending counts); project detail
+(fields, lots table, change log with serials + quotes, per-project pending
+actions); approval queue ordered by id ASC — dependencies-first because the
+proposal builders insert in dependency order (honest comment; true
+dependency-graph ordering deferred to later queue polish). Every DB-sourced
+string passes `escapeHtml` (briefings, quotes, descriptions, error pages);
+row reads flow through the service's exported zod parser (`parseActionRow`)
+— the review's four raw `as` casts (one genuinely unsound on the rendering
+jsonb) are gone, and forms.ts uses its own `isRecord` guard.
+
+**Review ledger (#377):** 3 gaps found, 3 fixed (`70b7232b`), 0 open — the
+row casts, the queue-order claim made honest, and the two missing
+regression tests (crafted decisions on decided actions → 409; hostile
+payload markup escaped in the edit form and queue). Segment totals now
+**13 gaps found, 13 fixed, 0 open** across #369/#370/#371/#377.
+
+## Continued verification (T9)
+
+vitest 93 → **102 passed**; `tsc --noEmit` 0 errors; biome
+`--error-on-warnings` clean; PR #377 CI all-green before the squash merge;
+ticket #350 auto-closed. Operational note: the dedicated `prag-db` dev
+container vanished mid-session (docker prune side-effect) — recreated with
+`--restart unless-stopped` and the README recipe unchanged.
+
+## Continued risks & follow-ups (updated)
+
+- The JSON API remains unauthenticated by contract until T15 — the UI is
+  gated, the API is not; do not expose either before T15's hardening.
+- Remaining tickets: T10 (document checklist/sourcing — frontier), T11
+  (email adapter + poller), T12 (docx autofill), T13 (dashboard read
+  models), T14 (LLM resilience), T15 (deploy leg — operator decisions on
+  #341 still open: PO units, mailbox topology, LLM endpoint/key, host,
+  OCR strategy).
