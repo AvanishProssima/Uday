@@ -29,6 +29,9 @@ const EnvSchema = z.object({
   LLM_API_KEY: z.string().default(""),
   LLM_MODEL: z.string().default(""),
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
+  // Single-operator UI auth: the login form must present this token. Empty
+  // means the UI cannot be logged into (deny-all) — set it in production.
+  OPERATOR_TOKEN: z.string().default(""),
 });
 
 const PackageSchema = z.object({ version: z.string() });
@@ -50,6 +53,7 @@ export type PragConfig = {
     model: string;
     timeoutMs: number;
   };
+  operatorToken: string;
   appVersion: string;
 };
 
@@ -72,6 +76,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): PragConfig {
       model: parsed.LLM_MODEL,
       timeoutMs: parsed.LLM_TIMEOUT_MS,
     },
+    operatorToken: parsed.OPERATOR_TOKEN,
     appVersion: pkg.version,
   };
 }
