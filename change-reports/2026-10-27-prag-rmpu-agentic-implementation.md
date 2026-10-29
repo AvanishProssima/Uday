@@ -597,3 +597,62 @@ container vanished mid-session (docker prune side-effect) — recreated with
   models), T14 (LLM resilience), T15 (deploy leg — operator decisions on
   #341 still open: PO units, mailbox topology, LLM endpoint/key, host,
   OCR strategy).
+
+## Continued — 2026-10-27, later still (T10 document requirements)
+
+**Range:** PR #379 (ticket #351 CLOSED) — 3 commits on ws-4/prag-t10-doc-
+requirements: migration 0004 + requirements module + routes + project-page
+UI (2a9e21d6), vitest serialization (d7da3a6d), review fixes (cc643e06).
+Cumulative: 15 test files, **108 tests**.
+
+**`migrations/0004_default_checklists.sql`** — seeds the four operator-made
+document types the problem statement names (Packing List, Offer Letter,
+Internal Test Report, Warranty Certificate) and attaches them as the default
+checklist for EACH machine category via `category_default_documents`. The
+INSERT carries an ON CONFLICT guard matching migration 0003's normalization
+grain exactly (review fix): a deployment that already created a seeded type
+through an approved action skips it instead of aborting the migration.
+
+**`src/requirements/requirements.ts`** — the guarded sourcing state machine.
+**Code:** create (department enforcement for email-sourced requirements at
+service AND DB-CHECK level; lot/type/department existence validated),
+`transitionRequirement` with an `ALLOWED_TRANSITIONS` map — requested →
+sourced → attached, forward-only, attached terminal; conflict errors name
+the allowed next states; transitions link the sourced/attached document
+(COALESCE keeps an existing link when omitted, replaces when explicit).
+**Logic:** `requested → attached` is a deliberate legal skip (commented —
+a superset of the ticket's linear reading); duplicate lot+type requirements
+are a 409 conflict (review fix — was a 500 leaking pg text).
+**Technical:** zod row schema; batched `listRequirementsForLots` (one
+`ANY($1)` query — the review's GEN14 finding replaced the per-lot loop).
+
+**`src/http/routes/{requirements,web}.ts`** — JSON API
+(`/api/lots/:lotId/requirements` GET/POST, `/api/requirements/transition`)
+plus the project page's per-lot requirement tables, add-requirement forms
+(document type / source / department selects) and state-advance buttons on
+session-scoped UI routes; the UI transition route validates toStatus
+strictly (400) instead of coercing garbage (review fix). Missing
+departments ride the approved `create_department` action and become
+selectable immediately after approval (tested end-to-end).
+
+**Test infrastructure:** `vitest.config.ts` sets `fileParallelism: false` —
+fifteen DB-bound suites running in parallel exhausted the dev container's
+connection limit and flaked collections intermittently; serialized files
+gave three consecutive full-suite greens. Fixtures that inserted the now-
+seeded document-type names were renamed (the seeds own those names).
+
+**Review ledger (#379):** 5 gaps found, 5 fixed (`cc643e06`), 0 open.
+Running totals: **18 gaps found, 18 fixed, 0 open.**
+
+## Continued verification (T10)
+
+vitest **108/108** across consecutive full-suite runs; `tsc --noEmit` 0
+errors; biome clean; PR #379 CI all-green before the squash merge; ticket
+#351 auto-closed.
+
+## Continued risks & follow-ups (updated)
+
+- Remaining tickets: T11 (email adapter + poller — frontier), T12 (docx
+  autofill), T13 (dashboard read models), T14 (LLM resilience), T15
+  (deploy leg). Operator decisions on #341 unchanged.
+- The JSON API remains unauthenticated by contract until T15.
