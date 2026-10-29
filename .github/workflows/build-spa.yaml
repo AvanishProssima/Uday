@@ -26,7 +26,7 @@ jobs:
   tsgo:
     # $0 CI (#229 follow-up): WSL2 self-hosted runner (label `wsl2`) — zero
     # billed minutes. Queues while the box is offline.
-    runs-on: [self-hosted, wsl2]
+    runs-on: ${{ github.event_name == 'push' && 'ubuntu-latest' || fromJSON('["self-hosted", "wsl2"]') }}
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
     # (apt mirror, npm registry) runs for hours before failing. 25 hosts a
     # cold first run; healthy wall-clock is ~4 min.
