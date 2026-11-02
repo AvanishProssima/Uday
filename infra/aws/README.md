@@ -1479,8 +1479,9 @@ per use. `TEXT_EXTRACTION_URL` on every consumer family points at tika.
 - **Secrets**: 4 D2-family Secrets Manager JSON shells
   (`prossima-prod-secret-{front,core,oauth,connectors}`) created EMPTY by
   Terraform, plus the single-key `prossima-prod-secret-temporal-datadog`
-  (#84 — the temporal FireLens/DD_API_KEY; populated the same way, the
-  script's `temporal-datadog` family) — no versions in TF,
+  (#84 — the temporal FireLens/DD_API_KEY; its populate family was removed
+  by the Datadog removal #388 and #389 destroys the secret — since then an
+  inert remnant) — no versions in TF,
   so zero secret values ever enter state or plan text. The operator
   populates them once via `scripts/populate_d2_secrets.sh` (reads the
   gitignored `.env*` files + terraform outputs; composes the two `rediss://`
