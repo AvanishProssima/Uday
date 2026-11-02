@@ -35,7 +35,6 @@ import { datadogLogs } from "@datadog/browser-logs";
 import {
   Avatar,
   Beaker02,
-  BookOpen01,
   ChevronDown,
   cn,
   DropdownMenu,
@@ -59,7 +58,6 @@ import {
   Plus,
   Separator,
   Shapes,
-  SlackLogo,
   Star01,
   Terminal,
   User01,
@@ -325,19 +323,6 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
             <DropdownMenuSubTrigger label="Help" icon={Heart} />
             <DropdownMenuPortal>
               <DropdownMenuSubContent>
-                <DropdownMenuLabel label="Learn about Uday" />
-                <DropdownMenuItem
-                  label="Guides & Documentation"
-                  icon={BookOpen01}
-                  href="https://docs.dust.tt"
-                  target="_blank"
-                />
-                <DropdownMenuItem
-                  label="Join the Slack Community"
-                  icon={SlackLogo}
-                  href="https://dust-community.tightknit.community/join"
-                  target="_blank"
-                />
                 <DropdownMenuLabel label="Ask questions" />
                 <DropdownMenuItem
                   label="Ask @help"
@@ -371,13 +356,6 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
               </DropdownMenuSubContent>
             </DropdownMenuPortal>
           </DropdownMenuSub>
-          <DropdownMenuItem
-            label="Academy"
-            icon={BookOpen01}
-            href="https://dust.tt/academy"
-            target="_blank"
-          />
-
           {subscription?.plan.limits.canUseProduct && (
             <>
               <DropdownMenuItem
