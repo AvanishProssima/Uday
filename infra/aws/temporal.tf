@@ -103,16 +103,6 @@ resource "aws_security_group" "temporal_db" {
     security_groups = [aws_security_group.temporal_task.id]
   }
 
-  # DBM (spec #283): the dedicated datadog-agent monitoring task - 5432 only,
-  # no other widening.
-  ingress {
-    description     = "Postgres from the DBM datadog-agent task SG"
-    from_port       = 5432
-    to_port         = 5432
-    protocol        = "tcp"
-    security_groups = [aws_security_group.datadog_agent.id]
-  }
-
   egress {
     description = "All egress (DB does not initiate)"
     from_port   = 0
@@ -317,6 +307,11 @@ resource "aws_cloudwatch_log_group" "temporal" {
 # GEN1 - every other group is a managed aws_cloudwatch_log_group with
 # retention; this one had NONE = unbounded growth, audit O4). 30d matches
 # the C5 posture.
+#
+# INERT since #388: the router that wrote here is gone from the temporal
+# task def. The resource is deliberately KEPT (imported groups must never
+# be destroyed through Terraform); its 30d retention ages the historical
+# firelens/ streams out and nothing new lands.
 import {
   to = aws_cloudwatch_log_group.temporal_firelens
   id = "/ecs/ecs-aws-firelens-sidecar-container"
@@ -332,11 +327,11 @@ resource "aws_cloudwatch_log_group" "temporal_firelens" {
   })
 }
 
-# Datadog API key for the temporal FireLens stack (log shipping + APM
-# agent). ZERO versions in Terraform - the operator populates via
-# scripts/populate_d2_secrets.sh (the temporal-datadog family), same
-# posture as the D2 secret shells: no secret material in TF state text,
-# and the leaked-plaintext era (revisions :3-:6) ends here.
+# INERT REMNANT of the temporal FireLens/Datadog stack (wave 1): nothing
+# reads this secret since #388 reverted the task def; #389 destroys it.
+# ZERO versions in Terraform - the operator populated it via
+# scripts/populate_d2_secrets.sh (the temporal-datadog family; that populate
+# family is removed with the revert).
 resource "aws_secretsmanager_secret" "temporal_datadog" {
   name        = "${local.name_prefix}-secret-temporal-datadog"
   description = "Temporal Datadog API key (JSON, operator-populated via scripts/populate_d2_secrets.sh). Never versioned in Terraform."
@@ -394,28 +389,10 @@ resource "aws_iam_role_policy" "temporal_task_execution" {
         Action = ["secretsmanager:GetSecretValue"]
         Resource = [
           # The RDS-managed master secret (created by aws_db_instance.temporal)
-          # and the FireLens/Datadog key. Scoped to exactly these - not
-          # secretsmanager:* (D7 owns the rest).
+          # only - the temporal-datadog key read is gone with the FireLens
+          # stack (#388) and #389 destroys that secret. Scoped to exactly
+          # this - not secretsmanager:* (D7 owns the rest).
           aws_db_instance.temporal.master_user_secret[0].secret_arn,
-          aws_secretsmanager_secret.temporal_datadog.arn,
-        ]
-      },
-      {
-        # FireLens log_router's OWN awslogs output (the router is a container
-        # too - its stdout ships via plain awslogs to
-        # aws_cloudwatch_log_group.temporal_firelens). Terraform owns the
-        # group, so CreateLogGroup is deliberately absent: the group always
-        # exists at first boot (the 2026-08-20 out-of-band incident needed
-        # it only because the group was unmanaged).
-        Sid    = "WriteFirelensRouterLogs"
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogStream",
-          "logs:PutLogEvents",
-        ]
-        Resource = [
-          aws_cloudwatch_log_group.temporal_firelens.arn,
-          "${aws_cloudwatch_log_group.temporal_firelens.arn}:*",
         ]
       },
     ]
@@ -478,12 +455,6 @@ resource "aws_ecs_task_definition" "temporal" {
         { name = "DBNAME", value = "temporal" },
         { name = "VISIBILITY_DBNAME", value = "temporal_visibility" },
         { name = "ENABLE_ES", value = "false" },
-        # Unified Datadog service tagging (logs + traces correlation).
-        # Values are public metadata; the KEY is the secret below.
-        { name = "DD_ENV", value = "prod" },
-        { name = "DD_SERVICE", value = "temporal" },
-        { name = "DD_VERSION", value = "0.01" },
-        { name = "DD_LOGS_INJECTION", value = "true" },
       ]
 
       # Explicit empty arrays: the ECS API RETURNS these normalized fields
@@ -502,94 +473,14 @@ resource "aws_ecs_task_definition" "temporal" {
         },
       ]
 
-      # FireLens: the app container's stdout/stderr ships to Datadog via
-      # the log_router below (awsfirelens). ${DD_API_KEY} is resolved by
-      # fluent-bit from the ROUTER's environment (its ECS secrets block) -
-      # the key never appears in task-def text (the 2026-08-20 revisions
-      # :3-:6 embedded it in PLAINTEXT here; audit L3/W0-2).
-      logConfiguration = {
-        logDriver = "awsfirelens"
-        options = {
-          Name     = "datadog"
-          Host     = "http-intake.logs.datadoghq.com"
-          TLS      = "on"
-          provider = "ecs"
-          apikey   = "$${DD_API_KEY}"
-        }
-      }
-    },
-
-    # Datadog agent (APM traces; the temporal server emits via the DD_*
-    # envs above). Key via the same Secrets Manager secret - env from ECS
-    # secrets, never plaintext.
-    {
-      name      = "datadog-agent"
-      image     = "public.ecr.aws/datadog/agent:latest"
-      essential = true
-
-      environment = [
-        { name = "ECS_FARGATE", value = "true" },
-        { name = "DD_APM_ENABLED", value = "true" },
-        { name = "DD_SITE", value = "datadoghq.com" },
-      ]
-
-      # Explicit empties - see the temporal container's note (#128).
-      portMappings   = []
-      mountPoints    = []
-      systemControls = []
-      volumesFrom    = []
-
-      secrets = [
-        {
-          name      = "DD_API_KEY"
-          valueFrom = "${aws_secretsmanager_secret.temporal_datadog.arn}:DD_API_KEY::"
-        },
-      ]
-    },
-
-    # FireLens log_router: fluent-bit, configured purely by the FireLens
-    # integration (no custom config file). Its OWN output goes to the
-    # MANAGED firelens group via plain awslogs (non-blocking with a 25MB
-    # buffer, matching the live shape); no awslogs-create-group - the
-    # group is Terraform-guaranteed.
-    {
-      name      = "log_router"
-      image     = "public.ecr.aws/aws-observability/aws-for-fluent-bit:stable"
-      essential = true
-
-      # Runs as root - the live (converged-from-out-of-band) shape; captured
-      # so config matches state (#128).
-      user = "0"
-
-      firelensConfiguration = {
-        type = "fluentbit"
-      }
-
-      # Explicit empties - see the temporal container's note (#128).
-      environment    = []
-      portMappings   = []
-      mountPoints    = []
-      systemControls = []
-      volumesFrom    = []
-
-      # Resolves the ${DD_API_KEY} placeholders in the temporal container's
-      # awsfirelens options above (FireLens secret substitution reads the
-      # ROUTER's env).
-      secrets = [
-        {
-          name      = "DD_API_KEY"
-          valueFrom = "${aws_secretsmanager_secret.temporal_datadog.arn}:DD_API_KEY::"
-        },
-      ]
-
+      # Plain awslogs to the temporal group - the pre-FireLens shape,
+      # restored by the Datadog removal (#388; wave 1 undone).
       logConfiguration = {
         logDriver = "awslogs"
         options = {
-          awslogs-group         = aws_cloudwatch_log_group.temporal_firelens.name
+          awslogs-group         = aws_cloudwatch_log_group.temporal.name
           awslogs-region        = var.region
-          awslogs-stream-prefix = "firelens"
-          mode                  = "non-blocking"
-          max-buffer-size       = "25m"
+          awslogs-stream-prefix = "temporal"
         }
       }
     },
