@@ -151,12 +151,10 @@ locals {
     }
     # D8 remnant: the shared Datadog API key secret. Post-#387 only the
     # datadog-agent stack reads it (the app families' log_routers and tracer
-    # injections are gone); #389 destroys this entry with that stack. Still
-    # populated from the SAME DD_API_KEY source value as the temporal
-    # app containers' tracer activation. Same shell/no-version contract;
-    # populated from the SAME DD_API_KEY source value as the temporal
-    # family's secret (temporal.tf keeps its own - it predates this one;
-    # rotation updates BOTH via one populate run).
+    # injections are gone); #389 destroys this entry with that stack. Same
+    # shell/no-version contract; populated from the SAME DD_API_KEY source
+    # value as the temporal family's secret (temporal.tf keeps its own - it
+    # predates this one; rotation updates BOTH via one populate run).
     datadog = {
       name = "${local.name_prefix}-secret-datadog"
       # DD_API_KEY

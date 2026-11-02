@@ -2359,6 +2359,14 @@ and a real `./tf.sh plan` whose delta is EXACTLY the D7 surface.
 
 ## Phase D8 — Datadog logs (+APM) on every service (`ecs_app.tf`)
 
+> **SUPERSEDED (2026-11-03, #386/#387):** the Datadog integration is being
+> REMOVED — the app families' FireLens wiring is already reverted to plain
+> awslogs (8 of 10 families rolled live; the front pair follows with the
+> Razorpay apply window), and #389 destroys the remaining agent stack.
+> This section is kept as the historical record of what D8 was; the
+> runbook rows below no longer describe the live fleet. The replacement
+> description lands with the removal's docs ticket (#393).
+
 Every D2-family service ships its container stdout/stderr to Datadog via
 FireLens, generalizing the temporal pattern (PR #84) — see the `(4b)` locals
 in `ecs_app.tf`:
