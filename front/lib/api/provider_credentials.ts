@@ -56,6 +56,9 @@ export async function getLlmCredentials(
     OPENAI_API_KEY: env("DUST_MANAGED_OPENAI_API_KEY"),
     GOOGLE_AI_STUDIO_API_KEY: env("DUST_MANAGED_GOOGLE_AI_STUDIO_API_KEY"),
     DEEPSEEK_API_KEY: env("DUST_MANAGED_DEEPSEEK_API_KEY"),
+    // No platform-managed Z.ai key exists: z_ai is BYOK-only by design (the
+    // customer's coding-plan key arrives via the provider-credential row).
+    ZAI_API_KEY: env("DUST_MANAGED_ZAI_API_KEY"),
   };
 
   const DUST_MANAGED_OTHER_PROVIDERS_API_KEYS = {
@@ -168,6 +171,10 @@ function mapOauthCredentialsToLlmCredentials(
         break;
       }
       case "deepseek": {
+        result[PROVIDER_TO_CREDENTIAL_KEY[providerId]] = content.api_key;
+        break;
+      }
+      case "z_ai": {
         result[PROVIDER_TO_CREDENTIAL_KEY[providerId]] = content.api_key;
         break;
       }

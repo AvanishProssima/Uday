@@ -23,6 +23,7 @@ export const MODEL_PROVIDER_IDS = [
   "fireworks",
   "xai",
   "bedrock",
+  "z_ai",
   "noop",
   "auto",
   "auto_fast",
@@ -34,6 +35,7 @@ export const BYOK_MODEL_PROVIDER_IDS = [
   "openai",
   "google_ai_studio",
   "deepseek",
+  "z_ai",
 ] as const satisfies ModelProviderIdType[];
 
 export function getProviderDisplayName(
@@ -56,6 +58,8 @@ export function getProviderDisplayName(
       return "xAI";
     case "bedrock":
       return "Bedrock";
+    case "z_ai":
+      return "Z.ai";
     case "noop":
       return "noop";
     case "auto":

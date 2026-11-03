@@ -52,6 +52,7 @@ describe("getLlmCredentials", () => {
       TEXTSYNTH_API_KEY: "",
       GOOGLE_AI_STUDIO_API_KEY: "",
       DEEPSEEK_API_KEY: "",
+      ZAI_API_KEY: "",
       FIREWORKS_API_KEY: "",
       XAI_API_KEY: "",
       LITELLM_API_KEY: "",
@@ -67,6 +68,7 @@ describe("getLlmCredentials", () => {
 
     await ProviderCredentialFactory.basic(workspace, "openai");
     await ProviderCredentialFactory.basic(workspace, "anthropic");
+    await ProviderCredentialFactory.basic(workspace, "z_ai");
 
     mockGetCredentials.mockImplementation(
       ({ credentialsId }: { credentialsId: string }) => {
@@ -78,6 +80,11 @@ describe("getLlmCredentials", () => {
         if (credentialsId === "cred-anthropic") {
           return new Ok({
             credential: { content: { api_key: "sk-anthropic-test" } },
+          });
+        }
+        if (credentialsId === "cred-z_ai") {
+          return new Ok({
+            credential: { content: { api_key: "sk-zai-test" } },
           });
         }
         throw new Error(`Unexpected credentialsId: ${credentialsId}`);
@@ -92,6 +99,7 @@ describe("getLlmCredentials", () => {
       OPENAI_API_KEY: "sk-openai-test",
       OPENAI_EMBEDDING_API_KEY: "sk-openai-test",
       ANTHROPIC_API_KEY: "sk-anthropic-test",
+      ZAI_API_KEY: "sk-zai-test",
       ...BASE_VARIABLES,
     });
   });

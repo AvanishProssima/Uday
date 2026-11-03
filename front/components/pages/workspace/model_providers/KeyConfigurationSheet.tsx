@@ -23,6 +23,7 @@ const PROVIDER_ID_TO_DOCS_LINK: Record<ByokModelProviderIdType, string> = {
   anthropic: "https://platform.claude.com/docs/en/api/overview",
   google_ai_studio: "https://ai.google.dev/gemini-api/docs/api-key",
   deepseek: "https://api-docs.deepseek.com/",
+  z_ai: "https://docs.z.ai/devpack/overview",
 };
 
 interface ProviderInfoProps {

@@ -95,6 +95,11 @@ const PROVIDER_ID_TO_LAB: Record<ModelProviderIdType, Lab | null> = {
   auto_complex: null,
 
   bedrock: "bedrock",
+
+  // The z_ai lab is shared by the direct Z.ai endpoints (this provider) and
+  // the legacy Fireworks-hosted GLM-5.2 endpoint (attributed to "fireworks"
+  // at the model-config level, where whitelisting actually gates it).
+  z_ai: "z_ai",
 };
 
 const PROVIDER_ID_TO_HOST: Record<ModelProviderIdType, Host | null> = {
@@ -111,6 +116,11 @@ const PROVIDER_ID_TO_HOST: Record<ModelProviderIdType, Host | null> = {
   auto_complex: null,
 
   bedrock: "litellm",
+
+  // Host matching is belt-and-braces for z_ai: every endpoint on this
+  // provider carries the z_ai lab, which the lab filter above already
+  // covers. Becomes the direct host id once the client lands.
+  z_ai: null,
 };
 
 // Whitelisting is keyed on the legacy provider id, which conflates a model's
