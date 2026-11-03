@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Phase D2 - populate the 9 runtime Secrets Manager secrets (ecs_app.tf,
-# + temporal.tf's temporal_datadog).
+# Phase D2 - populate the 8 runtime Secrets Manager secrets (ecs_app.tf).
+# (temporal.tf's temporal_datadog family was removed by the Datadog
+# removal #388; #389 destroys that secret itself.)
 #
 # Reads ONLY gitignored operator files + terraform outputs; NEVER prints a
 # value (dry-run prints key NAMES + sources only); writes each payload to a
@@ -399,13 +400,11 @@ p, m = build("oauth",
 # dynamic per-provider set).
 secrets["oauth"] = (p, m)
 
-p, m = build("temporal-datadog", ["DD_API_KEY"], [])
-secrets["temporal-datadog"] = (p, m)
-
-# D8: the SHARED datadog secret (ecs_app.tf d2_secrets["datadog"]) - the
-# same source value as temporal's, so key rotation stays single-point: ONE
-# DD_API_KEY edit + one script run updates BOTH secrets, then a re-roll of
-# the datadog-carrying services picks it up.
+# D8 remnant: the SHARED datadog secret (ecs_app.tf d2_secrets["datadog"]).
+# Post-#387/#388 only the datadog-agent stack reads it (the temporal-datadog
+# populate family is GONE with the temporal revert; that secret is inert
+# until #389 destroys it). Rotation = ONE DD_API_KEY edit + one script run
+# + a re-roll of the datadog-agent service.
 p, m = build("datadog", ["DD_API_KEY"], [])
 secrets["datadog"] = (p, m)
 
@@ -462,7 +461,7 @@ python3 -c "$PY" || exit 1
 # Matches ${local.name_prefix}-secret-* in ecs_app.tf; overridable via env
 # so a renamed prefix never silently diverges the script from state.
 PREFIX="${D2_SECRET_PREFIX:-prossima-prod-secret}"
-for name in front core oauth connectors temporal-datadog litellm web-session datadog datadog-db; do
+for name in front core oauth connectors litellm web-session datadog datadog-db; do
   COUNT=$(wc -l < "$TMPDIR_D2/manifest-$name.txt")
   echo ""
   echo "== $PREFIX-$name : $COUNT keys =="
