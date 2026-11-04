@@ -1,6 +1,5 @@
 import config from "@app/lib/api/config";
 import type { SandboxImage } from "@app/lib/api/sandbox/image/sandbox_image";
-import { traceSandboxStartupPhase } from "@app/lib/api/sandbox/instrumentation";
 import {
   type RootCommand,
   rootCommand,
@@ -268,22 +267,17 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
     workspaceId: string;
     childLogger: Logger;
   }): Promise<Result<SandboxMountSession, Error>> {
-    const mintResult = await traceSandboxStartupPhase(
-      "s3.mint_session",
-      () =>
-        mintSandboxMountSession({
-          roleArn,
-          bucket: this.bucket,
-          prefixes: [{ prefix: target.s3Prefix, readOnly: target.readOnly }],
-          kmsKeyArn,
-          durationSeconds: this.sessionDurationSeconds,
-          roleSessionName: buildSandboxMountRoleSessionName({
-            workspaceId,
-            target: target.nameTarget,
-          }),
-        }),
-      { mount_point: target.sandboxMountPoint }
-    );
+    const mintResult = await mintSandboxMountSession({
+      roleArn,
+      bucket: this.bucket,
+      prefixes: [{ prefix: target.s3Prefix, readOnly: target.readOnly }],
+      kmsKeyArn,
+      durationSeconds: this.sessionDurationSeconds,
+      roleSessionName: buildSandboxMountRoleSessionName({
+        workspaceId,
+        target: target.nameTarget,
+      }),
+    });
     if (mintResult.isErr()) {
       childLogger.error(
         { err: mintResult.error, mountPoint: target.sandboxMountPoint },
@@ -392,20 +386,15 @@ export class S3SandboxMountAdapter implements SandboxMountAdapter {
       timeoutMs: MOUNT_TIMEOUT_MS,
     };
 
-    const mountResult = await traceSandboxStartupPhase(
-      phase,
-      () =>
-        sandbox.execRoot(
-          auth,
-          buildS3MountCommand({
-            bucket: this.bucket,
-            region,
-            target,
-            targetIndex,
-          }),
-          execOpts
-        ),
-      { mount_point: mountPoint }
+    const mountResult = await sandbox.execRoot(
+      auth,
+      buildS3MountCommand({
+        bucket: this.bucket,
+        region,
+        target,
+        targetIndex,
+      }),
+      execOpts
     );
     if (mountResult.isErr()) {
       childLogger.error(

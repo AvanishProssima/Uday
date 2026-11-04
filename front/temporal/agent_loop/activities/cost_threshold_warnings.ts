@@ -6,13 +6,12 @@ import {
 } from "@app/lib/models/agent/conversation";
 import { RunResource } from "@app/lib/resources/run_resource";
 import { rateLimiter } from "@app/lib/utils/rate_limiter";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 
 import { Op } from "sequelize";
 
 const COST_WARNING_THRESHOLDS_USD = [10, 50, 100] as const;
-const COST_THRESHOLD_CROSSED_METRIC = "agent_loop.cost_threshold_crossed";
+const _COST_THRESHOLD_CROSSED_METRIC = "agent_loop.cost_threshold_crossed";
 const MICRO_USD_PER_USD = 1_000_000;
 const COST_THRESHOLD_LOG_TIMEFRAME_SECONDS = 60 * 60 * 24 * 30;
 export const AGENT_LOOP_COST_HARD_CAP_USD = 100;
@@ -90,11 +89,6 @@ export async function checkCostAndSubagentsThresholds({
         },
         "Agent loop cost threshold crossed"
       );
-
-      getStatsDClient().increment(COST_THRESHOLD_CROSSED_METRIC, 1, [
-        `threshold_usd:${thresholdUsd}`,
-        `workspace_id:${workspace.sId}`,
-      ]);
     }
   }
 

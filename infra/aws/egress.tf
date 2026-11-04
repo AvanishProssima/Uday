@@ -339,9 +339,8 @@ resource "aws_ecs_task_definition" "egress_proxy" {
       systemControls = []
       volumesFrom    = []
 
-      logConfiguration = local.datadog_firelens_log["egress-proxy"]
+      logConfiguration = local.awslogs_app_log["egress-proxy"]
     },
-    local.datadog_log_router["egress-proxy"],
   ])
 
   tags = merge(local.common_tags, {

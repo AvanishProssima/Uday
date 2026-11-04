@@ -1,9 +1,9 @@
 import { getConnectorManager } from "@connectors/connectors";
 import type logger from "@connectors/logger/logger";
 import type { Logger } from "@connectors/logger/logger";
-import { statsDClient } from "@connectors/logger/withlogging";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
 import { WithRetriesError } from "@connectors/types";
+import type { ConnectorProvider } from "@dust-tt/client";
 import type { Context } from "@temporalio/activity";
 import { ApplicationFailure } from "@temporalio/activity";
 import type {
@@ -11,20 +11,17 @@ import type {
   ActivityInboundCallsInterceptor,
   Next,
 } from "@temporalio/worker";
-import type { ConnectorProvider } from "@uday-tt/client";
-import tracer from "dd-trace";
 
 import {
+  DustConnectorWorkflowError,
   ExternalOAuthTokenError,
   ProviderTransientError,
   RemoteDatabaseConnectionNotReadonlyError,
-  UdayConnectorWorkflowError,
   WorkspaceQuotaExceededError,
 } from "./error";
 import { syncFailed } from "./sync_status";
 import { getConnectorId } from "./temporal";
 
-const TRACK_SUCCESSFUL_ACTIVITIES_FOR_CONNECTOR_IDS = [145];
 const TRANSIENT_ERROR_PRE_BACKOFF_RETRY_ATTEMPTS = 19;
 
 function redactErrorForLogs(err: unknown) {
@@ -78,12 +75,6 @@ export class ActivityInboundLogInterceptor
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let error: Error | any = undefined;
     const startTime = new Date();
-    const tags = [
-      `activity_type:${this.context.info.activityType}`,
-      `workflow_type:${this.context.info.workflowType}`,
-      `attempt:${this.context.info.attempt}`,
-      `provider:${this.provider}`,
-    ];
 
     // Extract contextual information for logging.
     const connectorId = await getConnectorId(
@@ -106,7 +97,7 @@ export class ActivityInboundLogInterceptor
     let startToCloseTimeoutLogged = false;
     const startToCloseTimer = setTimeout(() => {
       startToCloseTimeoutLogged = true;
-      const error = new UdayConnectorWorkflowError(
+      const error = new DustConnectorWorkflowError(
         "Activity execution exceeded startToClose timeout (note: the activity might still be running)",
         "workflow_timeout_failure"
       );
@@ -114,7 +105,7 @@ export class ActivityInboundLogInterceptor
       this.logger.error(
         {
           error,
-          udayError: error,
+          dustError: error,
           errorType: error.type,
           durationMs: this.context.info.startToCloseTimeoutMs,
           attempt: this.context.info.attempt,
@@ -124,11 +115,6 @@ export class ActivityInboundLogInterceptor
         },
         "Activity failed"
       );
-
-      statsDClient.increment("activity_failed.count", 1, [
-        ...tags,
-        `error_type:${error.type}`,
-      ]);
     }, this.context.info.startToCloseTimeoutMs);
 
     // We already trigger a monitor after 20 failures, but when the pod crashes (e.g.: OOM or segfault), the attempt never gets logged.
@@ -147,25 +133,9 @@ export class ActivityInboundLogInterceptor
       );
     }
     try {
-      return await tracer.trace(
-        `${this.context.info.workflowType}-${this.context.info.activityType}`,
-        {
-          resource: this.context.info.activityType,
-          type: "temporal-activity",
-        },
-        async (span) => {
-          span?.setTag("attempt", this.context.info.attempt);
-          span?.setTag(
-            "workflow_id",
-            this.context.info.workflowExecution.workflowId
-          );
-          span?.setTag(
-            "workflow_run_id",
-            this.context.info.workflowExecution.runId
-          );
-          return next(input);
-        }
-      );
+      return await (async () => {
+        return next(input);
+      })();
     } catch (err: unknown) {
       error = err;
 
@@ -288,15 +258,15 @@ export class ActivityInboundLogInterceptor
       const durationMs = new Date().getTime() - startTime.getTime();
       if (error && !startToCloseTimeoutLogged) {
         let errorType = "unhandled_internal_activity_error";
-        const isUdayError = error instanceof UdayConnectorWorkflowError;
-        if (isUdayError) {
+        const isDustError = error instanceof DustConnectorWorkflowError;
+        if (isDustError) {
           errorType = error.type;
         }
 
         this.logger.error(
           {
-            error: isUdayError ? error : redactErrorForLogs(error),
-            udayError: isUdayError ? error : undefined,
+            error: isDustError ? error : redactErrorForLogs(error),
+            dustError: isDustError ? error : undefined,
             error_stack: error?.stack,
             errorType,
             durationMs,
@@ -307,20 +277,6 @@ export class ActivityInboundLogInterceptor
           },
           "Activity failed"
         );
-
-        tags.push(`error_type:${errorType}`);
-        statsDClient.increment("activity_failed.count", 1, tags);
-      } else {
-        if (
-          connectorId &&
-          TRACK_SUCCESSFUL_ACTIVITIES_FOR_CONNECTOR_IDS.includes(connectorId)
-        ) {
-          statsDClient.increment("activities_success_for_connector.count", 1, [
-            ...tags,
-            `connector_id:${connectorId}`,
-          ]);
-        }
-        statsDClient.increment("activities_success.count", 1, tags);
       }
     }
   }

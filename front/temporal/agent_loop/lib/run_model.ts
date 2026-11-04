@@ -47,7 +47,6 @@ import { systemPromptToText } from "@app/lib/api/llm/types/options";
 import { DEFAULT_MCP_TOOL_RETRY_POLICY } from "@app/lib/api/mcp";
 import { getLlmCredentials } from "@app/lib/api/provider_credentials";
 import { type Authenticator, getFeatureFlags } from "@app/lib/auth";
-import type { DurationRecorder } from "@app/lib/duration_recorder";
 import {
   AgentMessageContentParser,
   getDelimitersConfiguration,
@@ -66,12 +65,10 @@ import { constructProjectContext } from "@app/lib/resources/skill/code_defined/g
 import { SkillResource } from "@app/lib/resources/skill/skill_resource";
 import { generateRandomModelSId } from "@app/lib/resources/string_ids_server";
 import logger from "@app/logger/logger";
-import tracer from "@app/logger/tracer";
 import {
   updateAgentMessageDBAndMemory,
   updateResourceAndPublishEvent,
 } from "@app/temporal/agent_loop/activities/common";
-import { METRICS } from "@app/temporal/agent_loop/activities/instrumentation";
 import { RUN_MODEL_MAX_RETRIES } from "@app/temporal/agent_loop/config";
 import { getOutputFromLLMStream } from "@app/temporal/agent_loop/lib/get_output_from_llm";
 import { sliceConversationForAgentMessage } from "@app/temporal/agent_loop/lib/loop_utils";
@@ -363,14 +360,12 @@ export async function runModel(
     runIds,
     step,
     functionCallStepContentIds,
-    durationRecorder,
     activityTimeoutDeadlineMs,
   }: {
     runAgentData: AgentLoopExecutionData;
     runIds: string[];
     step: number;
     functionCallStepContentIds: Record<string, ModelId>;
-    durationRecorder: DurationRecorder;
     activityTimeoutDeadlineMs: number;
   }
 ): Promise<{
@@ -658,20 +653,17 @@ export async function runModel(
   const modelConversationRes = await startActiveObservation(
     "render-conversation",
     () =>
-      tracer.trace("renderConversationForModel", async () =>
-        renderConversationForModel(auth, {
-          conversation,
-          model: modelConfig,
-          prompt: promptText,
-          tools,
-          allowedTokenCount:
-            modelConfig.contextSize - modelConfig.generationTokensCount,
-          agentConfiguration,
-          leadingMessages,
-          enabledSkills,
-          metricsCaller: "agent_loop",
-        })
-      )
+      renderConversationForModel(auth, {
+        conversation,
+        model: modelConfig,
+        prompt: promptText,
+        tools,
+        allowedTokenCount:
+          modelConfig.contextSize - modelConfig.generationTokensCount,
+        agentConfiguration,
+        leadingMessages,
+        enabledSkills,
+      })
   );
 
   if (modelConversationRes.isErr()) {
@@ -842,8 +834,6 @@ export async function runModel(
       step,
     });
   }
-
-  durationRecorder.record(METRICS.TIME_TO_PROVIDER_CALL);
 
   const getOutputFromActionResponse = await getOutputFromLLMStream(auth, {
     modelConversationRes,

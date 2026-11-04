@@ -29,7 +29,6 @@ import {
   syncSucceeded,
 } from "@connectors/lib/sync_status";
 import logger from "@connectors/logger/logger";
-import { statsDClient } from "@connectors/logger/withlogging";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
 import { WebCrawlerConfigurationResource } from "@connectors/resources/webcrawler_resource";
 import type { ModelId } from "@connectors/types";
@@ -617,12 +616,6 @@ export async function firecrawlCrawlPage(
       url: sourceUrl,
     },
     "Successfully processed crawl page"
-  );
-
-  statsDClient.increment("connectors_webcrawler_crawls.count", 1);
-  statsDClient.increment(
-    "connectors_webcrawler_crawls_bytes.count",
-    extracted.length
   );
 
   Context.current().heartbeat({

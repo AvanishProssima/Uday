@@ -17,9 +17,7 @@ const mocks = vi.hoisted(() => ({
   getConnectorManager: vi.fn(),
   info: vi.fn(),
   pauseAndStop: vi.fn(),
-  statsDIncrement: vi.fn(),
   syncFailed: vi.fn(),
-  trace: vi.fn(),
 }));
 
 vi.mock("@connectors/connectors", () => ({
@@ -43,21 +41,9 @@ vi.mock("@connectors/logger/logger", () => ({
   },
 }));
 
-vi.mock("@connectors/logger/withlogging", () => ({
-  statsDClient: {
-    increment: mocks.statsDIncrement,
-  },
-}));
-
 vi.mock("@connectors/resources/connector_resource", () => ({
   ConnectorResource: {
     fetchById: mocks.fetchById,
-  },
-}));
-
-vi.mock("dd-trace", () => ({
-  default: {
-    trace: mocks.trace,
   },
 }));
 
@@ -123,11 +109,6 @@ describe("ActivityInboundLogInterceptor", () => {
     mocks.getConnectorManager.mockReturnValue({
       pauseAndStop: mocks.pauseAndStop,
     });
-    mocks.trace.mockImplementation((_name, _options, next) =>
-      next({
-        setTag: vi.fn(),
-      })
-    );
   });
 
   it("marks Snowflake read-only failures and pauses the connector", async () => {

@@ -4,7 +4,6 @@ import type { AgentMCPActionResource } from "@app/lib/resources/agent_mcp_action
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
 import { getTemporalClientForAgentNamespace } from "@app/lib/temporal";
 import logger from "@app/logger/logger";
-import { logAgentLoopStart } from "@app/temporal/agent_loop/activities/instrumentation";
 import {
   makeAgentLoopWorkflowId,
   makeCompactionWorkflowId,
@@ -47,7 +46,6 @@ export async function launchAgentLoopWorkflow({
   const conversationId = agentLoopArgs.conversationId;
   const agentMessageId = agentLoopArgs.agentMessageId;
 
-  logAgentLoopStart();
   // Clear action required in conversation - the loop will put them back if needed.
   await ConversationResource.clearActionRequired(auth, conversationId);
 

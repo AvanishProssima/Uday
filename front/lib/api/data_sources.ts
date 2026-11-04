@@ -16,8 +16,8 @@ import type { Authenticator } from "@app/lib/auth";
 import { CONNECTOR_CONFIGURATIONS } from "@app/lib/connector_providers";
 import { MAX_NODE_TITLE_LENGTH } from "@app/lib/content_nodes_constants";
 import { isRemoteDatabase } from "@app/lib/data_sources";
-import { UdayError } from "@app/lib/error";
-import { getUdayDataSourcesBucket } from "@app/lib/file_storage";
+import { DustError } from "@app/lib/error";
+import { getDustDataSourcesBucket } from "@app/lib/file_storage";
 import { isGCSNotFoundError } from "@app/lib/file_storage/types";
 import { executeWithLock } from "@app/lib/lock";
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
@@ -32,7 +32,6 @@ import { cacheWithRedis } from "@app/lib/utils/cache";
 import { withTransaction } from "@app/lib/utils/sql_utils";
 import { cleanTimestamp } from "@app/lib/utils/timestamps";
 import logger from "@app/logger/logger";
-import tracer from "@app/logger/tracer";
 import { launchScrubDataSourceWorkflow } from "@app/poke/temporal/client";
 import type { FrontDataSourceDocumentSectionType } from "@app/types/api/public/data_sources";
 import type { ConversationWithoutContentType } from "@app/types/assistant/conversation";
@@ -72,7 +71,7 @@ import type {
   DataSourceSearchQuery,
   DataSourceSearchResponseType,
   // biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
-} from "@uday-tt/client";
+} from "@dust-tt/client";
 import assert from "assert";
 import type { Transaction } from "sequelize";
 import { ConversationResource } from "../resources/conversation_resource";
@@ -272,18 +271,18 @@ export async function hardDeleteDataSource(
   // Delete all files in the data source's bucket.
   //
   // The GCS object key for a data source document is
-  // `{udayAPIProjectId}/{dataSourceInternalId}/{documentIdHash}/{version}.json`. The trailing
+  // `{dustAPIProjectId}/{dataSourceInternalId}/{documentIdHash}/{version}.json`. The trailing
   // slash on the prefix is REQUIRED: GCS matches `prefix` as a raw byte string, not by path
-  // segment, so a bare `udayAPIProjectId` (e.g. "1134") also matches every sibling project whose
+  // segment, so a bare `dustAPIProjectId` (e.g. "1134") also matches every sibling project whose
   // id merely starts with the same digits (e.g. "11340", "1134276"), deleting unrelated data
   // sources' files across other workspaces. Projects map 1-1 to data sources, so scoping the
-  // prefix to `{udayAPIProjectId}/` deletes exactly this data source's files and nothing else.
-  const { udayAPIProjectId } = dataSource;
-  const prefix = `${udayAPIProjectId}/`;
+  // prefix to `{dustAPIProjectId}/` deletes exactly this data source's files and nothing else.
+  const { dustAPIProjectId } = dataSource;
+  const prefix = `${dustAPIProjectId}/`;
 
   let files;
 
-  const dataSourcesBucket = getUdayDataSourcesBucket();
+  const dataSourcesBucket = getDustDataSourcesBucket();
 
   do {
     files = await dataSourcesBucket.getFiles({
@@ -313,7 +312,7 @@ export async function hardDeleteDataSource(
                   {
                     path: f.name,
                     dataSourceId: dataSource.sId,
-                    udayAPIProjectId,
+                    dustAPIProjectId,
                   },
                   "File not found during deletion, skipping"
                 );
@@ -381,32 +380,20 @@ export async function hardDeleteDataSource(
 
   // Delete the data source from core.
   const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
-  const coreDeleteRes = await tracer.trace(
-    "data_sources.hard_delete_data_source",
-    { resource: dataSource.connectorProvider ?? "managed-none" },
-    async (span) => {
-      span?.setTag("workspace.id", auth.workspace()?.sId ?? "unknown");
-      span?.setTag("data_source.s_id", dataSource.sId);
-      span?.setTag(
-        "data_source.connector_provider",
-        dataSource.connectorProvider ?? "none"
-      );
-      span?.setTag("core.project_id", udayAPIProjectId);
-      span?.setTag("core.data_source_id", dataSource.udayAPIDataSourceId);
-      return coreAPI.deleteDataSource({
-        projectId: udayAPIProjectId,
-        dataSourceId: dataSource.udayAPIDataSourceId,
-        caller: "data-sources-api-hard-delete",
-      });
-    }
-  );
+  const coreDeleteRes = await (async () => {
+    return coreAPI.deleteDataSource({
+      projectId: dustAPIProjectId,
+      dataSourceId: dataSource.dustAPIDataSourceId,
+      caller: "data-sources-api-hard-delete",
+    });
+  })();
   if (coreDeleteRes.isErr()) {
     // Same as above we proceed with the deletion if the data source is not found in core. Otherwise
     // we throw as this is unexpected.
     if (
       !isCoreDataSourceNotFoundError(
         coreDeleteRes.error,
-        dataSource.udayAPIDataSourceId
+        dataSource.dustAPIDataSourceId
       )
     ) {
       throw new Error(
@@ -523,7 +510,7 @@ export async function upsertDocument({
 
       data_source: CoreAPIDataSource;
     },
-    UdayError
+    DustError
   >
 > {
   // enforcing validation on the parents and parent_id
@@ -535,7 +522,7 @@ export async function upsertDocument({
   // parents must comply to the invariant parents[0] === document_id
   if (documentParents[0] !== documentId) {
     return new Err(
-      new UdayError(
+      new DustError(
         "invalid_parents",
         "Invalid request body, parents[0] and document_id should be equal"
       )
@@ -547,7 +534,7 @@ export async function upsertDocument({
     documentParents[1] !== documentParentId
   ) {
     return new Err(
-      new UdayError(
+      new DustError(
         "invalid_parent_id",
         "Invalid request body, parents[1] and parent_id should be equal"
       )
@@ -557,7 +544,7 @@ export async function upsertDocument({
   // Enforce a max size on the title: since these will be synced in ES we don't support arbitrarily large titles.
   if (title && title.length > MAX_NODE_TITLE_LENGTH) {
     return new Err(
-      new UdayError(
+      new DustError(
         "title_too_long",
         `Invalid title: title too long (max ${MAX_NODE_TITLE_LENGTH} characters).`
       )
@@ -571,7 +558,7 @@ export async function upsertDocument({
 
     if (!isSourceUrlValid) {
       return new Err(
-        new UdayError(
+        new DustError(
           "invalid_url",
           "Invalid request body, `source_url` if provided must be a valid URL."
         )
@@ -605,7 +592,7 @@ export async function upsertDocument({
 
   if (!generatedSection) {
     return new Err(
-      new UdayError(
+      new DustError(
         "text_or_section_required",
         "Invalid request body, `text` or `section` must be provided."
       )
@@ -623,7 +610,7 @@ export async function upsertDocument({
     fullText.length > 1024 * 1024 * plan.limits.dataSources.documents.sizeMb
   ) {
     return new Err(
-      new UdayError(
+      new DustError(
         "data_source_quota_error",
         `Data sources document upload size is limited to ` +
           `${plan.limits.dataSources.documents.sizeMb}MB on your current plan. ` +
@@ -642,17 +629,17 @@ export async function upsertDocument({
       "Failed to get LLM credentials to upsert document"
     );
     return new Err(
-      new UdayError(
+      new DustError(
         "invalid_request_error",
         MISSING_EMBEDDING_API_KEY_ERROR_MESSAGE
       )
     );
   }
 
-  // Create document with the Uday internal API.
+  // Create document with the Dust internal API.
   const upsertRes = await coreAPI.upsertDataSourceDocument({
-    projectId: dataSource.udayAPIProjectId,
-    dataSourceId: dataSource.udayAPIDataSourceId,
+    projectId: dataSource.dustAPIProjectId,
+    dataSourceId: dataSource.dustAPIDataSourceId,
     documentId,
     tags: nonNullTags,
     parentId: documentParentId,
@@ -668,7 +655,7 @@ export async function upsertDocument({
 
   if (upsertRes.isErr()) {
     return new Err(
-      new UdayError(
+      new DustError(
         "core_api_error",
         "There was an error upserting the document."
       )
@@ -691,7 +678,7 @@ export async function handleDataSourceSearch({
 }): Promise<
   Result<
     DataSourceSearchResponseType,
-    Omit<UdayError, "code"> & { code: "data_source_error" }
+    Omit<DustError, "code"> & { code: "data_source_error" }
   >
 > {
   let credentials: LLMCredentialsType;
@@ -703,7 +690,7 @@ export async function handleDataSourceSearch({
       "Failed to get LLM credentials to search data source"
     );
     return new Err(
-      new UdayError(
+      new DustError(
         "data_source_error",
         MISSING_EMBEDDING_API_KEY_ERROR_MESSAGE
       )
@@ -712,8 +699,8 @@ export async function handleDataSourceSearch({
 
   const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
   const data = await coreAPI.searchDataSource(
-    dataSource.udayAPIProjectId,
-    dataSource.udayAPIDataSourceId,
+    dataSource.dustAPIProjectId,
+    dataSource.dustAPIDataSourceId,
     {
       query: searchQuery.query,
       topK: searchQuery.top_k,
@@ -749,7 +736,7 @@ export async function handleDataSourceSearch({
 
   if (data.isErr()) {
     return new Err({
-      name: "uday_error",
+      name: "dust_error",
       code: "data_source_error",
       message: data.error.message,
     });
@@ -807,7 +794,7 @@ export async function upsertTable({
     | {
         table: CoreAPITable;
       },
-    UdayError
+    DustError
   >
 > {
   const owner = auth.getNonNullableWorkspace();
@@ -815,7 +802,7 @@ export async function upsertTable({
   const { name, description, fileId, truncate, async } = params;
   if (!fileId && truncate) {
     return new Err({
-      name: "uday_error",
+      name: "dust_error",
       code: "missing_csv",
       message: "Cannot truncate a table without providing a CSV.",
     });
@@ -828,7 +815,7 @@ export async function upsertTable({
   // parents must comply to the invariant parents[0] === document_id
   if (tableParents[0] !== tableId) {
     return new Err({
-      name: "uday_error",
+      name: "dust_error",
       code: "invalid_parents",
       message: "Invalid parents: parents[0] and table_id should be equal",
     });
@@ -840,7 +827,7 @@ export async function upsertTable({
     tableParents[1] !== tableParentId
   ) {
     return new Err({
-      name: "uday_error",
+      name: "dust_error",
       code: "invalid_parent_id",
       message: "Invalid parents: parents[1] and parent_id should be equal",
     });
@@ -849,7 +836,7 @@ export async function upsertTable({
   // Enforce a max size on the title: since these will be synced in ES we don't support arbitrarily large titles.
   if (params.title && params.title.length > MAX_NODE_TITLE_LENGTH) {
     return new Err({
-      name: "uday_error",
+      name: "dust_error",
       code: "title_too_long",
       message:
         "Invalid title:" +
@@ -885,7 +872,7 @@ export async function upsertTable({
 
     if (!isSourceUrlValid) {
       return new Err({
-        name: "uday_error",
+        name: "dust_error",
         code: "invalid_url",
         message:
           "Invalid request: `source_url` if provided must be a valid URL",
@@ -899,8 +886,8 @@ export async function upsertTable({
   if (fileId) {
     const file = await FileResource.fetchById(auth, fileId);
     if (!file) {
-      return new Err<UdayError>({
-        name: "uday_error",
+      return new Err<DustError>({
+        name: "dust_error",
         code: "file_not_found",
         message:
           "The file associated with the fileId you provided was not found",
@@ -910,15 +897,15 @@ export async function upsertTable({
 
     const { bucket, path } = file.getContentBucketAndPath(auth);
     const schemaRes = await coreAPI.tableValidateCSVContent({
-      projectId: dataSource.udayAPIProjectId,
-      dataSourceId: dataSource.udayAPIDataSourceId,
+      projectId: dataSource.dustAPIProjectId,
+      dataSourceId: dataSource.dustAPIDataSourceId,
       bucket,
       bucketCSVPath: path,
     });
     if (schemaRes.isErr()) {
       if (schemaRes.error.code === "invalid_csv_content") {
         return new Err({
-          name: "uday_error",
+          name: "dust_error",
           code: "invalid_csv_content",
           message: schemaRes.error.message,
         });
@@ -933,7 +920,7 @@ export async function upsertTable({
           "Error validating CSV content"
         );
         return new Err({
-          name: "uday_error",
+          name: "dust_error",
           code: "internal_error",
           message: schemaRes.error.message,
         });
@@ -941,7 +928,7 @@ export async function upsertTable({
     }
     if (!params.allowEmptySchema && schemaRes.value.schema.length === 0) {
       return new Err({
-        name: "uday_error",
+        name: "dust_error",
         code: "invalid_csv_content",
         message: "Invalid CSV content, skipping",
       });
@@ -980,7 +967,7 @@ export async function upsertTable({
       );
 
       return new Err({
-        name: "uday_error",
+        name: "dust_error",
         code: "data_source_error",
         message:
           "There was an error enqueueing the table for asynchronous upsert.",
@@ -1013,7 +1000,7 @@ export async function upsertTable({
   if (tableRes.isErr()) {
     if (tableRes.error.type === "internal_server_error") {
       return new Err({
-        name: "uday_error",
+        name: "dust_error",
         code: "internal_error",
         message: tableRes.error.message,
       });
@@ -1021,7 +1008,7 @@ export async function upsertTable({
 
     if (tableRes.error.type === "invalid_request_error") {
       return new Err({
-        name: "uday_error",
+        name: "dust_error",
         code: "invalid_csv_and_file",
         message: "Invalid request body: " + tableRes.error.message,
       });
@@ -1029,7 +1016,7 @@ export async function upsertTable({
 
     if (tableRes.error.type === "not_found_error") {
       return new Err({
-        name: "uday_error",
+        name: "dust_error",
         code: tableRes.error.notFoundError.type,
         message: tableRes.error.notFoundError.message,
       });
@@ -1061,16 +1048,16 @@ export async function createDataSourceFolder(
 ) {
   const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
 
-  // Create folder with the Uday internal API.
+  // Create folder with the Dust internal API.
   const upsertRes = await coreAPI.upsertDataSourceFolder({
-    dataSourceId: dataSource.udayAPIDataSourceId,
+    dataSourceId: dataSource.dustAPIDataSourceId,
     folderId,
     mimeType,
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
     parentId: parentId || null,
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
     parents: parents || [folderId],
-    projectId: dataSource.udayAPIProjectId,
+    projectId: dataSource.dustAPIProjectId,
     providerVisibility: "public",
     sourceUrl,
     timestamp: Date.now(),
@@ -1084,7 +1071,7 @@ export async function createDataSourceFolder(
   return new Ok(upsertRes.value);
 }
 
-type DataSourceCreationError = Omit<UdayError, "code"> & {
+type DataSourceCreationError = Omit<DustError, "code"> & {
   code: "invalid_request_error" | "plan_limit_error" | "internal_server_error";
   dataSourceError?: CoreAPIError;
 };
@@ -1112,14 +1099,14 @@ export async function createDataSourceWithoutProvider(
 ): Promise<Result<DataSourceViewResource, DataSourceCreationError>> {
   if (name.startsWith("managed-")) {
     return new Err({
-      name: "uday_error",
+      name: "dust_error",
       code: "invalid_request_error",
       message: "The data source name cannot start with `managed-`.",
     });
   }
   if (!isDataSourceNameValid(name)) {
     return new Err({
-      name: "uday_error",
+      name: "dust_error",
       code: "invalid_request_error",
       message: "Data source names cannot be empty.",
     });
@@ -1145,7 +1132,7 @@ export async function createDataSourceWithoutProvider(
         dataSources.length >= plan.limits.dataSources.count
       ) {
         return new Err({
-          name: "uday_error",
+          name: "dust_error",
           code: "plan_limit_error",
           message: "Your plan does not allow you to create more data sources.",
         });
@@ -1153,7 +1140,7 @@ export async function createDataSourceWithoutProvider(
 
       if (dataSources.some((ds) => ds.name === name)) {
         return new Err({
-          name: "uday_error",
+          name: "dust_error",
           code: "invalid_request_error",
           message: "Data source with that name already exist.",
         });
@@ -1164,13 +1151,13 @@ export async function createDataSourceWithoutProvider(
       const embedderConfig = EMBEDDING_CONFIGS[dataSourceEmbedder];
       const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
 
-      const udayProject = await coreAPI.createProject();
-      if (udayProject.isErr()) {
+      const dustProject = await coreAPI.createProject();
+      if (dustProject.isErr()) {
         return new Err({
-          name: "uday_error",
+          name: "dust_error",
           code: "internal_server_error",
           message: "Failed to create internal project for the data source.",
-          dataSourceError: udayProject.error,
+          dataSourceError: dustProject.error,
         });
       }
 
@@ -1183,15 +1170,15 @@ export async function createDataSourceWithoutProvider(
           "Failed to get LLM credentials to create data source"
         );
         return new Err(
-          new UdayError(
+          new DustError(
             "invalid_request_error",
             MISSING_EMBEDDING_API_KEY_ERROR_MESSAGE
           )
         );
       }
 
-      const udayDataSource = await coreAPI.createDataSource({
-        projectId: udayProject.value.project.project_id.toString(),
+      const dustDataSource = await coreAPI.createDataSource({
+        projectId: dustProject.value.project.project_id.toString(),
         config: {
           qdrant_config: {
             cluster: DEFAULT_QDRANT_CLUSTER,
@@ -1210,12 +1197,12 @@ export async function createDataSourceWithoutProvider(
         name,
       });
 
-      if (udayDataSource.isErr()) {
+      if (dustDataSource.isErr()) {
         return new Err({
-          name: "uday_error",
+          name: "dust_error",
           code: "internal_server_error",
           message: "Failed to create the data source.",
-          dataSourceError: udayDataSource.error,
+          dataSourceError: dustDataSource.error,
         });
       }
 
@@ -1224,9 +1211,9 @@ export async function createDataSourceWithoutProvider(
           {
             name,
             description,
-            udayAPIProjectId: udayProject.value.project.project_id.toString(),
-            udayAPIDataSourceId:
-              udayDataSource.value.data_source.data_source_id,
+            dustAPIProjectId: dustProject.value.project.project_id.toString(),
+            dustAPIDataSourceId:
+              dustDataSource.value.data_source.data_source_id,
             workspaceId: owner.id,
             assistantDefaultSelected: false,
             conversationId: conversation?.id,
@@ -1263,7 +1250,7 @@ async function getOrCreateConversationDataSource(
 ): Promise<
   Result<
     DataSourceResource,
-    Omit<UdayError, "code"> & {
+    Omit<DustError, "code"> & {
       code: "internal_server_error" | "invalid_request_error";
     }
   >
@@ -1275,7 +1262,7 @@ async function getOrCreateConversationDataSource(
     async (): Promise<
       Result<
         DataSourceResource,
-        Omit<UdayError, "code"> & {
+        Omit<DustError, "code"> & {
           code: "internal_server_error" | "invalid_request_error";
         }
       >
@@ -1304,7 +1291,7 @@ async function getOrCreateConversationDataSource(
 
         if (r.isErr()) {
           return new Err({
-            name: "uday_error",
+            name: "dust_error",
             code: "internal_server_error",
             message: `Failed to create datasource : ${r.error}`,
           });
@@ -1337,7 +1324,7 @@ export async function getOrCreateConversationDataSourceFromFile(
 ): Promise<
   Result<
     DataSourceResource,
-    Omit<UdayError, "code"> & {
+    Omit<DustError, "code"> & {
       code: "internal_server_error" | "invalid_request_error";
     }
   >
@@ -1346,7 +1333,7 @@ export async function getOrCreateConversationDataSourceFromFile(
   const metadataResult = validateFileMetadataForConversation(file);
   if (metadataResult.isErr()) {
     return new Err({
-      name: "uday_error",
+      name: "dust_error",
       code: "invalid_request_error",
       message: metadataResult.error.message,
     });
@@ -1358,7 +1345,7 @@ export async function getOrCreateConversationDataSourceFromFile(
   );
   if (cRes.isErr()) {
     return new Err({
-      name: "uday_error",
+      name: "dust_error",
       code: "internal_server_error",
       message: `Failed to fetch conversation.`,
     });
@@ -1485,9 +1472,9 @@ export async function computeDataSourceStatistics(
   const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
 
   return coreAPI.getDataSourceStats(
-    dataSources.map(({ udayAPIProjectId, udayAPIDataSourceId }) => ({
-      project_id: parseInt(udayAPIProjectId),
-      data_source_id: udayAPIDataSourceId,
+    dataSources.map(({ dustAPIProjectId, dustAPIDataSourceId }) => ({
+      project_id: parseInt(dustAPIProjectId),
+      data_source_id: dustAPIDataSourceId,
     }))
   );
 }

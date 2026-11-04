@@ -62,7 +62,7 @@ export interface Check {
 // a false negative here, so we match explicit placeholder vocabulary and the
 // documented `local-placeholder` stub.
 const PLACEHOLDER_PATTERN =
-  /placeholder|local-placeholder|^stub$|^changeme$|^your[-_]|^xxx+$|^todo$|^replace[-_]?me$|^dummy$|^example$|^test[-_]?key$/i;
+  /placeholder|local-placeholder|^stub$|^changeme$|^your[-_]|^xxx+$|^todo$|^replace[-_]?me$|^dummy$|^example$|^test[-_]?key$|^rzp_test/i;
 
 // Real secrets, tokens, JWT signing keys, and connection URIs are all well
 // over this length. A "secret" shorter than this is almost certainly a stub.
@@ -521,16 +521,22 @@ function buildChecks(): Check[] {
       probe: () => void config.getSendgridApiKey(),
     },
     {
-      envVar: "STRIPE_SECRET_KEY",
+      envVar: "RAZORPAY_KEY_ID",
       critical: false,
       rejectPlaceholderValue: true,
-      probe: () => void config.getStripeSecretKey(),
+      probe: () => void config.getRazorpayKeyId(),
     },
     {
-      envVar: "STRIPE_SECRET_WEBHOOK_KEY",
+      envVar: "RAZORPAY_KEY_SECRET",
       critical: false,
       rejectPlaceholderValue: true,
-      probe: () => void config.getStripeSecretWebhookKey(),
+      probe: () => void config.getRazorpayKeySecret(),
+    },
+    {
+      envVar: "RAZORPAY_WEBHOOK_SECRET",
+      critical: false,
+      rejectPlaceholderValue: true,
+      probe: () => void config.getRazorpayWebhookSecret(),
     },
     {
       envVar: "NOVU_SECRET_KEY",

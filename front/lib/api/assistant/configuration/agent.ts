@@ -56,7 +56,6 @@ import { WakeUpResource } from "@app/lib/resources/wakeup_resource";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import { withTransaction } from "@app/lib/utils/sql_utils";
 import logger from "@app/logger/logger";
-import { tracer } from "@app/logger/tracer";
 import type {
   AgentConfigurationScope,
   AgentConfigurationType,
@@ -314,7 +313,7 @@ export async function getAgentConfigurations<V extends AgentFetchVariant>(
 ): Promise<
   V extends "full" ? AgentConfigurationType[] : LightAgentConfigurationType[]
 > {
-  return tracer.trace("getAgentConfigurations", async () => {
+  return (async () => {
     const owner = auth.workspace();
     if (!owner) {
       throw new Error("Unexpected `auth` without `workspace`.");
@@ -358,7 +357,7 @@ export async function getAgentConfigurations<V extends AgentFetchVariant>(
     return agents as V extends "full"
       ? AgentConfigurationType[]
       : LightAgentConfigurationType[];
-  });
+  })();
 }
 
 /**
@@ -383,7 +382,7 @@ export async function getAgentConfiguration<V extends AgentFetchVariant>(
   | (V extends "light" ? LightAgentConfigurationType : AgentConfigurationType)
   | null
 > {
-  return tracer.trace("getAgentConfiguration", async () => {
+  return (async () => {
     if (agentVersion !== undefined && !isGlobalAgentId(agentId)) {
       const [agent] = await getAgentConfigurationsWithVersion(
         auth,
@@ -410,7 +409,7 @@ export async function getAgentConfiguration<V extends AgentFetchVariant>(
         ? LightAgentConfigurationType
         : AgentConfigurationType) || null
     );
-  });
+  })();
 }
 
 export type AgentLabel = {

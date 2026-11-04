@@ -171,6 +171,15 @@ const config = {
   getStripeSecretWebhookKey: (): string => {
     return EnvironmentConfig.getEnvVariable("STRIPE_SECRET_WEBHOOK_KEY");
   },
+  getRazorpayKeyId: (): string => {
+    return EnvironmentConfig.getEnvVariable("RAZORPAY_KEY_ID");
+  },
+  getRazorpayKeySecret: (): string => {
+    return EnvironmentConfig.getEnvVariable("RAZORPAY_KEY_SECRET");
+  },
+  getRazorpayWebhookSecret: (): string => {
+    return EnvironmentConfig.getEnvVariable("RAZORPAY_WEBHOOK_SECRET");
+  },
   // Twilio (workspace verification - OTP).
   getTwilioAccountSid: (): string => {
     return EnvironmentConfig.getEnvVariable("TWILIO_ACCOUNT_SID");
@@ -517,12 +526,6 @@ const config = {
   getOptionalWorkerMetricsOtelUrl: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("WORKER_METRICS_OTEL_URL");
   },
-  // dd-trace initializes its exporters (agent on localhost:8125 by default)
-  // even without an API key — pure per-process overhead in environments
-  // without a Datadog agent. tracer.ts noops unless a key is present.
-  getOptionalDatadogApiKey: (): string | undefined => {
-    return EnvironmentConfig.getOptionalEnvVariable("DD_API_KEY");
-  },
   getApolloApiKey: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable("APOLLO_API_KEY");
   },
@@ -669,10 +672,6 @@ const config = {
   getTemporalMtlsDisabled: (): boolean => {
     return EnvironmentConfig.getOptionalEnvVariable("TEMPORAL_MTLS") === "off";
   },
-  // Deployment component name. Set via DD_SERVICE in helm values per deployment.
-  getServiceName: (): string | undefined => {
-    return EnvironmentConfig.getOptionalEnvVariable("DD_SERVICE");
-  },
   // Email.
   getEmailWebhookSecret: (): string => {
     return EnvironmentConfig.getEnvVariable("EMAIL_WEBHOOK_SECRET");
@@ -729,9 +728,6 @@ const config = {
       throw new Error("E2B_SANDBOX_LIFETIME_MS must be a positive integer");
     }
     return lifetime;
-  },
-  getDatadogApiKey: (): string | undefined => {
-    return EnvironmentConfig.getOptionalEnvVariable("DD_API_KEY");
   },
   getSandboxDevFrontHostName: (): string | undefined => {
     return EnvironmentConfig.getOptionalEnvVariable(

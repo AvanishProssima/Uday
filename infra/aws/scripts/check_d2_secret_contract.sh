@@ -20,8 +20,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TF_FILE="$SCRIPT_DIR/../ecs_app.tf"
-# temporal.tf carries the one pre-d2-map family (temporal_datadog); its
-# valueFrom refs must be contracted alongside ecs_app.tf.
+# temporal.tf is scanned for standalone-secret valueFrom refs (its
+# temporal_datadog family was removed by the Datadog removal #388; the
+# scan stays so any future standalone secret is contracted too).
 TF_FILE_2="$SCRIPT_DIR/../temporal.tf"
 # datadog_agent.tf (spec #283) carries the DBM family's task-def secrets
 # refs (the datadog-db keys).
@@ -49,7 +50,7 @@ for m in re.finditer(
     r'aws_secretsmanager_secret\.d2\["([\w-]+)"\]\.arn\}:([A-Z0-9_]+)::', tf
 ):
     tf_refs.setdefault(m.group(1), set()).add(m.group(2))
-# Standalone secret resources (e.g. temporal.tf's temporal_datadog, whose
+# Standalone secret resources outside the d2 map (whose
 # name matches the populate family with - vs _): normalize underscores so
 # those families are contracted too instead of silently invisible.
 for m in re.finditer(

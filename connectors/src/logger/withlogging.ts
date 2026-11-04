@@ -4,9 +4,6 @@ import type {
   WithConnectorsAPIErrorReponse,
 } from "@connectors/types";
 import type { Request, Response } from "express";
-import StatsD from "hot-shots";
-
-export const statsDClient = new StatsD();
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const withLogging = (handler: any) => {
@@ -29,15 +26,6 @@ export const withLogging = (handler: any) => {
         "Unhandled API Error"
       );
 
-      const tags = [
-        `method:${req.method}`,
-        // `url:${req.url}`,
-        `status_code:500`,
-        `error_type:unhandled_internal_server_error`,
-      ];
-
-      statsDClient.increment("api_errors.count", 1, tags);
-
       // For webhooks, we often have already sent a response.
       if (!res.headersSent) {
         res.status(500).json({
@@ -54,16 +42,6 @@ export const withLogging = (handler: any) => {
     }
 
     const elapsed = new Date().getTime() - now.getTime();
-
-    const tags = [
-      `method:${req.method}`,
-      // Removed due to high cardinality
-      // `url:${req.url}`,
-      `status_code:${res.statusCode}`,
-    ];
-
-    statsDClient.increment("requests.count", 1, tags);
-    statsDClient.distribution("requests.duration.distribution", elapsed, tags);
 
     logger.info(
       {
@@ -95,15 +73,6 @@ export function apiError<T>(
     },
     "API Error"
   );
-
-  const tags = [
-    `method:${req.method}`,
-    // `url:${req.url}`,
-    `status_code:${res.statusCode}`,
-    `error_type:${apiError.api_error.type}`,
-  ];
-
-  statsDClient.increment("api_errors.count", 1, tags);
 
   res.status(apiError.status_code).json({
     error: apiError.api_error,

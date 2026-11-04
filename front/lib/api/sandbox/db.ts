@@ -2,10 +2,6 @@ import config from "@app/lib/api/config";
 import { getPodStateBasePath } from "@app/lib/api/files/mount_path";
 import type { SandboxImage } from "@app/lib/api/sandbox/image/sandbox_image";
 import {
-  recordPodStateHealth,
-  traceSandboxStartupPhase,
-} from "@app/lib/api/sandbox/instrumentation";
-import {
   buildLitestreamAwsConfigContent,
   buildLitestreamAwsConfigStageCommand,
   buildLitestreamConfigStageCommand,
@@ -44,7 +40,7 @@ import { normalizeError } from "@app/types/shared/utils/error_utils";
 
 /**
  * Pod state runtime plumbing: SQLite databases under /pod-state/databases,
- * continuously replicated by a litestream daemon (running as uday-state).
+ * continuously replicated by a litestream daemon (running as dust-state).
  *
  * TWO replica arms, discriminated by the sandbox image's `s3_pod_state`
  * capability (E5, #25) — never by `s3fuse`, which 1.11.0 already carried
@@ -54,7 +50,7 @@ import { normalizeError } from "@app/types/shared/utils/error_utils";
  *    GCS prefix at /pod-state/replica (static /etc/litestream.yml baked at
  *    image build). Unchanged behavior, byte-for-byte.
  *  - S3 arm (capability present): front stages the litestream session
- *    (credential_process shared-config under /run/uday-litestream-state) and
+ *    (credential_process shared-config under /run/dust-litestream-state) and
  *    rewrites /etc/litestream.yml with the NATIVE s3 replica — no FUSE mount
  *    in the durability path (the E0 held-write-fd lesson: a litestream
  *    writing through a FUSE replica loses buffered data when the daemon's
@@ -94,12 +90,12 @@ export const POD_STATE_REPLICA_DIR = "/pod-state/replica";
 /** In-sandbox mount point of the state replica gcsfuse mount. */
 export const POD_STATE_REPLICA_MOUNT_POINT = POD_STATE_REPLICA_DIR;
 /** System user running the litestream daemon and owning the replica mount. */
-export const POD_STATE_USER = "uday-state";
+export const POD_STATE_USER = "dust-state";
 
 const LITESTREAM_BIN = "/opt/bin/litestream";
 const LITESTREAM_UNIT_NAME = "litestream";
 // Short by necessity: unix socket paths are capped around 104 chars. Created
-// by the unit's RuntimeDirectory=litestream as uday-state; enabled by
+// by the unit's RuntimeDirectory=litestream as dust-state; enabled by
 // /etc/litestream.yml (the GCS arm's baked config, or the S3 arm's
 // front-staged one — both declare this same socket path).
 const LITESTREAM_SOCKET_PATH = "/run/litestream/litestream.sock";
@@ -178,8 +174,8 @@ export function isFuseStatfsMagic(statOutput: string): boolean {
 }
 
 /**
- * Run a command as uday-state. Everything touching the replica mount must run
- * as uday-state: the mount has no allow_other, so even root is denied by the
+ * Run a command as dust-state. Everything touching the replica mount must run
+ * as dust-state: the mount has no allow_other, so even root is denied by the
  * FUSE layer.
  */
 function asPodStateUser(
@@ -201,7 +197,7 @@ function asPodStateUser(
 }
 
 /**
- * Run a command as uday-state with the credential-selection environment
+ * Run a command as dust-state with the credential-selection environment
  * riding ARGV (runuser strips the environment — the E2 replica-mount
  * precedent). Only PATHS ride argv: the staged shared config points at the
  * credential file, so no secret material ever appears in the command.
@@ -212,11 +208,11 @@ function asPodStateUserEnv(
 ): RootCommand {
   // Composed on asPodStateUser (the same runuser wrapper): the env pieces
   // are the command, the real executable its first argument. AWS_CA_BUNDLE
-  // is STRIPPED deliberately: /etc/environment ships the uday egress trust
+  // is STRIPPED deliberately: /etc/environment ships the dust egress trust
   // bundle and runuser's pam_env applies it to this session, but
   // litestream's aws-sdk-go-v2 cannot inject a CA bundle into its custom
   // HTTP client (no WithTransporter — v0.5.13) and dies in LoadDefaultConfig.
-  // uday-state egress is direct (the nftables ruleset scopes uid 1003), so
+  // dust-state egress is direct (the nftables ruleset scopes uid 1003), so
   // the system roots suffice — and the systemd daemon never sees the var
   // (no PAM), which is why uploads work without it.
   return asPodStateUser("/usr/bin/env", [
@@ -300,12 +296,9 @@ async function setupPodStateOnColdStartGcs(
     workspaceId: auth.getNonNullableWorkspace().sId,
   });
 
-  return traceSandboxStartupPhase("pod_state_setup", async () => {
-    // 1. Enumerate replicated databases (as uday-state, through the mount).
-    const namesResult = await traceSandboxStartupPhase(
-      "pod_state.enumerate",
-      () => listReplicaDatabases(auth, sandbox)
-    );
+  return (async () => {
+    // 1. Enumerate replicated databases (as dust-state, through the mount).
+    const namesResult = await listReplicaDatabases(auth, sandbox);
     if (namesResult.isErr()) {
       childLogger.error(
         { err: namesResult.error },
@@ -322,11 +315,7 @@ async function setupPodStateOnColdStartGcs(
     const restoreResults = await concurrentExecutor(
       names,
       async (name) => {
-        const restoreResult = await traceSandboxStartupPhase(
-          "pod_state.restore_db",
-          () => restorePodDatabase(auth, sandbox, name),
-          { database: name }
-        );
+        const restoreResult = await restorePodDatabase(auth, sandbox, name);
         if (restoreResult.isErr()) {
           childLogger.error(
             { err: restoreResult.error, database: name },
@@ -348,10 +337,7 @@ async function setupPodStateOnColdStartGcs(
     // watcher discovers the restored files and any database created later.
     // Awaited: a sandbox whose replication never started must not become
     // ready.
-    const startResult = await traceSandboxStartupPhase(
-      "pod_state.start_daemon",
-      () => startLitestreamDaemon(auth, sandbox)
-    );
+    const startResult = await startLitestreamDaemon(auth, sandbox);
     if (startResult.isErr()) {
       childLogger.error(
         { err: startResult.error },
@@ -365,7 +351,7 @@ async function setupPodStateOnColdStartGcs(
       "Pod state cold start: restore complete, litestream started"
     );
     return new Ok(undefined);
-  });
+  })();
 }
 
 /**
@@ -383,19 +369,15 @@ async function setupPodStateOnColdStartS3(
     workspaceId: auth.getNonNullableWorkspace().sId,
   });
 
-  return traceSandboxStartupPhase("pod_state_setup", async () => {
+  return (async () => {
     // 1. Stage the litestream session (credential_process shared config under
-    // the uday-state root) — restore and daemon both consume it.
-    const stageResult = await traceSandboxStartupPhase(
-      "pod_state.stage_session",
-      () =>
-        mintAndStageLitestreamSession({
-          auth,
-          sandbox,
-          podId: opts.podId,
-          childLogger,
-        })
-    );
+    // the dust-state root) — restore and daemon both consume it.
+    const stageResult = await mintAndStageLitestreamSession({
+      auth,
+      sandbox,
+      podId: opts.podId,
+      childLogger,
+    });
     if (stageResult.isErr()) {
       childLogger.error(
         { err: stageResult.error },
@@ -425,16 +407,12 @@ async function setupPodStateOnColdStartS3(
     // to) ∪ the in-sandbox replica dir (the GCS-mount fallback source for
     // pre-E5 pods; an absent mount yields an empty list, never an error —
     // the image always creates the directory).
-    const namesResult = await traceSandboxStartupPhase(
-      "pod_state.enumerate",
-      () =>
-        listS3ArmReplicaDatabases({
-          auth,
-          sandbox,
-          workspaceId: auth.getNonNullableWorkspace().sId,
-          podId: opts.podId,
-        })
-    );
+    const namesResult = await listS3ArmReplicaDatabases({
+      auth,
+      sandbox,
+      workspaceId: auth.getNonNullableWorkspace().sId,
+      podId: opts.podId,
+    });
     if (namesResult.isErr()) {
       childLogger.error(
         { err: namesResult.error },
@@ -450,19 +428,14 @@ async function setupPodStateOnColdStartS3(
     const restoreResults = await concurrentExecutor(
       names,
       async (name) => {
-        const restoreResult = await traceSandboxStartupPhase(
-          "pod_state.restore_db",
-          () =>
-            restorePodDatabaseS3({
-              auth,
-              sandbox,
-              name,
-              podId: opts.podId,
-              fileNames,
-              childLogger,
-            }),
-          { database: name }
-        );
+        const restoreResult = await restorePodDatabaseS3({
+          auth,
+          sandbox,
+          name,
+          podId: opts.podId,
+          fileNames,
+          childLogger,
+        });
         if (restoreResult.isErr()) {
           childLogger.error(
             { err: restoreResult.error, database: name },
@@ -483,10 +456,7 @@ async function setupPodStateOnColdStartS3(
     // enabled at boot, so a sandbox that never reaches this step never
     // replicates against a missing config). Awaited: a sandbox whose
     // replication never started must not become ready.
-    const startResult = await traceSandboxStartupPhase(
-      "pod_state.start_daemon",
-      () => startLitestreamDaemon(auth, sandbox)
-    );
+    const startResult = await startLitestreamDaemon(auth, sandbox);
     if (startResult.isErr()) {
       childLogger.error(
         { err: startResult.error },
@@ -500,13 +470,13 @@ async function setupPodStateOnColdStartS3(
       "Pod state cold start (S3): restore complete, litestream started"
     );
     return new Ok(undefined);
-  });
+  })();
 }
 
 /**
  * Mint one pod-state litestream session (the E1 builder, prefix-scoped to
  * the pod's state prefix) and stage it as a credential_process shared config
- * under the uday-state staging root. The payload rides stdin — never argv,
+ * under the dust-state staging root. The payload rides stdin — never argv,
  * logs, or traces.
  */
 async function mintAndStageLitestreamSession({
@@ -534,33 +504,29 @@ async function mintAndStageLitestreamSession({
   const kmsKeyArn = config.getOptionalSandboxStorageKmsKeyArn();
   if (kmsKeyArn === undefined) {
     childLogger.warn(
-      "UDAY_SANDBOX_STORAGE_KMS_KEY_ARN is unset: the pod-state litestream session cannot write to the SSE-KMS private-uploads bucket (every PutObject dies in the policy intersection — E1 battery lesson). Reads and lists still work."
+      "DUST_SANDBOX_STORAGE_KMS_KEY_ARN is unset: the pod-state litestream session cannot write to the SSE-KMS private-uploads bucket (every PutObject dies in the policy intersection — E1 battery lesson). Reads and lists still work."
     );
   }
 
-  const mintResult = await traceSandboxStartupPhase(
-    "pod_state.mint_session",
-    () =>
-      mintSandboxMountSession({
-        roleArn: roleArnResult.value,
-        bucket: fileStorageConfig.getPrivateUploadsBucket(),
-        prefixes: [
-          {
-            prefix: getPodStatePrefix({ workspaceId, podId }),
-            readOnly: false,
-          },
-        ],
-        kmsKeyArn,
-        // Host-side battery knob (chained-principal 3600s cap, E1 lesson);
-        // unset in production → the token module's 12h default.
-        durationSeconds: config.getOptionalSandboxSessionDurationSeconds(),
-        roleSessionName: buildSandboxMountRoleSessionName({
-          workspaceId,
-          target: { kind: "pod_state", id: podId },
-          purpose: "sbxls3",
-        }),
-      })
-  );
+  const mintResult = await mintSandboxMountSession({
+    roleArn: roleArnResult.value,
+    bucket: fileStorageConfig.getPrivateUploadsBucket(),
+    prefixes: [
+      {
+        prefix: getPodStatePrefix({ workspaceId, podId }),
+        readOnly: false,
+      },
+    ],
+    kmsKeyArn,
+    // Host-side battery knob (chained-principal 3600s cap, E1 lesson);
+    // unset in production → the token module's 12h default.
+    durationSeconds: config.getOptionalSandboxSessionDurationSeconds(),
+    roleSessionName: buildSandboxMountRoleSessionName({
+      workspaceId,
+      target: { kind: "pod_state", id: podId },
+      purpose: "sbxls3",
+    }),
+  });
   if (mintResult.isErr()) {
     return mintResult;
   }
@@ -591,7 +557,7 @@ async function mintAndStageLitestreamSession({
   return new Ok(undefined);
 }
 
-/** Rewrite /etc/litestream.yml with the native s3 replica (uday-state-readable 0600). */
+/** Rewrite /etc/litestream.yml with the native s3 replica (dust-state-readable 0600). */
 async function stageLitestreamS3Config({
   auth,
   sandbox,
@@ -915,7 +881,7 @@ async function restorePodDatabaseS3({
 /**
  * Integrity gate + finalize shared by both restore arms: quick_check, chmod
  * 660 (the restored file must be writable by group `agent` — function code
- * runs as agent-proxied — as well as by uday-state; the databases dir is
+ * runs as agent-proxied — as well as by dust-state; the databases dir is
  * setgid so the group is already `agent`), atomic same-filesystem rename.
  */
 async function verifyAndFinalizeRestore({
@@ -1028,7 +994,7 @@ async function restorePodDatabase(
   };
 
   // Restore into a temp file in the SAME directory so the final rename is an
-  // atomic same-filesystem move. Runs as uday-state (replica mount access).
+  // atomic same-filesystem move. Runs as dust-state (replica mount access).
   // -if-replica-exists tolerates a replica directory with no restorable
   // backup (e.g. a crash during the very first LTX upload leaving only a
   // stray .tmp object): litestream then exits 0 WITHOUT writing the output
@@ -1115,7 +1081,6 @@ function triagePreSleepFailure(
   if (failure.error instanceof SandboxNotFoundError) {
     return new Ok(undefined);
   }
-  recordPodStateHealth("failure", ctx);
   childLogger.error({ err: failure.error }, message);
   return failure;
 }
@@ -1278,7 +1243,6 @@ export async function ensurePodStateHealthOnSleep(
       if (failure instanceof SandboxNotFoundError) {
         return new Ok(undefined);
       }
-      recordPodStateHealth("failure", ctx);
       childLogger.error(
         { err: failure, database: name },
         "Pod state pre-sleep: litestream sync failed — restarting daemon, not pausing"
@@ -1286,7 +1250,7 @@ export async function ensurePodStateHealthOnSleep(
       // Best-effort recovery; the reaper retries the whole check on its next
       // cycle (status stays `running`). The config the daemon re-reads on
       // start is the GCS arm's baked one, or the S3 arm's last front-staged
-      // one (in /etc; the staged credentials in /run/uday-litestream-state
+      // one (in /etc; the staged credentials in /run/dust-litestream-state
       // survive a plain restart with it) — and the directory watcher
       // re-discovers every live database on start, so a plain restart
       // recovers the full managed set on BOTH arms.
@@ -1299,8 +1263,6 @@ export async function ensurePodStateHealthOnSleep(
     }
   }
 
-  recordPodStateHealth("success", ctx);
-
   return new Ok(undefined);
 }
 
@@ -1308,7 +1270,7 @@ async function checkReplicaMountLiveness(
   auth: Authenticator,
   sandbox: SandboxResource
 ): Promise<Result<void, Error>> {
-  // As uday-state: without allow_other the FUSE layer denies every other uid,
+  // As dust-state: without allow_other the FUSE layer denies every other uid,
   // including root. `stat -f -c %t` prints the statfs filesystem magic.
   const result = await sandbox.execRoot(
     auth,

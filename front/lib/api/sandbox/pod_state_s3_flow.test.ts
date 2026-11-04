@@ -51,21 +51,6 @@ vi.mock("@app/lib/api/config", () => ({
   },
 }));
 
-const { mockRecordPodStateHealth } = vi.hoisted(() => ({
-  mockRecordPodStateHealth: vi.fn(),
-}));
-
-vi.mock(import("@app/lib/api/sandbox/instrumentation"), (importOriginal) =>
-  importOriginal().then((actual) => ({
-    ...actual,
-    recordPodStateHealth: mockRecordPodStateHealth,
-    traceSandboxStartupPhase: async <T>(
-      _phase: string,
-      fn: () => Promise<T>
-    ): Promise<T> => fn(),
-  }))
-);
-
 vi.mock("@app/logger/logger", () => ({
   default: Object.assign(
     () => ({
@@ -388,10 +373,6 @@ describe("pod-state S3 arm flow (E5)", () => {
     });
 
     expect(result.isErr()).toBe(true);
-    expect(mockRecordPodStateHealth).toHaveBeenCalledWith(
-      "failure",
-      expect.objectContaining({ workspaceId: "ws1" })
-    );
     const calls = renderedCalls(sandbox);
     // No sync ran against an un-refreshed daemon.
     expect(calls.some((c) => c.includes("sync -wait"))).toBe(false);

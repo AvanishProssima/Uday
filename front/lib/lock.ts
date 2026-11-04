@@ -1,5 +1,4 @@
 import { getRedisStreamClient, type RedisClientType } from "@app/lib/api/redis";
-import tracer from "@app/logger/tracer";
 
 // Distributed lock implementation using Redis
 // Returns the lock value if the lock is acquired, that can be used to unlock, otherwise undefined.
@@ -53,12 +52,7 @@ const WAIT_BETWEEN_RETRIES = 100;
 export const executeWithLock = async <T>(
   lockName: string,
   callback: () => Promise<T>,
-  timeoutMs: number = 30_000,
-  // Opt-in: when set, the acquisition wait (only) is wrapped in a
-  // `lock.acquire` APM span with this resource, so contention/wait time is
-  // visible separately from the time spent holding the lock. Off by default so
-  // existing callers are unchanged and we don't span every lock app-wide.
-  { traceAcquireResource }: { traceAcquireResource?: string } = {}
+  timeoutMs: number = 30_000
 ): Promise<T> => {
   const client = await getRedisStreamClient({ origin: "lock" });
 
@@ -77,13 +71,7 @@ export const executeWithLock = async <T>(
     return acquired;
   };
 
-  const lockValue = traceAcquireResource
-    ? await tracer.trace(
-        "lock.acquire",
-        { resource: traceAcquireResource },
-        acquire
-      )
-    : await acquire();
+  const lockValue = await acquire();
 
   if (!lockValue) {
     throw new Error(`Lock acquisition timed out for ${lockName}`);

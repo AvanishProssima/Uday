@@ -1,4 +1,3 @@
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 
 interface ToolSearchLogContext {
@@ -27,11 +26,6 @@ export function logToolSearchRequest({
     { ...logFields, toolName, ...details },
     `${providerName} tool search query`
   );
-
-  getStatsDClient().increment("llm_tool_search.requests", 1, [
-    `tool_name:${toolName}`,
-    ...tags,
-  ]);
 }
 
 export function logToolSearchResults({

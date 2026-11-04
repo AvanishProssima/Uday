@@ -114,7 +114,6 @@ import { Context, heartbeat } from "@temporalio/activity";
 // biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
 import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import assert from "assert";
-import tracer from "dd-trace";
 import EventEmitter from "events";
 import type { JSONSchema7 as JSONSchema } from "json-schema";
 
@@ -521,37 +520,32 @@ export async function* tryCallMCPTool(
     );
 
     // Alias needed: `mcpClient` is declared with `let`, so TypeScript won't
-    // narrow it as non-null inside the async closure passed to tracer.trace().
+    // narrow it as non-null inside the async closure below.
     const client = mcpClient;
 
     // Start the tool call in parallel.
-    const toolPromise = tracer.trace(
-      "mcp.tool.call",
-      { resource: toolConfiguration.originalName },
-      async () =>
-        // Hand the SDK a throwaway per-call signal instead of `abortSignal`.
-        // The SDK attaches an `abort` listener it never removes; `abortSignal`
-        // is composed with the pod-lifetime shutdown signal, so that listener
-        // would pin the tool result until the pod dies.
-        runToolCallWithDetachedSignal(abortSignal, (signal) =>
-          client.callTool(
-            {
-              name: toolConfiguration.originalName,
-              arguments: inputs,
-              _meta: {
-                ...toolConfiguration.meta,
-                progressToken,
-              },
+    const toolPromise = // Hand the SDK a throwaway per-call signal instead of `abortSignal`.
+      // The SDK attaches an `abort` listener it never removes; `abortSignal`
+      // is composed with the pod-lifetime shutdown signal, so that listener
+      // would pin the tool result until the pod dies.
+      runToolCallWithDetachedSignal(abortSignal, (signal) =>
+        client.callTool(
+          {
+            name: toolConfiguration.originalName,
+            arguments: inputs,
+            _meta: {
+              ...toolConfiguration.meta,
+              progressToken,
             },
-            CallToolResultSchema,
-            {
-              timeout:
-                toolConfiguration.timeoutMs ?? DEFAULT_MCP_REQUEST_TIMEOUT_MS,
-              signal,
-            }
-          )
+          },
+          CallToolResultSchema,
+          {
+            timeout:
+              toolConfiguration.timeoutMs ?? DEFAULT_MCP_REQUEST_TIMEOUT_MS,
+            signal,
+          }
         )
-    );
+      );
 
     // Read from notificationStream and yield events until the tool is done.
     let toolDone = false;

@@ -1,5 +1,4 @@
 import { getRedisStreamClient } from "@app/lib/api/redis";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import type {
   MaxAwuCreditsTimeframeType,
   MaxMessagesTimeframeType,
@@ -34,7 +33,7 @@ export async function rateLimiter({
 }: RateLimiterArgs): Promise<number> {
   const now = new Date();
   const redisKey = makeRateLimiterKey(key);
-  const tags: string[] = [];
+  const _tags: string[] = [];
 
   if (!Number.isInteger(incrementBy) || incrementBy <= 0) {
     throw new Error("incrementBy must be a positive integer.");
@@ -93,20 +92,13 @@ export async function rateLimiter({
       ],
     })) as number;
 
-    const totalTimeMs = new Date().getTime() - now.getTime();
-    getStatsDClient().distribution(
-      "ratelimiter.latency.distribution",
-      totalTimeMs,
-      tags
-    );
+    const _totalTimeMs = new Date().getTime() - now.getTime();
 
     if (remaining <= 0) {
-      getStatsDClient().increment("ratelimiter.exceeded.count", 1, tags);
     }
 
     return remaining;
   } catch (e) {
-    getStatsDClient().increment("ratelimiter.error.count", 1, tags);
     logger.error(
       {
         key,
@@ -176,9 +168,6 @@ export async function addRateLimiterCount({
       arguments: [windowMs.toString(), incrementBy.toString(), ...values],
     });
   } catch (e) {
-    getStatsDClient().increment("ratelimiter.error.count", 1, [
-      "operation:add",
-    ]);
     logger.error({ key, incrementBy, error: e }, "addRateLimiterCount error");
   }
 }

@@ -14,7 +14,6 @@ import {
   TriggerResource,
 } from "@app/lib/resources/trigger_resource";
 import { describeScheduleConfig } from "@app/lib/utils/schedule_description";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 import { isUserMessageType } from "@app/types/assistant/conversation";
 import type { ScheduleTriggerType } from "@app/types/assistant/triggers";
@@ -143,11 +142,6 @@ export function createSchedulesManagementTools(
         throw err;
       }
 
-      getStatsDClient().increment("tools.schedules_management.created", 1, [
-        `workspace_id:${owner.sId}`,
-        `agent_id:${agentConfiguration.sId}`,
-      ]);
-
       const trigger = result.value.toJSON();
       if (!isScheduleTrigger(trigger)) {
         return new Err(new MCPError("Unexpected trigger type"));
@@ -176,7 +170,7 @@ export function createSchedulesManagementTools(
         "AgentLoopRunContext expected"
       );
 
-      const owner = auth.getNonNullableWorkspace();
+      const _owner = auth.getNonNullableWorkspace();
       const userId = auth.getNonNullableUser().id;
 
       const { agentConfiguration } = toolContext.runContext;
@@ -192,11 +186,6 @@ export function createSchedulesManagementTools(
           new MCPError("Error while fetching schedules for this agent")
         );
       }
-
-      getStatsDClient().increment("tools.schedules_management.listed", 1, [
-        `workspace_id:${owner.sId}`,
-        `agent_id:${agentConfiguration.sId}`,
-      ]);
 
       const schedules = schedulesResult.value
         .map((s) => s.toJSON())
@@ -246,7 +235,7 @@ export function createSchedulesManagementTools(
         "AgentLoopRunContext expected"
       );
 
-      const owner = auth.getNonNullableWorkspace();
+      const _owner = auth.getNonNullableWorkspace();
       const userId = auth.getNonNullableUser().id;
 
       const { agentConfiguration } = toolContext.runContext;
@@ -274,11 +263,6 @@ export function createSchedulesManagementTools(
           new MCPError(`Failed to disable schedule: ${result.error.message}`)
         );
       }
-
-      getStatsDClient().increment("tools.schedules_management.disabled", 1, [
-        `workspace_id:${owner.sId}`,
-        `agent_id:${agentConfiguration.sId}`,
-      ]);
 
       return new Ok([
         {

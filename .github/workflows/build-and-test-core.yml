@@ -10,11 +10,13 @@ on:
     paths:
       - "core/**"
       - ".github/workflows/build-and-test-core.yml"
+      - ".github/actions/cleanup-ci-containers/**"
   push:
     branches: [main]
     paths:
       - "core/**"
       - ".github/workflows/build-and-test-core.yml"
+      - ".github/actions/cleanup-ci-containers/**"
   workflow_dispatch:
 
 permissions:
@@ -36,9 +38,13 @@ jobs:
     # init_db + cargo test), so an unlabeled PR push runs nothing here.
     # Measured: ≈ 26 billed min/run.
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
+    # Hosted again (operator call 2026-11-04): the wsl2 runner is stood
+    # down for now — billed minutes, but nothing queues behind one box.
     runs-on: ubuntu-latest
-    # Circuit breaker: GHA default is 360 min.
-    timeout-minutes: 45
+    # Circuit breaker: GHA default is 360 min. 120 hosts the cold local
+    # first build (v8/sentencepiece/aws-lc from scratch, no hosted-runner
+    # preinstalled toolchains); steady-state hosted was ~26 min.
+    timeout-minutes: 120
     # JOB-level build profile: every step shares ONE fingerprint. The
     # SIGBUS/no-space class (2026-08-25, 3 rounds) was aggravated by the
     # env living on the Test step only: `cargo run --bin init_db` (Setup
@@ -51,6 +57,12 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
       CARGO_INCREMENTAL: "0"
+      # sentencepiece-sys 0.11.3's bundled C++ uses uint32_t without
+      # including <cstdint>; GCC >= 13 (the WSL2 runner ships 15.2) dropped
+      # the transitive include the hosted runners' older GCC still carried —
+      # 'uint32_t does not name a type'. Force-include cstdint for every C++
+      # translation unit; additive-only, a no-op on older GCC.
+      CXXFLAGS: "-include cstdint"
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -60,6 +72,10 @@ jobs:
         # uses (dotnet, android, ghc, hhvm). The core target dir (v8 +
         # sentencepiece + jemalloc + the aws smithy family) needs the room -
         # the third no-space failure left <1GB free with tests still passing.
+        # HOSTED ONLY: the self-hosted WSL2 box has none of these preinstalls
+        # (nothing to free), and `sudo rm -rf` against system dirs on the
+        # operator's persistent machine is never acceptable CI hygiene.
+        if: runner.environment == 'github-hosted'
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h / | tail -1
@@ -139,3 +155,8 @@ jobs:
           OAUTH_ENCRYPTION_KEY: ${{ secrets.TEST_OAUTH_ENCRYPTION_KEY }}
           OAUTH_SLACK_CLIENT_ID: "test_slack_client_id"
           OAUTH_SLACK_CLIENT_SECRET: "test_slack_client_secret"
+
+      # Rationale + fail-closed contract live in the action (single source).
+      - name: Cleanup CI service containers
+        if: always()
+        uses: ./.github/actions/cleanup-ci-containers

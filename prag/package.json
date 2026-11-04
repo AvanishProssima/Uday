@@ -1,0 +1,37 @@
+{
+  "name": "prag",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prag RMPU — PO-to-Project agentic system (spec #341)",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=.env dist/main.js",
+    "migrate": "tsx --env-file-if-exists=.env src/scripts/migrate.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@fastify/multipart": "^10.1.6",
+    "fastify": "^5.3.0",
+    "pdf-parse": "^2.4.5",
+    "pg": "^8.23.1",
+    "pino": "^9.7.0",
+    "zod": "^4.1.0",
+    "zod-validation-error": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "form-data": "^4.0.6",
+    "pdf-lib": "^1.17.1",
+    "tsx": "^4.19.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

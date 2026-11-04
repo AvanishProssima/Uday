@@ -1,7 +1,5 @@
-import config from "@app/lib/api/config";
 import { FRONT_DB_SSL, SequelizeWithComments } from "@app/lib/api/database";
 import { dbConfig } from "@app/lib/resources/storage/config";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import { isDevelopment } from "@app/types/shared/env";
 import assert from "assert";
 import type { Sequelize } from "sequelize";
@@ -11,8 +9,6 @@ import type { Sequelize } from "sequelize";
 // The doc recommends doing this : https://github.com/brianc/node-pg-types?tab=readme-ov-file#use
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const types = require("pg").types;
-
-const acquireAttempts = new WeakMap<object, number>();
 
 const { DB_LOGGING_ENABLED = false } = process.env;
 
@@ -49,46 +45,14 @@ types.setTypeParser(INT8_ARRAY_OID, (val: string) =>
   parseBigIntegerArray(val).map(parseBigIntToSafeNumber)
 );
 
-// Sequelize-pool exposes these getters at runtime but Sequelize's type
-// definitions do not surface them on `connectionManager.pool`.
-declare module "sequelize/types/dialects/abstract/connection-manager" {
-  interface ConnectionManager {
-    pool: {
-      available: number;
-      size: number;
-      using: number;
-      waiting: number;
-    };
-  }
-}
-
-function reportPoolMetrics(
-  sequelize: SequelizeWithComments,
-  tags: string[]
-): void {
-  const { pool } = sequelize.connectionManager;
-  if (!pool) {
-    return;
-  }
-
-  getStatsDClient().gauge("sequelize.pool.size", pool.size, tags);
-  getStatsDClient().gauge("sequelize.pool.available", pool.available, tags);
-  getStatsDClient().gauge("sequelize.pool.using", pool.using, tags);
-  getStatsDClient().gauge("sequelize.pool.waiting", pool.waiting, tags);
-}
-
-const POOL_TAGS = ["pool:front_master"];
-
-// Web-serving deployments handle concurrent requests where the auth codepath
-// acquires multiple connections in parallel (Promise.all). They need a larger
-// pool than workers which process jobs sequentially.
-const WEB_SERVING_SERVICES = new Set(["front", "front-edge", "front-internal"]);
-
+// Pool max stays at the conservative 25 for every deployment. It was
+// historically raised to 40 for web-serving services (selected via the
+// DD_SERVICE env var); that Datadog-tag signal left with the Datadog
+// removal and this deployment only ever ran the 25 configuration
+// (DD_SERVICE values here never matched the web-serving set).
 function getPoolMaxForService(): number {
-  const service = config.getServiceName();
-
   // DO NOT BLINDLY INCREASE THIS NUMBER (see comment below).
-  return service && WEB_SERVING_SERVICES.has(service) ? 40 : 25;
+  return 25;
 }
 
 export const frontSequelize = new SequelizeWithComments(
@@ -103,25 +67,6 @@ export const frontSequelize = new SequelizeWithComments(
       acquire: 30000,
     },
     logging: isDevelopment() && DB_LOGGING_ENABLED ? sequelizeLogger : false,
-    hooks: {
-      beforePoolAcquire: (options) => {
-        acquireAttempts.set(options, Date.now());
-      },
-      afterPoolAcquire: (_connection, options) => {
-        const startMs = acquireAttempts.get(options);
-        if (startMs === undefined) {
-          return;
-        }
-
-        getStatsDClient().distribution(
-          "sequelize.connection_acquisition.duration",
-          Date.now() - startMs,
-          POOL_TAGS
-        );
-
-        reportPoolMetrics(frontSequelize, POOL_TAGS);
-      },
-    },
     dialectOptions: {
       appName: "front master",
       ssl: FRONT_DB_SSL,

@@ -60,30 +60,11 @@ FROM base-deps AS workers-build
 
 ARG COMMIT_HASH
 ARG COMMIT_HASH_LONG
-ARG DATADOG_API_KEY
 ARG NEXT_PUBLIC_DATADOG_SERVICE
-
-# Provide git metadata as env constants so `datadog-ci sourcemaps upload` does not
-# try to spawn git (not installed in the slim base) for repo URL / commit lookups.
-ARG DD_GIT_REPOSITORY_URL=https://github.com/prossima-ai/Beta-App-ProssimaAI
-ARG DD_GIT_COMMIT_SHA=${COMMIT_HASH_LONG}
-ENV DD_GIT_REPOSITORY_URL=${DD_GIT_REPOSITORY_URL}
-ENV DD_GIT_COMMIT_SHA=${DD_GIT_COMMIT_SHA}
 
 # Build temporal workers and esbuild workers (workers only)
 RUN FRONT_DATABASE_URI="postgres://fake:fake@localhost:5432/fake" npm run build:temporal-bundles
 RUN npm run build:workers
-
-# Upload worker source maps to Datadog for Error Tracking (map files kept in image for --enable-source-maps)
-RUN if [ -n "$DATADOG_API_KEY" ] && [ -n "$NEXT_PUBLIC_DATADOG_SERVICE" ]; then \
-  DATADOG_SITE=datadoghq.eu \
-  DATADOG_API_KEY=$DATADOG_API_KEY \
-  npx --yes @datadog/datadog-ci sourcemaps upload ./dist \
-  --minified-path-prefix=/app/front/dist/ \
-  --project-path=front \
-  --release-version=$COMMIT_HASH \
-  --service=$NEXT_PUBLIC_DATADOG_SERVICE; \
-  fi
 
 # Workers image (Full Node.js environment) for front-workers deployment
 FROM node:24.16.0-slim AS workers
@@ -128,9 +109,9 @@ COPY --from=base-deps /app/sparkle/package.json /app/sparkle/package.json
 ARG COMMIT_HASH
 ARG COMMIT_HASH_LONG
 ARG NEXT_PUBLIC_VIZ_URL
-ARG NEXT_PUBLIC_UDAY_API_URL
-ARG NEXT_PUBLIC_UDAY_STATIC_WEBSITE_URL
-ARG NEXT_PUBLIC_UDAY_APP_URL
+ARG NEXT_PUBLIC_DUST_API_URL
+ARG NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL
+ARG NEXT_PUBLIC_DUST_APP_URL
 ARG NEXT_PUBLIC_GTM_TRACKING_ID
 ARG NEXT_PUBLIC_ENABLE_BOT_CRAWLING
 ARG NEXT_PUBLIC_DATADOG_CLIENT_TOKEN
@@ -144,9 +125,9 @@ ARG NEXT_PUBLIC_NOVU_WEBSOCKET_API_URL
 # Set as environment variable for runtime
 ENV NEXT_PUBLIC_COMMIT_HASH=$COMMIT_HASH
 ENV NEXT_PUBLIC_VIZ_URL=$NEXT_PUBLIC_VIZ_URL
-ENV NEXT_PUBLIC_UDAY_API_URL=$NEXT_PUBLIC_UDAY_API_URL
-ENV NEXT_PUBLIC_UDAY_STATIC_WEBSITE_URL=$NEXT_PUBLIC_UDAY_STATIC_WEBSITE_URL
-ENV NEXT_PUBLIC_UDAY_APP_URL=$NEXT_PUBLIC_UDAY_APP_URL
+ENV NEXT_PUBLIC_DUST_API_URL=$NEXT_PUBLIC_DUST_API_URL
+ENV NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL=$NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL
+ENV NEXT_PUBLIC_DUST_APP_URL=$NEXT_PUBLIC_DUST_APP_URL
 ENV NEXT_PUBLIC_GTM_TRACKING_ID=$NEXT_PUBLIC_GTM_TRACKING_ID
 ENV NEXT_PUBLIC_ENABLE_BOT_CRAWLING=$NEXT_PUBLIC_ENABLE_BOT_CRAWLING
 ENV NEXT_PUBLIC_DATADOG_CLIENT_TOKEN=$NEXT_PUBLIC_DATADOG_CLIENT_TOKEN
@@ -160,34 +141,23 @@ ENV NEXT_PUBLIC_NOVU_WEBSOCKET_API_URL=$NEXT_PUBLIC_NOVU_WEBSOCKET_API_URL
 # Preload jemalloc for all processes:
 ENV LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2
 
-ARG COMMIT_HASH
-ARG COMMIT_HASH_LONG
-ARG DD_GIT_REPOSITORY_URL=https://github.com/prossima-ai/Beta-App-ProssimaAI
-ARG DD_GIT_COMMIT_SHA=${COMMIT_HASH_LONG}
-ENV DD_VERSION=${COMMIT_HASH}
-ENV DD_GIT_REPOSITORY_URL=${DD_GIT_REPOSITORY_URL}
-ENV DD_GIT_COMMIT_SHA=${DD_GIT_COMMIT_SHA}
-
-CMD ["node", "--enable-source-maps", "--require", "dd-trace/init", "dist/start_worker.js"]
+CMD ["node", "--enable-source-maps", "dist/start_worker.js"]
 
 # Front-api build stage — produces the esbuild-bundled Hono server at
-# /app/front-api/dist/server.js. Uploads source maps for that bundle to Datadog
-# under <service>-api so prod stack traces symbolicate.
+# /app/front-api/dist/server.js.
 FROM base-deps AS front-api-build
 
 ARG COMMIT_HASH
 ARG COMMIT_HASH_LONG
-ARG DATADOG_API_KEY
 ARG NEXT_PUBLIC_VIZ_URL
-ARG NEXT_PUBLIC_UDAY_API_URL
-ARG NEXT_PUBLIC_UDAY_STATIC_WEBSITE_URL
-ARG NEXT_PUBLIC_UDAY_APP_URL
+ARG NEXT_PUBLIC_DUST_API_URL
+ARG NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL
+ARG NEXT_PUBLIC_DUST_APP_URL
 ARG NEXT_PUBLIC_GTM_TRACKING_ID
 ARG NEXT_PUBLIC_ENABLE_BOT_CRAWLING
 ARG NEXT_PUBLIC_DATADOG_CLIENT_TOKEN
 ARG NEXT_PUBLIC_DATADOG_SERVICE
 ARG NEXT_PUBLIC_POSTHOG_KEY
-ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_VIRTUOSO_LICENSE_KEY
 ARG NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER
 ARG NEXT_PUBLIC_NOVU_API_URL
@@ -197,42 +167,24 @@ ARG NEXT_PUBLIC_BUILD_DATE
 ENV NEXT_PUBLIC_COMMIT_HASH=$COMMIT_HASH
 ENV NEXT_PUBLIC_BUILD_DATE=$NEXT_PUBLIC_BUILD_DATE
 ENV NEXT_PUBLIC_VIZ_URL=$NEXT_PUBLIC_VIZ_URL
-ENV NEXT_PUBLIC_UDAY_API_URL=$NEXT_PUBLIC_UDAY_API_URL
-ENV NEXT_PUBLIC_UDAY_STATIC_WEBSITE_URL=$NEXT_PUBLIC_UDAY_STATIC_WEBSITE_URL
-ENV NEXT_PUBLIC_UDAY_APP_URL=$NEXT_PUBLIC_UDAY_APP_URL
+ENV NEXT_PUBLIC_DUST_API_URL=$NEXT_PUBLIC_DUST_API_URL
+ENV NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL=$NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL
+ENV NEXT_PUBLIC_DUST_APP_URL=$NEXT_PUBLIC_DUST_APP_URL
 ENV NEXT_PUBLIC_GTM_TRACKING_ID=$NEXT_PUBLIC_GTM_TRACKING_ID
 ENV NEXT_PUBLIC_ENABLE_BOT_CRAWLING=$NEXT_PUBLIC_ENABLE_BOT_CRAWLING
 ENV NEXT_PUBLIC_DATADOG_CLIENT_TOKEN=$NEXT_PUBLIC_DATADOG_CLIENT_TOKEN
 ENV NEXT_PUBLIC_DATADOG_SERVICE=$NEXT_PUBLIC_DATADOG_SERVICE
 ENV NEXT_PUBLIC_POSTHOG_KEY=$NEXT_PUBLIC_POSTHOG_KEY
-ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_VIRTUOSO_LICENSE_KEY=$NEXT_PUBLIC_VIRTUOSO_LICENSE_KEY
 ENV NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER=$NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER
 ENV NEXT_PUBLIC_NOVU_API_URL=$NEXT_PUBLIC_NOVU_API_URL
 ENV NEXT_PUBLIC_NOVU_WEBSOCKET_API_URL=$NEXT_PUBLIC_NOVU_WEBSOCKET_API_URL
 
-# Provide git metadata as env constants so `datadog-ci sourcemaps upload` does not
-# try to spawn git (not installed in the slim base) for repo URL / commit lookups.
-ARG DD_GIT_REPOSITORY_URL=https://github.com/prossima-ai/Beta-App-ProssimaAI
-ARG DD_GIT_COMMIT_SHA=${COMMIT_HASH_LONG}
-ENV DD_GIT_REPOSITORY_URL=${DD_GIT_REPOSITORY_URL}
-ENV DD_GIT_COMMIT_SHA=${DD_GIT_COMMIT_SHA}
-
 WORKDIR /app/front-api
 
-# Build the Hono server bundle and upload its source maps to Datadog so prod stack
-# traces from /app/front-api/dist/server.js symbolicate. Map files are kept in the
-# runtime image and consumed via --enable-source-maps in the runtime CMD.
-RUN npm run build && \
-  if [ -n "$DATADOG_API_KEY" ] && [ -n "$NEXT_PUBLIC_DATADOG_SERVICE" ]; then \
-  DATADOG_SITE=datadoghq.eu \
-  DATADOG_API_KEY=$DATADOG_API_KEY \
-  npx --yes @datadog/datadog-ci sourcemaps upload ./dist \
-  --minified-path-prefix=/app/front-api/dist/ \
-  --project-path=front-api \
-  --release-version=$COMMIT_HASH \
-  --service=$NEXT_PUBLIC_DATADOG_SERVICE-api; \
-  fi
+# Build the Hono server bundle. Map files are kept in the runtime image and
+# consumed via --enable-source-maps in the runtime CMD.
+RUN npm run build
 
 # Front-api runtime image — Hono server.
 FROM node:24.16.0-slim AS front-api
@@ -265,12 +217,12 @@ COPY --from=base-deps /app/sparkle ./sparkle
 
 WORKDIR /app/front-api
 
-ARG NEXT_PUBLIC_UDAY_API_URL
-ARG NEXT_PUBLIC_UDAY_STATIC_WEBSITE_URL
-ARG NEXT_PUBLIC_UDAY_APP_URL
-ENV NEXT_PUBLIC_UDAY_API_URL=$NEXT_PUBLIC_UDAY_API_URL
-ENV NEXT_PUBLIC_UDAY_STATIC_WEBSITE_URL=$NEXT_PUBLIC_UDAY_STATIC_WEBSITE_URL
-ENV NEXT_PUBLIC_UDAY_APP_URL=$NEXT_PUBLIC_UDAY_APP_URL
+ARG NEXT_PUBLIC_DUST_API_URL
+ARG NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL
+ARG NEXT_PUBLIC_DUST_APP_URL
+ENV NEXT_PUBLIC_DUST_API_URL=$NEXT_PUBLIC_DUST_API_URL
+ENV NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL=$NEXT_PUBLIC_DUST_STATIC_WEBSITE_URL
+ENV NEXT_PUBLIC_DUST_APP_URL=$NEXT_PUBLIC_DUST_APP_URL
 
 # Server is esbuild-bundled, so `NEXT_PUBLIC_*` references are NOT inlined at
 # build time — they remain runtime `process.env` lookups and must be provided
@@ -282,25 +234,19 @@ ENV NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER=$NEXT_PUBLIC_NOVU_APPLICATION_IDENTI
 ENV NEXT_PUBLIC_NOVU_API_URL=$NEXT_PUBLIC_NOVU_API_URL
 ENV NEXT_PUBLIC_NOVU_WEBSOCKET_API_URL=$NEXT_PUBLIC_NOVU_WEBSOCKET_API_URL
 
-# Front's transitive runtime deps (e.g. hot-shots) may live in
-# /app/front/node_modules rather than the hoisted /app/node_modules, and node's
-# walk-up from /app/front-api/dist/server.js never visits them. Add it to
-# NODE_PATH so externalized requires from the esbuild bundle resolve at runtime.
+# Front's transitive runtime deps may live in /app/front/node_modules rather
+# than the hoisted /app/node_modules, and node's walk-up from
+# /app/front-api/dist/server.js never visits them. Add it to NODE_PATH so
+# externalized requires from the esbuild bundle resolve at runtime.
 ENV NODE_PATH=/app/front/node_modules
 
 ENV LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2
 
 ARG COMMIT_HASH
-ARG COMMIT_HASH_LONG
-ARG DD_GIT_REPOSITORY_URL=https://github.com/prossima-ai/Beta-App-ProssimaAI
-ARG DD_GIT_COMMIT_SHA=${COMMIT_HASH_LONG}
-ENV DD_VERSION=${COMMIT_HASH}
 # Runtime commit for /api/healthz/ready (lib/commit-hash.ts reads
 # NEXT_PUBLIC_COMMIT_HASH, falling back to "development"): the ARG is
 # declared above in this stage, but nothing exported it to the container
 # env — the exact live "development" commitHash (audit O3).
 ENV NEXT_PUBLIC_COMMIT_HASH=${COMMIT_HASH}
-ENV DD_GIT_REPOSITORY_URL=${DD_GIT_REPOSITORY_URL}
-ENV DD_GIT_COMMIT_SHA=${DD_GIT_COMMIT_SHA}
 
-CMD ["node", "--enable-source-maps", "--require", "dd-trace/init", "dist/server.js"]
+CMD ["node", "--enable-source-maps", "dist/server.js"]

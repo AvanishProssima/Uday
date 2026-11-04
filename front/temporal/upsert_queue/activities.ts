@@ -7,7 +7,6 @@ import { DataSourceResource } from "@app/lib/resources/data_source_resource";
 import { KillSwitchResource } from "@app/lib/resources/kill_switch_resource";
 import type { WorkflowError } from "@app/lib/temporal_monitoring";
 import { EnqueueUpsertDocument } from "@app/lib/upsert_queue";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import { cleanTimestamp } from "@app/lib/utils/timestamps";
 import mainLogger from "@app/logger/logger";
 import { CoreAPI } from "@app/types/core/core_api";
@@ -94,7 +93,7 @@ export async function upsertDocumentActivity(
     return;
   }
 
-  const statsDTags = [
+  const _statsDTags = [
     `data_source_name:${dataSource.name}`,
     `workspace_id:${upsertQueueItem.workspaceId}`,
   ];
@@ -136,16 +135,6 @@ export async function upsertDocumentActivity(
       },
       "[UpsertQueue] Failed document upsert"
     );
-    getStatsDClient().increment(
-      "upsert_queue_document_error.count",
-      1,
-      statsDTags
-    );
-    getStatsDClient().distribution(
-      "upsert_queue_upsert_document_error.duration.distribution",
-      Date.now() - upsertTimestamp,
-      []
-    );
 
     const error: WorkflowError = {
       __is_uday_error: true,
@@ -162,20 +151,5 @@ export async function upsertDocumentActivity(
       delaySinceEnqueueMs: Date.now() - enqueueTimestamp,
     },
     "[UpsertQueue] Successful document upsert"
-  );
-  getStatsDClient().increment(
-    "upsert_queue_document_success.count",
-    1,
-    statsDTags
-  );
-  getStatsDClient().distribution(
-    "upsert_queue_upsert_document_success.duration.distribution",
-    Date.now() - upsertTimestamp,
-    []
-  );
-  getStatsDClient().distribution(
-    "upsert_queue_document.duration.distribution",
-    Date.now() - enqueueTimestamp,
-    []
   );
 }

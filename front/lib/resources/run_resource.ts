@@ -13,7 +13,6 @@ import {
 } from "@app/lib/resources/storage/models/runs";
 import type { ReadonlyAttributesType } from "@app/lib/resources/storage/types";
 import type { ResourceFindOptions } from "@app/lib/resources/types";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 import { getRunExecutionsDeletionCutoffDate } from "@app/temporal/hard_delete/utils";
 import type {
@@ -373,40 +372,14 @@ export class RunResource extends BaseResource<RunModel> {
     );
 
     for (const usage of usages) {
-      const tags = [
+      const _tags = [
         `provider_id:${usage.providerId}`,
         `model_id:${usage.modelId}`,
       ];
 
-      getStatsDClient().increment(
-        "run_usage.prompt_tokens",
-        usage.promptTokens,
-        tags
-      );
-      getStatsDClient().increment(
-        "run_usage.completion_tokens",
-        usage.completionTokens,
-        tags
-      );
-      getStatsDClient().increment(
-        "run_usage.cost_micro_usd",
-        usage.costMicroUsd,
-        tags
-      );
-
       if (usage.cachedTokens) {
-        getStatsDClient().increment(
-          "run_usage.cached_tokens",
-          usage.cachedTokens,
-          tags
-        );
       }
       if (usage.cacheCreationTokens) {
-        getStatsDClient().increment(
-          "run_usage.cache_creation_tokens",
-          usage.cacheCreationTokens,
-          tags
-        );
       }
     }
   }

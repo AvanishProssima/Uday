@@ -13,6 +13,7 @@ on:
       - connectors/**
       - .github/workflows/build-and-test-connectors.yml
       - .github/actions/setup-node-deps/**
+      - .github/actions/cleanup-ci-containers/**
   push:
     branches: [main]
     paths:
@@ -21,6 +22,7 @@ on:
       - connectors/**
       - .github/workflows/build-and-test-connectors.yml
       - .github/actions/setup-node-deps/**
+      - .github/actions/cleanup-ci-containers/**
   # Manual dispatch bypasses the ci:full label gate (full suite, no paths
   # filter) — the "run it now" lever for near-merge PRs.
   workflow_dispatch:
@@ -37,11 +39,13 @@ concurrency:
 
 jobs:
   tsgo:
+    # Hosted again (operator call 2026-11-04): the wsl2 runner is stood
+    # down for now — billed minutes, but nothing queues behind one box.
     runs-on: ubuntu-latest
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
-    # (apt mirror, npm registry) bills for hours before failing. 15 is the
-    # tsgo policy (healthy wall-clock ~4 min).
-    timeout-minutes: 15
+    # (apt mirror, npm registry) runs for hours before failing. 25 hosts a
+    # cold first run (npm cache seeding); healthy wall-clock is ~4 min.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies
@@ -63,11 +67,15 @@ jobs:
     # manual dispatch ALWAYS run the full suite — the merged-tree backstop
     # is never gated. Measured: ≈ 4 billed min/run gated vs 12 full.
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
+    # Hosted again (operator call 2026-11-04): the wsl2 runner is stood
+    # down for now — billed minutes, but nothing queues behind one box.
     runs-on: ubuntu-latest
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
-    # (apt mirror, npm registry) bills for hours before failing. Healthy
-    # wall-clock is 7-13 min (measured 2026-08-18/19); 20 is ~2x the max.
-    timeout-minutes: 20
+    # (apt mirror, npm registry) runs for hours before failing. Healthy
+    # wall-clock was 7-13 min hosted (2026-08-18/19); a COLD first run on
+    # the box adds the one-time npm-cache seeding (~15 min, measured
+    # 2026-10-25) for ~28 min worst — 45 covers it with margin.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies
@@ -103,3 +111,7 @@ jobs:
           flaky_summary: true
           group_suite: true
           check_name: Tests Report
+      # Rationale + fail-closed contract live in the action (single source).
+      - name: Cleanup CI service containers
+        if: always()
+        uses: ./.github/actions/cleanup-ci-containers

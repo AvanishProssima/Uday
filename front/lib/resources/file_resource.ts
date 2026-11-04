@@ -7,7 +7,7 @@ import {
   SCOPED_PREFIX_POD,
   sanitizeFileSystemName,
 } from "@app/lib/api/file_system";
-import { UdayFileSystem } from "@app/lib/api/file_system/uday_file_system";
+import { DustFileSystem } from "@app/lib/api/file_system/dust_file_system";
 import {
   disambiguateFileName,
   type FrameScopedPathContext,
@@ -38,7 +38,7 @@ import {
 } from "@app/lib/api/viz/extract_file_refs";
 import type { ShareFrameViewerFile } from "@app/lib/api/viz/share_frame_viewer_files";
 import { Authenticator } from "@app/lib/auth";
-import { UdayError } from "@app/lib/error";
+import { DustError } from "@app/lib/error";
 import {
   GCS_RESUMABLE_UPLOAD_CHUNK_SIZE_BYTES,
   GCS_RESUMABLE_UPLOAD_THRESHOLD_BYTES,
@@ -66,7 +66,6 @@ import { copyContent } from "@app/lib/utils/files";
 import { streamToBuffer } from "@app/lib/utils/streams";
 import { renderLightWorkspaceType } from "@app/lib/workspace";
 import logger from "@app/logger/logger";
-import tracer from "@app/logger/tracer";
 import { CoreAPI } from "@app/types/core/core_api";
 import type {
   AuthorizedFileAccessAllowlist,
@@ -275,11 +274,11 @@ export class FileResource extends BaseResource<FileModel> {
         // Active allowlist for useFile() refs, if computed.
         authorizedFileAccess: AuthorizedFileAccessAllowlist | null;
       },
-      UdayError
+      DustError
     >
   > {
     if (!validate(token)) {
-      return new Err(new UdayError("invalid_id", "Invalid share token"));
+      return new Err(new DustError("invalid_id", "Invalid share token"));
     }
 
     const shareableFile = await this.shareableFileModel.findOne({
@@ -290,14 +289,14 @@ export class FileResource extends BaseResource<FileModel> {
       dangerouslyBypassWorkspaceIsolationSecurity: true,
     });
     if (!shareableFile) {
-      return new Err(new UdayError("file_not_found", "Share not found"));
+      return new Err(new DustError("file_not_found", "Share not found"));
     }
 
     const [workspace] = await WorkspaceResource.fetchByModelIds([
       shareableFile.workspaceId,
     ]);
     if (!workspace) {
-      return new Err(new UdayError("internal_error", "Workspace not found"));
+      return new Err(new DustError("internal_error", "Workspace not found"));
     }
 
     const file = await this.model.findOne({
@@ -309,7 +308,7 @@ export class FileResource extends BaseResource<FileModel> {
 
     const fileRes = file ? new this(this.model, file.get()) : null;
     if (!fileRes) {
-      return new Err(new UdayError("file_not_found", "File not found"));
+      return new Err(new DustError("file_not_found", "File not found"));
     }
 
     // Verify the associated conversation still exists (not soft-deleted).
@@ -327,7 +326,7 @@ export class FileResource extends BaseResource<FileModel> {
       );
       if (!conversation) {
         return new Err(
-          new UdayError("conversation_not_found", "Conversation not found")
+          new DustError("conversation_not_found", "Conversation not found")
         );
       }
     }
@@ -801,7 +800,7 @@ export class FileResource extends BaseResource<FileModel> {
     version: FileVersion
   ): Promise<string> {
     const expirationDelayMs = 30 * 1000;
-    const promptSaveAs = this.fileName ?? `uday_${this.sId}`;
+    const promptSaveAs = this.fileName ?? `dust_${this.sId}`;
 
     return this.getSignedUrl(auth, version, expirationDelayMs, promptSaveAs);
   }
@@ -1725,7 +1724,7 @@ export class FileResource extends BaseResource<FileModel> {
           return { verified: false };
         }
 
-        const fsResult = await UdayFileSystem.fromScopedPath(
+        const fsResult = await DustFileSystem.fromScopedPath(
           auth,
           canonicalPath
         );
@@ -2140,7 +2139,7 @@ export class FileResource extends BaseResource<FileModel> {
     grantId,
   }: {
     grantId: ModelId;
-  }): Promise<Result<undefined, UdayError>> {
+  }): Promise<Result<undefined, DustError>> {
     assert(
       this.isInteractiveContent,
       "revokeSharingGrant requires interactive content file"
@@ -2158,7 +2157,7 @@ export class FileResource extends BaseResource<FileModel> {
 
     if (!grant) {
       return new Err(
-        new UdayError("file_not_found", "Sharing grant not found")
+        new DustError("file_not_found", "Sharing grant not found")
       );
     }
 
@@ -2394,7 +2393,7 @@ export class FileResource extends BaseResource<FileModel> {
   ): Promise<
     Result<
       FileResource,
-      Error | { name: "uday_error"; code: string; message: string }
+      Error | { name: "dust_error"; code: string; message: string }
     >
   > {
     const sourceFileRes = await this.fetchReadyFileForCopy(auth, sourceId);
@@ -2440,7 +2439,7 @@ export class FileResource extends BaseResource<FileModel> {
   ): Promise<
     Result<
       FileResource,
-      Error | { name: "uday_error"; code: string; message: string }
+      Error | { name: "dust_error"; code: string; message: string }
     >
   > {
     const sourceFileRes = await this.fetchReadyFileForCopy(auth, sourceId);
@@ -2491,66 +2490,54 @@ async function deleteCoreFileArtifactsFromDataSource(
   dataSource: DataSourceResource,
   file: FileResource
 ): Promise<void> {
-  return tracer.trace(
-    "file_resource.delete_core_artifacts",
-    { resource: file.useCase },
-    async (span) => {
-      const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
-      const projectId = dataSource.udayAPIProjectId;
-      const dataSourceId = dataSource.udayAPIDataSourceId;
-      const logCtx = {
-        workspaceId: auth.workspace()?.sId,
-        fileId: file.sId,
-        dataSourceSId: dataSource.sId,
-      };
+  return (async () => {
+    const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
+    const projectId = dataSource.dustAPIProjectId;
+    const dataSourceId = dataSource.dustAPIDataSourceId;
+    const logCtx = {
+      workspaceId: auth.workspace()?.sId,
+      fileId: file.sId,
+      dataSourceSId: dataSource.sId,
+    };
 
-      const tableIds = new Set<string>([
-        ...(file.useCaseMetadata?.generatedTables ?? []),
-        file.sId,
-      ]);
+    const tableIds = new Set<string>([
+      ...(file.useCaseMetadata?.generatedTables ?? []),
+      file.sId,
+    ]);
 
-      span?.setTag("workspace.id", auth.workspace()?.sId ?? "unknown");
-      span?.setTag("file.id", file.sId);
-      span?.setTag("file.use_case", file.useCase);
-      span?.setTag("data_source.s_id", dataSource.sId);
-      span?.setTag("core.project_id", projectId);
-      span?.setTag("core.data_source_id", dataSourceId);
-      span?.setTag("tables.count", tableIds.size);
-
-      for (const tableId of tableIds) {
-        const delTableRes = await coreAPI.deleteTable({
-          projectId,
-          dataSourceId,
-          tableId,
-        });
-        if (
-          delTableRes.isErr() &&
-          !isBenignCoreIndexedFileDeleteError(delTableRes.error.code)
-        ) {
-          logger.warn(
-            { ...logCtx, tableId, error: delTableRes.error },
-            "File delete: failed to remove table from Core data source."
-          );
-        }
-      }
-
-      const delDocRes = await coreAPI.deleteDataSourceDocument({
+    for (const tableId of tableIds) {
+      const delTableRes = await coreAPI.deleteTable({
         projectId,
         dataSourceId,
-        documentId: file.sId,
-        caller: "file-resource",
+        tableId,
       });
       if (
-        delDocRes.isErr() &&
-        !isBenignCoreIndexedFileDeleteError(delDocRes.error.code)
+        delTableRes.isErr() &&
+        !isBenignCoreIndexedFileDeleteError(delTableRes.error.code)
       ) {
         logger.warn(
-          { ...logCtx, error: delDocRes.error },
-          "File delete: failed to remove document from Core data source."
+          { ...logCtx, tableId, error: delTableRes.error },
+          "File delete: failed to remove table from Core data source."
         );
       }
     }
-  );
+
+    const delDocRes = await coreAPI.deleteDataSourceDocument({
+      projectId,
+      dataSourceId,
+      documentId: file.sId,
+      caller: "file-resource",
+    });
+    if (
+      delDocRes.isErr() &&
+      !isBenignCoreIndexedFileDeleteError(delDocRes.error.code)
+    ) {
+      logger.warn(
+        { ...logCtx, error: delDocRes.error },
+        "File delete: failed to remove document from Core data source."
+      );
+    }
+  })();
 }
 
 async function maybeDeleteCoreArtifactsForIndexedFile(
@@ -2583,7 +2570,7 @@ async function maybeDeleteCoreArtifactsForIndexedFile(
           spaceSId,
           error: dsRes.error,
         },
-        "File delete: project uday_project data source not found; skipping Core cleanup."
+        "File delete: project dust_project data source not found; skipping Core cleanup."
       );
       return;
     }

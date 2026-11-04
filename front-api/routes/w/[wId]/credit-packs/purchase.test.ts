@@ -1,100 +1,89 @@
 import { Authenticator } from "@app/lib/auth";
 import { upsertFreePlans } from "@app/lib/plans/free_plans";
 import { CreditResource } from "@app/lib/resources/credit_resource";
-import { WorkspaceResource } from "@app/lib/resources/workspace_resource";
+import { FeatureFlagResource } from "@app/lib/resources/feature_flag_resource";
 import { createPrivateApiMockRequest } from "@app/tests/utils/generic_private_api_tests";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
 import { honoApp } from "@front-api/app";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Two seams:
-// - the Stripe CLIENT is faked (customer create/retrieve) so the purchase
-//   orchestration's customer binding and card check run for real;
-// - the upstream charge rail (createProCreditPurchase: invoice → finalize →
-//   pay-now → pending credit) is stubbed, recording its arguments and
-//   creating the pending credit row exactly like the real implementation —
-//   the rail itself is battle-tested upstream code, not this ticket's unit.
-const fakeStripe = vi.hoisted(() => {
+// The Razorpay client seam is faked (create/fetch); signature verification
+// and everything below the seam (row lifecycle, flag gate, lazy cleanup,
+// grant machinery) runs for real.
+const fakeRazorpay = vi.hoisted(() => {
   const state: {
-    defaultPaymentMethod: string | null;
-    setupSessionStatus: string | null;
-    purchaseCalls: Array<Record<string, unknown>>;
+    nextLinkId: number;
+    links: Map<string, { status: string }>;
+    createCalls: Array<Record<string, unknown>>;
+    failCreate: boolean;
   } = {
-    defaultPaymentMethod: "pm_test_card",
-    setupSessionStatus: null,
-    purchaseCalls: [],
+    nextLinkId: 0,
+    links: new Map(),
+    createCalls: [],
+    failCreate: false,
   };
-
-  return {
-    state,
-    client: {
-      customers: {
-        create: vi.fn(async () => ({ id: "cus_test_pack" })),
-        retrieve: vi.fn(async () => ({
-          id: "cus_test_pack",
-          deleted: false,
-          invoice_settings: {
-            default_payment_method: state.defaultPaymentMethod,
-          },
-        })),
-        update: vi.fn(async () => ({})),
-      },
-      checkout: {
-        sessions: {
-          retrieve: vi.fn(async (id: string) => ({
-            id,
-            status: state.setupSessionStatus ?? "complete",
-            customer: "cus_test_pack",
-            setup_intent: "seti_test",
-          })),
-        },
-      },
-      setupIntents: {
-        retrieve: vi.fn(async () => ({
-          id: "seti_test",
-          payment_method: "pm_captured_card",
-        })),
-      },
-    },
-  };
+  return { state };
 });
 
-vi.mock(import("@app/lib/plans/stripe"), async (importOriginal) => {
-  const mod = await importOriginal<typeof import("@app/lib/plans/stripe")>();
-  return {
-    ...mod,
-    getStripeClient: (() =>
-      fakeStripe.client) as unknown as typeof mod.getStripeClient,
-  };
-});
-
-vi.mock(import("@app/lib/credits/committed"), async (importOriginal) => {
+vi.mock(import("@app/lib/payments/razorpay"), async (importOriginal) => {
   const mod =
-    await importOriginal<typeof import("@app/lib/credits/committed")>();
-  const { Ok } = await import("@app/types/shared/result");
+    await importOriginal<typeof import("@app/lib/payments/razorpay")>();
   return {
     ...mod,
-    createProCreditPurchase: vi.fn(
+    createRazorpayPaymentLink: vi.fn(
       async ({
-        auth,
-        billingTarget,
-        amountMicroUsd,
-        metadata,
-      }: Parameters<typeof mod.createProCreditPurchase>[0]) => {
-        fakeStripe.state.purchaseCalls.push({
-          billingTarget,
-          amountMicroUsd,
-          metadata,
-        });
-        await CreditResource.makeNew(auth, {
-          type: "committed",
-          initialAmountMicroUsd: amountMicroUsd,
-          consumedAmountMicroUsd: 0,
-          invoiceOrLineItemId: "in_test_pack",
-        });
-        return new Ok({ invoiceId: "in_test_pack", paymentUrl: null });
+        amount,
+        notes,
+        referenceId,
+      }: {
+        amount: number;
+        notes: Record<string, string>;
+        referenceId: string;
+      }) => {
+        if (fakeRazorpay.state.failCreate) {
+          throw new mod.RazorpayApiError("boom", 500, "{}");
+        }
+        const id = `plink_test_${++fakeRazorpay.state.nextLinkId}`;
+        fakeRazorpay.state.links.set(id, { status: "created" });
+        fakeRazorpay.state.createCalls.push({ amount, notes, referenceId });
+        return {
+          id,
+          short_url: `https://rzp.io/i/${id}`,
+          status: "created",
+          notes,
+          reference_id: referenceId,
+          amount,
+          currency: "INR",
+          entity: "payment_link",
+          expire_by: null,
+          expired_at: null,
+          cancelled_at: null,
+          amount_paid: 0,
+          created_at: 0,
+        } as Awaited<ReturnType<typeof mod.createRazorpayPaymentLink>>;
       }
     ),
+    fetchRazorpayPaymentLink: vi.fn(async (id: string) => {
+      const link = fakeRazorpay.state.links.get(id);
+      if (!link) {
+        throw new mod.RazorpayApiError("not found", 404, "{}");
+      }
+      return {
+        id,
+        status: link.status,
+        notes: {},
+        reference_id: null,
+        amount: 0,
+        currency: "INR",
+        short_url: "",
+        entity: "payment_link",
+        expire_by: null,
+        expired_at: null,
+        cancelled_at: null,
+        amount_paid: 0,
+        created_at: 0,
+      } as Awaited<ReturnType<typeof mod.fetchRazorpayPaymentLink>>;
+    }),
   };
 });
 
@@ -106,66 +95,113 @@ function postPurchase(workspace: { sId: string }, body: unknown) {
   });
 }
 
+async function adminWorkspaceWithFlag() {
+  const workspace = await WorkspaceFactory.basic();
+  await FeatureFlagResource.enable(workspace, "prepaid_packs_razorpay");
+  // Free plans are seeded on demand; PRO_PLAN_30 self-seeds on purchase.
+  await upsertFreePlans("FREE_UPGRADED_PLAN");
+  const { workspace: ws } = await createPrivateApiMockRequest({
+    method: "POST",
+    role: "admin",
+    workspace,
+  });
+  return ws;
+}
+
 describe("POST /api/w/:wId/credit-packs/purchase", () => {
-  it("charges the workspace card, binds the customer, and creates a pending pack credit", async () => {
+  beforeEach(() => {
+    fakeRazorpay.state.nextLinkId = 0;
+    fakeRazorpay.state.links = new Map();
+    fakeRazorpay.state.createCalls = [];
+    fakeRazorpay.state.failCreate = false;
+    vi.clearAllMocks();
+  });
+
+  it("creates a hosted INR payment link and a pending row keyed by it", async () => {
+    const ws = await adminWorkspaceWithFlag();
+
+    const response = await postPurchase(ws, { packCode: "PRO_PACK_30" });
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.paymentId).toBe("plink_test_1");
+    expect(body.paymentUrl).toBe("https://rzp.io/i/plink_test_1");
+
+    // The link was created with the catalog's INR price and routing notes.
+    expect(fakeRazorpay.state.createCalls).toHaveLength(1);
+    expect(fakeRazorpay.state.createCalls[0]).toMatchObject({
+      amount: 249_900,
+      notes: {
+        workspace_id: ws.sId,
+        credit_pack: "PRO_PACK_30",
+        pack_plan_code: "PRO_PLAN_30",
+        pack_duration_days: "30",
+      },
+      referenceId: expect.stringMatching(/-PRO_PACK_30-[a-z0-9]+$/),
+    });
+
+    // A pending committed credit keyed to the link holds the pack value.
+    const auth = await Authenticator.internalAdminForWorkspace(ws.sId);
+    const credit = await CreditResource.fetchByInvoiceOrLineItemId(
+      auth,
+      "plink_test_1"
+    );
+    expect(credit?.initialAmountMicroUsd).toBe(30_000_000);
+    expect(credit?.startDate).toBeNull();
+  });
+
+  it("refuses with 400 when the workspace flag is off", async () => {
     const workspace = await WorkspaceFactory.basic();
     const { workspace: ws } = await createPrivateApiMockRequest({
       method: "POST",
       role: "admin",
       workspace,
     });
-    // Free plans are seeded on demand; PRO_PLAN_30 self-seeds on purchase.
-    await upsertFreePlans("FREE_UPGRADED_PLAN");
+
+    const response = await postPurchase(ws, { packCode: "PRO_PACK_30" });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.message).toContain("not enabled");
+    expect(fakeRazorpay.state.createCalls).toHaveLength(0);
+    const auth = await Authenticator.internalAdminForWorkspace(ws.sId);
+    expect(await CreditResource.listAll(auth)).toHaveLength(0);
+  });
+
+  it("returns 502 payment_error when the provider create fails, leaving no row", async () => {
+    const ws = await adminWorkspaceWithFlag();
+    fakeRazorpay.state.failCreate = true;
+
+    const response = await postPurchase(ws, { packCode: "PRO_PACK_30" });
+
+    expect(response.status).toBe(502);
+    const auth = await Authenticator.internalAdminForWorkspace(ws.sId);
+    expect(await CreditResource.listAll(auth)).toHaveLength(0);
+  });
+
+  it("lazily deletes pending rows whose links are dead before a new purchase", async () => {
+    const ws = await adminWorkspaceWithFlag();
+    const auth = await Authenticator.internalAdminForWorkspace(ws.sId);
+    // One expired link, one link Razorpay never saw (404 orphan).
+    fakeRazorpay.state.links.set("plink_dead_expired", { status: "expired" });
+    await CreditResource.makeNew(auth, {
+      type: "committed",
+      initialAmountMicroUsd: 30_000_000,
+      consumedAmountMicroUsd: 0,
+      invoiceOrLineItemId: "plink_dead_expired",
+    });
+    await CreditResource.makeNew(auth, {
+      type: "committed",
+      initialAmountMicroUsd: 30_000_000,
+      consumedAmountMicroUsd: 0,
+      invoiceOrLineItemId: "plink_dead_orphan",
+    });
 
     const response = await postPurchase(ws, { packCode: "PRO_PACK_30" });
 
     expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.invoiceId).toBe("in_test_pack");
-    expect(body.paymentUrl).toBeNull();
-
-    // The workspace is now bound to its Stripe customer.
-    const refreshed = await WorkspaceResource.fetchById(ws.sId);
-    expect(refreshed?.stripeCustomerId).toBe("cus_test_pack");
-
-    // A pending committed credit keyed to the invoice holds the pack value.
-    const adminAuth = await Authenticator.internalAdminForWorkspace(ws.sId);
-    const credit = await CreditResource.fetchByInvoiceOrLineItemId(
-      adminAuth,
-      "in_test_pack"
-    );
-    expect(credit?.initialAmountMicroUsd).toBe(30_000_000);
-    expect(credit?.startDate).toBeNull();
-
-    // The charge rail received the pack routing metadata the webhook reads.
-    expect(fakeStripe.state.purchaseCalls).toHaveLength(1);
-    expect(fakeStripe.state.purchaseCalls[0]).toMatchObject({
-      amountMicroUsd: 30_000_000,
-      metadata: {
-        credit_pack: "PRO_PACK_30",
-        pack_plan_code: "PRO_PLAN_30",
-      },
-    });
-  });
-
-  it("returns 400 when no card is on file", async () => {
-    fakeStripe.state.defaultPaymentMethod = null;
-    try {
-      const workspace = await WorkspaceFactory.basic();
-      const { workspace: ws } = await createPrivateApiMockRequest({
-        method: "POST",
-        role: "admin",
-        workspace,
-      });
-
-      const response = await postPurchase(ws, { packCode: "MAX_PACK_120" });
-
-      expect(response.status).toBe(400);
-      const body = await response.json();
-      expect(body.error.message).toContain("No card on file");
-    } finally {
-      fakeStripe.state.defaultPaymentMethod = "pm_test_card";
-    }
+    const credits = await CreditResource.listAll(auth);
+    expect(credits).toHaveLength(1);
+    expect(credits[0].invoiceOrLineItemId).toBe("plink_test_1");
   });
 
   it("returns 403 for a non-admin member", async () => {
@@ -182,21 +218,94 @@ describe("POST /api/w/:wId/credit-packs/purchase", () => {
   });
 
   it("returns 400 for an unknown pack code", async () => {
-    const { workspace } = await createPrivateApiMockRequest({
-      method: "POST",
-      role: "admin",
-    });
+    const ws = await adminWorkspaceWithFlag();
 
-    const response = await postPurchase(workspace, {
-      packCode: "NOT_A_PACK",
-    });
+    const response = await postPurchase(ws, { packCode: "NOT_A_PACK" });
 
     expect(response.status).toBe(400);
+  });
+
+  it("refuses loudly when the row write fails after link creation — no paymentUrl leaks", async () => {
+    const ws = await adminWorkspaceWithFlag();
+    const auth = await Authenticator.internalAdminForWorkspace(ws.sId);
+    // Force the row write to fail (the branch a real unique-index
+    // violation or DB outage would take).
+    vi.spyOn(CreditResource, "makeNew").mockRejectedValueOnce(
+      new Error("row write failed")
+    );
+
+    const response = await postPurchase(ws, { packCode: "PRO_PACK_30" });
+
+    expect(response.status).toBe(502);
+    const body = await response.json();
+    expect(JSON.stringify(body)).not.toContain("rzp.io");
+    // No row was recorded for the link the buyer never saw.
+    const credits = await CreditResource.listAll(auth);
+    expect(credits).toHaveLength(0);
+  });
+
+  it("skips non-Razorpay pending rows in the sweep", async () => {
+    const ws = await adminWorkspaceWithFlag();
+    const auth = await Authenticator.internalAdminForWorkspace(ws.sId);
+    await CreditResource.makeNew(auth, {
+      type: "committed",
+      initialAmountMicroUsd: 30_000_000,
+      consumedAmountMicroUsd: 0,
+      invoiceOrLineItemId: "in_legacy_stripe_row",
+    });
+
+    const response = await postPurchase(ws, { packCode: "PRO_PACK_30" });
+
+    expect(response.status).toBe(200);
+    const credits = await CreditResource.listAll(auth);
+    expect(credits.map((c) => c.invoiceOrLineItemId)).toContain(
+      "in_legacy_stripe_row"
+    );
+  });
+
+  it("keeps pending rows whose links are still live in the sweep", async () => {
+    const ws = await adminWorkspaceWithFlag();
+    const auth = await Authenticator.internalAdminForWorkspace(ws.sId);
+    fakeRazorpay.state.links.set("plink_alive", { status: "created" });
+    await CreditResource.makeNew(auth, {
+      type: "committed",
+      initialAmountMicroUsd: 30_000_000,
+      consumedAmountMicroUsd: 0,
+      invoiceOrLineItemId: "plink_alive",
+    });
+
+    const response = await postPurchase(ws, { packCode: "PRO_PACK_30" });
+
+    expect(response.status).toBe(200);
+    const credits = await CreditResource.listAll(auth);
+    expect(credits.map((c) => c.invoiceOrLineItemId)).toContain("plink_alive");
+  });
+
+  it("lists the catalog with INR prices", async () => {
+    const workspace = await WorkspaceFactory.basic();
+    const { workspace: ws } = await createPrivateApiMockRequest({
+      method: "GET",
+      role: "admin",
+      workspace,
+    });
+
+    const response = await honoApp.request(
+      `/api/w/${ws.sId}/credit-packs/purchase`
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.packs).toHaveLength(2);
+    expect(body.packs[0]).toMatchObject({
+      code: "PRO_PACK_30",
+      amountInrPaise: 249_900,
+      creditMicroUsd: 30_000_000,
+    });
   });
 });
 
 describe("GET /api/w/:wId/credit-packs/status", () => {
-  it("reports a pending purchase by invoice id", async () => {
+  it("reports a pending purchase by payment id and 404s when the row is gone", async () => {
     const workspace = await WorkspaceFactory.basic();
     const { workspace: ws } = await createPrivateApiMockRequest({
       method: "GET",
@@ -204,89 +313,29 @@ describe("GET /api/w/:wId/credit-packs/status", () => {
       workspace,
     });
     const auth = await Authenticator.internalAdminForWorkspace(ws.sId);
-    await CreditResource.makeNew(auth, {
+    const credit = await CreditResource.makeNew(auth, {
       type: "committed",
       initialAmountMicroUsd: 30_000_000,
       consumedAmountMicroUsd: 0,
-      invoiceOrLineItemId: "in_status_test",
+      invoiceOrLineItemId: "plink_status_test",
     });
 
-    const response = await honoApp.request(
-      `/api/w/${ws.sId}/credit-packs/status?invoiceId=in_status_test`
+    const pending = await honoApp.request(
+      `/api/w/${ws.sId}/credit-packs/status?paymentId=plink_status_test`
     );
+    expect(pending.status).toBe(200);
+    expect((await pending.json()).status).toBe("pending");
 
-    expect(response.status).toBe(200);
-    expect((await response.json()).status).toBe("pending");
-  });
-
-  it("returns 404 for an unknown invoice", async () => {
-    const { workspace } = await createPrivateApiMockRequest({
-      method: "GET",
-      role: "admin",
-    });
-
-    const response = await honoApp.request(
-      `/api/w/${workspace.sId}/credit-packs/status?invoiceId=in_unknown`
+    await credit.start(auth);
+    const active = await honoApp.request(
+      `/api/w/${ws.sId}/credit-packs/status?paymentId=plink_status_test`
     );
+    expect((await active.json()).status).toBe("active");
 
-    expect(response.status).toBe(404);
-  });
-});
-
-describe("POST /api/w/:wId/credit-packs/setup/confirm", () => {
-  it("binds the Stripe customer and promotes the captured card to default", async () => {
-    const workspace = await WorkspaceFactory.basic();
-    const { workspace: ws } = await createPrivateApiMockRequest({
-      method: "POST",
-      role: "admin",
-      workspace,
-    });
-    fakeStripe.state.setupSessionStatus = "complete";
-
-    const response = await honoApp.request(
-      `/api/w/${ws.sId}/credit-packs/setup/confirm`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId: "cs_test_setup" }),
-      }
+    await credit.delete(auth);
+    const gone = await honoApp.request(
+      `/api/w/${ws.sId}/credit-packs/status?paymentId=plink_status_test`
     );
-
-    expect(response.status).toBe(200);
-    expect((await response.json()).status).toBe("complete");
-    const refreshed = await WorkspaceResource.fetchById(ws.sId);
-    expect(refreshed?.stripeCustomerId).toBe("cus_test_pack");
-    expect(fakeStripe.client.customers.update).toHaveBeenCalledWith(
-      "cus_test_pack",
-      { invoice_settings: { default_payment_method: "pm_captured_card" } }
-    );
-  });
-
-  it("reports an incomplete session without binding anything", async () => {
-    fakeStripe.state.setupSessionStatus = "open";
-    try {
-      const workspace = await WorkspaceFactory.basic();
-      const { workspace: ws } = await createPrivateApiMockRequest({
-        method: "POST",
-        role: "admin",
-        workspace,
-      });
-
-      const response = await honoApp.request(
-        `/api/w/${ws.sId}/credit-packs/setup/confirm`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId: "cs_test_open" }),
-        }
-      );
-
-      expect(response.status).toBe(200);
-      expect((await response.json()).status).toBe("incomplete");
-      const refreshed = await WorkspaceResource.fetchById(ws.sId);
-      expect(refreshed?.stripeCustomerId).toBeFalsy();
-    } finally {
-      fakeStripe.state.setupSessionStatus = null;
-    }
+    expect(gone.status).toBe(404);
   });
 });

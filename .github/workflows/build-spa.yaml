@@ -8,18 +8,29 @@ on:
       - front-spa/**
       - sparkle/**
       - sdks/js/**
-      - .github/workflows/build-and-test-spa.yml
+      - .github/workflows/build-spa.yaml
 
 permissions:
   contents: read
 
+# A newer push to the same branch supersedes the in-flight run — no point
+# paying runner time (billed, since 2026-11-04) for stale pushes a newer
+# commit already replaced (push-heavy stacked-PR sessions queue 15-20 min
+# tsgo jobs; without this, pushes 25 min apart stack duplicate runs —
+# observed on razorpay/3-purchase-rail, 2026-10-27).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tsgo:
+    # Hosted again (operator call 2026-11-04): the wsl2 runner is stood
+    # down for now — billed minutes, but nothing queues behind one box.
     runs-on: ubuntu-latest
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
-    # (apt mirror, npm registry) bills for hours before failing. 15 is the
-    # tsgo policy (this workflow still runs on every branch push).
-    timeout-minutes: 15
+    # (apt mirror, npm registry) runs for hours before failing. 25 hosts a
+    # cold first run; healthy wall-clock is ~4 min.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Setup Node Dependencies

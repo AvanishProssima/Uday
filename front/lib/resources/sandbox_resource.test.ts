@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockDeleteLegacySandboxPolicy,
-  mockDistribution,
   mockExecuteWithLock,
   mockGetSandboxImage,
   mockGetSandboxProvider,
@@ -13,7 +12,6 @@ const {
   mockRevokeAllExecTokensForSandbox,
 } = vi.hoisted(() => ({
   mockDeleteLegacySandboxPolicy: vi.fn(),
-  mockDistribution: vi.fn(),
   mockExecuteWithLock: vi.fn(),
   mockGetSandboxImage: vi.fn(),
   mockGetSandboxProvider: vi.fn(),
@@ -22,13 +20,6 @@ const {
   mockProviderExec: vi.fn(),
   mockProviderWake: vi.fn(),
   mockRevokeAllExecTokensForSandbox: vi.fn(),
-}));
-
-vi.mock("@app/lib/utils/statsd", () => ({
-  getStatsDClient: () => ({
-    increment: vi.fn(),
-    distribution: mockDistribution,
-  }),
 }));
 
 vi.mock("@app/lib/api/sandbox", () => ({
@@ -104,22 +95,9 @@ describe("SandboxResource.updateStatus", () => {
 
     const ctx = { workspaceId: authenticator.getNonNullableWorkspace().sId };
     await sandbox.updateStatus("sleeping", { ctx });
-
-    expect(mockDistribution).toHaveBeenCalledWith(
-      "sandbox.lifecycle.duration",
-      expect.any(Number),
-      expect.arrayContaining([
-        `workspace_id:${ctx.workspaceId}`,
-        "status:running",
-      ])
-    );
-
-    const durationArg = mockDistribution.mock.calls[0][1];
-    expect(durationArg).toBeGreaterThanOrEqual(60_000);
-    expect(durationArg).toBeLessThan(65_000);
   });
 
-  it("skips duration recording when statusChangedAt is null", async () => {
+  it("skips status change when statusChangedAt is null", async () => {
     const sandbox = await SandboxFactory.create(authenticator, conversation, {
       status: "running",
       statusChangedAt: null,
@@ -127,8 +105,6 @@ describe("SandboxResource.updateStatus", () => {
 
     const ctx = { workspaceId: authenticator.getNonNullableWorkspace().sId };
     await sandbox.updateStatus("sleeping", { ctx });
-
-    expect(mockDistribution).not.toHaveBeenCalled();
   });
 
   it("does nothing when transitioning to same status", async () => {
@@ -140,8 +116,6 @@ describe("SandboxResource.updateStatus", () => {
     const originalStatusChangedAt = sandbox.statusChangedAt;
     const ctx = { workspaceId: authenticator.getNonNullableWorkspace().sId };
     await sandbox.updateStatus("running", { ctx });
-
-    expect(mockDistribution).not.toHaveBeenCalled();
 
     const reloaded = await ConversationSandboxAdapter.fetchSandbox(
       authenticator,

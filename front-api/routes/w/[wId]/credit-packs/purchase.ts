@@ -6,8 +6,9 @@ import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
 import { z } from "zod";
 
-// `GET /` lists the purchasable packs; `POST /` charges the workspace's
-// default card immediately for a pack (one-off Stripe invoice).
+// `GET /` lists the purchasable packs; `POST /` creates a hosted Razorpay
+// payment link (INR) for the pack — the UI opens paymentUrl; the signed
+// payment_link.paid webhook grants wallet + tier.
 const app = workspaceApp();
 
 /** @ignoreswagger */
@@ -52,16 +53,15 @@ app.post(
               message: "Unknown pack.",
             },
           });
-        case "no_payment_method":
+        case "payments_disabled":
           return apiError(ctx, {
             status_code: 400,
             api_error: {
               type: "invalid_request_error",
-              message:
-                "No card on file. Add a payment method before buying a pack.",
+              message: "Pack purchases are not enabled for this workspace.",
             },
           });
-        case "stripe_error":
+        case "payment_error":
           return apiError(ctx, {
             status_code: 502,
             api_error: {
@@ -73,9 +73,9 @@ app.post(
     }
 
     return ctx.json({
-      invoiceId: result.value.invoiceId,
-      // Non-null when the card requires action (e.g. 3DS): complete the
-      // payment at the URL; the pack activates on the invoice.paid webhook.
+      paymentId: result.value.paymentId,
+      // Hosted Razorpay page: open in a new tab (the existing UX pattern);
+      // the pack activates on the payment_link.paid webhook.
       paymentUrl: result.value.paymentUrl,
     });
   }

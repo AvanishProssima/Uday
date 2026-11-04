@@ -30,7 +30,6 @@ import {
 } from "@connectors/types";
 import { Context } from "@temporalio/activity";
 import { stringify } from "csv-stringify/sync";
-import tracer from "dd-trace";
 import type { sheets_v4 } from "googleapis";
 import { google } from "googleapis";
 import type { GaxiosResponse, OAuth2Client } from "googleapis-common";
@@ -414,213 +413,204 @@ export async function syncSpreadSheet(
       skipReason?: string;
     }
 > {
-  return tracer.trace(
-    `gdrive`,
-    {
-      resource: `syncSpreadSheet`,
-    },
-    async (span) => {
-      span?.setTag("connectorId", connectorId);
-      span?.setTag("fileId", file.id);
+  return (async () => {
+    const connector = await ConnectorResource.fetchById(connectorId);
+    if (!connector) {
+      throw new Error("Connector not found.");
+    }
 
-      const connector = await ConnectorResource.fetchById(connectorId);
-      if (!connector) {
-        throw new Error("Connector not found.");
-      }
+    const localLogger = logger.child({
+      ...getLoggerArgs(connector, {
+        ...getSpreadsheetLoggerArgs(file.id),
+        fileSize: file.size,
+        mimeType: file.mimeType,
+      }),
+      spreadsheet: {
+        id: file.id,
+        size: file.size,
+      },
+    });
 
-      const localLogger = logger.child({
-        ...getLoggerArgs(connector, {
-          ...getSpreadsheetLoggerArgs(file.id),
-          fileSize: file.size,
-          mimeType: file.mimeType,
-        }),
-        spreadsheet: {
-          id: file.id,
-          size: file.size,
-        },
-      });
+    localLogger.info("[Spreadsheet] Syncing Google Spreadsheet.");
 
-      localLogger.info("[Spreadsheet] Syncing Google Spreadsheet.");
-
-      // Avoid import attempts for sheets exceeding the max size due to Node constraints.
-      if (file.size && file.size > MAX_FILE_SIZE_TO_DOWNLOAD) {
-        localLogger.info(
-          "[Spreadsheet] Spreadsheet size exceeded, skipping further processing."
-        );
-
-        return { isSupported: false };
-      }
-
-      const sheetsAPI = google.sheets({ version: "v4", auth: oauth2client });
-
-      const getSpreadsheet = (id: string) =>
-        sheetsAPI.spreadsheets.get({ spreadsheetId: id });
-      let spreadsheet: Awaited<ReturnType<typeof getSpreadsheet>>;
-      // We do 3 local retries for 500 Internal Server Error.
-      // If we still get 500 Internal Server Error after 3 retries and the activity already
-      // has been retried 20 times, we mark the file as skipped.
-      let internalErrorsCount = 0;
-      const maxInternalErrors = 3;
-      for (;;) {
-        try {
-          spreadsheet = await getSpreadsheet(file.id);
-          break;
-        } catch (err) {
-          if (isGAxiosServiceUnavailableError(err)) {
-            throw new ProviderWorkflowError(
-              "google_drive",
-              "503 - Service Unavailable from Google Sheets",
-              "transient_upstream_activity_error",
-              err
-            );
-          } else if (isGAxiosInternalServerError(err)) {
-            internalErrorsCount++;
-            if (internalErrorsCount > maxInternalErrors) {
-              if (Context.current().info.attempt > 20) {
-                localLogger.info(
-                  "[Spreadsheet] Consistently getting 500 Internal Server Error from Google Sheets, skipping further processing."
-                );
-                return {
-                  isSupported: true,
-                  skipReason: "google_internal_server_error",
-                };
-              }
-            } else {
-              // Allow locally retrying the API call.
-              continue;
-            }
-          } else if (isGAxiosNotFoundError(err)) {
-            localLogger.info(
-              "[Spreadsheet] Consistently getting 404 Not Found from Google Sheets, skipping further processing."
-            );
-            return {
-              isSupported: false,
-            };
-          } else if (isGAxiosBadRequestError(err)) {
-            // We can ignore 400 Bad Request errors as they are not actionable. It's just a malformed content from the spreadsheet, we can't do much
-            localLogger.warn(
-              { err },
-              "[Spreadsheet] Getting 400 Bad Request from Google Sheets, skipping further processing."
-            );
-            return {
-              isSupported: false,
-              skipReason: "google_bad_request_error",
-            };
-          }
-          throw err;
-        }
-      }
-
-      let sheets: Sheet[];
-      // We do 3 local retries for 500 Internal Server Error on batchGet too.
-      // If we still get 500 after 3 retries and the activity has been retried
-      // 20+ times, we skip the file (same logic as getSpreadsheet above).
-      internalErrorsCount = 0;
-      for (;;) {
-        try {
-          sheets = await getAllSheetsFromSpreadSheet(
-            sheetsAPI,
-            spreadsheet.data,
-            localLogger
-          );
-          break;
-        } catch (err) {
-          if (isGAxiosServiceUnavailableError(err)) {
-            throw new ProviderWorkflowError(
-              "google_drive",
-              "503 - Service Unavailable from Google Sheets (batchGet)",
-              "transient_upstream_activity_error",
-              err
-            );
-          } else if (isGAxiosInternalServerError(err)) {
-            internalErrorsCount++;
-            if (internalErrorsCount > maxInternalErrors) {
-              if (Context.current().info.attempt > 20) {
-                localLogger.info(
-                  "[Spreadsheet] Consistently getting 500 Internal Server Error from Google Sheets on batchGet, skipping further processing."
-                );
-                return {
-                  isSupported: true,
-                  skipReason: "google_internal_server_error",
-                };
-              }
-            } else {
-              // Allow locally retrying the API call.
-              continue;
-            }
-          }
-          throw err;
-        }
-      }
-
-      if (sheets.length > MAXIMUM_NUMBER_OF_SHEETS_PER_SPREADSHEET) {
-        localLogger.info(
-          { sheetCount: sheets.length },
-          "[Spreadsheet] Spreadsheet has too many sheets, skipping."
-        );
-        return { isSupported: false, skipReason: "too_many_sheets" };
-      }
-
-      // List synced sheets.
-      const syncedSheets = await GoogleDriveSheetModel.findAll({
-        where: {
-          connectorId: connector.id,
-          driveFileId: file.id,
-        },
-      });
-
-      const parentGoogleIds = await getFileParentsMemoized(
-        connectorId,
-        oauth2client,
-        file,
-        startSyncTs
+    // Avoid import attempts for sheets exceeding the max size due to Node constraints.
+    if (file.size && file.size > MAX_FILE_SIZE_TO_DOWNLOAD) {
+      localLogger.info(
+        "[Spreadsheet] Spreadsheet size exceeded, skipping further processing."
       );
-      const parents = parentGoogleIds.map((parent) => getInternalId(parent));
 
-      // Upsert spreadsheet as a folder, because it is a parent of the sheets.
-      await upsertDataSourceFolder({
-        dataSourceConfig: dataSourceConfigFromConnector(connector),
-        folderId: getInternalId(file.id),
-        parents,
-        parentId: parents[1] || null,
-        title: spreadsheet.data.properties?.title ?? "Untitled Spreadsheet",
-        mimeType: INTERNAL_MIME_TYPES.GOOGLE_DRIVE.SPREADSHEET,
-        sourceUrl: getSourceUrlForGoogleDriveFiles(file),
-      });
+      return { isSupported: false };
+    }
 
-      const successfulSheetIdImports: number[] = [];
-      for (const sheet of sheets) {
-        const isImported = await processSheet(
-          connector,
-          sheet,
-          parents,
-          file.labels,
+    const sheetsAPI = google.sheets({ version: "v4", auth: oauth2client });
+
+    const getSpreadsheet = (id: string) =>
+      sheetsAPI.spreadsheets.get({ spreadsheetId: id });
+    let spreadsheet: Awaited<ReturnType<typeof getSpreadsheet>>;
+    // We do 3 local retries for 500 Internal Server Error.
+    // If we still get 500 Internal Server Error after 3 retries and the activity already
+    // has been retried 20 times, we mark the file as skipped.
+    let internalErrorsCount = 0;
+    const maxInternalErrors = 3;
+    for (;;) {
+      try {
+        spreadsheet = await getSpreadsheet(file.id);
+        break;
+      } catch (err) {
+        if (isGAxiosServiceUnavailableError(err)) {
+          throw new ProviderWorkflowError(
+            "google_drive",
+            "503 - Service Unavailable from Google Sheets",
+            "transient_upstream_activity_error",
+            err
+          );
+        } else if (isGAxiosInternalServerError(err)) {
+          internalErrorsCount++;
+          if (internalErrorsCount > maxInternalErrors) {
+            if (Context.current().info.attempt > 20) {
+              localLogger.info(
+                "[Spreadsheet] Consistently getting 500 Internal Server Error from Google Sheets, skipping further processing."
+              );
+              return {
+                isSupported: true,
+                skipReason: "google_internal_server_error",
+              };
+            }
+          } else {
+            // Allow locally retrying the API call.
+            continue;
+          }
+        } else if (isGAxiosNotFoundError(err)) {
+          localLogger.info(
+            "[Spreadsheet] Consistently getting 404 Not Found from Google Sheets, skipping further processing."
+          );
+          return {
+            isSupported: false,
+          };
+        } else if (isGAxiosBadRequestError(err)) {
+          // We can ignore 400 Bad Request errors as they are not actionable. It's just a malformed content from the spreadsheet, we can't do much
+          localLogger.warn(
+            { err },
+            "[Spreadsheet] Getting 400 Bad Request from Google Sheets, skipping further processing."
+          );
+          return {
+            isSupported: false,
+            skipReason: "google_bad_request_error",
+          };
+        }
+        throw err;
+      }
+    }
+
+    let sheets: Sheet[];
+    // We do 3 local retries for 500 Internal Server Error on batchGet too.
+    // If we still get 500 after 3 retries and the activity has been retried
+    // 20+ times, we skip the file (same logic as getSpreadsheet above).
+    internalErrorsCount = 0;
+    for (;;) {
+      try {
+        sheets = await getAllSheetsFromSpreadSheet(
+          sheetsAPI,
+          spreadsheet.data,
           localLogger
         );
-        if (isImported) {
-          successfulSheetIdImports.push(sheet.id);
+        break;
+      } catch (err) {
+        if (isGAxiosServiceUnavailableError(err)) {
+          throw new ProviderWorkflowError(
+            "google_drive",
+            "503 - Service Unavailable from Google Sheets (batchGet)",
+            "transient_upstream_activity_error",
+            err
+          );
+        } else if (isGAxiosInternalServerError(err)) {
+          internalErrorsCount++;
+          if (internalErrorsCount > maxInternalErrors) {
+            if (Context.current().info.attempt > 20) {
+              localLogger.info(
+                "[Spreadsheet] Consistently getting 500 Internal Server Error from Google Sheets on batchGet, skipping further processing."
+              );
+              return {
+                isSupported: true,
+                skipReason: "google_internal_server_error",
+              };
+            }
+          } else {
+            // Allow locally retrying the API call.
+            continue;
+          }
         }
+        throw err;
       }
-
-      // Delete any previously synced sheets that no longer exist in the current spreadsheet
-      // or have exceeded the maximum number of rows.
-      const deletedSyncedSheets = syncedSheets.filter(
-        (synced) =>
-          // Check for undefined explicitly, avoiding incorrect filtering
-          // due to falsy values (0 can be a valid sheet ID).
-          successfulSheetIdImports.find(
-            (sheetId) => sheetId === synced.driveSheetId
-          ) === undefined
-      );
-      if (deletedSyncedSheets.length > 0) {
-        await deleteAllSheets(connector, deletedSyncedSheets, {
-          driveFileId: spreadsheet.data.spreadsheetId ?? "",
-        });
-      }
-
-      return { isSupported: true };
     }
-  );
+
+    if (sheets.length > MAXIMUM_NUMBER_OF_SHEETS_PER_SPREADSHEET) {
+      localLogger.info(
+        { sheetCount: sheets.length },
+        "[Spreadsheet] Spreadsheet has too many sheets, skipping."
+      );
+      return { isSupported: false, skipReason: "too_many_sheets" };
+    }
+
+    // List synced sheets.
+    const syncedSheets = await GoogleDriveSheetModel.findAll({
+      where: {
+        connectorId: connector.id,
+        driveFileId: file.id,
+      },
+    });
+
+    const parentGoogleIds = await getFileParentsMemoized(
+      connectorId,
+      oauth2client,
+      file,
+      startSyncTs
+    );
+    const parents = parentGoogleIds.map((parent) => getInternalId(parent));
+
+    // Upsert spreadsheet as a folder, because it is a parent of the sheets.
+    await upsertDataSourceFolder({
+      dataSourceConfig: dataSourceConfigFromConnector(connector),
+      folderId: getInternalId(file.id),
+      parents,
+      parentId: parents[1] || null,
+      title: spreadsheet.data.properties?.title ?? "Untitled Spreadsheet",
+      mimeType: INTERNAL_MIME_TYPES.GOOGLE_DRIVE.SPREADSHEET,
+      sourceUrl: getSourceUrlForGoogleDriveFiles(file),
+    });
+
+    const successfulSheetIdImports: number[] = [];
+    for (const sheet of sheets) {
+      const isImported = await processSheet(
+        connector,
+        sheet,
+        parents,
+        file.labels,
+        localLogger
+      );
+      if (isImported) {
+        successfulSheetIdImports.push(sheet.id);
+      }
+    }
+
+    // Delete any previously synced sheets that no longer exist in the current spreadsheet
+    // or have exceeded the maximum number of rows.
+    const deletedSyncedSheets = syncedSheets.filter(
+      (synced) =>
+        // Check for undefined explicitly, avoiding incorrect filtering
+        // due to falsy values (0 can be a valid sheet ID).
+        successfulSheetIdImports.find(
+          (sheetId) => sheetId === synced.driveSheetId
+        ) === undefined
+    );
+    if (deletedSyncedSheets.length > 0) {
+      await deleteAllSheets(connector, deletedSyncedSheets, {
+        driveFileId: spreadsheet.data.spreadsheetId ?? "",
+      });
+    }
+
+    return { isSupported: true };
+  })();
 }
 
 async function deleteSheetForSpreadsheet(

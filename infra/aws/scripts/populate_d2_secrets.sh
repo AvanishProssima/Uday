@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Phase D2 - populate the 9 runtime Secrets Manager secrets (ecs_app.tf,
-# + temporal.tf's temporal_datadog).
+# Phase D2 - populate the 8 runtime Secrets Manager secrets (ecs_app.tf).
+# (temporal.tf's temporal_datadog family was removed by the Datadog
+# removal #388; #389 destroys that secret itself.)
 #
 # Reads ONLY gitignored operator files + terraform outputs; NEVER prints a
 # value (dry-run prints key NAMES + sources only); writes each payload to a
@@ -294,9 +295,14 @@ REQUIRED_FRONT = [
     # the front tasks at secret resolution (loud, by design). The three
     # SENDGRID_*_TEMPLATE_ID values are plain task-def env, not payload.
     "SENDGRID_API_KEY",
-    # Stripe (spec #251): secret key + webhook signing secret - referenced by
-    # d2_front_common_secrets (REQUIRED; populate before the task-def apply).
-    "STRIPE_SECRET_KEY", "STRIPE_SECRET_WEBHOOK_KEY",
+    # Razorpay (spec #333): key id + key secret + webhook signing secret -
+    # referenced by d2_front_common_secrets (REQUIRED; populate before the
+    # task-def apply). Source: .env.aws-prod-d2.local. Sequence (#339): the
+    # drill window stages TEST keys (rzp_test_... - env_check flags them
+    # warn-only, the expected drill signal); LIVE keys replace them at
+    # go-live. The webhook drill runs against prod (the webhook URL is the
+    # ALB path), so test keys must be staged HERE, not run from a local env.
+    "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET",
     # Egress (E6, #26): the sandbox egress JWT secret - ONE source value in
     # .env.aws-prod-d2.local feeds BOTH this key and the egress-proxy
     # family's payload key (same name), so front-minted tokens and the
@@ -304,6 +310,12 @@ REQUIRED_FRONT = [
     # precedents). Referenced by d2_front_common_secrets; populate before
     # the task-def apply.
     "EGRESS_PROXY_JWT_SECRET",
+    # Firecrawl (2026-11-02): the websearch tool's DEFAULT search provider
+    # (workspace metadata webSearchProvider unset -> firecrawl in
+    # web_search_browse/tools/index.ts). Referenced by
+    # d2_front_common_secrets (REQUIRED; populate before the task-def
+    # apply). Source: .env.aws-prod-d2.local.
+    "DUST_MANAGED_FIRECRAWL_API_KEY",
 ]
 # NOTE: WORKOS_API_HOSTNAME and WORKOS_SESSION_COOKIE_DOMAIN are plain
 # task-def env in ecs_app.tf (public config, not secrets) - do NOT add them
@@ -314,6 +326,14 @@ OPTIONAL_FRONT = [
     "E2B_DOMAIN",
     "VIZ_JWT_SECRET", "UDAY_SANDBOX_JWT_SECRET",
     "UDAY_AUTH_REDIRECT_BASE_URL",
+    # TRANSITIONAL (spec #333 / #338, remove in #340 post-apply cleanup):
+    # the LIVE pre-apply front task-def revisions still reference the Stripe
+    # pair, and put-secret-value replaces the payload wholesale - dropping
+    # them here would kill any NEW front launch between key staging and the
+    # task-def apply (the #278 class). Inert once the apply removes the
+    # references (payload key with no task-def secrets entry); keep the
+    # documented stand-ins in .env.aws-prod-d2.local until then.
+    "STRIPE_SECRET_KEY", "STRIPE_SECRET_WEBHOOK_KEY",
 ]
 def build(secret, required, optional):
     payload, manifest, errors = {}, [], []
@@ -415,14 +435,11 @@ p, m = build("oauth",
 p = add_legacy_aliases(p)
 secrets["oauth"] = (p, m)
 
-p, m = build("temporal-datadog", ["DD_API_KEY"], [])
-p = add_legacy_aliases(p)
-secrets["temporal-datadog"] = (p, m)
-
-# D8: the SHARED datadog secret (ecs_app.tf d2_secrets["datadog"]) - the
-# same source value as temporal's, so key rotation stays single-point: ONE
-# DD_API_KEY edit + one script run updates BOTH secrets, then a re-roll of
-# the datadog-carrying services picks it up.
+# D8 remnant: the SHARED datadog secret (ecs_app.tf d2_secrets["datadog"]).
+# Post-#387/#388 only the datadog-agent stack reads it (the temporal-datadog
+# populate family is GONE with the temporal revert; that secret is inert
+# until #389 destroys it). Rotation = ONE DD_API_KEY edit + one script run
+# + a re-roll of the datadog-agent service.
 p, m = build("datadog", ["DD_API_KEY"], [])
 p = add_legacy_aliases(p)
 secrets["datadog"] = (p, m)
@@ -484,7 +501,7 @@ python3 -c "$PY" || exit 1
 # Matches ${local.name_prefix}-secret-* in ecs_app.tf; overridable via env
 # so a renamed prefix never silently diverges the script from state.
 PREFIX="${D2_SECRET_PREFIX:-prossima-prod-secret}"
-for name in front core oauth connectors temporal-datadog litellm web-session datadog datadog-db; do
+for name in front core oauth connectors litellm web-session datadog datadog-db; do
   COUNT=$(wc -l < "$TMPDIR_D2/manifest-$name.txt")
   echo ""
   echo "== $PREFIX-$name : $COUNT keys =="

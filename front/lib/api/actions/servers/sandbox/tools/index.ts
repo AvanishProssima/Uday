@@ -42,7 +42,6 @@ import {
   buildWaitAndCollectCommand,
   wrapCommandWithCapture,
 } from "@app/lib/api/sandbox/image/profile";
-import { recordToolDuration } from "@app/lib/api/sandbox/instrumentation";
 import { ensureConversationSandboxReady } from "@app/lib/api/sandbox/lifecycle";
 import type { ExecResult } from "@app/lib/api/sandbox/provider";
 import type { Authenticator } from "@app/lib/auth";
@@ -410,12 +409,7 @@ export async function runSandboxBashTool(
     freshParent !== null && isToolExecutionStatusBlocked(freshParent.status);
 
   if (!wasPaused) {
-    const durationMs = performance.now() - startMs;
-    recordToolDuration(
-      "bash",
-      durationMs,
-      execResult.isOk() ? "success" : "error"
-    );
+    const _durationMs = performance.now() - startMs;
   }
 
   if (wasPaused) {

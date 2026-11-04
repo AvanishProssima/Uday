@@ -61,6 +61,15 @@ jobs:
   # `latest` for untouched components stays at the last commit that built
   # them — correct, because their image inputs did not change.
   resolve-components:
+    # Stays GitHub-hosted, deliberately: (1) OIDC (`getIDToken`) is NOT
+    # issued to self-hosted runners — proven live 2026-10-25, the
+    # configure-aws-credentials step failed with "Failed to get ID Token"
+    # after a 64s timeout — and the no-static-keys auth model (B3's
+    # gha_build role) must not be traded for long-lived credentials;
+    # (2) this is the deploy-critical workflow: main pushes build the
+    # images deploy.yml rolls, so it must never queue behind a sleeping
+    # laptop. The $0-CI move (#229 follow-up) covers the test suites,
+    # not this.
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set.outputs.matrix }}
@@ -156,7 +165,6 @@ jobs:
       # once Depot billing is configured:
       #   gh variable set BUILD_ENGINE --body depot
       BUILD_ENGINE: ${{ vars.BUILD_ENGINE || 'depot' }}
-      DATADOG_API_KEY: ${{ secrets.DD_API_KEY }}
       DATADOG_CLIENT_TOKEN: ${{ secrets.DD_CLIENT_TOKEN }}
       VIRTUOSO_LICENSE_KEY: ${{ secrets.VIRTUOSO_LICENSE_KEY }}
 
@@ -271,19 +279,12 @@ jobs:
           done <<< "${{ steps.args.outputs.args }}"
 
           # Production telemetry + license build-args (parity with the GCP
-          # action.yml L134-148). Gated so an unset secret adds no flag rather
-          # than passing an empty build-arg (which the Dockerfiles' own
-          # [ -n "$DATADOG_API_KEY" ] guards would skip anyway).
+          # action.yml). Gated so an unset secret adds no flag rather
+          # than passing an empty build-arg.
           #
           # NEXT_PUBLIC_DATADOG_SERVICE is set to the literal "front" for BOTH
-          # front targets, exactly as the GCP path does (action.yml:147 uses
-          # $BASE_COMPONENT="front"). The Dockerfile derives the final Datadog
-          # service name itself: the workers target uses it as-is (→ "front"),
-          # the front-api target appends "-api" (→ "front-api"). Setting it to
-          # matrix.component here would double-suffix front-api to
-          # "front-api-api" and split workers into a new "front-workers"
-          # service with no history — both wrong.
-          [[ -n "$DATADOG_API_KEY" ]] && BUILD_ARGS+=(--build-arg "DATADOG_API_KEY=${DATADOG_API_KEY}")
+          # front targets, exactly as the GCP path does (action.yml uses
+          # $BASE_COMPONENT="front").
           [[ -n "$DATADOG_CLIENT_TOKEN" ]] && BUILD_ARGS+=(--build-arg "NEXT_PUBLIC_DATADOG_CLIENT_TOKEN=${DATADOG_CLIENT_TOKEN}")
           BUILD_ARGS+=(--build-arg "NEXT_PUBLIC_DATADOG_SERVICE=front")
           BUILD_ARGS+=(--build-arg "NEXT_PUBLIC_BUILD_DATE=$(date +%s)")
@@ -375,11 +376,6 @@ jobs:
           while IFS='=' read -r key value; do
             [[ -n "$key" ]] && BUILD_ARGS+=(--build-arg "${key}=${value}")
           done <<< "${{ steps.args.outputs.args }}"
-
-          # Only connectors consumes DATADOG_API_KEY (connectors.Dockerfile L35,
-          # sourcemap upload L39-48). core/oauth/egress-proxy declare no
-          # Datadog/Virtuoso ARGs, so this guard naturally no-ops for them.
-          [[ -n "$DATADOG_API_KEY" ]] && BUILD_ARGS+=(--build-arg "DATADOG_API_KEY=${DATADOG_API_KEY}")
 
           ENGINE_ARGS=()
           if [ "${BUILD_ENGINE}" = "docker" ] || [ -z "${DEPOT_TOKEN:-}" ]; then

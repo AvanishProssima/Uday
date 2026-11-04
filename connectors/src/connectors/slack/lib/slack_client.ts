@@ -13,7 +13,6 @@ import {
 import { getOAuthConnectionAccessTokenWithThrow } from "@connectors/lib/oauth";
 import { throttleWithRedis } from "@connectors/lib/throttle";
 import logger from "@connectors/logger/logger";
-import { statsDClient } from "@connectors/logger/withlogging";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
 import type { ModelId } from "@connectors/types";
 import { cacheWithRedis } from "@connectors/types";
@@ -37,7 +36,6 @@ export function reportSlackUsage({
   if (useCase) {
     tags.push(`use_case:${useCase}`);
   }
-  statsDClient.increment("slack_api_call.count", 1, tags);
 }
 
 interface SlackClientOptions {

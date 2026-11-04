@@ -47,7 +47,7 @@ async function findAvailableSkillForAgentLoop({
   auth: Authenticator;
   agentLoopData: AgentLoopExecutionData;
   skillName: string;
-}): Promise<SkillResource | null> {
+}): Promise<{ skill: SkillResource; isSystemSkill: boolean } | null> {
   const { effectiveSpaceIds, enabledSkills, equippedSkills, systemSkills } =
     await SkillResource.listForAgentLoop(auth, agentLoopData);
   const userMessageSkills = await SkillResource.fetchByIds(
@@ -55,6 +55,14 @@ async function findAvailableSkillForAgentLoop({
     extractSkillIdsFromConversationMessages(agentLoopData),
     { agentLoopData, effectiveSpaceIds, onlyActive: true }
   );
+
+  // System skills (e.g. the Computer for dust-like agents) are always active:
+  // they must match by name too, otherwise enabling one reports "not found".
+  const systemSkill = systemSkills.find((skill) => skill.name === skillName);
+  if (systemSkill) {
+    return { skill: systemSkill, isSystemSkill: true };
+  }
+
   const directlyAllowedSkills = [
     ...enabledSkills,
     ...equippedSkills,
@@ -65,7 +73,7 @@ async function findAvailableSkillForAgentLoop({
     (skill) => skill.name === skillName
   );
   if (directSkill) {
-    return directSkill;
+    return { skill: directSkill, isSystemSkill: false };
   }
 
   const parentSkillById = new Map(
@@ -93,7 +101,7 @@ async function findAvailableSkillForAgentLoop({
       ? extractUniqueSkillIds(parentSkill.instructions).includes(candidate.sId)
       : false;
   })
-    ? candidate
+    ? { skill: candidate, isSystemSkill: false }
     : null;
 }
 
@@ -117,18 +125,31 @@ const handlers: ToolHandlers<typeof SKILL_MANAGEMENT_TOOLS_METADATA> = {
       userMessage,
     };
 
-    const skill = await findAvailableSkillForAgentLoop({
+    const availableSkill = await findAvailableSkillForAgentLoop({
       auth,
       agentLoopData,
       skillName,
     });
 
-    if (!skill) {
+    if (!availableSkill) {
       return new Err(
         new MCPError(`Skill "${skillName}" not found`, {
           tracked: false,
         })
       );
+    }
+
+    const { skill, isSystemSkill } = availableSkill;
+
+    // System skills are always active for the loop; enabling is a no-op.
+    // Report it honestly instead of writing enablement state for them.
+    if (isSystemSkill) {
+      return new Ok([
+        {
+          type: "text" as const,
+          text: `Skill "${skill.name}" was already enabled. No action taken.`,
+        },
+      ]);
     }
 
     const { wasAlreadyEnabled } = await skill.enableForAgent(auth, {

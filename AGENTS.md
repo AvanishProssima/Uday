@@ -2,6 +2,220 @@
 
 # Work history
 
+## AGENT TOOL LAYER UNBLOCKED LIVE + FIXED IN CODE — three prod-root-caused issues: toolsets self-API hardcoded to dust.tt (every toolset 401 for every agent), websearch dead since day one (no Firecrawl key), enable_skill("Computer") "not found" on system skills; config fixes DEPLOYED out-of-band (defs :30/:54), code fixes on PR (worktree dust-toolfix) (added 2026-11-02)
+
+**The diagnosis (all live-pinned, bastion + DB + live-API probes)**: the
+operator's "why are github tools not available / computer not working" was
+THREE independent faults. (1) **Toolsets**: toolsets_list/enable self-call
+the product API via `getDustAPIConfig()` whose URL defaults to the upstream
+SaaS `PRODUCTION_DUST_API = "https://dust.tt"` (front/lib/api/config.ts:8)
+when DUST_PROD_API is unset — every toolset discovery/enable 401'd
+"API key provided is invalid or disabled" against dust.tt (proof: the SAME
+system key + exact route against api.prossimatech.com = 200; DB: system key
+row active, all actions errored 200-350ms). This blocked github/drive/sheets
+TOOLSET ENABLEMENT for every agent. (2) **Websearch**: 23/23 recorded
+websearch actions errored since Sep 2 — websearch.ts requires
+DUST_MANAGED_FIRECRAWL_API_KEY (default provider when workspace metadata
+webSearchProvider unset), never staged in env/secret/providers table (EMPTY)
+— web BROWSE worked (Browserless key present), which is why "search" felt
+like it worked. (3) **Computer**: enable_skill("Computer") returned "not
+found" because listForAgentLoop routes auto-enabled skills (dust-like
+agents) to systemSkills, which findAvailableSkillForAgentLoop EXCLUDED from
+the direct name match — "Go Deep" (agent-configured) worked, Computer
+(system) didn't; flags/env all healthy (E6 flip removed the kill-switch
+2026-09-30).
+
+**The live leg (out-of-band defs, deliberately NOT main TF — razorpay
+REQUIRED trio stays un-applied until the #339 wizard window)**: secret
+merged 37→38 keys (FULL-payload put-secret-value, the #278 rule); front-api
+:30 + front-workers :54 registered from the LIVE defs +
+DUST_PROD_API=https://api.prossimatech.com (plain env) +
+DUST_MANAGED_FIRECRAWL_API_KEY (secret ref) → services stable, healthz 200,
+0 alarms, running tasks prove secret resolution. Firecrawl key validated
+functionally (live /v1/search 200). Ops script:
+.scratch/tool-fixes/live_ops.py (idempotent).
+
+**The code leg (PR, worktree dust-toolfix)**: skill_management
+findAvailableSkillForAgentLoop now system-skill-matches by name and the
+handler reports "was already enabled" (system skills are always active) —
+red-first locked (fails on original, 14/14 with fix);
+types/api/credentials.ts converted process.env → EnvironmentConfig (GEN11,
+the types/-layer variant per feature_flags.ts precedent — types/ cannot
+import lib/api/config); ecs_app.tf + populate_d2_secrets.sh carry
+DUST_PROD_API (public_urls.api) + the Firecrawl key (REQUIRED_FRONT;
+contract check green) so the NEXT TF apply converges the out-of-band defs.
+**Deploy note: the Computer fix needs merge → build-aws → roll; the env/
+secret fixes are already live. TF apply of front defs still belongs to the
+razorpay window (REQUIRED trio).**
+
+**Gotchas:** register-task-definition rejects `requiresAttributes` (strip
+with the other output-only fields — ParamValidationError names only valid
+inputs); JMESPath has NO split() — filter containerDefinitions by name and
+grep output text instead; test DBs need NODE_ENV=test (not development) +
+FRONT_DATABASE_URI pointing at an EXISTING db (createdb first:
+front_test_shard_0 on 5433, test:test); vitest globalSetup runs
+admin/db.ts against the URI before any test (DB-free tests still need it);
+aws ecs describe-task-definition + JMESPath projections return [] for
+nested filters that LOOK right — verify with plain [].name dumps.
+
+## RAZORPAY IMPLEMENTED — tickets #334-#339 delivered as stacked PRs #357/#359/#361/#365/#367/#368 (worktree dust-razorpay), every PR through pr-review to ledger-empty; 13 findings fixed incl. a BLOCKER stage→apply window; NOTHING APPLIED — #367 merges-but-doesn't-apply, the operator window (#339 wizard, infra/aws/scripts/razorpay_rollout_wizard.sh) owns staging/apply/drill/go-live (added 2026-10-28)
+
+**The run**: #334 grant-module extraction (FIXED the latent #263 bug:
+the replay guard ran AFTER the wallet start that sets its marker —
+tier grant unreachable on the happy path; never live-tested) → #335
+seam+webhook (no SDK; HMAC over raw body; per-attempt payment.failed
+LOG-ONLY — test-locked; no isLegacyFreeNoPlan guard) → #336 purchase
+rail (INR paise catalog ₹2,499/₹9,999; flag-gated; link-BEFORE-row so
+row-fail never leaks a payable URL; lazy sweep = zero-migration expiry;
+setup routes deleted; invoiceId→paymentId) → #337 frontend (Stripe.js
+out, ₹+$ dual, noopener, poll 404×2 → honest failure, REACT2 disabled
+fetch) → #338 infra (trio REQUIRED in, Stripe pair out, build-arg +
+the ROUTED subscription/checkout page removed together, env probes
+swapped; APPLY DEFERRED to the key window) → #339 wizard (typed
+confirmations, metachar-safe env writes, masked read-backs; rzp_test
+in the drill window, rzp_live at go-live).
+
+**The reviews caught (why the loop isn't optional)**: the false
+"CheckoutPage is orphan dead code" claim — front-spa ROUTES it at
+subscription/checkout and getStripePublishableKey() throws unset: the
+env removal would have crashed a live page (#365 round); the stage→
+apply window — populate's put-secret-value replaces the payload
+wholesale, dropping the Stripe keys the LIVE pre-apply task-defs still
+reference = #278's class resurrected: fixed with TRANSITIONAL Stripe
+OPTIONAL_FRONT payload keys (inert while unreferenced; #340 removes)
+(#368 round); my own staging comments contradicted the drill plan
+(#367 round); reference_id used ':' (Razorpay charset is alphanumeric)
+and couldn't carry the row id (links precede rows — spec decision 7
+amended, recorded on #336).
+
+**Mechanics that worked**: SDK flag parity tripwire caught the missing
+sdks/js union copy at tsgo time (rebuild sdks/js after touching its
+types!); the one-shot makeNew rejection for the row-fail test (a real
+unique-violation poisons the shared test transaction); fake timers +
+direct assertions (waitFor hangs under fake timers); issue-comment
+replies don't exist in REST (review comments only) → anchored top-level
+fix comments; gh pr edit still broken (Projects classic) → PATCH
+repos/.../pulls/N with -F body=@file (-f passes '@' literally!); rg
+misses dotfiles (.github/configs/.env.prod) — grep for those.
+
+**Next**: operator runs the wizard (#339: account/KYC → TEST keys →
+stage → apply → verify-boot [closes #278] → drill → go-live), then
+#340 cleanup (transitional keys, docs, config dotfiles). Change
+report: change-reports/2026-10-28-razorpay-implementation-run.md.
+
+## RAZORPAY MIGRATION PLANNED — Stripe→Razorpay for prepaid packs; spec #333 + tickets #334-#340; NO Razorpay PR existed ("dedicated PR" = merged #263, architecture kept); #255/#256/#258/#259 superseded-closed, #278 closes at #338 (added 2026-10-27)
+
+**The operator's decision: Stripe is out, Razorpay in, ASAP.** Facts
+first: exhaustive search (PRs/issues/branches/commits) found ZERO Razorpay
+work; the billing PR is #263 (merged) — decision: keep its provider-
+agnostic core (catalog, wallet, grant/extend stacking, lapse sweep,
+coupons), swap the payment rail. The seam is tight: every Stripe call
+funnels through `getStripeClient()` (front/lib/plans/stripe.ts:87); the
+swap surface ≈ packs.ts + the pack primitives in stripe.ts +
+committed.ts:createProCreditPurchase + the webhook route/handler block +
+CreditPacksSection/swr hooks + infra secrets (ecs_app.tf:2245,
+populate_d2_secrets.sh:297, Dockerfile:190/208).
+
+**Design (spec #333):** Razorpay PAYMENT LINKS per purchase (hosted
+short_url rides #263's existing opens-paymentUrl UX; NO card-on-file —
+packs are one-off, never re-bill, so the whole setup/confirm/default-PM/
+invoice→finalize→pay rail is DROPPED, not ported); notes carry routing
+(workspaceId, pack code, credit row id; reference_id ≤40 chars unique);
+`payment_link.paid` webhook (HMAC-SHA256 over RAW body) grants via an
+extracted provider-agnostic module; charge INR (paise on the catalog,
+defaults ₹2,499/₹9,999 pending operator) while the wallet stays USD-micros;
+ZERO DB migrations (plink id rides the opaque unique
+invoiceOrLineItemId); workspace feature flag default-OFF gates the whole
+flow (also fixes the dead-Stripe 502 button). **Review caught 2 blockers
+now folded in:** the credit model has NO failed state — failure = DELETE
+the pending row (existing void convention), terminal-only; and
+`payment.failed` fires PER-ATTEMPT (UPI fail → card success is normal) —
+log-only or you delete the row then lose payment_link.paid (paid
+customer, no credits). Also: the grant extraction must include
+credit.start() (the wallet half — decision drafts had only the tier);
+`isLegacyFreeNoPlan` guard consciously DROPPED (it silently drops grants
+for FRESH workspaces — the primary customer; latent never-live-tested
+Stripe bug); `payment.captured` demoted log-only (a bare payment entity
+carries NO link correlation); `chargeback.created` → existing
+provider-agnostic freeze.
+
+**Chain (work blockers-first):** #334 grant-module extraction (prefactor,
+zero behavior change) → #335 client seam + signed webhook → #336 purchase
+rail swap (INR links, flag-gated) → #337 frontend (Stripe.js out, ₹+$ dual
+display, 404 early-exit) → #338 infra: RAZORPAY trio REQUIRED in / Stripe
+pair OUT — lands ONLY in the operator key-staging window (the #278
+boot-block lesson), closes #278 on live-boot evidence → #339 operator
+wizard + test-mode drill + go-live (supersedes #259) → #340 post-live
+Stripe cleanup. Artifacts: .scratch/razorpay/ (spec + 7 issue bodies);
+change report 2026-10-27-razorpay-migration-planning.md. **Razorpay
+gotchas for implementation:** webhook endpoints must answer on 80/443
+(ALB path complies); test mode caps payment links at 30; notes ≤15
+keys/256 chars per value; duplicate reference_id → 400 (unique by
+construction via credit-row id).
+
+## CI ON THE SELF-HOSTED WSL2 RUNNER — 84% of Actions billing to $0; OIDC unavailability live-proven (build-aws stays hosted); PRs #328 + #332 merged era (added 2026-10-25..27)
+
+**The ask**: "reduce CI checks cost to 0" by building locally. **The
+answer**: GitHub bills ONLY GitHub-hosted runner minutes — self-hosted
+jobs are always $0. Runner `wsl2-dust-1` (actions/runner 2.338.1) at
+`~/actions-runner`, label `wsl2`, **systemd service** (WSL2 HAS systemd
+now — the old no-systemd gotcha is obsolete). Migrated: front-api, front,
+connectors, core, spa/extension typechecks (#328), then viz/sparkle/cli/
+marketing (#332) → `runs-on: [self-hosted, wsl2]`. Stayed hosted BY
+DESIGN: build-aws (OIDC `getIDToken` is NOT issued to self-hosted jobs —
+live-proven, 64s timeout; also gha_build trust pins main so branch
+dispatches can't assume the role on ANY runner), deploy/revert/release,
+and the sub-2-min gates (DangerJS/Biome/etc. — the offline tripwire).
+
+**Hygiene the migration REQUIRED**: sandbox-tools action `/home/runner`
+literal → `$HOME`; "Cleanup CI service containers" step on jobs using
+the postgres/redis actions (a leaked container holds 5433/5434 and breaks
+the NEXT job — hosted throwaway VMs used to absorb this); timeout
+headroom for cold caches (cold npm ci ~15 min, warm ~4; core rust 120);
+`CXXFLAGS="-include cstdint"` for sentencepiece-sys on the box's GCC 15
+(GCC≥13 dropped the transitive include — deterministic, failed BOTH
+first dispatches).
+
+**Operational realities (live-forensiced)**: laptop sleep KILLS the
+in-flight job (all steps null, `failure` not cancelled; queued jobs
+pause and resume on wake — an overnight queue drained on waking). WSL2
+network flaps restart the listener ~2/h under load
+(TaskAgentSessionConflictException in ~/actions-runner/_diag/Runner_*.log,
+self-heal ≤6 min). One runner SERIALIZES shards (front-api 8 shards ≈2h
+warm; a warm shard runs 15-21 min locally vs ~8 hosted — full-suite PR
+latency is the real price). Runner survives reboots by itself (systemd
+starts it when WSL boots); the only owed leg is Windows→WSL (Task
+Scheduler → `wsl.exe -d <distro> --exec /bin/true`).
+
+**Post-merge "billing increased" = three things, measured**: (1)
+build-aws's ONE-TIME full 9-image matrix, 96 min (touching build-aws.yml
+even comment-only maps to ALL components — the #234 fail-safe); (2) the
+rebrand PR's pre-migration workflow copies + its diff fanning every
+small hosted workflow (~105 min); (3) THE MEASUREMENT SCRIPT
+OVER-COUNTED — it summed ALL job wall-clock as billed including the $0
+wsl2 jobs (fixed on #332: split by runner_group_name, script now
+TRACKED). Honest Oct-26: **321 min billed, 327 min at $0 on the
+runner**. Steady state: gates ~100 min/14d + build-aws only when its
+image inputs change. Main-wave casualties: front-api shard 6 = abort
+class; front shard 2 = ONE test of 2,403 timing out at vitest's 30s on
+the loaded box (node_modules/thread-stream/test/ts.test.ts — the
+local-contention class); both rerunnable. The rebrand branch (#330) got
+main MERGED IN + `biome migrate` 2.5.1 (its format-check failure was
+schema 2.5.0 vs installed 2.5.1).
+
+**Gotchas (new)**: YAML plain scalars break on `": "` in unquoted run:
+strings; `with:` blocks mis-indent easily — always `yaml.safe_load`
+after editing (both classes caught pre-push). `gh pr edit` silently
+NO-OPS (Projects-classic GraphQL) — PATCH `repos/.../pulls/N` with
+`--input` a JSON body file (python3 builds it; NO jq on this host).
+Run-level status stays "queued" while ANY job remains — poll the jobs
+API. Self-hosted actions/cache lives on local disk (no 10GB LRU) — warm
+and persistent. `git add -A` in this repo sweeps other sessions'
+.scratch tarballs — add files by name. Uncommitted AGENTS.md entries
+are LOST on branch switch — commit them or re-add. Change report:
+change-reports/2026-10-25-selfhosted-ci-runner.md (three Continued
+sections).
+
 ## GOOGLE SHEETS WRITE ACCESS FIXED — root cause: the sheets server metadata declared provider "gmail" (the lone google-family outlier); one-line fix rides google_drive like gmail/calendar; the scope-forwarding machinery was never broken (added 2026-10-22)
 
 **The report**: "Google Sheet integration in the web app only provides read
@@ -60,6 +274,74 @@ typing it. On a squashed-history fork, `git log -p --follow` reports
 <ref>:<path>` comparisons. `git show origin/main:AGENTS.md` FIRST before
 doc entries: the sheets saga lived on an unmerged docs branch, so the PR
 carries the corrected story standalone.
+
+## DSML TOOL-CALL LEAK FIXED IN CODE — `<|DSML|function_calls` junk lines in agent chat root-caused to deepseek-chat via litellm (Bedrock Converse fails to lift DeepSeek's native DSML serialization, emitting a dangling opener as text); streaming filter + parser shipped client-side on 6 litellm endpoints — NOT YET DEPLOYED (added 2026-10-20)
+
+**The bug (screenshot)**: the daily-standup agent's replies showed literal
+`< | DSML | function_calls` lines between narration steps; the user asked to
+"make the real thing show". **Root cause (live-verified end-to-end)**: the
+agent runs on **deepseek-chat via the LiteLLM proxy** (NOT glm-5 as assumed —
+`agent_step_contents.value->'metadata'` says `modelId: deepseek-chat,
+clientId: deepseek, inferenceProvider: litellm` on every leaking row).
+DeepSeek V3.x serializes tool calls in its native **DSML** markup
+(`<｜DSML｜function_calls><｜DSML｜invoke name="…"><｜DSML｜parameter
+name="p" string="true">v</｜DSML｜parameter>…` — **fullwidth U+FF5C bars**, the
+same grammar as vLLM's `deepseek_v32/v4` parsers; ASCII-pipe variants do NOT
+occur, verified against prod bytes). On Bedrock Converse the lift to native
+toolUse mostly works, but the model also emits a **dangling
+`<｜DSML｜function_calls` opener (no close, no invokes) as a text false-start**
+right before the real native call — that orphan line renders in chat. Message
+257 (the screenshot run): 8 steps, each `text_content` ending in the orphan
+opener + a sibling `function_call` with a real `tooluse_…` id — **tools DID
+execute; only the visible junk was wrong**.
+
+**The fix (`front/lib/model_constructors/stream/clients/dsml.ts`, new)**:
+(1) `DsmlStreamFilter` — streaming text filter that passes narration through
+(holding back ≤6 chars that could still grow into a marker), captures complete
+DSML blocks, and at end-of-stream returns a dangling opener as an INCOMPLETE
+block; (2) `parseDsmlBlock` — vLLM-semantics parser (`string="true"` literal,
+else JSON-parse-fallback-literal; missing attr = non-string; JSON-payload
+invoke variant; wrapper-less invokes; `function_calls`/`tool_calls`/
+`toolcalls`/`tool` wrapper spellings; sole `arguments`/`input` wrapper unwrap;
+truncated blocks keep only complete invokes); (3) `extractDsmlToolCallEvents` —
+rewrites the endpoint event stream: strips markup from text, re-emits parsed
+calls as buffered `tool_call_started`+`tool_call` events at the parent's text
+flush (mirrors native text-then-tool_calls ordering; narration between blocks
+is preserved — the screenshot model legitimately narrates between calls);
+a COMPLETE block with zero parseable invokes is restored as visible text
+(false-positive guard for prose about DSML); (4) `DsmlLiteLLMStream` /
+`DsmlFireworksStream` — concrete client subclasses (NOT a generic mixin: TS
+forbids `super.abstractMethod`, and the generic-mixin form broke endpoint
+inference → fireworks.test.ts type errors; concrete subclasses typecheck
+clean). Wired into **6 endpoints**: deepseek-chat + deepseek-v3p2 litellm (the
+actual leakers), bedrock glm-5/glm-4.7/glm-4.7-flash litellm + z_ai glm-5.2
+fireworks (same DSML family, insurance). Tests: 20 in dsml.test.ts incl. the
+exact production dangling-opener bytes. tsgo 0 errors, biome clean,
+model_constructors suite 243 passed.
+
+**Diagnosis chain (reusable)**: simple litellm probes (curl from a bastion,
+single + 10 tools + parallel + forced/required tool_choice + tool-history)
+showed glm-5 AND later deepseek shapes lifting natively → the trigger is
+request-specific, not systematic → stopped guessing and queried prod:
+`agent_step_contents WHERE value::text LIKE '%DSML%'` gave the leaking model,
+the exact bytes (fullwidth confirmed, 2 pipes, zero ASCII) and the
+truncation shape (all texts end AT the opener → parser must tolerate
+unclosed blocks). Bastion probe gotchas: `run_instances` + SSM wait pattern
+in .scratch/model-check/launch_bastion.py; LiteLLM reachable from the
+app-task SG at `http://litellm.prossima.internal:4000/v1`, bearer =
+`DUST_MANAGED_LITELLM_API_KEY` from `prossima-prod-secret-front`; psql from
+the AL2023 bastion needs `dnf install postgresql16`; **bash strips inner
+double quotes in SSM-send-command SQL — write the SQL to a file with a quoted
+heredoc and `psql -f`**; `agent_step_contents` columns are camelCase
+(`"agentMessageId"`, `"createdAt"`) and the text of a text block is
+`value->>'value'`. Bastion terminated, keys shredded.
+
+**DEPLOY OWE**: front-api + front-workers roll carries the fix (model layer
+lives in both). Until then the junk lines keep appearing; after the roll the
+narration stays and the orphan lines vanish. If a future leak shows a
+COMPLETE DSML block in text (tool calls visibly not executing, not just junk
+lines), that's the rarer lift-failure mode — the parser now executes those
+calls synthetically (`dsml_N` ids) instead of dropping them.
 
 ## AGENT TRIGGER SCHEDULE GENERATION FIXED — every workspace resolved "fast/small" model picks to unservable providers; lists reordered to LiteLLM-served models, live-probed incl. forced tool call (added 2026-10-13)
 

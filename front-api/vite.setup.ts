@@ -34,6 +34,11 @@ vi.mock("@app/lib/api/config", async (importOriginal) => {
     // Stripe is exercised through a client-seam fake in route tests; the key
     // getter must not throw while modules load.
     getStripeSecretKey: () => "sk_test_front_api_setup",
+    // Razorpay is exercised through the client seam; key getters must not
+    // throw while modules load.
+    getRazorpayKeyId: () => "rzp_test_front_api_setup",
+    getRazorpayKeySecret: () => "key_secret_test_front_api_setup",
+    getRazorpayWebhookSecret: () => "webhook_secret_test_front_api_setup",
     getSupportEmailAddress: () => ({
       name: "Uday team",
       email: "test@prossimatech.com",

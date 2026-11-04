@@ -7,7 +7,6 @@ import {
   formatSandboxImageId,
   type NetworkPolicy,
 } from "@app/lib/api/sandbox/image/types";
-import { traceSandboxStartupPhase } from "@app/lib/api/sandbox/instrumentation";
 import type {
   ExecOptions,
   ExecResult,
@@ -20,7 +19,6 @@ import type {
 import {
   isSandboxExecUser,
   SandboxNotFoundError,
-  traceSandboxOperation,
 } from "@app/lib/api/sandbox/provider";
 import {
   type RootCommand,
@@ -196,58 +194,51 @@ export class E2BSandboxProvider implements SandboxProvider {
     commandOpts: E2BCommandOpts,
     tracingOpts: { workspaceId: string }
   ): Promise<Result<ExecResult, Error>> {
-    return traceSandboxOperation(
-      "exec",
-      async () => {
-        let sandbox: Sandbox;
-        try {
-          sandbox = await Sandbox.connect(providerId, {
-            ...this.connectionOpts(),
-            timeoutMs: SANDBOX_LIFETIME_MS,
-          });
-        } catch (err) {
-          if (err instanceof NotFoundError) {
-            return new Err(new SandboxNotFoundError(providerId));
-          }
-          return new Err(normalizeError(err));
+    return (async () => {
+      let sandbox: Sandbox;
+      try {
+        sandbox = await Sandbox.connect(providerId, {
+          ...this.connectionOpts(),
+          timeoutMs: SANDBOX_LIFETIME_MS,
+        });
+      } catch (err) {
+        if (err instanceof NotFoundError) {
+          return new Err(new SandboxNotFoundError(providerId));
         }
-
-        try {
-          const stdin = commandOpts.stdin;
-          const e2bCommandOpts = {
-            cwd: commandOpts.cwd,
-            envs: commandOpts.envs,
-            timeoutMs: commandOpts.timeoutMs,
-            user: commandOpts.user,
-          };
-          const result =
-            stdin === undefined
-              ? await sandbox.commands.run(command, e2bCommandOpts)
-              : await runWithStdin(sandbox, command, e2bCommandOpts, stdin);
-
-          return new Ok({
-            exitCode: result.exitCode,
-            stdout: result.stdout,
-            stderr: result.stderr,
-          });
-        } catch (err) {
-          // The E2B SDK throws CommandExitError on non-zero exit codes.
-          // Normalize into a regular ExecResult so callers never see E2B types.
-          if (err instanceof CommandExitError) {
-            return new Ok({
-              exitCode: err.exitCode,
-              stdout: err.stdout,
-              stderr: err.stderr,
-            });
-          }
-          return new Err(normalizeError(err));
-        }
-      },
-      {
-        provider_id: providerId,
-        workspace_id: tracingOpts.workspaceId,
+        return new Err(normalizeError(err));
       }
-    );
+
+      try {
+        const stdin = commandOpts.stdin;
+        const e2bCommandOpts = {
+          cwd: commandOpts.cwd,
+          envs: commandOpts.envs,
+          timeoutMs: commandOpts.timeoutMs,
+          user: commandOpts.user,
+        };
+        const result =
+          stdin === undefined
+            ? await sandbox.commands.run(command, e2bCommandOpts)
+            : await runWithStdin(sandbox, command, e2bCommandOpts, stdin);
+
+        return new Ok({
+          exitCode: result.exitCode,
+          stdout: result.stdout,
+          stderr: result.stderr,
+        });
+      } catch (err) {
+        // The E2B SDK throws CommandExitError on non-zero exit codes.
+        // Normalize into a regular ExecResult so callers never see E2B types.
+        if (err instanceof CommandExitError) {
+          return new Ok({
+            exitCode: err.exitCode,
+            stdout: err.stdout,
+            stderr: err.stderr,
+          });
+        }
+        return new Err(normalizeError(err));
+      }
+    })();
   }
 
   async create(
@@ -261,199 +252,165 @@ export class E2BSandboxProvider implements SandboxProvider {
     }
     const imageId = formatSandboxImageId(config.imageId);
 
-    return traceSandboxOperation(
-      "create",
-      async () => {
-        const templateId = imageId;
+    return (async () => {
+      const templateId = imageId;
 
-        logger.info(
-          { templateId, imageId: config.imageId },
-          "Creating E2B sandbox"
-        );
+      logger.info(
+        { templateId, imageId: config.imageId },
+        "Creating E2B sandbox"
+      );
 
-        let sandbox: Sandbox;
-        try {
-          const envVars = config.envVars ?? {};
-          const hasEnvVars = Object.keys(envVars).length > 0;
-          // Split out from create so the raw E2B VM-create latency is visible
-          // separately from the hardening command that follows it (the two
-          // share the parent sandbox.provider.create span otherwise).
-          sandbox = await traceSandboxStartupPhase("provider.create_vm", () =>
-            Sandbox.create(templateId, {
-              ...this.connectionOpts(),
-              envs: hasEnvVars ? envVars : undefined,
-              timeoutMs: SANDBOX_LIFETIME_MS,
-              requestTimeoutMs: REQUEST_TIMEOUT_MS,
-              network: config.network
-                ? toE2BNetworkOpts(config.network)
-                : { allowPublicTraffic: false },
-            })
-          );
-        } catch (err) {
-          return new Err(normalizeError(err));
-        }
-
-        let hardeningResult: ExecResult;
-        try {
-          const result = await traceSandboxStartupPhase(
-            "provider.hardening",
-            () =>
-              sandbox.commands.run(
-                getRootSafeSandboxCommand(
-                  rootCommand.unsafeShell(
-                    getLocalAccountPrivilegeHardeningCommand(),
-                    "create-time sandbox local account hardening"
-                  )
-                ),
-                {
-                  timeoutMs: LOCAL_ACCOUNT_HARDENING_TIMEOUT_MS,
-                  user: "root",
-                }
-              )
-          );
-          hardeningResult = {
-            exitCode: result.exitCode,
-            stdout: result.stdout,
-            stderr: result.stderr,
-          };
-        } catch (err) {
-          const createError =
-            err instanceof CommandExitError
-              ? getLocalAccountHardeningError({
-                  exitCode: err.exitCode,
-                  stdout: err.stdout,
-                  stderr: err.stderr,
-                })
-              : normalizeError(err);
-
-          await this.killSandboxAfterLocalAccountHardeningFailure(
-            sandbox.sandboxId,
-            templateId
-          );
-          return new Err(createError);
-        }
-
-        if (hardeningResult.exitCode !== 0) {
-          await this.killSandboxAfterLocalAccountHardeningFailure(
-            sandbox.sandboxId,
-            templateId
-          );
-          return new Err(getLocalAccountHardeningError(hardeningResult));
-        }
-
-        logger.info(
-          { sandboxId: sandbox.sandboxId, templateId },
-          "E2B sandbox created"
-        );
-
-        return new Ok({ providerId: sandbox.sandboxId });
-      },
-      {
-        image_id: imageId,
-        workspace_id: tracingOpts.workspaceId,
+      let sandbox: Sandbox;
+      try {
+        const envVars = config.envVars ?? {};
+        const hasEnvVars = Object.keys(envVars).length > 0;
+        // Split out from create so the raw E2B VM-create latency is visible
+        // separately from the hardening command that follows it (the two
+        // share the parent sandbox.provider.create span otherwise).
+        sandbox = await Sandbox.create(templateId, {
+          ...this.connectionOpts(),
+          envs: hasEnvVars ? envVars : undefined,
+          timeoutMs: SANDBOX_LIFETIME_MS,
+          requestTimeoutMs: REQUEST_TIMEOUT_MS,
+          network: config.network
+            ? toE2BNetworkOpts(config.network)
+            : { allowPublicTraffic: false },
+        });
+      } catch (err) {
+        return new Err(normalizeError(err));
       }
-    );
+
+      let hardeningResult: ExecResult;
+      try {
+        const result = await sandbox.commands.run(
+          getRootSafeSandboxCommand(
+            rootCommand.unsafeShell(
+              getLocalAccountPrivilegeHardeningCommand(),
+              "create-time sandbox local account hardening"
+            )
+          ),
+          {
+            timeoutMs: LOCAL_ACCOUNT_HARDENING_TIMEOUT_MS,
+            user: "root",
+          }
+        );
+        hardeningResult = {
+          exitCode: result.exitCode,
+          stdout: result.stdout,
+          stderr: result.stderr,
+        };
+      } catch (err) {
+        const createError =
+          err instanceof CommandExitError
+            ? getLocalAccountHardeningError({
+                exitCode: err.exitCode,
+                stdout: err.stdout,
+                stderr: err.stderr,
+              })
+            : normalizeError(err);
+
+        await this.killSandboxAfterLocalAccountHardeningFailure(
+          sandbox.sandboxId,
+          templateId
+        );
+        return new Err(createError);
+      }
+
+      if (hardeningResult.exitCode !== 0) {
+        await this.killSandboxAfterLocalAccountHardeningFailure(
+          sandbox.sandboxId,
+          templateId
+        );
+        return new Err(getLocalAccountHardeningError(hardeningResult));
+      }
+
+      logger.info(
+        { sandboxId: sandbox.sandboxId, templateId },
+        "E2B sandbox created"
+      );
+
+      return new Ok({ providerId: sandbox.sandboxId });
+    })();
   }
 
   async wake(
     providerId: string,
     tracingOpts: { workspaceId: string }
   ): Promise<Result<SandboxHandle, Error>> {
-    return traceSandboxOperation(
-      "wake",
-      async () => {
-        logger.info({ providerId }, "Waking E2B sandbox");
+    return (async () => {
+      logger.info({ providerId }, "Waking E2B sandbox");
 
-        // Sandbox.connect auto-resumes paused sandboxes.
-        try {
-          await Sandbox.connect(providerId, {
-            ...this.connectionOpts(),
-            timeoutMs: SANDBOX_LIFETIME_MS,
-          });
-        } catch (err) {
-          if (err instanceof NotFoundError) {
-            return new Err(new SandboxNotFoundError(providerId));
-          }
-          return new Err(normalizeError(err));
+      // Sandbox.connect auto-resumes paused sandboxes.
+      try {
+        await Sandbox.connect(providerId, {
+          ...this.connectionOpts(),
+          timeoutMs: SANDBOX_LIFETIME_MS,
+        });
+      } catch (err) {
+        if (err instanceof NotFoundError) {
+          return new Err(new SandboxNotFoundError(providerId));
         }
-
-        logger.info({ providerId }, "E2B sandbox woken");
-
-        return new Ok({ providerId });
-      },
-      {
-        provider_id: providerId,
-        workspace_id: tracingOpts.workspaceId,
+        return new Err(normalizeError(err));
       }
-    );
+
+      logger.info({ providerId }, "E2B sandbox woken");
+
+      return new Ok({ providerId });
+    })();
   }
 
   async sleep(
     providerId: string,
     tracingOpts: { workspaceId: string }
   ): Promise<Result<void, Error>> {
-    return traceSandboxOperation(
-      "sleep",
-      async () => {
-        logger.info({ providerId }, "Pausing E2B sandbox");
+    return (async () => {
+      logger.info({ providerId }, "Pausing E2B sandbox");
 
-        let sandbox: Sandbox;
-        try {
-          sandbox = await Sandbox.connect(providerId, this.connectionOpts());
-        } catch (err) {
-          if (err instanceof NotFoundError) {
-            return new Err(new SandboxNotFoundError(providerId));
-          }
-          return new Err(normalizeError(err));
+      let sandbox: Sandbox;
+      try {
+        sandbox = await Sandbox.connect(providerId, this.connectionOpts());
+      } catch (err) {
+        if (err instanceof NotFoundError) {
+          return new Err(new SandboxNotFoundError(providerId));
         }
-
-        try {
-          await sandbox.betaPause();
-        } catch (err) {
-          if (err instanceof NotFoundError) {
-            return new Err(new SandboxNotFoundError(providerId));
-          }
-          return new Err(normalizeError(err));
-        }
-
-        logger.info({ providerId }, "E2B sandbox paused");
-
-        return new Ok(undefined);
-      },
-      {
-        provider_id: providerId,
-        workspace_id: tracingOpts.workspaceId,
+        return new Err(normalizeError(err));
       }
-    );
+
+      try {
+        await sandbox.betaPause();
+      } catch (err) {
+        if (err instanceof NotFoundError) {
+          return new Err(new SandboxNotFoundError(providerId));
+        }
+        return new Err(normalizeError(err));
+      }
+
+      logger.info({ providerId }, "E2B sandbox paused");
+
+      return new Ok(undefined);
+    })();
   }
 
   async destroy(
     providerId: string,
     tracingOpts: { workspaceId: string }
   ): Promise<Result<void, Error>> {
-    return traceSandboxOperation(
-      "destroy",
-      async () => {
-        logger.info({ providerId }, "Killing E2B sandbox");
+    return (async () => {
+      logger.info({ providerId }, "Killing E2B sandbox");
 
-        try {
-          await Sandbox.kill(providerId, this.connectionOpts());
-        } catch (err) {
-          if (err instanceof NotFoundError) {
-            return new Err(new SandboxNotFoundError(providerId));
-          }
-          return new Err(normalizeError(err));
+      try {
+        await Sandbox.kill(providerId, this.connectionOpts());
+      } catch (err) {
+        if (err instanceof NotFoundError) {
+          return new Err(new SandboxNotFoundError(providerId));
         }
-
-        logger.info({ providerId }, "E2B sandbox killed");
-
-        return new Ok(undefined);
-      },
-      {
-        provider_id: providerId,
-        workspace_id: tracingOpts.workspaceId,
+        return new Err(normalizeError(err));
       }
-    );
+
+      logger.info({ providerId }, "E2B sandbox killed");
+
+      return new Ok(undefined);
+    })();
   }
 
   async exec(
@@ -516,36 +473,29 @@ export class E2BSandboxProvider implements SandboxProvider {
     data: ArrayBuffer,
     tracingOpts: { workspaceId: string }
   ): Promise<Result<void, Error>> {
-    return traceSandboxOperation(
-      "writeFile",
-      async () => {
-        let sandbox: Sandbox;
-        try {
-          sandbox = await Sandbox.connect(providerId, {
-            ...this.connectionOpts(),
-            timeoutMs: SANDBOX_LIFETIME_MS,
-          });
-        } catch (err) {
-          if (err instanceof NotFoundError) {
-            return new Err(new SandboxNotFoundError(providerId));
-          }
-          return new Err(normalizeError(err));
+    return (async () => {
+      let sandbox: Sandbox;
+      try {
+        sandbox = await Sandbox.connect(providerId, {
+          ...this.connectionOpts(),
+          timeoutMs: SANDBOX_LIFETIME_MS,
+        });
+      } catch (err) {
+        if (err instanceof NotFoundError) {
+          return new Err(new SandboxNotFoundError(providerId));
         }
-
-        try {
-          // Note: this creates the necessary directories if missing.
-          await sandbox.files.write(path, data);
-        } catch (err) {
-          return new Err(normalizeError(err));
-        }
-
-        return new Ok(undefined);
-      },
-      {
-        provider_id: providerId,
-        workspace_id: tracingOpts.workspaceId,
+        return new Err(normalizeError(err));
       }
-    );
+
+      try {
+        // Note: this creates the necessary directories if missing.
+        await sandbox.files.write(path, data);
+      } catch (err) {
+        return new Err(normalizeError(err));
+      }
+
+      return new Ok(undefined);
+    })();
   }
 
   async readFile(
@@ -553,30 +503,23 @@ export class E2BSandboxProvider implements SandboxProvider {
     path: string,
     tracingOpts: { workspaceId: string }
   ): Promise<Buffer> {
-    return traceSandboxOperation(
-      "readFile",
-      async () => {
-        let sandbox: Sandbox;
-        try {
-          sandbox = await Sandbox.connect(providerId, {
-            ...this.connectionOpts(),
-            timeoutMs: SANDBOX_LIFETIME_MS,
-          });
-        } catch (err) {
-          if (err instanceof NotFoundError) {
-            throw new SandboxNotFoundError(providerId);
-          }
-          throw normalizeError(err);
+    return (async () => {
+      let sandbox: Sandbox;
+      try {
+        sandbox = await Sandbox.connect(providerId, {
+          ...this.connectionOpts(),
+          timeoutMs: SANDBOX_LIFETIME_MS,
+        });
+      } catch (err) {
+        if (err instanceof NotFoundError) {
+          throw new SandboxNotFoundError(providerId);
         }
-
-        const bytes = await sandbox.files.read(path, { format: "bytes" });
-        return Buffer.from(bytes);
-      },
-      {
-        provider_id: providerId,
-        workspace_id: tracingOpts.workspaceId,
+        throw normalizeError(err);
       }
-    );
+
+      const bytes = await sandbox.files.read(path, { format: "bytes" });
+      return Buffer.from(bytes);
+    })();
   }
 
   async listFiles(
@@ -585,36 +528,29 @@ export class E2BSandboxProvider implements SandboxProvider {
     opts: { recursive?: boolean } | undefined,
     tracingOpts: { workspaceId: string }
   ): Promise<FileEntry[]> {
-    return traceSandboxOperation(
-      "listFiles",
-      async () => {
-        let sandbox: Sandbox;
-        try {
-          sandbox = await Sandbox.connect(providerId, {
-            ...this.connectionOpts(),
-            timeoutMs: SANDBOX_LIFETIME_MS,
-          });
-        } catch (err) {
-          if (err instanceof NotFoundError) {
-            throw new SandboxNotFoundError(providerId);
-          }
-          throw normalizeError(err);
-        }
-
-        const entries = await sandbox.files.list(path, {
-          depth: opts?.recursive ? 10 : 1,
+    return (async () => {
+      let sandbox: Sandbox;
+      try {
+        sandbox = await Sandbox.connect(providerId, {
+          ...this.connectionOpts(),
+          timeoutMs: SANDBOX_LIFETIME_MS,
         });
-
-        return entries.map((e) => ({
-          path: e.path,
-          size: e.size,
-          isDirectory: e.type === "dir",
-        }));
-      },
-      {
-        provider_id: providerId,
-        workspace_id: tracingOpts.workspaceId,
+      } catch (err) {
+        if (err instanceof NotFoundError) {
+          throw new SandboxNotFoundError(providerId);
+        }
+        throw normalizeError(err);
       }
-    );
+
+      const entries = await sandbox.files.list(path, {
+        depth: opts?.recursive ? 10 : 1,
+      });
+
+      return entries.map((e) => ({
+        path: e.path,
+        size: e.size,
+        isDirectory: e.type === "dir",
+      }));
+    })();
   }
 }

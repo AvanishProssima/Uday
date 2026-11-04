@@ -35,7 +35,6 @@ import type { GoogleDriveObjectType, ModelId } from "@connectors/types";
 import { FILE_ATTRIBUTES_TO_FETCH, WithRetriesError } from "@connectors/types";
 import { redisClient } from "@connectors/types/shared/redis_client";
 import { uuid4 } from "@temporalio/workflow";
-import tracer from "dd-trace";
 import type { drive_v3 } from "googleapis";
 import type { GaxiosResponse } from "googleapis-common";
 import { GaxiosError } from "googleapis-common";
@@ -442,50 +441,40 @@ async function recurseUpdateParents(
   parentIds: string[],
   logger: Logger
 ) {
-  return tracer.trace(
-    "gdrive",
-    {
-      resource: "recurseUpdateParents",
-    },
-    async (span) => {
-      span?.setTag("connectorId", connector.id);
-      span?.setTag("workspaceId", connector.workspaceId);
-      span?.setTag("fileId", file.driveFileId);
-
-      let updateBatch: ParentsUpdate[] = [];
-      const flushUpdateBatch = async () => {
-        await updateParentsFieldForBatch(connector, updateBatch, logger);
-        updateBatch = [];
-      };
-      const enqueueUpdate = async (update: ParentsUpdate) => {
-        if (updateBatch.length >= UPDATE_PARENTS_BATCH_SIZE) {
-          await flushUpdateBatch();
-        }
-        updateBatch.push(update);
-      };
-
-      await recurseUpdateParentsInner(
-        connector,
-        file,
-        parentIds,
-        logger,
-        enqueueUpdate
-      );
-      const initialFolderUpdate = updateBatch.pop();
-      await flushUpdateBatch();
-
-      if (!initialFolderUpdate) {
-        return;
+  return (async () => {
+    let updateBatch: ParentsUpdate[] = [];
+    const flushUpdateBatch = async () => {
+      await updateParentsFieldForBatch(connector, updateBatch, logger);
+      updateBatch = [];
+    };
+    const enqueueUpdate = async (update: ParentsUpdate) => {
+      if (updateBatch.length >= UPDATE_PARENTS_BATCH_SIZE) {
+        await flushUpdateBatch();
       }
+      updateBatch.push(update);
+    };
 
-      await updateParentsField(
-        connector,
-        initialFolderUpdate.file,
-        initialFolderUpdate.parentIds,
-        logger
-      );
+    await recurseUpdateParentsInner(
+      connector,
+      file,
+      parentIds,
+      logger,
+      enqueueUpdate
+    );
+    const initialFolderUpdate = updateBatch.pop();
+    await flushUpdateBatch();
+
+    if (!initialFolderUpdate) {
+      return;
     }
-  );
+
+    await updateParentsField(
+      connector,
+      initialFolderUpdate.file,
+      initialFolderUpdate.parentIds,
+      logger
+    );
+  })();
 }
 
 async function recurseUpdateParentsInner(

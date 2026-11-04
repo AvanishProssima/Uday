@@ -1479,8 +1479,9 @@ per use. `TEXT_EXTRACTION_URL` on every consumer family points at tika.
 - **Secrets**: 4 D2-family Secrets Manager JSON shells
   (`prossima-prod-secret-{front,core,oauth,connectors}`) created EMPTY by
   Terraform, plus the single-key `prossima-prod-secret-temporal-datadog`
-  (#84 — the temporal FireLens/DD_API_KEY; populated the same way, the
-  script's `temporal-datadog` family) — no versions in TF,
+  (#84 — the temporal FireLens/DD_API_KEY; its populate family was removed
+  by the Datadog removal #388 and #389 destroys the secret — since then an
+  inert remnant) — no versions in TF,
   so zero secret values ever enter state or plan text. The operator
   populates them once via `scripts/populate_d2_secrets.sh` (reads the
   gitignored `.env*` files + terraform outputs; composes the two `rediss://`
@@ -2358,6 +2359,14 @@ PATH/sys.path-stubbed, no AWS); the EventBridge pattern proven with
 and a real `./tf.sh plan` whose delta is EXACTLY the D7 surface.
 
 ## Phase D8 — Datadog logs (+APM) on every service (`ecs_app.tf`)
+
+> **SUPERSEDED (2026-11-03, #386/#387):** the Datadog integration is being
+> REMOVED — the app families' FireLens wiring is already reverted to plain
+> awslogs (8 of 10 families rolled live; the front pair follows with the
+> Razorpay apply window), and #389 destroys the remaining agent stack.
+> This section is kept as the historical record of what D8 was; the
+> runbook rows below no longer describe the live fleet. The replacement
+> description lands with the removal's docs ticket (#393).
 
 Every D2-family service ships its container stdout/stderr to Datadog via
 FireLens, generalizing the temporal pattern (PR #84) — see the `(4b)` locals

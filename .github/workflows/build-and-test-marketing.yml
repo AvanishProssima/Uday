@@ -22,6 +22,8 @@ concurrency:
 
 jobs:
   tsgo:
+    # Hosted again (operator call 2026-11-04): the wsl2 runner is stood
+    # down for now — billed minutes, but nothing queues behind one box.
     runs-on: ubuntu-latest
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
     # (apt mirror, npm registry) bills for hours before failing. Healthy

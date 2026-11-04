@@ -8,7 +8,6 @@ import type { LLM } from "@app/lib/api/llm/llm";
 import { parseResponseFormatSchema } from "@app/lib/api/llm/utils";
 import { config as regionsConfig } from "@app/lib/api/regions/config";
 import type { Authenticator } from "@app/lib/auth";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 import type {
   GetOutputRequestParams,
@@ -540,26 +539,16 @@ export async function getOutputFromLLMStream(
               },
               "[LLM stream] prompt cache miss"
             );
-            const reasonTags = [
+            const _reasonTags = [
               `model_id:${model.modelId}`,
               `reason:${cacheMissReason.type}`,
               `is_uday_like_agent:${isUdayLikeAgent(agentConfiguration.sId)}`,
             ];
             // Count: how often each reason occurs.
-            getStatsDClient().increment(
-              "llm.cache_miss_reason.count",
-              1,
-              reasonTags
-            );
             // Weighted by lost-cache tokens: which reason actually costs the most,
             // not just which happens most. Only the `*_changed` reasons carry this
             // (the inconclusive ones have no diverged prefix to measure).
             if (cacheMissReason.cacheMissedInputTokens !== undefined) {
-              getStatsDClient().distribution(
-                "llm.cache_miss_reason.missed_input_tokens",
-                cacheMissReason.cacheMissedInputTokens,
-                reasonTags
-              );
             }
           }
         }

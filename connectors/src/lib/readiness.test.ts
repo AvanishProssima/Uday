@@ -1,58 +1,15 @@
-import { getStatsDClient } from "@connectors/types/shared/statsd";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { raceProbe } from "./readiness";
 
-// #134: every probe emits its duration + outcome (ok | error | timeout),
-// service- and dependency-tagged — healthz.ready.duration_ms (the name
-// front-api's probe established) + healthz.ready.outcome (new). The
-// statsd client is mocked at the module boundary — raceProbe's contract
-// includes the emission.
-const statsd = vi.hoisted(() => ({
-  distribution: vi.fn(),
-  increment: vi.fn(),
-}));
-
-vi.mock("@connectors/types/shared/statsd", () => ({
-  getStatsDClient: () => statsd,
-}));
-
 const SERVICE = "connectors";
-
-function expectEmission(
-  outcome: "ok" | "error" | "timeout",
-  dependency = "database"
-) {
-  const expectedTags = { dependency, outcome, service: SERVICE };
-  expect(statsd.distribution).toHaveBeenCalledTimes(1);
-  expect(statsd.distribution).toHaveBeenCalledWith(
-    "healthz.ready.duration_ms",
-    expect.any(Number),
-    expectedTags
-  );
-  const durationArg = statsd.distribution.mock.calls[0]?.[1];
-  expect(durationArg).toBeGreaterThanOrEqual(0);
-  expect(statsd.increment).toHaveBeenCalledTimes(1);
-  expect(statsd.increment).toHaveBeenCalledWith(
-    "healthz.ready.outcome",
-    1,
-    expectedTags
-  );
-}
 
 // D3 follow-up (#136): the /ready endpoint's race semantics are load-bearing
 // (the ALB target group gates traffic on the answer), so the pure seam is
 // pinned directly: fast success, fast rejection, deadline win, and the
 // losing-promise late-rejection guard.
 describe("raceProbe", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    statsd.distribution.mockClear();
-    statsd.increment.mockClear();
-    expect(getStatsDClient()).toBeDefined();
-  });
-
-  it("returns [] when the probe succeeds within the deadline, emitting outcome ok", async () => {
+  it("returns [] when the probe succeeds within the deadline", async () => {
     const failed = await raceProbe(
       Promise.resolve("ok"),
       1000,
@@ -60,10 +17,9 @@ describe("raceProbe", () => {
       SERVICE
     );
     expect(failed).toEqual([]);
-    expectEmission("ok");
   });
 
-  it("reports the dependency and calls onProbeError on a fast rejection, emitting outcome error", async () => {
+  it("reports the dependency and calls onProbeError on a fast rejection", async () => {
     const onProbeError = vi.fn();
     const failed = await raceProbe(
       Promise.reject(new Error("connect ECONNREFUSED")),
@@ -76,10 +32,9 @@ describe("raceProbe", () => {
     expect(onProbeError).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ message: "connect ECONNREFUSED" })
     );
-    expectEmission("error");
   });
 
-  it("reports the dependency when the deadline wins against a hanging probe, emitting outcome timeout", async () => {
+  it("reports the dependency when the deadline wins against a hanging probe", async () => {
     const failed = await raceProbe(
       new Promise(() => {}),
       20,
@@ -87,7 +42,6 @@ describe("raceProbe", () => {
       SERVICE
     );
     expect(failed).toEqual(["database"]);
-    expectEmission("timeout");
   });
 
   it("does not raise unhandledRejection when the losing probe rejects late", async () => {
