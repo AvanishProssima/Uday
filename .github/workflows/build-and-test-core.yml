@@ -38,10 +38,9 @@ jobs:
     # init_db + cargo test), so an unlabeled PR push runs nothing here.
     # Measured: ≈ 26 billed min/run.
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
-    # $0 CI (#229 follow-up): WSL2 self-hosted runner (label `wsl2`) — zero
-    # billed minutes. Rust toolchains/deps now compile locally: cold first
-    # run is slow (rust-cache warms it from the second run on), disk is ample.
-    runs-on: ${{ github.event_name == 'push' && 'ubuntu-latest' || fromJSON('["self-hosted", "wsl2"]') }}
+    # Hosted again (operator call 2026-11-04): the wsl2 runner is stood
+    # down for now — billed minutes, but nothing queues behind one box.
+    runs-on: ubuntu-latest
     # Circuit breaker: GHA default is 360 min. 120 hosts the cold local
     # first build (v8/sentencepiece/aws-lc from scratch, no hosted-runner
     # preinstalled toolchains); steady-state hosted was ~26 min.

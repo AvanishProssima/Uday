@@ -73,11 +73,9 @@ jobs:
         # constant.
         shardIndex: [ 1, 2, 3, 4, 5, 6, 7, 8 ]
         shardTotal: [ 8 ]
-    # $0 CI (#229 follow-up): WSL2 self-hosted runner (label `wsl2`) — zero
-    # billed minutes. One runner serializes the 8 shards (no parallel
-    # wall-clock win; billing is what moved to zero). Queues while the box
-    # is offline.
-    runs-on: ${{ github.event_name == 'push' && 'ubuntu-latest' || fromJSON('["self-hosted", "wsl2"]') }}
+    # Hosted again (operator call 2026-11-04): the wsl2 runner is stood
+    # down for now — billed minutes, but nothing queues behind one box.
+    runs-on: ubuntu-latest
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
     # (apt mirror, npm registry) runs for hours before failing. Measured on
     # the box (2026-10-25): warm shard 15-21 min (vs ~8 hosted — one runner
@@ -144,9 +142,9 @@ jobs:
         if: always()
         uses: ./.github/actions/cleanup-ci-containers
   tsgo:
-    # $0 CI: container-free — rides the wsl2-node runner (agent 2); the
-    # postgres tests-matrix job above keeps the exclusive wsl2 runner (CI ports).
-    runs-on: ${{ github.event_name == 'push' && 'ubuntu-latest' || fromJSON('["self-hosted", "wsl2"]') }}
+    # Hosted again (operator call 2026-11-04): the wsl2 runner is stood
+    # down for now — billed minutes, but nothing queues behind one box.
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2

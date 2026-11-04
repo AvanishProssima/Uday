@@ -13,8 +13,8 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch supersedes the in-flight run — the
-# serial self-hosted runner must not grind through stale pushes a newer
+# A newer push to the same branch supersedes the in-flight run — no point
+# paying runner time (billed, since 2026-11-04) for stale pushes a newer
 # commit already replaced (push-heavy stacked-PR sessions queue 15-20 min
 # tsgo jobs; without this, pushes 25 min apart stack duplicate runs —
 # observed on razorpay/3-purchase-rail, 2026-10-27).
@@ -24,9 +24,9 @@ concurrency:
 
 jobs:
   tsgo:
-    # $0 CI (#229 follow-up): WSL2 self-hosted runner (label `wsl2`) — zero
-    # billed minutes. Queues while the box is offline.
-    runs-on: ${{ github.event_name == 'push' && 'ubuntu-latest' || fromJSON('["self-hosted", "wsl2"]') }}
+    # Hosted again (operator call 2026-11-04): the wsl2 runner is stood
+    # down for now — billed minutes, but nothing queues behind one box.
+    runs-on: ubuntu-latest
     # Circuit breaker: GHA's default job timeout is 360 min — an infra hang
     # (apt mirror, npm registry) runs for hours before failing. 25 hosts a
     # cold first run; healthy wall-clock is ~4 min.
