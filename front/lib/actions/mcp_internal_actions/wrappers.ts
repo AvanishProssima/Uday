@@ -10,7 +10,6 @@ import {
   type ToolRunContext,
 } from "@app/lib/actions/types";
 import type { Authenticator } from "@app/lib/auth";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 import type { Result } from "@app/types/shared/result";
 import { Ok } from "@app/types/shared/result";
@@ -179,10 +178,9 @@ function withToolLogging<T>(
 
     logger.info(loggerArgs, "Tool execution start");
 
-    const tags = [`tool:${toolNameForMonitoring}`];
+    const _tags = [`tool:${toolNameForMonitoring}`];
 
     if (enableAlerting) {
-      getStatsDClient().increment("use_tools.count", 1, tags);
     }
     const startTime = performance.now();
 
@@ -193,10 +191,6 @@ function withToolLogging<T>(
     // When we get an Err, we monitor it if tracked and return it as a text content.
     if (result.isErr()) {
       if (enableAlerting && result.error.tracked) {
-        getStatsDClient().increment("use_tools_error.count", 1, [
-          "error_type:run_error",
-          ...tags,
-        ]);
       }
 
       const logContext = {
@@ -231,11 +225,6 @@ function withToolLogging<T>(
     }
 
     if (enableAlerting) {
-      getStatsDClient().distribution(
-        "run_tool.duration.distribution",
-        elapsed,
-        tags
-      );
     }
 
     logger.info(

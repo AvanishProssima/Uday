@@ -1,6 +1,4 @@
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
-import tracer from "@app/logger/tracer";
 import { getSequelizeErrorDetails } from "@app/logger/withlogging";
 import type {
   APIErrorResponse,
@@ -23,7 +21,7 @@ export type HandlerResult<T> = Promise<TypedResponse<T | APIErrorResponse>>;
 
 /**
  * Returns a JSON error response from an `APIErrorWithStatusCode` and emits
- * the same logging / tracing / statsd side-effects as `apiError` in
+ * the same logging side-effects as `apiError` in
  * `front/logger/withlogging.ts`. Use this for every error path in a Hono
  * handler — do not call `ctx.json({ error: ... }, status)` directly, so the
  * observability behavior stays consistent across Next and Hono.
@@ -61,18 +59,6 @@ export function apiError(
     "API Error"
   );
 
-  const span = tracer.scope().active();
-  if (span) {
-    span.setTag("error.message", errorAttrs.message);
-    span.setTag("error.stack", errorAttrs.stack);
-  }
-
-  getStatsDClient().increment("api_errors.count", 1, [
-    `method:${ctx.req.method}`,
-    `status_code:${err.status_code}`,
-    `error_type:${err.api_error.type}`,
-  ]);
-
   return ctx.json({ error: err.api_error }, err.status_code);
 }
 
@@ -80,14 +66,9 @@ export function apiError(
  * Hono `onError` handler for unhandled exceptions thrown by middlewares or
  * route handlers. Mirrors the `catch` branch of `withLogging` in
  * `front/logger/withlogging.ts` so the Hono service produces the same
- * "Unhandled API Error" log and `api_errors.count` metric as the Next.js
- * service when a handler throws.
+ * "Unhandled API Error" log as the Next.js service when a handler throws.
  *
- * Returns a 500 JSON envelope. The companion `requestLogger` middleware
- * deliberately does NOT emit `requests.count` / `requests.duration.distribution`
- * on the throw path (the throw propagates past its emit code), matching the
- * Next.js behavior where unhandled errors do not contribute to request
- * throughput / latency metrics.
+ * Returns a 500 JSON envelope.
  */
 export const unhandledErrorHandler: ErrorHandler = (err, ctx) => {
   // Hono throws `HTTPException` for client-facing errors raised inside the app
@@ -109,12 +90,6 @@ export const unhandledErrorHandler: ErrorHandler = (err, ctx) => {
       },
       "Client API Error"
     );
-
-    getStatsDClient().increment("api_errors.count", 1, [
-      `method:${ctx.req.method}`,
-      `status_code:${err.status}`,
-      `error_type:${type}`,
-    ]);
 
     return ctx.json({ error: { type, message: err.message } }, err.status);
   }
@@ -142,12 +117,6 @@ export const unhandledErrorHandler: ErrorHandler = (err, ctx) => {
     },
     "Unhandled API Error"
   );
-
-  getStatsDClient().increment("api_errors.count", 1, [
-    `method:${ctx.req.method}`,
-    `status_code:500`,
-    `error_type:unhandled_internal_server_error`,
-  ]);
 
   return ctx.json(
     {

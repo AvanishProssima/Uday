@@ -7,7 +7,6 @@ import type { SessionWithUser } from "@app/lib/iam/provider";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import { cacheWithRedis } from "@app/lib/utils/cache";
 import logger from "@app/logger/logger";
-import tracer from "@app/logger/tracer";
 import type { RegionType } from "@app/types/region";
 import { isDevelopment } from "@app/types/shared/env";
 import type { Result } from "@app/types/shared/result";
@@ -353,20 +352,16 @@ export async function getWorkOSSessionFromCookie(
   });
 
   try {
-    const r = await tracer.trace("workos.session.authenticate", () =>
-      session.authenticate()
-    );
+    const r = await session.authenticate();
 
     if (!r.authenticated) {
-      const refreshedCookie = await tracer.trace("workos.session.refresh", () =>
-        getRefreshedCookie(
-          workOSSessionCookie,
-          session,
-          organizationId,
-          authenticationMethod,
-          workspaceId,
-          region
-        )
+      const refreshedCookie = await getRefreshedCookie(
+        workOSSessionCookie,
+        session,
+        organizationId,
+        authenticationMethod,
+        workspaceId,
+        region
       );
       if (refreshedCookie) {
         const { session, cookie } =
@@ -393,19 +388,15 @@ export async function getWorkOSSessionFromCookie(
     // Proactively refresh if close to expiry. Only one request does the
     // actual refresh (others get null immediately). The refreshing request
     // returns the new cookie so the browser updates before the token expires.
-    const proactiveRefreshedCookie = await tracer.trace(
-      "workos.session.proactiveRefresh",
-      () =>
-        maybeProactiveRefresh({
-          accessToken: r.accessToken,
-          workOSSessionCookie,
-          session,
-          organizationId,
-          authenticationMethod,
-          workspaceId,
-          region,
-        })
-    );
+    const proactiveRefreshedCookie = await maybeProactiveRefresh({
+      accessToken: r.accessToken,
+      workOSSessionCookie,
+      session,
+      organizationId,
+      authenticationMethod,
+      workspaceId,
+      region,
+    });
 
     if (proactiveRefreshedCookie) {
       logger.info(

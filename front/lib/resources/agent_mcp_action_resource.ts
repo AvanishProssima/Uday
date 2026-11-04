@@ -55,9 +55,7 @@ import { getResourceIdFromSId, makeSId } from "@app/lib/resources/string_ids";
 import type { ResourceFindOptions } from "@app/lib/resources/types";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import { withTransaction } from "@app/lib/utils/sql_utils";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
-import tracer from "@app/logger/tracer";
 import type {
   AgentMCPActionType,
   AgentMCPActionWithOutputType,
@@ -979,30 +977,15 @@ export class AgentMCPActionResource extends BaseResource<AgentMCPActionModel> {
             }),
           ]);
 
-          getStatsDClient().increment(
-            "mcp_output_items.fetch.count",
-            gcsItems.length,
-            ["storage:gcs"]
-          );
-          getStatsDClient().increment(
-            "mcp_output_items.fetch.count",
-            legacyItems.length,
-            ["storage:legacy"]
-          );
-
           // Hydrate GCS-backed items from cache/GCS.
           if (gcsItems.length > 0) {
-            const gcsStartMs = Date.now();
+            const _gcsStartMs = Date.now();
             const contentResult = await batchFetchContentsFromGcs(
               auth,
               gcsItems.map((item) => ({
                 itemId: item.id,
                 gcsPath: item.contentGcsPath!,
               }))
-            );
-            getStatsDClient().distribution(
-              "mcp_output_items.gcs_hydrate.duration_ms",
-              Date.now() - gcsStartMs
             );
 
             if (contentResult.isOk()) {
@@ -1013,10 +996,6 @@ export class AgentMCPActionResource extends BaseResource<AgentMCPActionModel> {
                 }
               }
             } else {
-              getStatsDClient().increment(
-                "mcp_output_items.gcs_fallback_db.count",
-                gcsItems.length
-              );
               // TODO(2026-02-25 PERF): Remove this post-migration.
               // GCS read failed. We re-fetch from DB with content included.
               // This is a temporary fallback during the migration period while content is still in
@@ -1133,123 +1112,117 @@ export class AgentMCPActionResource extends BaseResource<AgentMCPActionModel> {
       ignoreContent: boolean;
     }
   ): Promise<AgentMCPActionWithOutputType[]> {
-    return tracer.trace(
-      "agent_mcp_action.enrich_with_output_items",
-      { resource: "agent_mcp_action" },
-      async (span) => {
-        span?.setTag("action_count", actions.length);
+    return (async () => {
+      const workspaceId = auth.getNonNullableWorkspace().id;
 
-        const workspaceId = auth.getNonNullableWorkspace().id;
+      const outputItemsByActionId = groupBy(
+        Array.from(
+          (
+            await this.fetchOutputItemsByActionIds(auth, {
+              actionIds: actions.map((a) => a.id),
+              ignoreContent,
+            })
+          ).values()
+        ).flat(),
+        "agentMCPActionId"
+      );
 
-        const outputItemsByActionId = groupBy(
-          Array.from(
-            (
-              await this.fetchOutputItemsByActionIds(auth, {
-                actionIds: actions.map((a) => a.id),
-                ignoreContent,
-              })
-            ).values()
-          ).flat(),
-          "agentMCPActionId"
-        );
+      const fileIds = removeNulls(
+        Object.values(outputItemsByActionId).flatMap((o) =>
+          o.map((o) => o.fileId)
+        )
+      );
 
-        const fileIds = removeNulls(
-          Object.values(outputItemsByActionId).flatMap((o) =>
-            o.map((o) => o.fileId)
-          )
-        );
-
-        const fileById = keyBy(
-          // Using the model instead of the resource since we're mutating outputItems.
-          // Not super clean but everything happens in this one function and faster to write.
-          await FileModel.findAll({
-            where: {
-              workspaceId,
-              id: {
-                [Op.in]: fileIds,
-              },
+      const fileById = keyBy(
+        // Using the model instead of the resource since we're mutating outputItems.
+        // Not super clean but everything happens in this one function and faster to write.
+        await FileModel.findAll({
+          where: {
+            workspaceId,
+            id: {
+              [Op.in]: fileIds,
             },
-          }),
-          "id"
-        );
+          },
+        }),
+        "id"
+      );
 
-        for (const outputItems of Object.values(outputItemsByActionId)) {
-          for (const item of outputItems) {
-            if (item.fileId) {
-              item.file = fileById[item.fileId.toString()];
-            }
+      for (const outputItems of Object.values(outputItemsByActionId)) {
+        for (const item of outputItems) {
+          if (item.fileId) {
+            item.file = fileById[item.fileId.toString()];
           }
         }
-
-        return actions.map((action) => {
-          const outputItems = outputItemsByActionId[action.id.toString()] ?? [];
-          return {
-            ...action.toJSON(),
-            output: removeNulls(outputItems.map(hideFileFromActionOutput)),
-            citations: outputItems.some(
-              (o) => o.citations !== null && o.citations !== undefined
-            )
-              ? outputItems.reduce(
-                  (acc, o) => ({
-                    ...acc,
-                    ...(o.citations ?? {}),
-                  }),
-                  {}
-                )
-              : null,
-            generatedFiles: removeNulls(
-              outputItems.map((o) => {
-                const file = o.file;
-
-                if (file) {
-                  return {
-                    fileId: FileResource.modelIdToSId({
-                      id: file.id,
-                      workspaceId: file.workspaceId,
-                    }),
-                    contentType: file.contentType,
-                    title: file.fileName,
-                    snippet: file.snippet,
-                    createdAt: file.createdAt.getTime(),
-                    updatedAt: file.updatedAt.getTime(),
-                    isInProjectContext: file.useCase === "project_context",
-                    hidden: file.useCaseMetadata?.hideFromUser ?? false,
-                    skipDataSourceIndexing:
-                      file.useCaseMetadata?.skipDataSourceIndexing ?? false,
-                  };
-                }
-
-                if (isToolGeneratedFilePath(o.content)) {
-                  return {
-                    fileId: null,
-                    filePath: o.content.resource.path,
-                    title: o.content.resource.title,
-                    contentType: o.content.resource.contentType,
-                    snippet: null,
-                    hidden: false,
-                  };
-                }
-
-                // Fallback for light rendering (ignoreContent: true excludes the content column).
-                if (o.generatedFilePath && o.generatedFileContentType) {
-                  const filePath = o.generatedFilePath;
-                  return {
-                    fileId: null,
-                    filePath,
-                    title: filePath.split("/").pop() ?? filePath,
-                    contentType: o.generatedFileContentType,
-                    snippet: null,
-                    hidden: false,
-                  };
-                }
-
-                return null;
-              })
-            ),
-          };
-        });
       }
-    );
+
+      return actions.map((action) => {
+        const outputItems = outputItemsByActionId[action.id.toString()] ?? [];
+        return {
+          ...action.toJSON(),
+          output: removeNulls(outputItems.map(hideFileFromActionOutput)),
+          citations: outputItems.some(
+            (o) => o.citations !== null && o.citations !== undefined
+          )
+            ? outputItems.reduce(
+                (acc, o) => ({
+                  ...acc,
+                  ...(o.citations ?? {}),
+                }),
+                {}
+              )
+            : null,
+          generatedFiles: removeNulls(
+            outputItems.map((o) => {
+              const file = o.file;
+
+              if (file) {
+                return {
+                  fileId: FileResource.modelIdToSId({
+                    id: file.id,
+                    workspaceId: file.workspaceId,
+                  }),
+                  contentType: file.contentType,
+                  title: file.fileName,
+                  snippet: file.snippet,
+                  createdAt: file.createdAt.getTime(),
+                  updatedAt: file.updatedAt.getTime(),
+                  isInProjectContext: file.useCase === "project_context",
+                  hidden: file.useCaseMetadata?.hideFromUser ?? false,
+                  skipDataSourceIndexing:
+                    file.useCaseMetadata?.skipDataSourceIndexing ?? false,
+                };
+              }
+
+              if (isToolGeneratedFilePath(o.content)) {
+                return {
+                  fileId: null,
+                  filePath: o.content.resource.path,
+                  title: o.content.resource.title,
+                  contentType: o.content.resource.contentType,
+                  snippet: null,
+                  hidden: false,
+                };
+              }
+
+              // Fallback for light rendering (ignoreContent: true excludes the content column).
+              if (o.generatedFilePath && o.generatedFileContentType) {
+                const filePath = o.generatedFilePath;
+                return {
+                  fileId: null,
+                  filePath,
+                  title: filePath.split("/").pop() ?? filePath,
+                  contentType: o.generatedFileContentType,
+                  snippet: null,
+                  hidden: false,
+                };
+              }
+
+              return null;
+            })
+          ),
+        };
+      });
+    })();
   }
 
   toJSON(): AgentMCPActionType {

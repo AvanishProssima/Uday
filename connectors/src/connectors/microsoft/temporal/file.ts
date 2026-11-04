@@ -45,7 +45,6 @@ import type { MicrosoftNodeModel } from "@connectors/lib/models/microsoft";
 import { heartbeat } from "@connectors/lib/temporal";
 import type { Logger } from "@connectors/logger/logger";
 import { getActivityLogger } from "@connectors/logger/logger";
-import { statsDClient } from "@connectors/logger/withlogging";
 import type { WithCreationAttributes } from "@connectors/resources/connector/strategy";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
 import type { MicrosoftConfigurationResource } from "@connectors/resources/microsoft_resource";
@@ -257,10 +256,8 @@ export async function syncOneFile({
 
   if (!url || !fields) {
     if (!url) {
-      statsDClient.increment("microsoft.file.missing_download_url");
     }
     if (!fields) {
-      statsDClient.increment("microsoft.file.missing_fields");
     }
 
     let item: DriveItem;

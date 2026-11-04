@@ -10,7 +10,6 @@ import { SlackConfigurationResource } from "@connectors/resources/slack_configur
 import type { WithConnectorsAPIErrorReponse } from "@connectors/types";
 import { removeNulls } from "@connectors/types/shared/utils/general";
 import type { MessageElement } from "@slack/web-api/dist/types/response/ConversationsRepliesResponse";
-import tracer from "dd-trace";
 import type { Request, Response } from "express";
 
 const SLACK_CHATBOT_RATE_LIMIT_MAX_PER_ACTOR = 10;
@@ -105,18 +104,6 @@ export function isSlackWebhookEventReqBody(
     "team_id" in body
   );
 }
-
-export const withTrace =
-  <T = typeof handleChatBot>(tags: tracer.SpanOptions["tags"]) =>
-  (fn: T) =>
-    tracer.wrap(
-      "slack.webhook.app_mention.handleChatBot",
-      {
-        type: "webhook",
-        tags,
-      },
-      fn
-    );
 
 export async function isAppMentionMessage(
   message: string,

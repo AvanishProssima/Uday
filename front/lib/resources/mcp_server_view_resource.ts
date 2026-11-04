@@ -55,7 +55,6 @@ import type {
 import type { UserResource } from "@app/lib/resources/user_resource";
 import { mcpToolsRequireConfiguration } from "@app/lib/utils/json_schemas";
 import logger from "@app/logger/logger";
-import { tracer } from "@app/logger/tracer";
 import type { MCPOAuthUseCase } from "@app/types/oauth/lib";
 import type { PlanType } from "@app/types/plan";
 import type { WhitelistableFeature } from "@app/types/shared/feature_flags";
@@ -1491,7 +1490,7 @@ export class MCPServerViewResource extends ResourceWithSpace<MCPServerViewModel>
     createdViewsCount: number;
     complete: boolean;
   }> {
-    return tracer.trace("ensureAllAutoToolsAreCreated", async () => {
+    return (async () => {
       const workspace = auth.getNonNullableWorkspace();
       const plan = auth.getNonNullablePlan();
 
@@ -1657,7 +1656,7 @@ export class MCPServerViewResource extends ResourceWithSpace<MCPServerViewModel>
       }
 
       return { createdViewsCount, complete };
-    });
+    })();
   }
 
   static modelIdToSId({

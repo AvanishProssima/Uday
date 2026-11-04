@@ -8,13 +8,8 @@ import {
   prepareSandboxEgressBeforeMount,
 } from "@app/lib/api/sandbox/egress";
 import { getSandboxImage } from "@app/lib/api/sandbox/image";
-import {
-  recordSandboxStartupTotal,
-  traceSandboxStartupPhase,
-} from "@app/lib/api/sandbox/instrumentation";
 import type { SandboxRuntimeOwner } from "@app/lib/api/sandbox/owner";
 import { podSandboxOnlyMounts } from "@app/lib/api/sandbox/pod_mounts";
-import { startTelemetry } from "@app/lib/api/sandbox/telemetry";
 import type { Authenticator } from "@app/lib/auth";
 import { ConversationSandboxAdapter } from "@app/lib/resources/conversation_sandbox_adapter";
 import { PodSandboxAdapter } from "@app/lib/resources/pod_sandbox_adapter";
@@ -56,173 +51,132 @@ async function ensureOwnerSandboxReady(
     egressPolicyOwnerId,
   }: SandboxReadyConfig
 ): Promise<Result<EnsureSandboxReadyResult, Error>> {
-  const startMs = performance.now();
-  // cold is unknown until ensureActive returns; if it errors first (rare) we
-  // record the failure as a warm attempt.
-  let cold = false;
-  let status: "success" | "error" = "success";
-
-  try {
-    return await traceSandboxStartupPhase("total", async () => {
-      const ensureResult = await traceSandboxStartupPhase(
-        "provider_ensure",
-        ensureActive
-      );
-      if (ensureResult.isErr()) {
-        status = "error";
-        return ensureResult;
-      }
-
-      const { sandbox, freshlyCreated, wokeFromSleep } = ensureResult.value;
-      cold = freshlyCreated;
-
-      const shouldRefreshRuntime =
-        freshlyCreated ||
-        wokeFromSleep ||
-        !sandbox.lastRuntimeRefreshAt ||
-        Date.now() - sandbox.lastRuntimeRefreshAt.getTime() >=
-          SANDBOX_RUNTIME_REFRESH_INTERVAL_MS;
-
-      if (freshlyCreated || wokeFromSleep) {
-        void startTelemetry(auth, sandbox, runtimeOwner).catch((err) =>
-          logger.error({ err }, "Telemetry start failed (fire-and-forget)")
-        );
-      }
-
-      if (!shouldRefreshRuntime) {
-        return new Ok({ sandbox, freshlyCreated });
-      }
-
-      // Synchronous and cheap: not worth a span (it would always read ~0ms).
-      const imageResult = getSandboxImage(auth);
-      if (imageResult.isErr()) {
-        logger.error(
-          { err: imageResult.error },
-          "Failed to get sandbox image for GCS mount"
-        );
-        status = "error";
-        return imageResult;
-      }
-      const image = imageResult.value;
-
-      // Only mount on first creation. e2b preserves the FUSE mount and the
-      // root-owned token server across betaPause + connect (verified empirically),
-      // so on wake we just need fresh per-mount credentials in /run/dust-gcs.
-      if (freshlyCreated) {
-        // The image seeds /etc/dust/ca-bundle.pem with system roots, and
-        // gcsfuse runs as root to storage.googleapis.com, which the in-sandbox
-        // nftables ruleset never touches: every rule is scoped to the agent uid
-        // (1003) and the chains default to accept, so root egress is never
-        // dropped, even mid-setup. The dev-unrestricted branch tears down the
-        // general table but recreates the dedicated GCS broker drop, so it's
-        // safe to overlap too.
-        // Egress prep can therefore run alongside the GCS mount, with egress
-        // errors still taking precedence.
-        const [prepResult, mountResult] = await Promise.all([
-          traceSandboxStartupPhase("egress_prep", () =>
-            prepareSandboxEgressBeforeMount(auth, sandbox, {
-              runtimeOwner,
-              egressPolicyOwnerId,
-            })
-          ),
-          traceSandboxStartupPhase("gcs_mount", async () => {
-            const fsResult = await getFileSystem();
-            if (fsResult.isErr()) {
-              return fsResult;
-            }
-            return fsResult.value.setupSandboxMount(sandbox, image);
-          }),
-        ]);
-        if (prepResult.isErr()) {
-          status = "error";
-          return prepResult;
-        }
-        if (mountResult.isErr()) {
-          status = "error";
-          return mountResult;
-        }
-      } else {
-        const refreshResult = await traceSandboxStartupPhase(
-          "gcs_refresh",
-          async () => {
-            const fsResult = await getFileSystem();
-            if (fsResult.isErr()) {
-              return fsResult;
-            }
-            return fsResult.value.refreshSandboxMount(sandbox, image);
-          }
-        );
-        if (refreshResult.isErr()) {
-          status = "error";
-          return refreshResult;
-        }
-      }
-
-      // Pod state bring-up must run strictly AFTER the mounts (the GCS
-      // arm's restore reads through the replica mount) and is awaited:
-      // `invoke` awaits ensurePodSandboxReady, which is what guarantees no
-      // function runs before the restore + daemon start completed. Only
-      // runs for pod owners.
-      if (freshlyCreated && runtimeOwner.kind === "pod") {
-        const podStateResult = await setupPodStateOnColdStart(auth, sandbox, {
-          image,
-          podId: runtimeOwner.spaceId,
-        });
-        if (podStateResult.isErr()) {
-          // status=running was already committed by ensureActive, and this
-          // block only runs when freshlyCreated — a plain Err would make the
-          // NEXT call take the warm path and happily serve a half-initialized
-          // sandbox (unrestored databases, no litestream daemon). Request a
-          // kill instead: ensureActive's kill-requested branch destroys and
-          // recreates on the next access, re-running this setup from scratch.
-          logger.error(
-            { err: podStateResult.error, sandboxId: sandbox.sId },
-            "Pod state cold start failed — requesting sandbox kill so the next access recreates it."
-          );
-          await sandbox.requestKill();
-          status = "error";
-          return podStateResult;
-        }
-      } else if (wokeFromSleep && runtimeOwner.kind === "pod") {
-        // S3 arm only (the guard inside is the capability): restart the
-        // litestream daemon onto a freshly staged session so replication
-        // resumes at wake instead of waiting for the pre-sleep flush. The
-        // GCS arm needs nothing here — the snapshot preserves daemon, socket,
-        // mounts and databases. Non-fatal: the pre-sleep flush re-runs the
-        // same refresh under its don't-pause contract.
-        const wakeResult = await ensurePodStateOnWake(auth, sandbox, {
-          image,
-          podId: runtimeOwner.spaceId,
-        });
-        if (wakeResult.isErr()) {
-          logger.warn(
-            { err: wakeResult.error, sandboxId: sandbox.sId },
-            "Pod state wake refresh failed — replication recovers on the next pre-sleep flush."
-          );
-        }
-      }
-
-      const ensureEgressResult = await traceSandboxStartupPhase(
-        "egress_on_exec",
-        () =>
-          ensureSandboxEgressOnExec(auth, sandbox, {
-            runtimeOwner,
-            egressPolicyOwnerId,
-            wokeFromSleep,
-          })
-      );
-      if (ensureEgressResult.isErr()) {
-        status = "error";
-        return ensureEgressResult;
-      }
-
-      await sandbox.updateLastRuntimeRefreshAt(new Date());
-
-      return new Ok({ sandbox, freshlyCreated });
-    });
-  } finally {
-    recordSandboxStartupTotal(performance.now() - startMs, { cold }, status);
+  const ensureResult = await ensureActive();
+  if (ensureResult.isErr()) {
+    return ensureResult;
   }
+
+  const { sandbox, freshlyCreated, wokeFromSleep } = ensureResult.value;
+
+  const shouldRefreshRuntime =
+    freshlyCreated ||
+    wokeFromSleep ||
+    !sandbox.lastRuntimeRefreshAt ||
+    Date.now() - sandbox.lastRuntimeRefreshAt.getTime() >=
+      SANDBOX_RUNTIME_REFRESH_INTERVAL_MS;
+
+  if (!shouldRefreshRuntime) {
+    return new Ok({ sandbox, freshlyCreated });
+  }
+
+  // Synchronous and cheap: not worth a span (it would always read ~0ms).
+  const imageResult = getSandboxImage(auth);
+  if (imageResult.isErr()) {
+    logger.error(
+      { err: imageResult.error },
+      "Failed to get sandbox image for GCS mount"
+    );
+    return imageResult;
+  }
+  const image = imageResult.value;
+
+  // Only mount on first creation. e2b preserves the FUSE mount and the
+  // root-owned token server across betaPause + connect (verified empirically),
+  // so on wake we just need fresh per-mount credentials in /run/dust-gcs.
+  if (freshlyCreated) {
+    // The image seeds /etc/dust/ca-bundle.pem with system roots, and
+    // gcsfuse runs as root to storage.googleapis.com, which the in-sandbox
+    // nftables ruleset never touches: every rule is scoped to the agent uid
+    // (1003) and the chains default to accept, so root egress is never
+    // dropped, even mid-setup. The dev-unrestricted branch tears down the
+    // general table but recreates the dedicated GCS broker drop, so it's
+    // safe to overlap too.
+    // Egress prep can therefore run alongside the GCS mount, with egress
+    // errors still taking precedence.
+    const [prepResult, mountResult] = await Promise.all([
+      prepareSandboxEgressBeforeMount(auth, sandbox, {
+        runtimeOwner,
+        egressPolicyOwnerId,
+      }),
+      (async () => {
+        const fsResult = await getFileSystem();
+        if (fsResult.isErr()) {
+          return fsResult;
+        }
+        return fsResult.value.setupSandboxMount(sandbox, image);
+      })(),
+    ]);
+    if (prepResult.isErr()) {
+      return prepResult;
+    }
+    if (mountResult.isErr()) {
+      return mountResult;
+    }
+  } else {
+    const fsResult = await getFileSystem();
+    const refreshResult = fsResult.isOk()
+      ? await fsResult.value.refreshSandboxMount(sandbox, image)
+      : fsResult;
+    if (refreshResult.isErr()) {
+      return refreshResult;
+    }
+  }
+
+  // Pod state bring-up must run strictly AFTER the mounts (the GCS
+  // arm's restore reads through the replica mount) and is awaited:
+  // `invoke` awaits ensurePodSandboxReady, which is what guarantees no
+  // function runs before the restore + daemon start completed. Only
+  // runs for pod owners.
+  if (freshlyCreated && runtimeOwner.kind === "pod") {
+    const podStateResult = await setupPodStateOnColdStart(auth, sandbox, {
+      image,
+      podId: runtimeOwner.spaceId,
+    });
+    if (podStateResult.isErr()) {
+      // status=running was already committed by ensureActive, and this
+      // block only runs when freshlyCreated — a plain Err would make the
+      // NEXT call take the warm path and happily serve a half-initialized
+      // sandbox (unrestored databases, no litestream daemon). Request a
+      // kill instead: ensureActive's kill-requested branch destroys and
+      // recreates on the next access, re-running this setup from scratch.
+      logger.error(
+        { err: podStateResult.error, sandboxId: sandbox.sId },
+        "Pod state cold start failed — requesting sandbox kill so the next access recreates it."
+      );
+      await sandbox.requestKill();
+      return podStateResult;
+    }
+  } else if (wokeFromSleep && runtimeOwner.kind === "pod") {
+    // S3 arm only (the guard inside is the capability): restart the
+    // litestream daemon onto a freshly staged session so replication
+    // resumes at wake instead of waiting for the pre-sleep flush. The
+    // GCS arm needs nothing here — the snapshot preserves daemon, socket,
+    // mounts and databases. Non-fatal: the pre-sleep flush re-runs the
+    // same refresh under its don't-pause contract.
+    const wakeResult = await ensurePodStateOnWake(auth, sandbox, {
+      image,
+      podId: runtimeOwner.spaceId,
+    });
+    if (wakeResult.isErr()) {
+      logger.warn(
+        { err: wakeResult.error, sandboxId: sandbox.sId },
+        "Pod state wake refresh failed — replication recovers on the next pre-sleep flush."
+      );
+    }
+  }
+
+  const ensureEgressResult = await ensureSandboxEgressOnExec(auth, sandbox, {
+    runtimeOwner,
+    egressPolicyOwnerId,
+    wokeFromSleep,
+  });
+  if (ensureEgressResult.isErr()) {
+    return ensureEgressResult;
+  }
+
+  await sandbox.updateLastRuntimeRefreshAt(new Date());
+
+  return new Ok({ sandbox, freshlyCreated });
 }
 
 export async function ensureConversationSandboxReady(

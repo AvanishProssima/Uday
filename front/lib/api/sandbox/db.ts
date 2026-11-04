@@ -2,10 +2,6 @@ import config from "@app/lib/api/config";
 import { getPodStateBasePath } from "@app/lib/api/files/mount_path";
 import type { SandboxImage } from "@app/lib/api/sandbox/image/sandbox_image";
 import {
-  recordPodStateHealth,
-  traceSandboxStartupPhase,
-} from "@app/lib/api/sandbox/instrumentation";
-import {
   buildLitestreamAwsConfigContent,
   buildLitestreamAwsConfigStageCommand,
   buildLitestreamConfigStageCommand,
@@ -300,12 +296,9 @@ async function setupPodStateOnColdStartGcs(
     workspaceId: auth.getNonNullableWorkspace().sId,
   });
 
-  return traceSandboxStartupPhase("pod_state_setup", async () => {
+  return (async () => {
     // 1. Enumerate replicated databases (as dust-state, through the mount).
-    const namesResult = await traceSandboxStartupPhase(
-      "pod_state.enumerate",
-      () => listReplicaDatabases(auth, sandbox)
-    );
+    const namesResult = await listReplicaDatabases(auth, sandbox);
     if (namesResult.isErr()) {
       childLogger.error(
         { err: namesResult.error },
@@ -322,11 +315,7 @@ async function setupPodStateOnColdStartGcs(
     const restoreResults = await concurrentExecutor(
       names,
       async (name) => {
-        const restoreResult = await traceSandboxStartupPhase(
-          "pod_state.restore_db",
-          () => restorePodDatabase(auth, sandbox, name),
-          { database: name }
-        );
+        const restoreResult = await restorePodDatabase(auth, sandbox, name);
         if (restoreResult.isErr()) {
           childLogger.error(
             { err: restoreResult.error, database: name },
@@ -348,10 +337,7 @@ async function setupPodStateOnColdStartGcs(
     // watcher discovers the restored files and any database created later.
     // Awaited: a sandbox whose replication never started must not become
     // ready.
-    const startResult = await traceSandboxStartupPhase(
-      "pod_state.start_daemon",
-      () => startLitestreamDaemon(auth, sandbox)
-    );
+    const startResult = await startLitestreamDaemon(auth, sandbox);
     if (startResult.isErr()) {
       childLogger.error(
         { err: startResult.error },
@@ -365,7 +351,7 @@ async function setupPodStateOnColdStartGcs(
       "Pod state cold start: restore complete, litestream started"
     );
     return new Ok(undefined);
-  });
+  })();
 }
 
 /**
@@ -383,19 +369,15 @@ async function setupPodStateOnColdStartS3(
     workspaceId: auth.getNonNullableWorkspace().sId,
   });
 
-  return traceSandboxStartupPhase("pod_state_setup", async () => {
+  return (async () => {
     // 1. Stage the litestream session (credential_process shared config under
     // the dust-state root) — restore and daemon both consume it.
-    const stageResult = await traceSandboxStartupPhase(
-      "pod_state.stage_session",
-      () =>
-        mintAndStageLitestreamSession({
-          auth,
-          sandbox,
-          podId: opts.podId,
-          childLogger,
-        })
-    );
+    const stageResult = await mintAndStageLitestreamSession({
+      auth,
+      sandbox,
+      podId: opts.podId,
+      childLogger,
+    });
     if (stageResult.isErr()) {
       childLogger.error(
         { err: stageResult.error },
@@ -425,16 +407,12 @@ async function setupPodStateOnColdStartS3(
     // to) ∪ the in-sandbox replica dir (the GCS-mount fallback source for
     // pre-E5 pods; an absent mount yields an empty list, never an error —
     // the image always creates the directory).
-    const namesResult = await traceSandboxStartupPhase(
-      "pod_state.enumerate",
-      () =>
-        listS3ArmReplicaDatabases({
-          auth,
-          sandbox,
-          workspaceId: auth.getNonNullableWorkspace().sId,
-          podId: opts.podId,
-        })
-    );
+    const namesResult = await listS3ArmReplicaDatabases({
+      auth,
+      sandbox,
+      workspaceId: auth.getNonNullableWorkspace().sId,
+      podId: opts.podId,
+    });
     if (namesResult.isErr()) {
       childLogger.error(
         { err: namesResult.error },
@@ -450,19 +428,14 @@ async function setupPodStateOnColdStartS3(
     const restoreResults = await concurrentExecutor(
       names,
       async (name) => {
-        const restoreResult = await traceSandboxStartupPhase(
-          "pod_state.restore_db",
-          () =>
-            restorePodDatabaseS3({
-              auth,
-              sandbox,
-              name,
-              podId: opts.podId,
-              fileNames,
-              childLogger,
-            }),
-          { database: name }
-        );
+        const restoreResult = await restorePodDatabaseS3({
+          auth,
+          sandbox,
+          name,
+          podId: opts.podId,
+          fileNames,
+          childLogger,
+        });
         if (restoreResult.isErr()) {
           childLogger.error(
             { err: restoreResult.error, database: name },
@@ -483,10 +456,7 @@ async function setupPodStateOnColdStartS3(
     // enabled at boot, so a sandbox that never reaches this step never
     // replicates against a missing config). Awaited: a sandbox whose
     // replication never started must not become ready.
-    const startResult = await traceSandboxStartupPhase(
-      "pod_state.start_daemon",
-      () => startLitestreamDaemon(auth, sandbox)
-    );
+    const startResult = await startLitestreamDaemon(auth, sandbox);
     if (startResult.isErr()) {
       childLogger.error(
         { err: startResult.error },
@@ -500,7 +470,7 @@ async function setupPodStateOnColdStartS3(
       "Pod state cold start (S3): restore complete, litestream started"
     );
     return new Ok(undefined);
-  });
+  })();
 }
 
 /**
@@ -538,29 +508,25 @@ async function mintAndStageLitestreamSession({
     );
   }
 
-  const mintResult = await traceSandboxStartupPhase(
-    "pod_state.mint_session",
-    () =>
-      mintSandboxMountSession({
-        roleArn: roleArnResult.value,
-        bucket: fileStorageConfig.getPrivateUploadsBucket(),
-        prefixes: [
-          {
-            prefix: getPodStatePrefix({ workspaceId, podId }),
-            readOnly: false,
-          },
-        ],
-        kmsKeyArn,
-        // Host-side battery knob (chained-principal 3600s cap, E1 lesson);
-        // unset in production → the token module's 12h default.
-        durationSeconds: config.getOptionalSandboxSessionDurationSeconds(),
-        roleSessionName: buildSandboxMountRoleSessionName({
-          workspaceId,
-          target: { kind: "pod_state", id: podId },
-          purpose: "sbxls3",
-        }),
-      })
-  );
+  const mintResult = await mintSandboxMountSession({
+    roleArn: roleArnResult.value,
+    bucket: fileStorageConfig.getPrivateUploadsBucket(),
+    prefixes: [
+      {
+        prefix: getPodStatePrefix({ workspaceId, podId }),
+        readOnly: false,
+      },
+    ],
+    kmsKeyArn,
+    // Host-side battery knob (chained-principal 3600s cap, E1 lesson);
+    // unset in production → the token module's 12h default.
+    durationSeconds: config.getOptionalSandboxSessionDurationSeconds(),
+    roleSessionName: buildSandboxMountRoleSessionName({
+      workspaceId,
+      target: { kind: "pod_state", id: podId },
+      purpose: "sbxls3",
+    }),
+  });
   if (mintResult.isErr()) {
     return mintResult;
   }
@@ -1115,7 +1081,6 @@ function triagePreSleepFailure(
   if (failure.error instanceof SandboxNotFoundError) {
     return new Ok(undefined);
   }
-  recordPodStateHealth("failure", ctx);
   childLogger.error({ err: failure.error }, message);
   return failure;
 }
@@ -1278,7 +1243,6 @@ export async function ensurePodStateHealthOnSleep(
       if (failure instanceof SandboxNotFoundError) {
         return new Ok(undefined);
       }
-      recordPodStateHealth("failure", ctx);
       childLogger.error(
         { err: failure, database: name },
         "Pod state pre-sleep: litestream sync failed — restarting daemon, not pausing"
@@ -1298,8 +1262,6 @@ export async function ensurePodStateHealthOnSleep(
       return new Err(failure);
     }
   }
-
-  recordPodStateHealth("success", ctx);
 
   return new Ok(undefined);
 }

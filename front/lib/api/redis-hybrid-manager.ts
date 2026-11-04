@@ -1,10 +1,8 @@
 import type { RedisUsageTagsType } from "@app/lib/api/redis";
 import { createRedisStreamClient } from "@app/lib/api/redis";
 import { fromEvent } from "@app/lib/utils/events";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 
-import tracer from "@app/logger/tracer";
 import { EventEmitter } from "events";
 import type { RedisClientType } from "redis";
 import { commandOptions } from "redis";
@@ -266,164 +264,129 @@ class RedisHybridManager {
     history: EventPayload[];
     unsubscribe: () => void;
   }> {
-    return tracer.trace(
-      "redis.hybrid.subscribe",
-      { resource: origin },
-      async () => {
-        const subscribeStartMs = Date.now();
+    return (async () => {
+      const subscribeStartMs = Date.now();
 
-        const clientsStartMs = Date.now();
-        const subscriptionClient = await this.getSubscriptionClient();
-        const streamClient = await this.getStreamAndPublishClient();
-        const clientsDurationMs = Date.now() - clientsStartMs;
-        getStatsDClient().distribution(
-          "sse.subscribe.get_clients_duration_ms",
-          clientsDurationMs
-        );
+      const clientsStartMs = Date.now();
+      const subscriptionClient = await this.getSubscriptionClient();
+      const streamClient = await this.getStreamAndPublishClient();
+      const _clientsDurationMs = Date.now() - clientsStartMs;
 
-        const streamName = this.getStreamName(channelName);
-        const pubSubChannelName = this.getPubSubChannelName(channelName);
+      const streamName = this.getStreamName(channelName);
+      const pubSubChannelName = this.getPubSubChannelName(channelName);
 
-        // Make sure the subscribers map is initialized
-        const channelSetupStartMs = Date.now();
-        if (!this.subscribers.has(pubSubChannelName)) {
-          this.subscribers.set(pubSubChannelName, new Set());
-          // Subscribe to the channel if this is the first subscriber
-          await subscriptionClient.subscribe(pubSubChannelName, this.onMessage);
-        }
-        const channelSetupDurationMs = Date.now() - channelSetupStartMs;
-        getStatsDClient().distribution(
-          "sse.subscribe.channel_setup_duration_ms",
-          channelSetupDurationMs
-        );
-
-        const history: EventPayload[] = [];
-
-        if (skipHistory) {
-          // No history needed — just register the callback for real-time pub/sub events.
-          this.subscribers.get(pubSubChannelName)!.add(callback);
-        } else {
-          const eventsDuringHistoryFetch: EventPayload[] = [];
-          const eventsDuringHistoryFetchCallback: EventCallback = (
-            event: EventPayload | "close"
-          ) => {
-            if (event !== "close") {
-              eventsDuringHistoryFetch.push(event);
-            }
-          };
-
-          // Add to subscribers map during history fetch to avoid race condition
-          this.subscribers
-            .get(pubSubChannelName)!
-            .add(eventsDuringHistoryFetchCallback);
-
-          const historyFetchStartMs = Date.now();
-          const { events: historyEvents, hasMore: historyHasMore } =
-            await this.getHistory(
-              streamClient,
-              streamName,
-              // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-              lastEventId || "0-0"
-            );
-          const historyFetchDurationMs = Date.now() - historyFetchStartMs;
-          getStatsDClient().distribution(
-            "sse.subscribe.history_fetch_duration_ms",
-            historyFetchDurationMs
-          );
-
-          // Remove the temporary callback from the subscribers map
-          this.subscribers
-            .get(pubSubChannelName)!
-            .delete(eventsDuringHistoryFetchCallback);
-
-          // Immediately add the real callback to the subscribers map
-          this.subscribers.get(pubSubChannelName)!.add(callback);
-
-          // Append the events during history fetch to the history, if any
-          const dedupeStartMs = Date.now();
-          history.push(...historyEvents);
-          if (eventsDuringHistoryFetch.length > 0) {
-            // Use Set for O(1) deduplication instead of O(n) find
-            const historyIds = new Set(history.map((h) => h.id));
-
-            for (const event of eventsDuringHistoryFetch) {
-              // deduplicate events
-              if (!historyIds.has(event.id)) {
-                history.push(event);
-              }
-            }
-            // Sort the history just in case
-            history.sort((a, b) => a.id.localeCompare(b.id));
-          }
-          const dedupeDurationMs = Date.now() - dedupeStartMs;
-          getStatsDClient().distribution(
-            "sse.subscribe.dedupe_duration_ms",
-            dedupeDurationMs
-          );
-
-          if (historyHasMore) {
-            // Force the client to re-subscribe with the latest event id it had in order to get more events from history.
-            // SSE routes use writeDoneSentinel so the stream ends with "done" and clients reconnect immediately.
-            callback("close");
-          }
-        }
-
-        // Track active subscription count for monitoring.
-        this.activeSubscriptionCount++;
-        getStatsDClient().gauge(
-          "sse.active_subscriptions",
-          this.activeSubscriptionCount
-        );
-        getStatsDClient().increment("sse.subscription_established", 1);
-
-        // Track total subscription establishment time.
-        const subscribeDurationMs = Date.now() - subscribeStartMs;
-        getStatsDClient().timing(
-          "sse.subscription.total_duration_ms",
-          subscribeDurationMs
-        );
-
-        return {
-          history,
-          unsubscribe: async () => {
-            const subscribers = this.subscribers.get(pubSubChannelName);
-            if (subscribers) {
-              callback("close");
-              subscribers.delete(callback);
-
-              // Track active subscription count for monitoring.
-              this.activeSubscriptionCount--;
-              getStatsDClient().gauge(
-                "sse.active_subscriptions",
-                this.activeSubscriptionCount
-              );
-
-              if (subscribers.size === 0) {
-                // No more subscribers for this channel
-                this.subscribers.delete(pubSubChannelName);
-                // Unsubscribe from the channel
-                if (this.subscriptionClient) {
-                  try {
-                    await this.subscriptionClient.unsubscribe(
-                      pubSubChannelName
-                    );
-                  } catch (error) {
-                    logger.error(
-                      { error, channel: pubSubChannelName },
-                      "Error unsubscribing from channel"
-                    );
-                  }
-                }
-                logger.debug(
-                  { pubSubChannelName: pubSubChannelName, origin },
-                  "Unsubscribed from Redis channel"
-                );
-              }
-            }
-          },
-        };
+      // Make sure the subscribers map is initialized
+      const channelSetupStartMs = Date.now();
+      if (!this.subscribers.has(pubSubChannelName)) {
+        this.subscribers.set(pubSubChannelName, new Set());
+        // Subscribe to the channel if this is the first subscriber
+        await subscriptionClient.subscribe(pubSubChannelName, this.onMessage);
       }
-    ); // End tracer.trace("redis.hybrid.subscribe")
+      const _channelSetupDurationMs = Date.now() - channelSetupStartMs;
+
+      const history: EventPayload[] = [];
+
+      if (skipHistory) {
+        // No history needed — just register the callback for real-time pub/sub events.
+        this.subscribers.get(pubSubChannelName)!.add(callback);
+      } else {
+        const eventsDuringHistoryFetch: EventPayload[] = [];
+        const eventsDuringHistoryFetchCallback: EventCallback = (
+          event: EventPayload | "close"
+        ) => {
+          if (event !== "close") {
+            eventsDuringHistoryFetch.push(event);
+          }
+        };
+
+        // Add to subscribers map during history fetch to avoid race condition
+        this.subscribers
+          .get(pubSubChannelName)!
+          .add(eventsDuringHistoryFetchCallback);
+
+        const historyFetchStartMs = Date.now();
+        const { events: historyEvents, hasMore: historyHasMore } =
+          await this.getHistory(
+            streamClient,
+            streamName,
+            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+            lastEventId || "0-0"
+          );
+        const _historyFetchDurationMs = Date.now() - historyFetchStartMs;
+
+        // Remove the temporary callback from the subscribers map
+        this.subscribers
+          .get(pubSubChannelName)!
+          .delete(eventsDuringHistoryFetchCallback);
+
+        // Immediately add the real callback to the subscribers map
+        this.subscribers.get(pubSubChannelName)!.add(callback);
+
+        // Append the events during history fetch to the history, if any
+        const dedupeStartMs = Date.now();
+        history.push(...historyEvents);
+        if (eventsDuringHistoryFetch.length > 0) {
+          // Use Set for O(1) deduplication instead of O(n) find
+          const historyIds = new Set(history.map((h) => h.id));
+
+          for (const event of eventsDuringHistoryFetch) {
+            // deduplicate events
+            if (!historyIds.has(event.id)) {
+              history.push(event);
+            }
+          }
+          // Sort the history just in case
+          history.sort((a, b) => a.id.localeCompare(b.id));
+        }
+        const _dedupeDurationMs = Date.now() - dedupeStartMs;
+
+        if (historyHasMore) {
+          // Force the client to re-subscribe with the latest event id it had in order to get more events from history.
+          // SSE routes use writeDoneSentinel so the stream ends with "done" and clients reconnect immediately.
+          callback("close");
+        }
+      }
+
+      // Track active subscription count for monitoring.
+      this.activeSubscriptionCount++;
+
+      // Track total subscription establishment time.
+      const _subscribeDurationMs = Date.now() - subscribeStartMs;
+
+      return {
+        history,
+        unsubscribe: async () => {
+          const subscribers = this.subscribers.get(pubSubChannelName);
+          if (subscribers) {
+            callback("close");
+            subscribers.delete(callback);
+
+            // Track active subscription count for monitoring.
+            this.activeSubscriptionCount--;
+
+            if (subscribers.size === 0) {
+              // No more subscribers for this channel
+              this.subscribers.delete(pubSubChannelName);
+              // Unsubscribe from the channel
+              if (this.subscriptionClient) {
+                try {
+                  await this.subscriptionClient.unsubscribe(pubSubChannelName);
+                } catch (error) {
+                  logger.error(
+                    { error, channel: pubSubChannelName },
+                    "Error unsubscribing from channel"
+                  );
+                }
+              }
+              logger.debug(
+                { pubSubChannelName: pubSubChannelName, origin },
+                "Unsubscribed from Redis channel"
+              );
+            }
+          }
+        },
+      };
+    })();
   }
 
   public async removeEvent(
@@ -457,94 +420,63 @@ class RedisHybridManager {
     streamName: string,
     lastEventId: string = "0-0"
   ): Promise<{ events: EventPayload[]; hasMore: boolean }> {
-    return tracer.trace(
-      "redis.xread.history",
-      { resource: streamName },
-      async () => {
-        const historyStartMs = Date.now();
+    return (async () => {
+      const historyStartMs = Date.now();
 
-        this.concurrentHistoryFetches++;
-        getStatsDClient().gauge(
-          "sse.history.concurrent_fetches",
-          this.concurrentHistoryFetches
+      this.concurrentHistoryFetches++;
+
+      try {
+        const xReadStartMs = Date.now();
+        const result = await streamClient
+          .xRead(
+            commandOptions({ isolated: true }),
+            { key: streamName, id: lastEventId },
+            { COUNT: HISTORY_FETCH_COUNT }
+          )
+          .then((events) => {
+            const _xReadDurationMs = Date.now() - xReadStartMs;
+
+            const parseStartMs = Date.now();
+            if (events) {
+              const finalEvents = events.flatMap((event) =>
+                event.messages.map((message) => ({
+                  id: message.id,
+                  message: { payload: message.message["payload"] },
+                }))
+              );
+
+              const eventCount = finalEvents.length;
+              const hasMore = eventCount >= HISTORY_FETCH_COUNT;
+
+              const _parseDurationMs = Date.now() - parseStartMs;
+
+              // Track all event replays, including from-beginning fetches during deployment.
+
+              return {
+                events: finalEvents,
+                hasMore,
+              };
+            }
+            return { events: [], hasMore: false };
+          });
+
+        const _totalHistoryDurationMs = Date.now() - historyStartMs;
+
+        return result;
+      } catch (error) {
+        logger.error(
+          {
+            error,
+            streamName,
+            lastEventId,
+          },
+          "Error fetching history from stream"
         );
-        getStatsDClient().increment("sse.history.fetch_started");
-
-        try {
-          const xReadStartMs = Date.now();
-          const result = await tracer
-            .trace("redis.xread.command", async () => {
-              return streamClient.xRead(
-                commandOptions({ isolated: true }),
-                { key: streamName, id: lastEventId },
-                { COUNT: HISTORY_FETCH_COUNT }
-              );
-            })
-            .then((events) => {
-              const xReadDurationMs = Date.now() - xReadStartMs;
-              getStatsDClient().distribution(
-                "sse.history.xread_duration_ms",
-                xReadDurationMs
-              );
-
-              const parseStartMs = Date.now();
-              if (events) {
-                const finalEvents = events.flatMap((event) =>
-                  event.messages.map((message) => ({
-                    id: message.id,
-                    message: { payload: message.message["payload"] },
-                  }))
-                );
-
-                const eventCount = finalEvents.length;
-                const hasMore = eventCount >= HISTORY_FETCH_COUNT;
-
-                const parseDurationMs = Date.now() - parseStartMs;
-                getStatsDClient().distribution(
-                  "sse.history.parse_duration_ms",
-                  parseDurationMs
-                );
-
-                // Track all event replays, including from-beginning fetches during deployment.
-                getStatsDClient().histogram(
-                  "sse.history.events_replayed",
-                  eventCount
-                );
-
-                return {
-                  events: finalEvents,
-                  hasMore,
-                };
-              }
-              return { events: [], hasMore: false };
-            });
-
-          const totalHistoryDurationMs = Date.now() - historyStartMs;
-          getStatsDClient().distribution(
-            "sse.history.total_duration_ms",
-            totalHistoryDurationMs
-          );
-
-          return result;
-        } catch (error) {
-          logger.error(
-            {
-              error,
-              streamName,
-              lastEventId,
-            },
-            "Error fetching history from stream"
-          );
-          return await Promise.resolve({ events: [], hasMore: false });
-        } finally {
-          this.concurrentHistoryFetches--;
-          getStatsDClient().gauge(
-            "sse.history.concurrent_fetches",
-            this.concurrentHistoryFetches
-          );
-        }
+        return await Promise.resolve({ events: [], hasMore: false });
+      } finally {
+        this.concurrentHistoryFetches--;
       }
-    ); // End tracer.trace("redis.xread.history")
+    })();
   }
 
   private onMessage = (message: string, channel: string) => {

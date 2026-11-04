@@ -20,7 +20,6 @@ import type { ResourceFindOptions } from "@app/lib/resources/types";
 import { UserResource } from "@app/lib/resources/user_resource";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import { withTransaction } from "@app/lib/utils/sql_utils";
-import tracer from "@app/logger/tracer";
 import type { GroupKind, GroupType } from "@app/types/groups";
 import {
   GLOBAL_SPACE_NAME,
@@ -327,7 +326,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
     },
     t?: Transaction
   ): Promise<SpaceResource[]> {
-    return tracer.trace("listWorkspaceSpaces", async () => {
+    return (async () => {
       const spaces = await this.baseFetch(
         auth,
         {
@@ -350,14 +349,14 @@ export class SpaceResource extends BaseResource<SpaceModel> {
       );
 
       return spaces;
-    });
+    })();
   }
 
   static async listWorkspaceSpacesAsMember(
     auth: Authenticator,
     options?: { kinds?: SpaceKind[] }
   ) {
-    return tracer.trace("listWorkspaceSpacesAsMember", async () => {
+    return (async () => {
       const spaces = await this.baseFetch(auth, {
         where: options?.kinds
           ? { kind: { [Op.in]: options.kinds } }
@@ -366,7 +365,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
 
       // TODO(projects): we might want to filter early on the groups membership to avoid fetching all spaces and then filtering.
       return spaces.filter((s) => s.isMember(auth));
-    });
+    })();
   }
 
   static async listProjectSpaces(
@@ -499,7 +498,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
     auth: Authenticator,
     transaction?: Transaction
   ): Promise<SpaceResource> {
-    return tracer.trace("fetchWorkspaceSystemSpace", async () => {
+    return (async () => {
       const [space] = await this.baseFetch(
         auth,
         { where: { kind: "system" } },
@@ -511,14 +510,14 @@ export class SpaceResource extends BaseResource<SpaceModel> {
       }
 
       return space;
-    });
+    })();
   }
 
   static async fetchWorkspaceGlobalSpace(
     auth: Authenticator,
     transaction?: Transaction
   ): Promise<SpaceResource> {
-    return tracer.trace("fetchWorkspaceGlobalSpace", async () => {
+    return (async () => {
       const [space] = await this.baseFetch(
         auth,
         { where: { kind: "global" } },
@@ -530,13 +529,13 @@ export class SpaceResource extends BaseResource<SpaceModel> {
       }
 
       return space;
-    });
+    })();
   }
 
   static async fetchWorkspaceConversationsSpace(
     auth: Authenticator
   ): Promise<SpaceResource> {
-    return tracer.trace("fetchWorkspaceConversationsSpace", async () => {
+    return (async () => {
       const [space] = await this.baseFetch(auth, {
         where: { kind: "conversations" },
       });
@@ -546,7 +545,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
       }
 
       return space;
-    });
+    })();
   }
 
   static async fetchById(

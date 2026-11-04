@@ -1,5 +1,4 @@
 import { findAgentsInMessage } from "@app/lib/utils/find_agents_in_message";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import { transcribeStream } from "@app/lib/utils/transcribe_service";
 import logger from "@app/logger/logger";
 import { assertNever } from "@app/types/shared/utils/assert_never";
@@ -64,8 +63,7 @@ app.post("/", async (ctx) => {
   }
   const file = maybeFiles[0];
 
-  const statsd = getStatsDClient();
-  const totalStartMs = performance.now();
+  const _totalStartMs = performance.now();
   const wId = auth.getNonNullableWorkspace().sId;
 
   setSSEHeaders(ctx);
@@ -89,22 +87,12 @@ app.post("/", async (ctx) => {
               await s.write(
                 `data: ${JSON.stringify({ type: "error", error: "the audio was silent, please check your microphone" })}\n\n`
               );
-              statsd.distribution(
-                "voice_transcription.total.duration_ms",
-                performance.now() - totalStartMs,
-                [`status:aborted`]
-              );
               return;
             } else {
-              const agentFinderStartMs = performance.now();
+              const _agentFinderStartMs = performance.now();
               const fullTranscript = await findAgentsInMessage(
                 auth,
                 transcript
-              );
-              statsd.distribution(
-                "voice_transcription.agent_detection.duration_ms",
-                performance.now() - agentFinderStartMs,
-                [`status:success`]
               );
 
               await s.write(
@@ -125,21 +113,9 @@ app.post("/", async (ctx) => {
         }
       }
       await s.write("data: done\n\n");
-
-      statsd.distribution(
-        "voice_transcription.total.duration_ms",
-        performance.now() - totalStartMs,
-        [`status:success`]
-      );
     } catch (e) {
       const err = normalizeError(e);
       logger.error({ err, wId }, "Unexpected error in transcribe endpoint.");
-
-      statsd.distribution(
-        "voice_transcription.total.duration_ms",
-        performance.now() - totalStartMs,
-        [`status:error`]
-      );
 
       try {
         await s.write(

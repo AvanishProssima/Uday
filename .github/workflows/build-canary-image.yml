@@ -121,7 +121,6 @@ jobs:
           commit_sha_long: ${{ needs.prepare.outputs.long_sha }}
           commit_sha: ${{ needs.prepare.outputs.short_sha }}
           component: ${{ inputs.component }}-canary
-          dd_api_key: ${{ secrets.DD_API_KEY }}
           dd_client_token: ${{ secrets.DD_CLIENT_TOKEN }}
           depot_eu_project_id: ${{ secrets.DEPOT_EU_PROJECT_ID }}
           depot_eu_token: ${{ secrets.DEPOT_EU_PROJECT_TOKEN }}

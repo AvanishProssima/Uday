@@ -17,7 +17,6 @@ import { MCPServerViewResource } from "@app/lib/resources/mcp_server_view_resour
 import { SpaceResource } from "@app/lib/resources/space_resource";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import logger from "@app/logger/logger";
-import { tracer } from "@app/logger/tracer";
 import type {
   AgentConfigurationType,
   TemplateAgentConfigurationType,
@@ -38,7 +37,7 @@ export type GetActionsResponseBody = {
 export const getAccessibleSourcesAndAppsForActions = async (
   auth: Authenticator
 ) => {
-  return tracer.trace("getAccessibleSourcesAndAppsForActions", async () => {
+  return (async () => {
     const accessibleSpaces = (
       await SpaceResource.listWorkspaceSpaces(auth, {
         includeProjectSpaces: true,
@@ -69,7 +68,7 @@ export const getAccessibleSourcesAndAppsForActions = async (
       dataSourceViews: dsViews,
       mcpServerViews: allMCPServerViews,
     };
-  });
+  })();
 };
 
 export async function buildInitialActions({

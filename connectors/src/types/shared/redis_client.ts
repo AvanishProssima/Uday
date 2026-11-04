@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 
 import logger from "@connectors/logger/logger";
-import { statsDClient } from "@connectors/logger/withlogging";
 import type { RedisClientType } from "redis";
 import { createClient } from "redis";
 
@@ -76,12 +75,8 @@ async function createRedisClient({
   client.on("error", (err) =>
     logger.error({ err, origin }, "Redis Client Error")
   );
-  client.on("connect", () => {
-    statsDClient.increment("redis.connection.count", 1, [`origin:${origin}`]);
-  });
-  client.on("end", () => {
-    statsDClient.decrement("redis.connection.count", 1, [`origin:${origin}`]);
-  });
+  client.on("connect", () => {});
+  client.on("end", () => {});
 
   await client.connect();
 

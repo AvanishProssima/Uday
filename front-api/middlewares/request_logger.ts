@@ -1,8 +1,6 @@
 import type { Authenticator } from "@app/lib/auth";
 import type { SessionWithUser } from "@app/lib/iam/provider";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
-import tracer from "@app/logger/tracer";
 import type { RequestContext } from "@app/types/shared/utils/request_context";
 import { runWithRequestContext } from "@app/types/shared/utils/request_context";
 import { getClientIpFromContext } from "@front-api/lib/request";
@@ -55,8 +53,6 @@ const routeConcurrencyStates = new Map<string, RouteConcurrencyState>();
 export const requestLogger = createMiddleware<RequestLoggerEnv>(
   async (c, next) => {
     if (SKIP_LOGGER_PATHS.has(c.req.path) || c.req.method === "OPTIONS") {
-      // Also drop the APM trace so these requests don't show up in Datadog.
-      tracer.scope().active()?.setTag("manual.drop", true);
       return next();
     }
 
@@ -110,15 +106,6 @@ export const requestLogger = createMiddleware<RequestLoggerEnv>(
 
         const _routePath = routePath(c);
         if (_routePath) {
-          // dd-trace's Hono auto-instrumentation can land on a wildcard
-          // middleware path (e.g. `/api/w/:wId/*` from
-          // `app.use("*", workspaceAuth())`) instead of the matched handler
-          // route. Override with Hono's own routePath, which always points at
-          // the handler that ran.
-          const span = tracer.scope().active();
-          if (span) {
-            span.setTag("resource.name", `${c.req.method} ${_routePath}`);
-          }
           reqCtx.route = _routePath;
         }
       }
@@ -136,18 +123,6 @@ export const requestLogger = createMiddleware<RequestLoggerEnv>(
     const streaming = c.get("streaming") ?? false;
     const user =
       auth && typeof auth.user === "function" ? auth.user() : undefined;
-
-    const tags = [
-      `method:${c.req.method}`,
-      `streaming:${streaming}`,
-      `status_code:${statusCode}`,
-    ];
-    getStatsDClient().increment("requests.count", 1, tags);
-    getStatsDClient().distribution(
-      "requests.duration.distribution",
-      durationMs,
-      tags
-    );
 
     // Routes that opted out via `skipRequestLog` are too noisy to log. The flag
     // is set by a downstream route middleware, so it is only readable here,

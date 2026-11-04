@@ -2,10 +2,6 @@ import { getSandboxProvider } from "@app/lib/api/sandbox";
 import { revokeAllExecTokensForSandbox } from "@app/lib/api/sandbox/access_tokens";
 import { deleteLegacySandboxPolicy } from "@app/lib/api/sandbox/egress_policy";
 import { getSandboxImage } from "@app/lib/api/sandbox/image";
-import {
-  recordLifecycleOperation,
-  recordStateDuration,
-} from "@app/lib/api/sandbox/instrumentation";
 import type {
   ExecOptions,
   ExecResult,
@@ -132,14 +128,10 @@ export class SandboxResource extends BaseResource<SandboxModel> {
 
   private static async finalizeDestroyed(
     sandbox: SandboxResource,
-    ctx: { workspaceId: string },
-    opts: { recordLifecycle: boolean }
+    ctx: { workspaceId: string }
   ): Promise<void> {
     await sandbox.updateStatus("deleted", { ctx });
     SandboxResource.deleteEgressPolicyAfterDestroy(sandbox);
-    if (opts.recordLifecycle) {
-      recordLifecycleOperation("destroy", ctx);
-    }
   }
 
   constructor(
@@ -217,10 +209,6 @@ export class SandboxResource extends BaseResource<SandboxModel> {
 
     const sandbox = await withTransaction(createSandbox, transaction);
 
-    recordLifecycleOperation("create", {
-      workspaceId: auth.getNonNullableWorkspace().sId,
-    });
-
     return new this(this.model, sandbox.get());
   }
 
@@ -292,11 +280,6 @@ export class SandboxResource extends BaseResource<SandboxModel> {
 
     if (previousStatus === newStatus) {
       return;
-    }
-
-    if (opts?.ctx && this.statusChangedAt) {
-      const durationMs = Date.now() - this.statusChangedAt.getTime();
-      recordStateDuration(previousStatus, durationMs, opts.ctx);
     }
 
     await this.update(
@@ -419,12 +402,7 @@ export class SandboxResource extends BaseResource<SandboxModel> {
       return new Err(new Error("Sandbox provider not configured."));
     }
 
-    return executeWithLock(
-      `sandbox:lifecycle:${lockKey}`,
-      () => fn(provider),
-      undefined,
-      { traceAcquireResource: "sandbox:lifecycle" }
-    );
+    return executeWithLock(`sandbox:lifecycle:${lockKey}`, () => fn(provider));
   }
 
   // Compose the env vars passed to provider.create. Precedence (lowest →
@@ -697,9 +675,7 @@ export class SandboxResource extends BaseResource<SandboxModel> {
       await existing.updateLastActivityAt();
 
       if (wokeFromSleep) {
-        recordLifecycleOperation("wake", ctx);
       } else if (freshlyCreated) {
-        recordLifecycleOperation("create", ctx);
       }
 
       return new Ok({ sandbox: existing, freshlyCreated, wokeFromSleep });
@@ -757,7 +733,6 @@ export class SandboxResource extends BaseResource<SandboxModel> {
       }
 
       await sandbox.updateStatus("sleeping", { ctx });
-      recordLifecycleOperation("sleep", ctx);
       logger.info({ sandbox: sandbox.toLogJSON() }, "Sandbox put to sleep.");
       return new Ok(undefined);
     });
@@ -883,17 +858,13 @@ export class SandboxResource extends BaseResource<SandboxModel> {
             { sandbox: sandbox.toLogJSON() },
             "Sandbox not found at provider during destroy — marking deleted."
           );
-          await SandboxResource.finalizeDestroyed(sandbox, ctx, {
-            recordLifecycle: false,
-          });
+          await SandboxResource.finalizeDestroyed(sandbox, ctx);
           return new Ok(undefined);
         }
         return result;
       }
 
-      await SandboxResource.finalizeDestroyed(sandbox, ctx, {
-        recordLifecycle: true,
-      });
+      await SandboxResource.finalizeDestroyed(sandbox, ctx);
 
       void revokeAllExecTokensForSandbox(sandbox.sId).catch((err) =>
         logger.error(
@@ -1048,17 +1019,13 @@ export class SandboxResource extends BaseResource<SandboxModel> {
             { sandbox: sandbox.toLogJSON() },
             "Kill-requested sandbox not found at provider — marking deleted."
           );
-          await SandboxResource.finalizeDestroyed(sandbox, ctx, {
-            recordLifecycle: false,
-          });
+          await SandboxResource.finalizeDestroyed(sandbox, ctx);
           return new Ok(undefined);
         }
         return result;
       }
 
-      await SandboxResource.finalizeDestroyed(sandbox, ctx, {
-        recordLifecycle: true,
-      });
+      await SandboxResource.finalizeDestroyed(sandbox, ctx);
 
       void revokeAllExecTokensForSandbox(sandbox.sId).catch((err) =>
         logger.error(

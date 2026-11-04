@@ -2,7 +2,6 @@ import { apiConfig } from "@connectors/lib/api/config";
 import { getDustAPI } from "@connectors/lib/api/dust_api";
 import { DustConnectorWorkflowError, TablesError } from "@connectors/lib/error";
 import logger from "@connectors/logger/logger";
-import { statsDClient } from "@connectors/logger/withlogging";
 import type { DataSourceConfig, ProviderVisibility } from "@connectors/types";
 import {
   isValidDate,
@@ -23,7 +22,6 @@ import type {
 } from "@dust-tt/client";
 import type { AxiosError, AxiosRequestConfig, AxiosResponse } from "axios";
 import axios from "axios";
-import tracer from "dd-trace";
 import http from "http";
 import https from "https";
 import type { Branded, IntBrand } from "io-ts";
@@ -107,140 +105,88 @@ async function _upsertDataSourceDocument({
   async,
   parentId,
 }: UpsertDataSourceDocumentParams) {
-  return tracer.trace(
-    `connectors`,
-    {
-      resource: `upsertToDatasource`,
-    },
-    async (span) => {
-      span?.setTag("documentId", documentId);
-      span?.setTag("workspaceId", dataSourceConfig.workspaceId);
-      Object.keys(loggerArgs).forEach((key) => {
-        span?.setTag(key, loggerArgs[key]);
-      });
+  return (async () => {
+    Object.keys(loggerArgs).forEach((key) => {});
 
-      const endpoint =
-        `${apiConfig.getDustFrontAPIUrl()}/api/v1/w/${dataSourceConfig.workspaceId}` +
-        `/data_sources/${dataSourceConfig.dataSourceId}/documents/${documentId}`;
+    const endpoint =
+      `${apiConfig.getDustFrontAPIUrl()}/api/v1/w/${dataSourceConfig.workspaceId}` +
+      `/data_sources/${dataSourceConfig.dataSourceId}/documents/${documentId}`;
 
-      const localLogger = logger.child({
-        ...loggerArgs,
-        documentId,
-        documentUrl,
-        documentLength: sectionFullText(documentContent).length,
-        workspaceId: dataSourceConfig.workspaceId,
-        dataSourceId: dataSourceConfig.dataSourceId,
+    const localLogger = logger.child({
+      ...loggerArgs,
+      documentId,
+      documentUrl,
+      documentLength: sectionFullText(documentContent).length,
+      workspaceId: dataSourceConfig.workspaceId,
+      dataSourceId: dataSourceConfig.dataSourceId,
+      endpoint,
+      parents,
+    });
+    const _statsDTags = [`workspace_id:${dataSourceConfig.workspaceId}`];
+
+    localLogger.info("Attempting to upload document to Dust.");
+
+    const now = new Date();
+
+    const timestamp = timestampMs
+      ? (Math.floor(timestampMs) as Branded<number, IntBrand>)
+      : null;
+
+    const dustRequestPayload: PostDataSourceDocumentRequestType = {
+      text: null,
+      section: documentContent,
+      source_url: documentUrl ?? null,
+      timestamp,
+      title: safeSubstring(title, 0, MAX_TITLE_LENGTH),
+      mime_type: mimeType,
+      tags: tags?.map((tag) => safeSubstring(tag, 0, MAX_TAG_LENGTH)),
+      parent_id: parentId,
+      parents,
+      light_document_output: true,
+      upsert_context: upsertContext,
+      async,
+    };
+
+    const dustRequestConfig: AxiosRequestConfig = {
+      headers: {
+        Authorization: `Bearer ${dataSourceConfig.workspaceAPIKey}`,
+      },
+    };
+
+    let dustRequestResult: AxiosResponse;
+    try {
+      dustRequestResult = await axiosWithTimeout.post(
         endpoint,
-        parents,
-      });
-      const statsDTags = [`workspace_id:${dataSourceConfig.workspaceId}`];
-
-      localLogger.info("Attempting to upload document to Dust.");
-      statsDClient.increment(
-        "data_source_upserts_attempt.count",
-        1,
-        statsDTags
+        dustRequestPayload,
+        dustRequestConfig
       );
-
-      const now = new Date();
-
-      const timestamp = timestampMs
-        ? (Math.floor(timestampMs) as Branded<number, IntBrand>)
-        : null;
-
-      const dustRequestPayload: PostDataSourceDocumentRequestType = {
-        text: null,
-        section: documentContent,
-        source_url: documentUrl ?? null,
-        timestamp,
-        title: safeSubstring(title, 0, MAX_TITLE_LENGTH),
-        mime_type: mimeType,
-        tags: tags?.map((tag) => safeSubstring(tag, 0, MAX_TAG_LENGTH)),
-        parent_id: parentId,
-        parents,
-        light_document_output: true,
-        upsert_context: upsertContext,
-        async,
-      };
-
-      const dustRequestConfig: AxiosRequestConfig = {
-        headers: {
-          Authorization: `Bearer ${dataSourceConfig.workspaceAPIKey}`,
-        },
-      };
-
-      let dustRequestResult: AxiosResponse;
-      try {
-        dustRequestResult = await axiosWithTimeout.post(
-          endpoint,
-          dustRequestPayload,
-          dustRequestConfig
-        );
-      } catch (e) {
-        const elapsed = new Date().getTime() - now.getTime();
-        if (axios.isAxiosError(e) && e.config?.data) {
-          e.config.data = "[REDACTED]";
-        }
-
-        statsDClient.increment(
-          "data_source_upserts_error.count",
-          1,
-          statsDTags
-        );
-        statsDClient.distribution(
-          "data_source_upserts_error.duration.distribution",
-          elapsed,
-          statsDTags
-        );
-        localLogger.error({ error: e }, "Error uploading document to Dust.");
-        throw e;
+    } catch (e) {
+      const _elapsed = new Date().getTime() - now.getTime();
+      if (axios.isAxiosError(e) && e.config?.data) {
+        e.config.data = "[REDACTED]";
       }
 
-      const elapsed = new Date().getTime() - now.getTime();
-
-      if (dustRequestResult.status >= 200 && dustRequestResult.status < 300) {
-        statsDClient.increment(
-          "data_source_upserts_success.count",
-          1,
-          statsDTags
-        );
-        statsDClient.distribution(
-          "data_source_upserts_success.duration.distribution",
-          elapsed,
-          statsDTags
-        );
-        localLogger.info(
-          { elapsed },
-          "Successfully uploaded document to Dust."
-        );
-      } else {
-        statsDClient.increment(
-          "data_source_upserts_error.count",
-          1,
-          statsDTags
-        );
-        statsDClient.distribution(
-          "data_source_upserts_error.duration.distribution",
-          elapsed,
-          statsDTags
-        );
-        localLogger.error(
-          {
-            status: dustRequestResult.status,
-            elapsed,
-          },
-          "Error uploading document to Dust."
-        );
-        throw new Error(
-          `Error uploading to dust: ${JSON.stringify(
-            dustRequestResult,
-            null,
-            2
-          )}`
-        );
-      }
+      localLogger.error({ error: e }, "Error uploading document to Dust.");
+      throw e;
     }
-  );
+
+    const elapsed = new Date().getTime() - now.getTime();
+
+    if (dustRequestResult.status >= 200 && dustRequestResult.status < 300) {
+      localLogger.info({ elapsed }, "Successfully uploaded document to Dust.");
+    } else {
+      localLogger.error(
+        {
+          status: dustRequestResult.status,
+          elapsed,
+        },
+        "Error uploading document to Dust."
+      );
+      throw new Error(
+        `Error uploading to dust: ${JSON.stringify(dustRequestResult, null, 2)}`
+      );
+    }
+  })();
 }
 
 export type CoreAPIDataSourceDocument =
@@ -857,17 +803,12 @@ export async function upsertDataSourceRemoteTable({
   tags?: string[];
 }) {
   const localLogger = logger.child({ ...loggerArgs, tableId, tableName });
-  const statsDTags = [
+  const _statsDTags = [
     `data_source_id:${dataSourceConfig.dataSourceId}`,
     `workspace_id:${dataSourceConfig.workspaceId}`,
   ];
 
   localLogger.info("Attempting to upsert table to Dust.");
-  statsDClient.increment(
-    "data_source_table_upserts_attempt.count",
-    1,
-    statsDTags
-  );
 
   const now = new Date();
 
@@ -901,17 +842,7 @@ export async function upsertDataSourceRemoteTable({
       dustRequestConfig
     );
   } catch (e) {
-    const elapsed = new Date().getTime() - now.getTime();
-    statsDClient.increment(
-      "data_source_table_upserts_error.count",
-      1,
-      statsDTags
-    );
-    statsDClient.distribution(
-      "data_source_table_upserts_error.duration.distribution",
-      elapsed,
-      statsDTags
-    );
+    const _elapsed = new Date().getTime() - now.getTime();
     if (axios.isAxiosError(e)) {
       const sanitizedError = {
         ...e,
@@ -950,28 +881,8 @@ export async function upsertDataSourceRemoteTable({
   const elapsed = new Date().getTime() - now.getTime();
 
   if (dustRequestResult.status >= 200 && dustRequestResult.status < 300) {
-    statsDClient.increment(
-      "data_source_table_upserts_success.count",
-      1,
-      statsDTags
-    );
-    statsDClient.distribution(
-      "data_source_table_upserts_success.duration.distribution",
-      elapsed,
-      statsDTags
-    );
     localLogger.info("Successfully uploaded table to Dust.");
   } else {
-    statsDClient.increment(
-      "data_source_table_upserts_error.count",
-      1,
-      statsDTags
-    );
-    statsDClient.distribution(
-      "data_source_table_upserts_error.duration.distribution",
-      elapsed,
-      statsDTags
-    );
     localLogger.error(
       {
         status: dustRequestResult.status,
@@ -1054,17 +965,12 @@ export async function upsertDataSourceTableFromCsv({
   allowEmptySchema?: boolean;
 }) {
   const localLogger = logger.child({ ...loggerArgs, tableId });
-  const statsDTags = [
+  const _statsDTags = [
     `data_source_id:${dataSourceConfig.dataSourceId}`,
     `workspace_id:${dataSourceConfig.workspaceId}`,
   ];
 
   localLogger.info("Attempting to upload table to Dust.");
-  statsDClient.increment(
-    "data_source_structured_data_upserts_attempt.count",
-    1,
-    statsDTags
-  );
 
   const now = new Date();
   const blob = new Blob([tableCsv]);
@@ -1133,17 +1039,7 @@ export async function upsertDataSourceTableFromCsv({
       }
     )();
   } catch (e) {
-    const elapsed = new Date().getTime() - now.getTime();
-    statsDClient.increment(
-      "data_source_structured_data_upserts_error.count",
-      1,
-      statsDTags
-    );
-    statsDClient.distribution(
-      "data_source_structured_data_upserts_error.duration.distribution",
-      elapsed,
-      statsDTags
-    );
+    const _elapsed = new Date().getTime() - now.getTime();
     if (axios.isAxiosError(e)) {
       const sanitizedError = { ...e, config: { ...e.config, data: undefined } };
       localLogger.error(
@@ -1183,28 +1079,8 @@ export async function upsertDataSourceTableFromCsv({
   const elapsed = new Date().getTime() - now.getTime();
 
   if (dustRequestResult.status >= 200 && dustRequestResult.status < 300) {
-    statsDClient.increment(
-      "data_source_structured_data_upserts_success.count",
-      1,
-      statsDTags
-    );
-    statsDClient.distribution(
-      "data_source_structured_data_upserts_success.duration.distribution",
-      elapsed,
-      statsDTags
-    );
     localLogger.info("Successfully uploaded table to Dust.");
   } else {
-    statsDClient.increment(
-      "data_source_structured_data_upserts_error.count",
-      1,
-      statsDTags
-    );
-    statsDClient.distribution(
-      "data_source_structured_data_upserts_error.duration.distribution",
-      elapsed,
-      statsDTags
-    );
     localLogger.error(
       {
         status: dustRequestResult.status,
@@ -1252,17 +1128,12 @@ export async function deleteDataSourceTableRow({
     tableId,
     rowId,
   });
-  const statsDTags = [
+  const _statsDTags = [
     `data_source_id:${dataSourceConfig.dataSourceId}`,
     `workspace_id:${dataSourceConfig.workspaceId}`,
   ];
 
   localLogger.info("Attempting to delete table from Dust.");
-  statsDClient.increment(
-    "data_source_structured_data_deletes_attempt.count",
-    1,
-    statsDTags
-  );
 
   const now = new Date();
 
@@ -1283,17 +1154,7 @@ export async function deleteDataSourceTableRow({
       dustRequestConfig
     );
   } catch (e) {
-    const elapsed = new Date().getTime() - now.getTime();
-    statsDClient.increment(
-      "data_source_structured_data_deletes_error.count",
-      1,
-      statsDTags
-    );
-    statsDClient.distribution(
-      "data_source_structured_data_deletes_error.duration.distribution",
-      elapsed,
-      statsDTags
-    );
+    const _elapsed = new Date().getTime() - now.getTime();
     localLogger.error({ error: e }, "Error deleting table from Dust.");
     throw e;
   }
@@ -1306,24 +1167,8 @@ export async function deleteDataSourceTableRow({
   }
 
   if (dustRequestResult.status >= 200 && dustRequestResult.status < 300) {
-    statsDClient.increment(
-      "data_source_structured_data_deletes_success.count",
-      1,
-      statsDTags
-    );
-
     localLogger.info("Successfully deleted table from Dust.");
   } else {
-    statsDClient.increment(
-      "data_source_structured_data_deletes_error.count",
-      1,
-      statsDTags
-    );
-    statsDClient.distribution(
-      "data_source_structured_data_deletes_error.duration.distribution",
-      elapsed,
-      statsDTags
-    );
     localLogger.error(
       {
         status: dustRequestResult.status,
@@ -1391,17 +1236,12 @@ export async function deleteDataSourceTable({
     ...loggerArgs,
     tableId,
   });
-  const statsDTags = [
+  const _statsDTags = [
     `data_source_id:${dataSourceConfig.dataSourceId}`,
     `workspace_id:${dataSourceConfig.workspaceId}`,
   ];
 
   localLogger.info("Attempting to delete table from Dust.");
-  statsDClient.increment(
-    "data_source_structured_data_deletes_attempt.count",
-    1,
-    statsDTags
-  );
 
   const now = new Date();
 
@@ -1422,17 +1262,7 @@ export async function deleteDataSourceTable({
       dustRequestConfig
     );
   } catch (e) {
-    const elapsed = new Date().getTime() - now.getTime();
-    statsDClient.increment(
-      "data_source_structured_data_deletes_error.count",
-      1,
-      statsDTags
-    );
-    statsDClient.distribution(
-      "data_source_structured_data_deletes_error.duration.distribution",
-      elapsed,
-      statsDTags
-    );
+    const _elapsed = new Date().getTime() - now.getTime();
     localLogger.error({ error: e }, "Error deleting table from Dust.");
     throw e;
   }
@@ -1445,24 +1275,8 @@ export async function deleteDataSourceTable({
   }
 
   if (dustRequestResult.status >= 200 && dustRequestResult.status < 300) {
-    statsDClient.increment(
-      "data_source_structured_data_deletes_success.count",
-      1,
-      statsDTags
-    );
-
     localLogger.info("Successfully deleted table from Dust.");
   } else {
-    statsDClient.increment(
-      "data_source_structured_data_deletes_error.count",
-      1,
-      statsDTags
-    );
-    statsDClient.distribution(
-      "data_source_structured_data_deletes_error.duration.distribution",
-      elapsed,
-      statsDTags
-    );
     localLogger.error(
       {
         status: dustRequestResult.status,

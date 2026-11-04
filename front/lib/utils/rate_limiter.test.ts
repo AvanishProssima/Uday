@@ -10,14 +10,6 @@ import {
 
 vi.unmock("@app/lib/api/redis");
 
-vi.mock("@app/lib/utils/statsd", () => ({
-  getStatsDClient: () => ({
-    decrement: vi.fn(),
-    distribution: vi.fn(),
-    increment: vi.fn(),
-  }),
-}));
-
 const logger = {
   error: () => undefined,
   warn: () => undefined,

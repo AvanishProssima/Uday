@@ -4,7 +4,6 @@ import { getUpsertQueueBucket } from "@app/lib/file_storage";
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
 import type { WorkflowError } from "@app/lib/temporal_monitoring";
 import { EnqueueUpsertTable } from "@app/lib/upsert_queue";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import mainLogger from "@app/logger/logger";
 
 import { fromError } from "zod-validation-error";
@@ -70,7 +69,7 @@ export async function upsertTableActivity(
     return;
   }
 
-  const statsDTags = [
+  const _statsDTags = [
     `data_source_name:${dataSource.name}`,
     `workspace_id:${upsertQueueItem.workspaceId}`,
   ];
@@ -108,16 +107,6 @@ export async function upsertTableActivity(
       },
       "[UpsertQueue] Failed table upsert"
     );
-    getStatsDClient().increment(
-      "upsert_queue_table_error.count",
-      1,
-      statsDTags
-    );
-    getStatsDClient().distribution(
-      "upsert_queue_upsert_table_error.duration.distribution",
-      Date.now() - upsertTimestamp,
-      []
-    );
 
     const error: WorkflowError = {
       __is_dust_error: true,
@@ -136,20 +125,5 @@ export async function upsertTableActivity(
       csvSize: upsertQueueItem.csv?.length || 0,
     },
     "[UpsertQueue] Successful table upsert"
-  );
-  getStatsDClient().increment(
-    "upsert_queue_table_success.count",
-    1,
-    statsDTags
-  );
-  getStatsDClient().distribution(
-    "upsert_queue_upsert_table_success.duration.distribution",
-    Date.now() - upsertTimestamp,
-    []
-  );
-  getStatsDClient().distribution(
-    "upsert_queue_table.duration.distribution",
-    Date.now() - enqueueTimestamp,
-    []
   );
 }

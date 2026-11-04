@@ -1,7 +1,5 @@
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 
-import { METRICS } from "@app/temporal/agent_loop/activities/instrumentation";
 import type { InjectedSinks } from "@temporalio/worker";
 import type { Sinks } from "@temporalio/workflow";
 
@@ -55,34 +53,18 @@ export const instrumentationSinks: InjectedSinks<AgentLoopInstrumentationSinks> 
             { workspaceId, agentMessageId, conversationId, startStep },
             "Agent loop phase execution started"
           );
-          getStatsDClient().increment(METRICS.PHASE_STARTS, 1);
         },
       },
       logStepCompletion: {
+        // Metrics-only sink: with StatsD gone this no-ops, but the sink
+        // stays so the workflow -> sink call interface is unchanged.
         fn(
           _info,
           _agentMessageId: string,
           _conversationId: string,
-          step: number,
-          stepStartTime: number
-        ) {
-          const stepDurationMs = Date.now() - stepStartTime;
-          // We use different tags to avoid having a cardinality (number of time series to be precise) too high.
-          const incrementTags = [`step:${step}`];
-          const distributionTags = [`step:${step < 16 ? step : "16+"}`];
-
-          getStatsDClient().increment(METRICS.STEP_STARTS, 1, incrementTags);
-          getStatsDClient().increment(
-            METRICS.STEP_COMPLETIONS,
-            1,
-            incrementTags
-          );
-          getStatsDClient().distribution(
-            METRICS.STEP_DURATION,
-            stepDurationMs,
-            distributionTags
-          );
-        },
+          _step: number,
+          _stepStartTime: number
+        ) {},
       },
       logPhaseCompletion: {
         fn(
@@ -110,19 +92,6 @@ export const instrumentationSinks: InjectedSinks<AgentLoopInstrumentationSinks> 
               stepsCompleted,
             },
             "Agent loop execution completed"
-          );
-
-          getStatsDClient().increment(METRICS.PHASE_COMPLETIONS, 1);
-          getStatsDClient().distribution(
-            METRICS.PHASE_DURATION,
-            phaseDurationMs
-          );
-          getStatsDClient().histogram(METRICS.PHASE_STEPS, stepsCompleted);
-
-          getStatsDClient().increment(METRICS.LOOP_COMPLETIONS, 1);
-          getStatsDClient().distribution(
-            METRICS.LOOP_DURATION,
-            totalDurationMs
           );
         },
       },

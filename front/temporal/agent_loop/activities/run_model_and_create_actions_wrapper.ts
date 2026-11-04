@@ -2,13 +2,11 @@ import { isToolExecutionStatusFinal } from "@app/lib/actions/statuses";
 import { getRetryPolicyFromToolConfiguration } from "@app/lib/api/mcp";
 import type { Authenticator, AuthenticatorType } from "@app/lib/auth";
 import { getFeatureFlags } from "@app/lib/auth";
-import { DurationRecorder } from "@app/lib/duration_recorder";
 import { AgentStepContentToolExecutionModel } from "@app/lib/models/agent/actions/agent_step_content_tool_execution";
 import { AgentMCPActionModel } from "@app/lib/models/agent/actions/mcp";
 import { notifyManualActionRequired } from "@app/lib/notifications/workflows/manual-action-required";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
 import logger from "@app/logger/logger";
-import tracer from "@app/logger/tracer";
 import { updateResourceAndPublishEvent } from "@app/temporal/agent_loop/activities/common";
 import {
   AGENT_LOOP_COST_HARD_CAP_USD,
@@ -74,15 +72,13 @@ export async function runModelAndCreateActionsActivity({
   runIds: string[];
   step: number;
 }): Promise<RunModelAndCreateActionsResult | null> {
-  return tracer.trace("runModelAndCreateActionsActivity", async () =>
-    _runModelAndCreateActionsActivity({
-      authType,
-      checkForResume,
-      runAgentArgs,
-      runIds,
-      step,
-    })
-  );
+  return _runModelAndCreateActionsActivity({
+    authType,
+    checkForResume,
+    runAgentArgs,
+    runIds,
+    step,
+  });
 }
 
 async function _runModelAndCreateActionsActivity({
@@ -99,7 +95,6 @@ async function _runModelAndCreateActionsActivity({
   step: number;
 }): Promise<RunModelAndCreateActionsResult | null> {
   const activityTimeoutDeadlineMs = getActivityTimeoutDeadlineMs();
-  const durationRecorder = DurationRecorder.create([]);
 
   const runAgentDataRes = await startActiveObservation(
     "get-agent-loop-data",
@@ -246,7 +241,6 @@ async function _runModelAndCreateActionsActivity({
     runIds,
     step,
     functionCallStepContentIds,
-    durationRecorder,
     activityTimeoutDeadlineMs,
   });
 

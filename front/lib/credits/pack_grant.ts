@@ -2,7 +2,6 @@ import type { Authenticator } from "@app/lib/auth";
 import { getCreditPackByCode } from "@app/lib/plans/credit_packs";
 import { CreditResource } from "@app/lib/resources/credit_resource";
 import { SubscriptionResource } from "@app/lib/resources/subscription_resource";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 
 /**
@@ -101,11 +100,6 @@ export async function grantCreditPackForPayment({
       { error: startResult.error, creditId: credit.id },
       "[Pack Grant] Failed to start the pack's credit"
     );
-    getStatsDClient().increment("credits.top_up.error", 1, [
-      `workspace_id:${workspace.sId}`,
-      "type:committed",
-      "customer:pro",
-    ]);
     return { status: "start_failed", error: startResult.error };
   }
 
@@ -127,11 +121,6 @@ export async function grantCreditPackForPayment({
     return { status: "tier_grant_failed", error };
   }
 
-  getStatsDClient().increment("credits.top_up.success", 1, [
-    `workspace_id:${workspace.sId}`,
-    "type:committed",
-    "customer:pro",
-  ]);
   log.info(
     { planCode: pack.planCode, durationDays: pack.durationDays },
     "[Pack Grant] Pack granted: credit started and tier activated"

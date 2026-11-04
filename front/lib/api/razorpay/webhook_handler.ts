@@ -6,7 +6,6 @@ import {
 } from "@app/lib/payments/razorpay";
 import { CreditResource } from "@app/lib/resources/credit_resource";
 import { WorkspaceResource } from "@app/lib/resources/workspace_resource";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 
 /**
  * Razorpay webhook business logic (spec #333), extracted from the route
@@ -102,7 +101,6 @@ export async function processRazorpayWebhookEvent(
     }
 
     case "refund.processed": {
-      getStatsDClient().increment("razorpay.webhook.refund", 1);
       log.error(
         { panic: true, paymentId: event.payload.payment?.entity.id },
         "[Razorpay Webhook] Refund processed — operator review: reverse credits manually if warranted"
@@ -135,10 +133,6 @@ export async function processRazorpayWebhookEvent(
           }
         }
       }
-      getStatsDClient().increment(
-        "razorpay.webhook.chargeback_uncorrelated",
-        1
-      );
       log.error(
         { panic: true, paymentId: payment?.id },
         "[Razorpay Webhook] Chargeback without correlatable payment→link routing — operator action required"

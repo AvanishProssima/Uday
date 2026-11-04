@@ -12,7 +12,6 @@ const {
   mockRun,
   mockSendStdin,
   mockCloseStdin,
-  mockTrace,
 } = vi.hoisted(() => ({
   mockCommandHandleWait: vi.fn(),
   mockConnect: vi.fn(),
@@ -24,19 +23,12 @@ const {
   mockRun: vi.fn(),
   mockSendStdin: vi.fn(),
   mockCloseStdin: vi.fn(),
-  mockTrace: vi.fn(),
 }));
 
 vi.mock("@app/logger/logger", () => ({
   default: {
     error: mockLoggerError,
     info: mockLoggerInfo,
-  },
-}));
-
-vi.mock("@app/logger/tracer", () => ({
-  default: {
-    trace: mockTrace,
   },
 }));
 
@@ -84,13 +76,6 @@ import { E2BSandboxProvider } from "./e2b";
 describe("E2BSandboxProvider", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockTrace.mockImplementation(
-      async (
-        _name: string,
-        _opts: unknown,
-        fn: (span: { setTag: (key: string, value: string) => void }) => unknown
-      ) => fn({ setTag: vi.fn() })
-    );
     mockCommandHandleWait.mockResolvedValue({
       exitCode: 0,
       stdout: "ok",

@@ -42,7 +42,6 @@ import { UserResource } from "@app/lib/resources/user_resource";
 import { WorkspaceResource } from "@app/lib/resources/workspace_resource";
 import { renderLightWorkspaceType } from "@app/lib/workspace";
 import logger from "@app/logger/logger";
-import tracer from "@app/logger/tracer";
 import type { APIErrorWithContentfulStatusCode } from "@app/types/error";
 import type {
   ConcreteResourceType,
@@ -181,15 +180,6 @@ export class Authenticator {
     this._attributionKey = attributionKey;
     this._providersHealth = providersHealth ?? null;
     this._clientIp = clientIp;
-    if (user) {
-      tracer.setUser({
-        id: user?.sId,
-        role: role,
-        plan: subscription?.getPlan().code,
-        workspaceId: workspace?.sId,
-        workspaceName: workspace?.name,
-      });
-    }
   }
 
   /**
@@ -292,41 +282,39 @@ export class Authenticator {
     session: SessionWithUser | null,
     wId: string
   ): Promise<Authenticator> {
-    return tracer.trace("fromSession", async () => {
-      const [workspace, user] = await Promise.all([
-        WorkspaceResource.fetchById(wId),
-        this.userFromSession(session),
-      ]);
+    const [workspace, user] = await Promise.all([
+      WorkspaceResource.fetchById(wId),
+      this.userFromSession(session),
+    ]);
 
-      let role = "none" as RoleType;
-      let groupModelIds: ModelId[] = [];
-      let subscription: SubscriptionResource | null = null;
+    let role = "none" as RoleType;
+    let groupModelIds: ModelId[] = [];
+    let subscription: SubscriptionResource | null = null;
 
-      if (user && workspace) {
-        const authData = await this.fetchRoleGroupsAndSubscription({
-          user,
-          workspace,
-        });
-        role = authData.role;
-        groupModelIds = authData.groupModelIds;
-        subscription = authData.subscription;
-      }
-
-      const providersHealth = await this.fetchByokProvidersHealth(
-        workspace,
-        subscription
-      );
-
-      return new Authenticator({
-        authMethod:
-          session?.authenticationMethod === "bearer" ? "oauth" : "session",
-        workspace,
+    if (user && workspace) {
+      const authData = await this.fetchRoleGroupsAndSubscription({
         user,
-        role,
-        groupModelIds,
-        subscription,
-        providersHealth,
+        workspace,
       });
+      role = authData.role;
+      groupModelIds = authData.groupModelIds;
+      subscription = authData.subscription;
+    }
+
+    const providersHealth = await this.fetchByokProvidersHealth(
+      workspace,
+      subscription
+    );
+
+    return new Authenticator({
+      authMethod:
+        session?.authenticationMethod === "bearer" ? "oauth" : "session",
+      workspace,
+      user,
+      role,
+      groupModelIds,
+      subscription,
+      providersHealth,
     });
   }
 

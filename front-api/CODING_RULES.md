@@ -171,12 +171,12 @@ the wrapper exists to eliminate.
 
 All error responses must go through `apiError(c, err, error?)` from
 `@front-api/middlewares/utils`. It produces the standard
-`{ error: { type, message } }` body plus the logging, dd-trace span tags, and
-statsd `api_errors.count` increment. Calling `c.json({ error: ... }, status)`
-directly skips that observability and is not allowed.
+`{ error: { type, message } }` body plus the logging. Calling
+`c.json({ error: ... }, status)` directly skips that logging and is not
+allowed.
 
 ```ts
-// BAD — bypasses logging / tracing / statsd
+// BAD — bypasses logging
 return c.json(
   {
     error: {

@@ -5,7 +5,6 @@ import { Err, Ok } from "@dust-tt/client";
 import { v4 as uuidv4 } from "uuid";
 
 import { redisClient } from "./redis_client";
-import { getStatsDClient } from "./statsd";
 
 export class RateLimitError extends Error {}
 
@@ -27,11 +26,8 @@ export async function rateLimiter({
   maxPerTimeframe: number;
   timeframeSeconds: number;
 } & RateLimiterOptionsBase): Promise<number> {
-  const statsDClient = getStatsDClient();
-
   const now = new Date();
   const redisKey = makeRateLimiterKey(key);
-  const tags: string[] = [];
 
   const redis = await redisClient({ origin: "rate_limiter" });
 
@@ -48,20 +44,12 @@ export async function rateLimiter({
         value: uuidv4(),
       });
       await redis.expire(redisKey, timeframeSeconds * 2);
-    } else {
-      statsDClient.increment("ratelimiter.exceeded.count", 1, tags);
     }
     const totalTimeMs = new Date().getTime() - now.getTime();
-
-    statsDClient.distribution(
-      "ratelimiter.latency.distribution",
-      totalTimeMs,
-      tags
-    );
+    void totalTimeMs;
 
     return remaining > 0 ? remaining : 0;
   } catch (e) {
-    statsDClient.increment("ratelimiter.error.count", 1, tags);
     logger.error(
       {
         key,

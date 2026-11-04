@@ -34,12 +34,6 @@ RUN curl -fsSL "https://s3.amazonaws.com/mountpoint-s3-release/1.24.0/x86_64/mou
   && apt-get update && apt-get install -y --no-install-recommends /tmp/mount-s3.deb \
   && rm -rf /var/lib/apt/lists/* /tmp/mount-s3.deb
 
-# Fluent Bit for telemetry
-RUN curl -fsSL https://packages.fluentbit.io/fluentbit.key | gpg --dearmor -o /usr/share/keyrings/fluentbit-keyring.gpg \
-  && echo 'deb [signed-by=/usr/share/keyrings/fluentbit-keyring.gpg] https://packages.fluentbit.io/ubuntu/noble noble main' > /etc/apt/sources.list.d/fluent-bit.list \
-  && apt-get update && apt-get install -y --no-install-recommends fluent-bit \
-  && rm -rf /var/lib/apt/lists/*
-
 # Python via uv (official Astral approach)
 # UV handles arch automatically
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv

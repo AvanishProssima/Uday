@@ -6,7 +6,6 @@ import {
 } from "@app/lib/constants/timeouts";
 import { markShuttingDown } from "@app/lib/shutdown_signal";
 import { setTimeoutAsync } from "@app/lib/utils/async_utils";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import type { WakeLockEntry } from "@app/lib/wake_lock";
 import { getWakeLockDetails, wakeLockIsFree } from "@app/lib/wake_lock";
 import logger from "@app/logger/logger";
@@ -25,15 +24,12 @@ function getLockShortId(lock: WakeLockEntry): string {
  *   3. Wait for wake locks (in-flight critical operations) to clear, up to a max.
  *   4. Ensure a minimum total draining period for SSE/HTTP connections.
  *
- * Logs progress and emits statsd metrics throughout. Resolves once the
- * process can safely exit.
+ * Logs progress throughout. Resolves once the process can safely exit.
  */
 export async function runPreStop(): Promise<void> {
   const childLogger = logger.child({
     action: "preStop",
   });
-
-  getStatsDClient().increment("prestop.requests");
 
   // Phase 1: Signal shutdown immediately to fail readiness probe.
   // This triggers the load balancer to stop sending new connections.
@@ -63,14 +59,8 @@ export async function runPreStop(): Promise<void> {
       );
 
       // Record initial wake lock metrics.
-      getStatsDClient().gauge(
-        "prestop.initial_wake_locks",
-        currentWakeLockCount
-      );
       if (currentWakeLockCount > 0) {
-        getStatsDClient().increment("prestop.has_wake_locks");
       } else {
-        getStatsDClient().increment("prestop.no_wake_locks");
       }
 
       // Log details of all active wake locks.
@@ -135,12 +125,6 @@ export async function runPreStop(): Promise<void> {
       );
 
       // Record timeout metrics.
-      getStatsDClient().increment("prestop.timeouts");
-      getStatsDClient().gauge(
-        "prestop.timeout_wake_locks",
-        currentWakeLockCount
-      );
-      getStatsDClient().distribution("prestop.timeout_duration_ms", elapsedMs);
 
       break;
     }
@@ -160,18 +144,8 @@ export async function runPreStop(): Promise<void> {
     );
 
     // Record successful completion metrics.
-    getStatsDClient().increment("prestop.wake_locks_cleared");
-    getStatsDClient().distribution(
-      "prestop.wake_lock_duration_ms",
-      wakeLockDurationMs
-    );
   } else {
     // Record forced termination metrics.
-    getStatsDClient().increment("prestop.wake_locks_forced");
-    getStatsDClient().distribution(
-      "prestop.wake_lock_forced_duration_ms",
-      wakeLockDurationMs
-    );
   }
 
   // Phase 4: Ensure we wait at least 60s total for connection draining.
@@ -192,12 +166,6 @@ export async function runPreStop(): Promise<void> {
       "Waiting additional time for connection draining"
     );
 
-    getStatsDClient().increment("prestop.draining_wait_additional");
-    getStatsDClient().distribution(
-      "prestop.draining_additional_wait_ms",
-      remainingDrainingWaitMs
-    );
-
     await setTimeoutAsync(remainingDrainingWaitMs);
   } else {
     childLogger.info(
@@ -206,10 +174,6 @@ export async function runPreStop(): Promise<void> {
         drainingRequirementMet: true,
       },
       "Connection draining period already satisfied by wake lock wait"
-    );
-
-    getStatsDClient().increment(
-      "prestop.draining_wait_satisfied_by_wake_locks"
     );
   }
 
@@ -232,6 +196,4 @@ export async function runPreStop(): Promise<void> {
   );
 
   // Record total prestop duration.
-  getStatsDClient().increment("prestop.completions");
-  getStatsDClient().distribution("prestop.total_duration_ms", totalDurationMs);
 }

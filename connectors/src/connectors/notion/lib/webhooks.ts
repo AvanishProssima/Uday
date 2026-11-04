@@ -1,7 +1,6 @@
 import { sendDeletionCrawlSignal } from "@connectors/connectors/notion/temporal/client";
 import { dataSourceConfigFromConnector } from "@connectors/lib/api/data_source_config";
 import mainLogger from "@connectors/logger/logger";
-import { statsDClient } from "@connectors/logger/withlogging";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
 import type { ModelId } from "@connectors/types";
 
@@ -40,7 +39,6 @@ export async function processNotionWebhookEvent({
     },
     "Processing Notion webhook event"
   );
-  statsDClient.increment("notion.webhook_events", 1, [`type:${event.type}`]);
 
   // Handle deletion/archive events by triggering deletion crawl
   if (event.type === "page.deleted") {

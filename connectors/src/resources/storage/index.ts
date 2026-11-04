@@ -1,6 +1,5 @@
 import { dbConfig } from "@connectors/resources/storage/config";
 import { EnvironmentConfig, isDevelopment } from "@connectors/types";
-import { getStatsDClient } from "@connectors/types/shared/statsd";
 import assert from "assert";
 import { Sequelize } from "sequelize";
 
@@ -9,8 +8,6 @@ import { Sequelize } from "sequelize";
 // The doc recommends doing this : https://github.com/brianc/node-pg-types?tab=readme-ov-file#use
 
 const types = require("pg").types;
-
-const acquireAttempts = new WeakMap();
 
 const { DB_LOGGING_ENABLED = false } = process.env;
 
@@ -47,9 +44,6 @@ types.setTypeParser(types.builtins.INT8, function (val: unknown) {
   return Number(val);
 });
 
-const statsDClient = getStatsDClient();
-const CONNECTION_ACQUISITION_THRESHOLD_MS = 100;
-
 export const connectorsSequelize = new Sequelize(
   dbConfig.getRequiredDatabaseURI(),
   {
@@ -65,19 +59,5 @@ export const connectorsSequelize = new Sequelize(
       ssl: CONNECTORS_DB_SSL,
     },
     logging: isDevelopment() && DB_LOGGING_ENABLED ? sequelizeLogger : false,
-    hooks: {
-      beforePoolAcquire: (options) => {
-        acquireAttempts.set(options, Date.now());
-      },
-      afterPoolAcquire: (connection, options) => {
-        const elapsedTime = Date.now() - acquireAttempts.get(options);
-        if (elapsedTime > CONNECTION_ACQUISITION_THRESHOLD_MS) {
-          statsDClient.distribution(
-            "sequelize.connection_acquisition.duration",
-            elapsedTime
-          );
-        }
-      },
-    },
   }
 );

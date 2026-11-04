@@ -56,7 +56,6 @@ const LITESTREAM_VERSION = "0.5.13";
 const EGRESS_LOCAL_DIR = path.resolve(__dirname, "egress");
 const LITESTREAM_LOCAL_DIR = path.resolve(__dirname, "litestream");
 const PROFILE_LOCAL_DIR = path.resolve(__dirname, "profile");
-const TELEMETRY_LOCAL_DIR = path.resolve(__dirname, "telemetry");
 const TOKEN_LOCAL_DIR = path.resolve(__dirname, "token");
 
 interface PythonLibrary {
@@ -573,28 +572,6 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     { user: "root" }
   )
   .runCmd(`chmod +x ${PROFILE_DIR}/soffice/*.py`, { user: "root" })
-  // Telemetry configs for fluent-bit
-  .copy(
-    getLocalContent(TELEMETRY_LOCAL_DIR, "fluent-bit.conf"),
-    "/etc/fluent-bit/fluent-bit.conf",
-    { user: "root" }
-  )
-  .copy(
-    getLocalContent(TELEMETRY_LOCAL_DIR, "parsers.conf"),
-    "/etc/fluent-bit/parsers.conf",
-    { user: "root" }
-  )
-  .copy(
-    getLocalContent(TELEMETRY_LOCAL_DIR, "enrich.lua"),
-    "/etc/fluent-bit/enrich.lua",
-    { user: "root" }
-  )
-  // fluent-bit systemd service (started at runtime with env vars)
-  .copy(
-    getLocalContent(TELEMETRY_LOCAL_DIR, "fluent-bit.service"),
-    "/etc/systemd/system/fluent-bit.service",
-    { user: "root" }
-  )
   // Seed /etc/dust/ca-bundle.pem with the system roots so replace-style trust
   // env vars (set unconditionally on the sandbox process) point at a valid
   // file from the moment the sandbox boots. installMitmTrustBundle overwrites

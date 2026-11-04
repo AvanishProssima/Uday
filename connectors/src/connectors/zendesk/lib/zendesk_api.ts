@@ -40,7 +40,6 @@ import { setTimeoutAsync } from "@connectors/lib/async_utils";
 import type { RateLimit } from "@connectors/lib/throttle";
 import { throttleWithRedis } from "@connectors/lib/throttle";
 import mainLogger from "@connectors/logger/logger";
-import { statsDClient } from "@connectors/logger/withlogging";
 import { ZendeskBrandResource } from "@connectors/resources/zendesk_resources";
 import type { ModelId } from "@connectors/types";
 import chunk from "lodash/chunk";
@@ -95,11 +94,6 @@ export class ZendeskClient {
         }
       }
 
-      statsDClient.increment("zendesk_api.rate_limit.hit.count", 1, [
-        `subdomain:${subdomain}`,
-        `endpoint:${endpoint}`,
-      ]);
-
       if (retryAfter > RATE_LIMIT_TIMEOUT_SECONDS) {
         logger.info(
           { subdomain, endpoint, response, retryAfter },
@@ -127,7 +121,7 @@ export class ZendeskClient {
     const rateLimitConfig = this.createRateLimitConfig();
 
     const runFetch = async () => {
-      const tags = [`subdomain:${subdomain}`, `endpoint:${endpoint}`];
+      const _tags = [`subdomain:${subdomain}`, `endpoint:${endpoint}`];
       let retryCount = 0;
       let rawResponse: Response;
       let isRateLimited: boolean;
@@ -140,7 +134,6 @@ export class ZendeskClient {
             "Content-Type": "application/json",
           },
         });
-        statsDClient.increment("zendesk_api.requests.count", 1, tags);
 
         isRateLimited = await this.handleZendeskRateLimit(rawResponse, url);
         if (isRateLimited && retryCount >= RATE_LIMIT_MAX_RETRIES) {
@@ -159,7 +152,6 @@ export class ZendeskClient {
       try {
         jsonResponse = await rawResponse.json();
       } catch (_e) {
-        statsDClient.increment("zendesk_api.requests.error.count", 1, tags);
         throw new ZendeskApiError(
           "Error parsing Zendesk API response",
           rawResponse.status,
@@ -167,7 +159,6 @@ export class ZendeskClient {
         );
       }
       if (!rawResponse.ok) {
-        statsDClient.increment("zendesk_api.requests.error.count", 1, tags);
         throw new ZendeskApiError("Zendesk API error.", rawResponse.status, {
           response: jsonResponse,
           rawResponse,
@@ -185,11 +176,6 @@ export class ZendeskClient {
             error: parseResult.error.message,
           },
           "[Zendesk] Invalid API response format"
-        );
-        statsDClient.increment(
-          "zendesk_api.requests.validation_error.count",
-          1,
-          tags
         );
         throw new ZendeskApiError(
           `Invalid Zendesk API response format: ${parseResult.error.message}`,
