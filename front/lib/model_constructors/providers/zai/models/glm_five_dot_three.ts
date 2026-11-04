@@ -18,12 +18,12 @@ const configSchema = zaiConfigSchema.extend({
 });
 
 // Mixin carrying shared config; runtime base differs per surface.
-export function WithZaiGlm53Config<
+export function WithZAiGlm53Config<
   TBase extends abstract new (
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class ZaiGlm53 extends Base {
+  abstract class ZAiGlm53 extends Base {
     static readonly model = GLM_5P3;
 
     static readonly configSchema = configSchema;
@@ -32,5 +32,5 @@ export function WithZaiGlm53Config<
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;
   }
 
-  return ZaiGlm53;
+  return ZAiGlm53;
 }

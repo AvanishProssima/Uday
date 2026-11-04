@@ -1,5 +1,5 @@
 import {
-  type ZaiInputConfig,
+  type ZAIInputConfig,
   zaiConfigSchema,
 } from "@app/lib/model_constructors/providers/zai/inputConfig";
 import { WithOpenAICompletionsInputConverter } from "@app/lib/model_constructors/sdk/openai_completions/converters/input";
@@ -25,16 +25,16 @@ import type {
 // Coding-plan keys are only served by the coding endpoint (a PaaS key answers
 // 1113 there) — the base URL is fixed, shared with the BYOK validator.
 // https://docs.z.ai/devpack/quick-start
-const ZAI_MODEL_TO_WIRE_MODEL: Record<string, string> = {
+const ZAI_MODEL_TO_WIRE_MODEL: Partial<Record<Model, string>> = {
   "glm-5p3": "glm-5.3",
   "glm-5p3-flash": "glm-5.3-flash",
 };
 
-export abstract class ZaiStream extends WithOpenAICompletionsInputConverter(
+export abstract class ZAiStream extends WithOpenAICompletionsInputConverter(
   StreamEndpoint<
     ChatCompletionCreateParamsStreaming,
     ChatCompletionChunk,
-    ZaiInputConfig
+    ZAIInputConfig
   >
 ) {
   static readonly host = ZAI_HOST;
@@ -62,7 +62,7 @@ export abstract class ZaiStream extends WithOpenAICompletionsInputConverter(
   });
 
   // Dust model ids encode dots as `p` (glm-5p3); the wire ids carry the dot.
-  override modelToHostModel = (modelId: Model): string => {
+  modelToHostModel = (modelId: Model): string => {
     const wire = ZAI_MODEL_TO_WIRE_MODEL[modelId];
     if (!wire) {
       throw new Error(`Unknown Z.ai model id: ${modelId}`);
@@ -74,7 +74,7 @@ export abstract class ZaiStream extends WithOpenAICompletionsInputConverter(
   // than in `streamRaw`, keeping the request payload self-contained.
   override buildRequestPayload(
     payload: Payload,
-    config: ZaiInputConfig
+    config: ZAIInputConfig
   ): ChatCompletionCreateParamsStreaming {
     return {
       ...super.buildRequestPayload(payload, config),

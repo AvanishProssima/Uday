@@ -10,5 +10,5 @@ export const ZAI_SUPPORTED_REASONING_EFFORTS = [
   "maximal",
 ] as const;
 
-export type ZaiSupportedReasoningEffort =
+export type ZAISupportedReasoningEffort =
   (typeof ZAI_SUPPORTED_REASONING_EFFORTS)[number];

@@ -13,4 +13,4 @@ export const zaiConfigSchema = inputConfigSchema.extend({
   cacheKey: z.undefined(),
 });
 
-export type ZaiInputConfig = z.infer<typeof zaiConfigSchema>;
+export type ZAIInputConfig = z.infer<typeof zaiConfigSchema>;

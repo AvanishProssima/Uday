@@ -1,6 +1,6 @@
 import { FireworksStream } from "@app/lib/model_constructors/stream/clients/fireworks";
 import { LiteLLMStream } from "@app/lib/model_constructors/stream/clients/litellm";
-import { ZaiStream } from "@app/lib/model_constructors/stream/clients/zai";
+import { ZAiStream } from "@app/lib/model_constructors/stream/clients/zai";
 import type { EndpointMetadata } from "@app/lib/model_constructors/types/endpoint_metadata";
 import type {
   ModelResponseEvent,
@@ -427,7 +427,7 @@ export class DsmlFireworksStream extends FireworksStream {
 // GLM on Z.ai's coding endpoint emits the same native DSML tool-call markup
 // as the Fireworks/LiteLLM GLM hosts (fullwidth bars; see the DSML incident).
 // Concrete subclass, same shape as DsmlFireworksStream.
-export class DsmlZaiStream extends ZaiStream {
+export class DsmlZAiStream extends ZAiStream {
   async *rawStreamOutputToEvents(
     raw: AsyncGenerator<ChatCompletionChunk>
   ): AsyncGenerator<ModelResponseEvent> {

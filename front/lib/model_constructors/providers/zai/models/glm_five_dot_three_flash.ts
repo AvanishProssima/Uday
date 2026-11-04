@@ -13,12 +13,12 @@ const configSchema = zaiConfigSchema.extend({
     .default({ effort: "low" }),
 });
 
-export function WithZaiGlm53FlashConfig<
+export function WithZAiGlm53FlashConfig<
   TBase extends abstract new (
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class ZaiGlm53Flash extends Base {
+  abstract class ZAiGlm53Flash extends Base {
     static readonly model = GLM_5P3FLASH;
 
     static readonly configSchema = configSchema;
@@ -27,5 +27,5 @@ export function WithZaiGlm53FlashConfig<
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;
   }
 
-  return ZaiGlm53Flash;
+  return ZAiGlm53Flash;
 }
