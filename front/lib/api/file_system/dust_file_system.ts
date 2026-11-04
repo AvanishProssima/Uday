@@ -17,6 +17,8 @@
 import config from "@app/lib/api/config";
 import type { FileSystemBackend } from "@app/lib/api/file_system/backends/file_system_backend";
 import { GCSFileSystemBackend } from "@app/lib/api/file_system/backends/gcs_file_system_backend";
+import { S3FileSystemBackend } from "@app/lib/api/file_system/backends/s3_file_system_backend";
+import type { SandboxMountAdapter } from "@app/lib/api/file_system/sandbox/sandbox_mount_adapter";
 import type {
   FileSystemMount,
   SandboxOnlyMount,
@@ -185,6 +187,43 @@ function assertAllMountsReadable(
 // ---------------------------------------------------------------------------
 // DustFileSystem
 // ---------------------------------------------------------------------------
+
+/**
+ * Select the sandbox mount adapter for the deployment's object storage.
+ *
+ * The data plane (`GCSFileSystemBackend`) is storage-neutral — it routes
+ * through FileStorage, which follows `STORAGE_BACKEND`. But the sandbox mount
+ * adapter is storage-specific: the GCS adapter stages gcsfuse + GCP tokens
+ * (and hard-fails without `SERVICE_ACCOUNT`, which S3 deployments do not
+ * have), while the S3 adapter stages mount-s3 + STS credentials (E1). Pick by
+ * the same flag FileStorage uses.
+ *
+ * The S3 backend's data-plane methods are deferred (they fail loudly); it is
+ * only used here for `createSandboxAdapter`, never for file operations.
+ */
+export function selectSandboxAdapter({
+  workspaceId,
+  storageBackend,
+  mounts,
+  sandboxOnlyMounts = [],
+}: {
+  workspaceId: string;
+  storageBackend: "gcs" | "s3";
+  mounts: ReadonlyArray<FileSystemMount>;
+  sandboxOnlyMounts?: ReadonlyArray<SandboxOnlyMount>;
+}): SandboxMountAdapter {
+  if (storageBackend === "s3") {
+    return new S3FileSystemBackend(workspaceId).createSandboxAdapter(
+      mounts,
+      sandboxOnlyMounts
+    );
+  }
+
+  return new GCSFileSystemBackend(
+    workspaceId,
+    fileStorageConfig.getPrivateUploadsBucket()
+  ).createSandboxAdapter(mounts, sandboxOnlyMounts);
+}
 
 export class DustFileSystem {
   private constructor(
@@ -994,15 +1033,22 @@ export class DustFileSystem {
     return new Ok(`${mount.sandboxMountPoint}/${rel}`);
   }
 
+  /** Storage-backend-aware sandbox adapter (see {@link selectSandboxAdapter}). */
+  private createSandboxAdapter(): SandboxMountAdapter {
+    return selectSandboxAdapter({
+      workspaceId: this.auth.getNonNullableWorkspace().sId,
+      storageBackend: fileStorageConfig.getStorageBackend(),
+      mounts: this.mounts,
+      sandboxOnlyMounts: this.sandboxOnlyMounts,
+    });
+  }
+
   /** No-ops when the sandbox image does not support the required capability. */
   async setupSandboxMount(
     sandbox: SandboxResource,
     image: SandboxImage
   ): Promise<Result<void, Error>> {
-    const adapter = this.backend.createSandboxAdapter(
-      this.mounts,
-      this.sandboxOnlyMounts
-    );
+    const adapter = this.createSandboxAdapter();
     return adapter.setup(this.auth, sandbox, image);
   }
 
@@ -1011,10 +1057,7 @@ export class DustFileSystem {
     sandbox: SandboxResource,
     image: SandboxImage
   ): Promise<Result<void, Error>> {
-    const adapter = this.backend.createSandboxAdapter(
-      this.mounts,
-      this.sandboxOnlyMounts
-    );
+    const adapter = this.createSandboxAdapter();
     return adapter.refreshCredential(this.auth, sandbox, image);
   }
 }
