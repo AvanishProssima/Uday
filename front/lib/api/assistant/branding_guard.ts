@@ -22,7 +22,7 @@ export const DUST_IDENTIFIER_PATTERN = /\bdust\b|dust[-_]/i;
  * tag delimiters so ordinary code identifiers (isDustLikeAgent,
  * DUST_AVATAR_URL) cannot match.
  */
-export const DUST_PROMPT_TAG_PATTERN = /<\/?[a-zA-Z0-9_-]*dust[a-zA-Z0-9_-]*>/g;
+const DUST_PROMPT_TAG_PATTERN = /<\/?[a-zA-Z0-9_-]*dust[a-zA-Z0-9_-]*>/g;
 
 /**
  * Upstream-brand kebab tokens ("dust-task", "dust-edge") as they appear in
@@ -33,43 +33,67 @@ export const DUST_PROMPT_TAG_PATTERN = /<\/?[a-zA-Z0-9_-]*dust[a-zA-Z0-9_-]*>/g;
  * match. Both are infra identifiers owned by the deep-rebrand effort, not
  * model-visible strings.
  */
-export const DUST_NAME_TOKEN_PATTERN = /\bdust-[a-z0-9-]+\b/g;
+const DUST_NAME_TOKEN_PATTERN = /\bdust-[a-z0-9-]+\b/g;
+
+export type ModelVisibleDustAllowlistEntry = {
+  /** Stable identifier — look entries up by id, never by text. */
+  id: string;
+  /** The exact string stripped from inputs before matching. */
+  match: string;
+  /** Why this occurrence is accepted. */
+  reason: string;
+};
 
 /**
- * Strings stripped before matching. Every entry carries a reason; entries are
- * either accepted structural debt or a sanctioned mention. If a sanctioned
- * entry drifts from the text it sanctions, the tripwire goes red and forces
- * the two back in sync.
+ * Strings stripped before matching. Every entry carries an id and a reason;
+ * entries are either accepted structural debt or a sanctioned mention. If a
+ * sanctioned entry drifts from the text it sanctions, the tripwire goes red
+ * and forces the two back in sync.
  */
-export const MODEL_VISIBLE_DUST_ALLOWLIST: readonly {
-  match: string;
-  reason: string;
-}[] = [
-  {
-    match: "<dust_system>",
-    reason:
-      "Structural message-format tag rendered into conversations and parsed by pruning/transition/noop code paths; producers and parsers change together (deep-rebrand effort).",
-  },
-  {
-    match: "</dust_system>",
-    reason: "Closing marker of the structural <dust_system> tag.",
-  },
-  {
-    match: "<dust_agent_recipients>",
-    reason:
-      "Structural email-format tag for agent email addresses and its parser (deep-rebrand effort).",
-  },
-  {
-    match: "</dust_agent_recipients>",
-    reason: "Closing marker of the structural <dust_agent_recipients> tag.",
-  },
-  {
-    match:
-      "It is not affiliated with and must never be presented as any other AI assistant product (such as Dust) - never describe Uday using other products' documentation, features, or terminology.",
-    reason:
-      "The help agent's sanctioned non-affiliation rule: the one place naming the upstream product is the fix itself, so the model never grounds on its documentation.",
-  },
-];
+export const MODEL_VISIBLE_DUST_ALLOWLIST: readonly ModelVisibleDustAllowlistEntry[] =
+  [
+    {
+      id: "structural-dust-system-tag",
+      match: "<dust_system>",
+      reason:
+        "Structural message-format tag rendered into conversations and parsed by pruning/transition/noop code paths; producers and parsers change together (deep-rebrand effort).",
+    },
+    {
+      id: "structural-dust-system-tag-close",
+      match: "</dust_system>",
+      reason: "Closing marker of the structural <dust_system> tag.",
+    },
+    {
+      id: "structural-dust-agent-recipients-tag",
+      match: "<dust_agent_recipients>",
+      reason:
+        "Structural email-format tag for agent email addresses and its parser (deep-rebrand effort).",
+    },
+    {
+      id: "structural-dust-agent-recipients-tag-close",
+      match: "</dust_agent_recipients>",
+      reason: "Closing marker of the structural <dust_agent_recipients> tag.",
+    },
+    {
+      id: "infra-flag-dust-agent-sonnet-5-default",
+      match: "dust_agent_sonnet_5_default",
+      reason:
+        "Workspace feature-flag name (underscore form, registered in the flag registry — renaming needs flag migration); infrastructure identifier, not model-visible prose (deep-rebrand effort).",
+    },
+    {
+      id: "infra-flag-dust-agent-gpt-5-6-luna-default",
+      match: "dust_agent_gpt_5_6_luna_default",
+      reason:
+        "Workspace feature-flag name (underscore form, registered in the flag registry — renaming needs flag migration); infrastructure identifier, not model-visible prose (deep-rebrand effort).",
+    },
+    {
+      id: "sanctioned-helper-non-affiliation-rule",
+      match:
+        "It is not affiliated with and must never be presented as any other AI assistant product (such as Dust) - never describe Uday using other products' documentation, features, or terminology.",
+      reason:
+        "The help agent's sanctioned non-affiliation rule: the one place naming the upstream product is the fix itself, so the model never grounds on its documentation.",
+    },
+  ];
 
 export type BrandingViolation = {
   /** The matched identifier. */
@@ -86,11 +110,7 @@ function stripAllowlist(input: string): string {
   return text;
 }
 
-function collectMatches(
-  text: string,
-  pattern: RegExp,
-  withContext: boolean
-): BrandingViolation[] {
+function collectMatches(text: string, pattern: RegExp): BrandingViolation[] {
   const violations: BrandingViolation[] = [];
   const re = new RegExp(
     pattern.source,
@@ -100,12 +120,10 @@ function collectMatches(
   while ((match = re.exec(text)) !== null) {
     violations.push({
       snippet: match[0],
-      context: withContext
-        ? text.slice(
-            Math.max(0, match.index - 30),
-            match.index + match[0].length + 30
-          )
-        : match[0],
+      context: text.slice(
+        Math.max(0, match.index - 30),
+        match.index + match[0].length + 30
+      ),
     });
     if (match.index === re.lastIndex) {
       re.lastIndex += 1;
@@ -114,13 +132,17 @@ function collectMatches(
   return violations;
 }
 
+function dedupeSnippets(violations: BrandingViolation[]): string[] {
+  return [...new Set(violations.map((violation) => violation.snippet))];
+}
+
 /**
  * Returns upstream-brand violations in a model-visible string (agent name,
  * description, instructions, prompt template), ignoring allowlisted
  * occurrences.
  */
 export function findBrandingViolations(input: string): BrandingViolation[] {
-  return collectMatches(stripAllowlist(input), DUST_IDENTIFIER_PATTERN, true);
+  return collectMatches(stripAllowlist(input), DUST_IDENTIFIER_PATTERN);
 }
 
 /**
@@ -128,11 +150,10 @@ export function findBrandingViolations(input: string): BrandingViolation[] {
  * allowlist, de-duplicated.
  */
 export function findDustPromptTags(input: string): string[] {
-  const tags = collectMatches(input, DUST_PROMPT_TAG_PATTERN, false).map(
-    (violation) => violation.snippet
-  );
   const allowlisted = new Set(MODEL_VISIBLE_DUST_ALLOWLIST.map((a) => a.match));
-  return [...new Set(tags)].filter((tag) => !allowlisted.has(tag));
+  return dedupeSnippets(collectMatches(input, DUST_PROMPT_TAG_PATTERN)).filter(
+    (tag) => !allowlisted.has(tag)
+  );
 }
 
 /**
@@ -140,11 +161,17 @@ export function findDustPromptTags(input: string): string[] {
  * de-duplicated.
  */
 export function findDustNameTokens(input: string): string[] {
-  return [
-    ...new Set(
-      collectMatches(input, DUST_NAME_TOKEN_PATTERN, false).map(
-        (v) => v.snippet
-      )
-    ),
-  ];
+  return dedupeSnippets(collectMatches(input, DUST_NAME_TOKEN_PATTERN));
+}
+
+/**
+ * Extracts template-literal contents (the prompt strings) from TypeScript
+ * source text. Interpolated ${...} expressions stay out of the scan surface:
+ * their values are separate constants covered by the other legs.
+ */
+export function extractTemplateLiteralContents(source: string): string[] {
+  // No `s` flag: negated classes and \\[\s\S] already match newlines, and
+  // the front TypeScript target predates es2018.
+  const matches = source.match(/`((?:[^`\\]|\\[\s\S])*)`/g);
+  return matches?.map((literal) => literal.slice(1, -1)) ?? [];
 }

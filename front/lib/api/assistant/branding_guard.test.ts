@@ -1,4 +1,5 @@
 import {
+  extractTemplateLiteralContents,
   findBrandingViolations,
   findDustNameTokens,
   findDustPromptTags,
@@ -11,13 +12,14 @@ import fs from "fs";
 import path from "path";
 import { describe, expect, it } from "vitest";
 
-// import.meta.dirname is shimmed by vitest to the real filesystem path in
-// every test environment (node and jsdom); the URL fallback covers direct
-// node ESM execution where jsdom-style pathless URLs would break pathname
+// import.meta.dirname (typed by @types/node) is shimmed by vitest to the
+// real filesystem path in every test environment (node and jsdom); the URL
+// fallback covers exotic runtimes where pathless URLs would break pathname
 // derivation.
 const TEST_DIR: string =
-  (import.meta as { dirname?: string }).dirname ??
-  path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
+  typeof import.meta.dirname === "string"
+    ? import.meta.dirname
+    : path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
 const FRONT_ROOT = path.resolve(TEST_DIR, "..", "..", "..");
 const SOURCE_SCAN_ROOTS = [
   path.join(FRONT_ROOT, "lib"),
@@ -109,13 +111,50 @@ describe("branding guard — model-visible layer (spec #405)", () => {
     ).toEqual([]);
   }, 60_000);
 
+  it("prompt catalog template literals carry no upstream-brand identifiers", () => {
+    // Scans the prompt strings themselves (template-literal contents) in the
+    // agent prompt catalogs — the layer the kebab-token tree scan cannot
+    // see: bare words like a "Dust" sentence inside deep-dive or memory
+    // instructions. Imports, comments and asset URLs are not template
+    // literals and stay out of the surface; interpolated ${...} values are
+    // separate constants covered by the other legs.
+    const promptCatalogFiles = [
+      "lib/api/assistant/global_agents/configurations/helper_prompt.ts",
+      "lib/api/assistant/global_agents/configurations/dust/dust.ts",
+      "lib/api/assistant/global_agents/configurations/dust/deep-dive.ts",
+    ];
+    const offenders: string[] = [];
+    for (const relativePath of promptCatalogFiles) {
+      const source = fs.readFileSync(
+        path.join(FRONT_ROOT, relativePath),
+        "utf8"
+      );
+      for (const literal of extractTemplateLiteralContents(source)) {
+        const violations = findBrandingViolations(literal);
+        if (violations.length > 0) {
+          offenders.push(
+            `${relativePath}: ${violations
+              .map(
+                (violation) => `${violation.snippet} in …${violation.context}…`
+              )
+              .join(" | ")}`
+          );
+        }
+      }
+    }
+    expect(
+      offenders,
+      "upstream-brand identifiers inside agent prompt strings (instructions reach model context verbatim)"
+    ).toEqual([]);
+  });
+
   it("help agent prompt: clean outside its one sanctioned non-affiliation rule", () => {
     expect(findBrandingViolations(HELPER_PROMPT_TEMPLATE)).toEqual([]);
   });
 
   it("sanctioned non-affiliation rule stays in sync between prompt and allowlist", () => {
-    const sanctioned = MODEL_VISIBLE_DUST_ALLOWLIST.find((entry) =>
-      entry.reason.startsWith("The help agent's sanctioned")
+    const sanctioned = MODEL_VISIBLE_DUST_ALLOWLIST.find(
+      (entry) => entry.id === "sanctioned-helper-non-affiliation-rule"
     );
     expect(sanctioned).toBeDefined();
     // Drift check: the allowlist entry must remain a verbatim substring of
