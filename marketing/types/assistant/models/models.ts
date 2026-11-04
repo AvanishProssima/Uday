@@ -189,6 +189,16 @@ export const SUPPORTED_MODEL_CONFIGS: ReadonlyArray<ModelConfig> = [
     providerId: "fireworks",
   },
   {
+    modelId: "glm-5p3",
+    displayName: "GLM-5.3",
+    providerId: "z_ai",
+  },
+  {
+    modelId: "glm-5p3-flash",
+    displayName: "GLM-5.3 Flash",
+    providerId: "z_ai",
+  },
+  {
     modelId: "grok-4.5",
     displayName: "Grok 4.5",
     providerId: "xai",

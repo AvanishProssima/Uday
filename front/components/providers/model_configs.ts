@@ -74,6 +74,10 @@ import {
 } from "@app/types/assistant/models/openai";
 import type { ModelConfig } from "@app/types/assistant/models/types";
 import { GROK_4_5_MODEL_CONFIG } from "@app/types/assistant/models/xai";
+import {
+  ZAI_GLM_5P3_MODEL_CONFIG,
+  ZAI_GLM_5P3FLASH_MODEL_CONFIG,
+} from "@app/types/assistant/models/zai";
 
 export const USED_MODEL_CONFIGS: readonly ModelConfig[] = [
   GPT_5_6_SOL_MODEL_CONFIG,
@@ -101,6 +105,8 @@ export const USED_MODEL_CONFIGS: readonly ModelConfig[] = [
   FIREWORKS_KIMI_K2P6_MODEL_CONFIG,
   FIREWORKS_KIMI_K3_MODEL_CONFIG,
   FIREWORKS_GLM_5P2_MODEL_CONFIG,
+  ZAI_GLM_5P3_MODEL_CONFIG,
+  ZAI_GLM_5P3FLASH_MODEL_CONFIG,
   GROK_4_5_MODEL_CONFIG,
   NOVAPRO_MODEL_CONFIG,
   NOVALITE_MODEL_CONFIG,
