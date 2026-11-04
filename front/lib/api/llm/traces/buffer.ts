@@ -14,7 +14,6 @@ import type {
 import type { SystemPromptInput } from "@app/lib/api/llm/types/options";
 import type { Authenticator } from "@app/lib/auth";
 import { getLLMTracesBucket } from "@app/lib/file_storage";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 
 import type { ModelConversationTypeMultiActions } from "@app/types/assistant/generation";
@@ -58,7 +57,6 @@ export class LLMTraceBuffer {
   private outputByteSize = 0;
   private truncated = false;
   private readonly MAX_OUTPUT_SIZE = 64 * 1024; // 64KB for output only.
-  private readonly CACHE_METRIC_AGENT_IDS = ["dust", "deep-dive"];
 
   private content = "";
   private finishReason: LLMTraceOutput["finishReason"] = "unknown";
@@ -164,7 +162,6 @@ export class LLMTraceBuffer {
 
       case "token_usage":
         this.tokenUsage = event.content;
-        this.reportCacheMetrics(event.content);
         break;
 
       // TODO(2025-10-31 DIRECT_LLM): Looks like success event is never sent.
@@ -180,46 +177,9 @@ export class LLMTraceBuffer {
     }
   }
 
-  private reportCacheMetrics(tokenUsage: TokenUsage): void {
-    const { agentConfigurationId, operationType } = this.context;
-    if (
-      operationType !== "agent_conversation" ||
-      !agentConfigurationId ||
-      !this.CACHE_METRIC_AGENT_IDS.includes(agentConfigurationId)
-    ) {
-      return;
-    }
-
-    const tags = [
-      `model_id:${this.input?.modelId ?? this.modelId}`,
-      `agent_configuration_id:${agentConfigurationId}`,
-    ];
-
-    const { cacheCreationTokens, cachedTokens, inputTokens } = tokenUsage;
-    if (cachedTokens) {
-      getStatsDClient().distribution(
-        "llm_cache.tokens_read",
-        cachedTokens,
-        tags
-      );
-      getStatsDClient().distribution(
-        "llm_cache.token_hit_ratio",
-        cachedTokens / inputTokens,
-        tags
-      );
-    }
-    if (cacheCreationTokens) {
-      getStatsDClient().distribution(
-        "llm_cache.tokens_written",
-        cacheCreationTokens,
-        tags
-      );
-    }
-  }
-
   /**
    * Estimates how many bytes this event will add to our output fields.
-   * For delta events, measures the new string. For replacement events, calculates oldSize → newSize.
+   * For delta events, measures the new string; for replacement events, calculates oldSize → newSize.
    */
   private estimateDelta(event: LLMEvent): number {
     switch (event.type) {

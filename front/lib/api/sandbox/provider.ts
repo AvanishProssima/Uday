@@ -13,7 +13,6 @@ import type {
   SandboxResources,
 } from "@app/lib/api/sandbox/image/types";
 import type { RootCommand } from "@app/lib/api/sandbox/root_command";
-import tracer from "@app/logger/tracer";
 import type { Result } from "@app/types/shared/result";
 
 // ---------------------------------------------------------------------------
@@ -163,33 +162,4 @@ export interface SandboxProvider {
     opts: { recursive?: boolean } | undefined,
     tracingOpts: { workspaceId: string }
   ): Promise<FileEntry[]>;
-}
-
-// ---------------------------------------------------------------------------
-// APM instrumentation helper
-// ---------------------------------------------------------------------------
-
-/**
- * Wraps provider operations with APM spans for tracing.
- *
- * This helper is provider-agnostic and can be used by any SandboxProvider
- * implementation to add lightweight APM instrumentation.
- */
-export function traceSandboxOperation<T>(
-  operation: string,
-  fn: () => Promise<T>,
-  tags?: Record<string, string>
-): Promise<T> {
-  return tracer.trace(
-    `sandbox.provider.${operation}`,
-    { resource: operation },
-    async (span) => {
-      if (tags) {
-        Object.entries(tags).forEach(([key, value]) => {
-          span?.setTag(key, value);
-        });
-      }
-      return fn();
-    }
-  );
 }

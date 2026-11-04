@@ -23,7 +23,6 @@ async function buildWorker() {
         "@temporalio/worker",
         "@temporalio/common",
         "@napi-rs/blake-hash",
-        "dd-trace",
         "isomorphic-dompurify",
         "tsconfig-paths-webpack-plugin",
         "pg-hstore",

@@ -22,13 +22,11 @@ import type {
   LLMStreamMetadata,
   LLMStreamParameters,
 } from "@app/lib/api/llm/types/options";
-import { emitTokenUsageMetrics } from "@app/lib/api/llm/usage_metrics";
 import type { Authenticator } from "@app/lib/auth";
 import type { DustBatchEndpointConstructor } from "@app/lib/llms/batch/dust_batch_endpoint";
 import type { DustStreamEndpointConstructor } from "@app/lib/llms/stream/dust_stream_endpoint";
 import type { RunUsageType } from "@app/lib/resources/run_resource";
 import { RunResource } from "@app/lib/resources/run_resource";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 import { AGENT_CREATIVITY_LEVEL_TEMPERATURES } from "@app/types/assistant/creativity";
 
@@ -210,17 +208,6 @@ export abstract class LLM<
       });
     }
 
-    // Track LLM interaction metric
-    const metricTags = [
-      `model_id:${this.modelId}`,
-      `client_id:${this.metadata.clientId}`,
-      `inference_provider:${this.metadata.inferenceProvider}`,
-      ...(this.metadata.region ? [`region:${this.metadata.region}`] : []),
-      `operation_type:${this.context.operationType}`,
-    ];
-
-    getStatsDClient().increment("llm_interaction.count", 1, metricTags);
-
     let currentEvent: LLMEvent | null = null;
     let timeToFirstEventMs: number | undefined = undefined;
 
@@ -234,15 +221,6 @@ export abstract class LLM<
         }
         currentEvent = event;
         buffer.addEvent(currentEvent);
-
-        // Providers report usage exactly once per response, at end of stream. Emitting here in
-        // the base class covers both the new router and the legacy clients.
-        if (currentEvent.type === "token_usage") {
-          emitTokenUsageMetrics(currentEvent.content, [
-            ...metricTags,
-            "surface:stream",
-          ]);
-        }
 
         if (currentEvent.type === "interaction_id") {
           const { modelInteractionId, cacheMissReason } = currentEvent.content;
@@ -266,7 +244,6 @@ export abstract class LLM<
         // Logging before it gets stopped and retried downstream
         if (currentEvent.type === "error") {
           // Temporary: track LLM error metric
-          getStatsDClient().increment("llm_error.count", 1, metricTags);
           this.generation.updateTrace({
             tags: ["isError:true", `errorType:${currentEvent.content.type}`],
           });
@@ -288,7 +265,6 @@ export abstract class LLM<
 
         if (currentEvent.type === "success") {
           // Temporary: track LLM success metric
-          getStatsDClient().increment("llm_success.count", 1, metricTags);
 
           logger.info(
             {
@@ -613,28 +589,12 @@ export abstract class LLM<
         userId: workspaceId,
       });
 
-      const metricTags = [
-        `model_id:${this.modelId}`,
-        `client_id:${this.metadata.clientId}`,
-        `inference_provider:${this.metadata.inferenceProvider}`,
-        ...(this.metadata.region ? [`region:${this.metadata.region}`] : []),
-        `operation_type:${this.context!.operationType}`,
-      ];
-
       let hasError = false;
       for (const event of events) {
         buffer.addEvent(event);
 
-        if (event.type === "token_usage") {
-          emitTokenUsageMetrics(event.content, [
-            ...metricTags,
-            "surface:batch",
-          ]);
-        }
-
         if (event.type === "error") {
           hasError = true;
-          getStatsDClient().increment("llm_error.count", 1, metricTags);
           generation.updateTrace({
             tags: ["isError:true", `errorType:${event.content.type}`],
           });
@@ -642,9 +602,7 @@ export abstract class LLM<
       }
 
       if (!hasError) {
-        getStatsDClient().increment("llm_success.count", 1, metricTags);
       }
-      getStatsDClient().increment("llm_interaction.count", 1, metricTags);
 
       const { tokenUsage, ...rest } = buffer.currentOutput;
 

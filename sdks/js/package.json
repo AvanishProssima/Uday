@@ -49,8 +49,7 @@
   },
   "browser": {
     "tls": false,
-    "net": false,
-    "hot-shots": false
+    "net": false
   },
   "watch": {
     "build": {

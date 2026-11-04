@@ -18,7 +18,6 @@ import type {
   GoogleDriveObjectType,
   ModelId,
 } from "@connectors/types";
-import tracer from "dd-trace";
 import type { OAuth2Client } from "googleapis-common";
 
 export async function syncOneFile(
@@ -29,94 +28,84 @@ export async function syncOneFile(
   startSyncTs: number,
   isBatchSync = false
 ): Promise<boolean> {
-  return tracer.trace(
-    "gdrive",
-    {
-      resource: "syncOneFile",
-    },
-    async (span) => {
-      span?.setTag("connectorId", connectorId);
-      span?.setTag("fileId", file.id);
-      span?.setTag("workspaceId", dataSourceConfig.workspaceId);
-
-      const connector = await ConnectorResource.fetchById(connectorId);
-      if (!connector) {
-        throw new Error(`Connector ${connectorId} not found`);
-      }
-      const config = await GoogleDriveConfigModel.findOne({
-        where: {
-          connectorId,
-        },
-      });
-
-      const documentId = getInternalId(file.id);
-      const fileInDb = await GoogleDriveFilesModel.findOne({
-        where: { connectorId, driveFileId: file.id },
-      });
-
-      const localLogger = getActivityLogger(connector).child({
-        documentId,
-        fileId: file.id,
-        mimeType: file.mimeType,
-        fileSize: file.size,
-      });
-
-      // Early return if lastSeenTs is greater than workflow start.
-      // This allows avoiding resyncing already-synced documents in case of activity failure
-      if (fileInDb?.lastSeenTs && fileInDb.lastSeenTs > new Date(startSyncTs)) {
-        return true;
-      }
-
-      if (fileInDb?.skipReason) {
-        localLogger.info(
-          {},
-          `Google Drive document skipped with skip reason ${fileInDb.skipReason}`
-        );
-        return false;
-      }
-      if (!file.capabilities.canDownload) {
-        localLogger.info(
-          {},
-          "Google Drive document skipped because it cannot be downloaded"
-        );
-        return false;
-      }
-
-      // If the file is too big to be downloaded, we skip it.
-      if (file.size && file.size > MAX_FILE_SIZE_TO_DOWNLOAD) {
-        localLogger.info(
-          "[Google Drive document] file size exceeded, skipping further processing."
-        );
-        return false;
-      }
-
-      const maxDocumentLen = config?.largeFilesEnabled
-        ? MAX_LARGE_DOCUMENT_TXT_LEN
-        : MAX_DOCUMENT_TXT_LEN;
-
-      if (isTableFile(file)) {
-        return syncOneFileTable(
-          connectorId,
-          oauth2client,
-          file,
-          localLogger,
-          dataSourceConfig,
-          maxDocumentLen,
-          startSyncTs
-        );
-      } else {
-        return syncOneFileTextDocument(
-          connectorId,
-          oauth2client,
-          file,
-          localLogger,
-          config,
-          dataSourceConfig,
-          startSyncTs,
-          isBatchSync,
-          maxDocumentLen
-        );
-      }
+  return (async () => {
+    const connector = await ConnectorResource.fetchById(connectorId);
+    if (!connector) {
+      throw new Error(`Connector ${connectorId} not found`);
     }
-  );
+    const config = await GoogleDriveConfigModel.findOne({
+      where: {
+        connectorId,
+      },
+    });
+
+    const documentId = getInternalId(file.id);
+    const fileInDb = await GoogleDriveFilesModel.findOne({
+      where: { connectorId, driveFileId: file.id },
+    });
+
+    const localLogger = getActivityLogger(connector).child({
+      documentId,
+      fileId: file.id,
+      mimeType: file.mimeType,
+      fileSize: file.size,
+    });
+
+    // Early return if lastSeenTs is greater than workflow start.
+    // This allows avoiding resyncing already-synced documents in case of activity failure
+    if (fileInDb?.lastSeenTs && fileInDb.lastSeenTs > new Date(startSyncTs)) {
+      return true;
+    }
+
+    if (fileInDb?.skipReason) {
+      localLogger.info(
+        {},
+        `Google Drive document skipped with skip reason ${fileInDb.skipReason}`
+      );
+      return false;
+    }
+    if (!file.capabilities.canDownload) {
+      localLogger.info(
+        {},
+        "Google Drive document skipped because it cannot be downloaded"
+      );
+      return false;
+    }
+
+    // If the file is too big to be downloaded, we skip it.
+    if (file.size && file.size > MAX_FILE_SIZE_TO_DOWNLOAD) {
+      localLogger.info(
+        "[Google Drive document] file size exceeded, skipping further processing."
+      );
+      return false;
+    }
+
+    const maxDocumentLen = config?.largeFilesEnabled
+      ? MAX_LARGE_DOCUMENT_TXT_LEN
+      : MAX_DOCUMENT_TXT_LEN;
+
+    if (isTableFile(file)) {
+      return syncOneFileTable(
+        connectorId,
+        oauth2client,
+        file,
+        localLogger,
+        dataSourceConfig,
+        maxDocumentLen,
+        startSyncTs
+      );
+    } else {
+      return syncOneFileTextDocument(
+        connectorId,
+        oauth2client,
+        file,
+        localLogger,
+        config,
+        dataSourceConfig,
+        startSyncTs,
+        isBatchSync,
+        maxDocumentLen
+      );
+    }
+  })();
 }

@@ -19,7 +19,6 @@ import {
   checkWebhookRequestForRateLimit,
 } from "@app/lib/triggers/rate_limits";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import { verifySignature } from "@app/lib/webhook_source_server";
 import logger from "@app/logger/logger";
 import { launchTriggersWorkflows } from "@app/temporal/triggers/webhook_client";
@@ -325,10 +324,6 @@ async function checkWorkspaceRateLimit({
   }
 
   if (errorMessage !== null) {
-    getStatsDClient().increment("webhook_workspace_rate_limit.hit.count", 1, [
-      `provider:${provider}`,
-      `workspace_id:${workspaceId}`,
-    ]);
     logger.error(
       {
         workspaceId,
@@ -364,11 +359,6 @@ async function checkTriggerRateLimit({
       { workspaceId, webhookRequestId, triggerId: trigger.sId },
       result.message
     );
-    getStatsDClient().increment("webhook_trigger_rate_limit.hit.count", 1, [
-      `provider:${provider}`,
-      `workspace_id:${workspaceId}`,
-      `trigger_id:${trigger.sId}`,
-    ]);
   }
 
   return result;
@@ -395,12 +385,11 @@ function matchesPayloadFilter({
     return true;
   }
 
-  const tags = [
+  const _tags = [
     `provider:${provider}`,
     `workspace_id:${workspaceId}`,
     `trigger_id:${trigger.sId}`,
   ];
-  getStatsDClient().increment("webhook_filter.events_processed.count", 1, tags);
 
   const parsedFilterResult = parseMatcherExpression(filter);
   if (parsedFilterResult.isErr()) {
@@ -418,7 +407,6 @@ function matchesPayloadFilter({
 
   const payloadMatchesFilter = matchPayload(body, parsedFilterResult.value);
   if (payloadMatchesFilter) {
-    getStatsDClient().increment("webhook_filter.events_passed.count", 1, tags);
     return true;
   }
 
@@ -586,11 +574,6 @@ export async function storePayloadInGCS(
         "Webhook request payload was already stored in GCS"
       );
 
-      getStatsDClient().increment("webhook_gcs_precondition.count", 1, [
-        `provider:${provider}`,
-        `workspace_id:${auth.getNonNullableWorkspace().sId}`,
-      ]);
-
       return;
     }
 
@@ -604,11 +587,6 @@ export async function storePayloadInGCS(
       },
       "Failed to store webhook request"
     );
-
-    getStatsDClient().increment("webhook_error.count", 1, [
-      `provider:${provider}`,
-      `workspace_id:${auth.getNonNullableWorkspace().sId}`,
-    ]);
   }
 
   return;

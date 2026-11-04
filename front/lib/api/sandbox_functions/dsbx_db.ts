@@ -16,7 +16,6 @@ import { distributedLock, distributedUnlock } from "@app/lib/lock";
 import type { SandboxResource } from "@app/lib/resources/sandbox_resource";
 import type { SpaceResource } from "@app/lib/resources/space_resource";
 import logger from "@app/logger/logger";
-import tracer from "@app/logger/tracer";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
@@ -234,21 +233,17 @@ export async function reconcileDatabaseFromPodPath(
   // retryable publish_conflict Result instead of a thrown error.
   const client = await getRedisStreamClient({ origin: "lock" });
   const lockName = `sandbox_function:db_reconcile:${space.sId}`;
-  const lockValue = await tracer.trace(
-    "lock.acquire",
-    { resource: "sandbox_function.db_reconcile" },
-    async () => {
-      const startMs = Date.now();
-      while (Date.now() - startMs < RECONCILE_LOCK_ACQUIRE_TIMEOUT_MS) {
-        const acquired = await distributedLock(client, lockName);
-        if (acquired) {
-          return acquired;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 100));
+  const lockValue = await (async () => {
+    const startMs = Date.now();
+    while (Date.now() - startMs < RECONCILE_LOCK_ACQUIRE_TIMEOUT_MS) {
+      const acquired = await distributedLock(client, lockName);
+      if (acquired) {
+        return acquired;
       }
-      return undefined;
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
-  );
+    return undefined;
+  })();
   if (!lockValue) {
     return new Err(
       new SandboxFunctionError(

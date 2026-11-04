@@ -2,7 +2,6 @@ import { performance } from "node:perf_hooks";
 
 import config from "@app/lib/api/config";
 import { resolveRedisTlsSocketOptions } from "@app/lib/api/redis_tls";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import logger from "@app/logger/logger";
 
 import type { RedisClientType } from "redis";
@@ -129,15 +128,9 @@ async function createRedisClient({
       { origin, safeUri, elapsedMs: elapsed() },
       "Redis Client Connected"
     );
-    getStatsDClient().increment("redis.connection.count", 1, [
-      `origin:${origin}`,
-    ]);
   });
   newClient.on("end", () => {
     logger.info({ origin, safeUri }, "Redis Client End");
-    getStatsDClient().decrement("redis.connection.count", 1, [
-      `origin:${origin}`,
-    ]);
   });
 
   logger.info({ origin, safeUri }, "Redis client connect starting");

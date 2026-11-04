@@ -10,7 +10,7 @@ import logger from "@app/logger/logger";
 // (the previous earliest log fired only once the server was already listening).
 //
 // `performance.now()` is measured from process start, so it captures how long
-// Node's own bootstrap plus the dd-trace/init preload took to reach this line.
+// Node's own bootstrap took to reach this line.
 logger.info(
   { elapsedMs: Math.round(performance.now()) },
   "front-api process starting up"

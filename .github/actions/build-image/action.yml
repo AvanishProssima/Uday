@@ -26,9 +26,6 @@ inputs:
   depot_us_token:
     description: "US Depot token"
     required: true
-  dd_api_key:
-    description: "Datadog api key"
-    required: false
   dd_client_token:
     description: "Datadog client token"
     required: false
@@ -136,20 +133,11 @@ runs:
           build_args+=("--build-arg NEXT_PUBLIC_VIRTUOSO_LICENSE_KEY=${{ inputs.virtuoso_license_key }}")
         fi
 
-        # Only set the Datadog API key if provided
-        if [[ -n "${{ inputs.dd_api_key }}" ]]; then
-          build_args+=("--build-arg DATADOG_API_KEY=${{ inputs.dd_api_key }}")
-        fi
-
         # Set the Datadog client token + service name for any front / front-edge build,
         if [[ "$BASE_COMPONENT" == "front" || "$BASE_COMPONENT" == "front-edge" ]]; then
           build_args+=("--build-arg NEXT_PUBLIC_DATADOG_CLIENT_TOKEN=${{ inputs.dd_client_token }}")
           build_args+=("--build-arg NEXT_PUBLIC_DATADOG_SERVICE=$BASE_COMPONENT")
           build_args+=("--build-arg NEXT_PUBLIC_BUILD_DATE=$(date +%s)")
-          # Upload source maps for front-sse too (same image, different DD service name)
-          if [[ "$BASE_COMPONENT" == "front" ]]; then
-            build_args+=("--build-arg DATADOG_ADDITIONAL_SERVICES=front-sse")
-          fi
         fi
 
         # Only set Contentful credentials for front and front-edge builds (needed for ISR),

@@ -1,4 +1,3 @@
-import tracer from "@app/logger/tracer";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 
@@ -23,10 +22,5 @@ export function setSSEHeaders(ctx: Context): void {
 
 export const streamingTag = createMiddleware<StreamingEnv>(async (c, next) => {
   c.set("streaming", true);
-
-  const span = tracer.scope().active();
-  if (span) {
-    span.setTag("streaming", true);
-  }
   await next();
 });

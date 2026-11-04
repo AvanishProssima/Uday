@@ -1,10 +1,5 @@
 import { groupMessagesIntoInteractions } from "@app/lib/api/assistant/conversation/interactions";
 import { CheckpointedConversationWindowState } from "@app/lib/api/assistant/conversation_rendering/checkpointed_window_state";
-import type { ConversationRenderingMetricsCaller } from "@app/lib/api/assistant/conversation_rendering/instrumentation";
-import {
-  emitConversationRenderingError,
-  emitConversationRenderingMetrics,
-} from "@app/lib/api/assistant/conversation_rendering/instrumentation";
 import { renderAllMessages } from "@app/lib/api/assistant/conversation_rendering/message_rendering";
 import type {
   InteractionWithTokens,
@@ -94,7 +89,6 @@ export async function renderConversationForModel(
     onMissingAction = "inject-placeholder",
     agentConfiguration,
     enabledSkills,
-    metricsCaller,
   }: {
     leadingMessages?: ModelMessageTypeMultiActionsWithoutContentFragment[];
     conversation: ConversationType;
@@ -108,10 +102,6 @@ export async function renderConversationForModel(
     enablePreviousInteractionsPruning?: boolean;
     agentConfiguration?: AgentLoopExecutionData["agentConfiguration"];
     enabledSkills: EnabledSkill[];
-    // Opt-in StatsD emission. This function has callers with very different budgets (Dust app
-    // history injection, reinforcement batches, scripts) whose renders would skew the pruning
-    // dashboards, so only callers that name themselves are measured.
-    metricsCaller?: ConversationRenderingMetricsCaller;
   }
 ): Promise<
   Result<
@@ -231,21 +221,9 @@ export async function renderConversationForModel(
     logDetails,
   });
   if (pruneRes.isErr()) {
-    if (metricsCaller) {
-      emitConversationRenderingError({
-        kind: "context_overflow",
-        caller: metricsCaller,
-        providerId: model.providerId,
-        modelId: model.modelId,
-      });
-    }
     return pruneRes;
   }
-  const {
-    interactions: prunedInteractions,
-    prunedContext,
-    stats: pruningStats,
-  } = pruneRes.value;
+  const { interactions: prunedInteractions, prunedContext } = pruneRes.value;
   const totalTokens = sumInteractionTokens(prunedInteractions);
 
   const selected: MessageWithTokens[] = prunedInteractions.flatMap(
@@ -294,14 +272,6 @@ export async function renderConversationForModel(
       },
       "Render Conversation V2: conversation has no messages to render."
     );
-    if (metricsCaller) {
-      emitConversationRenderingError({
-        kind: "no_messages",
-        caller: metricsCaller,
-        providerId: model.providerId,
-        modelId: model.modelId,
-      });
-    }
     return new Err(
       new Error("Conversation contains no messages: at least one is required")
     );
@@ -320,17 +290,6 @@ export async function renderConversationForModel(
     );
 
   const pruneSelectAndFinalizeMs = Date.now() - stepStart;
-
-  if (metricsCaller) {
-    emitConversationRenderingMetrics({
-      stats: pruningStats,
-      caller: metricsCaller,
-      providerId: model.providerId,
-      modelId: model.modelId,
-      contextSize: model.contextSize,
-      tokensUsed,
-    });
-  }
 
   logger.info(
     {

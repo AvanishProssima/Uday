@@ -12,7 +12,6 @@ const {
   mockGenerateExecId,
   mockGenerateSandboxExecToken,
   mockGetSandboxImage,
-  mockRecordToolDuration,
   mockRevokeExecToken,
   mockEnsureSandboxReady,
   mockLoadEnv,
@@ -27,7 +26,6 @@ const {
   mockGenerateExecId: vi.fn(),
   mockGenerateSandboxExecToken: vi.fn(),
   mockGetSandboxImage: vi.fn(),
-  mockRecordToolDuration: vi.fn(),
   mockRevokeExecToken: vi.fn(),
   mockEnsureSandboxReady: vi.fn(),
   mockLoadEnv: vi.fn(),
@@ -92,10 +90,6 @@ vi.mock("@app/lib/resources/agent_mcp_action_resource", () => ({
   AgentMCPActionResource: {
     fetchById: mockFetchActionById,
   },
-}));
-
-vi.mock("@app/lib/api/sandbox/instrumentation", () => ({
-  recordToolDuration: mockRecordToolDuration,
 }));
 
 vi.mock("@app/lib/api/sandbox/lifecycle", () => ({

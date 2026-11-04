@@ -1,7 +1,6 @@
 import { setTimeoutAsync } from "@connectors/lib/async_utils";
 import { ExternalOAuthTokenError } from "@connectors/lib/error";
 import logger from "@connectors/logger/logger";
-import { statsDClient } from "@connectors/logger/withlogging";
 import { ConfluenceClientError, EnvironmentConfig } from "@connectors/types";
 import { isLeft } from "fp-ts/Either";
 import * as t from "io-ts";
@@ -391,11 +390,6 @@ export class ConfluenceClient {
           dispatcher: this.proxyAgent,
         });
       } catch (e) {
-        statsDClient.increment("external.api.calls", 1, [
-          "provider:confluence",
-          "status:error",
-        ]);
-
         if (
           e instanceof DOMException &&
           (e.name === "TimeoutError" || e.name === "AbortError")
@@ -455,11 +449,6 @@ export class ConfluenceClient {
         const delayMs = getRetryAfterDuration(response.headers);
         const text = await response.text();
         const { statusText } = response;
-
-        statsDClient.increment("external.api.calls", 1, [
-          "provider:confluence",
-          "status:rate_limited",
-        ]);
 
         // Case 1: Attempt activity-side retry if conditions are met.
         if (retryCount < MAX_RATE_LIMIT_RETRY_COUNT) {
@@ -527,11 +516,6 @@ export class ConfluenceClient {
         });
       }
 
-      statsDClient.increment("external.api.calls", 1, [
-        "provider:confluence",
-        "status:error",
-      ]);
-
       const text = await response.text();
 
       throw new ConfluenceClientError(
@@ -543,11 +527,6 @@ export class ConfluenceClient {
         }
       );
     }
-
-    statsDClient.increment("external.api.calls", 1, [
-      "provider:confluence",
-      "status:success",
-    ]);
 
     const responseBody = await response.json();
 
@@ -565,11 +544,6 @@ export class ConfluenceClient {
     // When approaching the rate limit (using adaptive throttle ratio based on limit size), we slow down
     // the query pace by waiting NEAR_RATE_LIMIT_DELAY ms.
     if (!bypassThrottle && checkNearRateLimit(response.headers)) {
-      statsDClient.increment("external.api.calls", 1, [
-        "provider:confluence",
-        "status:near_rate_limit",
-      ]);
-
       const delayMs = NEAR_RATE_LIMIT_DELAY;
       localLogger.warn(
         {
@@ -602,11 +576,6 @@ export class ConfluenceClient {
           dispatcher: this.proxyAgent,
         });
       } catch (e) {
-        statsDClient.increment("external.api.calls", 1, [
-          "provider:confluence",
-          "status:error",
-        ]);
-
         if (
           e instanceof DOMException &&
           (e.name === "TimeoutError" || e.name === "AbortError")
@@ -637,11 +606,6 @@ export class ConfluenceClient {
     })();
 
     if (!response.ok) {
-      statsDClient.increment("external.api.calls", 1, [
-        "provider:confluence",
-        "status:error",
-      ]);
-
       throw new ConfluenceClientError(
         `Confluence API responded with status: ${response.status}: ${this.apiUrl}${endpoint}`,
         {
@@ -651,11 +615,6 @@ export class ConfluenceClient {
         }
       );
     }
-
-    statsDClient.increment("external.api.calls", 1, [
-      "provider:confluence",
-      "status:success",
-    ]);
 
     if (response.status === 204) {
       return undefined; // Return undefined for 204 No Content.

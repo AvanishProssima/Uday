@@ -18,12 +18,12 @@ type ToolSearchResultContent =
   | ToolSearchToolSearchResultBlock;
 
 // Anthropic parsing shared by the legacy and model_constructors client stacks.
-// Callers map their metadata into StatsD tags and structured log fields. The
-// provider-independent log shape and metric live in the shared utility.
+// Callers map their metadata into structured log fields. The provider-
+// independent log shape lives in the shared utility.
 
 // Logs the natural-language query the model issued against a tool search tool
-// (e.g. tool_search_tool_bm25) and increments a per-search StatsD counter. The
-// query arrives as accumulated input_json_delta JSON: `{"query":"..."}`.
+// (e.g. tool_search_tool_bm25). The query arrives as accumulated
+// input_json_delta JSON: `{"query":"..."}`.
 export function logToolSearchQuery({
   rawInput,
   toolName,

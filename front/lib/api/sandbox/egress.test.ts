@@ -41,7 +41,6 @@ vi.mock("@app/lib/api/config", () => ({
   default: {
     getEgressProxyHost: mockGetEgressProxyHost,
     getEgressProxyJwtSecret: mockGetEgressProxyJwtSecret,
-    getOptionalDatadogApiKey: vi.fn(),
     getEgressProxyPort: mockGetEgressProxyPort,
     getEgressProxyTlsName: mockGetEgressProxyTlsName,
     getSandboxDevUnrestrictedEgress: mockGetSandboxDevUnrestrictedEgress,

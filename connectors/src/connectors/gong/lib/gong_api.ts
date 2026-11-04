@@ -8,7 +8,6 @@ import {
   isNotFoundError,
 } from "@connectors/lib/error";
 import logger from "@connectors/logger/logger";
-import { statsDClient } from "@connectors/logger/withlogging";
 import type { ModelId } from "@connectors/types";
 import { isLeft } from "fp-ts/Either";
 import * as t from "io-ts";
@@ -335,11 +334,6 @@ export class GongClient {
           },
           "Rate limit hit on Gong API."
         );
-
-        statsDClient.increment("gong.api.rate_limit", 1, [
-          `endpoint:${endpoint}`,
-          `provider:gong`,
-        ]);
 
         throw GongAPIError.fromAPIError(response, {
           body,

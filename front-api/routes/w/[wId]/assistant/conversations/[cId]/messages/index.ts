@@ -11,7 +11,6 @@ import { MCPServerViewResource } from "@app/lib/resources/mcp_server_view_resour
 import { SkillResource } from "@app/lib/resources/skill/skill_resource";
 import { extractUniqueSkillIds } from "@app/lib/skills/format";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
-import { getStatsDClient } from "@app/lib/utils/statsd";
 import { InternalPostMessagesRequestBodySchema } from "@app/types/api/assistant";
 import type { PostMessagesResponseBody } from "@app/types/api/assistant/messages";
 import type {
@@ -238,19 +237,11 @@ app.get(
       return apiErrorForConversation(ctx, messagesRes.error);
     }
 
-    const messageLatency = performance.now() - messageStartTime;
+    const _messageLatency = performance.now() - messageStartTime;
 
-    getStatsDClient().distribution(
-      "assistant.messages.fetch.latency",
-      messageLatency
-    );
-    const rawSize = Buffer.byteLength(
+    const _rawSize = Buffer.byteLength(
       JSON.stringify(messagesRes.value),
       "utf8"
-    );
-    getStatsDClient().distribution(
-      "assistant.messages.fetch.raw_size",
-      rawSize
     );
 
     return ctx.json(messagesRes.value);
