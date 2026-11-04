@@ -1862,6 +1862,14 @@ locals {
       # reason). The front-migrate mirror below inherits it harmlessly
       # (migrations never call publicUrl()).
       { name = "S3_PUBLIC_BASE_URL", value = local.public_urls.assets },
+      # Fork migration (2026-11-02): getDustAPIConfig() defaults to the
+      # upstream SaaS constant PRODUCTION_DUST_API (https://dust.tt) when
+      # DUST_PROD_API is unset - every internal self-API caller (toolsets
+      # list/enable, skill lookups) authenticated against dust.tt with this
+      # deployment's system key and drew 401 "API key provided is invalid or
+      # disabled" on every call (live-pinned: the same system key + route
+      # against THIS url returns 200). Point the self-API home.
+      { name = "DUST_PROD_API", value = local.public_urls.api },
       # E6 FLIP (2026-09-30): DISABLE_SANDBOX_TOOLS=true was REMOVED here in
       # the same task-def apply + front roll that set EGRESS_PROXY_HOST
       # below - the code default (sandbox tools enabled) went live together
@@ -2081,6 +2089,16 @@ locals {
     # set here (the code defaults to production-sfo.browserless.io); add a
     # plain d2_front_common_env entry only when pointing elsewhere.
     { name = "DUST_MANAGED_BROWSERLESS_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MANAGED_BROWSERLESS_API_KEY::" },
+    # Firecrawl (2026-11-02): the websearch tool's DEFAULT search provider
+    # (workspace metadata webSearchProvider unset -> "firecrawl" in
+    # web_search_browse/tools/index.ts). Present => agent web search works;
+    # absent => every websearch call errors "a DUST_MANAGED_FIRECRAWL_API_KEY
+    # is required" (websearch.ts - 23/23 recorded searches failed on the
+    # missing key before staging). REQUIRED by the shared-local contract:
+    # front-migrate resolves it too, so populate BEFORE the task-def apply
+    # (the SendGrid precedent - absent key fails the D4 gate, blocking every
+    # deploy, not just front rolls).
+    { name = "DUST_MANAGED_FIRECRAWL_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:DUST_MANAGED_FIRECRAWL_API_KEY::" },
     # SendGrid transactional email (2026-09-15): the Web API key (Mail Send
     # scope only - created Restricted in the operator's SendGrid account).
     # getSgMailClient() resolves it lazily on first send (email.ts), so an

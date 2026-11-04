@@ -464,6 +464,30 @@ describe("skill_management enable_skill tool", () => {
     expect(mockEnableForAgent).toHaveBeenCalled();
   });
 
+  it("reports system skills as already enabled instead of not found", async () => {
+    mockListForAgentLoop.mockResolvedValue({
+      enabledSkills: [],
+      equippedSkills: [],
+      systemSkills: [skill],
+    });
+
+    const result = await getTool().handler(
+      { skillName: "commit" },
+      makeExtra()
+    );
+
+    expect(result.isOk()).toBe(true);
+    expect(mockEnableForAgent).not.toHaveBeenCalled();
+    expect(mockLoadSkillFilesToConversation).not.toHaveBeenCalled();
+    if (result.isOk()) {
+      const [output] = result.value;
+      if (output.type !== "text") {
+        throw new Error("Expected a text output for a system skill");
+      }
+      expect(output.text).toContain("was already enabled");
+    }
+  });
+
   it("does not enable skills referenced by later user messages", async () => {
     const laterUserMessage = {
       ...userMessage,

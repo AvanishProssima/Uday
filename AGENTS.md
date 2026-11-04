@@ -2,6 +2,62 @@
 
 # Work history
 
+## AGENT TOOL LAYER UNBLOCKED LIVE + FIXED IN CODE — three prod-root-caused issues: toolsets self-API hardcoded to dust.tt (every toolset 401 for every agent), websearch dead since day one (no Firecrawl key), enable_skill("Computer") "not found" on system skills; config fixes DEPLOYED out-of-band (defs :30/:54), code fixes on PR (worktree dust-toolfix) (added 2026-11-02)
+
+**The diagnosis (all live-pinned, bastion + DB + live-API probes)**: the
+operator's "why are github tools not available / computer not working" was
+THREE independent faults. (1) **Toolsets**: toolsets_list/enable self-call
+the product API via `getDustAPIConfig()` whose URL defaults to the upstream
+SaaS `PRODUCTION_DUST_API = "https://dust.tt"` (front/lib/api/config.ts:8)
+when DUST_PROD_API is unset — every toolset discovery/enable 401'd
+"API key provided is invalid or disabled" against dust.tt (proof: the SAME
+system key + exact route against api.prossimatech.com = 200; DB: system key
+row active, all actions errored 200-350ms). This blocked github/drive/sheets
+TOOLSET ENABLEMENT for every agent. (2) **Websearch**: 23/23 recorded
+websearch actions errored since Sep 2 — websearch.ts requires
+DUST_MANAGED_FIRECRAWL_API_KEY (default provider when workspace metadata
+webSearchProvider unset), never staged in env/secret/providers table (EMPTY)
+— web BROWSE worked (Browserless key present), which is why "search" felt
+like it worked. (3) **Computer**: enable_skill("Computer") returned "not
+found" because listForAgentLoop routes auto-enabled skills (dust-like
+agents) to systemSkills, which findAvailableSkillForAgentLoop EXCLUDED from
+the direct name match — "Go Deep" (agent-configured) worked, Computer
+(system) didn't; flags/env all healthy (E6 flip removed the kill-switch
+2026-09-30).
+
+**The live leg (out-of-band defs, deliberately NOT main TF — razorpay
+REQUIRED trio stays un-applied until the #339 wizard window)**: secret
+merged 37→38 keys (FULL-payload put-secret-value, the #278 rule); front-api
+:30 + front-workers :54 registered from the LIVE defs +
+DUST_PROD_API=https://api.prossimatech.com (plain env) +
+DUST_MANAGED_FIRECRAWL_API_KEY (secret ref) → services stable, healthz 200,
+0 alarms, running tasks prove secret resolution. Firecrawl key validated
+functionally (live /v1/search 200). Ops script:
+.scratch/tool-fixes/live_ops.py (idempotent).
+
+**The code leg (PR, worktree dust-toolfix)**: skill_management
+findAvailableSkillForAgentLoop now system-skill-matches by name and the
+handler reports "was already enabled" (system skills are always active) —
+red-first locked (fails on original, 14/14 with fix);
+types/api/credentials.ts converted process.env → EnvironmentConfig (GEN11,
+the types/-layer variant per feature_flags.ts precedent — types/ cannot
+import lib/api/config); ecs_app.tf + populate_d2_secrets.sh carry
+DUST_PROD_API (public_urls.api) + the Firecrawl key (REQUIRED_FRONT;
+contract check green) so the NEXT TF apply converges the out-of-band defs.
+**Deploy note: the Computer fix needs merge → build-aws → roll; the env/
+secret fixes are already live. TF apply of front defs still belongs to the
+razorpay window (REQUIRED trio).**
+
+**Gotchas:** register-task-definition rejects `requiresAttributes` (strip
+with the other output-only fields — ParamValidationError names only valid
+inputs); JMESPath has NO split() — filter containerDefinitions by name and
+grep output text instead; test DBs need NODE_ENV=test (not development) +
+FRONT_DATABASE_URI pointing at an EXISTING db (createdb first:
+front_test_shard_0 on 5433, test:test); vitest globalSetup runs
+admin/db.ts against the URI before any test (DB-free tests still need it);
+aws ecs describe-task-definition + JMESPath projections return [] for
+nested filters that LOOK right — verify with plain [].name dumps.
+
 ## RAZORPAY IMPLEMENTED — tickets #334-#339 delivered as stacked PRs #357/#359/#361/#365/#367/#368 (worktree dust-razorpay), every PR through pr-review to ledger-empty; 13 findings fixed incl. a BLOCKER stage→apply window; NOTHING APPLIED — #367 merges-but-doesn't-apply, the operator window (#339 wizard, infra/aws/scripts/razorpay_rollout_wizard.sh) owns staging/apply/drill/go-live (added 2026-10-28)
 
 **The run**: #334 grant-module extraction (FIXED the latent #263 bug:

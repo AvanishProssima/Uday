@@ -1,17 +1,31 @@
+import { EnvironmentConfig } from "@app/types/shared/utils/config";
+
 import type {
   CredentialsType,
   DustManagedCredentialsType,
   ProviderType,
 } from "../provider";
 
-const {
-  DUST_MANAGED_SERP_API_KEY = "",
-  DUST_MANAGED_BROWSERLESS_API_KEY = "",
-  DUST_MANAGED_FIRECRAWL_API_KEY = "",
-  DUST_MANAGED_ELEVENLABS_API_KEY = "",
-  DUST_MANAGED_SPIDER_API_KEY = "",
-  DUST_MANAGED_EXA_API_KEY = "",
-} = process.env;
+// GEN11: env access goes through EnvironmentConfig (the types/-layer variant
+// of the rule — types/ must not depend on lib/api/config, see
+// types/shared/feature_flags.ts for the precedent). All managed-service keys
+// are optional: absent keys surface as "" and their service errors at use.
+const DUST_MANAGED_SERP_API_KEY =
+  EnvironmentConfig.getOptionalEnvVariable("DUST_MANAGED_SERP_API_KEY") ?? "";
+const DUST_MANAGED_BROWSERLESS_API_KEY =
+  EnvironmentConfig.getOptionalEnvVariable(
+    "DUST_MANAGED_BROWSERLESS_API_KEY"
+  ) ?? "";
+const DUST_MANAGED_FIRECRAWL_API_KEY =
+  EnvironmentConfig.getOptionalEnvVariable("DUST_MANAGED_FIRECRAWL_API_KEY") ??
+  "";
+const DUST_MANAGED_ELEVENLABS_API_KEY =
+  EnvironmentConfig.getOptionalEnvVariable("DUST_MANAGED_ELEVENLABS_API_KEY") ??
+  "";
+const DUST_MANAGED_SPIDER_API_KEY =
+  EnvironmentConfig.getOptionalEnvVariable("DUST_MANAGED_SPIDER_API_KEY") ?? "";
+const DUST_MANAGED_EXA_API_KEY =
+  EnvironmentConfig.getOptionalEnvVariable("DUST_MANAGED_EXA_API_KEY") ?? "";
 
 export const credentialsFromProviders = (
   providers: ProviderType[]
