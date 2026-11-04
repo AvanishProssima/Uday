@@ -71,7 +71,8 @@ export abstract class ZAiStream extends WithOpenAICompletionsInputConverter(
   };
 
   // Z.ai always streams, so opt into `stream`/`stream_options` here rather
-  // than in `streamRaw`, keeping the request payload self-contained.
+  // than in `streamRaw`, keeping the request payload self-contained. The
+  // output cap rides `max_tokens` (Z.ai ignores `max_completion_tokens`).
   override buildRequestPayload(
     payload: Payload,
     config: ZAIInputConfig
@@ -80,6 +81,7 @@ export abstract class ZAiStream extends WithOpenAICompletionsInputConverter(
       ...super.buildRequestPayload(payload, config),
       stream: true,
       stream_options: { include_usage: true },
+      max_tokens: this.constructor.maxOutputTokens,
     };
   }
 
