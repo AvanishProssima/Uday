@@ -3,7 +3,10 @@ import config from "@app/lib/api/config";
 import { type Authenticator, getFeatureFlags } from "@app/lib/auth";
 import { isByokTransitioningPlan } from "@app/lib/plans/plan_codes";
 import { ProviderCredentialResource } from "@app/lib/resources/provider_credential_resource";
-import type { ByokModelProviderIdType } from "@app/types/assistant/models/types";
+import type {
+  ByokModelProviderIdType,
+  ModelProviderIdType,
+} from "@app/types/assistant/models/types";
 import {
   type ApiKeyCredentialContentSchema,
   type LLMCredentialsType,
@@ -17,6 +20,36 @@ import type { z } from "zod";
 
 // Fraction of requests that use BYOK credentials during the transition period.
 const BYOK_TRANSITION_BYOK_KEYS_RATIO = 1; // 100%
+
+// Provider -> the LLM credential keys its platform-managed serving key lives
+// under. Used for the overlay semantics: a BYOK workspace keeps every
+// platform-managed provider whose key is actually staged in this deployment
+// (bedrock rides the self-hosted LiteLLM proxy master key, not AWS creds).
+const DUST_MANAGED_PROVIDER_KEYS = {
+  openai: ["OPENAI_API_KEY"],
+  anthropic: ["ANTHROPIC_API_KEY"],
+  google_ai_studio: ["GOOGLE_AI_STUDIO_API_KEY"],
+  deepseek: ["DEEPSEEK_API_KEY"],
+  z_ai: ["ZAI_API_KEY"],
+  mistral: ["MISTRAL_API_KEY"],
+  xai: ["XAI_API_KEY"],
+  fireworks: ["FIREWORKS_API_KEY"],
+  bedrock: ["LITELLM_API_KEY"],
+} as const satisfies Partial<Record<ModelProviderIdType, string[]>>;
+
+export function getDustManagedProviderIds(): Set<ModelProviderIdType> {
+  const env = (key: string) =>
+    EnvironmentConfig.getOptionalEnvVariable(key) ?? "";
+
+  const dustManaged: ModelProviderIdType[] = [];
+  for (const [providerId, keys] of Object.entries(DUST_MANAGED_PROVIDER_KEYS)) {
+    if (keys.some((k) => env(`DUST_MANAGED_${k}`) !== "")) {
+      dustManaged.push(providerId as ModelProviderIdType);
+    }
+  }
+
+  return new Set(dustManaged);
+}
 
 export const MISSING_EMBEDDING_API_KEY_ERROR_MESSAGE =
   "An OpenAI API key is required to perform this action. Please configure it in your workspace settings or contact an admin.";
@@ -133,17 +166,23 @@ export async function getLlmCredentials(
     }))
   );
 
+  // Overlay semantics (Uday BYOK): platform-managed keys remain the
+  // guaranteed floor; stored customer keys override them per provider.
+  const merged = {
+    ...BASE_VARIABLES,
+    ...DUST_MANAGED_OTHER_PROVIDERS_API_KEYS,
+    ...DUST_MANAGED_BYOK_PROVIDERS_API_KEYS,
+    ...credentials,
+  };
+
   if (!skipEmbeddingApiKeyRequirement) {
     assert(
-      credentials.OPENAI_EMBEDDING_API_KEY,
+      merged.OPENAI_EMBEDDING_API_KEY,
       "[BYOK] This action requires OPENAI_EMBEDDING_API_KEY to be configured."
     );
   }
 
-  return {
-    ...BASE_VARIABLES,
-    ...credentials,
-  };
+  return merged;
 }
 
 function mapOauthCredentialsToLlmCredentials(

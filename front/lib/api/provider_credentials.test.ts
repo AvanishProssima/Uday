@@ -23,6 +23,24 @@ const BASE_VARIABLES = {
   OPENAI_USE_EU_ENDPOINT: "false",
 };
 
+// Overlay semantics: BYOK workspaces keep the platform-managed key floor
+// (empty strings in the test env — no DUST_MANAGED_* staged) with customer
+// keys overriding per provider.
+const DUST_MANAGED_FLOOR = {
+  ANTHROPIC_API_KEY: "",
+  OPENAI_API_KEY: "",
+  GOOGLE_AI_STUDIO_API_KEY: "",
+  DEEPSEEK_API_KEY: "",
+  ZAI_API_KEY: "",
+  AZURE_OPENAI_API_KEY: "",
+  AZURE_OPENAI_ENDPOINT: "",
+  MISTRAL_API_KEY: "",
+  TEXTSYNTH_API_KEY: "",
+  FIREWORKS_API_KEY: "",
+  XAI_API_KEY: "",
+  LITELLM_API_KEY: "",
+};
+
 describe("getLlmCredentials", () => {
   beforeEach(() => {
     mockGetCredentials.mockResolvedValue(
@@ -96,6 +114,7 @@ describe("getLlmCredentials", () => {
     });
 
     expect(result).toEqual({
+      ...DUST_MANAGED_FLOOR,
       OPENAI_API_KEY: "sk-openai-test",
       OPENAI_EMBEDDING_API_KEY: "sk-openai-test",
       ANTHROPIC_API_KEY: "sk-anthropic-test",
@@ -114,7 +133,26 @@ describe("getLlmCredentials", () => {
       skipEmbeddingApiKeyRequirement: true,
     });
 
-    expect(result).toEqual(BASE_VARIABLES);
+    expect(result).toEqual({
+      ...DUST_MANAGED_FLOOR,
+      ...BASE_VARIABLES,
+    });
+  });
+
+  it("keeps the platform-managed key floor for BYOK workspaces with no stored keys (overlay)", async () => {
+    const { authenticator } = await createResourceTest({
+      role: "admin",
+      isByok: true,
+    });
+
+    const result = await getLlmCredentials(authenticator, {
+      skipEmbeddingApiKeyRequirement: true,
+    });
+
+    expect(result).toEqual({
+      ...DUST_MANAGED_FLOOR,
+      ...BASE_VARIABLES,
+    });
   });
 
   describe("skipEmbeddingApiKeyRequirement", () => {
@@ -175,7 +213,10 @@ describe("getLlmCredentials", () => {
         skipEmbeddingApiKeyRequirement: true,
       });
 
-      expect(result).toEqual(BASE_VARIABLES);
+      expect(result).toEqual({
+        ...DUST_MANAGED_FLOOR,
+        ...BASE_VARIABLES,
+      });
     });
   });
 

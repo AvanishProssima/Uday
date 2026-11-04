@@ -1,5 +1,6 @@
 import { PREFERRED_LARGE_MODEL_CONFIGS } from "@app/lib/api/assistant/model_preferences";
 import { isProviderWhitelisted } from "@app/lib/api/assistant/provider_whitelist";
+import { getDustManagedProviderIds } from "@app/lib/api/provider_credentials";
 import { config as regionConfig } from "@app/lib/api/regions/config";
 import { isModelEnabled } from "@app/lib/assistant";
 import type { Authenticator } from "@app/lib/auth";
@@ -66,7 +67,17 @@ export function getWhitelistedProviders(
   // noop never needs credentials.
   configuredProviders.add("noop");
 
-  return whiteListedProviders.intersection(configuredProviders);
+  // Overlay semantics (Uday BYOK): platform-managed providers stay available
+  // alongside customer-configured ones — enabling BYOK takes nothing away.
+  // A platform provider counts as managed only when its serving key is
+  // actually staged in this deployment's env (e.g. bedrock rides the LiteLLM
+  // proxy master key).
+  const dustConfiguredProviders = getDustManagedProviderIds();
+  dustConfiguredProviders.add("noop");
+
+  return whiteListedProviders.intersection(
+    configuredProviders.union(dustConfiguredProviders)
+  );
 }
 
 export { isProviderWhitelisted } from "@app/lib/api/assistant/provider_whitelist";
