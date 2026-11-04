@@ -3,7 +3,7 @@ import type logger from "@connectors/logger/logger";
 import type { Logger } from "@connectors/logger/logger";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
 import { WithRetriesError } from "@connectors/types";
-import type { ConnectorProvider } from "@dust-tt/client";
+import type { ConnectorProvider } from "@uday-tt/client";
 import type { Context } from "@temporalio/activity";
 import { ApplicationFailure } from "@temporalio/activity";
 import type {
@@ -13,7 +13,7 @@ import type {
 } from "@temporalio/worker";
 
 import {
-  DustConnectorWorkflowError,
+  UdayConnectorWorkflowError,
   ExternalOAuthTokenError,
   ProviderTransientError,
   RemoteDatabaseConnectionNotReadonlyError,
@@ -97,7 +97,7 @@ export class ActivityInboundLogInterceptor
     let startToCloseTimeoutLogged = false;
     const startToCloseTimer = setTimeout(() => {
       startToCloseTimeoutLogged = true;
-      const error = new DustConnectorWorkflowError(
+      const error = new UdayConnectorWorkflowError(
         "Activity execution exceeded startToClose timeout (note: the activity might still be running)",
         "workflow_timeout_failure"
       );
@@ -105,7 +105,7 @@ export class ActivityInboundLogInterceptor
       this.logger.error(
         {
           error,
-          dustError: error,
+          udayError: error,
           errorType: error.type,
           durationMs: this.context.info.startToCloseTimeoutMs,
           attempt: this.context.info.attempt,
@@ -258,15 +258,15 @@ export class ActivityInboundLogInterceptor
       const durationMs = new Date().getTime() - startTime.getTime();
       if (error && !startToCloseTimeoutLogged) {
         let errorType = "unhandled_internal_activity_error";
-        const isDustError = error instanceof DustConnectorWorkflowError;
-        if (isDustError) {
+        const isUdayError = error instanceof UdayConnectorWorkflowError;
+        if (isUdayError) {
           errorType = error.type;
         }
 
         this.logger.error(
           {
-            error: isDustError ? error : redactErrorForLogs(error),
-            dustError: isDustError ? error : undefined,
+            error: isUdayError ? error : redactErrorForLogs(error),
+            udayError: isUdayError ? error : undefined,
             error_stack: error?.stack,
             errorType,
             durationMs,

@@ -91,32 +91,32 @@ const LegalMenuConfig: MenuConfig = {
   ],
 };
 
-const IndustriesMenuConfig: MenuConfig = {
-  title: "Industries",
+const INUDAYPROTiesMenuConfig: MenuConfig = {
+  title: "INUDAYPROTies",
   items: [
     {
       title: "B2B SaaS",
-      href: "/home/industry/b2b-saas",
+      href: "/home/iNUDAYPROTy/b2b-saas",
     },
     {
       title: "Consulting",
-      href: "/home/industry/consulting",
+      href: "/home/iNUDAYPROTy/consulting",
     },
     {
       title: "Financial Services",
-      href: "/home/industry/financial-services",
+      href: "/home/iNUDAYPROTy/financial-services",
     },
     {
       title: "Insurance",
-      href: "/home/industry/insurance",
+      href: "/home/iNUDAYPROTy/insurance",
     },
     {
       title: "Marketplaces",
-      href: "/home/industry/marketplace",
+      href: "/home/iNUDAYPROTy/marketplace",
     },
     {
       title: "Retail & E-commerce",
-      href: "/home/industry/retail-ecommerce",
+      href: "/home/iNUDAYPROTy/retail-ecommerce",
     },
   ],
 };
@@ -177,14 +177,14 @@ const SolutionsMenuConfig: MenuConfig = {
       title: "",
     },
     {
-      title: IndustriesMenuConfig.title,
+      title: INUDAYPROTiesMenuConfig.title,
     },
-    IndustriesMenuConfig.items[0],
-    IndustriesMenuConfig.items[1],
-    IndustriesMenuConfig.items[2],
-    IndustriesMenuConfig.items[3],
-    IndustriesMenuConfig.items[4],
-    IndustriesMenuConfig.items[5],
+    INUDAYPROTiesMenuConfig.items[0],
+    INUDAYPROTiesMenuConfig.items[1],
+    INUDAYPROTiesMenuConfig.items[2],
+    INUDAYPROTiesMenuConfig.items[3],
+    INUDAYPROTiesMenuConfig.items[4],
+    INUDAYPROTiesMenuConfig.items[5],
   ],
 };
 

@@ -1,6 +1,6 @@
 # T1 — Network + env correctness in ecs_app.tf
 
-Review findings closed: P1-1 (NEXT_PUBLIC_DUST_API_URL /api doubling), P1-2
+Review findings closed: P1-1 (NEXT_PUBLIC_UDAY_API_URL /api doubling), P1-2
 (connectors 3002 unreachable from the ALB), P1-4 (front missing app-level
 REGION), P2-4 (public listener forwards every connectors route).
 

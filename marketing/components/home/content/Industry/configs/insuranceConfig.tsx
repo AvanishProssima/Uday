@@ -1,8 +1,8 @@
-import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
-import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
+import type { INUDAYPROTyPageConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
+import { createLayoutConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
 import { MedicalCross } from "@uday-tt/sparkle";
 
-export const insuranceConfig: IndustryPageConfig = {
+export const insuranceConfig: INUDAYPROTyPageConfig = {
   seo: {
     title: "Uday for Insurance",
     description:
@@ -59,8 +59,8 @@ export const insuranceConfig: IndustryPageConfig = {
       textColor: "text-white",
     },
     decorativeShapes: {
-      topRight: "/static/landing/industry/shapes/rounded-rectangle.svg",
-      bottomLeft: "/static/landing/industry/shapes/diamond.svg",
+      topRight: "/static/landing/iNUDAYPROTy/shapes/rounded-rectangle.svg",
+      bottomLeft: "/static/landing/iNUDAYPROTy/shapes/diamond.svg",
     },
   },
   aiAgents: {
@@ -78,21 +78,21 @@ export const insuranceConfig: IndustryPageConfig = {
     title: "Transform how you work",
     painPoints: [
       {
-        icon: "/static/landing/industry/d-blue.svg",
+        icon: "/static/landing/iNUDAYPROTy/d-blue.svg",
         title: "Remove manual process bottlenecks",
         description:
           "Eliminate departmental silos and reduce manual work in claims, underwriting, and support to accelerate service delivery and decision-making.",
         color: "blue",
       },
       {
-        icon: "/static/landing/industry/d-red.svg",
+        icon: "/static/landing/iNUDAYPROTy/d-red.svg",
         title: "Free up specialized personnel",
         description:
           "Free adjusters, underwriters, and legal experts from repetitive tasks, enabling focus on complex cases, risk assessment, and high-value interactions.",
         color: "red",
       },
       {
-        icon: "/static/landing/industry/d-green.svg",
+        icon: "/static/landing/iNUDAYPROTy/d-green.svg",
         title: "Unlock data intelligence",
         description:
           "Leverage customer interactions, claims histories, and regulatory data to optimize pricing, enhance products, mitigate risks, and ensure compliance.",
@@ -105,7 +105,7 @@ export const insuranceConfig: IndustryPageConfig = {
     useCases: [
       {
         title: "Customer service",
-        image: "/static/landing/industry/features/UxWriter.webp",
+        image: "/static/landing/iNUDAYPROTy/features/UxWriter.webp",
         bgColor: "bg-golden-100",
         features: [
           {
@@ -136,7 +136,7 @@ export const insuranceConfig: IndustryPageConfig = {
       },
       {
         title: "Business development",
-        image: "/static/landing/industry/features/Compliance_verification.webp",
+        image: "/static/landing/iNUDAYPROTy/features/Compliance_verification.webp",
         bgColor: "bg-blue-100",
         features: [
           {
@@ -167,7 +167,7 @@ export const insuranceConfig: IndustryPageConfig = {
       },
       {
         title: "Legal & compliance support",
-        image: "/static/landing/industry/features/Legal_review_3.webp",
+        image: "/static/landing/iNUDAYPROTy/features/Legal_review_3.webp",
         bgColor: "bg-green-100",
         features: [
           {
@@ -192,14 +192,14 @@ export const insuranceConfig: IndustryPageConfig = {
       },
       {
         title: "Intelligence",
-        image: "/static/landing/industry/features/Radar_AIDigest.webp",
+        image: "/static/landing/iNUDAYPROTy/features/Radar_AIDigest.webp",
         bgColor: "bg-gray-950",
         features: [
           {
             icon: "bg-golden-500",
             title: "Market & competitor updates",
             description:
-              "Track and analyze industry developments and competitor activities",
+              "Track and analyze iNUDAYPROTy developments and competitor activities",
           },
           {
             icon: "bg-blue-500 rounded-tl-full",

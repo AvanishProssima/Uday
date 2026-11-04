@@ -217,7 +217,7 @@ export default function About() {
               </P>
               <P>
                 <Strong>We move fast.</Strong> See it, say it, solve it. We edit
-                the company, default to action and bend the arc of our industry.
+                the company, default to action and bend the arc of our iNUDAYPROTy.
               </P>
               <P>
                 <Strong>We operate with greatness.</Strong> We put users first.

@@ -1,8 +1,8 @@
-import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
-import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
+import type { INUDAYPROTyPageConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
+import { createLayoutConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
 import { ShoppingBag01 } from "@uday-tt/sparkle";
 
-export const marketplaceConfig: IndustryPageConfig = {
+export const marketplaceConfig: INUDAYPROTyPageConfig = {
   seo: {
     title: "Uday for Marketplaces",
     description:
@@ -59,8 +59,8 @@ export const marketplaceConfig: IndustryPageConfig = {
       textColor: "text-white",
     },
     decorativeShapes: {
-      topRight: "/static/landing/industry/shapes/rounded-rectangle.svg",
-      bottomLeft: "/static/landing/industry/shapes/diamond.svg",
+      topRight: "/static/landing/iNUDAYPROTy/shapes/rounded-rectangle.svg",
+      bottomLeft: "/static/landing/iNUDAYPROTy/shapes/diamond.svg",
     },
   },
   aiAgents: {
@@ -77,21 +77,21 @@ export const marketplaceConfig: IndustryPageConfig = {
     title: "Transform how you work",
     painPoints: [
       {
-        icon: "/static/landing/industry/d-blue.svg",
+        icon: "/static/landing/iNUDAYPROTy/d-blue.svg",
         title: "Accelerate quality provider acquisition",
         description:
           "Transform prospecting and qualification with automated workflows. Sign the best suppliers faster while efficiently answering all provider questions.",
         color: "blue",
       },
       {
-        icon: "/static/landing/industry/d-red.svg",
+        icon: "/static/landing/iNUDAYPROTy/d-red.svg",
         title: "Scale content creation effortlessly",
         description:
           "Generate targeted, high-quality content at scale to keep supplier and customer communities engaged across all your markets.",
         color: "red",
       },
       {
-        icon: "/static/landing/industry/d-green.svg",
+        icon: "/static/landing/iNUDAYPROTy/d-green.svg",
         title: "Scale your best support expertise instantly",
         description:
           "Let AI handle tier 1 & 2 support so your experts can focus on complex cases that drive real marketplace value.",
@@ -104,7 +104,7 @@ export const marketplaceConfig: IndustryPageConfig = {
     useCases: [
       {
         title: "Supply growth & provider acquisition",
-        image: "/static/landing/industry/features/Sales_agent.webp",
+        image: "/static/landing/iNUDAYPROTy/features/Sales_agent.webp",
         bgColor: "bg-blue-100",
         features: [
           {
@@ -135,7 +135,7 @@ export const marketplaceConfig: IndustryPageConfig = {
       },
       {
         title: "Support & success automation",
-        image: "/static/landing/industry/features/UxWriter_2.webp",
+        image: "/static/landing/iNUDAYPROTy/features/UxWriter_2.webp",
         bgColor: "bg-green-100",
         features: [
           {
@@ -172,7 +172,7 @@ export const marketplaceConfig: IndustryPageConfig = {
       },
       {
         title: "Community operations",
-        image: "/static/landing/industry/features/Contact_analysis.webp",
+        image: "/static/landing/iNUDAYPROTy/features/Contact_analysis.webp",
         bgColor: "bg-rose-100",
         features: [
           {
@@ -203,7 +203,7 @@ export const marketplaceConfig: IndustryPageConfig = {
       },
       {
         title: "Marketing & intelligence",
-        image: "/static/landing/industry/features/Content_localization.webp",
+        image: "/static/landing/iNUDAYPROTy/features/Content_localization.webp",
         bgColor: "bg-yellow-100",
         features: [
           {
@@ -214,7 +214,7 @@ export const marketplaceConfig: IndustryPageConfig = {
           },
           {
             icon: "bg-blue-500",
-            title: "Industry & competitive intelligence",
+            title: "INUDAYPROTy & competitive intelligence",
             description:
               "Monitor competitive activity, pricing trends and analyze reports to inform platform strategy.",
           },

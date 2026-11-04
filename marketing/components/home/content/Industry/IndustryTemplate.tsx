@@ -20,7 +20,7 @@ import { LegacyButton as Button, Chip } from "@uday-tt/sparkle";
 import Link from "next/link";
 import type { ReactElement } from "react";
 
-import type { IndustryPageConfig, SectionType } from "./configs/utils";
+import type { INUDAYPROTyPageConfig, SectionType } from "./configs/utils";
 import { getEnabledSections } from "./configs/utils";
 
 const GRID_SECTION_CLASSES = classNames(
@@ -31,8 +31,8 @@ const GRID_SECTION_CLASSES = classNames(
   "2xl:col-start-1"
 );
 
-interface IndustryTemplateProps {
-  config: IndustryPageConfig;
+interface INUDAYPROTyTemplateProps {
+  config: INUDAYPROTyPageConfig;
   trackingPrefix?: string;
 }
 
@@ -41,7 +41,7 @@ const HeroSection = ({
   config,
   trackingPrefix,
 }: {
-  config: NonNullable<IndustryPageConfig["hero"]>;
+  config: NonNullable<INUDAYPROTyPageConfig["hero"]>;
   trackingPrefix?: string;
 }) => (
   <div className="container flex w-full flex-col px-6 pt-8 md:px-4 md:pt-24">
@@ -72,7 +72,7 @@ const HeroSection = ({
               label={config.ctaButtons.primary.label}
               className="w-full sm:w-auto"
               onClick={withTracking(
-                TRACKING_AREAS.INDUSTRY,
+                TRACKING_AREAS.INUDAYPROTY,
                 `${trackingPrefix ?? "default"}_hero_cta_primary`
               )}
             />
@@ -84,7 +84,7 @@ const HeroSection = ({
             href={config.ctaButtons.secondary.href}
             className="w-full sm:w-auto"
             onClick={withTracking(
-              TRACKING_AREAS.INDUSTRY,
+              TRACKING_AREAS.INUDAYPROTY,
               `${trackingPrefix ?? "default"}_hero_cta_secondary`
             )}
           />
@@ -185,7 +185,7 @@ const HeroSection = ({
 const AIAgentsSection = ({
   config,
 }: {
-  config: NonNullable<IndustryPageConfig["aiAgents"]>;
+  config: NonNullable<INUDAYPROTyPageConfig["aiAgents"]>;
 }) => (
   <div
     className={classNames(
@@ -214,7 +214,7 @@ const AIAgentsSection = ({
 const PainPointsSection = ({
   config,
 }: {
-  config: NonNullable<IndustryPageConfig["painPoints"]>;
+  config: NonNullable<INUDAYPROTyPageConfig["painPoints"]>;
 }) => (
   <div className="py-12 md:py-16">
     <div className="container mx-auto px-6">
@@ -247,7 +247,7 @@ const UseCaseBlock = ({
   useCase,
   imageFirst = true,
 }: {
-  useCase: NonNullable<IndustryPageConfig["udayInAction"]>["useCases"][0];
+  useCase: NonNullable<INUDAYPROTyPageConfig["udayInAction"]>["useCases"][0];
   imageFirst?: boolean;
 }) => (
   <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
@@ -315,7 +315,7 @@ const UseCaseBlock = ({
 const UdayInActionSection = ({
   config,
 }: {
-  config: NonNullable<IndustryPageConfig["udayInAction"]>;
+  config: NonNullable<INUDAYPROTyPageConfig["udayInAction"]>;
 }) => (
   <div className="py-12 md:py-16">
     <div className="container mx-auto px-6">
@@ -342,7 +342,7 @@ const UdayInActionSection = ({
 const ImpactMetricsSection = ({
   config,
 }: {
-  config: NonNullable<IndustryPageConfig["impactMetrics"]>;
+  config: NonNullable<INUDAYPROTyPageConfig["impactMetrics"]>;
 }) => (
   <div
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
@@ -382,7 +382,7 @@ const ImpactMetricsSection = ({
 const TestimonialSection = ({
   config,
 }: {
-  config: NonNullable<IndustryPageConfig["testimonial"]>;
+  config: NonNullable<INUDAYPROTyPageConfig["testimonial"]>;
 }) => (
   <div
     className={classNames(
@@ -438,11 +438,11 @@ const TestimonialSection = ({
   </div>
 );
 
-// Main Industry Template Component
-export default function IndustryTemplate({
+// Main INUDAYPROTy Template Component
+export default function INUDAYPROTyTemplate({
   config,
   trackingPrefix,
-}: IndustryTemplateProps) {
+}: INUDAYPROTyTemplateProps) {
   const router = useAppRouter();
 
   // Get the list of enabled sections in the specified order
@@ -563,7 +563,7 @@ export default function IndustryTemplate({
   );
 }
 
-IndustryTemplate.getLayout = (
+INUDAYPROTyTemplate.getLayout = (
   page: ReactElement,
   pageProps: LandingLayoutProps
 ) => {

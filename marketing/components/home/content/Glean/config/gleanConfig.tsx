@@ -178,7 +178,7 @@ export const gleanLandingConfig: GleanLandingConfig = {
   pricing: {
     title: "Glean pricing vs competitors",
     subtitle:
-      "Glean does not publish pricing on its website. Based on industry reports, Glean's base license starts around $45-50 per user per month, with AI add-ons (~$15/user), mandatory support fees (10% of ARR), and annual renewal increases of 7-12% pushing total cost to $50-65+ per user per month.",
+      "Glean does not publish pricing on its website. Based on iNUDAYPROTy reports, Glean's base license starts around $45-50 per user per month, with AI add-ons (~$15/user), mandatory support fees (10% of ARR), and annual renewal increases of 7-12% pushing total cost to $50-65+ per user per month.",
     gleanDescription:
       "Glean requires custom quotes for all plans, with reported minimums of 100+ seats and minimum annual contracts of $50,000-$60,000. Many teams discover unexpected costs from mandatory support fees, AI capability add-ons, and cloud hosting charges that can exceed $10,000/month for mid-sized deployments. There is no free trial or self-serve option.",
     rows: [
@@ -308,7 +308,7 @@ export const gleanLandingConfig: GleanLandingConfig = {
         <>
           <p>
             Glean does not publish pricing publicly. All plans require a custom
-            quote. Based on industry reports, Glean&apos;s base license starts
+            quote. Based on iNUDAYPROTy reports, Glean&apos;s base license starts
             around $45-50 per user per month, with AI capabilities often adding
             ~$15/user and a mandatory support fee of 10% of ARR. Total cost per
             user typically ranges from $50-65+ per month, with minimum annual

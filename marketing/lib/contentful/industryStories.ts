@@ -1,4 +1,4 @@
-import type { CustomerStoriesSectionConfig } from "@marketing/components/home/content/Industry/configs/utils";
+import type { CustomerStoriesSectionConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
 import {
   CONTENTFUL_REVALIDATE_SECONDS,
   getAllCustomerStories,
@@ -7,9 +7,9 @@ import type { CustomerStorySummary } from "@marketing/lib/contentful/types";
 import logger from "@marketing/logger/logger";
 
 /**
- * Maps industry page identifiers to Contentful industry values
+ * Maps iNUDAYPROTy page identifiers to Contentful iNUDAYPROTy values
  */
-const INDUSTRY_MAPPING: Record<string, string[]> = {
+const INUDAYPROTY_MAPPING: Record<string, string[]> = {
   "b2b-saas": ["B2B SaaS"],
   consulting: ["Consulting"],
   "retail-ecommerce": ["Retail & E-commerce"],
@@ -17,7 +17,7 @@ const INDUSTRY_MAPPING: Record<string, string[]> = {
   media: ["Media"],
   insurance: ["Insurance"],
   "investment-firms": ["Investment Firms"],
-  "industrial-manufacturing": ["Industrial & Manufacturing"],
+  "iNUDAYPROTial-manufacturing": ["INUDAYPROTial & Manufacturing"],
   "financial-services": ["Financial Services"],
   "energy-utilities": ["Energy & Utilities"],
 };
@@ -34,30 +34,30 @@ function hasHeroImage(
 }
 
 /**
- * Fetches customer stories for a given industry and maps them to the format
+ * Fetches customer stories for a given iNUDAYPROTy and maps them to the format
  * expected by CustomerStoriesSection
  */
-export async function getCustomerStoriesForIndustry(
-  industryKey: string
+export async function getCustomerStoriesForINUDAYPROTy(
+  iNUDAYPROTyKey: string
 ): Promise<CustomerStoriesSectionConfig | null> {
-  const industries = INDUSTRY_MAPPING[industryKey];
+  const iNUDAYPROTies = INUDAYPROTY_MAPPING[iNUDAYPROTyKey];
 
-  if (!industries || industries.length === 0) {
+  if (!iNUDAYPROTies || iNUDAYPROTies.length === 0) {
     logger.warn(
-      { industryKey },
-      `No industry mapping found for industry key: ${industryKey}`
+      { iNUDAYPROTyKey },
+      `No iNUDAYPROTy mapping found for iNUDAYPROTy key: ${iNUDAYPROTyKey}`
     );
     return null;
   }
 
   const storiesResult = await getAllCustomerStories("", {
-    industries,
+    iNUDAYPROTies,
   });
 
   if (storiesResult.isErr()) {
     logger.error(
-      { error: storiesResult.error, industryKey },
-      `Error fetching customer stories from Contentful for ${industryKey} page`
+      { error: storiesResult.error, iNUDAYPROTyKey },
+      `Error fetching customer stories from Contentful for ${iNUDAYPROTyKey} page`
     );
     return null;
   }

@@ -31,8 +31,8 @@ Datadog / WorkOS / GitHub logs for foreign use.
 ## Step 1 — populate secrets (DUAL-WRITE), BEFORE terraform
 
 `infra/aws/scripts/populate_d2_secrets.sh` now emits BOTH key generations:
-every `UDAY_*` key plus its pre-rebrand `DUST_*` alias, and the legacy DSN
-aliases point at `/dust_*` dbnames. Run it (`--dry-run` first) BEFORE the
+every `UDAY_*` key plus its pre-rebrand `UDAY_*` alias, and the legacy DSN
+aliases point at `/uday_*` dbnames. Run it (`--dry-run` first) BEFORE the
 terraform apply: from this moment, BOTH the running pre-rebrand task defs and
 the post-apply rebranded task defs resolve their secrets, no matter what
 recycles when. (The dual-write block is dated in the script; step 9 removes
@@ -49,11 +49,11 @@ DSN values (already safe: dual-write covers both generations).
 Scale ECS services to zero, then catalog-only renames (near-instant):
 
 ```sql
-ALTER DATABASE dust_front RENAME TO uday_front;
-ALTER DATABASE dust_api RENAME TO uday_api;
-ALTER DATABASE dust_oauth RENAME TO uday_oauth;
-ALTER DATABASE dust_connectors RENAME TO uday_connectors;
-ALTER DATABASE dust_databases_store RENAME TO uday_databases_store;
+ALTER DATABASE uday_front RENAME TO uday_front;
+ALTER DATABASE uday_api RENAME TO uday_api;
+ALTER DATABASE uday_oauth RENAME TO uday_oauth;
+ALTER DATABASE uday_connectors RENAME TO uday_connectors;
+ALTER DATABASE uday_databases_store RENAME TO uday_databases_store;
 ```
 
 Keep services down until step 5's gate begins (they would crash-loop on the
@@ -77,19 +77,19 @@ front-migrate against the dual-written secret, so misordering fails loudly.
 ## Step 6 — connectors drain, then post-deploy migrations
 
 In-flight connector sync workflows started by pre-rebrand code reference the
-old table/column names (`dust_project_*`, `dustFileId`, …). Before the
+old table/column names (`uday_project_*`, `udayFileId`, …). Before the
 post-deploy migrations apply (front-migrate/connectors-migrate run them),
 drain: wait for the connectors Temporal queues to empty (or scale
 connectors-workers to 0 briefly). Then let the gate's migrate steps apply
 `20261023000000_rename_rebrand_legacy_identifiers.sql` (front + connectors) —
-guarded catalog-only renames plus the `dust_project`→`uday_project` provider
+guarded catalog-only renames plus the `uday_project`→`uday_project` provider
 value updates. ⚠️ These migrations are loaded guns on ANY deploy of this
 image: never let a routine deploy of this branch happen outside this runbook.
 
 ## Step 7 — data backfills
 
 ```
-npx tsx scripts/backfill_uday_wire_types.ts --execute   # contentType vnd.dust→vnd.uday
+npx tsx scripts/backfill_uday_wire_types.ts --execute   # contentType vnd.uday→vnd.uday
 npx tsx scripts/backfill_uday_identity.ts --execute     # persisted avatar URLs
 ```
 
@@ -104,12 +104,12 @@ chat round-trip, one connector sync cycle.
 
 1. Re-run populate WITHOUT `add_legacy_aliases` (delete the function + the
    audit's exception for this file in the same commit) — secret payloads drop
-   the `DUST_*` aliases and legacy DSNs.
-2. Delete the old `dust/*` ECR repos.
+   the `UDAY_*` aliases and legacy DSNs.
+2. Delete the old `uday/*` ECR repos.
 3. Delete the `.env.bak-pre-uday`-class local files (they hold live values).
 4. Refresh `AGENTS.md` runbooks (they name pre-rebrand resources).
 5. Optional operator calls: untrack `.scratch/`, drop the redundant DSML
-   stash, decide on `/home/dust` hostname-level naming.
+   stash, decide on `/home/uday` hostname-level naming.
 
 ## Rollback
 

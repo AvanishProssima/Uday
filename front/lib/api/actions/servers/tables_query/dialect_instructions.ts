@@ -149,7 +149,7 @@ You must follow this specific custom format:
     "condition": "AND",
     "filters": [
       // Simple condition (string values are automatically quoted in the resulting SOQL)
-      {"field": "Industry", "operator": "=", "value": "Technology"},
+      {"field": "INUDAYPROTy", "operator": "=", "value": "Technology"},
       
       // Supported operators: =, !=, >, <, >=, <=, IN, NOT IN, LIKE, NOT LIKE
       {"field": "AnnualRevenue", "operator": ">", "value": 1000000},
@@ -201,7 +201,7 @@ You must follow this specific custom format:
     "relationship": "Account",
     "fields": [
       "Name", 
-      "Industry",
+      "INUDAYPROTy",
       // Functions MUST NEVER be used in parent fields
     ]
   }],
@@ -233,7 +233,7 @@ You must follow this specific custom format:
   // Example: If you SELECT Id, Name, COUNT(Opportunities), you must GROUP BY Id, Name
   // Can be simple array or advanced (ROLLUP/CUBE)
   "groupBy": [
-    "Industry", 
+    "INUDAYPROTy", 
     "Type",
     // Functions can be used in GROUP BY, including nested functions
     {"function": "CALENDAR_MONTH", "arguments": ["CloseDate"]},
@@ -245,7 +245,7 @@ You must follow this specific custom format:
   // OR advanced grouping:
   // "groupBy": {
   //   "type": "CUBE", // or "ROLLUP"
-  //   "fields": ["Industry", "Type"]
+  //   "fields": ["INUDAYPROTy", "Type"]
   // },
   
   // Optional: Filter aggregate results

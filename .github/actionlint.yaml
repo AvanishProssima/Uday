@@ -5,7 +5,7 @@
 # self-hosted runner labels so `actionlint` (lint-github-actions.yml, run
 # from the repo root) does not fail every PR with an unknown-label error on
 # `runs-on: [self-hosted, wsl2]` (selfhosted-runner-probe.yml — the $0-CI
-# validation leg). `wsl2-node` is runner agent 2 (wsl2-dust-2): container-free
+# validation leg). `wsl2-node` is runner agent 2 (wsl2-uday-2): container-free
 # jobs only — the postgres/redis test suites stay exclusive to `wsl2` so two
 # concurrent agents can never collide on the CI service ports.
 self-hosted-runner:

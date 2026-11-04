@@ -29,7 +29,7 @@ issues for the three gaps D2 deliberately does not fix.
   comment with the evidence (close per the refs/manual rule — operator call).
 - **Follow-up GitHub issues (filed here, not fixed in D2):**
   1. core S3 port: `GoogleCloudStorageDatabasesStore` (tables), `gcs_background.rs`
-     (DUST_TABLE_UPDATES_BUCKET — not even created in C6), `file_storage_document.rs`
+     (UDAY_TABLE_UPDATES_BUCKET — not even created in C6), `file_storage_document.rs`
      (data-source document content) are GCS-only Rust — tables + those doc paths stay
      broken on AWS until ported.
   2. core Redis TLS: `redis = {0.24, features=["tokio-comp"]}` has no TLS — core cannot

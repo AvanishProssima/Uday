@@ -212,7 +212,7 @@ export async function renderConversationForModel(
     tokensMargin: TOKENS_MARGIN,
     messageCount: messages.length,
     interactionCount: interactions.length,
-    pokeUrl: `https://poke.dust.tt/${conversation.owner.sId}/conversation/${conversation.sId}`,
+    pokeUrl: `https://uday.prossimatech.com/${conversation.owner.sId}/conversation/${conversation.sId}`,
   };
 
   const pruneRes = pruneConversationToBudget(interactions, {

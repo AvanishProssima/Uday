@@ -31,7 +31,7 @@ export const TRACKING_AREAS = {
   AUTH: "auth",
   NAVIGATION: "navigation",
   SOLUTIONS: "solutions",
-  INDUSTRY: "industry",
+  INUDAYPROTY: "iNUDAYPROTy",
   CONTACT: "contact",
   COMPETITIVE: "competitive",
 

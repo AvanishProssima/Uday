@@ -44,14 +44,14 @@ interface DocumentationResource {
 // Data
 const SUPPORT_OPTIONS: SupportOption[] = [
   {
-    icon: "/static/landing/industry/d-blue.svg",
+    icon: "/static/landing/iNUDAYPROTy/d-blue.svg",
     title: "Already have an account?",
     description:
       "Ask the @help agent for instant answers to basic questions about using Uday.",
     color: "blue",
   },
   {
-    icon: "/static/landing/industry/d-red.svg",
+    icon: "/static/landing/iNUDAYPROTy/d-red.svg",
     title: "Email Support",
     description: "We respond to all requests. No signup required.",
     button: {
@@ -61,7 +61,7 @@ const SUPPORT_OPTIONS: SupportOption[] = [
     color: "red",
   },
   {
-    icon: "/static/landing/industry/d-green.svg",
+    icon: "/static/landing/iNUDAYPROTy/d-green.svg",
     title: "Community",
     description: "Connect with other Uday users and get help from our team.",
     button: {

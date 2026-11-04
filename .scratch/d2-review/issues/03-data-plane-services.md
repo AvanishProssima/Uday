@@ -15,7 +15,7 @@ connectors' public webhook ingress per the D1-4 decision recorded on #13.
   documents the post-redeploy refresh — the rotation-Lambda hazard is called out).
 - **Task definitions** (all: `requires_compatibilities=["FARGATE"]`, `awsvpc`,
   `runtime_platform` LINUX/**X86_64** — the ECR images are linux/amd64-only, unlike C5's
-  arm64 temporal; image `<acct>.dkr.ecr.ap-southeast-2.amazonaws.com/dust/<component>:latest`
+  arm64 temporal; image `<acct>.dkr.ecr.ap-southeast-2.amazonaws.com/uday/<component>:latest`
   — `latest` is mutable-by-design since #85, deploys = force-new-deployment; F2 owns
   pinning):
   - **core** (1024/2048): env from outputs — ELASTICSEARCH_URL/USERNAME, QDRANT_CLUSTER_0_URL;
@@ -29,7 +29,7 @@ connectors' public webhook ingress per the D1-4 decision recorded on #13.
     (OAUTH_ENCRYPTION_KEY, OAUTH_DATABASE_URI, REDIS_URI, provider secrets). Port 3006,
     health `GET /`.
   - **connectors** (1024/2048): NODE_ENV=production, STORAGE_BACKEND=s3, AWS_REGION, the
-    2 D0 bucket env vars from `connectors_bucket_env_vars`, DUST_FRONT_API/OAUTH_API via
+    2 D0 bucket env vars from `connectors_bucket_env_vars`, UDAY_FRONT_API/OAUTH_API via
     Cloud Map names, CONNECTORS_PUBLIC_URL via the new TG host name, TEMPORAL_ADDRESS
     (tfvars var) + TEMPORAL_MTLS=off + both namespace vars = `default`; task role from 01.
     Port 3002 (hardcoded by the image's npm start), health `GET /` (NOT /healthz —

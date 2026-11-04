@@ -864,7 +864,7 @@ function EnterpriseGradeSection() {
         <div className="rounded-2xl bg-gray-50 p-8">
           <div className="mb-4 flex h-12 w-12 items-center justify-center">
             <img
-              src="/static/landing/industry/d-blue.svg"
+              src="/static/landing/iNUDAYPROTy/d-blue.svg"
               alt=""
               className="h-full w-full object-contain"
             />
@@ -904,7 +904,7 @@ function EnterpriseGradeSection() {
         <div className="rounded-2xl bg-pink-50 p-8">
           <div className="mb-4 flex h-12 w-12 items-center justify-center">
             <img
-              src="/static/landing/industry/d-red.svg"
+              src="/static/landing/iNUDAYPROTy/d-red.svg"
               alt=""
               className="h-full w-full object-contain"
             />
@@ -933,7 +933,7 @@ function EnterpriseGradeSection() {
         <div className="rounded-2xl bg-gray-50 p-8">
           <div className="mb-4 flex h-12 w-12 items-center justify-center">
             <img
-              src="/static/landing/industry/d-red.svg"
+              src="/static/landing/iNUDAYPROTy/d-red.svg"
               alt=""
               className="h-full w-full object-contain"
             />
@@ -954,7 +954,7 @@ function EnterpriseGradeSection() {
         <div className="rounded-2xl bg-green-50 p-8">
           <div className="mb-4 flex h-12 w-12 items-center justify-center">
             <img
-              src="/static/landing/industry/d-green.svg"
+              src="/static/landing/iNUDAYPROTy/d-green.svg"
               alt=""
               className="h-full w-full object-contain"
             />

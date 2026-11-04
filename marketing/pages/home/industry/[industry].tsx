@@ -1,25 +1,25 @@
-import { b2bSaasConfig } from "@marketing/components/home/content/Industry/configs/b2bSaasConfig";
-import { consultingConfig } from "@marketing/components/home/content/Industry/configs/consultingConfig";
-import { energyConfig } from "@marketing/components/home/content/Industry/configs/energyConfig";
-import { financialServicesConfig } from "@marketing/components/home/content/Industry/configs/financialServicesConfig";
-import { industrialFirmsConfig } from "@marketing/components/home/content/Industry/configs/industrialFirmsConfig";
-import { insuranceConfig } from "@marketing/components/home/content/Industry/configs/insuranceConfig";
-import { investmentConfig } from "@marketing/components/home/content/Industry/configs/investmentConfig";
-import { marketplaceConfig } from "@marketing/components/home/content/Industry/configs/marketplaceConfig";
-import { mediaConfig } from "@marketing/components/home/content/Industry/configs/mediaConfig";
-import { retailEcommerceConfig } from "@marketing/components/home/content/Industry/configs/retailEcommerceConfig";
-import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
-import IndustryTemplate from "@marketing/components/home/content/Industry/IndustryTemplate";
+import { b2bSaasConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/b2bSaasConfig";
+import { consultingConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/consultingConfig";
+import { energyConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/energyConfig";
+import { financialServicesConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/financialServicesConfig";
+import { iNUDAYPROTialFirmsConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/iNUDAYPROTialFirmsConfig";
+import { insuranceConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/insuranceConfig";
+import { investmentConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/investmentConfig";
+import { marketplaceConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/marketplaceConfig";
+import { mediaConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/mediaConfig";
+import { retailEcommerceConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/retailEcommerceConfig";
+import type { INUDAYPROTyPageConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
+import INUDAYPROTyTemplate from "@marketing/components/home/content/INUDAYPROTy/INUDAYPROTyTemplate";
 import type { LandingLayoutProps } from "@marketing/components/home/LandingLayout";
 import {
   CONTENTFUL_REVALIDATE_SECONDS,
-  getCustomerStoriesForIndustry,
-} from "@marketing/lib/contentful/industryStories";
+  getCustomerStoriesForINUDAYPROTy,
+} from "@marketing/lib/contentful/iNUDAYPROTyStories";
 import { isString } from "@marketing/types/shared/utils/general";
 import type { GetStaticPaths, GetStaticProps } from "next";
 import type { ReactElement } from "react";
 
-const INDUSTRY_PAGE_MAP = {
+const INUDAYPROTY_PAGE_MAP = {
   "b2b-saas": {
     config: b2bSaasConfig,
     trackingPrefix: "b2b",
@@ -36,8 +36,8 @@ const INDUSTRY_PAGE_MAP = {
     config: financialServicesConfig,
     trackingPrefix: "financial",
   },
-  "industrial-manufacturing": {
-    config: industrialFirmsConfig,
+  "iNUDAYPROTial-manufacturing": {
+    config: iNUDAYPROTialFirmsConfig,
     trackingPrefix: "manufacturing",
   },
   insurance: {
@@ -62,21 +62,21 @@ const INDUSTRY_PAGE_MAP = {
   },
 } as const satisfies Record<
   string,
-  { config: IndustryPageConfig; trackingPrefix: string }
+  { config: INUDAYPROTyPageConfig; trackingPrefix: string }
 >;
 
-type IndustryKey = keyof typeof INDUSTRY_PAGE_MAP;
+type INUDAYPROTyKey = keyof typeof INUDAYPROTY_PAGE_MAP;
 
-function isIndustryKey(value: string): value is IndustryKey {
-  return value in INDUSTRY_PAGE_MAP;
+function isINUDAYPROTyKey(value: string): value is INUDAYPROTyKey {
+  return value in INUDAYPROTY_PAGE_MAP;
 }
 
-interface IndustryDynamicPageProps {
+interface INUDAYPROTyDynamicPageProps {
   gtmTrackingId: string | null;
   customerStories: Awaited<
-    ReturnType<typeof getCustomerStoriesForIndustry>
+    ReturnType<typeof getCustomerStoriesForINUDAYPROTy>
   > | null;
-  industryKey: IndustryKey;
+  iNUDAYPROTyKey: INUDAYPROTyKey;
 }
 
 export const getStaticPaths: GetStaticPaths = async () => {
@@ -88,45 +88,45 @@ export const getStaticPaths: GetStaticPaths = async () => {
   };
 };
 
-export const getStaticProps: GetStaticProps<IndustryDynamicPageProps> = async ({
+export const getStaticProps: GetStaticProps<INUDAYPROTyDynamicPageProps> = async ({
   params,
 }) => {
-  const industryParam = params?.industry;
+  const iNUDAYPROTyParam = params?.iNUDAYPROTy;
 
-  if (!isString(industryParam) || !isIndustryKey(industryParam)) {
+  if (!isString(iNUDAYPROTyParam) || !isINUDAYPROTyKey(iNUDAYPROTyParam)) {
     return { notFound: true };
   }
 
-  const customerStories = await getCustomerStoriesForIndustry(industryParam);
+  const customerStories = await getCustomerStoriesForINUDAYPROTy(iNUDAYPROTyParam);
 
   return {
     props: {
       gtmTrackingId: process.env.NEXT_PUBLIC_GTM_TRACKING_ID ?? null,
       customerStories,
-      industryKey: industryParam,
+      iNUDAYPROTyKey: iNUDAYPROTyParam,
     },
     revalidate: CONTENTFUL_REVALIDATE_SECONDS,
   };
 };
 
 // biome-ignore lint/plugin/nextjsPageComponentNaming: pre-existing
-export default function IndustryDynamicPage({
+export default function INUDAYPROTyDynamicPage({
   customerStories,
-  industryKey,
-}: IndustryDynamicPageProps) {
-  const { config: baseConfig, trackingPrefix } = INDUSTRY_PAGE_MAP[industryKey];
+  iNUDAYPROTyKey,
+}: INUDAYPROTyDynamicPageProps) {
+  const { config: baseConfig, trackingPrefix } = INUDAYPROTY_PAGE_MAP[iNUDAYPROTyKey];
 
-  const config: IndustryPageConfig = {
+  const config: INUDAYPROTyPageConfig = {
     ...baseConfig,
     ...(customerStories && { customerStories }),
   };
 
-  return <IndustryTemplate config={config} trackingPrefix={trackingPrefix} />;
+  return <INUDAYPROTyTemplate config={config} trackingPrefix={trackingPrefix} />;
 }
 
-IndustryDynamicPage.getLayout = (
+INUDAYPROTyDynamicPage.getLayout = (
   page: ReactElement,
   pageProps: LandingLayoutProps
 ) => {
-  return IndustryTemplate.getLayout!(page, pageProps);
+  return INUDAYPROTyTemplate.getLayout!(page, pageProps);
 };

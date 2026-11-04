@@ -253,7 +253,7 @@ export function SecurityComplianceSection() {
         <div className="rounded-2xl bg-gray-50 p-6">
           <div className="mb-6 flex h-12 w-12 items-center justify-center">
             <img
-              src="/static/landing/industry/d-blue.svg"
+              src="/static/landing/iNUDAYPROTy/d-blue.svg"
               alt="Blue geometric shape"
               className="h-full w-full object-contain"
             />
@@ -267,7 +267,7 @@ export function SecurityComplianceSection() {
         <div className="rounded-2xl bg-gray-50 p-6">
           <div className="mb-6 flex h-12 w-12 items-center justify-center">
             <img
-              src="/static/landing/industry/d-red.svg"
+              src="/static/landing/iNUDAYPROTy/d-red.svg"
               alt="Red geometric shape"
               className="h-full w-full object-contain"
             />
@@ -281,7 +281,7 @@ export function SecurityComplianceSection() {
         <div className="rounded-2xl bg-gray-50 p-6">
           <div className="mb-6 flex h-12 w-12 items-center justify-center">
             <img
-              src="/static/landing/industry/d-green.svg"
+              src="/static/landing/iNUDAYPROTy/d-green.svg"
               alt="Green geometric shape"
               className="h-full w-full object-contain"
             />

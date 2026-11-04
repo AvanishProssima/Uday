@@ -1,8 +1,8 @@
-import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
-import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
+import type { INUDAYPROTyPageConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
+import { createLayoutConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
 import { BarChart01 } from "@uday-tt/sparkle";
 
-export const consultingConfig: IndustryPageConfig = {
+export const consultingConfig: INUDAYPROTyPageConfig = {
   seo: {
     title: "Uday for Consulting Firms",
     description:
@@ -56,8 +56,8 @@ export const consultingConfig: IndustryPageConfig = {
       textColor: "text-white",
     },
     decorativeShapes: {
-      topRight: "/static/landing/industry/shapes/rounded-rectangle.svg",
-      bottomLeft: "/static/landing/industry/shapes/diamond.svg",
+      topRight: "/static/landing/iNUDAYPROTy/shapes/rounded-rectangle.svg",
+      bottomLeft: "/static/landing/iNUDAYPROTy/shapes/diamond.svg",
     },
   },
   impactMetrics: {
@@ -89,7 +89,7 @@ export const consultingConfig: IndustryPageConfig = {
     useCases: [
       {
         title: "Commercial Support",
-        image: "/static/landing/industry/features/Sales_agent.webp",
+        image: "/static/landing/iNUDAYPROTy/features/Sales_agent.webp",
         bgColor: "bg-rose-100",
         features: [
           {
@@ -108,7 +108,7 @@ export const consultingConfig: IndustryPageConfig = {
             icon: "bg-blue-500 rounded-tr-full",
             title: "CXO Meeting Preparation & Follow-ups",
             description:
-              "Compile CXO-ready briefing packs with client + industry insights.",
+              "Compile CXO-ready briefing packs with client + iNUDAYPROTy insights.",
           },
           {
             icon: "bg-green-500 rounded-bl-full",
@@ -120,7 +120,7 @@ export const consultingConfig: IndustryPageConfig = {
       },
       {
         title: "Consulting Delivery Operations",
-        image: "/static/landing/industry/features/Search_assistant.webp",
+        image: "/static/landing/iNUDAYPROTy/features/Search_assistant.webp",
         bgColor: "bg-blue-100",
         features: [
           {
@@ -151,7 +151,7 @@ export const consultingConfig: IndustryPageConfig = {
       },
       {
         title: "Internal Operations & Compliance",
-        image: "/static/landing/industry/features/Doc_analysis_2.webp",
+        image: "/static/landing/iNUDAYPROTy/features/Doc_analysis_2.webp",
         bgColor: "bg-green-100",
         features: [
           {
@@ -182,7 +182,7 @@ export const consultingConfig: IndustryPageConfig = {
       },
       {
         title: "Marketing & Intelligence",
-        image: "/static/landing/industry/features/Social_post.webp",
+        image: "/static/landing/iNUDAYPROTy/features/Social_post.webp",
         bgColor: "bg-orange-100",
         features: [
           {
@@ -193,9 +193,9 @@ export const consultingConfig: IndustryPageConfig = {
           },
           {
             icon: "bg-sky-400",
-            title: "Industry Intelligence",
+            title: "INUDAYPROTy Intelligence",
             description:
-              "Develop industry radars and competitive landscape reports.",
+              "Develop iNUDAYPROTy radars and competitive landscape reports.",
           },
           {
             icon: "bg-red-500 rounded-br-full",

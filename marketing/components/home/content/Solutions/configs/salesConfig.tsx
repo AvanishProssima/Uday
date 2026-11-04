@@ -137,7 +137,7 @@ export const UseCases: UseCaseProps = {
     {
       title: "Engage and re-engage",
       content:
-        "Create targeted cold emails and automated meeting follow-ups using call transcripts, CRM data and industry insights.",
+        "Create targeted cold emails and automated meeting follow-ups using call transcripts, CRM data and iNUDAYPROTy insights.",
       images: ["/static/landing/sales/meetingSummary.png"],
     },
     {
@@ -254,7 +254,7 @@ export const salesFAQItems = [
         AI sales agents understand <strong>why</strong> tasks matter. When
         preparing for a call, they don't just pull random data. They:
         <ul>
-          <li>Analyze the prospect's industry</li>
+          <li>Analyze the prospect's iNUDAYPROTy</li>
           <li>Find similar deals you've won</li>
           <li>Grab relevant competitive info</li>
           <li>Build talking points that match how you sell</li>

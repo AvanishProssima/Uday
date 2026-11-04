@@ -61,7 +61,7 @@ export const getStaticProps: GetStaticProps<CustomerStoryPageProps> = async (
 
   const relatedStoriesResult = await getRelatedCustomerStories(
     slug,
-    story.industries,
+    story.iNUDAYPROTies,
     story.department,
     3,
     resolvedUrl
@@ -221,18 +221,18 @@ export default function CustomerStoryPage({
                     />
                   </div>
                 )}
-                {story.industries.length > 0 && (
+                {story.iNUDAYPROTies.length > 0 && (
                   <div>
                     <dt className="text-sm font-medium text-muted-foreground">
-                      {story.industries.length > 1 ? "Industries" : "Industry"}
+                      {story.iNUDAYPROTies.length > 1 ? "INUDAYPROTies" : "INUDAYPROTy"}
                     </dt>
                     <dd className="mt-2 flex flex-wrap gap-1">
-                      {story.industries.map((industry) => (
+                      {story.iNUDAYPROTies.map((iNUDAYPROTy) => (
                         <Link
-                          key={industry}
-                          href={`/customers?industry=${encodeURIComponent(industry)}`}
+                          key={iNUDAYPROTy}
+                          href={`/customers?iNUDAYPROTy=${encodeURIComponent(iNUDAYPROTy)}`}
                         >
-                          <Chip label={industry} size="xs" color="primary" />
+                          <Chip label={iNUDAYPROTy} size="xs" color="primary" />
                         </Link>
                       ))}
                     </dd>
@@ -437,10 +437,10 @@ export default function CustomerStoryPage({
                       </p>
                     )}
                     <div className="mt-auto flex flex-wrap gap-2">
-                      {relatedStory.industries.map((industry) => (
+                      {relatedStory.iNUDAYPROTies.map((iNUDAYPROTy) => (
                         <Chip
-                          key={industry}
-                          label={industry}
+                          key={iNUDAYPROTy}
+                          label={iNUDAYPROTy}
                           size="xs"
                           color="primary"
                         />

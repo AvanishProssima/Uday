@@ -10,7 +10,7 @@ a live inventory of the authoritative source (docker-compose pair) + migration o
 explicit owner-approved disposition. #10 stays open until evidence exists.
 
 ## Steps
-1. `docker start dust-qdrant_primary-1 dust-qdrant_secondary-1` (volumes intact;
+1. `docker start uday-qdrant_primary-1 uday-qdrant_secondary-1` (volumes intact;
    they were running until 2026-08-11).
 2. Capture: `GET /collections`, per-collection `GET /collections/{c}` (config)
    + `POST /collections/{c}/points/count {"exact":true}`, `GET /cluster`, `/readyz`.

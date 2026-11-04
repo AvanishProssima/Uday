@@ -1862,14 +1862,14 @@ locals {
       # reason). The front-migrate mirror below inherits it harmlessly
       # (migrations never call publicUrl()).
       { name = "S3_PUBLIC_BASE_URL", value = local.public_urls.assets },
-      # Fork migration (2026-11-02): getDustAPIConfig() defaults to the
-      # upstream SaaS constant PRODUCTION_DUST_API (https://dust.tt) when
-      # DUST_PROD_API is unset - every internal self-API caller (toolsets
-      # list/enable, skill lookups) authenticated against dust.tt with this
+      # Fork migration (2026-11-02): getUdayAPIConfig() defaults to the
+      # upstream SaaS constant PRODUCTION_UDAY_API (https://uday.prossimatech.com) when
+      # UDAY_PROD_API is unset - every internal self-API caller (toolsets
+      # list/enable, skill lookups) authenticated against uday.prossimatech.com with this
       # deployment's system key and drew 401 "API key provided is invalid or
       # disabled" on every call (live-pinned: the same system key + route
       # against THIS url returns 200). Point the self-API home.
-      { name = "DUST_PROD_API", value = local.public_urls.api },
+      { name = "UDAY_PROD_API", value = local.public_urls.api },
       # E6 FLIP (2026-09-30): DISABLE_SANDBOX_TOOLS=true was REMOVED here in
       # the same task-def apply + front roll that set EGRESS_PROXY_HOST
       # below - the code default (sandbox tools enabled) went live together

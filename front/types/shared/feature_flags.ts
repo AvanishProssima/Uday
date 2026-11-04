@@ -261,7 +261,7 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   prepaid_packs_razorpay: {
     description:
       "Enable Razorpay prepaid-pack purchases for this workspace (spec #333): the pack section shows, purchases create an INR payment link. Default OFF until Razorpay keys are live; doubles as the kill-switch.",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   plan_mode: {
     description:

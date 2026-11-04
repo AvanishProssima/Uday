@@ -18,10 +18,10 @@ S3 policies, and the 5 service log groups.
   REDIS_URI, REDIS_CACHE_URI (full `rediss://default:<token>@…` URIs — no app composes
   URIs from parts, so the URI itself is the secret),
   ELASTICSEARCH_PASSWORD, WORKOS_API_KEY, WORKOS_COOKIE_PASSWORD,
-  DUST_CONNECTORS_SECRET, DUST_CONNECTORS_WEBHOOKS_SECRET, E2B_API_KEY,
-  DUST_MANAGED_DEEPSEEK_API_KEY, DUST_MANAGED_LITELLM_API_KEY,
-  VIZ_JWT_SECRET, DUST_SANDBOX_JWT_SECRET, DUST_DEVELOPERS_SECRETS_SECRET,
-  DUST_MCP_SERVER_CREDENTIALS_SECRET, DUST_INVITE_TOKEN_SECRET.
+  UDAY_CONNECTORS_SECRET, UDAY_CONNECTORS_WEBHOOKS_SECRET, E2B_API_KEY,
+  UDAY_MANAGED_DEEPSEEK_API_KEY, UDAY_MANAGED_LITELLM_API_KEY,
+  VIZ_JWT_SECRET, UDAY_SANDBOX_JWT_SECRET, UDAY_DEVELOPERS_SECRETS_SECRET,
+  UDAY_MCP_SERVER_CREDENTIALS_SECRET, UDAY_INVITE_TOKEN_SECRET.
   Include-if-present (optional keys, never fatal): SENDGRID_API_KEY, STRIPE_SECRET_KEY,
   NOVU_SECRET_KEY.
 - `prossima-prod-secret-core`: CORE_DATABASE_URI, ELASTICSEARCH_PASSWORD,
@@ -30,7 +30,7 @@ S3 policies, and the 5 service log groups.
   plus every `OAUTH_*_SECRET` key found in `.env` (provider client secrets; lazy-unwrapped
   per provider — wiring them costs nothing and avoids a later panic).
 - `prossima-prod-secret-connectors`: CONNECTORS_DATABASE_URI, REDIS_URI, REDIS_CACHE_URI,
-  DUST_CONNECTORS_SECRET, DUST_CONNECTORS_WEBHOOKS_SECRET, FIRECRAWL_API_KEY.
+  UDAY_CONNECTORS_SECRET, UDAY_CONNECTORS_WEBHOOKS_SECRET, FIRECRAWL_API_KEY.
 
 DSNs connect as `prossima_app` (password from `.env.aws-prod-rds.local`). Do NOT use the
 RDS-managed master secret anywhere in D2: it rotates every 7 days while ECS resolves
@@ -49,7 +49,7 @@ or in terminal output.
 
 Roles follow the C5 shape (assume-role doc + inline policy; `execution_role_arn` uses
 `.arn` — never `.id`):
-- `*-front-task-execution`: ECR auth + pull on `dust/front-api` + `dust/front-workers`
+- `*-front-task-execution`: ECR auth + pull on `uday/front-api` + `uday/front-workers`
   only; logs on the 2 front log groups; GetSecretValue on the front secret only.
 - `*-core-task-execution` / `*-oauth-task-execution` / `*-connectors-task-execution`:
   same shape scoped to their one repo/log-group/secret.

@@ -13,6 +13,6 @@ canonical. Resolves review threads #46-1, #46-2, #46-3, #46-4.
 
 **Status:** in-progress
 
-- [ ] HISTORICAL banner + known-stale delta list at top of V2b: ① Phase B "dust-aws-infra" repo → ADR-001 in-monorepo `infra/aws`; ② "15 aliases / DeepSeek R1" → 11 aliases / `deepseek.v3.2`, B2 PASS; ③ RDS import/snapshot → C1 fresh-create Path A (merged #45); ④ E5 `aws s3 cp` alternative → banned (SEC3), direct-S3 design; ⑤ S3 suite "deferred" → verified 2026-08-11 (18 passed / 3 expected skips)
+- [ ] HISTORICAL banner + known-stale delta list at top of V2b: ① Phase B "uday-aws-infra" repo → ADR-001 in-monorepo `infra/aws`; ② "15 aliases / DeepSeek R1" → 11 aliases / `deepseek.v3.2`, B2 PASS; ③ RDS import/snapshot → C1 fresh-create Path A (merged #45); ④ E5 `aws s3 cp` alternative → banned (SEC3), direct-S3 design; ⑤ S3 suite "deferred" → verified 2026-08-11 (18 passed / 3 expected skips)
 - [ ] WORKFLOW.md: source-of-truth citations (header line 7 + §7 table line 176) re-pointed to tickets + Phase-C status
 - [ ] Reply + resolve threads #46-1..4 (stamp + delta list; cite the corrected justification)
