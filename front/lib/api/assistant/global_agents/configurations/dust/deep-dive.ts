@@ -536,14 +536,14 @@ export function _getDeepDiveGlobalAgent(
     actions.push(dataWarehousesAction);
   }
 
-  // Add run_agent to call dust-task
+  // Add run_agent to call uday-task
   if (runAgentMCPServerView) {
     actions.push({
       id: -1,
-      sId: GLOBAL_AGENTS_SID.DEEP_DIVE + "-run-agent-dust-task",
+      sId: GLOBAL_AGENTS_SID.DEEP_DIVE + "-run-agent-uday-task",
       type: "mcp_server_configuration",
       name: "sub_agent",
-      description: "Run the dust-task sub-agent for focused tasks.",
+      description: "Run the uday-task sub-agent for focused tasks.",
       mcpServerViewId: runAgentMCPServerView.sId,
       internalMCPServerId: runAgentMCPServerView.internalMCPServerId,
       dataSources: null,
@@ -558,11 +558,11 @@ export function _getDeepDiveGlobalAgent(
     });
     actions.push({
       id: -1,
-      sId: GLOBAL_AGENTS_SID.DEEP_DIVE + "-run-agent-dust-planning",
+      sId: GLOBAL_AGENTS_SID.DEEP_DIVE + "-run-agent-uday-planning",
       type: "mcp_server_configuration",
       name: "planning_agent",
       description:
-        "Run the dust-planning sub-agent for planning research tasks.",
+        "Run the uday-planning sub-agent for planning research tasks.",
       mcpServerViewId: runAgentMCPServerView.sId,
       internalMCPServerId: runAgentMCPServerView.internalMCPServerId,
       dataSources: null,
@@ -614,7 +614,7 @@ export function _getDustTaskGlobalAgent(
     featureFlags: WhitelistableFeature[];
   }
 ): AgentConfigurationType | null {
-  const name = "dust-task";
+  const name = "uday-task";
   const description = `Focused research sub-agent. Same data/web tools as ${DEEP_DIVE_NAME}, without Interactive Content or spawning sub-agents.`;
 
   const pictureUrl =
@@ -734,7 +734,7 @@ export function _getPlanningAgent(
     featureFlags: WhitelistableFeature[];
   }
 ): AgentConfigurationType | null {
-  const name = "dust-planning";
+  const name = "uday-planning";
   const description = "A agent that plans research tasks.";
 
   const pictureUrl =
@@ -796,7 +796,7 @@ export function _getPlanningAgent(
 }
 
 export function _getArchivedBrowserSummaryAgent(): AgentConfigurationType {
-  const name = "dust-browser-summary";
+  const name = "uday-browser-summary";
   const description = "A agent that summarizes web page content.";
 
   const pictureUrl =

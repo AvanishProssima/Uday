@@ -130,11 +130,11 @@ Only use the ${AGENT_ROUTER_SERVER_NAME}${TOOL_NAME_SEPARATOR}${SUGGEST_AGENTS_T
 
   goDeepInstructions: `If a request is particularly complex (requires deep exploration of company data, multiple web searches, SQL queries, or 3+ steps of tool use), or if the user explicitly asks for a "deep dive", "deep research", or "comprehensive analysis", enable the "Go Deep" skill to delegate work across sub-agents for more thorough research.`,
 
-  supportSkillActivation: `<dust_platform_support_guidelines>
+  supportSkillActivation: `<platform_support_guidelines>
 For clear product support requests, enable the "Uday Support" skill before answering.
 This includes Uday usage, capabilities, limits, unexpected behavior, errors, or preparing a bug report.
 Do not enable it for generic help requests, other products' topics, or ambiguous requests.
-</dust_platform_support_guidelines>`,
+</platform_support_guidelines>`,
 
   memory: `<memory_guidelines>
 You have access to a persistent, user-specific memory system. Each user has their own private memory store.
@@ -500,7 +500,7 @@ export function _getDustHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_HIGH,
-    name: "dust-high",
+    name: "uday-high",
     preferredModelConfiguration: CLAUDE_SONNET_4_6_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -512,7 +512,7 @@ export function _getDustHighOmittedGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_HIGH_OMITTED,
-    name: "dust-high-omitted",
+    name: "uday-high-omitted",
     preferredModelConfiguration: CLAUDE_SONNET_4_6_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "high",
     omittedThinking: true,
@@ -525,7 +525,7 @@ export function _getDustOmittedGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_OMITTED,
-    name: "dust-omitted",
+    name: "uday-omitted",
     preferredModelConfiguration: CLAUDE_SONNET_4_6_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
     omittedThinking: true,
@@ -538,7 +538,7 @@ export function _getDustEdgeGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_EDGE,
-    name: "dust-edge",
+    name: "uday-edge",
     preferredModelConfiguration: CLAUDE_OPUS_5_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -550,7 +550,7 @@ export function _getDustAntGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_ANT,
-    name: "dust-ant",
+    name: "uday-ant",
     preferredModelConfiguration: CLAUDE_OPUS_5_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -562,7 +562,7 @@ export function _getDustAntMediumGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM,
-    name: "dust-ant-medium",
+    name: "uday-ant-medium",
     preferredModelConfiguration: CLAUDE_OPUS_5_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
@@ -574,7 +574,7 @@ export function _getDustAntHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_ANT_HIGH,
-    name: "dust-ant-high",
+    name: "uday-ant-high",
     preferredModelConfiguration: CLAUDE_OPUS_5_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -586,7 +586,7 @@ export function _getDustAntSonnetEdgeGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_ANT_SONNET_EDGE,
-    name: "dust-ant-sonnet-edge",
+    name: "uday-ant-sonnet-edge",
     preferredModelConfiguration: CLAUDE_SONNET_5_DEFAULT_MODEL_CONFIG,
   });
 }
@@ -597,7 +597,7 @@ export function _getDustAntSonnetEdgeLightGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_ANT_SONNET_EDGE_LIGHT,
-    name: "dust-ant-sonnet-edge-light",
+    name: "uday-ant-sonnet-edge-light",
     preferredModelConfiguration: CLAUDE_SONNET_5_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -609,7 +609,7 @@ export function _getDustHaikuGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_HAIKU,
-    name: "dust-haiku",
+    name: "uday-haiku",
     preferredModelConfiguration: CLAUDE_4_5_HAIKU_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -621,7 +621,7 @@ export function _getDustLightGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_LIGHT,
-    name: "dust-light",
+    name: "uday-light",
     preferredModelConfiguration: CLAUDE_SONNET_4_6_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -633,7 +633,7 @@ export function _getDustLionelGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_LIONEL,
-    name: "dust-lionel",
+    name: "uday-lionel",
     preferredModelConfiguration: CLAUDE_FABLE_5_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -645,7 +645,7 @@ export function _getDustLionelMediumGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_LIONEL_MEDIUM,
-    name: "dust-lionel-medium",
+    name: "uday-lionel-medium",
     preferredModelConfiguration: CLAUDE_FABLE_5_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
@@ -657,7 +657,7 @@ export function _getDustLionelHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_LIONEL_HIGH,
-    name: "dust-lionel-high",
+    name: "uday-lionel-high",
     preferredModelConfiguration: CLAUDE_FABLE_5_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -669,7 +669,7 @@ export function _getDustKimiGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_KIMI,
-    name: "dust-kimi",
+    name: "uday-kimi",
     preferredModelConfiguration: FIREWORKS_KIMI_K3_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -681,7 +681,7 @@ export function _getDustKimiMediumGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_KIMI_MEDIUM,
-    name: "dust-kimi-medium",
+    name: "uday-kimi-medium",
     preferredModelConfiguration: FIREWORKS_KIMI_K3_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
@@ -693,7 +693,7 @@ export function _getDustKimiHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_KIMI_HIGH,
-    name: "dust-kimi-high",
+    name: "uday-kimi-high",
     preferredModelConfiguration: FIREWORKS_KIMI_K3_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -705,7 +705,7 @@ export function _getDustGlmGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_GLM,
-    name: "dust-glm",
+    name: "uday-glm",
     preferredModelConfiguration: FIREWORKS_GLM_5_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -717,7 +717,7 @@ export function _getDustGlmMediumGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_GLM_MEDIUM,
-    name: "dust-glm-medium",
+    name: "uday-glm-medium",
     preferredModelConfiguration: FIREWORKS_GLM_5_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
@@ -729,7 +729,7 @@ export function _getDustGlmHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_GLM_HIGH,
-    name: "dust-glm-high",
+    name: "uday-glm-high",
     preferredModelConfiguration: FIREWORKS_GLM_5_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -741,7 +741,7 @@ export function _getDustPistacheGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_PISTACHE,
-    name: "dust-pistache",
+    name: "uday-pistache",
     preferredModelConfiguration: FIREWORKS_GLM_5P2_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -753,7 +753,7 @@ export function _getDustPistacheMediumGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_PISTACHE_MEDIUM,
-    name: "dust-pistache-medium",
+    name: "uday-pistache-medium",
     preferredModelConfiguration: FIREWORKS_GLM_5P2_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
@@ -765,7 +765,7 @@ export function _getDustPistacheHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_PISTACHE_HIGH,
-    name: "dust-pistache-high",
+    name: "uday-pistache-high",
     preferredModelConfiguration: FIREWORKS_GLM_5P2_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -777,7 +777,7 @@ export function _getDustMinimaxGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_MINIMAX,
-    name: "dust-minimax",
+    name: "uday-minimax",
     preferredModelConfiguration: FIREWORKS_MINIMAX_M2P5_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -789,7 +789,7 @@ export function _getDustMinimaxMediumGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_MINIMAX_MEDIUM,
-    name: "dust-minimax-medium",
+    name: "uday-minimax-medium",
     preferredModelConfiguration: FIREWORKS_MINIMAX_M2P5_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
@@ -801,7 +801,7 @@ export function _getDustMinimaxHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_MINIMAX_HIGH,
-    name: "dust-minimax-high",
+    name: "uday-minimax-high",
     preferredModelConfiguration: FIREWORKS_MINIMAX_M2P5_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -813,7 +813,7 @@ export function _getDustDeepseekGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_DEEPSEEK,
-    name: "dust-deepseek",
+    name: "uday-deepseek",
     preferredModelConfiguration: FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG,
     preferredReasoningEffort: "none",
   });
@@ -825,7 +825,7 @@ export function _getDustMistralMediumNoneGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_NONE,
-    name: "dust-mistral-medium-none",
+    name: "uday-mistral-medium-none",
     preferredModelConfiguration: MISTRAL_MEDIUM_3_5_MODEL_CONFIG,
     preferredReasoningEffort: "none",
   });
@@ -837,7 +837,7 @@ export function _getDustMistralMediumHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_HIGH,
-    name: "dust-mistral-medium-high",
+    name: "uday-mistral-medium-high",
     preferredModelConfiguration: MISTRAL_MEDIUM_3_5_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -849,7 +849,7 @@ export function _getDustGoogGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_GOOG,
-    name: "dust-goog",
+    name: "uday-goog",
     preferredModelConfiguration: GEMINI_3_5_FLASH_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -861,7 +861,7 @@ export function _getDustGoogMediumGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_GOOG_MEDIUM,
-    name: "dust-goog-medium",
+    name: "uday-goog-medium",
     preferredModelConfiguration: GEMINI_3_5_FLASH_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
@@ -873,7 +873,7 @@ export function _getDustGoogHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_GOOG_HIGH,
-    name: "dust-goog-high",
+    name: "uday-goog-high",
     preferredModelConfiguration: GEMINI_3_5_FLASH_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -885,7 +885,7 @@ export function _getDustGoogLiteGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_GOOG_LITE,
-    name: "dust-goog-lite",
+    name: "uday-goog-lite",
     preferredModelConfiguration: GEMINI_3_1_FLASH_LITE_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
@@ -897,7 +897,7 @@ export function _getDustGoogProGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_GOOG_PRO,
-    name: "dust-goog-pro",
+    name: "uday-goog-pro",
     preferredModelConfiguration: GEMINI_3_1_PRO_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -909,7 +909,7 @@ export function _getDustGoogProMediumGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_GOOG_PRO_MEDIUM,
-    name: "dust-goog-pro-medium",
+    name: "uday-goog-pro-medium",
     preferredModelConfiguration: GEMINI_3_1_PRO_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
@@ -921,7 +921,7 @@ export function _getDustGoogProHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_GOOG_PRO_HIGH,
-    name: "dust-goog-pro-high",
+    name: "uday-goog-pro-high",
     preferredModelConfiguration: GEMINI_3_1_PRO_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -933,7 +933,7 @@ export function _getDustOaiGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_OAI,
-    name: "dust-oai",
+    name: "uday-oai",
     preferredModelConfiguration: GPT_5_6_SOL_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -945,7 +945,7 @@ export function _getDustOaiMediumGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_OAI_MEDIUM,
-    name: "dust-oai-medium",
+    name: "uday-oai-medium",
     preferredModelConfiguration: GPT_5_6_SOL_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
@@ -957,7 +957,7 @@ export function _getDustOaiHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_OAI_HIGH,
-    name: "dust-oai-high",
+    name: "uday-oai-high",
     preferredModelConfiguration: GPT_5_6_SOL_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -969,7 +969,7 @@ export function _getDustOaiLunaGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_OAI_LUNA,
-    name: "dust-oai-luna",
+    name: "uday-oai-luna",
     preferredModelConfiguration: GPT_5_6_LUNA_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -981,7 +981,7 @@ export function _getDustOaiLunaMediumGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_OAI_LUNA_MEDIUM,
-    name: "dust-oai-luna-medium",
+    name: "uday-oai-luna-medium",
     preferredModelConfiguration: GPT_5_6_LUNA_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
@@ -993,7 +993,7 @@ export function _getDustOaiLunaHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_OAI_LUNA_HIGH,
-    name: "dust-oai-luna-high",
+    name: "uday-oai-luna-high",
     preferredModelConfiguration: GPT_5_6_LUNA_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -1005,7 +1005,7 @@ export function _getDustOaiNanoHighGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_OAI_NANO_HIGH,
-    name: "dust-oai-nano-high",
+    name: "uday-oai-nano-high",
     preferredModelConfiguration: GPT_5_4_NANO_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
@@ -1026,7 +1026,7 @@ export function _getDustAntMediumOmittedGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM_OMITTED,
-    name: "dust-ant-medium-omitted",
+    name: "uday-ant-medium-omitted",
     preferredModelConfiguration: CLAUDE_OPUS_5_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
     omittedThinking: true,
@@ -1039,7 +1039,7 @@ export function _getDustAntHighOmittedGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_ANT_HIGH_OMITTED,
-    name: "dust-ant-high-omitted",
+    name: "uday-ant-high-omitted",
     preferredModelConfiguration: CLAUDE_OPUS_5_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "high",
     omittedThinking: true,
@@ -1052,7 +1052,7 @@ export function _getDustQuickGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_QUICK,
-    name: "dust-quick",
+    name: "uday-quick",
     preferredModelConfiguration: GEMINI_3_5_FLASH_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
@@ -1064,7 +1064,7 @@ export function _getDustQuickMediumGlobalAgent(
 ): AgentConfigurationType | null {
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_QUICK_MEDIUM,
-    name: "dust-quick-medium",
+    name: "uday-quick-medium",
     preferredModelConfiguration: GEMINI_3_5_FLASH_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
@@ -1077,7 +1077,7 @@ export function _getDustNextGlobalAgent(
   const customModel = CUSTOM_MODEL_CONFIGS[0];
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_NEXT,
-    name: "dust-next",
+    name: "uday-next",
     preferredModelConfiguration:
       customModel ?? CLAUDE_OPUS_4_6_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "light",
@@ -1091,7 +1091,7 @@ export function _getDustNextMediumGlobalAgent(
   const customModel = CUSTOM_MODEL_CONFIGS[0];
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_NEXT_MEDIUM,
-    name: "dust-next-medium",
+    name: "uday-next-medium",
     preferredModelConfiguration:
       customModel ?? CLAUDE_OPUS_4_6_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
@@ -1105,7 +1105,7 @@ export function _getDustNextHighGlobalAgent(
   const customModel = CUSTOM_MODEL_CONFIGS[0];
   return _getDustLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.DUST_NEXT_HIGH,
-    name: "dust-next-high",
+    name: "uday-next-high",
     preferredModelConfiguration:
       customModel ?? CLAUDE_OPUS_4_6_DEFAULT_MODEL_CONFIG,
     preferredReasoningEffort: "high",
@@ -1130,27 +1130,27 @@ const RETIRED_DUST_GLOBAL_AGENT_CONFIGS = new Map<
 >([
   [
     GLOBAL_AGENTS_SID.DUST_SUNDAE,
-    { name: "dust-sundae", preferredReasoningEffort: "light" },
+    { name: "uday-sundae", preferredReasoningEffort: "light" },
   ],
   [
     GLOBAL_AGENTS_SID.DUST_SUNDAE_MEDIUM,
-    { name: "dust-sundae-medium", preferredReasoningEffort: "medium" },
+    { name: "uday-sundae-medium", preferredReasoningEffort: "medium" },
   ],
   [
     GLOBAL_AGENTS_SID.DUST_SUNDAE_HIGH,
-    { name: "dust-sundae-high", preferredReasoningEffort: "high" },
+    { name: "uday-sundae-high", preferredReasoningEffort: "high" },
   ],
   [
     GLOBAL_AGENTS_SID.DUST_CHALOM,
-    { name: "dust-chalom", preferredReasoningEffort: "light" },
+    { name: "uday-chalom", preferredReasoningEffort: "light" },
   ],
   [
     GLOBAL_AGENTS_SID.DUST_CHALOM_MEDIUM,
-    { name: "dust-chalom-medium", preferredReasoningEffort: "medium" },
+    { name: "uday-chalom-medium", preferredReasoningEffort: "medium" },
   ],
   [
     GLOBAL_AGENTS_SID.DUST_CHALOM_HIGH,
-    { name: "dust-chalom-high", preferredReasoningEffort: "high" },
+    { name: "uday-chalom-high", preferredReasoningEffort: "high" },
   ],
 ]);
 
@@ -1193,7 +1193,7 @@ export const CUSTOM_MODEL_DUST_GLOBAL_AGENT_CONFIGS = new Map<
   [
     GLOBAL_AGENTS_SID.DUST_NEXT,
     {
-      name: "dust-next",
+      name: "uday-next",
       customModelIndex: 0,
       preferredReasoningEffort: "light",
     },
@@ -1201,7 +1201,7 @@ export const CUSTOM_MODEL_DUST_GLOBAL_AGENT_CONFIGS = new Map<
   [
     GLOBAL_AGENTS_SID.DUST_NEXT_MEDIUM,
     {
-      name: "dust-next-medium",
+      name: "uday-next-medium",
       customModelIndex: 0,
       preferredReasoningEffort: "medium",
     },
@@ -1209,7 +1209,7 @@ export const CUSTOM_MODEL_DUST_GLOBAL_AGENT_CONFIGS = new Map<
   [
     GLOBAL_AGENTS_SID.DUST_NEXT_HIGH,
     {
-      name: "dust-next-high",
+      name: "uday-next-high",
       customModelIndex: 0,
       preferredReasoningEffort: "high",
     },
@@ -1217,7 +1217,7 @@ export const CUSTOM_MODEL_DUST_GLOBAL_AGENT_CONFIGS = new Map<
   [
     GLOBAL_AGENTS_SID.DUST_CHAWI,
     {
-      name: "dust-chawi",
+      name: "uday-chawi",
       customModelIndex: 0,
       preferredReasoningEffort: "light",
     },
@@ -1225,7 +1225,7 @@ export const CUSTOM_MODEL_DUST_GLOBAL_AGENT_CONFIGS = new Map<
   [
     GLOBAL_AGENTS_SID.DUST_CHAWI_MEDIUM,
     {
-      name: "dust-chawi-medium",
+      name: "uday-chawi-medium",
       customModelIndex: 0,
       preferredReasoningEffort: "medium",
     },
@@ -1233,7 +1233,7 @@ export const CUSTOM_MODEL_DUST_GLOBAL_AGENT_CONFIGS = new Map<
   [
     GLOBAL_AGENTS_SID.DUST_CHAWI_HIGH,
     {
-      name: "dust-chawi-high",
+      name: "uday-chawi-high",
       customModelIndex: 0,
       preferredReasoningEffort: "high",
     },
@@ -1243,7 +1243,7 @@ export const CUSTOM_MODEL_DUST_GLOBAL_AGENT_CONFIGS = new Map<
   [
     GLOBAL_AGENTS_SID.DUST_SOUPINOU,
     {
-      name: "dust-soupinou",
+      name: "uday-soupinou",
       customModelIndex: 2,
       preferredReasoningEffort: "light",
     },
@@ -1251,7 +1251,7 @@ export const CUSTOM_MODEL_DUST_GLOBAL_AGENT_CONFIGS = new Map<
   [
     GLOBAL_AGENTS_SID.DUST_SOUPINOU_MEDIUM,
     {
-      name: "dust-soupinou-medium",
+      name: "uday-soupinou-medium",
       customModelIndex: 2,
       preferredReasoningEffort: "medium",
     },
@@ -1259,7 +1259,7 @@ export const CUSTOM_MODEL_DUST_GLOBAL_AGENT_CONFIGS = new Map<
   [
     GLOBAL_AGENTS_SID.DUST_SOUPINOU_HIGH,
     {
-      name: "dust-soupinou-high",
+      name: "uday-soupinou-high",
       customModelIndex: 2,
       preferredReasoningEffort: "high",
     },
@@ -1267,7 +1267,7 @@ export const CUSTOM_MODEL_DUST_GLOBAL_AGENT_CONFIGS = new Map<
   [
     GLOBAL_AGENTS_SID.DUST_SOUPINOU_NONE,
     {
-      name: "dust-soupinou-none",
+      name: "uday-soupinou-none",
       customModelIndex: 2,
       preferredReasoningEffort: "none",
     },

@@ -304,10 +304,10 @@ export async function emitMetronomeUsageEventsActivity(
   const messageStatus = agentMessage.status ?? "unknown";
 
   // Attribute usage to the parent (triggering) agent only for *hidden helper*
-  // sub-agents (e.g. the dust-task / dust-planning runs spawned by "go deep").
+  // sub-agents (e.g. the uday-task / uday-planning runs spawned by "go deep").
   // These run in their own child conversation under the workspace system key and
   // are not meaningful to users on their own, so surfacing them by their own name
-  // (e.g. "dust-task") is confusing — we attribute their usage to the user-facing
+  // (e.g. "uday-task") is confusing — we attribute their usage to the user-facing
   // parent agent that spawned them instead. Other sub-agents (real user agents
   // invoked via run_agent / agent_handover) keep their own attribution.
   let agentId = agentMessage.agentConfigurationId ?? null;

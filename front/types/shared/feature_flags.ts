@@ -45,7 +45,7 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   },
   dust_internal_global_agents: {
     description:
-      "Access to internal global agents (dust-edge, dust-quick, dust-oai, dust-goog, custom model agents and their variants)",
+      "Access to internal global agents (uday-edge, uday-quick, uday-oai, uday-goog, custom model agents and their variants)",
     stage: "dust_only",
   },
   dust_agent_gpt_5_6_luna_default: {
