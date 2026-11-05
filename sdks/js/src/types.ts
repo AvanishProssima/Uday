@@ -795,6 +795,7 @@ const WhitelistableFeaturesSchema = FlexibleEnumSchema<
   | "dust_agent_sonnet_5_default"
   | "dust_internal_global_agents"
   | "fireworks_new_model_feature"
+  | "z_ai_byok_feature"
   | "google_sheets_tool"
   | "group_permissions_shadow"
   | "http_client_tool"

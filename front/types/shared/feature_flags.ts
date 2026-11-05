@@ -84,6 +84,11 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
     description: "Access to Fireworks new model",
     stage: "on_demand",
   },
+  z_ai_byok_feature: {
+    description:
+      "Access to Z.ai coding-plan models (GLM-5.3 / GLM-5.3 Flash, BYOK). Enable on workspaces that have connected a Z.ai coding-plan API key and are on a BYOK plan.",
+    stage: "on_demand",
+  },
   dev_mcp_actions: {
     description: "MCP tools currently in development",
     stage: "dust_only",
