@@ -36,6 +36,7 @@ import {
   type LightWorkspaceType,
   resolveDefaultAgentId,
 } from "@app/types/user";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Archive,
   Avatar,
@@ -61,8 +62,7 @@ import {
   Upload01,
   Users01,
   XCircle,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -123,8 +123,8 @@ export function PodSettingsTab({
     useUnifiedAgentConfigurations({
       workspaceId: owner.sId,
     });
-  const dustAgent =
-    agentConfigurations.find((a) => a.sId === GLOBAL_AGENTS_SID.DUST) ?? null;
+  const udayAgent =
+    agentConfigurations.find((a) => a.sId === GLOBAL_AGENTS_SID.UDAY) ?? null;
   // When the pod has no default set, new conversations inherit the workspace
   // default agent, else then @Uday.
   const isInheritingWorkspaceDefault =
@@ -141,7 +141,7 @@ export function PodSettingsTab({
   const displayedDefaultAgent =
     (resolvedDefaultAgentId &&
       agentConfigurations.find((a) => a.sId === resolvedDefaultAgentId)) ||
-    dustAgent;
+    udayAgent;
   // The configured default may be an agent the current user can't access (e.g.
   // an unpublished agent). `agentConfigurations` only contains viewable agents,
   // so when the stored default is missing it falls back to @Uday for this user.
@@ -150,13 +150,13 @@ export function PodSettingsTab({
     !isAgentConfigurationsLoading &&
     !isPodMetadataLoading &&
     !!podMetadata?.defaultAgentId &&
-    podMetadata.defaultAgentId !== GLOBAL_AGENTS_SID.DUST &&
+    podMetadata.defaultAgentId !== GLOBAL_AGENTS_SID.UDAY &&
     !agentConfigurations.some((a) => a.sId === podMetadata.defaultAgentId);
   const saveDefaultAgent = useCallback(
     async (agentId: string | null) => {
       // Warn about the implications of using another default agentbefore switching.
       // Resetting back to @Uday needs no confirmation.
-      if (agentId && agentId !== GLOBAL_AGENTS_SID.DUST) {
+      if (agentId && agentId !== GLOBAL_AGENTS_SID.UDAY) {
         const confirmed = await confirm({
           title: "Warning",
           message:

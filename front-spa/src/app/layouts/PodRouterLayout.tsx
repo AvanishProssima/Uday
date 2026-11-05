@@ -1,5 +1,5 @@
-import { PodLayout } from "@dust-tt/front/components/pages/pod/PodLayout";
-import { useAuth, useWorkspace } from "@dust-tt/front/lib/auth/AuthContext";
+import { PodLayout } from "@uday-tt/front/components/pages/pod/PodLayout";
+import { useAuth, useWorkspace } from "@uday-tt/front/lib/auth/AuthContext";
 import { Outlet } from "react-router-dom";
 
 /**

@@ -1,22 +1,22 @@
 import { MINISTRAL33B_MODEL_CONFIG } from "@app/types/assistant/models/bedrock";
 
-export function WithDustMinistral33bConfig<
+export function WithUdayMinistral33bConfig<
   TBase extends abstract new (
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class DustMinistral33b extends Base {
+  abstract class UdayMinistral33b extends Base {
     static readonly displayName = "Ministral 3 3B";
     static readonly description =
       "Mistral's compact Ministral 3 model (128k context, image input). Served on AWS Bedrock.";
     static readonly byok = false;
 
     // Nest the legacy model config under a single `modelConfig` static (see
-    // `DustStreamEndpointConfiguration`) so consumers can retrieve the full
+    // `UdayStreamEndpointConfiguration`) so consumers can retrieve the full
     // `ModelConfigurationType` off the endpoint without spreading its fields
     // onto the class statics.
     static readonly modelConfig = MINISTRAL33B_MODEL_CONFIG;
   }
 
-  return DustMinistral33b;
+  return UdayMinistral33b;
 }

@@ -155,7 +155,8 @@ vi.mock("@app/lib/api/analytics/feedback_export", async () => ({
           createdAt: "2024-06-01 10:00:00",
           assistantId: "agent-1",
           assistantName: "TestAgent",
-          conversationUrl: "https://dust.tt/w/ws-1/conversation/conv-1",
+          conversationUrl:
+            "https://uday.prossimatech.com/w/ws-1/conversation/conv-1",
           userId: "user-1",
           userEmail: "alice@example.com",
           thumb: "up",
@@ -408,7 +409,8 @@ describe("GET /api/v1/w/[wId]/analytics/export", () => {
       createdAt: "2024-06-01 10:00:00",
       assistantId: "agent-1",
       assistantName: "TestAgent",
-      conversationUrl: "https://dust.tt/w/ws-1/conversation/conv-1",
+      conversationUrl:
+        "https://uday.prossimatech.com/w/ws-1/conversation/conv-1",
       userId: "user-1",
       userEmail: "alice@example.com",
       thumb: "up",

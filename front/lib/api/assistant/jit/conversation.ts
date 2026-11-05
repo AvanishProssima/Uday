@@ -49,10 +49,10 @@ export async function getConversationMCPServers(
       timeFrame: null,
       jsonSchema: null,
       secretName: null,
-      dustProject: null,
+      udayProject: null,
       additionalConfiguration: {},
       mcpServerViewId: mcpServerView.sId,
-      dustAppConfiguration: null,
+      udayAppConfiguration: null,
       internalMCPServerId:
         mcpServerView.serverType === "internal"
           ? mcpServerView.mcpServerId
@@ -94,10 +94,10 @@ export async function getConversationFilesServer(
     timeFrame: null,
     jsonSchema: null,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
     additionalConfiguration: {},
     mcpServerViewId: conversationFilesView.sId,
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     internalMCPServerId: conversationFilesView.mcpServerId,
   };
 }

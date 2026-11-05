@@ -1,5 +1,5 @@
 import type { ProvidersSelection } from "@app/types/provider_selection";
-import { SliderToggle } from "@dust-tt/sparkle";
+import { SliderToggle } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 interface AllProvidersToggleProps {

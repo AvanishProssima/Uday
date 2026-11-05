@@ -21,7 +21,7 @@ import {
   LinkWrapper,
   Spinner,
   TextArea,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React, { useMemo, useState } from "react";
 import { useController, useFormContext, useWatch } from "react-hook-form";
@@ -211,7 +211,7 @@ export function WebhookEditionFilters({
             <br />
             See documentation on{" "}
             <LinkWrapper
-              href="https://docs.dust.tt/docs/filter-webhooks-payload#/"
+              href="https://uday.prossimatech.com/docs/filter-webhooks-payload#/"
               target="_blank"
               rel="noreferrer"
               className="underline"

@@ -1,5 +1,5 @@
 import type { SkillWithoutInstructionsAndToolsType } from "@app/types/assistant/skill_configuration";
-import { Minimize01, UploadCloud02 } from "@dust-tt/sparkle";
+import { Minimize01, UploadCloud02 } from "@uday-tt/sparkle";
 import type React from "react";
 
 export type InputBarSlashCommandId =

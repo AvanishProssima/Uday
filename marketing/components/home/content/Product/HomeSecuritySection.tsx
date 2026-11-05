@@ -159,7 +159,7 @@ export function HomeSecuritySection() {
               className="max-w-[820px] leading-[1.6] text-muted-foreground"
             >
               Your operators build fast. Your data stays locked down.
-              Dust&apos;s dual-layer permission model separates what agents can
+              Uday&apos;s dual-layer permission model separates what agents can
               access from who can use them, with SCIM-synced groups, admin-gated
               overrides, and zero privilege escalation. Granular enough for your
               CISO, invisible to everyone else.
@@ -177,7 +177,7 @@ export function HomeSecuritySection() {
               </span>
             </span>
             <a
-              href="https://dust.tt/security"
+              href="https://uday.prossimatech.com/security"
               className="group inline-flex items-center gap-2 text-sm font-medium text-foreground transition-colors hover:text-blue-500"
             >
               Visit Trust Center

@@ -20,7 +20,7 @@ import {
   Eye,
   SearchInput,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 

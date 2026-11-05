@@ -5,7 +5,7 @@ import { useAuth, useWorkspace } from "@app/lib/auth/AuthContext";
 import { useRequiredPathParam } from "@app/lib/platform";
 import { useSpaceInfo } from "@app/lib/swr/spaces";
 import { isBuilder } from "@app/types/user";
-import { Spinner } from "@dust-tt/sparkle";
+import { Spinner } from "@uday-tt/sparkle";
 
 export function SpaceActionsPage() {
   const spaceId = useRequiredPathParam("spaceId");

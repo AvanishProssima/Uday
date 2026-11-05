@@ -112,7 +112,7 @@ import {
   Globe01,
   Markdown,
   SearchMd,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 
 export interface MCPActionDetailsProps {

@@ -5,7 +5,7 @@ import { usePokePageMetadata } from "@app/poke/swr/currentPage";
 import { usePokeMemberships } from "@app/poke/swr/memberships";
 import { usePokeWorkspaceInfo } from "@app/poke/swr/workspace_info";
 import { MEMBERSHIP_SEAT_TYPES } from "@app/types/memberships";
-import { LinkWrapper, Spinner } from "@dust-tt/sparkle";
+import { LinkWrapper, Spinner } from "@uday-tt/sparkle";
 
 export function MembershipsPage() {
   const owner = useWorkspace();

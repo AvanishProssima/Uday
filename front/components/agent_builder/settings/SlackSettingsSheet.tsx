@@ -5,6 +5,7 @@ import { useConnectorPermissions } from "@app/lib/swr/connectors";
 import type { DataSourceType } from "@app/types/data_source";
 import type { WorkspaceType } from "@app/types/user";
 import { isAdmin } from "@app/types/user";
+import { InformationCircleIcon } from "@heroicons/react/20/solid";
 import {
   Button,
   Checkbox,
@@ -22,8 +23,7 @@ import {
   SlackLogo,
   SliderToggle,
   Spinner,
-} from "@dust-tt/sparkle";
-import { InformationCircleIcon } from "@heroicons/react/20/solid";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useController } from "react-hook-form";

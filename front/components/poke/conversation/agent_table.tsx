@@ -5,9 +5,9 @@ import { formatTimestampToFriendlyDate } from "@app/lib/utils";
 import type { PokeConversationsFetchProps } from "@app/poke/swr/conversation";
 import { usePokeConversations } from "@app/poke/swr/conversation";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Chip, IconButton, LinkWrapper } from "@dust-tt/sparkle";
 import { ArrowsUpDownIcon } from "@heroicons/react/20/solid";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Chip, IconButton, LinkWrapper } from "@uday-tt/sparkle";
 
 interface ConversationAgentDataTableProps {
   owner: LightWorkspaceType;

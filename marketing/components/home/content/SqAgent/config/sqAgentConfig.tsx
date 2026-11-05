@@ -91,13 +91,13 @@ export const sqAgentConfig: SqAgentConfig = {
     ],
     videos: [
       {
-        id: "dust-in-action",
-        title: "Dust in Action",
+        id: "uday-in-action",
+        title: "Uday in Action",
         embedUrl: "https://www.youtube.com/embed/UNrGsKCtAV0",
       },
       {
-        id: "clay-dust-gtm",
-        title: "Clay x Dust - GTM AI",
+        id: "clay-uday-gtm",
+        title: "Clay x Uday - GTM AI",
         embedUrl: "https://www.youtube.com/embed/kZ-Zyjjd7ns",
       },
       {
@@ -106,7 +106,7 @@ export const sqAgentConfig: SqAgentConfig = {
         embedUrl: "https://www.youtube.com/embed/38vCIR2yHoA",
       },
     ],
-    usersCount: "3,000+ teams already using Dust",
+    usersCount: "3,000+ teams already using Uday",
   },
 
   trustedByTitle: "TRUSTED BY LEADING B2B SAAS COMPANIES",
@@ -164,7 +164,7 @@ export const sqAgentConfig: SqAgentConfig = {
               </div>
               <div className="flex-1 space-y-2">
                 <p className="text-sm font-medium text-primary">
-                  Dust Assistant
+                  Uday Assistant
                 </p>
                 <p className="text-sm text-muted-foreground">
                   To set up SSO for enterprise accounts, navigate to Settings →
@@ -327,7 +327,7 @@ export const sqAgentConfig: SqAgentConfig = {
                     <circle cx="4" cy="20" r="2" />
                   </svg>
                 </div>
-                <span className="text-xs font-medium">@Dustagent</span>
+                <span className="text-xs font-medium">@Udayagent</span>
                 <span className="text-xs text-muted-foreground">
                   Salesforce
                 </span>
@@ -344,7 +344,7 @@ export const sqAgentConfig: SqAgentConfig = {
       title: "Go beyond search",
       titleHighlight: "and chat",
       description:
-        "Dust agents can use multiple tools and produce concrete deliverables: data analyses, lead scoring, automated sales emails, and so much more.",
+        "Uday agents can use multiple tools and produce concrete deliverables: data analyses, lead scoring, automated sales emails, and so much more.",
       features: [
         "Advanced reasoning across multiple sources",
         "Data analysis and visualization",
@@ -412,7 +412,7 @@ export const sqAgentConfig: SqAgentConfig = {
   bottomTestimonials: {
     title: "Loved by teams everywhere",
     subtitle:
-      "See why leading B2B companies trust Dust to power their operations.",
+      "See why leading B2B companies trust Uday to power their operations.",
     testimonials: [
       TESTIMONIALS.inesDelbecq,
       TESTIMONIALS.ryanWang,

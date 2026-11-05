@@ -53,8 +53,8 @@ vi.mock("@app/lib/api/sandbox/egress", () => ({
   prepareSandboxEgressBeforeMount: mockPrepareSandboxEgressBeforeMount,
 }));
 
-vi.mock("@app/lib/api/file_system/dust_file_system", () => ({
-  DustFileSystem: {
+vi.mock("@app/lib/api/file_system/uday_file_system", () => ({
+  UdayFileSystem: {
     forConversation: mockForConversation,
     forPod: mockForPod,
   },
@@ -139,7 +139,7 @@ describe("ensureConversationSandboxReady", () => {
   // The capability predicate must exist: the pod-state arms gate on
   // image.hasCapability. `false` = GCS arm (db.ts behavior is mocked at the
   // boundary here; the arms themselves are pinned in pod_state_s3*.test.ts).
-  const image = { name: "dust-base", hasCapability: () => false };
+  const image = { name: "uday-base", hasCapability: () => false };
   let sandbox: SandboxResource;
   const mockFs = {
     setupSandboxMount: mockSetupSandboxMount,
@@ -501,7 +501,7 @@ describe("ensureConversationSandboxReady", () => {
     expect(mockEnsureSandboxEgressOnExec).not.toHaveBeenCalled();
   });
 
-  it("short-circuits when DustFileSystem.forConversation fails", async () => {
+  it("short-circuits when UdayFileSystem.forConversation fails", async () => {
     mockEnsureSandboxActive.mockResolvedValue(
       new Ok({ freshlyCreated: true, sandbox, wokeFromSleep: false })
     );

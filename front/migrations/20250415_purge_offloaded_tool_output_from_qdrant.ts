@@ -11,7 +11,7 @@ import { makeScript } from "@app/scripts/helpers";
 import { runOnAllWorkspaces } from "@app/scripts/workspace_helpers";
 import { CoreAPI } from "@app/types/core/core_api";
 import type { LightWorkspaceType } from "@app/types/user";
-import { isToolGeneratedFile } from "@dust-tt/client";
+import { isToolGeneratedFile } from "@uday-tt/client";
 import * as fs from "fs";
 import { Op } from "sequelize";
 
@@ -30,7 +30,7 @@ const WORKSPACE_CONCURRENCY = 20;
  *     caused a +20% increase in indexed points.
  *  2. Browse/websearch files: handleWebbrowser (with summarisation) creates a text/plain file and
  *     calls uploadFileToConversationDataSource without skipDataSourceIndexing. The associated
- *     output item has mimeType TOOL_OUTPUT.FILE ("application/vnd.dust.tool-output.file") and
+ *     output item has mimeType TOOL_OUTPUT.FILE ("application/vnd.uday.tool-output.file") and
  *     sentinel text "Web page content archived as a file.".
  *
  * Safe to re-run: files already stamped with skipDataSourceIndexing are skipped.
@@ -174,18 +174,18 @@ async function purgeWorkspace(
 
         // Delete the document from Qdrant. The document ID is the file's sId.
         const delRes = await coreAPI.deleteDataSourceDocument({
-          dataSourceId: dataSource.dustAPIDataSourceId,
+          dataSourceId: dataSource.udayAPIDataSourceId,
           documentId: file.sId,
-          projectId: dataSource.dustAPIProjectId,
+          projectId: dataSource.udayAPIProjectId,
         });
 
         if (delRes.isErr()) {
           localLogger.error(
             {
-              dataSourceId: dataSource.dustAPIDataSourceId,
+              dataSourceId: dataSource.udayAPIDataSourceId,
               error: delRes.error.message,
               fileId: file.sId,
-              projectId: dataSource.dustAPIProjectId,
+              projectId: dataSource.udayAPIProjectId,
               workspaceId: workspace.sId,
             },
             "Failed to delete document from Qdrant. Skipping metadata update"
@@ -212,8 +212,8 @@ async function purgeWorkspace(
             fileId: file.sId,
             workspaceId: workspace.sId,
             conversationId: file.useCaseMetadata?.conversationId ?? null,
-            projectId: dataSource.dustAPIProjectId,
-            dataSourceId: dataSource.dustAPIDataSourceId,
+            projectId: dataSource.udayAPIProjectId,
+            dataSourceId: dataSource.udayAPIDataSourceId,
             contentType: file.contentType,
             fileName: file.fileName,
             createdAt: file.createdAt,

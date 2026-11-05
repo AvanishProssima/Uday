@@ -81,7 +81,7 @@ makeScript(
             workspaceId,
             sourceRegion,
             destRegion,
-            dustAPIProjectId: projectId,
+            udayAPIProjectId: projectId,
           },
         ],
         taskQueue: RELOCATION_QUEUES_PER_REGION[sourceRegion],

@@ -45,7 +45,7 @@ import {
   SheetHeader,
   SheetTitle,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import type { SetStateAction } from "react";
 import {

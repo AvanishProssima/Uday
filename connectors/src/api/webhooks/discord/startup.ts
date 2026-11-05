@@ -65,13 +65,13 @@ async function getExistingCommands(): Promise<DiscordCommand[]> {
 function getDesiredCommands(): DiscordSlashCommand[] {
   return [
     {
-      name: "list-dust-agents",
+      name: "list-uday-agents",
       description: "List available agents for this workspace",
       type: 1,
     },
     {
-      name: "ask-dust-agent",
-      description: "Ask a question to a Dust agent",
+      name: "ask-uday-agent",
+      description: "Ask a question to a Uday agent",
       options: [
         {
           name: "agent_name",

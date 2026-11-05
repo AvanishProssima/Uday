@@ -42,10 +42,10 @@ export function getAskUserQuestionServer(
     timeFrame: null,
     jsonSchema: null,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
     additionalConfiguration: {},
     mcpServerViewId: askUserQuestionView.sId,
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     internalMCPServerId: askUserQuestionView.mcpServerId,
   };
 }

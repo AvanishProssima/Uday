@@ -9,7 +9,7 @@ import {
   POD_PACKAGE_VERSION,
 } from "@app/lib/api/sandbox/image/pod_package";
 import { PROFILE_DIR } from "@app/lib/api/sandbox/image/profile";
-import { buildDustToolsBinary } from "@app/lib/api/sandbox/image/profile/build";
+import { buildUdayToolsBinary } from "@app/lib/api/sandbox/image/profile/build";
 import { SandboxImage } from "@app/lib/api/sandbox/image/sandbox_image";
 import {
   DSBX_TOOL_NAME,
@@ -26,10 +26,10 @@ import path from "path";
 
 // E5 (#25): bedrock 1.11.0 -> 1.12.0 (same Dockerfile — the bump rides the
 // PR per the Danger sandbox-image-ack protocol; the /poke/kill of the old
-// version is the operator's post-deploy tail) and dust-base 0.8.60 -> 0.8.61
+// version is the operator's post-deploy tail) and uday-base 0.8.60 -> 0.8.61
 // (adds the s3_pod_state capability + the S3-ready litestream unit).
-const DUST_BEDROCK_IMAGE_VERSION = "1.12.0";
-const DUST_BASE_IMAGE_VERSION = "0.8.61";
+const UDAY_BEDROCK_IMAGE_VERSION = "1.12.0";
+const UDAY_BASE_IMAGE_VERSION = "0.8.61";
 const DSBX_CLI_VERSION = "0.1.38";
 // Identity, not coverage list: agent-proxied is a specific Linux user. The
 // nftables ruleset covers SANDBOX_UNTRUSTED_UIDS as a set; reordering that
@@ -209,37 +209,37 @@ function getAgentProxiedSetupCommand(): string {
 
 function getEgressResolverUserSetupCommand(): string {
   return [
-    "groupadd --system dust-egress-resolver",
-    "useradd --system --no-create-home --gid dust-egress-resolver --shell /usr/sbin/nologin dust-egress-resolver",
+    "groupadd --system uday-egress-resolver",
+    "useradd --system --no-create-home --gid uday-egress-resolver --shell /usr/sbin/nologin uday-egress-resolver",
   ].join(" && ");
 }
 
-function getDustStateUserSetupCommand(): string {
-  // dust-state runs the litestream replication daemon (pod state). Primary
-  // group dust-state owns the replica mount point; supplementary membership
+function getUdayStateUserSetupCommand(): string {
+  // uday-state runs the litestream replication daemon (pod state). Primary
+  // group uday-state owns the replica mount point; supplementary membership
   // in `agent` grants rw on the live databases dir shared with agent-proxied
   // function code. Deliberately NOT in SANDBOX_UNTRUSTED_UIDS: it never
   // executes workload code.
   return [
-    "groupadd --system dust-state",
-    "useradd --system --no-create-home --gid dust-state --groups agent --shell /usr/sbin/nologin dust-state",
+    "groupadd --system uday-state",
+    "useradd --system --no-create-home --gid uday-state --groups agent --shell /usr/sbin/nologin uday-state",
   ].join(" && ");
 }
 
 function getPodStateSetupCommand(): string {
   // /pod-state/databases holds the live SQLite files: both agent-proxied
-  // function code (group agent) and the litestream daemon (user dust-state)
+  // function code (group agent) and the litestream daemon (user uday-state)
   // need rw, so it gets the same setgid + default-ACL treatment as /files.
   // /pod-state/replica is the gcsfuse mount point for the litestream replica
   // — the durable copy of pod state. Untrusted workload code must never read
-  // or tamper with it, so the directory is dust-state-only: 0700 here, no
+  // or tamper with it, so the directory is uday-state-only: 0700 here, no
   // allow_other on the runtime mount.
   return [
     "install -d -o root -g root -m 755 /pod-state",
-    "install -d -o dust-state -g agent -m 2770 /pod-state/databases",
+    "install -d -o uday-state -g agent -m 2770 /pod-state/databases",
     "setfacl -R -d -m g::rwx /pod-state/databases",
     "setfacl -R -m g::rwx /pod-state/databases",
-    "install -d -o dust-state -g dust-state -m 700 /pod-state/replica",
+    "install -d -o uday-state -g uday-state -m 700 /pod-state/replica",
   ].join(" && ");
 }
 
@@ -250,7 +250,7 @@ function getSshHardeningCommand(): string {
   // permissive AuthorizedKeysCommand from the base image. Don't "clean up"
   // any of these without checking what happens if exactly one of them flips.
   const sshdConfig = [
-    "# Managed by Dust. Untrusted sandbox code must not reach root through sshd.",
+    "# Managed by Uday. Untrusted sandbox code must not reach root through sshd.",
     "PermitRootLogin no",
     "PasswordAuthentication no",
     "KbdInteractiveAuthentication no",
@@ -269,7 +269,7 @@ function getSshHardeningCommand(): string {
   const writeSshdConfig = [
     "printf '%s\\n'",
     ...sshdConfig.map(formatShellValue),
-    "> /etc/ssh/sshd_config.d/00-dust-sandbox-hardening.conf",
+    "> /etc/ssh/sshd_config.d/00-uday-sandbox-hardening.conf",
   ].join(" ");
   // In the bedrock image `sshd.service` is a symlink alias to `ssh.service`
   // and `sshd.socket` does not exist. Masking only the canonical units covers
@@ -288,15 +288,15 @@ function getSshHardeningCommand(): string {
     "touch /etc/ssh/sshd_config",
     ensureSshdConfigInclude,
     writeSshdConfig,
-    "chmod 644 /etc/ssh/sshd_config /etc/ssh/sshd_config.d/00-dust-sandbox-hardening.conf",
-    "if [ -f /etc/pam.d/sshd ]; then sed -i -E '/^[[:space:]]*auth[[:space:]].*pam_permit\\.so/s/^/# Disabled by Dust sandbox SSH hardening: /' /etc/pam.d/sshd; fi",
+    "chmod 644 /etc/ssh/sshd_config /etc/ssh/sshd_config.d/00-uday-sandbox-hardening.conf",
+    "if [ -f /etc/pam.d/sshd ]; then sed -i -E '/^[[:space:]]*auth[[:space:]].*pam_permit\\.so/s/^/# Disabled by Uday sandbox SSH hardening: /' /etc/pam.d/sshd; fi",
     disableSshdServices,
     maskSshdServices,
   ].join(" && ");
 }
 
-const DUST_BASE_IMAGE = SandboxImage.fromDocker(
-  `dust-sbx-bedrock:${DUST_BEDROCK_IMAGE_VERSION}`
+const UDAY_BASE_IMAGE = SandboxImage.fromDocker(
+  `uday-sbx-bedrock:${UDAY_BEDROCK_IMAGE_VERSION}`
 )
   // Create agent user first so e2b creates /home/agent with correct ownership.
   .setUser("agent")
@@ -312,30 +312,30 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
   // The root-owned token broker requires /usr/bin/python3.
   .runCmd("apt-get update && apt-get install -y python3", { user: "root" })
   // The per-mount broker helpers live outside the agent's group-writable home and serve
-  // mode-0600 tokens from /run/dust-gcs.
+  // mode-0600 tokens from /run/uday-gcs.
   .runCmd("mkdir -p /usr/local/bin", { user: "root" })
   .copy(
-    getLocalContent(TOKEN_LOCAL_DIR, "dust-gcs-token-server.py"),
-    "/usr/local/bin/dust-gcs-token-server.py",
+    getLocalContent(TOKEN_LOCAL_DIR, "uday-gcs-token-server.py"),
+    "/usr/local/bin/uday-gcs-token-server.py",
     { user: "root" }
   )
   .copy(
-    getLocalContent(TOKEN_LOCAL_DIR, "dust-gcs-write-token.sh"),
-    "/usr/local/bin/dust-gcs-write-token.sh",
+    getLocalContent(TOKEN_LOCAL_DIR, "uday-gcs-write-token.sh"),
+    "/usr/local/bin/uday-gcs-write-token.sh",
     { user: "root" }
   )
   .copy(
-    getLocalContent(TOKEN_LOCAL_DIR, "dust-gcs-token-firewall.sh"),
-    "/usr/local/bin/dust-gcs-token-firewall.sh",
+    getLocalContent(TOKEN_LOCAL_DIR, "uday-gcs-token-firewall.sh"),
+    "/usr/local/bin/uday-gcs-token-firewall.sh",
     { user: "root" }
   )
   .runCmd(
-    "chown root:root /usr/local/bin/dust-gcs-token-server.py /usr/local/bin/dust-gcs-write-token.sh /usr/local/bin/dust-gcs-token-firewall.sh && " +
-      "chmod 755 /usr/local/bin/dust-gcs-token-server.py /usr/local/bin/dust-gcs-write-token.sh /usr/local/bin/dust-gcs-token-firewall.sh",
+    "chown root:root /usr/local/bin/uday-gcs-token-server.py /usr/local/bin/uday-gcs-write-token.sh /usr/local/bin/uday-gcs-token-firewall.sh && " +
+      "chmod 755 /usr/local/bin/uday-gcs-token-server.py /usr/local/bin/uday-gcs-write-token.sh /usr/local/bin/uday-gcs-token-firewall.sh",
     { user: "root" }
   )
   .runCmd(getEgressResolverUserSetupCommand(), { user: "root" })
-  .runCmd(getDustStateUserSetupCommand(), { user: "root" })
+  .runCmd(getUdayStateUserSetupCommand(), { user: "root" })
   .runCmd(getPodStateSetupCommand(), { user: "root" })
   // Hidden tools: installed but not in manifest (back profile functions)
   .runCmd("apt-get update && apt-get install -y ripgrep fd-find sd", {
@@ -456,8 +456,8 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     }
   )
   .runCmd(
-    `curl -fsSL https://github.com/dust-tt/dust/releases/download/dsbx-v${DSBX_CLI_VERSION}/dsbx-linux-x86_64 -o /tmp/dsbx && ` +
-      `curl -fsSL https://github.com/dust-tt/dust/releases/download/dsbx-v${DSBX_CLI_VERSION}/checksums-sha256.txt -o /tmp/checksums-sha256.txt && ` +
+    `curl -fsSL https://github.com/prossima-ai/Beta-App-ProssimaAI/releases/download/dsbx-v${DSBX_CLI_VERSION}/dsbx-linux-x86_64 -o /tmp/dsbx && ` +
+      `curl -fsSL https://github.com/prossima-ai/Beta-App-ProssimaAI/releases/download/dsbx-v${DSBX_CLI_VERSION}/checksums-sha256.txt -o /tmp/checksums-sha256.txt && ` +
       "grep dsbx-linux-x86_64 /tmp/checksums-sha256.txt | awk '{print $1 \"  /tmp/dsbx\"}' | sha256sum -c - && " +
       "chmod +x /tmp/dsbx && " +
       "mv /tmp/dsbx /opt/bin/dsbx && " +
@@ -466,14 +466,14 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
   )
   .registerTool({
     name: DSBX_TOOL_NAME,
-    description: "Dust CLI",
+    description: "Uday CLI",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
   })
   .runCmd("mkdir -p /skills && chmod 755 /skills", { user: "root" })
   .runCmd(
-    `curl -fsSL https://github.com/dust-tt/dust/releases/download/apply-patch-v${APPLY_PATCH_VERSION}/apply_patch-linux-x86_64 -o /tmp/apply_patch && ` +
-      `curl -fsSL https://github.com/dust-tt/dust/releases/download/apply-patch-v${APPLY_PATCH_VERSION}/checksums-sha256.txt -o /tmp/checksums-sha256.txt && ` +
+    `curl -fsSL https://github.com/prossima-ai/Beta-App-ProssimaAI/releases/download/apply-patch-v${APPLY_PATCH_VERSION}/apply_patch-linux-x86_64 -o /tmp/apply_patch && ` +
+      `curl -fsSL https://github.com/prossima-ai/Beta-App-ProssimaAI/releases/download/apply-patch-v${APPLY_PATCH_VERSION}/checksums-sha256.txt -o /tmp/checksums-sha256.txt && ` +
       "grep apply_patch-linux-x86_64 /tmp/checksums-sha256.txt | awk '{print $1 \"  /tmp/apply_patch\"}' | sha256sum -c - && " +
       "chmod +x /tmp/apply_patch && " +
       "mv /tmp/apply_patch /opt/bin/apply_patch",
@@ -487,7 +487,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
       "apply_patch '*** Begin Patch\\n*** Update File: <path>\\n@@ [context]\\n-old\\n+new\\n*** End Patch'",
     returns: "Summary of applied changes (A/M/D per file)",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
     profile: "openai",
   })
   .runCmd(
@@ -528,7 +528,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     "/etc/litestream.yml",
     { user: "root" }
   )
-  // Vendor @dust/pod into the global node_modules (see pod_package.ts for why
+  // Vendor @uday/pod into the global node_modules (see pod_package.ts for why
   // this is a build-time copy rather than an npm install).
   .runCmd(`mkdir -p ${path.posix.dirname(POD_PACKAGE_IMAGE_DIR)}`, {
     user: "root",
@@ -542,9 +542,9 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     runtime: "node",
   })
   .runCmd(`mkdir -p ${PROFILE_DIR}`, { user: "root" })
-  // Core: compiled dust-tools binary + shared shell infra
-  .copy(buildDustToolsBinary, `${PROFILE_DIR}/dust-tools`, { user: "root" })
-  .runCmd(`chmod +x ${PROFILE_DIR}/dust-tools`, { user: "root" })
+  // Core: compiled uday-tools binary + shared shell infra
+  .copy(buildUdayToolsBinary, `${PROFILE_DIR}/uday-tools`, { user: "root" })
+  .runCmd(`chmod +x ${PROFILE_DIR}/uday-tools`, { user: "root" })
   .copy(
     getLocalContent(PROFILE_LOCAL_DIR, "common.sh"),
     `${PROFILE_DIR}/common.sh`
@@ -553,7 +553,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     getLocalContent(PROFILE_LOCAL_DIR, "shell.sh"),
     `${PROFILE_DIR}/shell.sh`
   )
-  // Provider-specific profiles (sourced by common.sh based on DUST_PROFILE)
+  // Provider-specific profiles (sourced by common.sh based on UDAY_PROFILE)
   .copy(
     getLocalContent(PROFILE_LOCAL_DIR, "anthropic.sh"),
     `${PROFILE_DIR}/anthropic.sh`
@@ -572,65 +572,65 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     { user: "root" }
   )
   .runCmd(`chmod +x ${PROFILE_DIR}/soffice/*.py`, { user: "root" })
-  // Seed /etc/dust/ca-bundle.pem with the system roots so replace-style trust
+  // Seed /etc/uday/ca-bundle.pem with the system roots so replace-style trust
   // env vars (set unconditionally on the sandbox process) point at a valid
   // file from the moment the sandbox boots. installMitmTrustBundle overwrites
   // this atomically with (system roots + dsbx CA) once the egress forwarder is
   // up; in dev-unrestricted mode it stays the system-only copy.
   .runCmd(
-    "mkdir -p /etc/dust && " +
-      "install -m 644 /etc/ssl/certs/ca-certificates.crt /etc/dust/ca-bundle.pem",
+    "mkdir -p /etc/uday && " +
+      "install -m 644 /etc/ssl/certs/ca-certificates.crt /etc/uday/ca-bundle.pem",
     { user: "root" }
   )
-  .copy(buildTrustEnvironmentFile, "/etc/dust/dust-trust.environment", {
+  .copy(buildTrustEnvironmentFile, "/etc/uday/uday-trust.environment", {
     user: "root",
   })
   .runCmd(
     "printf '\\n' >> /etc/environment && " +
-      "cat /etc/dust/dust-trust.environment >> /etc/environment",
+      "cat /etc/uday/uday-trust.environment >> /etc/environment",
     { user: "root" }
   )
-  .copy(buildTrustProfileScript, "/etc/profile.d/dust-trust.sh", {
+  .copy(buildTrustProfileScript, "/etc/profile.d/uday-trust.sh", {
     user: "root",
   })
-  .runCmd("chmod 644 /etc/profile.d/dust-trust.sh", { user: "root" })
-  // tmpfiles.d entry; systemd-tmpfiles-setup.service recreates /run/dust on
+  .runCmd("chmod 644 /etc/profile.d/uday-trust.sh", { user: "root" })
+  // tmpfiles.d entry; systemd-tmpfiles-setup.service recreates /run/uday on
   // every boot. No build-time --create: /run is tmpfs and any image-time
   // state under /run is discarded at boot anyway.
   .copy(
-    getLocalContent(EGRESS_LOCAL_DIR, "dust-run-dust.tmpfiles"),
-    "/etc/tmpfiles.d/dust-run-dust.conf",
+    getLocalContent(EGRESS_LOCAL_DIR, "uday-run-uday.tmpfiles"),
+    "/etc/tmpfiles.d/uday-run-uday.conf",
     { user: "root" }
   )
   .copy(
-    getLocalContent(EGRESS_LOCAL_DIR, "dust-install-trust-bundle.sh"),
-    "/usr/local/bin/dust-install-trust-bundle",
+    getLocalContent(EGRESS_LOCAL_DIR, "uday-install-trust-bundle.sh"),
+    "/usr/local/bin/uday-install-trust-bundle",
     { user: "root" }
   )
   .runCmd(
-    "chown root:root /usr/local/bin/dust-install-trust-bundle && chmod 755 /usr/local/bin/dust-install-trust-bundle",
+    "chown root:root /usr/local/bin/uday-install-trust-bundle && chmod 755 /usr/local/bin/uday-install-trust-bundle",
     {
       user: "root",
     }
   )
   .copy(
     getLocalContent(EGRESS_LOCAL_DIR, "egress-nftables.sh"),
-    "/etc/dust/egress-nftables.sh",
+    "/etc/uday/egress-nftables.sh",
     { user: "root" }
   )
-  .runCmd("chmod 755 /etc/dust/egress-nftables.sh", { user: "root" })
+  .runCmd("chmod 755 /etc/uday/egress-nftables.sh", { user: "root" })
   .copy(
-    getLocalContent(EGRESS_LOCAL_DIR, "dust-egress-nftables.service"),
-    "/etc/systemd/system/dust-egress-nftables.service",
+    getLocalContent(EGRESS_LOCAL_DIR, "uday-egress-nftables.service"),
+    "/etc/systemd/system/uday-egress-nftables.service",
     { user: "root" }
   )
   .copy(
-    getLocalContent(EGRESS_LOCAL_DIR, "dust-egress-resolver.service"),
-    "/etc/systemd/system/dust-egress-resolver.service",
+    getLocalContent(EGRESS_LOCAL_DIR, "uday-egress-resolver.service"),
+    "/etc/systemd/system/uday-egress-resolver.service",
     { user: "root" }
   )
   .runCmd(
-    "systemctl daemon-reload && systemctl enable dust-egress-resolver.service dust-egress-nftables.service",
+    "systemctl daemon-reload && systemctl enable uday-egress-resolver.service uday-egress-nftables.service",
     { user: "root" }
   )
   // Run after all apt/npm installs as a final guard against a dependency
@@ -647,7 +647,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     returns:
       "Header with line range + numbered lines (format: '  N\\tcontent')",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
     profile: ["anthropic", "openai"],
   })
   .registerTool({
@@ -658,7 +658,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     returns:
       "Header with line range + numbered lines (format: '  N\\tcontent')",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
     profile: "gemini",
   })
   .registerTool({
@@ -668,7 +668,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     usage: "write_file <path> <content>",
     returns: "'Wrote <path> (<bytes> bytes)' on success",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
     profile: ["anthropic", "gemini"],
   })
   .registerTool({
@@ -678,7 +678,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     usage: "edit_file [--replace-all] <old_text> <new_text> <path>",
     returns: "'Edited <path>' on success, unified diff on stderr",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
     profile: ["anthropic", "gemini"],
   })
   // --- grep_files: anthropic has extra flags ---
@@ -690,7 +690,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
       "grep_files <pattern> [--glob GLOB] [--path PATH] [--max-results N] [--max-per-file N] [--context N] [--offset N] [--output-mode content|files|count] [--case-insensitive] [--max-line-length N]",
     returns: "file:line:content format with match count footer",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
     profile: "anthropic",
   })
   .registerTool({
@@ -701,7 +701,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
       "grep_files <pattern> [--glob GLOB] [--path PATH] [--max-results N] [--max-per-file N] [--context N] [--offset N]",
     returns: "file:line:content format with match count footer",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
     profile: ["openai", "gemini"],
   })
   // --- glob: uniform with pagination ---
@@ -711,7 +711,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     usage: "glob <pattern> [--path PATH] [--offset N] [--limit N]",
     returns: "Sorted file paths with pagination hint",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
   })
   // --- list_dir: uniform with type suffixes and pagination ---
   .registerTool({
@@ -722,7 +722,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     returns: "Sorted paths with type suffixes and pagination hint",
     profile: ["openai", "gemini"],
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
   })
   // --- xlsx_inspect: structural inspection of .xlsx workbooks ---
   .registerTool({
@@ -734,7 +734,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     returns:
       "Workbook overview, or one cell per line: '<address>  <formula or value>  [cached result]  numFmt: <fmt>  [font: <color>]  [fill: <color>]'. Empty cells skipped",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
   })
   // --- pptx_inspect: structural inspection of .pptx decks ---
   .registerTool({
@@ -746,7 +746,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     returns:
       "A per-mode text report: deck overview, or per-slide shapes with [!] blockers / [i] advisories, or layouts / text / media listings. --qa and --render publish JPEGs and print their files__cat scoped paths; --compare ends in a [QA: PASS/FAIL] verdict. See --help for field-level detail.",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
   })
   // --- pptx_slides: safe slide-level structural edits ---
   .registerTool({
@@ -757,7 +757,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
       "pptx_slides <file> (--duplicate N[,N,...] [--count K] [--after M] | --move N --to M | --delete N[,N,...])",
     returns: "A one-line summary of the change and the deck's new slide count",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
   })
   // --- pptx_slides: safe slide-level structural edits ---
   .registerTool({
@@ -768,7 +768,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
       "pptx_slides <file> (--duplicate N[,N,...] [--count K] [--after M] | --move N --to M | --delete N[,N,...])",
     returns: "A one-line summary of the change and the deck's new slide count",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
   })
   // --- docx_inspect: structural inspection of .docx documents ---
   .registerTool({
@@ -780,7 +780,7 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
     returns:
       "Document overview with theme + default typography and heading outline, or one paragraph/style/section/table/change/field per line. Render mode publishes each page and prints its scoped path (files__cat-readable)",
     runtime: "system",
-    isDustTool: true,
+    isUdayTool: true,
   })
   // Dual-capability transition image (E4, #24): gcsfuse stays — production
   // sandboxes mount GCS through it and the tree still selects the GCS
@@ -798,11 +798,11 @@ const DUST_BASE_IMAGE = SandboxImage.fromDocker(
   .setWorkdir("/home/agent")
   .withToolManifest()
   .register({
-    imageName: "dust-base",
-    tag: DUST_BASE_IMAGE_VERSION,
+    imageName: "uday-base",
+    tag: UDAY_BASE_IMAGE_VERSION,
   });
 
-const IMAGES: readonly SandboxImage[] = [DUST_BASE_IMAGE];
+const IMAGES: readonly SandboxImage[] = [UDAY_BASE_IMAGE];
 
 export function getRegisteredImages(): readonly SandboxImage[] {
   return IMAGES.filter((image) => {

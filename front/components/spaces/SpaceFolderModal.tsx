@@ -21,7 +21,7 @@ import {
   SheetTitle,
   Spinner,
   TextArea,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 
 interface SpaceFolderModalProps {

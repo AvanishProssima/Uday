@@ -36,7 +36,7 @@ export const WORKDAY_SERVER = {
       scope: "Staffing Financials System",
     },
     icon: "ActionTableIcon",
-    documentationUrl: "https://docs.dust.tt/docs/workday",
+    documentationUrl: "https://uday.prossimatech.com/docs/workday",
   },
   tools: WORKDAY_TOOLS_METADATA,
 } as const satisfies ServerMetadata;

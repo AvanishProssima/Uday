@@ -4,7 +4,7 @@ import { useConnectorConfig } from "@app/lib/swr/connectors";
 import type { DataSourceType } from "@app/types/data_source";
 import type { APIError } from "@app/types/error";
 import type { WorkspaceType } from "@app/types/user";
-import { ContextItem, GithubLogo, SliderToggle } from "@dust-tt/sparkle";
+import { ContextItem, GithubLogo, SliderToggle } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 export function GithubCodeEnableView({

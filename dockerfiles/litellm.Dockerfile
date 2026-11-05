@@ -1,4 +1,4 @@
-# Phase B4 — LiteLLM thin build (the 7th ECR component, dust/litellm).
+# Phase B4 — LiteLLM thin build (the 7th ECR component, uday/litellm).
 #
 # Deliberately THIN: pin the upstream proxy image by digest and bake
 # litellm/config.yaml into it, so config changes ride the normal

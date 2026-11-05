@@ -165,9 +165,9 @@ export async function trackProgrammaticUsageActivity(
 
   const userMessageOrigin = userMessage.userContextOrigin;
 
-  // Use dustRunIds from this specific agent loop execution if available,
+  // Use udayRunIds from this specific agent loop execution if available,
   // fall back to all accumulated runIds on the message (legacy behavior).
-  const effectiveRunIds = agentLoopArgs.dustRunIds ?? agentMessage.runIds;
+  const effectiveRunIds = agentLoopArgs.udayRunIds ?? agentMessage.runIds;
 
   if (
     AGENT_MESSAGE_STATUSES_TO_TRACK.includes(agentMessage.status) &&
@@ -190,7 +190,7 @@ export async function trackProgrammaticUsageActivity(
     const result = await trackProgrammaticCost(
       auth,
       {
-        dustRunIds: effectiveRunIds,
+        udayRunIds: effectiveRunIds,
         userMessageOrigin,
       },
       localLogger
@@ -243,9 +243,9 @@ export async function emitMetronomeUsageEventsActivity(
     return;
   }
 
-  // Use dustRunIds from this specific agent loop execution if available,
+  // Use udayRunIds from this specific agent loop execution if available,
   // fall back to all accumulated runIds on the message (legacy behavior).
-  const effectiveRunIds = agentLoopArgs.dustRunIds ?? agentMessage.runIds;
+  const effectiveRunIds = agentLoopArgs.udayRunIds ?? agentMessage.runIds;
   if (!effectiveRunIds || effectiveRunIds.length === 0) {
     return;
   }
@@ -335,7 +335,7 @@ export async function emitMetronomeUsageEventsActivity(
   }
 
   // Resolve API key name from the stored numeric FK. We deliberately never surface
-  // the workspace system key ("DustSystemKey") as the API key name: sub-agent runs
+  // the workspace system key ("UdaySystemKey") as the API key name: sub-agent runs
   // and other internal flows authenticate with the system key, but that is an
   // implementation detail, not a meaningful billing attribution. In those cases we
   // leave the API key name unset (it surfaces as "unknown" in the event).
@@ -354,8 +354,8 @@ export async function emitMetronomeUsageEventsActivity(
   }
 
   // Get LLM run usages.
-  const runs = await RunResource.listByDustRunIds(auth, {
-    dustRunIds: effectiveRunIds,
+  const runs = await RunResource.listByUdayRunIds(auth, {
+    udayRunIds: effectiveRunIds,
   });
   const runUsages = await RunResource.listRunUsagesForRuns(auth, { runs });
 
@@ -390,7 +390,7 @@ export async function emitMetronomeUsageEventsActivity(
     };
   });
 
-  // Deterministic runKey based on the specific dustRunIds being processed.
+  // Deterministic runKey based on the specific udayRunIds being processed.
   // Same runIds → same transaction IDs → Metronome deduplicates retries.
   // Different runIds (new agent loop execution) → different transaction IDs.
   // Shared with the credit-cost flow (computeRunKey) so the credit recompute

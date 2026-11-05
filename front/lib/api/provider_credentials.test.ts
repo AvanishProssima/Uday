@@ -24,9 +24,9 @@ const BASE_VARIABLES = {
 };
 
 // Overlay semantics: BYOK workspaces keep the platform-managed key floor
-// (empty strings in the test env — no DUST_MANAGED_* staged) with customer
+// (empty strings in the test env — no UDAY_MANAGED_* staged) with customer
 // keys overriding per provider.
-const DUST_MANAGED_FLOOR = {
+const UDAY_MANAGED_FLOOR = {
   ANTHROPIC_API_KEY: "",
   OPENAI_API_KEY: "",
   GOOGLE_AI_STUDIO_API_KEY: "",
@@ -48,7 +48,7 @@ describe("getLlmCredentials", () => {
     );
   });
 
-  it("returns Dust-managed LLM credentials for non-BYOK workspaces", async () => {
+  it("returns Uday-managed LLM credentials for non-BYOK workspaces", async () => {
     const { authenticator } = await createResourceTest({ role: "admin" });
 
     const result = await getLlmCredentials(authenticator, {
@@ -57,7 +57,7 @@ describe("getLlmCredentials", () => {
 
     expect(result).toEqual({
       // AGENT_PLATFORM_PROJECT_ID (Vertex) is present in the map but unset in
-      // the test env — kept explicit so additions to the Dust-managed key set
+      // the test env — kept explicit so additions to the Uday-managed key set
       // surface here instead of silently passing.
       AGENT_PLATFORM_PROJECT_ID: undefined,
       ANTHROPIC_API_KEY: "",
@@ -114,7 +114,7 @@ describe("getLlmCredentials", () => {
     });
 
     expect(result).toEqual({
-      ...DUST_MANAGED_FLOOR,
+      ...UDAY_MANAGED_FLOOR,
       OPENAI_API_KEY: "sk-openai-test",
       OPENAI_EMBEDDING_API_KEY: "sk-openai-test",
       ANTHROPIC_API_KEY: "sk-anthropic-test",
@@ -134,7 +134,7 @@ describe("getLlmCredentials", () => {
     });
 
     expect(result).toEqual({
-      ...DUST_MANAGED_FLOOR,
+      ...UDAY_MANAGED_FLOOR,
       ...BASE_VARIABLES,
     });
   });
@@ -150,7 +150,7 @@ describe("getLlmCredentials", () => {
     });
 
     expect(result).toEqual({
-      ...DUST_MANAGED_FLOOR,
+      ...UDAY_MANAGED_FLOOR,
       ...BASE_VARIABLES,
     });
   });
@@ -214,7 +214,7 @@ describe("getLlmCredentials", () => {
       });
 
       expect(result).toEqual({
-        ...DUST_MANAGED_FLOOR,
+        ...UDAY_MANAGED_FLOOR,
         ...BASE_VARIABLES,
       });
     });
@@ -244,10 +244,10 @@ describe("getLlmCredentials", () => {
   // Staged-env tests come last:
   // EnvironmentConfig.getOptionalEnvVariable caches truthy values for the
   // worker's lifetime, so every earlier exact-set expectation above must run
-  // before any DUST_MANAGED_* key is staged here.
+  // before any UDAY_MANAGED_* key is staged here.
 
   it("embedding requirement is satisfied by a staged platform OpenAI key (overlay)", async () => {
-    vi.stubEnv("DUST_MANAGED_OPENAI_API_KEY", "platform-openai-key");
+    vi.stubEnv("UDAY_MANAGED_OPENAI_API_KEY", "platform-openai-key");
     const { authenticator } = await createResourceTest({
       role: "admin",
       isByok: true,
@@ -263,7 +263,7 @@ describe("getLlmCredentials", () => {
   });
 
   it("stored keys override a staged platform key per provider (overlay floor under customer keys)", async () => {
-    vi.stubEnv("DUST_MANAGED_ANTHROPIC_API_KEY", "platform-anthropic-key");
+    vi.stubEnv("UDAY_MANAGED_ANTHROPIC_API_KEY", "platform-anthropic-key");
     const { authenticator } = await createResourceTest({
       role: "admin",
       isByok: true,

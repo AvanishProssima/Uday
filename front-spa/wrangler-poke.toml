@@ -1,4 +1,4 @@
-name = "poke-dust-tt"
+name = "poke-uday-tt"
 compatibility_date = "2025-01-01"
 main = "./worker/poke.ts"
 

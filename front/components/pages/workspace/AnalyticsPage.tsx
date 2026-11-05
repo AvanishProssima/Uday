@@ -9,7 +9,7 @@ import { WorkspaceAnalyticsTimeRangeSelector } from "@app/components/workspace/a
 import { WorkspaceUserCreditsTable } from "@app/components/workspace/analytics/WorkspaceUserCreditsTable";
 import { useWorkspace } from "@app/lib/auth/AuthContext";
 import { isNavigationLocked } from "@app/lib/navigation-lock";
-import { BarChart01, Page, SafeSuspense, safeLazy } from "@dust-tt/sparkle";
+import { BarChart01, Page, SafeSuspense, safeLazy } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 // Dynamic imports for chart components to exclude recharts from server bundle.

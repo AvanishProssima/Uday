@@ -14,7 +14,7 @@ import {
   Maximize01,
   Minimize01,
   Pin02,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 

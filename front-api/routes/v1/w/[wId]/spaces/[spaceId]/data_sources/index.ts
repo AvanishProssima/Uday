@@ -1,10 +1,10 @@
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
 import { SpaceResource } from "@app/lib/resources/space_resource";
-import type { GetDataSourcesResponseType } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type { GetDataSourcesResponseType } from "@uday-tt/client";
 import { z } from "zod";
 
 import dsId from "./[dsId]";

@@ -20,7 +20,7 @@ import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 export const AnthropicClaudeFableFiveGlobalLiteLLMStreamSetup: StreamSetup = {
   createInstance: () =>
     new AnthropicClaudeFableFiveGlobalLiteLLMStream({
-      LITELLM_API_KEY: process.env.DUST_MANAGED_LITELLM_API_KEY ?? "",
+      LITELLM_API_KEY: process.env.UDAY_MANAGED_LITELLM_API_KEY ?? "",
     }),
   // `null` runs the case with its default checkers; a checker array overrides
   // them. Every case always runs.

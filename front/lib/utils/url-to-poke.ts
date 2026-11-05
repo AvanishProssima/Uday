@@ -1,5 +1,5 @@
 /**
- * Converts Dust webapp URLs to their poke equivalents
+ * Converts Uday webapp URLs to their poke equivalents
  * Returns null if no poke equivalent exists
  */
 
@@ -126,11 +126,11 @@ export function convertUrlToPoke(url: string): string | null {
   try {
     const urlObj = new URL(url);
 
-    // Check if it's a Dust domain (dust.tt or any subdomain like eu.dust.tt) or localhost
-    // Must be exactly dust.tt or *.dust.tt (not *dust.tt which would match notdust.tt)
+    // Check if it's a Uday domain (uday.prossimatech.com or any subdomain like uday.prossimatech.com) or localhost
+    // Must be exactly uday.prossimatech.com or *.uday.prossimatech.com (not *uday.prossimatech.com which would match notuday.prossimatech.com)
     const isValidHostname =
-      urlObj.hostname === "dust.tt" ||
-      urlObj.hostname.endsWith(".dust.tt") ||
+      urlObj.hostname === "uday.prossimatech.com" ||
+      urlObj.hostname.endsWith(".uday.prossimatech.com") ||
       urlObj.hostname === "localhost" ||
       urlObj.hostname === "127.0.0.1";
 
@@ -179,11 +179,11 @@ export function convertPokeToUrl(pokeUrl: string): string | null {
   try {
     const urlObj = new URL(pokeUrl);
 
-    // Check if it's a Dust domain (dust.tt or any subdomain like eu.dust.tt) or localhost
-    // Must be exactly dust.tt or *.dust.tt (not *dust.tt which would match notdust.tt)
+    // Check if it's a Uday domain (uday.prossimatech.com or any subdomain like uday.prossimatech.com) or localhost
+    // Must be exactly uday.prossimatech.com or *.uday.prossimatech.com (not *uday.prossimatech.com which would match notuday.prossimatech.com)
     const isValidHostname =
-      urlObj.hostname === "dust.tt" ||
-      urlObj.hostname.endsWith(".dust.tt") ||
+      urlObj.hostname === "uday.prossimatech.com" ||
+      urlObj.hostname.endsWith(".uday.prossimatech.com") ||
       urlObj.hostname === "localhost" ||
       urlObj.hostname === "127.0.0.1";
 

@@ -481,7 +481,7 @@ export function HomeTeamUsageSection() {
       <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-12 px-6">
         <div className="flex flex-col items-center gap-6 text-center">
           <HomeReveal>
-            <HomeEyebrow label="How every team uses Dust" />
+            <HomeEyebrow label="How every team uses Uday" />
           </HomeReveal>
           <HomeReveal delay={80}>
             <H2 className="max-w-[760px] text-balance text-center! font-semibold leading-[1.08] tracking-[-0.03em] text-foreground">
@@ -490,7 +490,7 @@ export function HomeTeamUsageSection() {
           </HomeReveal>
           <HomeReveal delay={160}>
             <p className="m-0 max-w-[560px] text-base leading-[1.55] text-muted-foreground">
-              Discover how AI Operators across departments are using Dust to
+              Discover how AI Operators across departments are using Uday to
               rewire the way their companies work.
             </p>
           </HomeReveal>

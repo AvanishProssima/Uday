@@ -17,7 +17,7 @@ import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 export const AnthropicClaudeSonnetFiveGlobalLiteLLMStreamSetup: StreamSetup = {
   createInstance: () =>
     new AnthropicClaudeSonnetFiveGlobalLiteLLMStream({
-      LITELLM_API_KEY: process.env.DUST_MANAGED_LITELLM_API_KEY ?? "",
+      LITELLM_API_KEY: process.env.UDAY_MANAGED_LITELLM_API_KEY ?? "",
     }),
   tests: {
     // Minimal reasoning effort is not supported by the model.

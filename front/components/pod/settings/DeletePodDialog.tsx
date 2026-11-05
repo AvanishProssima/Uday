@@ -16,7 +16,7 @@ import {
   Input,
   Spinner,
   Trash01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { type ChangeEvent, useCallback, useState } from "react";
 
 interface DeletePodDialogProps {

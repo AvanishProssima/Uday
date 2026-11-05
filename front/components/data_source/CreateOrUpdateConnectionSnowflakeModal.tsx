@@ -13,7 +13,7 @@ import type { SnowflakeCredentials } from "@app/types/oauth/lib";
 import { isValidSnowflakeAccount } from "@app/types/oauth/lib";
 import type { WorkspaceType } from "@app/types/user";
 // biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
-import { isConnectorsAPIError } from "@dust-tt/client";
+import { isConnectorsAPIError } from "@uday-tt/client";
 import {
   BookOpen01,
   Button,
@@ -30,7 +30,7 @@ import {
   SheetHeader,
   SheetTitle,
   TextArea,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 type CreateOrUpdateConnectionSnowflakeModalProps = {

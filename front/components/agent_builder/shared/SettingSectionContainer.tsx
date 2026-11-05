@@ -1,4 +1,4 @@
-import { cn, Label } from "@dust-tt/sparkle";
+import { cn, Label } from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 
 interface SettingSectionContainerProps {

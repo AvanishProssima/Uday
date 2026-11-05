@@ -1,4 +1,4 @@
-import { DustFileSystem } from "@app/lib/api/file_system/dust_file_system";
+import { UdayFileSystem } from "@app/lib/api/file_system/uday_file_system";
 import { ensurePodStateHealthOnSleep } from "@app/lib/api/sandbox/db";
 import { getSandboxImage } from "@app/lib/api/sandbox/image";
 import { podSandboxOnlyMounts } from "@app/lib/api/sandbox/pod_mounts";
@@ -113,7 +113,7 @@ export class PodSandboxAdapter {
       }
       return ensurePodStateHealthOnSleep(auth, sandbox, {
         refreshMountCredential: async () => {
-          const fsResult = await DustFileSystem.forPod(auth, pod, {
+          const fsResult = await UdayFileSystem.forPod(auth, pod, {
             sandboxOnlyMounts: podSandboxOnlyMounts(pod),
           });
           if (fsResult.isErr()) {

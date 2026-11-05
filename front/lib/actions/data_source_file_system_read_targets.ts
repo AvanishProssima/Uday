@@ -32,14 +32,14 @@ const PATTERN_NODE_READ_TARGETS = [
     target: "Salesforce record",
   },
   {
-    pattern: /^dust-project-\d+-project-.+-conversation-.+$/,
+    pattern: /^uday-project-\d+-project-.+-conversation-.+$/,
     target: "Uday project conversation",
   },
   {
-    pattern: /^dust-project-\d+-project-.+-metadata$/,
+    pattern: /^uday-project-\d+-project-.+-metadata$/,
     target: "Uday project metadata",
   },
-  { pattern: /^dust-project-\d+-project-.+$/, target: "Uday project" },
+  { pattern: /^uday-project-\d+-project-.+$/, target: "Uday project" },
 ];
 
 const PREFIX_NODE_READ_TARGETS = [

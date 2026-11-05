@@ -1,7 +1,7 @@
 import type { UserType } from "@marketing/types/user";
 
-export const DUST_COOKIES_ACCEPTED = "dust-cookies-accepted";
-export const DUST_HAS_SESSION = "dust-has-session";
+export const UDAY_COOKIES_ACCEPTED = "uday-cookies-accepted";
+export const UDAY_HAS_SESSION = "uday-has-session";
 
 export function hasSessionIndicator(
   cookieValue: string | number | boolean | undefined

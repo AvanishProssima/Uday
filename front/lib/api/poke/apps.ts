@@ -18,7 +18,7 @@ export const AppTypeSchema = z.object({
   savedSpecification: z.string().nullable(),
   savedConfig: z.string().nullable(),
   savedRun: z.string().nullable(),
-  dustAPIProjectId: z.string(),
+  udayAPIProjectId: z.string(),
   datasets: z
     .array(
       z.object({

@@ -26,7 +26,7 @@ export const DATABRICKS_SERVER = {
       supported_use_cases: ["platform_actions", "personal_actions"],
     },
     icon: "ActionTableIcon",
-    documentationUrl: "https://docs.dust.tt/docs/databricks",
+    documentationUrl: "https://uday.prossimatech.com/docs/databricks",
   },
   tools: DATABRICKS_TOOLS_METADATA,
 } as const satisfies ServerMetadata;

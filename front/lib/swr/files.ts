@@ -20,7 +20,7 @@ import type {
   FileTypeWithMetadata,
   SharingGrantType,
 } from "@app/types/files";
-import { DUST_FILE_ID_HEADER } from "@app/types/files";
+import { UDAY_FILE_ID_HEADER } from "@app/types/files";
 import { Err, Ok, type Result } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import type { LightWorkspaceType } from "@app/types/user";
@@ -89,7 +89,7 @@ export async function fetchFileIdFromPath({
     throw new Error(`Failed to fetch file metadata (HTTP ${response.status}).`);
   }
 
-  return response.headers.get(DUST_FILE_ID_HEADER);
+  return response.headers.get(UDAY_FILE_ID_HEADER);
 }
 
 type FileContentByUrlData =

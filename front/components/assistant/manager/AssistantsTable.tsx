@@ -27,6 +27,7 @@ import { pluralize } from "@app/types/shared/utils/string_utils";
 import type { TagType } from "@app/types/tag";
 import type { UserType, WorkspaceType } from "@app/types/user";
 import { isAdmin } from "@app/types/user";
+import type { CellContext, HeaderContext } from "@tanstack/react-table";
 import {
   Avatar,
   Brackets,
@@ -39,8 +40,7 @@ import {
   type MenuItem,
   Tooltip,
   Trash01,
-} from "@dust-tt/sparkle";
-import type { CellContext, HeaderContext } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import type { ComponentType, ReactNode } from "react";
 import { useMemo, useState } from "react";
 

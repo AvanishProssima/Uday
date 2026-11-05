@@ -23,7 +23,7 @@ import {
   SheetTrigger,
   Spinner,
   TextArea,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import capitalize from "lodash/capitalize";
 import { useState } from "react";
 

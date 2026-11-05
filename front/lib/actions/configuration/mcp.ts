@@ -84,7 +84,7 @@ export async function fetchMCPServerActionConfigurations(
   );
 
   const [
-    allDustApps,
+    allUdayApps,
     allDataSourceConfigurations,
     allTablesConfigurations,
     allChildAgentConfigurations,
@@ -148,7 +148,7 @@ export async function fetchMCPServerActionConfigurations(
       (pc) => pc.mcpServerConfigurationId === config.id
     );
 
-    const dustApp = allDustApps.filter((app) => app.sId === config.appId)[0];
+    const udayApp = allUdayApps.filter((app) => app.sId === config.appId)[0];
 
     const mcpServerView = mcpServerViewsById.get(mcpServerViewId) ?? null;
     let serverName: string | null = null;
@@ -200,15 +200,15 @@ export async function fetchMCPServerActionConfigurations(
           tablesConfigurations.length > 0
             ? tablesConfigurations.map(renderTableConfiguration)
             : null,
-        dustAppConfiguration: dustApp
+        udayAppConfiguration: udayApp
           ? {
-              id: dustApp.id,
-              name: dustApp.name,
-              description: dustApp.description,
-              appId: dustApp.sId,
-              sId: dustApp.sId,
+              id: udayApp.id,
+              name: udayApp.name,
+              description: udayApp.description,
+              appId: udayApp.sId,
+              sId: udayApp.sId,
               appWorkspaceId: auth.getNonNullableWorkspace().sId,
-              type: "dust_app_run_configuration",
+              type: "uday_app_run_configuration",
             }
           : null,
         childAgentId:
@@ -220,7 +220,7 @@ export async function fetchMCPServerActionConfigurations(
         timeFrame: config.timeFrame,
         jsonSchema: config.jsonSchema,
         secretName: config.secretName,
-        dustProject:
+        udayProject:
           projectConfigurations.length > 0
             ? renderProjectConfiguration(projectConfigurations[0])
             : null,

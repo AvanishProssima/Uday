@@ -46,7 +46,7 @@ describe("POST /api/v1/w/[wId]/assistant/conversations/[cId]/messages", () => {
       workspace.sId
     );
     const conversation = await ConversationFactory.create(userAuth, {
-      agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+      agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
       messagesCreatedAt: [new Date()],
     });
 
@@ -83,7 +83,7 @@ describe("POST /api/v1/w/[wId]/assistant/conversations/[cId]/messages", () => {
       workspace.sId
     );
     const conversation = await ConversationFactory.create(userAuth, {
-      agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+      agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
       messagesCreatedAt: [new Date()],
     });
 
@@ -107,7 +107,7 @@ describe("POST /api/v1/w/[wId]/assistant/conversations/[cId]/messages", () => {
       workspace.sId
     );
     const conversation = await ConversationFactory.create(userAuth, {
-      agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+      agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
       messagesCreatedAt: [new Date()],
     });
 
@@ -143,7 +143,7 @@ describe("POST /api/v1/w/[wId]/assistant/conversations/[cId]/messages", () => {
       workspace.sId
     );
     const conversation = await ConversationFactory.create(userAuth, {
-      agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+      agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
       messagesCreatedAt: [new Date()],
     });
 
@@ -179,7 +179,7 @@ describe("POST /api/v1/w/[wId]/assistant/conversations/[cId]/messages", () => {
     );
     await FeatureFlagFactory.basic(userAuth, "models_picker");
     const conversation = await ConversationFactory.create(userAuth, {
-      agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+      agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
       messagesCreatedAt: [new Date()],
     });
 

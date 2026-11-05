@@ -11,7 +11,7 @@ import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 export const MoonshotAiKimiK2Dot5GlobalFireworksStreamSetup: StreamSetup = {
   createInstance: () =>
     new MoonshotAiKimiK2Dot5GlobalFireworksStream({
-      FIREWORKS_API_KEY: process.env.DUST_MANAGED_FIREWORKS_API_KEY ?? "",
+      FIREWORKS_API_KEY: process.env.UDAY_MANAGED_FIREWORKS_API_KEY ?? "",
     }),
   tests: {
     "simple/no-tools/t-default/r-default": null,

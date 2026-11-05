@@ -1,7 +1,7 @@
 import { useTheme } from "@app/components/sparkle/ThemeContext";
 import { isString } from "@app/types/shared/utils/general";
-import { Chip } from "@dust-tt/sparkle";
 import { JsonViewer } from "@textea/json-viewer";
+import { Chip } from "@uday-tt/sparkle";
 
 interface ToolCallData {
   id: string;

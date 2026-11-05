@@ -11,20 +11,20 @@ import {
   // biome-ignore lint/suspicious/noImportCycles: ignored using `--suppress`
 } from "@connectors/connectors/slack/chat/blocks";
 import logger from "@connectors/logger/logger";
+import type { WebClient } from "@slack/web-api";
 import type {
   AgentActionPublicType,
   AgentEvent,
-  DustAPI,
   NotificationRunAgentContent,
-} from "@dust-tt/client";
-import type { WebClient } from "@slack/web-api";
+  UdayAPI,
+} from "@uday-tt/client";
 
 // Match the SDK defaults (sdks/js/src/index.ts DEFAULT_MAX_RECONNECT_ATTEMPTS / DEFAULT_RECONNECT_DELAY).
 const CHILD_STREAM_MAX_RECONNECT_ATTEMPTS = 10;
 const CHILD_STREAM_RECONNECT_DELAY_MS = 5_000;
 
 interface PlanMessageHandlerParams {
-  dustAPI: DustAPI;
+  udayAPI: UdayAPI;
   slackClient: WebClient;
   slackChannelId: string;
   slackMessageTs: string;
@@ -34,7 +34,7 @@ interface PlanMessageHandlerParams {
 }
 
 export class PlanMessageHandler {
-  private readonly dustAPI: DustAPI;
+  private readonly udayAPI: UdayAPI;
   private readonly slackClient: WebClient;
   private readonly slackChannelId: string;
   private readonly slackMessageTs: string;
@@ -47,7 +47,7 @@ export class PlanMessageHandler {
   private readonly childStreamControllers = new Map<string, AbortController>();
 
   constructor({
-    dustAPI,
+    udayAPI,
     slackClient,
     slackChannelId,
     slackMessageTs,
@@ -55,7 +55,7 @@ export class PlanMessageHandler {
     assistantName,
     workspaceId,
   }: PlanMessageHandlerParams) {
-    this.dustAPI = dustAPI;
+    this.udayAPI = udayAPI;
     this.slackClient = slackClient;
     this.slackChannelId = slackChannelId;
     this.slackMessageTs = slackMessageTs;
@@ -182,7 +182,7 @@ export class PlanMessageHandler {
     agentMessageId: string,
     controller: AbortController
   ): Promise<void> {
-    const streamRes = await this.dustAPI.streamAgentMessageEvents({
+    const streamRes = await this.udayAPI.streamAgentMessageEvents({
       conversationId,
       agentMessageId,
       signal: controller.signal,

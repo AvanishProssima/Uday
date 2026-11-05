@@ -1,12 +1,12 @@
 import { useTheme } from "@app/components/sparkle/ThemeContext";
 import type { LLMTrace } from "@app/lib/api/llm/traces/types";
+import { JsonViewer } from "@textea/json-viewer";
 import {
   Button,
   Clipboard,
   ClipboardCheck,
   useCopyToClipboard,
-} from "@dust-tt/sparkle";
-import { JsonViewer } from "@textea/json-viewer";
+} from "@uday-tt/sparkle";
 
 interface RawJsonTabProps {
   trace: LLMTrace;

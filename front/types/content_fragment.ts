@@ -1,8 +1,8 @@
-/* eslint-disable dust/enforce-client-types-in-public-api */
+/* eslint-disable uday/enforce-client-types-in-public-api */
 
 import type { ConnectorProvider } from "@app/types/data_source";
 // biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
-import type { DustMimeType } from "@dust-tt/client";
+import type { UdayMimeType } from "@uday-tt/client";
 
 import type {
   LegacyLightMessageType,
@@ -29,8 +29,8 @@ export type ContentFragmentVersion = "superseded" | "latest";
 
 export type SupportedContentFragmentType =
   | AllSupportedFileContentType
-  | DustMimeType
-  | "dust-application/slack"; // Legacy
+  | UdayMimeType
+  | "uday-application/slack"; // Legacy
 
 export type ContentFragmentNodeData = {
   nodeId: string;

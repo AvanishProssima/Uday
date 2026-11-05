@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - package-lock.json
-      - cli/dust-cli/**
+      - cli/uday-cli/**
       - .github/workflows/build-cli.yml
 
 permissions:
@@ -28,5 +28,5 @@ jobs:
         with:
           build-sdks: "true"
       - name: Typecheck
-        working-directory: cli/dust-cli
+        working-directory: cli/uday-cli
         run: npx tsc --version && npx tsc

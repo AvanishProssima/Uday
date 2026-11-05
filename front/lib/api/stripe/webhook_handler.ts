@@ -35,8 +35,8 @@ import {
   resolvePackageAliasForCurrency,
 } from "@app/lib/plans/billing_currency";
 import {
-  isDustCompanyPlan,
   isEnterprisePlanPrefix,
+  isUdayCompanyPlan,
 } from "@app/lib/plans/plan_codes";
 import { renderPlanFromModel } from "@app/lib/plans/renderers";
 import {
@@ -483,7 +483,7 @@ async function notifyAdminsOfPaymentFailure({
   }
   if (
     isEnterprisePlanPrefix(subscriptionType.plan.code) ||
-    isDustCompanyPlan(subscriptionType.plan.code)
+    isUdayCompanyPlan(subscriptionType.plan.code)
   ) {
     logger.info(
       {

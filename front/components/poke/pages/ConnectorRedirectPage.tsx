@@ -1,7 +1,7 @@
 import { useAppRouter, useRequiredPathParam } from "@app/lib/platform";
 import { useFetcher } from "@app/lib/swr/swr";
 import { usePokePageMetadata } from "@app/poke/swr/currentPage";
-import { Spinner } from "@dust-tt/sparkle";
+import { Spinner } from "@uday-tt/sparkle";
 import { useEffect } from "react";
 import useSWR from "swr";
 

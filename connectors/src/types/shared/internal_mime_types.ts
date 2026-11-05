@@ -1,4 +1,4 @@
-import type { ConnectorProvider } from "@dust-tt/client";
+import type { ConnectorProvider } from "@uday-tt/client";
 
 /**
  * This is a utility type that indicates that we removed all underscores from a string.
@@ -18,7 +18,7 @@ type UnderscoreToDash<T extends string> = T extends `${infer A}_${infer B}`
 
 /**
  * This function generates mime types for a given provider and resource types.
- * The mime types are in the format `application/vnd.dust.PROVIDER.RESOURCE_TYPE`.
+ * The mime types are in the format `application/vnd.uday.PROVIDER.RESOURCE_TYPE`.
  * Notes:
  * - The underscores in the provider name are stripped in the generated mime type.
  * - The underscores in the resource type are replaced with dashes in the generated mime type.
@@ -33,19 +33,19 @@ function generateMimeTypes<
   provider: P;
   resourceTypes: T;
 }): {
-  [K in T[number]]: `application/vnd.dust.${WithoutUnderscores<P>}.${Lowercase<
+  [K in T[number]]: `application/vnd.uday.${WithoutUnderscores<P>}.${Lowercase<
     UnderscoreToDash<K>
   >}`;
 } {
   return resourceTypes.reduce(
     (acc, s) => ({
       ...acc,
-      [s]: `application/vnd.dust.${provider.replace("_", "")}.${s
+      [s]: `application/vnd.uday.${provider.replace("_", "")}.${s
         .replace("_", "-")
         .toLowerCase()}`,
     }),
     {} as {
-      [K in T[number]]: `application/vnd.dust.${WithoutUnderscores<P>}.${Lowercase<
+      [K in T[number]]: `application/vnd.uday.${WithoutUnderscores<P>}.${Lowercase<
         UnderscoreToDash<K>
       >}`;
     }
@@ -146,8 +146,8 @@ export const INTERNAL_MIME_TYPES = {
     provider: "gong",
     resourceTypes: ["TRANSCRIPT", "TRANSCRIPT_FOLDER"],
   }),
-  DUST_PROJECT: generateMimeTypes({
-    provider: "dust_project",
+  UDAY_PROJECT: generateMimeTypes({
+    provider: "uday_project",
     resourceTypes: [
       "CONVERSATION_FOLDER",
       "CONVERSATION_MESSAGES",
@@ -193,10 +193,10 @@ export type ZendeskMimeType =
 export type SalesforceMimeType =
   (typeof INTERNAL_MIME_TYPES.SALESFORCE)[keyof typeof INTERNAL_MIME_TYPES.SALESFORCE];
 
-export type DustProjectMimeType =
-  (typeof INTERNAL_MIME_TYPES.DUST_PROJECT)[keyof typeof INTERNAL_MIME_TYPES.DUST_PROJECT];
+export type UdayProjectMimeType =
+  (typeof INTERNAL_MIME_TYPES.UDAY_PROJECT)[keyof typeof INTERNAL_MIME_TYPES.UDAY_PROJECT];
 
-export type DustMimeType =
+export type UdayMimeType =
   | BigQueryMimeType
   | ConfluenceMimeType
   | GithubMimeType
@@ -209,4 +209,4 @@ export type DustMimeType =
   | WebcrawlerMimeType
   | ZendeskMimeType
   | SalesforceMimeType
-  | DustProjectMimeType;
+  | UdayProjectMimeType;

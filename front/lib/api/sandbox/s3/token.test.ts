@@ -642,7 +642,7 @@ describe("getSandboxStorageMountRoleArn", () => {
     await withEnvAsync(
       {
         AWS_REGION: "ap-southeast-2",
-        DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN:
+        UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN:
           "arn:aws:iam::111122223333:role/custom",
       },
       async () => {
@@ -661,7 +661,7 @@ describe("getSandboxStorageMountRoleArn", () => {
     await withEnvAsync(
       {
         AWS_REGION: "ap-southeast-2",
-        DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN: undefined,
+        UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN: undefined,
       },
       async () => {
         stsSendMock.mockResolvedValue({
@@ -682,7 +682,7 @@ describe("getSandboxStorageMountRoleArn", () => {
     await withEnvAsync(
       {
         AWS_REGION: "ap-southeast-2",
-        DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN: undefined,
+        UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN: undefined,
       },
       async () => {
         stsSendMock.mockResolvedValue({
@@ -701,7 +701,7 @@ describe("getSandboxStorageMountRoleArn", () => {
     await withEnvAsync(
       {
         AWS_REGION: "ap-southeast-2",
-        DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN: undefined,
+        UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN: undefined,
       },
       async () => {
         stsSendMock.mockRejectedValue(new Error("sts down"));

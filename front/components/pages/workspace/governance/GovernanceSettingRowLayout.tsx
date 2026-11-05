@@ -1,4 +1,4 @@
-import { BookOpen01, Page } from "@dust-tt/sparkle";
+import { BookOpen01, Page } from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 
 interface GovernanceSettingRowLayoutProps {

@@ -95,7 +95,7 @@ async function createFrameFile(
   { spaceId }: { spaceId?: ModelId } = {}
 ) {
   const conversation = await ConversationFactory.create(auth, {
-    agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+    agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
     messagesCreatedAt: [new Date()],
     spaceId,
   });
@@ -285,7 +285,7 @@ describe("publishFrame", () => {
     const result = await publishFrame(auth, {
       file,
       reader: inMemoryReader({
-        "Dashboard.tsx": `import { callFunction } from "@dust/react-hooks";
+        "Dashboard.tsx": `import { callFunction } from "@uday/react-hooks";
 import { POD_ID } from "./constants";
 
 export default function Dashboard() {
@@ -324,7 +324,7 @@ export default function Dashboard() {
     const result = await publishFrame(auth, {
       file,
       reader: inMemoryReader({
-        "Dashboard.tsx": `import { callFunction } from "@dust/react-hooks";
+        "Dashboard.tsx": `import { callFunction } from "@uday/react-hooks";
 
 const POD_ID = ${JSON.stringify(space.sId)};
 export default function Dashboard() {
@@ -354,7 +354,7 @@ export default function Dashboard() {
     const result = await publishFrame(auth, {
       file,
       reader: inMemoryReader({
-        "Dashboard.tsx": `import { callFunction } from "@dust/react-hooks";
+        "Dashboard.tsx": `import { callFunction } from "@uday/react-hooks";
 
 const POD_ID = ${JSON.stringify(space.sId)};
 export default function Dashboard() {
@@ -382,7 +382,7 @@ export default function Dashboard() {
     const result = await publishFrame(auth, {
       file,
       reader: inMemoryReader({
-        "Dashboard.tsx": `import { callFunction } from "@dust/react-hooks";
+        "Dashboard.tsx": `import { callFunction } from "@uday/react-hooks";
 
 export default function Dashboard() {
   return <button onClick={() => callFunction("spc_test/function", {})}>Run</button>;
@@ -463,7 +463,7 @@ export default function Dashboard() {
   it("refuses to publish a non-interactive-content file", async () => {
     const { authenticator: auth } = await createResourceTest({});
     const conversation = await ConversationFactory.create(auth, {
-      agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+      agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
       messagesCreatedAt: [new Date()],
     });
     const file = await FileFactory.create(auth, null, {
@@ -491,7 +491,7 @@ export default function Dashboard() {
   it("publishes two frames sharing a fileName independently, each from its own content", async () => {
     const { authenticator: auth } = await createResourceTest({});
     const conversation = await ConversationFactory.create(auth, {
-      agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+      agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
       messagesCreatedAt: [new Date()],
     });
 

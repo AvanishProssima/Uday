@@ -26,7 +26,7 @@ import {
 } from "@app/lib/api/actions/servers/conversation_files/metadata";
 import { FILES_SERVER_NAME } from "@app/lib/api/actions/servers/files/metadata";
 import { citationMetaPrompt } from "@app/lib/api/assistant/citations";
-import { isDustLikeAgent } from "@app/lib/api/assistant/global_agents/prompt_context";
+import { isUdayLikeAgent } from "@app/lib/api/assistant/global_agents/prompt_context";
 import { TRUNCATED_SNIPPET_SIZE } from "@app/lib/api/files/snippet";
 import type {
   StructuredSystemPrompt,
@@ -425,11 +425,11 @@ export function constructPromptMultiActions(
   // Global agents with fully static instructions (no per-user data baked in) use the tuple form
   // [instructions, context] which enables extended prompt caching. Per-user dynamic content like
   // the user profile is passed as a separate context section so it doesn't pollute instruction caching.
-  // Only enabled for `deep-dive` and `dust(-x)` agents.
+  // Only enabled for `deep-dive` and `uday(-x)` agents.
   const hasStaticInstructions =
     agentConfiguration.sId === GLOBAL_AGENTS_SID.DEEP_DIVE ||
     agentConfiguration.sId === GLOBAL_AGENTS_SID.SIDEKICK ||
-    isDustLikeAgent(agentConfiguration.sId);
+    isUdayLikeAgent(agentConfiguration.sId);
 
   const instructionsContent = constructInstructionsSection({
     agentConfiguration,

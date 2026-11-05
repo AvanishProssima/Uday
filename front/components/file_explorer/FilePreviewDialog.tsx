@@ -25,7 +25,7 @@ import {
   DialogTitle,
   Download01,
   Icon,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 

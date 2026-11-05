@@ -4,7 +4,7 @@ import {
 } from "@app/components/poke/credits/columns";
 import { PokeDataTableConditionalFetch } from "@app/components/poke/PokeConditionalDataTables";
 import type { PokeStripeSubscriptionWire } from "@app/lib/api/poke/workspace_info";
-import { safeLazy, Tooltip } from "@dust-tt/sparkle";
+import { safeLazy, Tooltip } from "@uday-tt/sparkle";
 import { Suspense } from "react";
 
 const PokeProgrammaticCostChart = safeLazy(() =>

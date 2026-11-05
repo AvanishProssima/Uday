@@ -7,7 +7,7 @@ import {
   ContextItem,
   GooglePdfLogo as GenericPdfLogo,
   SliderToggle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 export const createConnectorOptionsPdfEnabled = (description: string) => {
   const ConnectorOptionsPdfEnabled = ({

@@ -16,7 +16,7 @@ import TrustedBy from "@marketing/components/home/TrustedBy";
 import { useAppRouter } from "@marketing/lib/platform";
 import { TRACKING_AREAS, withTracking } from "@marketing/lib/tracking";
 import { classNames } from "@marketing/lib/utils";
-import { LegacyButton as Button, Chip } from "@dust-tt/sparkle";
+import { LegacyButton as Button, Chip } from "@uday-tt/sparkle";
 import Link from "next/link";
 import type { ReactElement } from "react";
 
@@ -72,7 +72,7 @@ const HeroSection = ({
               label={config.ctaButtons.primary.label}
               className="w-full sm:w-auto"
               onClick={withTracking(
-                TRACKING_AREAS.INDUSTRY,
+                TRACKING_AREAS.IndustrY,
                 `${trackingPrefix ?? "default"}_hero_cta_primary`
               )}
             />
@@ -84,7 +84,7 @@ const HeroSection = ({
             href={config.ctaButtons.secondary.href}
             className="w-full sm:w-auto"
             onClick={withTracking(
-              TRACKING_AREAS.INDUSTRY,
+              TRACKING_AREAS.IndustrY,
               `${trackingPrefix ?? "default"}_hero_cta_secondary`
             )}
           />
@@ -247,7 +247,7 @@ const UseCaseBlock = ({
   useCase,
   imageFirst = true,
 }: {
-  useCase: NonNullable<IndustryPageConfig["dustInAction"]>["useCases"][0];
+  useCase: NonNullable<IndustryPageConfig["udayInAction"]>["useCases"][0];
   imageFirst?: boolean;
 }) => (
   <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
@@ -311,11 +311,11 @@ const UseCaseBlock = ({
   </div>
 );
 
-// Dust in Action Section Component
-const DustInActionSection = ({
+// Uday in Action Section Component
+const UdayInActionSection = ({
   config,
 }: {
-  config: NonNullable<IndustryPageConfig["dustInAction"]>;
+  config: NonNullable<IndustryPageConfig["udayInAction"]>;
 }) => (
   <div className="py-12 md:py-16">
     <div className="container mx-auto px-6">
@@ -478,11 +478,11 @@ export default function IndustryTemplate({
           <PainPointsSection key="painPoints" config={config.painPoints} />
         ) : null;
 
-      case "dustInAction":
-        return config.dustInAction ? (
-          <DustInActionSection
-            key="dustInAction"
-            config={config.dustInAction}
+      case "udayInAction":
+        return config.udayInAction ? (
+          <UdayInActionSection
+            key="udayInAction"
+            config={config.udayInAction}
           />
         ) : null;
 
@@ -533,10 +533,10 @@ export default function IndustryTemplate({
           </Grid>
         ) : null;
 
-      case "justUseDust":
-        return config.justUseDust ? (
+      case "justUseUday":
+        return config.justUseUday ? (
           <div
-            key="justUseDust"
+            key="justUseUday"
             className="relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] w-screen"
           >
             <HomeAIOperatorsCTASection />

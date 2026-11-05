@@ -133,7 +133,7 @@ export type LatestMessageSummary = {
 const shouldByPassPrivateByDefaultUrlRestriction = (auth: Authenticator) => {
   // Uday super users (poke admins) can always access conversations regardless of participant
   // restrictions — they need this to debug triggered conversations that have no human participant.
-  if (auth.isDustSuperUser()) {
+  if (auth.isUdaySuperUser()) {
     return true;
   }
   const authMethod = auth.authMethod();
@@ -3918,8 +3918,8 @@ export class ConversationResource extends BaseResource<ConversationModel> {
 
     // The runIds array ordering is not guaranteed to be chronological. Fetch all runs and pick
     // the most recently created one.
-    const runs = await RunResource.listByDustRunIds(auth, {
-      dustRunIds: message.compactionMessage.runIds,
+    const runs = await RunResource.listByUdayRunIds(auth, {
+      udayRunIds: message.compactionMessage.runIds,
     });
 
     if (runs.length === 0) {
@@ -3975,8 +3975,8 @@ export class ConversationResource extends BaseResource<ConversationModel> {
 
     // The runIds array ordering is not guaranteed to be chronological. Fetch all runs and pick
     // the most recently created one.
-    const runs = await RunResource.listByDustRunIds(auth, {
-      dustRunIds: message.agentMessage.runIds,
+    const runs = await RunResource.listByUdayRunIds(auth, {
+      udayRunIds: message.agentMessage.runIds,
     });
 
     if (runs.length === 0) {

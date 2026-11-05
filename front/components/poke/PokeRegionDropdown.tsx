@@ -8,7 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface PokeRegionDropdownProps {
   regionUrls?: Record<RegionType, string>;

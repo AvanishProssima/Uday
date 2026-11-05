@@ -46,19 +46,19 @@ export async function processDataSourceFolders({
   const res = await concurrentExecutor(
     data.blobs.folders,
     async (d) => {
-      // If the source URL starts with the source region Dust URL, replace it with the destination region Dust URL.
+      // If the source URL starts with the source region Uday URL, replace it with the destination region Uday URL.
       const sourceUrl =
         d.source_url && d.source_url.startsWith(sourceRegionApiBaseUrl)
           ? d.source_url.replace(sourceRegionApiBaseUrl, destRegionApiBaseUrl)
           : d.source_url;
 
       return coreAPI.upsertDataSourceFolder({
-        dataSourceId: destIds.dustAPIDataSourceId,
+        dataSourceId: destIds.udayAPIDataSourceId,
         folderId: d.node_id,
         mimeType: d.mime_type,
         parentId: d.parent_id ?? null,
         parents: d.parents,
-        projectId: destIds.dustAPIProjectId,
+        projectId: destIds.udayAPIProjectId,
         providerVisibility: d.provider_visibility,
         sourceUrl,
         timestamp: d.timestamp,

@@ -399,7 +399,8 @@ export const MICROSOFT_DRIVE_SERVER = {
         },
       ],
     },
-    documentationUrl: "https://docs.dust.tt/docs/microsoft-drive-tool-setup",
+    documentationUrl:
+      "https://uday.prossimatech.com/docs/microsoft-drive-tool-setup",
   },
   tools: MICROSOFT_DRIVE_TOOLS_METADATA,
 } as const satisfies ServerMetadata;

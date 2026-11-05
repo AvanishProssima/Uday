@@ -1,5 +1,5 @@
-import { apiErrorToDustError, DustUnknownError } from "../errors/errors";
-import type { DustAPI } from "../index";
+import { apiErrorToUdayError, UdayUnknownError } from "../errors/errors";
+import type { UdayAPI } from "../index";
 import { APIErrorSchema, isSupportedFileContentType } from "../types";
 import { hasStringProperty } from "./guards";
 import type { AttachmentInput, FileInfo } from "./types";
@@ -10,9 +10,9 @@ import {
 } from "./types";
 
 export class FilesAPI {
-  private _client: DustAPI;
+  private _client: UdayAPI;
 
-  constructor(client: DustAPI) {
+  constructor(client: UdayAPI) {
     this._client = client;
   }
 
@@ -59,7 +59,7 @@ export class FilesAPI {
     if (result.isErr()) {
       throw result.error instanceof Error
         ? result.error
-        : apiErrorToDustError(result.error);
+        : apiErrorToUdayError(result.error);
     }
 
     const uploadedFile = result.value;
@@ -76,7 +76,7 @@ export class FilesAPI {
     const result = await this._client.deleteFile({ fileID: fileId });
 
     if (result.isErr()) {
-      throw apiErrorToDustError(result.error);
+      throw apiErrorToUdayError(result.error);
     }
   }
 
@@ -84,23 +84,23 @@ export class FilesAPI {
     const result = await this._client.downloadFile({ fileID: fileId });
 
     if (!result) {
-      throw new DustUnknownError("Download failed: no response received");
+      throw new UdayUnknownError("Download failed: no response received");
     }
 
     if (result.isErr()) {
       if (result.error instanceof Error) {
-        throw new DustUnknownError(result.error.message, {
+        throw new UdayUnknownError(result.error.message, {
           cause: result.error,
         });
       }
       const parsed = APIErrorSchema.safeParse(result.error);
       if (parsed.success) {
-        throw apiErrorToDustError(parsed.data);
+        throw apiErrorToUdayError(parsed.data);
       }
       const message = hasStringProperty(result.error, "message")
         ? result.error.message
         : "Download failed with unknown error";
-      throw new DustUnknownError(message);
+      throw new UdayUnknownError(message);
     }
 
     return result.value;

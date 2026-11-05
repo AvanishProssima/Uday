@@ -13,7 +13,8 @@ import type {
   CouponType,
 } from "@app/types/coupon";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
-import type { MenuItem } from "@dust-tt/sparkle";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { MenuItem } from "@uday-tt/sparkle";
 import {
   Archive,
   Button,
@@ -24,8 +25,7 @@ import {
   LinkWrapper,
   Plus,
   Spinner,
-} from "@dust-tt/sparkle";
-import type { ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import type { MouseEvent } from "react";
 import { useMemo, useState } from "react";
 

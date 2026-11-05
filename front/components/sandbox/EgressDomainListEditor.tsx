@@ -1,5 +1,5 @@
 import { normalizeEgressPolicyDomain } from "@app/types/sandbox/egress_policy";
-import { Button, ContentMessage, Input, Plus, Trash01 } from "@dust-tt/sparkle";
+import { Button, ContentMessage, Input, Plus, Trash01 } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface EgressDomainListEditorProps {

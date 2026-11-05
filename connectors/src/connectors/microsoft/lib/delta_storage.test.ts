@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // exact code path the microsoft delta activity runs, and the upload-lifecycle
 // proof for the review's detached-PutObject P1 at the format level.
 
-const BUCKET_ENV = "DUST_TMP_SYNC_BUCKET_NAME";
+const BUCKET_ENV = "UDAY_TMP_SYNC_BUCKET_NAME";
 
 function driveItem(id: string, name: string): DriveItem {
   // The local DriveItem type adds a REQUIRED (but undefined-able)

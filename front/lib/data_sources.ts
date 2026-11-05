@@ -46,7 +46,7 @@ export function getDisplayNameForDataSource(
   aggregate: boolean = false
 ) {
   if (ds.connectorProvider) {
-    if (ds.connectorProvider === "dust_project") {
+    if (ds.connectorProvider === "uday_project") {
       return aggregate ? "Pods" : ds.name;
     }
     if (ds.connectorProvider === "webcrawler") {
@@ -94,14 +94,14 @@ export function isManaged(ds: DataSource): ds is DataSource & WithConnector {
 
 // Counts toward the plan's connected data sources limit (limits.connections.count):
 // managed content connectors the user explicitly adds. Excludes bot integrations,
-// the web crawler, and the system-created project connector (dust_project).
+// the web crawler, and the system-created project connector (uday_project).
 export function doesConnectorProviderCountTowardConnectionsLimit(
   connectorProvider: ConnectorProvider
 ): boolean {
   return (
     isManagedConnectorProvider(connectorProvider) &&
     !isBotIntegration(connectorProvider) &&
-    connectorProvider !== "dust_project"
+    connectorProvider !== "uday_project"
   );
 }
 

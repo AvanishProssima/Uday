@@ -18,8 +18,8 @@ const BATCH_SIZE = 1000;
 async function checkOrphansDocumentsForConnector(
   coreAPI: CoreAPI,
   connector: ConnectorResource,
-  dustAPIProjectId: string,
-  dustAPIDataSourceId: string,
+  udayAPIProjectId: string,
+  udayAPIDataSourceId: string,
   execute = false,
   nodeConcurrency: number,
   parentLogger: typeof Logger
@@ -37,8 +37,8 @@ async function checkOrphansDocumentsForConnector(
   do {
     const coreRes = await coreAPI.getDataSourceDocuments(
       {
-        dataSourceId: dustAPIDataSourceId,
-        projectId: dustAPIProjectId,
+        dataSourceId: udayAPIDataSourceId,
+        projectId: udayAPIProjectId,
       },
       {
         limit: BATCH_SIZE,
@@ -57,10 +57,10 @@ async function checkOrphansDocumentsForConnector(
     count = ids.length;
     const files = await GoogleDriveFiles.findAll({
       where: {
-        dustFileId: ids,
+        udayFileId: ids,
       },
     });
-    const found = files.map((f) => f.dustFileId);
+    const found = files.map((f) => f.udayFileId);
     const orphans = ids.filter((id) => !found.includes(id));
 
     logger.info({ orphans }, "Found orphan nodes");
@@ -71,9 +71,9 @@ async function checkOrphansDocumentsForConnector(
         async (orphan) => {
           logger.info({ id: orphan }, "Removing orphan nodes");
           await coreAPI.deleteDataSourceDocument({
-            dataSourceId: dustAPIDataSourceId,
+            dataSourceId: udayAPIDataSourceId,
             documentId: orphan,
-            projectId: dustAPIProjectId,
+            projectId: udayAPIProjectId,
           });
         },
         { concurrency: nodeConcurrency }
@@ -86,8 +86,8 @@ async function checkOrphansDocumentsForConnector(
 async function checkOrphansFoldersForConnector(
   coreAPI: CoreAPI,
   connector: ConnectorResource,
-  dustAPIProjectId: string,
-  dustAPIDataSourceId: string,
+  udayAPIProjectId: string,
+  udayAPIDataSourceId: string,
   execute = false,
   nodeConcurrency: number,
   parentLogger: typeof Logger
@@ -105,8 +105,8 @@ async function checkOrphansFoldersForConnector(
   do {
     const coreRes = await coreAPI.getDataSourceFolders(
       {
-        dataSourceId: dustAPIDataSourceId,
-        projectId: dustAPIProjectId,
+        dataSourceId: udayAPIDataSourceId,
+        projectId: udayAPIProjectId,
       },
       {
         limit: BATCH_SIZE,
@@ -128,10 +128,10 @@ async function checkOrphansFoldersForConnector(
     count = ids.length;
     const files = await GoogleDriveFiles.findAll({
       where: {
-        dustFileId: ids,
+        udayFileId: ids,
       },
     });
-    const found = files.map((f) => f.dustFileId);
+    const found = files.map((f) => f.udayFileId);
     const orphans = ids.filter((id) => !found.includes(id));
 
     logger.info({ orphans }, "Found orphan nodes");
@@ -142,9 +142,9 @@ async function checkOrphansFoldersForConnector(
         async (orphan) => {
           logger.info({ id: orphan }, "Removing orphan nodes");
           await coreAPI.deleteDataSourceFolder({
-            dataSourceId: dustAPIDataSourceId,
+            dataSourceId: udayAPIDataSourceId,
             folderId: orphan,
-            projectId: dustAPIProjectId,
+            projectId: udayAPIProjectId,
           });
         },
         { concurrency: nodeConcurrency }
@@ -183,11 +183,11 @@ makeScript(
     });
 
     const res = await frontSequelize.query(
-      `SELECT "dustAPIDataSourceId", "dustAPIProjectId",  "connectorId" FROM data_sources WHERE "connectorProvider" ='google_drive'`
+      `SELECT "udayAPIDataSourceId", "udayAPIProjectId",  "connectorId" FROM data_sources WHERE "connectorProvider" ='google_drive'`
     );
     const dataSources = res[0] as {
-      dustAPIDataSourceId: string;
-      dustAPIProjectId: string;
+      udayAPIDataSourceId: string;
+      udayAPIProjectId: string;
       connectorId: string;
     }[];
     logger.info(`Found ${dataSources.length} google_drive datasources`);
@@ -211,8 +211,8 @@ makeScript(
         await checkOrphansDocumentsForConnector(
           coreAPI,
           connector,
-          dataSource.dustAPIProjectId,
-          dataSource.dustAPIDataSourceId,
+          dataSource.udayAPIProjectId,
+          dataSource.udayAPIDataSourceId,
           execute,
           nodeConcurrency,
           logger
@@ -220,8 +220,8 @@ makeScript(
         await checkOrphansFoldersForConnector(
           coreAPI,
           connector,
-          dataSource.dustAPIProjectId,
-          dataSource.dustAPIDataSourceId,
+          dataSource.udayAPIProjectId,
+          dataSource.udayAPIDataSourceId,
           execute,
           nodeConcurrency,
           logger

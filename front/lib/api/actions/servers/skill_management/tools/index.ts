@@ -56,7 +56,7 @@ async function findAvailableSkillForAgentLoop({
     { agentLoopData, effectiveSpaceIds, onlyActive: true }
   );
 
-  // System skills (e.g. the Computer for dust-like agents) are always active:
+  // System skills (e.g. the Computer for uday-like agents) are always active:
   // they must match by name too, otherwise enabling one reports "not found".
   const systemSkill = systemSkills.find((skill) => skill.name === skillName);
   if (systemSkill) {

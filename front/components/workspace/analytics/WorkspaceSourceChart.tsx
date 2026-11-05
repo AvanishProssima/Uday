@@ -10,7 +10,7 @@ import { CsvDownloadButton } from "@app/components/workspace/analytics/CsvDownlo
 import { useDownloadCsv } from "@app/hooks/useDownloadCsv";
 import { useWorkspaceContextOrigin } from "@app/lib/swr/workspaces";
 import { isString } from "@app/types/shared/utils/general";
-import { cn } from "@dust-tt/sparkle";
+import { cn } from "@uday-tt/sparkle";
 import { Bar, BarChart, LabelList, Tooltip, XAxis, YAxis } from "recharts";
 
 interface WorkspaceSourceChartProps {
@@ -34,7 +34,7 @@ function getSegmentRadius(
 }
 
 // Picks black or white text based on the Tailwind shade in `sourceColor`
-// (e.g. `text-emerald-300`). Dust's bar colors render at the same luminance in
+// (e.g. `text-emerald-300`). Uday's bar colors render at the same luminance in
 // light and dark mode, so a single class suffices.
 function getLabelFillClass(sourceColor: string): string {
   const match = sourceColor.match(/text-[a-z]+-(\d+)/);

@@ -12,7 +12,7 @@ import type {
 } from "@marketing/components/home/content/Solutions/configs/utils";
 import type { DemoVideoProps } from "@marketing/components/home/content/Solutions/DemoVideoSection";
 import type { UseCaseProps } from "@marketing/components/home/content/Solutions/UseCasesSection";
-import { CheckCircle, MagicWand02, Rocket02, Users01 } from "@dust-tt/sparkle";
+import { CheckCircle, MagicWand02, Rocket02, Users01 } from "@uday-tt/sparkle";
 
 // Config exports
 export const pageSettings: pageSettingsProps = {
@@ -150,46 +150,46 @@ export const UseCases: UseCaseProps = {
 
 export const Quote: QuoteProps = {
   quote:
-    "It became evident that Dust could serve as a knowledgeable buddy for all staff, enhancing productivity whether you're newly onboarded or a veteran team member.",
+    "It became evident that Uday could serve as a knowledgeable buddy for all staff, enhancing productivity whether you're newly onboarded or a veteran team member.",
   name: "Boris Lipiainen",
   title: "Chief Product and Technology Officer at Kyriba",
   logo: "/static/landing/logos/color/kyriba.png",
 };
 
 export const DemoVideo: DemoVideoProps = {
-  sectionTitle: "Watch Dust in motion",
+  sectionTitle: "Watch Uday in motion",
   videoUrl: "https://fast.wistia.net/embed/iframe/qtnvwgyt0o",
   showCaptions: true,
 };
 
 export const Stories: CustomerStory[] = [
   {
-    title: "Clay creates scalable knowledge hub with Dust AI agents",
+    title: "Clay creates scalable knowledge hub with Uday AI agents",
     content:
-      "Clay uses Dust AI agents to solve team scaling challenges with instant knowledge access for rapid growth.",
+      "Clay uses Uday AI agents to solve team scaling challenges with instant knowledge access for rapid growth.",
     href: "/customers/clay-scaling-gtme-team",
-    src: "https://blog.dust.tt/content/images/size/w2000/2025/06/clay_dust_agents.jpg",
+    src: "https://uday.prossimatech.com/content/images/size/w2000/2025/06/clay_uday_agents.jpg",
   },
   {
-    title: "Kyriba's adoption of Dust across all functions",
+    title: "Kyriba's adoption of Uday across all functions",
     content:
-      "43% of Kyriba employees save more than 3 hours weekly leveraging Dust for RFPs.",
-    href: "/customers/kyriba-accelerating-innovation-with-dust",
-    src: "https://blog.dust.tt/content/images/size/w2000/2025/07/Kyriba-__-Dust.png",
+      "43% of Kyriba employees save more than 3 hours weekly leveraging Uday for RFPs.",
+    href: "/customers/kyriba-accelerating-innovation-with-uday",
+    src: "https://uday.prossimatech.com/content/images/size/w2000/2025/07/Kyriba-__-Uday.png",
   },
   {
     title:
-      "PayFit Accelerates Content Creation and Knowledge Sharing with Dust",
+      "PayFit Accelerates Content Creation and Knowledge Sharing with Uday",
     content:
-      "PayFit leverages Dust AI assistants to improve their internal processes across the board.",
-    href: "/customers/dust-ai-payfit-efficiency",
-    src: "https://blog.dust.tt/content/images/size/w2000/2025/07/Payfit-__-Dust.png",
+      "PayFit leverages Uday AI assistants to improve their internal processes across the board.",
+    href: "/customers/uday-ai-payfit-efficiency",
+    src: "https://uday.prossimatech.com/content/images/size/w2000/2025/07/Payfit-__-Uday.png",
   },
   {
-    title: "November Five's journey to minimizing routine tasks with Dust",
+    title: "November Five's journey to minimizing routine tasks with Uday",
     content:
-      "Discover how November Five accelerates work with Dust, turning 3-hour tasks into 30 minutes.",
-    href: "/customers/november-five-ai-transformation-dust",
-    src: "https://blog.dust.tt/content/images/size/w2000/2025/07/Pennylane-__-Dust-1.jpg",
+      "Discover how November Five accelerates work with Uday, turning 3-hour tasks into 30 minutes.",
+    href: "/customers/november-five-ai-transformation-uday",
+    src: "https://uday.prossimatech.com/content/images/size/w2000/2025/07/Pennylane-__-Uday-1.jpg",
   },
 ];

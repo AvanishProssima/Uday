@@ -1,4 +1,4 @@
-import { Spinner, safeLazy } from "@dust-tt/sparkle";
+import { Spinner, safeLazy } from "@uday-tt/sparkle";
 import { Suspense } from "react";
 
 function PageLoader() {

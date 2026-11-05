@@ -24,7 +24,7 @@ import {
   SheetHeader,
   SheetTitle,
   useCopyToClipboard,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 type ToolType = PokeMCPServerViewType["server"]["tools"][number];

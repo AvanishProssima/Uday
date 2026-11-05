@@ -6,7 +6,7 @@ import { MISTRAL_SMALL } from "@app/lib/model_constructors/types/models";
 const CONTEXT_SIZE = 128_000;
 // Capability metadata only (not sent to the API — Mistral uses its own
 // default). Mistral publishes no separate output cap, so the ceiling is the
-// context window; the Dust layer applies the 2048 product value.
+// context window; the Uday layer applies the 2048 product value.
 const MAX_OUTPUT_TOKENS = CONTEXT_SIZE;
 
 // Mixin carrying shared config; runtime base differs per surface.
@@ -22,7 +22,7 @@ export function WithMistralSmallConfig<
     static readonly configSchema = mistralNonReasoningConfigSchema;
 
     static readonly contextSize = CONTEXT_SIZE;
-    // Typed as `number` (not the literal) so the Dust layer can cap it.
+    // Typed as `number` (not the literal) so the Uday layer can cap it.
     static readonly maxOutputTokens: number = MAX_OUTPUT_TOKENS;
   }
 

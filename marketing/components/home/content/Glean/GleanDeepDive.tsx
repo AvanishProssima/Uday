@@ -2,7 +2,7 @@
 import { P } from "@marketing/components/home/ContentComponents";
 import { LandingEmailSignup } from "@marketing/components/home/content/Landing/LandingEmailSignup";
 import { TRACKING_AREAS } from "@marketing/lib/tracking";
-import { Check, ChevronLeft, ChevronRight, cn, Icon } from "@dust-tt/sparkle";
+import { Check, ChevronLeft, ChevronRight, cn, Icon } from "@uday-tt/sparkle";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -94,7 +94,7 @@ function TestimonialSlider({ testimonials }: TestimonialSliderProps) {
 
 export function GleanDeepDive({ pros, testimonials }: GleanDeepDiveProps) {
   return (
-    <section id="dust-deep-dive" className="w-full pt-2 pb-4 md:pt-8 md:pb-24">
+    <section id="uday-deep-dive" className="w-full pt-2 pb-4 md:pt-8 md:pb-24">
       <div className="mx-auto max-w-5xl">
         <div className="overflow-hidden rounded-3xl border-2 border-[#1C91FF] bg-white shadow-2xl shadow-[#1C91FF]/10">
           {/* Blue header */}
@@ -148,7 +148,7 @@ export function GleanDeepDive({ pros, testimonials }: GleanDeepDiveProps) {
                 </span>
               </div>
               <h2 className="text-3xl font-bold">
-                Dust: Best for specialized AI agents connected to company
+                Uday: Best for specialized AI agents connected to company
                 knowledge
               </h2>
             </div>
@@ -169,7 +169,7 @@ export function GleanDeepDive({ pros, testimonials }: GleanDeepDiveProps) {
               <span className="text-[#1C91FF]">
                 Not just a search interface,
               </span>{" "}
-              Dust is an AI platform purpose-built for team collaboration at
+              Uday is an AI platform purpose-built for team collaboration at
               scale, with specialized agents that search, reason, and take
               action across your company&apos;s tools and data.
             </p>
@@ -179,7 +179,7 @@ export function GleanDeepDive({ pros, testimonials }: GleanDeepDiveProps) {
               <div>
                 <h3 className="mb-6 flex items-center gap-2 text-xl font-bold text-[#111418]">
                   <Icon visual={Check} className="h-6 w-6 text-green-500" />
-                  Why Dust Wins
+                  Why Uday Wins
                 </h3>
                 <ul className="space-y-4">
                   {pros.map((pro) => (
@@ -199,7 +199,7 @@ export function GleanDeepDive({ pros, testimonials }: GleanDeepDiveProps) {
                   The Compounding Effect
                 </h3>
                 <P size="sm" className="mb-6 text-muted-foreground">
-                  Dust agents are shared across your team. When one person
+                  Uday agents are shared across your team. When one person
                   improves an agent&apos;s instructions or adds a new data
                   source, everyone benefits instantly.
                 </P>

@@ -3,7 +3,7 @@ import {
   INDEXED_COLORS,
 } from "@app/components/agent_builder/observability/constants";
 import type { ConnectorProvider } from "@app/types/data_source";
-import { cn } from "@dust-tt/sparkle";
+import { cn } from "@uday-tt/sparkle";
 
 const LABEL_COLOR_VARIANT = 900;
 const VALUE_COLOR_VARIANT = 700;

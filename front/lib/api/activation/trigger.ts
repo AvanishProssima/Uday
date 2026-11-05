@@ -138,7 +138,7 @@ export async function createActivationTrigger(
 
   const triggerRes = await TriggerResource.makeNew(podMemberAuth, {
     workspaceId: podMemberAuth.getNonNullableWorkspace().id,
-    agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+    agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
     name: "Activation - " + pod.name,
     kind: "webhook",
     status: "enabled",

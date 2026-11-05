@@ -1,6 +1,6 @@
 import config from "@app/lib/api/config";
 import { Authenticator } from "@app/lib/auth";
-import type { DustError } from "@app/lib/error";
+import type { UdayError } from "@app/lib/error";
 import type { NotificationAllowedTags } from "@app/lib/notifications";
 import {
   getNovuClient,
@@ -203,7 +203,7 @@ export const triggerActivationNewConversationEmail = async (
     conversation: ConversationWithoutContentType;
     userToNotify: UserResource;
   }
-): Promise<Result<void, DustError<"internal_error">>> => {
+): Promise<Result<void, UdayError<"internal_error">>> => {
   try {
     const novuClient = await getNovuClient();
 
@@ -233,14 +233,14 @@ export const triggerActivationNewConversationEmail = async (
         .map(({ error }) => error?.join("; "))
         .join("; ");
       return new Err({
-        name: "dust_error",
+        name: "uday_error",
         code: "internal_error",
         message: `Failed to trigger activation new conversation email: ${eventErrors}`,
       });
     }
   } catch (err) {
     return new Err({
-      name: "dust_error",
+      name: "uday_error",
       code: "internal_error",
       message: "Failed to trigger activation new conversation email",
       cause: normalizeError(err),

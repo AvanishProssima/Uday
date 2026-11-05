@@ -12,6 +12,7 @@ import {
 import type { GroupType } from "@app/types/groups";
 import { GLOBAL_SPACE_NAME } from "@app/types/groups";
 import type { ModelId } from "@app/types/shared/model_id";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Button,
   DropdownMenu,
@@ -32,8 +33,7 @@ import {
   SheetTitle,
   SheetTrigger,
   XClose,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React, { useMemo, useState } from "react";
 import { FormProvider, useController, useForm } from "react-hook-form";

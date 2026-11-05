@@ -3,6 +3,7 @@ import { InputField } from "@app/components/poke/shadcn/ui/form/fields";
 import { useSendNotification } from "@app/hooks/useNotification";
 import { useRunPokePlugin } from "@app/poke/swr/plugins";
 import type { WorkspaceType } from "@app/types/user";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Button,
   Dialog,
@@ -13,8 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";

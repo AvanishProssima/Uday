@@ -14,7 +14,7 @@ import { z } from "zod";
 
 const DSBX_BIN_PATH = "/opt/bin/dsbx";
 // Non-mounted scratch root, so a build never writes into the pod files mount.
-const BUILD_STAGING_ROOT = "/tmp/dust-sandbox-function-builds";
+const BUILD_STAGING_ROOT = "/tmp/uday-sandbox-function-builds";
 const BUILD_EXEC_TIMEOUT_MS = 2 * 60 * 1000;
 
 export interface SandboxFunctionBuildResult {
@@ -24,7 +24,7 @@ export interface SandboxFunctionBuildResult {
 }
 
 // dsbx writes the bundle and schema to files (sandbox stdout can be truncated) and prints only
-// this envelope. Mirrors BuildResult in cli/dust-sandbox/functions-runner/build.ts.
+// this envelope. Mirrors BuildResult in cli/uday-sandbox/functions-runner/build.ts.
 const buildEnvelopeSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true) }),
   z.object({
@@ -38,7 +38,7 @@ const jsonSchemaValue = z.custom<JSONSchema>(
   (v) => typeof v === "object" && v !== null
 );
 
-// Mirrors FunctionSchema in cli/dust-sandbox/functions-runner/schema.ts.
+// Mirrors FunctionSchema in cli/uday-sandbox/functions-runner/schema.ts.
 const functionSchemaFileSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),

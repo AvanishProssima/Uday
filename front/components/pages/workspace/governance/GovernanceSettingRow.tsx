@@ -14,7 +14,7 @@ import {
   ButtonsSwitch,
   ButtonsSwitchList,
   ContentMessage,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useRef, useState } from "react";
 
 type GovernanceSettingMetadata = {

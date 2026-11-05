@@ -4,15 +4,15 @@ import {
 } from "@connectors/connectors/microsoft/lib/files";
 import type { Logger } from "@connectors/logger/logger";
 import logger from "@connectors/logger/logger";
+import type { Client } from "@microsoft/microsoft-graph-client";
+import type { ChatMessageAttachment } from "@microsoft/microsoft-graph-types";
 import type {
-  DustAPI,
   PublicPostContentFragmentRequestBody,
   Result,
   SupportedFileContentType,
-} from "@dust-tt/client";
-import { Err, Ok } from "@dust-tt/client";
-import type { Client } from "@microsoft/microsoft-graph-client";
-import type { ChatMessageAttachment } from "@microsoft/microsoft-graph-types";
+  UdayAPI,
+} from "@uday-tt/client";
+import { Err, Ok } from "@uday-tt/client";
 import axios from "axios";
 
 import { getTenantSpecificToken } from "./bot_messaging_utils";
@@ -78,7 +78,7 @@ export async function downloadTeamsAttachment(
 // Helper function to process and upload file attachments
 export async function processFileAttachments(
   attachments: ChatMessageAttachment[],
-  dustAPI: DustAPI,
+  udayAPI: UdayAPI,
   microsoftGraphClient: Client,
   localLogger: Logger
 ): Promise<PublicPostContentFragmentRequestBody[]> {
@@ -247,7 +247,7 @@ export async function processFileAttachments(
       fileObject,
     };
 
-    const fileRes = await dustAPI.uploadFile(uploadParams);
+    const fileRes = await udayAPI.uploadFile(uploadParams);
 
     if (fileRes.isOk()) {
       contentFragments.push({
@@ -259,7 +259,7 @@ export async function processFileAttachments(
     } else {
       localLogger.error(
         { fileName, error: fileRes.error },
-        "Failed to upload Teams file attachment to Dust"
+        "Failed to upload Teams file attachment to Uday"
       );
     }
   }

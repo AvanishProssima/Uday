@@ -15,12 +15,12 @@ import {
 } from "@app/lib/editor/build_skill_instructions_extensions";
 import { preprocessMarkdownForEditor } from "@app/lib/editor/skill_instructions_preprocessing";
 import type { LightWorkspaceType } from "@app/types/user";
-import { cn } from "@dust-tt/sparkle";
 import type { Range } from "@tiptap/core";
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import type { Transaction } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { cn } from "@uday-tt/sparkle";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 function useEditorService(editor: Editor | null) {

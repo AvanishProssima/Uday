@@ -63,7 +63,7 @@ import { CONTEXT_WINDOW_DOC_URL } from "@app/lib/api/assistant/errors";
 import config from "@app/lib/api/config";
 import { useAuth, useFeatureFlags } from "@app/lib/auth/AuthContext";
 import { clientFetch } from "@app/lib/egress/client";
-import type { DustError } from "@app/lib/error";
+import type { UdayError } from "@app/lib/error";
 import { FILE_ID_PATTERN } from "@app/lib/files";
 import { getSupportedModelConfig } from "@app/lib/llms/model_configurations";
 import { getFilePreviewDirectivePaths } from "@app/lib/markdown/file_preview";
@@ -130,7 +130,7 @@ import {
   Trash01,
   TruncatedContent,
   useCopyToClipboard,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useVirtuosoMethods } from "@virtuoso.dev/message-list";
 import { marked } from "marked";
 import {
@@ -233,7 +233,7 @@ interface AgentMessageProps {
     input: string,
     mentions: RichMention[],
     contentFragments: ContentFragmentsType
-  ) => Promise<Result<undefined, DustError>>;
+  ) => Promise<Result<undefined, UdayError>>;
   additionalMarkdownComponents?: Components;
   additionalMarkdownPlugins?: PluggableList;
   isAutoScrollEnabledRef: MutableRefObject<boolean>;

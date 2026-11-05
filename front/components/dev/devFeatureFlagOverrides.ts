@@ -10,7 +10,7 @@ import {
   registerDevFlagOverrides,
 } from "./devFlagOverrideStore";
 
-const FEATURE_FLAG_OVERRIDES_KEY = "dust_ff_overrides";
+const FEATURE_FLAG_OVERRIDES_KEY = "uday_ff_overrides";
 
 type FeatureFlagOverrides = Partial<Record<WhitelistableFeature, boolean>>;
 

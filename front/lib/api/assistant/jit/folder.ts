@@ -75,10 +75,10 @@ export async function getFolderSearchServers(
       timeFrame: null,
       jsonSchema: null,
       secretName: null,
-      dustProject: null,
+      udayProject: null,
       additionalConfiguration: {},
       mcpServerViewId: retrievalView.sId,
-      dustAppConfiguration: null,
+      udayAppConfiguration: null,
       internalMCPServerId: retrievalView.mcpServerId,
     });
   }

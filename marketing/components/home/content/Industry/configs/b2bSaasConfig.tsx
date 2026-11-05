@@ -1,10 +1,10 @@
 import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
-import { Building04 } from "@dust-tt/sparkle";
+import { Building04 } from "@uday-tt/sparkle";
 
 export const b2bSaasConfig: IndustryPageConfig = {
   seo: {
-    title: "Dust for B2B SaaS",
+    title: "Uday for B2B SaaS",
     description:
       "The AI solution trusted by leading SaaS innovators. Say goodbye to scattered info, manual busywork, and buried insights.",
   },
@@ -13,12 +13,12 @@ export const b2bSaasConfig: IndustryPageConfig = {
     "aiAgents",
     "trustedBy",
     "painPoints",
-    "dustInAction",
+    "udayInAction",
     "impactMetrics",
     "demoVideo",
     "testimonial",
     "customerStories",
-    "justUseDust",
+    "justUseUday",
   ]),
   hero: {
     chip: {
@@ -28,7 +28,7 @@ export const b2bSaasConfig: IndustryPageConfig = {
     },
     title: (
       <>
-        Dust for
+        Uday for
         <br /> B2B SaaS
       </>
     ),
@@ -46,7 +46,7 @@ export const b2bSaasConfig: IndustryPageConfig = {
     },
     testimonialCard: {
       quote:
-        "Dust is the most impactful software we've adopted since building Clay.",
+        "Uday is the most impactful software we've adopted since building Clay.",
       author: {
         name: "Everett Berry",
         title: "Head of GTM Engineering at Clay",
@@ -99,8 +99,8 @@ export const b2bSaasConfig: IndustryPageConfig = {
       },
     ],
   },
-  dustInAction: {
-    title: "Dust in action",
+  udayInAction: {
+    title: "Uday in action",
     useCases: [
       {
         title: "GTM operations & sales enablement",
@@ -258,12 +258,12 @@ export const b2bSaasConfig: IndustryPageConfig = {
     ],
   },
   demoVideo: {
-    sectionTitle: "See Dust in motion",
+    sectionTitle: "See Uday in motion",
     videoUrl: "https://fast.wistia.net/embed/iframe/8q80neektv",
   },
   testimonial: {
     quote:
-      "Dust is the most impactful software we've adopted since building Clay.",
+      "Uday is the most impactful software we've adopted since building Clay.",
     author: {
       name: "Everett Berry",
       title: "Head of GTM Engineering at Clay",
@@ -275,8 +275,8 @@ export const b2bSaasConfig: IndustryPageConfig = {
     bgColor: "bg-green-600",
     textColor: "text-white",
   },
-  justUseDust: {
-    title: "Just use Dust",
+  justUseUday: {
+    title: "Just use Uday",
     titleColor: "text-blue-600",
     ctaButtons: {
       primary: {

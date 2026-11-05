@@ -1,5 +1,5 @@
-import type { GithubMimeType } from "@dust-tt/client";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import type { GithubMimeType } from "@uday-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import assert from "assert";
 import type { Sequelize } from "sequelize";
 import { QueryTypes } from "sequelize";
@@ -90,8 +90,8 @@ async function backfillDataSource(
           LIMIT :batchSize;`,
         {
           replacements: {
-            dataSourceId: frontDataSource.dustAPIDataSourceId,
-            projectId: frontDataSource.dustAPIProjectId,
+            dataSourceId: frontDataSource.udayAPIDataSourceId,
+            projectId: frontDataSource.udayAPIProjectId,
             batchSize: BATCH_SIZE,
             nextId,
           },

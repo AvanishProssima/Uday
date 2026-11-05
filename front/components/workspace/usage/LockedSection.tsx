@@ -4,7 +4,7 @@ import {
   TooltipProvider,
   TooltipRoot,
   TooltipTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface LockedSectionProps {
   locked: boolean;

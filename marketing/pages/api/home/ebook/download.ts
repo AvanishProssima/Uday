@@ -10,8 +10,8 @@ import path from "path";
 // Enterprise Playbook when the param is absent (backward compatible with the
 // original /landing/ebook form which sends no `ebook` param).
 const EBOOK_FILENAMES: Record<string, string> = {
-  "ai-enterprise-playbook": "Dust_AI_Enterprise_Playbook.pdf",
-  "ai-first-gtm-playbook": "Dust_AI_First_GTM_Playbook.pdf",
+  "ai-enterprise-playbook": "Uday_AI_Enterprise_Playbook.pdf",
+  "ai-first-gtm-playbook": "Uday_AI_First_GTM_Playbook.pdf",
 };
 
 const DEFAULT_EBOOK_KEY = "ai-enterprise-playbook";

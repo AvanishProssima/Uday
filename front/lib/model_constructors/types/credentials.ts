@@ -11,6 +11,6 @@ export type Credentials = {
   // provider-credential machinery; no platform-managed key exists.
   ZAI_API_KEY?: string;
   // Single master key for the self-hosted LiteLLM proxy sidecar (not per
-  // workspace). Bedrock's own AWS credentials live on the proxy, not in Dust.
+  // workspace). Bedrock's own AWS credentials live on the proxy, not in Uday.
   LITELLM_API_KEY?: string;
 };

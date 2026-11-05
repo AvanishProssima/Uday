@@ -113,7 +113,7 @@ Add provider-neutral aliases: `getPrivateUploadsBucket()` → `getGcsPrivateUplo
 | `front/lib/api/actions/servers/files/tools/utils.ts:33,127-143` | `import File as GCSFile`; `bucket.file().getMetadata()` | `bucket.stat(candidate)` + return path/name (not a File) |
 | `front/lib/resources/file_resource.ts:101,870-873,920-978,741-745` | `bucket.file().createWriteStream/createReadStream/publicUrl`; `.copy(destinationFile)` in `revert()` | `bucket.writeStream()/readStream()/getPublicUrl()`; restructure `revert()` to `bucket.copyFile(prev.name, filePath, {sourceGeneration})` |
 | `front/temporal/upsert_queue/activities.ts:14,58-63` | own `new Storage()`; `.bucket().file().download()` | `getUpsertQueueBucket().fetchFileBuffer(path)` |
-| `front/temporal/upsert_tables/activities.ts:10,17-19` | same own-Storage pattern | `getDustTablesBucket()`-equivalent `.fetchFileBuffer(path)` |
+| `front/temporal/upsert_tables/activities.ts:10,17-19` | same own-Storage pattern | `getUdayTablesBucket()`-equivalent `.fetchFileBuffer(path)` |
 
 ### A8. Tests & gate
 
@@ -134,11 +134,11 @@ Apply the audit's corrections in place so there's one canonical doc:
 ## Phase B — AWS Foundation + Images (WS-0, WS-1) · ~1 week
 
 ### B1. WS-0 Foundation (Terraform bootstrap + Bedrock validation)
-- New repo `dust-aws-infra`. Terraform: S3 tfstate + DynamoDB lock; VPC (3 AZ pub/private, NAT, VPC endpoints for S3/ECR/STS/SecretsManager/Logs); KMS key; CloudTrail; root MFA/account password policy.
+- New repo `uday-aws-infra`. Terraform: S3 tfstate + DynamoDB lock; VPC (3 AZ pub/private, NAT, VPC endpoints for S3/ECR/STS/SecretsManager/Logs); KMS key; CloudTrail; root MFA/account password policy.
 - **Same-day deliverable / premise gate:** `aws bedrock list-foundation-models --region ap-southeast-2` + `list-inference-profiles`. Diff against all 15 `litellm/config.yaml` aliases. **Known-wrong:** the 3 DeepSeek aliases (`deepseek-chat/v3p2/v4-pro`) all route to `us.deepseek.r1-v1:0` (R1, a different model) per `litellm/config.yaml:82-98` — either drop them or keep them on native host. Rewrite `config.yaml` with verified profile ids, then smoke-test 1 Claude + 1 Mistral + 1 DeepSeek via `RUN_LLM_TEST=true`.
 
 ### B2. WS-1 Images → ECR
-- ECR repos: `dust/front-api`, `dust/front-workers`, `dust/core`, `dust/connectors`, `dust/oauth`, `dust/egress-proxy`, `dust/litellm`. Lifecycle policy (keep last N).
+- ECR repos: `uday/front-api`, `uday/front-workers`, `uday/core`, `uday/connectors`, `uday/oauth`, `uday/egress-proxy`, `uday/litellm`. Lifecycle policy (keep last N).
 - GHA OIDC → no long-lived keys. New `.github/workflows/build-aws.yml` mirroring `.github/actions/build-image/action.yml` but: `aws-actions/configure-aws-credentials` + ECR login instead of WIF/gcloud. **Replicate the front dual-target pattern** (`action.yml:187-240` builds workers + front-api from one Dockerfile with two tags).
 - **Real gap fix (audit-confirmed):** add `init_db` to `dockerfiles/core.Dockerfile:14` `cargo build --release --bin core-api --bin sqlite-worker --bin check_table --bin init_db`.
 - **Skip** the connectors-migrate patch (audit proved it's unnecessary).
@@ -177,8 +177,8 @@ Goal: E2B runtime unchanged; storage axis → S3. Decision point: **Mountpoint-f
 
 - **E1 Credential model:** new `front/lib/api/sandbox/s3/token.ts` — AWS STS with inline session policy enforcing `s3:prefix` scope per mount (analog of CAB). Replaces `front/lib/api/sandbox/gcs/token.ts:71,177` + custom role `sandbox_storage_mount`. One role session per mount (blast-radius isolation).
 - **E2 `S3SandboxMountAdapter`** implementing `SandboxMountAdapter` (`front/lib/api/file_system/sandbox/sandbox_mount_adapter.ts:11`, verified real interface, 2 methods `setup`/`refreshCredential`). New `SandboxCapability = "s3fuse"` (or repurpose `"gcsfuse"`); register on prod image (`image/registry.ts:803`).
-- **E3 In-sandbox broker:** gcsfuse used `--token-url http://127.0.0.1:987`. Mountpoint consumes creds via `credential_process` — rewrite the 3 broker scripts (`image/token/dust-gcs-*` → `dust-s3-*`), keep the nftables UID-1003 firewall concept (new port/protocol).
-- **E4 Bedrock image rebuild** (separate repo): `gcsfuse` apt → Mountpoint; bake `dust-s3-*` scripts; push to ECR; update `e2b_template.ts:34,46` from `fromGCPRegistry` → E2B ECR factory. New template version.
+- **E3 In-sandbox broker:** gcsfuse used `--token-url http://127.0.0.1:987`. Mountpoint consumes creds via `credential_process` — rewrite the 3 broker scripts (`image/token/uday-gcs-*` → `uday-s3-*`), keep the nftables UID-1003 firewall concept (new port/protocol).
+- **E4 Bedrock image rebuild** (separate repo): `gcsfuse` apt → Mountpoint; bake `uday-s3-*` scripts; push to ECR; update `e2b_template.ts:34,46` from `fromGCPRegistry` → E2B ECR factory. New template version.
 - **E5 Pod-state durability (deepest coupling):** litestream currently writes to a gcsfuse-mounted `file://` path. Switch litestream to **native S3 replica** (`litestream.yml` config change). Update `db.ts` restore to read via S3 SDK/`aws s3 cp`. `deletePodStatePrefix` (`db.ts:708`) → S3 `DeleteObjects` by prefix. Test cold-start restore exhaustively.
 - **E6 Egress-proxy policy store:** `egress-proxy/src/gcs.rs` → `s3.rs` (`aws-sdk-s3`); `gcp_auth` crate → AWS default creds chain. Hardcoded GCP IPs `104.199.4.80`/`104.154.146.142` at `front/lib/api/sandbox/image/types.ts:126-127` → AWS-hosted egress + new IPs; update `PROXY_ONLY_NETWORK_POLICY` allowlist + `regions/config.ts`. Keep TLS/jwt/handshake modules (cloud-agnostic).
 

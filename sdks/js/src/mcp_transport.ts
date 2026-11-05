@@ -2,7 +2,7 @@ import type { Transport } from "@modelcontextprotocol/sdk/shared/transport";
 import type { JSONRPCMessage } from "@modelcontextprotocol/sdk/types";
 import { EventSourcePolyfill } from "event-source-polyfill";
 
-import type { DustAPI } from ".";
+import type { UdayAPI } from ".";
 
 const logger = console;
 
@@ -11,11 +11,11 @@ const RECONNECT_DELAY_MS = 5 * 1000; // 5 seconds.
 
 /**
  * Custom transport implementation for MCP
- * - Uses EventSource (SSE) to receive requests from Dust
- * - Uses fetch (HTTP POST) to send results back to Dust
+ * - Uses EventSource (SSE) to receive requests from Uday
+ * - Uses fetch (HTTP POST) to send results back to Uday
  * - Supports workspace-scoped MCP registration only
  */
-export class DustMcpServerTransport implements Transport {
+export class UdayMcpServerTransport implements Transport {
   private eventSource: EventSourcePolyfill | null = null;
   private lastEventId: string | null = null;
   private heartbeatTimer: NodeJS.Timeout | null = null;
@@ -28,18 +28,18 @@ export class DustMcpServerTransport implements Transport {
   public sessionId?: string;
 
   constructor(
-    private readonly dustAPI: DustAPI,
+    private readonly udayAPI: UdayAPI,
     private readonly onServerIdReceived: (serverId: string) => void,
-    private readonly serverName: string = "Dust Extension",
+    private readonly serverName: string = "Uday Extension",
     private readonly verbose: boolean = false,
     private readonly eventSourceHeartbeat = 45000
   ) {}
 
   /**
-   * Register the MCP server with the Dust backend
+   * Register the MCP server with the Uday backend
    */
   private async registerServer(): Promise<boolean> {
-    const registerRes = await this.dustAPI.registerMCPServer({
+    const registerRes = await this.udayAPI.registerMCPServer({
       serverName: this.serverName,
     });
     if (registerRes.isErr()) {
@@ -77,7 +77,7 @@ export class DustMcpServerTransport implements Transport {
 
     // Set up a new heartbeat timer (every HEARTBEAT_INTERVAL_MS).
     this.heartbeatTimer = setInterval(async () => {
-      const heartbeatRes = await this.dustAPI.heartbeatMCPServer({
+      const heartbeatRes = await this.udayAPI.heartbeatMCPServer({
         serverId,
       });
 
@@ -130,7 +130,7 @@ export class DustMcpServerTransport implements Transport {
       this.eventSource = null;
     }
 
-    const connectionResult = await this.dustAPI.getMCPRequestsConnectionDetails(
+    const connectionResult = await this.udayAPI.getMCPRequestsConnectionDetails(
       {
         serverId: this.serverId,
         lastEventId: this.lastEventId,
@@ -224,8 +224,8 @@ export class DustMcpServerTransport implements Transport {
       return;
     }
 
-    // Send tool results back to Dust via HTTP POST.
-    const postResultsRes = await this.dustAPI.postMCPResults({
+    // Send tool results back to Uday via HTTP POST.
+    const postResultsRes = await this.udayAPI.postMCPResults({
       serverId: this.serverId,
       result: message,
     });

@@ -2,14 +2,6 @@ use std::sync::Arc;
 
 use anyhow::{anyhow, Result};
 use clap::Parser;
-use dust::{
-    data_sources::qdrant::{QdrantClients, QdrantCluster, SHARD_KEY_COUNT},
-    providers::{
-        embedder::{EmbedderProvidersModelMap, SupportedEmbedderModels},
-        provider::{provider, ProviderID},
-    },
-    utils,
-};
 use qdrant_client::{
     qdrant::{
         self, quantization_config::Quantization, CreateCollectionBuilder,
@@ -19,6 +11,14 @@ use qdrant_client::{
     Qdrant,
 };
 use tokio;
+use uday::{
+    data_sources::qdrant::{QdrantClients, QdrantCluster, SHARD_KEY_COUNT},
+    providers::{
+        embedder::{EmbedderProvidersModelMap, SupportedEmbedderModels},
+        provider::{provider, ProviderID},
+    },
+    utils,
+};
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -129,7 +129,7 @@ async fn create_qdrant_collection(
         println!("QDRANT_USE_SHARDING=false, creating collection without distributed features");
     }
 
-    // See https://www.notion.so/dust-tt/Design-Doc-Qdrant-re-arch-d0ebdd6ae8244ff593cdf10f08988c27.
+    // See https://www.notion.so/uday-tt/Design-Doc-Qdrant-re-arch-d0ebdd6ae8244ff593cdf10f08988c27.
 
     // First, we create the collection.
     let mut builder = CreateCollectionBuilder::new(collection_name.clone())

@@ -1,4 +1,4 @@
-import { Avatar, Button, Card, Page, SearchInput } from "@dust-tt/sparkle";
+import { Avatar, Button, Card, Page, SearchInput } from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 export type Template = {
@@ -433,7 +433,7 @@ const FAKE_TEMPLATES: Template[] = [
     sId: "promptWriter",
     handle: "promptWriter",
     userFacingDescription:
-      "Write and refine instructions for Dust assistants. Iterate on use cases.",
+      "Write and refine instructions for Uday assistants. Iterate on use cases.",
     emoji: "✍️",
     backgroundColor: "bg-blue-400",
     tags: ["PRODUCTIVITY"],
@@ -586,7 +586,7 @@ export default function TemplateSelection({
       <div className="flex flex-col gap-6 px-4">
         <Page.Header
           title="Start with a template"
-          description="Explore different ways to use Dust. Find a setup that works for you and make it your own."
+          description="Explore different ways to use Uday. Find a setup that works for you and make it your own."
         />
 
         <div className="flex flex-col gap-6">

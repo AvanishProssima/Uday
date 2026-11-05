@@ -87,14 +87,14 @@ async function createDataSourceAndConnector({
   const embedderConfig = EMBEDDING_CONFIGS[dataSourceEmbedder];
   const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
 
-  const dustProject = await coreAPI.createProject();
-  if (dustProject.isErr()) {
-    throw dustProject.error;
+  const udayProject = await coreAPI.createProject();
+  if (udayProject.isErr()) {
+    throw udayProject.error;
   }
 
   const credentials = await getLlmCredentials(auth);
-  const dustDataSource = await coreAPI.createDataSource({
-    projectId: dustProject.value.project.project_id.toString(),
+  const udayDataSource = await coreAPI.createDataSource({
+    projectId: udayProject.value.project.project_id.toString(),
     config: {
       embedder_config: {
         embedder: embedderConfig,
@@ -108,8 +108,8 @@ async function createDataSourceAndConnector({
     name: dataSourceName,
   });
 
-  if (dustDataSource.isErr()) {
-    throw dustDataSource.error;
+  if (udayDataSource.isErr()) {
+    throw udayDataSource.error;
   }
 
   // Check if there's already a data source with the same name
@@ -128,8 +128,8 @@ async function createDataSourceAndConnector({
           isConnectorProviderAssistantDefaultSelected(provider),
         connectorProvider: provider,
         description: dataSourceDescription,
-        dustAPIProjectId: dustProject.value.project.project_id.toString(),
-        dustAPIDataSourceId: dustDataSource.value.data_source.data_source_id,
+        udayAPIProjectId: udayProject.value.project.project_id.toString(),
+        udayAPIDataSourceId: udayDataSource.value.data_source.data_source_id,
         name: dataSourceName,
         workspaceId: owner.id,
       },
@@ -168,8 +168,8 @@ async function createDataSourceAndConnector({
     await systemAPIKeyRes.value.delete();
 
     const deleteRes = await coreAPI.deleteDataSource({
-      projectId: dustProject.value.project.project_id.toString(),
-      dataSourceId: dustDataSource.value.data_source.data_source_id,
+      projectId: udayProject.value.project.project_id.toString(),
+      dataSourceId: udayDataSource.value.data_source.data_source_id,
     });
     if (deleteRes.isErr()) {
       logger.error(

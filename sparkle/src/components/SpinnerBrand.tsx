@@ -1,9 +1,9 @@
 import {
-  DustLogoSquare,
-  DustLogoSquareGray,
-  DustLogoSquareMono,
-  DustLogoSquareMonoWhite,
-} from "@sparkle/logo/dust";
+  UdayLogoSquare,
+  UdayLogoSquareGray,
+  UdayLogoSquareMono,
+  UdayLogoSquareMonoWhite,
+} from "@sparkle/logo/uday";
 import React from "react";
 
 type SpinnerBrandSizeType = (typeof SPINNER_BRAND_SIZES)[number];
@@ -40,12 +40,12 @@ const SpinnerBrand: React.FC<SpinnerBrandProps> = ({
   const fullSize = pxSizeClasses[size];
   const Logo =
     variant === "colored"
-      ? DustLogoSquare
+      ? UdayLogoSquare
       : variant === "colored-gray"
-        ? DustLogoSquareGray
+        ? UdayLogoSquareGray
         : variant === "mono-white"
-          ? DustLogoSquareMonoWhite
-          : DustLogoSquareMono;
+          ? UdayLogoSquareMonoWhite
+          : UdayLogoSquareMono;
 
   return (
     <div

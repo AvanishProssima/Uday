@@ -2,15 +2,15 @@ use anyhow::{anyhow, Result};
 use chrono::{Duration, Utc};
 use clap::Parser;
 use csv::Writer;
-use dust::{
+use std::env;
+use uday::{
     data_sources::{
         data_source::{DataSource, DataSourceConfig},
-        qdrant::{DustQdrantClient, QdrantClients, SHARD_KEY_COUNT},
+        qdrant::{QdrantClients, UdayQdrantClient, SHARD_KEY_COUNT},
     },
     project::Project,
     stores::{postgres::PostgresStore, store::Store},
 };
-use std::env;
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -58,7 +58,7 @@ async fn main() -> Result<()> {
             .iter()
             .filter(|row| {
                 let internal_id: String = row.get(2);
-                match DustQdrantClient::shard_key_id_from_internal_id(&internal_id) {
+                match UdayQdrantClient::shard_key_id_from_internal_id(&internal_id) {
                     Ok(key_id) => key_id == shard_key_id,
                     Err(_) => false,
                 }

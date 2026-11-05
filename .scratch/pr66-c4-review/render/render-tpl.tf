@@ -4,7 +4,7 @@ terraform {
   }
 }
 output "primary" {
-  value = templatefile("/home/dust/dust/infra/aws/scripts/qdrant-user-data.sh.tftpl", {
+  value = templatefile("/home/uday/uday/infra/aws/scripts/qdrant-user-data.sh.tftpl", {
     role = "primary", api_key = "REDACTEDKEY", qdrant_image = "qdrant/qdrant:v1.18.3",
     qdrant_uri = "https://10.42.32.100:6335", qdrant_bootstrap = "",
     volume_id = "vol-0primary0000000001",

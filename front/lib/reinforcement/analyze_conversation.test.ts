@@ -105,7 +105,7 @@ describe("buildSkillAnalysisPrompt", () => {
   });
 
   it("wraps conversation text in <conversation> tags", () => {
-    const conversationText = "User: What is Dust?\nAgent: Dust is a platform.";
+    const conversationText = "User: What is Uday?\nAgent: Uday is a platform.";
     const { userMessage } = buildSkillAnalysisPrompt(conversationText, [
       makeSkill(),
     ]);

@@ -9,7 +9,7 @@ export const OpenAIGptFiveDotFourNanoEuropeOpenAIResponsesStreamSetup: StreamSet
   {
     createInstance: () =>
       new OpenAIGptFiveDotFourNanoEuropeOpenAIResponsesStream({
-        OPENAI_API_KEY: process.env.DUST_MANAGED_OPENAI_API_KEY ?? "",
+        OPENAI_API_KEY: process.env.UDAY_MANAGED_OPENAI_API_KEY ?? "",
       }),
     // `null` runs the case with its default checkers; a checker array overrides
     // them. Every case always runs.

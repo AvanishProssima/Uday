@@ -2,14 +2,14 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 
 const REDIRECT_URIS = [
-  "https://app.dust.tt/oauth/mcp_static/finalize",
-  "https://eu.dust.tt/oauth/mcp_static/finalize",
-  "https://dust.tt/oauth/mcp_static/finalize",
+  "https://uday.prossimatech.com/oauth/mcp_static/finalize",
+  "https://uday.prossimatech.com/oauth/mcp_static/finalize",
+  "https://uday.prossimatech.com/oauth/mcp_static/finalize",
 ];
 
 export function PowerBiSetupInstructions() {

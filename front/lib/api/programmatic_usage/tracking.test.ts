@@ -565,7 +565,7 @@ describe("trackProgrammaticCost", () => {
     const auth = await makeAuth(workspace);
 
     const result = await trackProgrammaticCost(auth, {
-      dustRunIds: [],
+      udayRunIds: [],
       userMessageOrigin: "api",
     });
 
@@ -577,7 +577,7 @@ describe("trackProgrammaticCost", () => {
     const auth = await makeAuth(workspace);
 
     const result = await trackProgrammaticCost(auth, {
-      dustRunIds: [],
+      udayRunIds: [],
       userMessageOrigin: "api",
     });
 

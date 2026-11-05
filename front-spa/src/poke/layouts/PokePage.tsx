@@ -1,8 +1,8 @@
-import { PokeLayoutNoWorkspace } from "@dust-tt/front/components/poke/PokeLayout.tsx";
-import { usePokeAuthContext } from "@dust-tt/front/lib/swr/poke.ts";
-import { Spinner } from "@dust-tt/sparkle";
 import { AuthErrorPage } from "@spa/app/components/AuthErrorPage";
 import { useAppReadyContext } from "@spa/app/contexts/AppReadyContext";
+import { PokeLayoutNoWorkspace } from "@uday-tt/front/components/poke/PokeLayout.tsx";
+import { usePokeAuthContext } from "@uday-tt/front/lib/swr/poke.ts";
+import { Spinner } from "@uday-tt/sparkle";
 import { type ReactNode, useEffect } from "react";
 import { Outlet } from "react-router-dom";
 

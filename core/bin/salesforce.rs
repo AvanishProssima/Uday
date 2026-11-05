@@ -1,9 +1,9 @@
 use anyhow::Result;
 use clap::Parser;
-use dust::databases::{remote_databases::remote_database::get_remote_database, table::Table};
-use dust::project::Project;
-use dust::utils;
 use tokio;
+use uday::databases::{remote_databases::remote_database::get_remote_database, table::Table};
+use uday::project::Project;
+use uday::utils;
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]
@@ -16,7 +16,7 @@ struct Args {
 #[tokio::main]
 async fn main() -> Result<(), anyhow::Error> {
     // TLSes to the remote DB - see the provider note in oauth.rs.
-    dust::install_default_tls_provider();
+    uday::install_default_tls_provider();
 
     let args = Args::parse();
 

@@ -3,7 +3,7 @@ import type {
   AgentMessageType,
   LightAgentMessageWithActionsType,
 } from "@app/types/assistant/conversation";
-import { Separator } from "@dust-tt/sparkle";
+import { Separator } from "@uday-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import type React from "react";
 

@@ -3,17 +3,17 @@ import React from "react";
 
 import { Div3D, Hover3D } from "..";
 import {
-  DustLogo,
-  DustLogoGray,
-  DustLogoLayer1,
-  DustLogoLayer2,
-  DustLogoSquare,
-  DustLogoSquareGray,
-  DustLogoSquareLayer1,
-  DustLogoSquareLayer2,
-  DustLogoSquareWhite,
-  DustLogoWhite,
-} from "../logo/dust";
+  UdayLogo,
+  UdayLogoGray,
+  UdayLogoLayer1,
+  UdayLogoLayer2,
+  UdayLogoSquare,
+  UdayLogoSquareGray,
+  UdayLogoSquareLayer1,
+  UdayLogoSquareLayer2,
+  UdayLogoSquareWhite,
+  UdayLogoWhite,
+} from "../logo/uday";
 
 const meta = {
   title: "Assets/Logo",
@@ -21,7 +21,7 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: `The Dust logo assets (\`@sparkle/logo/dust\`): wordmark and square marks, including white, gray, and layered variants for 3D/parallax treatments. Import the variant that suits the background and context rather than recreating the mark. Reach for **DustLogoWhite** / **DustLogoSquareWhite** on dark surfaces.`,
+        component: `The Uday logo assets (\`@sparkle/logo/uday\`): wordmark and square marks, including white, gray, and layered variants for 3D/parallax treatments. Import the variant that suits the background and context rather than recreating the mark. Reach for **UdayLogoWhite** / **UdayLogoSquareWhite** on dark surfaces.`,
       },
     },
   },
@@ -44,53 +44,53 @@ const itemStyle = {
   width: "100%",
 };
 
-export const DustLogos: Story = {
+export const UdayLogos: Story = {
   render: () => (
     <>
       <div style={gridStyle}>
         <div className="p-6">
-          <DustLogo className="h-8 w-32" />
+          <UdayLogo className="h-8 w-32" />
           <div style={itemStyle as React.CSSProperties} className="text-sm">
-            DustLogo
+            UdayLogo
           </div>
         </div>
         <div className="p-6">
-          <DustLogoGray className="h-8 w-32" />
+          <UdayLogoGray className="h-8 w-32" />
           <div style={itemStyle as React.CSSProperties} className="text-sm">
-            DustLogoGray
+            UdayLogoGray
           </div>
         </div>
         <div className="bg-primary-800 p-6">
-          <DustLogoWhite className="h-8 w-32" />
+          <UdayLogoWhite className="h-8 w-32" />
           <div
             style={itemStyle as React.CSSProperties}
             className="text-sm text-white"
           >
-            DustLogoWhite
+            UdayLogoWhite
           </div>
         </div>
       </div>
 
       <div style={gridStyle}>
         <div className="p-6">
-          <DustLogoSquare className="h-16 w-16" />
+          <UdayLogoSquare className="h-16 w-16" />
           <div style={itemStyle as React.CSSProperties} className="text-sm">
-            DustLogoSquare
+            UdayLogoSquare
           </div>
         </div>
         <div className="p-6">
-          <DustLogoSquareGray className="h-16 w-16" />
+          <UdayLogoSquareGray className="h-16 w-16" />
           <div style={itemStyle as React.CSSProperties} className="text-sm">
-            DustLogoSquareGray
+            UdayLogoSquareGray
           </div>
         </div>
         <div className="bg-primary-800 p-6">
-          <DustLogoSquareWhite className="h-16 w-16" />
+          <UdayLogoSquareWhite className="h-16 w-16" />
           <div
             style={itemStyle as React.CSSProperties}
             className="text-sm text-white"
           >
-            DustLogoWhite
+            UdayLogoWhite
           </div>
         </div>
       </div>
@@ -99,10 +99,10 @@ export const DustLogos: Story = {
         <div className="p-6">
           <Hover3D className="relative h-8 w-32">
             <Div3D depth={0} className="h-8 w-32">
-              <DustLogoLayer1 className="h-8 w-32" />
+              <UdayLogoLayer1 className="h-8 w-32" />
             </Div3D>
             <Div3D depth={25} className="absolute top-0">
-              <DustLogoLayer2 className="h-8 w-32" />
+              <UdayLogoLayer2 className="h-8 w-32" />
             </Div3D>
           </Hover3D>
           <div style={itemStyle as React.CSSProperties} className="text-sm">
@@ -112,10 +112,10 @@ export const DustLogos: Story = {
         <div className="p-6">
           <Hover3D className="relative h-16 w-16">
             <Div3D depth={0} className="h-16 w-16">
-              <DustLogoSquareLayer1 className="h-16 w-16" />
+              <UdayLogoSquareLayer1 className="h-16 w-16" />
             </Div3D>
             <Div3D depth={25} className="absolute top-0">
-              <DustLogoSquareLayer2 className="h-16 w-16" />
+              <UdayLogoSquareLayer2 className="h-16 w-16" />
             </Div3D>
           </Hover3D>
           <div style={itemStyle as React.CSSProperties} className="text-sm">

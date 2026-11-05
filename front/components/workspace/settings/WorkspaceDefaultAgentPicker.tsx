@@ -4,7 +4,7 @@ import { useWorkspaceDefaultAgent } from "@app/hooks/useWorkspaceDefaultAgent";
 import { useUnifiedAgentConfigurations } from "@app/lib/swr/assistants";
 import { GLOBAL_AGENTS_SID } from "@app/types/assistant/assistant";
 import type { WorkspaceType } from "@app/types/user";
-import { Avatar, Button, ContextItem, Robot } from "@dust-tt/sparkle";
+import { Avatar, Button, ContextItem, Robot } from "@uday-tt/sparkle";
 import { useContext } from "react";
 
 const ROBOT_VISUAL = <Robot className="h-6 w-6" />;
@@ -24,19 +24,19 @@ export function WorkspaceDefaultAgentPicker({
     workspaceId: owner.sId,
   });
 
-  const dustAgent =
-    agentConfigurations.find((a) => a.sId === GLOBAL_AGENTS_SID.DUST) ?? null;
+  const udayAgent =
+    agentConfigurations.find((a) => a.sId === GLOBAL_AGENTS_SID.UDAY) ?? null;
 
   // Fall back to the default agent when the configured default agent isn't available (e.g.
   // unpublished/deleted). `agentConfigurations` only contains viewable agents.
   const displayedDefaultAgent =
     (workspaceDefaultAgentId &&
       agentConfigurations.find((a) => a.sId === workspaceDefaultAgentId)) ||
-    dustAgent;
+    udayAgent;
 
   const saveDefaultAgent = async (agentId: string | null) => {
     // Selecting the default agent clears the stored workspaceDefaultAgentId in the DB.
-    const nextAgentId = agentId === GLOBAL_AGENTS_SID.DUST ? null : agentId;
+    const nextAgentId = agentId === GLOBAL_AGENTS_SID.UDAY ? null : agentId;
 
     // Warn about the implications of using another default agent before
     // switching. Resetting to the default agent needs no confirmation.

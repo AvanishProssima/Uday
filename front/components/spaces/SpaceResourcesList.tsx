@@ -37,6 +37,7 @@ import { isString } from "@app/types/shared/utils/general";
 import type { SpaceType } from "@app/types/space";
 import type { UserType, WorkspaceType } from "@app/types/user";
 import { ANONYMOUS_USER_IMAGE_URL } from "@app/types/user";
+import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import {
   Button,
   Chip,
@@ -49,8 +50,7 @@ import {
   Settings01,
   Spinner,
   Trash01,
-} from "@dust-tt/sparkle";
-import type { ColumnDef, SortingState } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import type { ParsedUrlQuery } from "querystring";
 import type React from "react";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";

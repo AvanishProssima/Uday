@@ -94,8 +94,8 @@ export const connectorHandlers: ConnectorHandlers = {
     // Fetch core data source info.
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const coreDataSourceRes = await coreAPI.getDataSource({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
     });
 
     const dataSourceViews = await DataSourceViewResource.listForDataSources(

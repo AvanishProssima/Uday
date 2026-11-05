@@ -6,7 +6,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface WorkspaceAnalyticsTimeRangeSelectorProps {
   period: ObservabilityTimeRangeType;

@@ -154,9 +154,9 @@ jobs:
         run: |
           set -a
           source ../.github/configs/${{ inputs.region == 'eu' && 'europe-west1' || 'us-central1' }}/.env.${{ inputs.env }}
-          # Override NEXT_PUBLIC_DUST_APP_URL: use branch preview URL for non-main branches.
+          # Override NEXT_PUBLIC_UDAY_APP_URL: use branch preview URL for non-main branches.
           if [ "${{ github.ref_name }}" != "main" ]; then
-            export NEXT_PUBLIC_DUST_APP_URL=https://${{ steps.branch.outputs.sanitized }}--app.preview.dust.tt
+            export NEXT_PUBLIC_UDAY_APP_URL=https://${{ steps.branch.outputs.sanitized }}--uday.prossimatech.com
           fi
           # shellcheck disable=SC2034  # exported via set -a, used by VITE_* mapping loop below
           NEXT_PUBLIC_BUILD_DATE=$(date +%s)
@@ -180,7 +180,7 @@ jobs:
           fi
           npx --yes @datadog/datadog-ci sourcemaps upload dist/${{ inputs.app }}/assets \
             --minified-path-prefix=/assets/ \
-            --repository-url=https://github.com/dust-tt/dust \
+            --repository-url=https://github.com/prossima-ai/Beta-App-ProssimaAI \
             --project-path=front-spa \
             --release-version=${{ github.sha }} \
             --service=${{ inputs.app }}-spa-browser
@@ -224,9 +224,9 @@ jobs:
         id: preview_url
         run: |
           if [ "${{ github.ref_name }}" = "main" ]; then
-            echo "url=https://${{ steps.extract_version.outputs.version_prefix }}--${{ inputs.app }}.preview.dust.tt" >> "$GITHUB_OUTPUT"
+            echo "url=https://${{ steps.extract_version.outputs.version_prefix }}--${{ inputs.app }}.uday.prossimatech.com" >> "$GITHUB_OUTPUT"
           else
-            echo "url=https://${{ steps.branch.outputs.sanitized }}--${{ inputs.app }}.preview.dust.tt" >> "$GITHUB_OUTPUT"
+            echo "url=https://${{ steps.branch.outputs.sanitized }}--${{ inputs.app }}.uday.prossimatech.com" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Summary

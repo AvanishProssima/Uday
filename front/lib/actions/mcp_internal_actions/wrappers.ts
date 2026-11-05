@@ -39,7 +39,7 @@ export function registerTool(
       description: tool.description,
       inputSchema: tool.schema,
       _meta: {
-        dust: {
+        uday: {
           stake: tool.stake,
           displayLabels: tool.displayLabels,
           eager: tool.eager,

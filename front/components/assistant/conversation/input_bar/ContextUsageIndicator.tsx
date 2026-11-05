@@ -10,7 +10,7 @@ import {
   PopoverContent,
   PopoverRoot,
   PopoverTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface ContextUsageIndicatorProps {
   buttonSize: "xs" | "sm";
@@ -24,7 +24,8 @@ interface CircleProgressProps {
   variant?: "default" | "warning";
 }
 
-const COMPACTION_GUIDE_URL = "https://docs.dust.tt/docs/context-compaction";
+const COMPACTION_GUIDE_URL =
+  "https://uday.prossimatech.com/docs/context-compaction";
 
 function CircleProgress({
   percentage,

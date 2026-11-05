@@ -3,7 +3,7 @@ import {
   getFilePathContentApiPath,
 } from "@app/lib/swr/files";
 import { LightWorkspaceFactory } from "@app/tests/utils/LightWorkspaceFactory";
-import { DUST_FILE_ID_HEADER } from "@app/types/files";
+import { UDAY_FILE_ID_HEADER } from "@app/types/files";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockClientFetch = vi.fn();
@@ -33,7 +33,7 @@ describe("fetchFileIdFromPath", () => {
       new Response(null, {
         status: 200,
         headers: {
-          [DUST_FILE_ID_HEADER]: "fil_frame",
+          [UDAY_FILE_ID_HEADER]: "fil_frame",
         },
       })
     );

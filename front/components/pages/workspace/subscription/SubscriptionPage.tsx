@@ -55,7 +55,7 @@ import {
   Input,
   Page,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React, { useEffect, useState } from "react";
 import type { z } from "zod";
 
@@ -756,7 +756,7 @@ export function SubscriptionPage() {
                   Connections will be deleted and members will be revoked.
                   Details{" "}
                   <LinkWrapper
-                    href="https://docs.dust.tt/docs/subscriptions#what-happens-when-we-cancel-our-dust-subscription"
+                    href="https://uday.prossimatech.com/docs/subscriptions#what-happens-when-we-cancel-our-uday-subscription"
                     target="_blank"
                     className="underline"
                   >

@@ -52,7 +52,8 @@ describe("createAgentConfiguration with pending agent", () => {
       description: "A test agent",
       instructions: "Test instructions",
       instructionsHtml: null,
-      pictureUrl: "https://dust.tt/static/systemavatar/test_avatar_1.png",
+      pictureUrl:
+        "https://uday.prossimatech.com/static/systemavatar/test_avatar_1.png",
       status: "active",
       scope: "hidden",
       model: {
@@ -97,7 +98,8 @@ describe("createAgentConfiguration with pending agent", () => {
       description: "Test",
       instructions: null,
       instructionsHtml: null,
-      pictureUrl: "https://dust.tt/static/systemavatar/test_avatar_1.png",
+      pictureUrl:
+        "https://uday.prossimatech.com/static/systemavatar/test_avatar_1.png",
       status: "active",
       scope: "hidden",
       model: {
@@ -153,7 +155,8 @@ describe("createAgentConfiguration with pending agent", () => {
       description: "Test",
       instructions: null,
       instructionsHtml: null,
-      pictureUrl: "https://dust.tt/static/systemavatar/test_avatar_1.png",
+      pictureUrl:
+        "https://uday.prossimatech.com/static/systemavatar/test_avatar_1.png",
       status: "active",
       scope: "hidden",
       model: {
@@ -191,7 +194,8 @@ describe("createAgentConfiguration with pending agent", () => {
       description: "Test",
       instructions: null,
       instructionsHtml: null,
-      pictureUrl: "https://dust.tt/static/systemavatar/test_avatar_1.png",
+      pictureUrl:
+        "https://uday.prossimatech.com/static/systemavatar/test_avatar_1.png",
       status: "active",
       scope: "hidden",
       model: {
@@ -253,7 +257,8 @@ describe("createAgentConfiguration with pending agent", () => {
       description: "Test agent",
       instructions: "Test instructions",
       instructionsHtml: null,
-      pictureUrl: "https://dust.tt/static/systemavatar/test_avatar_1.png",
+      pictureUrl:
+        "https://uday.prossimatech.com/static/systemavatar/test_avatar_1.png",
       status: "active",
       scope: "hidden",
       model: {
@@ -314,7 +319,8 @@ describe("create agent capability", () => {
       description: "Test",
       instructions: null,
       instructionsHtml: null,
-      pictureUrl: "https://dust.tt/static/systemavatar/test_avatar_1.png",
+      pictureUrl:
+        "https://uday.prossimatech.com/static/systemavatar/test_avatar_1.png",
       status: "active",
       scope: "hidden",
       model: {
@@ -344,7 +350,8 @@ describe("create agent capability", () => {
       description: "Test",
       instructions: null,
       instructionsHtml: null,
-      pictureUrl: "https://dust.tt/static/systemavatar/test_avatar_1.png",
+      pictureUrl:
+        "https://uday.prossimatech.com/static/systemavatar/test_avatar_1.png",
       status: "active",
       scope: "hidden",
       model: {
@@ -384,7 +391,8 @@ describe("create agent capability", () => {
       description: "Test",
       instructions: null,
       instructionsHtml: null,
-      pictureUrl: "https://dust.tt/static/systemavatar/test_avatar_1.png",
+      pictureUrl:
+        "https://uday.prossimatech.com/static/systemavatar/test_avatar_1.png",
       status: "active",
       scope: "hidden",
       model: {
@@ -427,7 +435,8 @@ describe("create agent capability", () => {
       description: "Test",
       instructions: null,
       instructionsHtml: null,
-      pictureUrl: "https://dust.tt/static/systemavatar/test_avatar_1.png",
+      pictureUrl:
+        "https://uday.prossimatech.com/static/systemavatar/test_avatar_1.png",
       status: "active",
       scope: "hidden",
       model: {
@@ -969,7 +978,8 @@ describe("publish agent capability", () => {
       description: "Test",
       instructions: null,
       instructionsHtml: null,
-      pictureUrl: "https://dust.tt/static/systemavatar/test_avatar_1.png",
+      pictureUrl:
+        "https://uday.prossimatech.com/static/systemavatar/test_avatar_1.png",
       status: "active",
       scope,
       model: {

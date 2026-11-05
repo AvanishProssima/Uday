@@ -1039,7 +1039,7 @@ function getDynamicToolDisplayLabels({
     case "productboard":
     case "common_utilities":
     case "jit_testing":
-    case "run_dust_app":
+    case "run_uday_app":
     case "salesloft":
     case "servicenow":
     case "skill_authoring":

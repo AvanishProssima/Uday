@@ -1,11 +1,11 @@
-import { WithDustGptFiveDotOneConfig } from "@app/lib/llms/providers/openai/models/gpt_five_dot_one";
-import { defineDustStreamEndpoint } from "@app/lib/llms/stream/dust_stream_endpoint";
+import { WithUdayGptFiveDotOneConfig } from "@app/lib/llms/providers/openai/models/gpt_five_dot_one";
+import { defineUdayStreamEndpoint } from "@app/lib/llms/stream/uday_stream_endpoint";
 import { OpenAIGptFiveDotOneGlobalOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_dot_one_global_openai_responses";
 
-export class DustOpenAIGptFiveDotOneGlobalOpenAIResponsesStream extends WithDustGptFiveDotOneConfig(
+export class UdayOpenAIGptFiveDotOneGlobalOpenAIResponsesStream extends WithUdayGptFiveDotOneConfig(
   OpenAIGptFiveDotOneGlobalOpenAIResponsesStream
 ) {
   static readonly endpointFilter = {};
 }
 
-defineDustStreamEndpoint(DustOpenAIGptFiveDotOneGlobalOpenAIResponsesStream);
+defineUdayStreamEndpoint(UdayOpenAIGptFiveDotOneGlobalOpenAIResponsesStream);

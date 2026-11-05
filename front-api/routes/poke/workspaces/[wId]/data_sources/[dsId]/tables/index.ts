@@ -45,8 +45,8 @@ app.get(
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const tables = await coreAPI.getTables(
       {
-        projectId: dataSource.dustAPIProjectId,
-        dataSourceId: dataSource.dustAPIDataSourceId,
+        projectId: dataSource.udayAPIProjectId,
+        dataSourceId: dataSource.udayAPIDataSourceId,
       },
       { limit, offset }
     );

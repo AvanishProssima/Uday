@@ -10,7 +10,7 @@ import {
   ChevronRight,
   cn,
   Icon,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -105,7 +105,7 @@ export function ChatGptEnterpriseDeepDive({
   testimonials,
 }: ChatGptEnterpriseDeepDiveProps) {
   return (
-    <section id="dust-deep-dive" className="w-full pt-4 pb-12 md:pt-8 md:pb-24">
+    <section id="uday-deep-dive" className="w-full pt-4 pb-12 md:pt-8 md:pb-24">
       <div className="mx-auto max-w-5xl">
         <div className="overflow-hidden rounded-3xl border-2 border-[#1C91FF] bg-white shadow-2xl shadow-[#1C91FF]/10">
           {/* Blue header */}
@@ -159,7 +159,7 @@ export function ChatGptEnterpriseDeepDive({
                 </span>
               </div>
               <h2 className="text-3xl font-bold">
-                Dust — Best for specialized AI agents connected to company
+                Uday — Best for specialized AI agents connected to company
                 knowledge
               </h2>
             </div>
@@ -178,7 +178,7 @@ export function ChatGptEnterpriseDeepDive({
           <div className="p-8 md:p-12">
             <p className="mb-10 text-xl font-medium leading-relaxed text-gray-700">
               <span className="text-[#1C91FF]">Not just a chat interface,</span>{" "}
-              Dust is an AI platform purpose-built for team collaboration at
+              Uday is an AI platform purpose-built for team collaboration at
               scale, with specialized agents, deep company data integration, and
               multi-model flexibility.
             </p>
@@ -188,7 +188,7 @@ export function ChatGptEnterpriseDeepDive({
               <div>
                 <h3 className="mb-6 flex items-center gap-2 text-xl font-bold text-[#111418]">
                   <Icon visual={Check} className="h-6 w-6 text-green-500" />
-                  Why Dust Wins
+                  Why Uday Wins
                 </h3>
                 <ul className="space-y-4">
                   {pros.map((pro) => (
@@ -208,7 +208,7 @@ export function ChatGptEnterpriseDeepDive({
                   The Compounding Effect
                 </h3>
                 <P size="sm" className="mb-6 text-muted-foreground">
-                  Dust agents are shared across your team. When one person
+                  Uday agents are shared across your team. When one person
                   improves an agent&apos;s instructions or adds a new data
                   source, everyone benefits instantly.
                 </P>

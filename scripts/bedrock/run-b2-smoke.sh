@@ -52,9 +52,9 @@ need AWS_ACCESS_KEY_ID
 need AWS_SECRET_ACCESS_KEY
 need AWS_REGION
 need LITELLM_MASTER_KEY
-need DUST_MANAGED_LITELLM_API_KEY
-if [ "$LITELLM_MASTER_KEY" != "$DUST_MANAGED_LITELLM_API_KEY" ]; then
-  echo "::error::LITELLM_MASTER_KEY != DUST_MANAGED_LITELLM_API_KEY in .env — they must be identical." >&2
+need UDAY_MANAGED_LITELLM_API_KEY
+if [ "$LITELLM_MASTER_KEY" != "$UDAY_MANAGED_LITELLM_API_KEY" ]; then
+  echo "::error::LITELLM_MASTER_KEY != UDAY_MANAGED_LITELLM_API_KEY in .env — they must be identical." >&2
   exit 2
 fi
 echo "✓ env: AWS_REGION=$AWS_REGION, master key set (len=${#LITELLM_MASTER_KEY})"
@@ -89,7 +89,7 @@ if ! docker info >/dev/null 2>&1; then
   exit 2
 fi
 
-CONTAINER=dust-litellm-b2
+CONTAINER=uday-litellm-b2
 CFG="$REPO_ROOT/litellm/config.yaml"
 if [ ! -f "$CFG" ]; then
   echo "::error::litellm/config.yaml not found at $CFG" >&2
@@ -134,7 +134,7 @@ models_json="$(curl -sf -H "Authorization: Bearer $LITELLM_MASTER_KEY" http://lo
 n="$(printf '%s' "$models_json" | grep -o '"id"' | wc -l | tr -d ' ')"
 set -e
 if [ -z "$models_json" ] || [ "$n" -lt 1 ]; then
-  echo "::error::proxy rejected the master key or returned no models. Check LITELLM_MASTER_KEY == DUST_MANAGED_LITELLM_API_KEY." >&2
+  echo "::error::proxy rejected the master key or returned no models. Check LITELLM_MASTER_KEY == UDAY_MANAGED_LITELLM_API_KEY." >&2
   exit 1
 fi
 echo "✓ proxy auth ok, $n model(s) exposed via /v1/models"

@@ -28,7 +28,7 @@ import {
   NotionLogo,
   SlackLogo,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import { useMemo } from "react";
 

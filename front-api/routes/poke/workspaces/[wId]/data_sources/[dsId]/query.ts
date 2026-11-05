@@ -51,8 +51,8 @@ app.post(
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
 
     const tables = tableIds.map((tableId) => ({
-      project_id: parseInt(dataSource.dustAPIProjectId, 10),
-      data_source_id: dataSource.dustAPIDataSourceId,
+      project_id: parseInt(dataSource.udayAPIProjectId, 10),
+      data_source_id: dataSource.udayAPIDataSourceId,
       table_id: tableId,
     }));
 

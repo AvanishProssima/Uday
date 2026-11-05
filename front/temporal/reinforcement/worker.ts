@@ -30,7 +30,7 @@ export async function runReinforcementWorker() {
   const { connection, namespace } = await getTemporalWorkerConnection();
 
   await initializeOpenTelemetryInstrumentation({
-    serviceName: "dust-reinforcement",
+    serviceName: "uday-reinforcement",
   });
 
   const spanExporter = new NoopSpanExporter();

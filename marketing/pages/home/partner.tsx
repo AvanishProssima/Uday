@@ -11,7 +11,7 @@ import {
   PartnerIdealPartners,
   PartnerSocialProof,
 } from "@marketing/components/home/PartnerHero";
-import { LegacyButton as Button } from "@dust-tt/sparkle";
+import { LegacyButton as Button } from "@uday-tt/sparkle";
 import type { GetStaticProps } from "next";
 import { useRouter } from "next/router";
 import type { ReactElement } from "react";
@@ -38,8 +38,8 @@ export default function Partner() {
   return (
     <>
       <PageMetadata
-        title="Become a Dust Partner: Join Our Partner Network"
-        description="Partner with Dust to help businesses deploy AI agents. Join our network of resellers, implementation partners, and technology partners."
+        title="Become a Uday Partner: Join Our Partner Network"
+        description="Partner with Uday to help businesses deploy AI agents. Join our network of resellers, implementation partners, and technology partners."
         pathname={router.asPath}
       />
       <HomeRevealStyles />
@@ -81,7 +81,7 @@ export default function Partner() {
             </HomeReveal>
             <HomeReveal delay={160} className="max-w-[620px]">
               <p className="m-0 text-base leading-[1.6] text-white/70">
-                Partners are central to our next stage at Dust. Join the
+                Partners are central to our next stage at Uday. Join the
                 waitlist and we&apos;ll reach out as soon as we&apos;re ready to
                 explore a partnership with you.
               </p>

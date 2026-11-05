@@ -52,7 +52,7 @@ export class MCPOAuthProvider implements OAuthClientProvider {
       client_name: "Uday",
       ...informationalUris,
       contacts: ["ashish@prossimatech.com"],
-      software_id: "dust",
+      software_id: "uday",
       token_endpoint_auth_method: "none",
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],

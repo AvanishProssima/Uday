@@ -4,7 +4,7 @@ import type {
   LightAgentMessageType,
   LightAgentMessageWithActionsType,
 } from "@app/types/assistant/conversation";
-import { ChevronRight, cn, Icon } from "@dust-tt/sparkle";
+import { ChevronRight, cn, Icon } from "@uday-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React from "react";
 

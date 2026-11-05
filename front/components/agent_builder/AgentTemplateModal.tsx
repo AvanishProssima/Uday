@@ -13,7 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface AgentTemplateModalProps {
   onClose: () => void;

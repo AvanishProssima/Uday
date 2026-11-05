@@ -148,8 +148,8 @@ app.delete(
 
     const coreAPI = new CoreAPI(apiConfig.getCoreAPIConfig(), logger);
     const deleteRes = await coreAPI.deleteDataSourceDocument({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       documentId,
       caller: "private-api",
     });

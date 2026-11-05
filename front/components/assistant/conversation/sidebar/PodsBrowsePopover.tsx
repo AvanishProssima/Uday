@@ -17,7 +17,7 @@ import {
   SearchInput,
   Spinner,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface PodsBrowsePopoverProps {

@@ -1,11 +1,11 @@
 import { startServer } from "@connectors/api_server";
 import { runBigQueryWorker } from "@connectors/connectors/bigquery/temporal/worker";
 import { runConfluenceWorker } from "@connectors/connectors/confluence/temporal/worker";
-import { runDustProjectWorker } from "@connectors/connectors/dust_project/temporal/worker";
 import { runGongWorker } from "@connectors/connectors/gong/temporal/worker";
 import { runMicrosoftWorker } from "@connectors/connectors/microsoft/temporal/worker";
 import { runSalesforceWorker } from "@connectors/connectors/salesforce/temporal/worker";
 import { runSnowflakeWorker } from "@connectors/connectors/snowflake/temporal/worker";
+import { runUdayProjectWorker } from "@connectors/connectors/uday_project/temporal/worker";
 import minimist from "minimist";
 
 import { initializeDiscordCommands } from "./api/webhooks/discord/startup";
@@ -70,8 +70,8 @@ runSalesforceWorker().catch((err) =>
 runGongWorker().catch((err) =>
   logger.error(errorFromAny(err), "Error running gong worker")
 );
-runDustProjectWorker().catch((err) =>
-  logger.error(errorFromAny(err), "Error running dust project worker")
+runUdayProjectWorker().catch((err) =>
+  logger.error(errorFromAny(err), "Error running uday project worker")
 );
 
 initializeDiscordCommands();

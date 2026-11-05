@@ -40,7 +40,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 export const AGENT_MANAGER_TABS = [

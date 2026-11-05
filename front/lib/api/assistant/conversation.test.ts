@@ -2049,14 +2049,14 @@ describe("postUserMessage", () => {
     });
   });
 
-  describe("auto-mention global @dust when posting without mentions", () => {
-    const expectedDustMentionPrefix = serializeMention({
-      id: GLOBAL_AGENTS_SID.DUST,
+  describe("auto-mention global @uday when posting without mentions", () => {
+    const expectedUdayMentionPrefix = serializeMention({
+      id: GLOBAL_AGENTS_SID.UDAY,
       type: "agent",
       label: "Uday",
     });
 
-    it("prepends serialized @dust and persists the mention for web origin", async () => {
+    it("prepends serialized @uday and persists the mention for web origin", async () => {
       const user = auth.getNonNullableUser();
       const userJson = user.toJSON();
 
@@ -2082,16 +2082,16 @@ describe("postUserMessage", () => {
 
       const { userMessage } = result.value;
       expect(userMessage.content).toBe(
-        `${expectedDustMentionPrefix} Hello without explicit mentions`
+        `${expectedUdayMentionPrefix} Hello without explicit mentions`
       );
 
       expect(userMessage.mentions?.length).toBe(1);
       expect(userMessage.mentions?.[0]).toEqual({
-        configurationId: GLOBAL_AGENTS_SID.DUST,
+        configurationId: GLOBAL_AGENTS_SID.UDAY,
       });
 
       const agentMentions = userMessage.richMentions.filter(isRichAgentMention);
-      expect(agentMentions.some((m) => m.id === GLOBAL_AGENTS_SID.DUST)).toBe(
+      expect(agentMentions.some((m) => m.id === GLOBAL_AGENTS_SID.UDAY)).toBe(
         true
       );
 
@@ -2103,14 +2103,14 @@ describe("postUserMessage", () => {
       });
       expect(
         mentionsInDb.some(
-          (m) => m.agentConfigurationId === GLOBAL_AGENTS_SID.DUST
+          (m) => m.agentConfigurationId === GLOBAL_AGENTS_SID.UDAY
         )
       ).toBe(true);
 
       expect(launchAgentLoopWorkflow).toHaveBeenCalled();
     });
 
-    it("auto-mentions @dust again when only the same user already posted", async () => {
+    it("auto-mentions @uday again when only the same user already posted", async () => {
       const rateLimiterSpy = vi
         .spyOn(rateLimiterModule, "rateLimiter")
         .mockResolvedValue(100);
@@ -2140,7 +2140,7 @@ describe("postUserMessage", () => {
       }
 
       expect(firstFromUser.value.userMessage.content).toBe(
-        `${expectedDustMentionPrefix} first from A`
+        `${expectedUdayMentionPrefix} first from A`
       );
       expect(firstFromUser.value.userMessage.mentions?.length ?? 0).toBe(1);
 
@@ -2178,9 +2178,9 @@ describe("postUserMessage", () => {
         return;
       }
 
-      // With no other humans present, we should still prepend @dust.
+      // With no other humans present, we should still prepend @uday.
       expect(secondFromUser.value.userMessage.content).toBe(
-        `${expectedDustMentionPrefix} second from A`
+        `${expectedUdayMentionPrefix} second from A`
       );
       expect(secondFromUser.value.userMessage.mentions?.length ?? 0).toBe(1);
 
@@ -2192,14 +2192,14 @@ describe("postUserMessage", () => {
       });
       expect(
         mentionsInDb.some(
-          (m) => m.agentConfigurationId === GLOBAL_AGENTS_SID.DUST
+          (m) => m.agentConfigurationId === GLOBAL_AGENTS_SID.UDAY
         )
       ).toBe(true);
 
       expect(launchAgentLoopWorkflow).toHaveBeenCalled();
     });
 
-    it("prepends serialized @dust for extension origin", async () => {
+    it("prepends serialized @uday for extension origin", async () => {
       const user = auth.getNonNullableUser();
       const userJson = user.toJSON();
 
@@ -2224,17 +2224,17 @@ describe("postUserMessage", () => {
       }
 
       expect(result.value.userMessage.content).toBe(
-        `${expectedDustMentionPrefix} From extension`
+        `${expectedUdayMentionPrefix} From extension`
       );
       expect(result.value.userMessage.mentions?.[0]).toEqual({
-        configurationId: GLOBAL_AGENTS_SID.DUST,
+        configurationId: GLOBAL_AGENTS_SID.UDAY,
       });
     });
 
-    it("does not auto-mention @dust when global @dust agent is disabled for the workspace", async () => {
+    it("does not auto-mention @uday when global @uday agent is disabled for the workspace", async () => {
       await GlobalAgentSettingsModel.create({
         workspaceId: workspace.id,
-        agentId: GLOBAL_AGENTS_SID.DUST,
+        agentId: GLOBAL_AGENTS_SID.UDAY,
         status: "disabled_by_admin",
       });
 
@@ -2275,7 +2275,7 @@ describe("postUserMessage", () => {
       });
       expect(mentionsInDb).toHaveLength(0);
 
-      // Even if @dust is disabled, we should still be able to explicitly call
+      // Even if @uday is disabled, we should still be able to explicitly call
       // other active agents.
       const rateLimiterSpy = vi
         .spyOn(rateLimiterModule, "rateLimiter")
@@ -2340,7 +2340,7 @@ describe("postUserMessage", () => {
           isRichAgentMention
         );
       expect(agentMentions.some((m) => m.id === agentConfig1.sId)).toBe(true);
-      expect(agentMentions.some((m) => m.id === GLOBAL_AGENTS_SID.DUST)).toBe(
+      expect(agentMentions.some((m) => m.id === GLOBAL_AGENTS_SID.UDAY)).toBe(
         false
       );
 
@@ -2359,12 +2359,12 @@ describe("postUserMessage", () => {
       ).toBe(true);
       expect(
         otherAgentMentionsInDb.some(
-          (m) => m.agentConfigurationId === GLOBAL_AGENTS_SID.DUST
+          (m) => m.agentConfigurationId === GLOBAL_AGENTS_SID.UDAY
         )
       ).toBe(false);
     });
 
-    it("does not auto-mention @dust for api origin", async () => {
+    it("does not auto-mention @uday for api origin", async () => {
       const user = auth.getNonNullableUser();
       const userJson = user.toJSON();
 
@@ -2393,7 +2393,7 @@ describe("postUserMessage", () => {
       expect(launchAgentLoopWorkflow).not.toHaveBeenCalled();
     });
 
-    it("does not auto-mention @dust when two distinct users already posted", async () => {
+    it("does not auto-mention @uday when two distinct users already posted", async () => {
       const rateLimiterSpy = vi
         .spyOn(rateLimiterModule, "rateLimiter")
         .mockResolvedValue(100);
@@ -3555,7 +3555,7 @@ describe("editUserMessage", () => {
         origin: "web",
       },
       skipToolsValidation: false,
-      skipDustAutoMention: true,
+      skipUdayAutoMention: true,
     });
 
     if (postResult.isErr()) {

@@ -2,11 +2,11 @@ use anyhow::{anyhow, Result};
 use base64::prelude::BASE64_STANDARD_NO_PAD;
 use base64::Engine;
 use clap::Parser;
-use dust::stores::{db::DbPool, postgres, store};
-use dust::utils;
 use futures::future::try_join_all;
 use lazy_static::lazy_static;
 use regex::Regex;
+use uday::stores::{db::DbPool, postgres, store};
+use uday::utils;
 
 #[derive(Parser, Debug)]
 struct Args {
@@ -47,25 +47,25 @@ impl std::str::FromStr for NodeType {
 lazy_static! {
     static ref DOC_MIME_TYPES_MATCH: Vec<(fn(&str) -> bool, &'static str)> = vec![
         // Confluence
-        ((|s: &str| s.starts_with("confluence-page-")), "application/vnd.dust.confluence.page"),
+        ((|s: &str| s.starts_with("confluence-page-")), "application/vnd.uday.confluence.page"),
         // Github
-        ((|s: &str| s.starts_with("github-issue-")), "application/vnd.dust.github.issue"),
-        ((|s: &str| s.starts_with("github-discussion-")), "application/vnd.dust.github.discussion"),
-        ((|s: &str| s.starts_with("github-code-")), "application/vnd.dust.github.code.file"),
+        ((|s: &str| s.starts_with("github-issue-")), "application/vnd.uday.github.issue"),
+        ((|s: &str| s.starts_with("github-discussion-")), "application/vnd.uday.github.discussion"),
+        ((|s: &str| s.starts_with("github-code-")), "application/vnd.uday.github.code.file"),
         // Intercom
-        ((|s: &str| s.starts_with("intercom-conversation-")), "application/vnd.dust.intercom.conversation"),
-        ((|s: &str| s.starts_with("intercom-article-")), "application/vnd.dust.intercom.article"),
+        ((|s: &str| s.starts_with("intercom-conversation-")), "application/vnd.uday.intercom.conversation"),
+        ((|s: &str| s.starts_with("intercom-article-")), "application/vnd.uday.intercom.article"),
         // Notion
-        ((|s: &str| s.starts_with("notion-database-")), "application/vnd.dust.notion.database"),
-        ((|s: &str| s.starts_with("notion-")), "application/vnd.dust.notion.page"),
+        ((|s: &str| s.starts_with("notion-database-")), "application/vnd.uday.notion.database"),
+        ((|s: &str| s.starts_with("notion-")), "application/vnd.uday.notion.page"),
         // Slack
-        ((|s: &str| Regex::new(r"^slack-[A-Z0-9]+-thread-[0-9.-]+$").unwrap().is_match(s)), "text/vnd.dust.slack.thread"),
-        ((|s: &str| Regex::new(r"^slack-[A-Z0-9]+-messages-[0-9.-]+$").unwrap().is_match(s)), "text/vnd.dust.slack.thread"),
+        ((|s: &str| Regex::new(r"^slack-[A-Z0-9]+-thread-[0-9.-]+$").unwrap().is_match(s)), "text/vnd.uday.slack.thread"),
+        ((|s: &str| Regex::new(r"^slack-[A-Z0-9]+-messages-[0-9.-]+$").unwrap().is_match(s)), "text/vnd.uday.slack.thread"),
         // Webcrawler
         ((|s: &str| Regex::new(r"[a-f0-9]{64}").unwrap().is_match(s)), "text/html"),
         // Zendesk
-        ((|s: &str| s.starts_with("zendesk-article-")), "application/vnd.dust.zendesk.article"),
-        ((|s: &str| s.starts_with("zendesk-ticket-")), "application/vnd.dust.zendesk.ticket"),
+        ((|s: &str| s.starts_with("zendesk-article-")), "application/vnd.uday.zendesk.article"),
+        ((|s: &str| s.starts_with("zendesk-ticket-")), "application/vnd.uday.zendesk.ticket"),
         // Folders
         ((|s: &str| s.to_lowercase().ends_with(".pdf")), "application/pdf"),
         ((|s: &str| s.to_lowercase().ends_with(".doc") || s.ends_with(".docx")), "application/msword"),
@@ -95,7 +95,7 @@ lazy_static! {
             None => false,
         }), "text/csv"),
         // Notion
-        ((|s: &str| s.starts_with("notion-")), "application/vnd.dust.notion.database"),
+        ((|s: &str| s.starts_with("notion-")), "application/vnd.uday.notion.database"),
         // Snowflake
         ((|s: &str| Regex::new(r"^[A-Z0-9_]+\.[A-Z0-9_]+\.[A-Z0-9_]+$").unwrap().is_match(s)), "application/vnd.snowflake.table"),
     );
@@ -237,8 +237,7 @@ async fn main() -> Result<()> {
                 next_id, batch_size
             );
 
-            let pool: &DbPool =
-                store.raw_pool();
+            let pool: &DbPool = store.raw_pool();
 
             let c = pool.get().await?;
 
@@ -322,8 +321,7 @@ async fn main() -> Result<()> {
         NodeType::Table => loop {
             println!("Getting tables batch : {} / {}", next_id, batch_size);
 
-            let pool: &DbPool =
-                store.raw_pool();
+            let pool: &DbPool = store.raw_pool();
 
             let c = pool.get().await?;
 

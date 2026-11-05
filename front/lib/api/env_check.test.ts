@@ -84,7 +84,7 @@ describe("classifyValue (placeholder guard — TICKET-23)", () => {
   it("allows short values when isPath is set (paths can be short)", () => {
     const pathCheck: Check = { ...baseCheck, isPath: true };
     // A real key-file path that happens to be short is not flagged on length.
-    expect(classifyValue("/opt/dust/gcp.json", pathCheck)).toBe("ok");
+    expect(classifyValue("/opt/uday/gcp.json", pathCheck)).toBe("ok");
     // ...but placeholder vocabulary still flags a path.
     expect(classifyValue("local-placeholder", pathCheck)).toBe("placeholder");
   });
@@ -102,7 +102,7 @@ describe("classifyValue (placeholder guard — TICKET-23)", () => {
 describe("runEnvChecks (aggregation — TICKET-21)", () => {
   // These probes go through EnvironmentConfig directly (not the mocked config
   // module), so toggling process.env changes their outcome deterministically.
-  const DEEPSEEK_KEY = "DUST_MANAGED_DEEPSEEK_API_KEY";
+  const DEEPSEEK_KEY = "UDAY_MANAGED_DEEPSEEK_API_KEY";
 
   function withEnv(vars: Record<string, string | undefined>, fn: () => void) {
     const snapshot: Record<string, string | undefined> = {};
@@ -160,17 +160,17 @@ describe("runEnvChecks (aggregation — TICKET-21)", () => {
   });
 
   it("keeps critical and optional failures in separate buckets", () => {
-    // DUST_PRIVATE_UPLOADS_BUCKET is a critical, unmocked storage getter.
+    // UDAY_PRIVATE_UPLOADS_BUCKET is a critical, unmocked storage getter.
     withEnv(
       {
         [DEEPSEEK_KEY]: undefined,
-        DUST_PRIVATE_UPLOADS_BUCKET: undefined,
+        UDAY_PRIVATE_UPLOADS_BUCKET: undefined,
       },
       () => {
         const report = runEnvChecks();
         expect(
           report.criticalFailed.find(
-            (r) => r.envVar === "DUST_PRIVATE_UPLOADS_BUCKET"
+            (r) => r.envVar === "UDAY_PRIVATE_UPLOADS_BUCKET"
           )
         ).toBeDefined();
         expect(
@@ -254,12 +254,12 @@ describe("runEnvChecks (S3-aware storage — gap-closure GAP 2)", () => {
 
   it("keeps bucket-name vars critical under S3 (backend-neutral)", () => {
     withEnv(
-      { STORAGE_BACKEND: "s3", DUST_PRIVATE_UPLOADS_BUCKET: undefined },
+      { STORAGE_BACKEND: "s3", UDAY_PRIVATE_UPLOADS_BUCKET: undefined },
       () => {
         const report = runEnvChecks();
         expect(
           report.criticalFailed.find(
-            (r) => r.envVar === "DUST_PRIVATE_UPLOADS_BUCKET"
+            (r) => r.envVar === "UDAY_PRIVATE_UPLOADS_BUCKET"
           )
         ).toBeDefined();
       }

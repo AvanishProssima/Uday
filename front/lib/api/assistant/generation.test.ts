@@ -728,7 +728,7 @@ describe("globalAgentInjectsUserContext", () => {
   });
 
   it("should return false for non-sidekick agents", () => {
-    expect(globalAgentInjectsUserContext(GLOBAL_AGENTS_SID.DUST)).toBe(false);
+    expect(globalAgentInjectsUserContext(GLOBAL_AGENTS_SID.UDAY)).toBe(false);
     expect(globalAgentInjectsUserContext(GLOBAL_AGENTS_SID.DEEP_DIVE)).toBe(
       false
     );
@@ -744,7 +744,7 @@ describe("globalAgentInjectsWorkspaceContext", () => {
   });
 
   it("should return false for non-sidekick agents", () => {
-    expect(globalAgentInjectsWorkspaceContext(GLOBAL_AGENTS_SID.DUST)).toBe(
+    expect(globalAgentInjectsWorkspaceContext(GLOBAL_AGENTS_SID.UDAY)).toBe(
       false
     );
     expect(

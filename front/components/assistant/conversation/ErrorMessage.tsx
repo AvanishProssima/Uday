@@ -7,7 +7,7 @@ import {
   ContentMessage,
   InfoCircle,
   RefreshCw02,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface ErrorMessageProps {
   error: GenericErrorContent;

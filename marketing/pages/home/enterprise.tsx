@@ -6,7 +6,7 @@ import { PageMetadata } from "@marketing/components/home/PageMetadata";
 import TrustedBy from "@marketing/components/home/TrustedBy";
 import UTMButton from "@marketing/components/UTMButton";
 import { classNames } from "@marketing/lib/utils";
-import { ChevronDown, ChevronUp, DustLogo, Rocket02 } from "@dust-tt/sparkle";
+import { ChevronDown, ChevronUp, UdayLogo, Rocket02 } from "@uday-tt/sparkle";
 import Image from "next/image";
 import { useRouter } from "next/router";
 import type { ReactElement, ReactNode } from "react";
@@ -101,7 +101,7 @@ function ValuePropsSection() {
             read answers.
           </P>
           <P size="md" className="text-muted-foreground">
-            Teams trust Dust to do the work, to the highest degree of quality,
+            Teams trust Uday to do the work, to the highest degree of quality,
             with multi-model access.
           </P>
         </div>
@@ -199,7 +199,7 @@ function TrustStatementSection() {
           </H2>
           <P size="md" className="text-center text-muted-foreground">
             <strong className="font-semibold text-foreground">
-              Dust is built to do things
+              Uday is built to do things
             </strong>
             , not just find things.
           </P>
@@ -549,13 +549,13 @@ function BestPeopleSection() {
       <div className="mt-4 flex items-center gap-4 rounded-xl border border-blue-200 bg-blue-50 px-6 py-4">
         <Image
           src="/static/landing/enterprise/section1/accuracy.png"
-          alt="Dust"
+          alt="Uday"
           width={48}
           height={48}
           className="h-12 w-12 flex-shrink-0"
         />
         <P size="md" className="font-medium text-foreground">
-          Dust takes the busywork. The tedious, repetitive, soul-numbing parts,
+          Uday takes the busywork. The tedious, repetitive, soul-numbing parts,
           so your team can do the work they thrive on.
         </P>
       </div>
@@ -589,7 +589,7 @@ function HumansTalkingSection() {
 }
 
 // ---------------------------------------------------------------------------
-// "How every team uses Dust" — Tabbed Section
+// "How every team uses Uday" — Tabbed Section
 // ---------------------------------------------------------------------------
 
 interface TeamTab {
@@ -781,7 +781,7 @@ function HowTeamsUseSection() {
         <H1 mono className="text-center text-3xl md:text-4xl lg:text-5xl">
           How every team uses
         </H1>
-        <DustLogo className="h-8 w-32" />
+        <UdayLogo className="h-8 w-32" />
       </div>
 
       {/* Tabs */}
@@ -942,7 +942,7 @@ function EnterpriseGradeSection() {
           <div className="flex flex-col gap-2">
             <P size="sm" className="text-muted-foreground">
               We build AGI at work with you: Share what you love, what you
-              build, and push Dust to become a better and more valuable product
+              build, and push Uday to become a better and more valuable product
             </P>
             <P size="sm" className="text-muted-foreground">
               Hand-glove support to accelerate your AI transformation
@@ -1102,7 +1102,7 @@ function SocialProofMosaicSection() {
         <div className="flex flex-col gap-4">
           <MosaicMetricCard
             value="100%"
-            description="of customer experience team uses Dust daily"
+            description="of customer experience team uses Uday daily"
             logo="/static/landing/logos/color/malt.png"
             logoAlt="Malt"
             bgColor="bg-amber-50"
@@ -1116,7 +1116,7 @@ function SocialProofMosaicSection() {
             </span>
           </div>
           <MosaicQuoteCard
-            quote="Dust has made it possible empowering our employees to work smarter"
+            quote="Uday has made it possible empowering our employees to work smarter"
             logo="/static/landing/logos/color/doctolib.png"
             logoAlt="Doctolib"
             image="/static/landing/enterprise/section6/doctolib.jpg"
@@ -1138,7 +1138,7 @@ function SocialProofMosaicSection() {
           <MosaicMetricCard
             value="+50k"
             description="Hours saved annually"
-            quote="Dust AI assistants can remove tens of thousands of hours of work each year"
+            quote="Uday AI assistants can remove tens of thousands of hours of work each year"
             logo="/static/landing/logos/color/qonto.png"
             logoAlt="Qonto"
             bgColor="bg-white"
@@ -1158,7 +1158,7 @@ function SocialProofMosaicSection() {
         {/* Column 3 */}
         <div className="flex flex-col gap-4">
           <MosaicQuoteCard
-            quote="Dust is the most impactful software we've adopted since building Clay"
+            quote="Uday is the most impactful software we've adopted since building Clay"
             logo="/static/landing/logos/color/clay.png"
             logoAlt="Clay"
             image="/static/landing/enterprise/section6/clay.webp"
@@ -1263,7 +1263,7 @@ export default function Enterprise() {
   return (
     <>
       <PageMetadata
-        title="Dust for Enterprise - AI Agents That Understand Your Company"
+        title="Uday for Enterprise - AI Agents That Understand Your Company"
         description="Enterprise AI agents that plug into your tools, learn your company inside out, and take boring work off your team's plate. Accurate and wildly connected."
         pathname={router.asPath}
       />
@@ -1273,7 +1273,7 @@ export default function Enterprise() {
         <TrustStatementSection />
         <WhatThisMeansSection />
         <TestimonialSection
-          quote="Before Dust, if we wanted to do that, we had to build the infrastructure ourselves. It saves them from creating the infrastructure behind it."
+          quote="Before Uday, if we wanted to do that, we had to build the infrastructure ourselves. It saves them from creating the infrastructure behind it."
           author={{
             name: "Nicolas C.",
             title: "Partner, NextStage",

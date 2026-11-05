@@ -19,7 +19,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 const cleanUpConfig = (config: RunConfig) => {
@@ -190,7 +190,7 @@ export function ViewAppAPIModal({
                 refer to the{" "}
                 <Hoverable
                   href={
-                    "https://docs.dust.tt/reference/post_api-v1-w-wid-vaults-vid-apps-aid-runs"
+                    "https://uday.prossimatech.com/reference/post_api-v1-w-wid-vaults-vid-apps-aid-runs"
                   }
                   variant="highlight"
                 >

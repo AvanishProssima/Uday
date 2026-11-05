@@ -6,7 +6,7 @@ import { classNames, timeAgoFrom } from "@app/lib/utils";
 import { usePokePageMetadata } from "@app/poke/swr/currentPage";
 import { usePokeDataSourceDetails } from "@app/poke/swr/data_source_details";
 import type { DocumentType } from "@app/types/document";
-import { Input, Spinner } from "@dust-tt/sparkle";
+import { Input, Spinner } from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 
 export function DataSourceSearchPage() {

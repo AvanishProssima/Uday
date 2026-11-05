@@ -9,6 +9,8 @@ import {
 } from "@app/hooks/useSpaceProjectTabs";
 import { useAuth } from "@app/lib/auth/AuthContext";
 import { useSpaceInfo } from "@app/lib/swr/spaces";
+import { ConversationLayout } from "@extension/ui/components/conversation/ConversationLayout";
+import { useClientSideMCPServerIds } from "@extension/ui/components/conversation/ExtensionClientSideMCPServerProvider";
 import {
   CheckCircle,
   Folder,
@@ -17,9 +19,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "@dust-tt/sparkle";
-import { ConversationLayout } from "@extension/ui/components/conversation/ConversationLayout";
-import { useClientSideMCPServerIds } from "@extension/ui/components/conversation/ExtensionClientSideMCPServerProvider";
+} from "@uday-tt/sparkle";
 import { useParams } from "react-router-dom";
 
 export const PodMainPage = () => {

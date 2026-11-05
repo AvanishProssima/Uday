@@ -71,7 +71,7 @@ import type { LightWorkspaceType } from "@app/types/user";
  * `MAU_THRESHOLD` custom field — seat and MAU billing are mutually exclusive.
  *
  * Beyond MAU, we require at least one subscription whose product is tagged
- * with `DUST_SEAT_TYPE` (resolved via the Redis-cached product map). Untagged
+ * with `UDAY_SEAT_TYPE` (resolved via the Redis-cached product map). Untagged
  * subscriptions don't count — a contract holding only non-seat subscriptions
  * (e.g. usage-only) doesn't trigger seat sync.
  */
@@ -663,7 +663,7 @@ export async function remapMembershipSeatTypesForContract({
  * Always sets the absolute state per subscription — safe against race
  * conditions and idempotent on replay. No knowledge of specific seat-type
  * names is baked in: adding a new tier flows through as long as its
- * product carries the `DUST_SEAT_TYPE` custom field.
+ * product carries the `UDAY_SEAT_TYPE` custom field.
  *
  * Deferred transitions are written to Metronome with a future `starting_at`;
  * Metronome flips the segment automatically when the date is reached, so no

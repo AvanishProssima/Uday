@@ -19,7 +19,7 @@ import {
   CollapsibleTrigger,
   Input,
   Label,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 import Block from "./Block";

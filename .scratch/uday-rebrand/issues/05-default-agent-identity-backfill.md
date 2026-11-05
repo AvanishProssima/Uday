@@ -9,6 +9,6 @@
 - [ ] Seed code stamps display name "Uday" + local avatar URL for fresh workspaces
 - [ ] Backfill script updates existing default-agent rows' display name + avatar URL only; slugs/sIds/config untouched
 - [ ] Script is idempotent (second run = no-op), has a dry-run mode printing planned changes, and fails loud on unexpected rows
-- [ ] Avatar URL points at the locally-hosted Uday asset (no dust.tt CDN dependency)
+- [ ] Avatar URL points at the locally-hosted Uday asset (no uday.prossimatech.com CDN dependency)
 - [ ] Runbook entry with the exact production command + expected output
 - [ ] Script-level test proving idempotency + dry-run on a fixture workspace

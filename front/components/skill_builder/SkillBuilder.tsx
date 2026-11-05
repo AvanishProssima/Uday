@@ -41,6 +41,7 @@ import { useIsMobile } from "@app/lib/swr/useIsMobile";
 import { getConversationRoute } from "@app/lib/utils/router";
 import type { SkillType } from "@app/types/assistant/skill_configuration";
 import type { WorkspaceType } from "@app/types/user";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   BarFooter,
   BarHeader,
@@ -52,8 +53,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
   ScrollArea,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 

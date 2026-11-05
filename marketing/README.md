@@ -1,12 +1,12 @@
 # Installation
 
-## If you have dust-hive
+## If you have uday-hive
 
 You have it already !
 
-## If you don't have dust-hive
+## If you don't have uday-hive
 
-- Install dust-hive
+- Install uday-hive
 - OR
 - install nvm
 - from the root repository `nvm install`

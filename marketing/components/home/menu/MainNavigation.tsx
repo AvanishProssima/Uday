@@ -1,7 +1,7 @@
 // biome-ignore-all lint/plugin/noNextImports: Next.js-specific file
 import { menuConfig } from "@marketing/components/home/menu/config";
 import { classNames } from "@marketing/lib/utils";
-import { ChevronDown } from "@dust-tt/sparkle";
+import { ChevronDown } from "@uday-tt/sparkle";
 import Link from "next/link";
 import * as React from "react";
 

@@ -1,11 +1,11 @@
 # Phase C6 — the 9 application S3 buckets (versioned, SSE-KMS, TLS-only).
 #
 # 8 are consumed by front/lib/file_storage/config.ts (STORAGE_BACKEND=s3):
-#   DUST_UPLOAD_BUCKET (public-DELIVERY via C7 CloudFront+OAC — the bucket
+#   UDAY_UPLOAD_BUCKET (public-DELIVERY via C7 CloudFront+OAC — the bucket
 #     itself keeps public-access-block ON; nothing is served directly),
-#   DUST_PRIVATE_UPLOADS_BUCKET, DUST_UPSERT_QUEUE_BUCKET,
-#   DUST_DATA_SOURCES_BUCKET, DUST_WEBHOOK_REQUESTS_BUCKET,
-#   DUST_LLM_TRACES_BUCKET, DUST_POKE_USER_CONFIG_BUCKET, DUST_TABLES_BUCKET.
+#   UDAY_PRIVATE_UPLOADS_BUCKET, UDAY_UPSERT_QUEUE_BUCKET,
+#   UDAY_DATA_SOURCES_BUCKET, UDAY_WEBHOOK_REQUESTS_BUCKET,
+#   UDAY_LLM_TRACES_BUCKET, UDAY_POKE_USER_CONFIG_BUCKET, UDAY_TABLES_BUCKET.
 # 1 is consumed by BOTH front AND the egress-proxy (Rust, E6): 
 #   EGRESS_PROXY_POLICY_BUCKET. Flow direction (corrected at E6, #26 — the
 #   original comment here had it INVERTED): front WRITES the policy objects
@@ -28,18 +28,18 @@ locals {
   # purpose → env var (D2 wires the env values to these bucket names; the
   # app_bucket_names / app_bucket_env_vars outputs carry this map to D2).
   app_buckets = {
-    uploads          = "DUST_UPLOAD_BUCKET"
-    private-uploads  = "DUST_PRIVATE_UPLOADS_BUCKET"
-    upsert-queue     = "DUST_UPSERT_QUEUE_BUCKET"
-    data-sources     = "DUST_DATA_SOURCES_BUCKET"
-    webhook-requests = "DUST_WEBHOOK_REQUESTS_BUCKET"
-    llm-traces       = "DUST_LLM_TRACES_BUCKET"
-    poke-user-config = "DUST_POKE_USER_CONFIG_BUCKET"
-    tables           = "DUST_TABLES_BUCKET"
+    uploads          = "UDAY_UPLOAD_BUCKET"
+    private-uploads  = "UDAY_PRIVATE_UPLOADS_BUCKET"
+    upsert-queue     = "UDAY_UPSERT_QUEUE_BUCKET"
+    data-sources     = "UDAY_DATA_SOURCES_BUCKET"
+    webhook-requests = "UDAY_WEBHOOK_REQUESTS_BUCKET"
+    llm-traces       = "UDAY_LLM_TRACES_BUCKET"
+    poke-user-config = "UDAY_POKE_USER_CONFIG_BUCKET"
+    tables           = "UDAY_TABLES_BUCKET"
     # #88: core's table-updates replay files (written by the upsert APIs,
     # consumed+deleted by the background worker). CORE-owned: excluded from
     # the front write list below.
-    table-updates = "DUST_TABLE_UPDATES_BUCKET"
+    table-updates = "UDAY_TABLE_UPDATES_BUCKET"
     egress-policy = "EGRESS_PROXY_POLICY_BUCKET"
   }
 
@@ -59,7 +59,7 @@ locals {
   # NAMES stay as today (GCP_* naming is historical — renaming them is an
   # app-side change outside D0's scope).
   connectors_buckets = {
-    tmp-sync              = "DUST_TMP_SYNC_BUCKET_NAME"
+    tmp-sync              = "UDAY_TMP_SYNC_BUCKET_NAME"
     webhook-router-config = "GCP_WEBHOOK_ROUTER_CONFIG_BUCKET"
   }
 }
@@ -331,7 +331,7 @@ resource "aws_iam_policy" "front_task_s3" {
 #
 # The connectors storage facade (connectors/src/lib/file_storage.ts,
 # STORAGE_BACKEND switch) needs exactly two buckets:
-#   tmp-sync              — DUST_TMP_SYNC_BUCKET_NAME: github repo code sync
+#   tmp-sync              — UDAY_TMP_SYNC_BUCKET_NAME: github repo code sync
 #                           (files + validated index files + directory
 #                           placeholders) and the microsoft delta-sync JSON
 #                           files (streamed write/read).

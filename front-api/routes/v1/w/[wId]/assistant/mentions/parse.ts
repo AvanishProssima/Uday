@@ -1,9 +1,9 @@
 import { parseMentionsInMarkdown } from "@app/lib/api/assistant/parse_mentions";
-import type { ParseMentionsResponseBodyType } from "@dust-tt/client";
-import { ParseMentionsRequestBodySchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type { ParseMentionsResponseBodyType } from "@uday-tt/client";
+import { ParseMentionsRequestBodySchema } from "@uday-tt/client";
 
 // Mounted at /api/v1/w/:wId/assistant/mentions/parse.
 const app = publicApiApp();

@@ -1,6 +1,5 @@
 import { runBigQueryWorker } from "@connectors/connectors/bigquery/temporal/worker";
 import { runConfluenceWorker } from "@connectors/connectors/confluence/temporal/worker";
-import { runDustProjectWorker } from "@connectors/connectors/dust_project/temporal/worker";
 import { runGithubWorker } from "@connectors/connectors/github/temporal/worker";
 import { runGongWorker } from "@connectors/connectors/gong/temporal/worker";
 import { runGoogleWorkers } from "@connectors/connectors/google_drive/temporal/worker";
@@ -13,13 +12,14 @@ import {
 import { runSalesforceWorker } from "@connectors/connectors/salesforce/temporal/worker";
 import { runSlackWorker } from "@connectors/connectors/slack/temporal/worker";
 import { runSnowflakeWorker } from "@connectors/connectors/snowflake/temporal/worker";
+import { runUdayProjectWorker } from "@connectors/connectors/uday_project/temporal/worker";
 import { runWebCrawlerWorker } from "@connectors/connectors/webcrawler/temporal/worker";
 import { runZendeskWorkers } from "@connectors/connectors/zendesk/temporal/worker";
 
 export type WorkerName =
   | "bigquery"
   | "confluence"
-  | "dust_project"
+  | "uday_project"
   | "github"
   | "gong"
   | "google_drive"
@@ -36,7 +36,7 @@ export type WorkerName =
 export const workerFunctions: Record<WorkerName, () => Promise<void>> = {
   bigquery: runBigQueryWorker,
   confluence: runConfluenceWorker,
-  dust_project: runDustProjectWorker,
+  uday_project: runUdayProjectWorker,
   github: runGithubWorker,
   gong: runGongWorker,
   google_drive: runGoogleWorkers,

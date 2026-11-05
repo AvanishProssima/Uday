@@ -18,7 +18,7 @@ import {
   isTemplateTagCodeArray,
   TEMPLATES_TAGS_CONFIG,
 } from "@app/types/assistant/templates";
-import { Button, Page, SearchInput } from "@dust-tt/sparkle";
+import { Button, Page, SearchInput } from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 

@@ -49,7 +49,7 @@ const EMAIL_REPLY_CONTEXT_TTL_SECONDS = 3 * 60 * 60; // 3 hours
 const EMAIL_THREAD_CONVERSATION_PREFIX = "email-thread-conversation";
 const EMAIL_THREAD_CONVERSATION_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
 const EMAIL_THREAD_LOOKUP_MAX_MESSAGE_IDS = 10;
-// Same-email multi-workspace routing is rare and mostly specific to Dust, so a
+// Same-email multi-workspace routing is rare and mostly specific to Uday, so a
 // single hardcoded priority workspace is enough for now.
 const EMAIL_PRIORITY_WORKSPACE_IDS = ["0ec9852c2f"] as const;
 
@@ -552,9 +552,9 @@ export function buildEmailUserMessage({
           )}</email_cc>`,
         ]
       : []),
-    `  <dust_agent_recipients>${escapeTagContent(
+    `  <uday_agent_recipients>${escapeTagContent(
       formatEmailRecipients(assistantRecipients)
-    )}</dust_agent_recipients>`,
+    )}</uday_agent_recipients>`,
     "  <email_body>",
     escapeTagContent(userMessage),
     "  </email_body>",

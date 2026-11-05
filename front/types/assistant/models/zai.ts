@@ -70,7 +70,7 @@ export const ZAI_GLM_5P3FLASH_MODEL_CONFIG: StaticModelConfigurationType = {
   },
   defaultReasoningEffort: "light",
   // The flash tier has a native low thinking level (its schema accepts
-  // none/low/medium), so dust `light` maps to native `low` rather than the
+  // none/low/medium), so uday `light` maps to native `low` rather than the
   // chain-of-thought meta prompt (the kimi_k3 precedent).
   useNativeLightReasoning: true,
   supportsResponseFormat: true,

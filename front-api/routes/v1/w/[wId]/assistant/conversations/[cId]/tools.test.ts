@@ -29,7 +29,7 @@ async function setupTest(systemKey = true) {
   );
 
   const conversation = await ConversationFactory.create(auth, {
-    agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+    agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
     messagesCreatedAt: [new Date()],
   });
 
@@ -127,7 +127,7 @@ describe("POST /api/v1/w/[wId]/assistant/conversations/[cId]/tools", () => {
       workspace.sId
     );
     const conversation = await ConversationFactory.create(userAuth, {
-      agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+      agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
       messagesCreatedAt: [new Date()],
     });
 

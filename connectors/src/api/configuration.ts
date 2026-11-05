@@ -10,8 +10,8 @@ import {
   WebCrawlerConfigurationTypeSchema,
   zodParsePayload,
 } from "@connectors/types";
-import type { Result } from "@dust-tt/client";
-import { assertNever } from "@dust-tt/client";
+import type { Result } from "@uday-tt/client";
+import { assertNever } from "@uday-tt/client";
 import type { Request, Response } from "express";
 
 type PatchConnectorConfigurationResBody =
@@ -76,7 +76,7 @@ const _patchConnectorConfiguration = async (
     case "gong":
     case "slack_bot":
     case "slack":
-    case "dust_project": {
+    case "uday_project": {
       throw new Error(
         `Connector type ${connector.type} does not support configuration patching`
       );

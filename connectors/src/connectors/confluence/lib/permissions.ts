@@ -19,8 +19,8 @@ import type {
   ModelId,
 } from "@connectors/types";
 import { INTERNAL_MIME_TYPES } from "@connectors/types";
-import type { Result } from "@dust-tt/client";
-import { Err, Ok } from "@dust-tt/client";
+import type { Result } from "@uday-tt/client";
+import { Err, Ok } from "@uday-tt/client";
 import { Op } from "sequelize";
 
 function isConfluenceSpaceModel(

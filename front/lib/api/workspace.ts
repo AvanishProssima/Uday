@@ -131,7 +131,7 @@ export async function setInternalWorkspaceSegmentation(
   const owner = auth.workspace();
   const user = auth.user();
 
-  if (!owner || !user || !auth.isDustSuperUser()) {
+  if (!owner || !user || !auth.isUdaySuperUser()) {
     throw new Error("Forbidden update to workspace segmentation.");
   }
 
@@ -567,9 +567,9 @@ export interface WorkspaceMetadata {
   autoCreateSpaceForProvisionedGroups?: boolean;
   disableManualInvitations?: boolean;
   disableExtensionMcpTools?: boolean;
-  dustMcpServerDisabled?: boolean;
-  dustMcpServerAcceptAllRedirectUris?: boolean;
-  dustMcpServerAllowedRedirectUris?: string[];
+  udayMcpServerDisabled?: boolean;
+  udayMcpServerAcceptAllRedirectUris?: boolean;
+  udayMcpServerAllowedRedirectUris?: string[];
   disableAuditLogs?: boolean;
   disableWorkspaceAnalytics?: boolean;
   isBusiness?: boolean;
@@ -643,7 +643,7 @@ export async function setWorkspaceBusinessPlanWhitelist(
   workspace: LightWorkspaceType,
   shouldWhitelist: boolean
 ): Promise<Result<void, Error>> {
-  if (!auth.isDustSuperUser()) {
+  if (!auth.isUdaySuperUser()) {
     throw new Error(
       "Cannot update workspace business plan whitelist: not allowed."
     );

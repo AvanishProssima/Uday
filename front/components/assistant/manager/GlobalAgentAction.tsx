@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
   SliderToggle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 type GlobalAgentActionProps = {
   agent: LightAgentConfigurationType;

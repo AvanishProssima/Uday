@@ -14,8 +14,8 @@ import type {
   UserCreditRow,
 } from "@app/lib/api/assistant/observability/user_credits";
 import { useWorkspaceUserCredits } from "@app/lib/swr/workspaces";
-import { Avatar, DataTable, Tooltip } from "@dust-tt/sparkle";
 import type { CellContext, ColumnDef } from "@tanstack/react-table";
+import { Avatar, DataTable, Tooltip } from "@uday-tt/sparkle";
 
 interface UserCreditRowData extends UserCreditRow {
   onClick?: () => void;

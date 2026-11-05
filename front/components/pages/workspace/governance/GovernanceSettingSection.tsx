@@ -1,4 +1,4 @@
-import { Icon, Page } from "@dust-tt/sparkle";
+import { Icon, Page } from "@uday-tt/sparkle";
 import type { ComponentType, ReactNode } from "react";
 
 interface GovernanceSettingSectionProps {

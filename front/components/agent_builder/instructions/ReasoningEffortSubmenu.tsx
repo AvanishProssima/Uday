@@ -18,7 +18,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   Icon,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import isEqual from "lodash/isEqual";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React, { useEffect, useMemo, useState } from "react";

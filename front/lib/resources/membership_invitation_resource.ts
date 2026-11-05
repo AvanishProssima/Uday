@@ -358,7 +358,7 @@ export class MembershipInvitationResource extends BaseResource<MembershipInvitat
       try {
         decodedToken = verify(
           inviteToken,
-          config.getDustInviteTokenSecret()
+          config.getUdayInviteTokenSecret()
         ) as {
           membershipInvitationId: number;
         };

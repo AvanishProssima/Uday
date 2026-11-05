@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
   PuzzlePiece01,
   Robot,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 type UsedByDropdownItem =

@@ -168,7 +168,7 @@ describe("parseMCPDiagnosticReport", () => {
             status: "ok",
           },
         ],
-        poke_url: "https://poke.dust.tt/w1",
+        poke_url: "https://uday.prossimatech.com/w1",
       })
     );
 

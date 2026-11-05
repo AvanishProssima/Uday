@@ -1,4 +1,4 @@
-import { Page, Toggle01Left } from "@dust-tt/sparkle";
+import { Page, Toggle01Left } from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 
 interface GovernancePageLayoutProps {

@@ -65,7 +65,7 @@ import {
   Trash01,
   UserSquare,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import type { ReactElement } from "react";
 import { useCallback, useContext, useEffect, useState } from "react";

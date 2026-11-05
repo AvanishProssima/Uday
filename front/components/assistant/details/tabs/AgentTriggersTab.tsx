@@ -23,7 +23,7 @@ import {
   DialogTitle,
   Plus,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 function getTriggerDescription(trigger: TriggerType): string {

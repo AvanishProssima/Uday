@@ -1,1 +1,1 @@
-# [Dust](https://dust.tt)
+# [Uday](https://uday.prossimatech.com)

@@ -168,7 +168,8 @@ async function createAgentWithTool({
     description: agent.agentDescription,
     instructions: agent.instructions,
     instructionsHtml: null,
-    pictureUrl: "https://dust.tt/static/systemavatar/gpt4_avatar_full.png",
+    pictureUrl:
+      "https://uday.prossimatech.com/static/systemavatar/gpt4_avatar_full.png",
     status: "active",
     scope: "visible",
     model: {
@@ -204,9 +205,9 @@ async function createAgentWithTool({
       childAgentId: null,
       timeFrame: agent.timeFrame,
       additionalConfiguration: {},
-      dustAppConfiguration: null,
+      udayAppConfiguration: null,
       secretName: null,
-      dustProject: null,
+      udayProject: null,
       jsonSchema: agent.jsonSchema,
     } satisfies UnsavedServerSideMCPServerConfigurationType,
     agentResult.value

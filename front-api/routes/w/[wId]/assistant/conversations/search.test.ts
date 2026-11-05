@@ -104,7 +104,7 @@ describe("GET /api/w/:wId/assistant/conversations/search", () => {
       await createConversationWithTitle(
         auth,
         {
-          agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+          agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
           messagesCreatedAt: [new Date()],
         },
         "My Important Meeting",
@@ -131,7 +131,7 @@ describe("GET /api/w/:wId/assistant/conversations/search", () => {
       const conv1 = await createConversationWithTitle(
         auth,
         {
-          agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+          agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
           messagesCreatedAt: [new Date()],
         },
         "Discussion about testing",
@@ -141,7 +141,7 @@ describe("GET /api/w/:wId/assistant/conversations/search", () => {
       await createConversationWithTitle(
         auth,
         {
-          agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+          agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
           messagesCreatedAt: [new Date()],
         },
         "Random conversation",
@@ -151,7 +151,7 @@ describe("GET /api/w/:wId/assistant/conversations/search", () => {
       const conv3 = await createConversationWithTitle(
         auth,
         {
-          agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+          agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
           messagesCreatedAt: [new Date()],
         },
         "Testing best practices",
@@ -178,7 +178,7 @@ describe("GET /api/w/:wId/assistant/conversations/search", () => {
       const conv = await createConversationWithTitle(
         auth,
         {
-          agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+          agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
           messagesCreatedAt: [new Date()],
         },
         "UPPERCASE Title Here",
@@ -202,7 +202,7 @@ describe("GET /api/w/:wId/assistant/conversations/search", () => {
       await createConversationWithTitle(
         auth,
         {
-          agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+          agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
           messagesCreatedAt: [new Date()],
         },
         "Test conversation",
@@ -229,7 +229,7 @@ describe("GET /api/w/:wId/assistant/conversations/search", () => {
         await createConversationWithTitle(
           auth,
           {
-            agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+            agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
             messagesCreatedAt: [new Date()],
           },
           `Test conversation ${i}`,
@@ -255,7 +255,7 @@ describe("GET /api/w/:wId/assistant/conversations/search", () => {
       await createConversationWithTitle(
         auth,
         {
-          agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+          agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
           messagesCreatedAt: [new Date()],
         },
         "Single test conversation",

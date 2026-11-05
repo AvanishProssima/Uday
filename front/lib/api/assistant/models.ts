@@ -1,6 +1,6 @@
 import { PREFERRED_LARGE_MODEL_CONFIGS } from "@app/lib/api/assistant/model_preferences";
 import { isProviderWhitelisted } from "@app/lib/api/assistant/provider_whitelist";
-import { getDustManagedProviderIds } from "@app/lib/api/provider_credentials";
+import { getUdayManagedProviderIds } from "@app/lib/api/provider_credentials";
 import { config as regionConfig } from "@app/lib/api/regions/config";
 import { isModelEnabled } from "@app/lib/assistant";
 import type { Authenticator } from "@app/lib/auth";
@@ -47,7 +47,7 @@ export function getWhitelistedProviders(
     return whiteListedProviders;
   }
 
-  // For BYOK_TRANSITIONING workspaces, we fall back on Dust-managed keys for BYOK providers when
+  // For BYOK_TRANSITIONING workspaces, we fall back on Uday-managed keys for BYOK providers when
   // the customer hasn't configured their own. Whitelist all BYOK providers so they remain available
   // even if not yet configured.
   if (isByokTransitioningPlan(plan)) {
@@ -79,11 +79,11 @@ export function getWhitelistedProviders(
   // A platform provider counts as managed only when its serving key is
   // actually staged in this deployment's env (e.g. bedrock rides the LiteLLM
   // proxy master key).
-  const dustConfiguredProviders = getDustManagedProviderIds();
-  dustConfiguredProviders.add("noop");
+  const udayConfiguredProviders = getUdayManagedProviderIds();
+  udayConfiguredProviders.add("noop");
 
   return whiteListedProviders.intersection(
-    configuredProviders.union(dustConfiguredProviders)
+    configuredProviders.union(udayConfiguredProviders)
   );
 }
 

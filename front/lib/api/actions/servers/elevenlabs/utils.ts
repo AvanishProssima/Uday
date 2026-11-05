@@ -6,7 +6,7 @@ import {
 } from "@app/lib/api/actions/servers/speech_generator/metadata";
 import { config as regionsConfig } from "@app/lib/api/regions/config";
 import logger from "@app/logger/logger";
-import { dustManagedServiceCredentials } from "@app/types/api/credentials";
+import { udayManagedServiceCredentials } from "@app/types/api/credentials";
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import type { Voice } from "@elevenlabs/elevenlabs-js/api/types";
 import { ElevenLabsEnvironment } from "@elevenlabs/elevenlabs-js/environments";
@@ -258,7 +258,7 @@ export async function resolveDefaultVoiceId({
 }
 
 export function getElevenLabsClient() {
-  const credentials = dustManagedServiceCredentials();
+  const credentials = udayManagedServiceCredentials();
   const environment =
     regionsConfig.getCurrentRegion() === "europe-west1"
       ? ElevenLabsEnvironment.ProductionEu

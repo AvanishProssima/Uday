@@ -9,7 +9,7 @@ import type {
   ModelConfigurationType,
   ReasoningEffort,
 } from "@app/types/assistant/models/types";
-import { DropdownMenuItem, Icon, Lock01 } from "@dust-tt/sparkle";
+import { DropdownMenuItem, Icon, Lock01 } from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 import { useRef } from "react";
 

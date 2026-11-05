@@ -30,7 +30,7 @@ import {
   NavTabPillList,
   NavTabPillTrigger,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React, { useCallback, useContext, useMemo } from "react";
 
 function getAdminSectionHref(

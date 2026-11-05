@@ -385,7 +385,7 @@ export const OUTLOOK_CALENDAR_SERVER = {
       ],
     },
     icon: "MicrosoftOutlookLogo",
-    documentationUrl: "https://docs.dust.tt/docs/outlook-tool-setup",
+    documentationUrl: "https://uday.prossimatech.com/docs/outlook-tool-setup",
   },
   tools: OUTLOOK_CALENDAR_TOOLS_METADATA,
 } as const satisfies ServerMetadata;

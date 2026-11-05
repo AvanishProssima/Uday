@@ -2,7 +2,7 @@
 import { BorderBeam } from "@marketing/components/magicui/border-beam";
 import UTMButton from "@marketing/components/UTMButton";
 import { TRACKING_AREAS, withTracking } from "@marketing/lib/tracking";
-import { Play } from "@dust-tt/sparkle";
+import { Play } from "@uday-tt/sparkle";
 import Image from "next/image";
 
 interface HeroVisualProps {
@@ -29,7 +29,7 @@ export function HeroVisual({ onWatch, showVideo }: HeroVisualProps) {
               {showVideo ? (
                 <iframe
                   src={videoUrl.toString()}
-                  title="Dust product tour"
+                  title="Uday product tour"
                   allow="autoplay; fullscreen; picture-in-picture"
                   allowFullScreen
                   className="absolute inset-0 h-full w-full overflow-hidden rounded-lg sm:rounded-xl md:rounded-2xl lg:rounded-3xl"
@@ -37,7 +37,7 @@ export function HeroVisual({ onWatch, showVideo }: HeroVisualProps) {
               ) : (
                 <Image
                   src="/static/landing/header/header.png"
-                  alt="Dust Platform"
+                  alt="Uday Platform"
                   width={1920}
                   height={1080}
                   className="rounded-lg sm:rounded-xl md:rounded-2xl lg:rounded-3xl"
@@ -62,7 +62,7 @@ export function HeroVisual({ onWatch, showVideo }: HeroVisualProps) {
           <UTMButton
             variant="primary"
             size="md"
-            label="Watch Dust in motion"
+            label="Watch Uday in motion"
             icon={Play}
             onClick={withTracking(
               TRACKING_AREAS.HOME,

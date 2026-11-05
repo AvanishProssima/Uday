@@ -19,7 +19,7 @@ import {
   Icon,
   Lock01,
   Planet,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useRouter } from "next/router";
 import type { ReactElement } from "react";
 
@@ -180,7 +180,7 @@ function ContentInAction() {
                   variant="primary"
                   size="md"
                   label="See example"
-                  href="https://dust.tt/share/frame/4ce02864-6181-451b-812d-b862f0370736"
+                  href="https://uday.prossimatech.com/share/frame/4ce02864-6181-451b-812d-b862f0370736"
                   className="w-full sm:w-auto"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -238,7 +238,7 @@ function ContentInAction() {
                   variant="primary"
                   size="md"
                   label="See example"
-                  href="https://dust.tt/share/frame/1d641570-96d0-4491-a0ec-9c9426ab1009"
+                  href="https://uday.prossimatech.com/share/frame/1d641570-96d0-4491-a0ec-9c9426ab1009"
                   className="w-full sm:w-auto"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -308,7 +308,7 @@ function ContentInAction() {
                   variant="primary"
                   size="md"
                   label="See example"
-                  href="https://dust.tt/share/frame/a8ac6c1e-93e9-473b-92af-dd1e55216ec6"
+                  href="https://uday.prossimatech.com/share/frame/a8ac6c1e-93e9-473b-92af-dd1e55216ec6"
                   className="w-full sm:w-auto"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -365,7 +365,7 @@ function ContentInAction() {
                   variant="primary"
                   size="md"
                   label="See example"
-                  href="https://dust.tt/share/frame/a3819cae-2716-472d-b71d-aa6f960a7079"
+                  href="https://uday.prossimatech.com/share/frame/a3819cae-2716-472d-b71d-aa6f960a7079"
                   className="w-full sm:w-auto"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -483,10 +483,10 @@ export default function Frames() {
   return (
     <>
       <PageMetadata
-        title="Dust Frames: Collaborative AI-Generated Visuals"
-        description="Create frames with Dust. Turn static outputs from your Dust AI agents into collaborative, editable visuals, tailored to whoever you're sharing them with."
+        title="Uday Frames: Collaborative AI-Generated Visuals"
+        description="Create frames with Uday. Turn static outputs from your Uday AI agents into collaborative, editable visuals, tailored to whoever you're sharing them with."
         pathname={router.asPath}
-        ogImage="https://dust.tt/static/landing/hero_dust.png"
+        ogImage="https://uday.prossimatech.com/static/landing/hero_uday.png"
       />
 
       <div className="container flex w-full flex-col gap-16 px-2 py-2">

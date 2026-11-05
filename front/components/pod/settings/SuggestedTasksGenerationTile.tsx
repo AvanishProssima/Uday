@@ -13,7 +13,7 @@ import {
   SliderToggle,
   Stars02,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useContext, useRef, useState } from "react";
 
 const SUGGEST_TASKS_TOOLTIP =

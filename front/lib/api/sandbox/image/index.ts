@@ -24,7 +24,7 @@ export function getToolsForProvider(
     includeDsbxTools?: boolean;
   } = {}
 ): Result<readonly ToolEntry[], Error> {
-  const imageResult = getSandboxImageFromRegistry({ name: "dust-base" });
+  const imageResult = getSandboxImageFromRegistry({ name: "uday-base" });
   if (imageResult.isErr()) {
     return new Err(new Error("Default sandbox image not found in registry"));
   }
@@ -61,7 +61,7 @@ export function filterDsbxToolEntries(
 export function getSandboxImage(
   _auth?: Authenticator
 ): Result<SandboxImage, Error> {
-  const imageResult = getSandboxImageFromRegistry({ name: "dust-base" });
+  const imageResult = getSandboxImageFromRegistry({ name: "uday-base" });
   if (imageResult.isErr()) {
     return imageResult;
   }

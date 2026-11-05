@@ -40,7 +40,7 @@ import {
   cn,
   Markdown,
   useCopyToClipboard,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { GetServerSideProps } from "next";
 import Head from "next/head";
 import Image from "next/image";
@@ -126,8 +126,9 @@ export default function CoursePage({
   quizSettings,
 }: CoursePageProps) {
   const [isCopied, copyToClipboard] = useCopyToClipboard();
-  const ogImageUrl = course.image?.url ?? "https://dust.tt/static/og_image.png";
-  const canonicalUrl = `https://dust.tt/academy/${course.slug}`;
+  const ogImageUrl =
+    course.image?.url ?? "https://uday.prossimatech.com/static/og_image.png";
+  const canonicalUrl = `https://uday.prossimatech.com/academy/${course.slug}`;
   const tocItems = extractTableOfContents(course.courseContent);
   const hasChapters = chapters.length > 0;
   const browserId = useAcademyBrowserId();
@@ -153,7 +154,7 @@ export default function CoursePage({
         </div>
       )}
       <Head>
-        <title>{course.title} | Dust Academy</title>
+        <title>{course.title} | Uday Academy</title>
         {preview && <meta name="robots" content="noindex, nofollow" />}
         {course.description && (
           <meta name="description" content={course.description} />
@@ -167,7 +168,7 @@ export default function CoursePage({
         <meta property="og:type" content="article" />
         <meta property="og:image" content={ogImageUrl} />
         <meta property="og:url" content={canonicalUrl} />
-        <meta property="og:site_name" content="Dust" />
+        <meta property="og:site_name" content="Uday" />
 
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={course.title} />

@@ -1,5 +1,5 @@
-import type { Result } from "@dust-tt/client";
-import { Err, Ok } from "@dust-tt/client";
+import type { Result } from "@uday-tt/client";
+import { Err, Ok } from "@uday-tt/client";
 import { z } from "zod";
 import { fromError } from "zod-validation-error";
 

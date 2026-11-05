@@ -47,7 +47,7 @@ export async function processDataSourceTables({
   const res = await concurrentExecutor(
     data.blobs.tables,
     async (d) => {
-      // If the source URL starts with the source region Dust URL, replace it with the destination region Dust URL.
+      // If the source URL starts with the source region Uday URL, replace it with the destination region Uday URL.
       const sourceUrl =
         d.source_url && d.source_url.startsWith(sourceRegionApiBaseUrl)
           ? d.source_url.replace(sourceRegionApiBaseUrl, destRegionApiBaseUrl)
@@ -73,8 +73,8 @@ export async function processDataSourceTables({
 
       // 1) Upsert the table.
       const upsertRes = await coreAPI.upsertTable({
-        projectId: destIds.dustAPIProjectId,
-        dataSourceId: destIds.dustAPIDataSourceId,
+        projectId: destIds.udayAPIProjectId,
+        dataSourceId: destIds.udayAPIDataSourceId,
         tableId: d.table_id,
         name: d.name,
         description: d.description,

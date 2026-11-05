@@ -22,10 +22,10 @@ export function buildCredentialProcessJson(
 /**
  * Atomically stage a 0600 payload at `destinationPath`, reading the content
  * from stdin so it never appears in argv, shell history, or provider command
- * tracing. mktemp + cat + mv under a umask — the /run/dust-gcs token-writer
+ * tracing. mktemp + cat + mv under a umask — the /run/uday-gcs token-writer
  * pattern E0 proved (scripts/e0-setup.sh). The staged file is owned by
- * `owner` (root for workload targets, dust-state for anything the
- * dust-state user must read: replica mounts and the litestream S3 sessions).
+ * `owner` (root for workload targets, uday-state for anything the
+ * uday-state user must read: replica mounts and the litestream S3 sessions).
  *
  * `destinationPath` and `stagingRoot` are always host-code-constructed
  * literals — never workload-influenced.
@@ -36,7 +36,7 @@ export function buildCredentialProcessJson(
 export function buildAtomicStageCommand(
   destinationPath: string,
   stagingRoot: string,
-  owner: "root" | "dust-state"
+  owner: "root" | "uday-state"
 ): RootCommand {
   // Join with "; " — statement separators are load-bearing. A bare-space
   // join makes every piece after the first become ARGUMENTS to `trap` (the
@@ -55,6 +55,6 @@ export function buildAtomicStageCommand(
       `/usr/bin/mv -f -- "$tmp" ${destinationPath}`,
       "trap - EXIT",
     ].join("; "),
-    `Atomically stage a ${owner}-owned 0600 payload at ${destinationPath} (mktemp + cat-from-stdin + mv, the /run/dust-gcs token-writer pattern)`
+    `Atomically stage a ${owner}-owned 0600 payload at ${destinationPath} (mktemp + cat-from-stdin + mv, the /run/uday-gcs token-writer pattern)`
   );
 }

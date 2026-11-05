@@ -1,5 +1,6 @@
 import { useTheme } from "@app/components/sparkle/ThemeContext";
 import { WorkspacePickerRadioGroup } from "@app/components/WorkspacePicker";
+import { useExtensionAuth } from "@extension/ui/components/auth/AuthProvider";
 import {
   Avatar,
   DropdownMenu,
@@ -14,8 +15,7 @@ import {
   DropdownMenuTrigger,
   LogOut01,
   Sun,
-} from "@dust-tt/sparkle";
-import { useExtensionAuth } from "@extension/ui/components/auth/AuthProvider";
+} from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 export const UserDropdownMenu = () => {

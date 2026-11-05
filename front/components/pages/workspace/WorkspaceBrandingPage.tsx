@@ -1,6 +1,6 @@
 import { BrandingSection } from "@app/components/workspace/settings/BrandingSection";
 import { useFeatureFlags, useWorkspace } from "@app/lib/auth/AuthContext";
-import { cn, Page, Palette } from "@dust-tt/sparkle";
+import { cn, Page, Palette } from "@uday-tt/sparkle";
 
 export function WorkspaceBrandingPage() {
   const owner = useWorkspace();

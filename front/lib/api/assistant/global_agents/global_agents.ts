@@ -10,72 +10,6 @@ import {
   _getClaude4SonnetGlobalAgent,
   _getClaude5SonnetGlobalAgent,
 } from "@app/lib/api/assistant/global_agents/configurations/anthropic";
-import {
-  _getArchivedBrowserSummaryAgent,
-  _getDeepDiveGlobalAgent,
-  _getDustTaskGlobalAgent,
-  _getPlanningAgent,
-} from "@app/lib/api/assistant/global_agents/configurations/dust/deep-dive";
-import {
-  _getCustomModelDustLikeGlobalAgent,
-  _getDustAntGlobalAgent,
-  _getDustAntHighGlobalAgent,
-  _getDustAntHighOmittedGlobalAgent,
-  _getDustAntMediumGlobalAgent,
-  _getDustAntMediumOmittedGlobalAgent,
-  _getDustAntSonnetEdgeGlobalAgent,
-  _getDustAntSonnetEdgeLightGlobalAgent,
-  _getDustDeepseekGlobalAgent,
-  _getDustEdgeGlobalAgent,
-  _getDustGlmGlobalAgent,
-  _getDustGlmHighGlobalAgent,
-  _getDustGlmMediumGlobalAgent,
-  _getDustGlobalAgent,
-  _getDustGoogGlobalAgent,
-  _getDustGoogHighGlobalAgent,
-  _getDustGoogLiteGlobalAgent,
-  _getDustGoogMediumGlobalAgent,
-  _getDustGoogProGlobalAgent,
-  _getDustGoogProHighGlobalAgent,
-  _getDustGoogProMediumGlobalAgent,
-  _getDustHaikuGlobalAgent,
-  _getDustHighGlobalAgent,
-  _getDustHighOmittedGlobalAgent,
-  _getDustKimiGlobalAgent,
-  _getDustKimiHighGlobalAgent,
-  _getDustKimiMediumGlobalAgent,
-  _getDustLightGlobalAgent,
-  _getDustLionelGlobalAgent,
-  _getDustLionelHighGlobalAgent,
-  _getDustLionelMediumGlobalAgent,
-  _getDustMinimaxGlobalAgent,
-  _getDustMinimaxHighGlobalAgent,
-  _getDustMinimaxMediumGlobalAgent,
-  _getDustMistralMediumHighGlobalAgent,
-  _getDustMistralMediumNoneGlobalAgent,
-  _getDustNextGlobalAgent,
-  _getDustNextHighGlobalAgent,
-  _getDustNextMediumGlobalAgent,
-  _getDustOaiGlobalAgent,
-  _getDustOaiHighGlobalAgent,
-  _getDustOaiLunaGlobalAgent,
-  _getDustOaiLunaHighGlobalAgent,
-  _getDustOaiLunaMediumGlobalAgent,
-  _getDustOaiMediumGlobalAgent,
-  _getDustOaiNanoHighGlobalAgent,
-  _getDustOmittedGlobalAgent,
-  _getDustPistacheGlobalAgent,
-  _getDustPistacheHighGlobalAgent,
-  _getDustPistacheMediumGlobalAgent,
-  _getDustQuickGlobalAgent,
-  _getDustQuickMediumGlobalAgent,
-  _getRetiredDustLikeGlobalAgent,
-  getCustomModelDustGlobalAgentIndex,
-} from "@app/lib/api/assistant/global_agents/configurations/dust/dust";
-import { _getNoopAgent } from "@app/lib/api/assistant/global_agents/configurations/dust/noop";
-import { _getReinforcementGlobalAgent } from "@app/lib/api/assistant/global_agents/configurations/dust/reinforcement";
-import { _getSidekickGlobalAgent } from "@app/lib/api/assistant/global_agents/configurations/dust/sidekick";
-import { isDeepDiveDisabledByAdmin } from "@app/lib/api/assistant/global_agents/configurations/dust/utils";
 import { _getGeminiProGlobalAgent } from "@app/lib/api/assistant/global_agents/configurations/google";
 import { _getHelperGlobalAgent } from "@app/lib/api/assistant/global_agents/configurations/helper";
 import {
@@ -103,6 +37,72 @@ import {
   _getNotionGlobalAgent,
   _getSlackGlobalAgent,
 } from "@app/lib/api/assistant/global_agents/configurations/retired_managed";
+import {
+  _getArchivedBrowserSummaryAgent,
+  _getDeepDiveGlobalAgent,
+  _getPlanningAgent,
+  _getUdayTaskGlobalAgent,
+} from "@app/lib/api/assistant/global_agents/configurations/uday/deep-dive";
+import { _getNoopAgent } from "@app/lib/api/assistant/global_agents/configurations/uday/noop";
+import { _getReinforcementGlobalAgent } from "@app/lib/api/assistant/global_agents/configurations/uday/reinforcement";
+import { _getSidekickGlobalAgent } from "@app/lib/api/assistant/global_agents/configurations/uday/sidekick";
+import {
+  _getCustomModelUdayLikeGlobalAgent,
+  _getRetiredUdayLikeGlobalAgent,
+  _getUdayAntGlobalAgent,
+  _getUdayAntHighGlobalAgent,
+  _getUdayAntHighOmittedGlobalAgent,
+  _getUdayAntMediumGlobalAgent,
+  _getUdayAntMediumOmittedGlobalAgent,
+  _getUdayAntSonnetEdgeGlobalAgent,
+  _getUdayAntSonnetEdgeLightGlobalAgent,
+  _getUdayDeepseekGlobalAgent,
+  _getUdayEdgeGlobalAgent,
+  _getUdayGlmGlobalAgent,
+  _getUdayGlmHighGlobalAgent,
+  _getUdayGlmMediumGlobalAgent,
+  _getUdayGlobalAgent,
+  _getUdayGoogGlobalAgent,
+  _getUdayGoogHighGlobalAgent,
+  _getUdayGoogLiteGlobalAgent,
+  _getUdayGoogMediumGlobalAgent,
+  _getUdayGoogProGlobalAgent,
+  _getUdayGoogProHighGlobalAgent,
+  _getUdayGoogProMediumGlobalAgent,
+  _getUdayHaikuGlobalAgent,
+  _getUdayHighGlobalAgent,
+  _getUdayHighOmittedGlobalAgent,
+  _getUdayKimiGlobalAgent,
+  _getUdayKimiHighGlobalAgent,
+  _getUdayKimiMediumGlobalAgent,
+  _getUdayLightGlobalAgent,
+  _getUdayLionelGlobalAgent,
+  _getUdayLionelHighGlobalAgent,
+  _getUdayLionelMediumGlobalAgent,
+  _getUdayMinimaxGlobalAgent,
+  _getUdayMinimaxHighGlobalAgent,
+  _getUdayMinimaxMediumGlobalAgent,
+  _getUdayMistralMediumHighGlobalAgent,
+  _getUdayMistralMediumNoneGlobalAgent,
+  _getUdayNextGlobalAgent,
+  _getUdayNextHighGlobalAgent,
+  _getUdayNextMediumGlobalAgent,
+  _getUdayOaiGlobalAgent,
+  _getUdayOaiHighGlobalAgent,
+  _getUdayOaiLunaGlobalAgent,
+  _getUdayOaiLunaHighGlobalAgent,
+  _getUdayOaiLunaMediumGlobalAgent,
+  _getUdayOaiMediumGlobalAgent,
+  _getUdayOaiNanoHighGlobalAgent,
+  _getUdayOmittedGlobalAgent,
+  _getUdayPistacheGlobalAgent,
+  _getUdayPistacheHighGlobalAgent,
+  _getUdayPistacheMediumGlobalAgent,
+  _getUdayQuickGlobalAgent,
+  _getUdayQuickMediumGlobalAgent,
+  getCustomModelUdayGlobalAgentIndex,
+} from "@app/lib/api/assistant/global_agents/configurations/uday/uday";
+import { isDeepDiveDisabledByAdmin } from "@app/lib/api/assistant/global_agents/configurations/uday/utils";
 import { canRoleSeeGlobalAgent } from "@app/lib/api/assistant/global_agents/global_agent_metadata";
 import {
   buildSidekickContext,
@@ -376,8 +376,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST:
-      agentConfiguration = _getDustGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY:
+      agentConfiguration = _getUdayGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -389,8 +389,8 @@ function getGlobalAgent({
         preferSonnet5DefaultModel,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_HIGH:
-      agentConfiguration = _getDustHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_HIGH:
+      agentConfiguration = _getUdayHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -399,8 +399,8 @@ function getGlobalAgent({
         globalAgentContext,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_OMITTED:
-      agentConfiguration = _getDustOmittedGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_OMITTED:
+      agentConfiguration = _getUdayOmittedGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -409,8 +409,8 @@ function getGlobalAgent({
         globalAgentContext,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_HIGH_OMITTED:
-      agentConfiguration = _getDustHighOmittedGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_HIGH_OMITTED:
+      agentConfiguration = _getUdayHighOmittedGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -419,8 +419,8 @@ function getGlobalAgent({
         globalAgentContext,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_EDGE:
-      agentConfiguration = _getDustEdgeGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_EDGE:
+      agentConfiguration = _getUdayEdgeGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -428,8 +428,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_ANT:
-      agentConfiguration = _getDustAntGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_ANT:
+      agentConfiguration = _getUdayAntGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -437,8 +437,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM:
-      agentConfiguration = _getDustAntMediumGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_ANT_MEDIUM:
+      agentConfiguration = _getUdayAntMediumGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -446,8 +446,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_ANT_HIGH:
-      agentConfiguration = _getDustAntHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_ANT_HIGH:
+      agentConfiguration = _getUdayAntHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -455,8 +455,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM_OMITTED:
-      agentConfiguration = _getDustAntMediumOmittedGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_ANT_MEDIUM_OMITTED:
+      agentConfiguration = _getUdayAntMediumOmittedGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -464,8 +464,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_ANT_HIGH_OMITTED:
-      agentConfiguration = _getDustAntHighOmittedGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_ANT_HIGH_OMITTED:
+      agentConfiguration = _getUdayAntHighOmittedGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -473,8 +473,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_ANT_SONNET_EDGE:
-      agentConfiguration = _getDustAntSonnetEdgeGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_ANT_SONNET_EDGE:
+      agentConfiguration = _getUdayAntSonnetEdgeGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -482,8 +482,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_ANT_SONNET_EDGE_LIGHT:
-      agentConfiguration = _getDustAntSonnetEdgeLightGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_ANT_SONNET_EDGE_LIGHT:
+      agentConfiguration = _getUdayAntSonnetEdgeLightGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -491,8 +491,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_HAIKU:
-      agentConfiguration = _getDustHaikuGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_HAIKU:
+      agentConfiguration = _getUdayHaikuGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -500,8 +500,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_LIGHT:
-      agentConfiguration = _getDustLightGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_LIGHT:
+      agentConfiguration = _getUdayLightGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -509,8 +509,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_KIMI:
-      agentConfiguration = _getDustKimiGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_KIMI:
+      agentConfiguration = _getUdayKimiGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -518,8 +518,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_KIMI_MEDIUM:
-      agentConfiguration = _getDustKimiMediumGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_KIMI_MEDIUM:
+      agentConfiguration = _getUdayKimiMediumGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -527,8 +527,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_KIMI_HIGH:
-      agentConfiguration = _getDustKimiHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_KIMI_HIGH:
+      agentConfiguration = _getUdayKimiHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -536,8 +536,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_GLM:
-      agentConfiguration = _getDustGlmGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_GLM:
+      agentConfiguration = _getUdayGlmGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -545,8 +545,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_GLM_MEDIUM:
-      agentConfiguration = _getDustGlmMediumGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_GLM_MEDIUM:
+      agentConfiguration = _getUdayGlmMediumGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -554,8 +554,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_GLM_HIGH:
-      agentConfiguration = _getDustGlmHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_GLM_HIGH:
+      agentConfiguration = _getUdayGlmHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -563,8 +563,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_PISTACHE:
-      agentConfiguration = _getDustPistacheGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_PISTACHE:
+      agentConfiguration = _getUdayPistacheGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -572,8 +572,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_PISTACHE_MEDIUM:
-      agentConfiguration = _getDustPistacheMediumGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_PISTACHE_MEDIUM:
+      agentConfiguration = _getUdayPistacheMediumGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -581,8 +581,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_PISTACHE_HIGH:
-      agentConfiguration = _getDustPistacheHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_PISTACHE_HIGH:
+      agentConfiguration = _getUdayPistacheHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -590,8 +590,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_MINIMAX:
-      agentConfiguration = _getDustMinimaxGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_MINIMAX:
+      agentConfiguration = _getUdayMinimaxGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -599,8 +599,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_MINIMAX_MEDIUM:
-      agentConfiguration = _getDustMinimaxMediumGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_MINIMAX_MEDIUM:
+      agentConfiguration = _getUdayMinimaxMediumGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -608,8 +608,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_MINIMAX_HIGH:
-      agentConfiguration = _getDustMinimaxHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_MINIMAX_HIGH:
+      agentConfiguration = _getUdayMinimaxHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -617,8 +617,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_DEEPSEEK:
-      agentConfiguration = _getDustDeepseekGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_DEEPSEEK:
+      agentConfiguration = _getUdayDeepseekGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -626,8 +626,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_NONE:
-      agentConfiguration = _getDustMistralMediumNoneGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_MISTRAL_MEDIUM_NONE:
+      agentConfiguration = _getUdayMistralMediumNoneGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -635,8 +635,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_HIGH:
-      agentConfiguration = _getDustMistralMediumHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_MISTRAL_MEDIUM_HIGH:
+      agentConfiguration = _getUdayMistralMediumHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -644,8 +644,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_QUICK:
-      agentConfiguration = _getDustQuickGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_QUICK:
+      agentConfiguration = _getUdayQuickGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -653,8 +653,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_OAI:
-      agentConfiguration = _getDustOaiGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_OAI:
+      agentConfiguration = _getUdayOaiGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -662,8 +662,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_OAI_MEDIUM:
-      agentConfiguration = _getDustOaiMediumGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_OAI_MEDIUM:
+      agentConfiguration = _getUdayOaiMediumGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -671,8 +671,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_OAI_HIGH:
-      agentConfiguration = _getDustOaiHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_OAI_HIGH:
+      agentConfiguration = _getUdayOaiHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -680,8 +680,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_OAI_LUNA:
-      agentConfiguration = _getDustOaiLunaGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_OAI_LUNA:
+      agentConfiguration = _getUdayOaiLunaGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -689,8 +689,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_OAI_LUNA_MEDIUM:
-      agentConfiguration = _getDustOaiLunaMediumGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_OAI_LUNA_MEDIUM:
+      agentConfiguration = _getUdayOaiLunaMediumGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -698,8 +698,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_OAI_LUNA_HIGH:
-      agentConfiguration = _getDustOaiLunaHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_OAI_LUNA_HIGH:
+      agentConfiguration = _getUdayOaiLunaHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -707,8 +707,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_OAI_NANO_HIGH:
-      agentConfiguration = _getDustOaiNanoHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_OAI_NANO_HIGH:
+      agentConfiguration = _getUdayOaiNanoHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -716,8 +716,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_GOOG:
-      agentConfiguration = _getDustGoogGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_GOOG:
+      agentConfiguration = _getUdayGoogGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -725,8 +725,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_GOOG_MEDIUM:
-      agentConfiguration = _getDustGoogMediumGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_GOOG_MEDIUM:
+      agentConfiguration = _getUdayGoogMediumGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -734,8 +734,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_GOOG_HIGH:
-      agentConfiguration = _getDustGoogHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_GOOG_HIGH:
+      agentConfiguration = _getUdayGoogHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -743,8 +743,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_GOOG_LITE:
-      agentConfiguration = _getDustGoogLiteGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_GOOG_LITE:
+      agentConfiguration = _getUdayGoogLiteGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -752,8 +752,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_GOOG_PRO:
-      agentConfiguration = _getDustGoogProGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_GOOG_PRO:
+      agentConfiguration = _getUdayGoogProGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -761,8 +761,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_GOOG_PRO_MEDIUM:
-      agentConfiguration = _getDustGoogProMediumGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_GOOG_PRO_MEDIUM:
+      agentConfiguration = _getUdayGoogProMediumGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -770,8 +770,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_GOOG_PRO_HIGH:
-      agentConfiguration = _getDustGoogProHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_GOOG_PRO_HIGH:
+      agentConfiguration = _getUdayGoogProHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -779,8 +779,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_QUICK_MEDIUM:
-      agentConfiguration = _getDustQuickMediumGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_QUICK_MEDIUM:
+      agentConfiguration = _getUdayQuickMediumGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -788,8 +788,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_NEXT:
-      agentConfiguration = _getDustNextGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_NEXT:
+      agentConfiguration = _getUdayNextGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -797,8 +797,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_NEXT_MEDIUM:
-      agentConfiguration = _getDustNextMediumGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_NEXT_MEDIUM:
+      agentConfiguration = _getUdayNextMediumGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -806,8 +806,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_NEXT_HIGH:
-      agentConfiguration = _getDustNextHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_NEXT_HIGH:
+      agentConfiguration = _getUdayNextHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -815,8 +815,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_LIONEL:
-      agentConfiguration = _getDustLionelGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_LIONEL:
+      agentConfiguration = _getUdayLionelGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -824,8 +824,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_LIONEL_MEDIUM:
-      agentConfiguration = _getDustLionelMediumGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_LIONEL_MEDIUM:
+      agentConfiguration = _getUdayLionelMediumGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -833,8 +833,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_LIONEL_HIGH:
-      agentConfiguration = _getDustLionelHighGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_LIONEL_HIGH:
+      agentConfiguration = _getUdayLionelHighGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -842,15 +842,15 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    // Active custom-model dust-* agents.
-    case GLOBAL_AGENTS_SID.DUST_CHAWI:
-    case GLOBAL_AGENTS_SID.DUST_CHAWI_MEDIUM:
-    case GLOBAL_AGENTS_SID.DUST_CHAWI_HIGH:
-    case GLOBAL_AGENTS_SID.DUST_SOUPINOU:
-    case GLOBAL_AGENTS_SID.DUST_SOUPINOU_MEDIUM:
-    case GLOBAL_AGENTS_SID.DUST_SOUPINOU_HIGH:
-    case GLOBAL_AGENTS_SID.DUST_SOUPINOU_NONE:
-      agentConfiguration = _getCustomModelDustLikeGlobalAgent(
+    // Active custom-model uday-* agents.
+    case GLOBAL_AGENTS_SID.UDAY_CHAWI:
+    case GLOBAL_AGENTS_SID.UDAY_CHAWI_MEDIUM:
+    case GLOBAL_AGENTS_SID.UDAY_CHAWI_HIGH:
+    case GLOBAL_AGENTS_SID.UDAY_SOUPINOU:
+    case GLOBAL_AGENTS_SID.UDAY_SOUPINOU_MEDIUM:
+    case GLOBAL_AGENTS_SID.UDAY_SOUPINOU_HIGH:
+    case GLOBAL_AGENTS_SID.UDAY_SOUPINOU_NONE:
+      agentConfiguration = _getCustomModelUdayLikeGlobalAgent(
         auth,
         {
           settings,
@@ -862,16 +862,16 @@ function getGlobalAgent({
         sId
       );
       break;
-    // Retired custom-model dust-* agents: their eval models were removed from
+    // Retired custom-model uday-* agents: their eval models were removed from
     // the infra config, so they resolve to a fallback model for past
     // conversations only (see RETIRED_GLOBAL_AGENTS_SID).
-    case GLOBAL_AGENTS_SID.DUST_SUNDAE:
-    case GLOBAL_AGENTS_SID.DUST_SUNDAE_MEDIUM:
-    case GLOBAL_AGENTS_SID.DUST_SUNDAE_HIGH:
-    case GLOBAL_AGENTS_SID.DUST_CHALOM:
-    case GLOBAL_AGENTS_SID.DUST_CHALOM_MEDIUM:
-    case GLOBAL_AGENTS_SID.DUST_CHALOM_HIGH:
-      agentConfiguration = _getRetiredDustLikeGlobalAgent(
+    case GLOBAL_AGENTS_SID.UDAY_SUNDAE:
+    case GLOBAL_AGENTS_SID.UDAY_SUNDAE_MEDIUM:
+    case GLOBAL_AGENTS_SID.UDAY_SUNDAE_HIGH:
+    case GLOBAL_AGENTS_SID.UDAY_CHALOM:
+    case GLOBAL_AGENTS_SID.UDAY_CHALOM_MEDIUM:
+    case GLOBAL_AGENTS_SID.UDAY_CHALOM_HIGH:
+      agentConfiguration = _getRetiredUdayLikeGlobalAgent(
         auth,
         {
           settings,
@@ -893,8 +893,8 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_TASK:
-      agentConfiguration = _getDustTaskGlobalAgent(auth, {
+    case GLOBAL_AGENTS_SID.UDAY_TASK:
+      agentConfiguration = _getUdayTaskGlobalAgent(auth, {
         settings,
         preFetchedDataSources,
         mcpServerViews,
@@ -902,10 +902,10 @@ function getGlobalAgent({
         featureFlags,
       });
       break;
-    case GLOBAL_AGENTS_SID.DUST_BROWSER_SUMMARY:
+    case GLOBAL_AGENTS_SID.UDAY_BROWSER_SUMMARY:
       agentConfiguration = _getArchivedBrowserSummaryAgent();
       break;
-    case GLOBAL_AGENTS_SID.DUST_PLANNING:
+    case GLOBAL_AGENTS_SID.UDAY_PLANNING:
       agentConfiguration = _getPlanningAgent(auth, {
         settings,
         excludeProviders,
@@ -966,24 +966,24 @@ const RETIRED_GLOBAL_AGENTS_SID = [
   GLOBAL_AGENTS_SID.GPT4,
   GLOBAL_AGENTS_SID.SLACK,
   // Hidden helper sub-agent, only invoked via run_agent by deep-dive
-  GLOBAL_AGENTS_SID.DUST_TASK,
-  GLOBAL_AGENTS_SID.DUST_BROWSER_SUMMARY,
-  GLOBAL_AGENTS_SID.DUST_PLANNING,
-  GLOBAL_AGENTS_SID.DUST_NEXT,
-  GLOBAL_AGENTS_SID.DUST_NEXT_MEDIUM,
-  GLOBAL_AGENTS_SID.DUST_NEXT_HIGH,
-  GLOBAL_AGENTS_SID.DUST_QUICK,
-  GLOBAL_AGENTS_SID.DUST_QUICK_MEDIUM,
-  GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM_OMITTED,
-  GLOBAL_AGENTS_SID.DUST_ANT_HIGH_OMITTED,
+  GLOBAL_AGENTS_SID.UDAY_TASK,
+  GLOBAL_AGENTS_SID.UDAY_BROWSER_SUMMARY,
+  GLOBAL_AGENTS_SID.UDAY_PLANNING,
+  GLOBAL_AGENTS_SID.UDAY_NEXT,
+  GLOBAL_AGENTS_SID.UDAY_NEXT_MEDIUM,
+  GLOBAL_AGENTS_SID.UDAY_NEXT_HIGH,
+  GLOBAL_AGENTS_SID.UDAY_QUICK,
+  GLOBAL_AGENTS_SID.UDAY_QUICK_MEDIUM,
+  GLOBAL_AGENTS_SID.UDAY_ANT_MEDIUM_OMITTED,
+  GLOBAL_AGENTS_SID.UDAY_ANT_HIGH_OMITTED,
   // Custom-model default-agent variants whose eval models were removed from the infra
   // config. Kept callable for past conversations; may be revived in the future.
-  GLOBAL_AGENTS_SID.DUST_SUNDAE,
-  GLOBAL_AGENTS_SID.DUST_SUNDAE_MEDIUM,
-  GLOBAL_AGENTS_SID.DUST_SUNDAE_HIGH,
-  GLOBAL_AGENTS_SID.DUST_CHALOM,
-  GLOBAL_AGENTS_SID.DUST_CHALOM_MEDIUM,
-  GLOBAL_AGENTS_SID.DUST_CHALOM_HIGH,
+  GLOBAL_AGENTS_SID.UDAY_SUNDAE,
+  GLOBAL_AGENTS_SID.UDAY_SUNDAE_MEDIUM,
+  GLOBAL_AGENTS_SID.UDAY_SUNDAE_HIGH,
+  GLOBAL_AGENTS_SID.UDAY_CHALOM,
+  GLOBAL_AGENTS_SID.UDAY_CHALOM_MEDIUM,
+  GLOBAL_AGENTS_SID.UDAY_CHALOM_HIGH,
 ];
 
 // Retired global agents remain resolvable internally (to keep past conversations running) but
@@ -1024,7 +1024,7 @@ function getCustomModelIndexForGlobalAgent(sId: string): number | null {
     return null;
   }
 
-  return getCustomModelDustGlobalAgentIndex(sId);
+  return getCustomModelUdayGlobalAgentIndex(sId);
 }
 
 export async function getGlobalAgents(
@@ -1050,13 +1050,13 @@ export async function getGlobalAgents(
 
   const [
     isDeepDiveDisabled,
-    isDustAgentsFallback,
+    isUdayAgentsFallback,
     preFetchedDataSources,
     globalAgentSettings,
     mcpServerViews,
   ] = await Promise.all([
     isDeepDiveDisabledByAdmin(auth),
-    KillSwitchResource.isKillSwitchEnabled("global_dust_agents_fallback"),
+    KillSwitchResource.isKillSwitchEnabled("global_uday_agents_fallback"),
     variant === "full"
       ? getDataSourcesAndWorkspaceIdForGlobalAgents(auth)
       : null,
@@ -1067,7 +1067,7 @@ export async function getGlobalAgents(
   ]);
 
   const excludeProviders: ReadonlySet<ModelProviderIdType> =
-    isDustAgentsFallback
+    isUdayAgentsFallback
       ? new Set<ModelProviderIdType>(["anthropic"])
       : new Set<ModelProviderIdType>();
 
@@ -1098,75 +1098,75 @@ export async function getGlobalAgents(
         !isGlobalAgentId(sId) || !MODEL_ONLY_GLOBAL_AGENTS_SID.includes(sId)
     );
   }
-  const DUST_INTERNAL_AGENTS: readonly GLOBAL_AGENTS_SID[] = [
-    GLOBAL_AGENTS_SID.DUST_HIGH,
-    GLOBAL_AGENTS_SID.DUST_OMITTED,
-    GLOBAL_AGENTS_SID.DUST_HIGH_OMITTED,
-    GLOBAL_AGENTS_SID.DUST_ANT,
-    GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_ANT_HIGH,
-    GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM_OMITTED,
-    GLOBAL_AGENTS_SID.DUST_ANT_HIGH_OMITTED,
-    GLOBAL_AGENTS_SID.DUST_ANT_SONNET_EDGE,
-    GLOBAL_AGENTS_SID.DUST_ANT_SONNET_EDGE_LIGHT,
-    GLOBAL_AGENTS_SID.DUST_HAIKU,
-    GLOBAL_AGENTS_SID.DUST_LIGHT,
-    GLOBAL_AGENTS_SID.DUST_EDGE,
-    GLOBAL_AGENTS_SID.DUST_KIMI,
-    GLOBAL_AGENTS_SID.DUST_KIMI_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_KIMI_HIGH,
-    GLOBAL_AGENTS_SID.DUST_GLM,
-    GLOBAL_AGENTS_SID.DUST_GLM_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_GLM_HIGH,
-    GLOBAL_AGENTS_SID.DUST_MINIMAX,
-    GLOBAL_AGENTS_SID.DUST_MINIMAX_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_MINIMAX_HIGH,
-    GLOBAL_AGENTS_SID.DUST_DEEPSEEK,
-    GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_NONE,
-    GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_HIGH,
-    GLOBAL_AGENTS_SID.DUST_QUICK,
-    GLOBAL_AGENTS_SID.DUST_QUICK_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_OAI,
-    GLOBAL_AGENTS_SID.DUST_OAI_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_OAI_HIGH,
-    GLOBAL_AGENTS_SID.DUST_OAI_LUNA,
-    GLOBAL_AGENTS_SID.DUST_OAI_LUNA_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_OAI_LUNA_HIGH,
-    GLOBAL_AGENTS_SID.DUST_OAI_NANO_HIGH,
-    GLOBAL_AGENTS_SID.DUST_GOOG,
-    GLOBAL_AGENTS_SID.DUST_GOOG_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_GOOG_HIGH,
-    GLOBAL_AGENTS_SID.DUST_GOOG_LITE,
-    GLOBAL_AGENTS_SID.DUST_GOOG_PRO,
-    GLOBAL_AGENTS_SID.DUST_GOOG_PRO_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_GOOG_PRO_HIGH,
-    GLOBAL_AGENTS_SID.DUST_NEXT,
-    GLOBAL_AGENTS_SID.DUST_NEXT_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_NEXT_HIGH,
-    GLOBAL_AGENTS_SID.DUST_CHAWI,
-    GLOBAL_AGENTS_SID.DUST_CHAWI_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_CHAWI_HIGH,
-    GLOBAL_AGENTS_SID.DUST_SOUPINOU,
-    GLOBAL_AGENTS_SID.DUST_SOUPINOU_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_SOUPINOU_HIGH,
-    GLOBAL_AGENTS_SID.DUST_SOUPINOU_NONE,
-    GLOBAL_AGENTS_SID.DUST_SUNDAE,
-    GLOBAL_AGENTS_SID.DUST_SUNDAE_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_SUNDAE_HIGH,
-    GLOBAL_AGENTS_SID.DUST_PISTACHE,
-    GLOBAL_AGENTS_SID.DUST_PISTACHE_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_PISTACHE_HIGH,
-    GLOBAL_AGENTS_SID.DUST_CHALOM,
-    GLOBAL_AGENTS_SID.DUST_CHALOM_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_CHALOM_HIGH,
-    GLOBAL_AGENTS_SID.DUST_LIONEL,
-    GLOBAL_AGENTS_SID.DUST_LIONEL_MEDIUM,
-    GLOBAL_AGENTS_SID.DUST_LIONEL_HIGH,
+  const UDAY_INTERNAL_AGENTS: readonly GLOBAL_AGENTS_SID[] = [
+    GLOBAL_AGENTS_SID.UDAY_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_OMITTED,
+    GLOBAL_AGENTS_SID.UDAY_HIGH_OMITTED,
+    GLOBAL_AGENTS_SID.UDAY_ANT,
+    GLOBAL_AGENTS_SID.UDAY_ANT_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_ANT_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_ANT_MEDIUM_OMITTED,
+    GLOBAL_AGENTS_SID.UDAY_ANT_HIGH_OMITTED,
+    GLOBAL_AGENTS_SID.UDAY_ANT_SONNET_EDGE,
+    GLOBAL_AGENTS_SID.UDAY_ANT_SONNET_EDGE_LIGHT,
+    GLOBAL_AGENTS_SID.UDAY_HAIKU,
+    GLOBAL_AGENTS_SID.UDAY_LIGHT,
+    GLOBAL_AGENTS_SID.UDAY_EDGE,
+    GLOBAL_AGENTS_SID.UDAY_KIMI,
+    GLOBAL_AGENTS_SID.UDAY_KIMI_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_KIMI_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_GLM,
+    GLOBAL_AGENTS_SID.UDAY_GLM_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_GLM_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_MINIMAX,
+    GLOBAL_AGENTS_SID.UDAY_MINIMAX_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_MINIMAX_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_DEEPSEEK,
+    GLOBAL_AGENTS_SID.UDAY_MISTRAL_MEDIUM_NONE,
+    GLOBAL_AGENTS_SID.UDAY_MISTRAL_MEDIUM_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_QUICK,
+    GLOBAL_AGENTS_SID.UDAY_QUICK_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_OAI,
+    GLOBAL_AGENTS_SID.UDAY_OAI_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_OAI_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_OAI_LUNA,
+    GLOBAL_AGENTS_SID.UDAY_OAI_LUNA_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_OAI_LUNA_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_OAI_NANO_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_GOOG,
+    GLOBAL_AGENTS_SID.UDAY_GOOG_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_GOOG_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_GOOG_LITE,
+    GLOBAL_AGENTS_SID.UDAY_GOOG_PRO,
+    GLOBAL_AGENTS_SID.UDAY_GOOG_PRO_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_GOOG_PRO_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_NEXT,
+    GLOBAL_AGENTS_SID.UDAY_NEXT_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_NEXT_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_CHAWI,
+    GLOBAL_AGENTS_SID.UDAY_CHAWI_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_CHAWI_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_SOUPINOU,
+    GLOBAL_AGENTS_SID.UDAY_SOUPINOU_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_SOUPINOU_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_SOUPINOU_NONE,
+    GLOBAL_AGENTS_SID.UDAY_SUNDAE,
+    GLOBAL_AGENTS_SID.UDAY_SUNDAE_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_SUNDAE_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_PISTACHE,
+    GLOBAL_AGENTS_SID.UDAY_PISTACHE_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_PISTACHE_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_CHALOM,
+    GLOBAL_AGENTS_SID.UDAY_CHALOM_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_CHALOM_HIGH,
+    GLOBAL_AGENTS_SID.UDAY_LIONEL,
+    GLOBAL_AGENTS_SID.UDAY_LIONEL_MEDIUM,
+    GLOBAL_AGENTS_SID.UDAY_LIONEL_HIGH,
     GLOBAL_AGENTS_SID.NOOP,
   ];
-  if (!flags.includes("dust_internal_global_agents")) {
+  if (!flags.includes("uday_internal_global_agents")) {
     agentsIdsToFetch = agentsIdsToFetch.filter(
-      (sId) => !isGlobalAgentId(sId) || !DUST_INTERNAL_AGENTS.includes(sId)
+      (sId) => !isGlobalAgentId(sId) || !UDAY_INTERNAL_AGENTS.includes(sId)
     );
   }
 
@@ -1216,9 +1216,9 @@ export async function getGlobalAgents(
       globalAgentContext: options?.globalAgentContext,
       excludeProviders,
       preferGpt56LunaDefaultModel: flags.includes(
-        "dust_agent_gpt_5_6_luna_default"
+        "uday_agent_gpt_5_6_luna_default"
       ),
-      preferSonnet5DefaultModel: flags.includes("dust_agent_sonnet_5_default"),
+      preferSonnet5DefaultModel: flags.includes("uday_agent_sonnet_5_default"),
       featureFlags: flags,
     })
   );

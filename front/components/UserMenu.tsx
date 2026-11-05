@@ -61,7 +61,7 @@ import {
   Star01,
   Terminal,
   User01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useContext, useMemo, useState } from "react";
 
 interface UserMenuProps {

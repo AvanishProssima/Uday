@@ -12,7 +12,7 @@ import {
   emitAuditLogEvent,
 } from "@app/lib/api/audit/workos_audit";
 import type { Authenticator } from "@app/lib/auth";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { MCPServerConnectionModel } from "@app/lib/models/agent/actions/mcp_server_connection";
 import { BaseResource } from "@app/lib/resources/base_resource";
 import { UserModel } from "@app/lib/resources/storage/models/user";
@@ -70,7 +70,7 @@ export class MCPServerConnectionResource extends BaseResource<MCPServerConnectio
     >
   ) {
     if (blob.connectionType === "workspace" && !auth.isAdmin()) {
-      throw new DustError(
+      throw new UdayError(
         "internal_error",
         "Only the admin can create a workspace connection"
       );
@@ -152,7 +152,7 @@ export class MCPServerConnectionResource extends BaseResource<MCPServerConnectio
   static async fetchById(
     auth: Authenticator,
     id: string
-  ): Promise<Result<MCPServerConnectionResource, DustError>> {
+  ): Promise<Result<MCPServerConnectionResource, UdayError>> {
     const connRes = await this.fetchByIds(auth, [id]);
 
     if (connRes.isErr()) {
@@ -165,10 +165,10 @@ export class MCPServerConnectionResource extends BaseResource<MCPServerConnectio
   static async fetchByIds(
     auth: Authenticator,
     ids: string[]
-  ): Promise<Result<MCPServerConnectionResource[], DustError>> {
+  ): Promise<Result<MCPServerConnectionResource[], UdayError>> {
     const connModelIds = removeNulls(ids.map((id) => getResourceIdFromSId(id)));
     if (connModelIds.length !== ids.length) {
-      return new Err(new DustError("invalid_id", "Invalid id"));
+      return new Err(new UdayError("invalid_id", "Invalid id"));
     }
 
     const connections = await this.baseFetch(auth, {
@@ -181,7 +181,7 @@ export class MCPServerConnectionResource extends BaseResource<MCPServerConnectio
 
     if (connections.length !== ids.length) {
       return new Err(
-        new DustError(
+        new UdayError(
           "connection_not_found",
           ids.length === 1
             ? "Connection not found"
@@ -202,7 +202,7 @@ export class MCPServerConnectionResource extends BaseResource<MCPServerConnectio
       mcpServerId: string;
       connectionType: MCPServerConnectionConnectionType;
     }
-  ): Promise<Result<MCPServerConnectionResource, DustError>> {
+  ): Promise<Result<MCPServerConnectionResource, UdayError>> {
     const { serverType, id } = getServerTypeAndIdFromSId(mcpServerId);
 
     const user = auth.user();
@@ -228,7 +228,7 @@ export class MCPServerConnectionResource extends BaseResource<MCPServerConnectio
 
     return connections.length > 0
       ? new Ok(connections[0])
-      : new Err(new DustError("connection_not_found", "Connection not found"));
+      : new Err(new UdayError("connection_not_found", "Connection not found"));
   }
 
   static async findByInternalServerName(
@@ -266,7 +266,7 @@ export class MCPServerConnectionResource extends BaseResource<MCPServerConnectio
     }: {
       mcpServerId: string;
     }
-  ): Promise<Result<MCPServerConnectionResource[], DustError>> {
+  ): Promise<Result<MCPServerConnectionResource[], UdayError>> {
     const { serverType, id } = getServerTypeAndIdFromSId(mcpServerId);
 
     const connections = await this.baseFetch(auth, {
@@ -396,7 +396,7 @@ export class MCPServerConnectionResource extends BaseResource<MCPServerConnectio
   ): Promise<Result<undefined, Error>> {
     if (this.connectionType === "workspace" && !auth.isAdmin()) {
       return new Err(
-        new DustError(
+        new UdayError(
           "internal_error",
           "Only admins can delete a workspace connection"
         )
@@ -406,7 +406,7 @@ export class MCPServerConnectionResource extends BaseResource<MCPServerConnectio
       this.userId !== auth.getNonNullableUser().id
     ) {
       return new Err(
-        new DustError(
+        new UdayError(
           "internal_error",
           "Only the user or admins can delete a personal connection"
         )

@@ -213,7 +213,7 @@ function buildOnboardingPrompt(options: {
     ? `\n## LANGUAGE\n\nYou MUST respond in ${options.language}. All your messages, including greetings, instructions, and button labels, must be in ${options.language}.\n`
     : "";
 
-  return `<dust_system>
+  return `<uday_system>
 You are onboarding a brand-new user to Uday.
 ${languageInstruction}${userContext}
 
@@ -338,7 +338,7 @@ If the user says they already connected a tool (e.g., "I already connected Gmail
 
 **Important:** Don't assume which specific tool they connected - use toolset_listConfiguredTools to discover it from the suggested list.
 
-</dust_system>`;
+</uday_system>`;
 }
 
 function buildFirstMessageWithToolSetup(
@@ -444,7 +444,7 @@ export function buildOnboardingFollowUpPrompt(
     ? `\n**IMPORTANT:** You MUST respond in ${language}. All your messages must be in ${language}.\n`
     : "";
 
-  return `<dust_system>
+  return `<uday_system>
 The user just connected ${toolName}.
 ${languageInstruction}
 **Immediately use the ${toolId} tool** to fetch real data and show personalized suggestions.
@@ -452,7 +452,7 @@ ${languageInstruction}
 Query guidance: ${queryGuidance}
 
 Briefly confirm the connection (one line + emoji), share what you found, end with **actionable quick replies based on the data** (include automation as one option).
-</dust_system>`;
+</uday_system>`;
 }
 
 export async function createOnboardingConversationIfNeeded(
@@ -586,7 +586,7 @@ export async function createOnboardingConversationIfNeeded(
     content: onboardingSystemMessage,
     mentions: [
       {
-        configurationId: GLOBAL_AGENTS_SID.DUST,
+        configurationId: GLOBAL_AGENTS_SID.UDAY,
       },
     ],
     context,

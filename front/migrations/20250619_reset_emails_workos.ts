@@ -63,14 +63,14 @@ const sendPasswordResetEmail = async (
       const emailResult = await sendEmailWithTemplate({
         to: email,
         from: {
-          name: "Dust team",
-          email: "support@dust.help",
+          name: "Uday team",
+          email: "support@uday.help",
         },
-        subject: "[Dust] Password Reset Required - Important Update",
+        subject: "[Uday] Password Reset Required - Important Update",
         body: `<p>We're writing to inform you about an important update to our authentication system.</p>
-<p>We're upgrading a security infrastructure component on Dust to improve user login experience. As part of this migration, you need to reset your password on Dust.</p>
+<p>We're upgrading a security infrastructure component on Uday to improve user login experience. As part of this migration, you need to reset your password on Uday.</p>
 
-<p>This action is only required if you sign in to Dust using email and password. If you only log in on Dust using Google, GitHub, or SSO, no action is needed.</p>
+<p>This action is only required if you sign in to Uday using email and password. If you only log in on Uday using Google, GitHub, or SSO, no action is needed.</p>
 
 <p>Please click the button below to reset your password:</p>
 <div style="text-align: center; margin: 40px 0;">

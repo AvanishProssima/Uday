@@ -15,7 +15,7 @@ Dockerfile change.
 2. `dockerfiles/oauth.Dockerfile` runtime stage: same (+curl).
 3. `ecs_app.tf` core task def: container `healthCheck`
    `["CMD-SHELL", "curl -fsS http://localhost:3001/ || exit 1"]`
-   (GET / = unauth 200 "dust_api server ready", core_api.rs:44-46/329;
+   (GET / = unauth 200 "uday_api server ready", core_api.rs:44-46/329;
    port default CORE_PORT=3001).
 4. oauth task def: same against :3006 ("oauth server ready",
    oauth/app.rs:34-36/652).

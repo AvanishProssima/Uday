@@ -1,7 +1,7 @@
 import { formatDatabasesList } from "@app/lib/api/actions/servers/sandbox_functions/tools/db_list";
 import { POD_DATABASE_NAME_REGEX } from "@app/types/api/sandbox_functions";
 import { describe, expect, it } from "vitest";
-import { DB_NAME_REGEX } from "../../../../../../../cli/dust-sandbox/functions-runner/types/db";
+import { DB_NAME_REGEX } from "../../../../../../../cli/uday-sandbox/functions-runner/types/db";
 
 describe("formatDatabasesList", () => {
   it("returns an explicit empty message when there are none", () => {

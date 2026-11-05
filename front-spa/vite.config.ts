@@ -81,7 +81,7 @@ function detectServerImportsPlugin(): Plugin {
     // The blake3-dependent functions (generateRandomModelSId, generateSecureSecret) have been
     // moved to string_ids_server.ts which is not imported from the SPA.
     "front/lib/resources/string_ids.ts",
-    // run.ts uses fs/path for Dust app execution. Only imported transitively, never called in SPA.
+    // run.ts uses fs/path for Uday app execution. Only imported transitively, never called in SPA.
     "fs",
     "path",
     // Buffer is used by sdks/js (client.esm.js) for file download. Shimmed via globalThis.Buffer in HTML.
@@ -247,16 +247,16 @@ export default defineConfig(({ mode }) => {
   const appDefinition = apps[appName];
 
   // The SPA is statically hosted cross-origin from the API (Hostinger/Cloudflare
-  // vs api.<domain>): RegionContext's DEFAULT_URL (VITE_DUST_API_URL) is what
+  // vs api.<domain>): RegionContext's DEFAULT_URL (VITE_UDAY_API_URL) is what
   // makes clientFetch rewrite relative /api URLs to the API origin. An unset
   // value bakes "" and every API call silently hits the static host (which
   // answers 200 with the SPA fallback HTML) — the app spins forever. Dev serve
   // keeps a proxy-free pass-through, so only production builds fail loud.
-  if (mode === "production" && !env.VITE_DUST_API_URL) {
+  if (mode === "production" && !env.VITE_UDAY_API_URL) {
     throw new Error(
-      "VITE_DUST_API_URL is not set: production SPA builds bake it into RegionContext as the API base URL. " +
+      "VITE_UDAY_API_URL is not set: production SPA builds bake it into RegionContext as the API base URL. " +
         "Source the environment config first (CI: .github/configs/*/.env.<env> + the NEXT_PUBLIC_*→VITE_* mapping in deploy-spa.yaml; " +
-        "local: source .github/configs/us-central1/.env.prossima and map NEXT_PUBLIC_DUST_API_URL→VITE_DUST_API_URL)."
+        "local: source .github/configs/us-central1/.env.prossima and map NEXT_PUBLIC_UDAY_API_URL→VITE_UDAY_API_URL)."
     );
   }
 
@@ -321,7 +321,7 @@ export default defineConfig(({ mode }) => {
       port: appDefinition.port,
       host: true,
       allowedHosts: ["host.docker.internal"],
-      // No proxy - client calls API directly using VITE_DUST_API_URL.
+      // No proxy - client calls API directly using VITE_UDAY_API_URL.
       fs: {
         // Allow serving files from the front directory (for shared code)
         allow: [
@@ -357,9 +357,9 @@ export default defineConfig(({ mode }) => {
           find: "@app",
           replacement: path.resolve(__dirname, "../front"),
         },
-        // @dust-tt/front maps to the front workspace
+        // @uday-tt/front maps to the front workspace
         {
-          find: "@dust-tt/front",
+          find: "@uday-tt/front",
           replacement: path.resolve(__dirname, "../front"),
         },
         // Resolve SDK dependencies from root node_modules (hoisted by npm workspaces)

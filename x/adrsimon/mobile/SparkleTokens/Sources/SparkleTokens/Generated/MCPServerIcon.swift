@@ -43,7 +43,7 @@ public enum MCPServerIcon {
         case "outlook_calendar", "outlook_mail": .microsoftOutlookLogo
         case "productboard": .productboardLogo
         case "project_conversation", "user_mentions": .actionMegaphone
-        case "run_dust_app", "sandbox": .commandLine
+        case "run_uday_app", "sandbox": .commandLine
         case "salesforce": .salesforceLogo
         case "salesloft": .salesloftLogo
         case "search": .actionMagnifyingGlass

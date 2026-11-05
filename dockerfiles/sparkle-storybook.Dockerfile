@@ -31,7 +31,7 @@ COPY dockerfiles/sparkle/sparkle-storybook-nginx.conf /etc/nginx/conf.d/default.
 
 ARG COMMIT_HASH
 ARG COMMIT_HASH_LONG
-ARG DD_GIT_REPOSITORY_URL=https://github.com/dust-tt/dust
+ARG DD_GIT_REPOSITORY_URL=https://github.com/prossima-ai/Beta-App-ProssimaAI
 ARG DD_GIT_COMMIT_SHA=${COMMIT_HASH_LONG}
 ENV DD_GIT_REPOSITORY_URL=${DD_GIT_REPOSITORY_URL}
 ENV DD_GIT_COMMIT_SHA=${DD_GIT_COMMIT_SHA}

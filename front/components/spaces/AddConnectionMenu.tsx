@@ -53,7 +53,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useState } from "react";
 
 export type DataSourceIntegration = {
@@ -485,7 +485,7 @@ export const AddConnectionMenu = ({
             case "microsoft_bot":
             case "slack_bot":
             case "discord_bot":
-            case "dust_project":
+            case "uday_project":
             case undefined:
               return null;
             default:

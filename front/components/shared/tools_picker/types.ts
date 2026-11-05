@@ -50,11 +50,11 @@ export type AdditionalConfigurationInBuilderType = z.infer<
   typeof additionalConfigurationSchema
 >;
 
-export const dustAppConfigurationSchema = z
+export const udayAppConfigurationSchema = z
   .object({
     id: z.number(),
     sId: z.string(),
-    type: z.literal("dust_app_run_configuration"),
+    type: z.literal("uday_app_run_configuration"),
     appWorkspaceId: z.string(),
     appId: z.string(),
     name: z.string(),
@@ -64,7 +64,7 @@ export const dustAppConfigurationSchema = z
 
 export const secretNameSchema = z.string().nullable();
 
-export const dustProjectSchema = z
+export const udayProjectSchema = z
   .object({
     workspaceId: z.string(),
     projectId: z.string(),
@@ -118,8 +118,8 @@ export const mcpServerConfigurationSchema = z.object({
   childAgentId: childAgentIdSchema,
   timeFrame: mcpTimeFrameSchema,
   additionalConfiguration: additionalConfigurationSchema,
-  dustAppConfiguration: dustAppConfigurationSchema,
-  dustProject: dustProjectSchema,
+  udayAppConfiguration: udayAppConfigurationSchema,
+  udayProject: udayProjectSchema,
   secretName: secretNameSchema,
   jsonSchema: jsonSchemaFieldSchema,
   _jsonSchemaString: jsonSchemaStringSchema,

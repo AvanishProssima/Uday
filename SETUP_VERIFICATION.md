@@ -1,7 +1,7 @@
-# Dust App — Setup Verification & Hardening
+# Uday App — Setup Verification & Hardening
 
 This document is the authoritative checklist for verifying that the **entire**
-Dust app is correctly wired and configured: database, authentication,
+Uday app is correctly wired and configured: database, authentication,
 environment variables, service integrations, background workers, and the other
 critical infrastructure dependencies.
 
@@ -38,14 +38,14 @@ smoke check; if it passes, the item is done and needs no fix.
 
 | Area | Status | Smoke check |
 | --- | --- | --- |
-| Process orchestration | `tools/dev.sh` → `tools/process-compose.yaml` is the single entrypoint; a `_check-start-script` guard (`process-compose.yaml:31`) enforces it via `DUST_USE_DEV_SH=1`. Dev.sh verifies Docker, process-compose, cargo-watch, nvm; installs deps; exports `DUST_DEV_ROOT`. | `./tools/dev.sh` boots without a missing-prereq abort. |
+| Process orchestration | `tools/dev.sh` → `tools/process-compose.yaml` is the single entrypoint; a `_check-start-script` guard (`process-compose.yaml:31`) enforces it via `UDAY_USE_DEV_SH=1`. Dev.sh verifies Docker, process-compose, cargo-watch, nvm; installs deps; exports `UDAY_DEV_ROOT`. | `./tools/dev.sh` boots without a missing-prereq abort. |
 | Infra containers | `docker-compose.yml` defines `db` (postgres:14.1), `redis`, `elasticsearch`, `qdrant_primary`/`qdrant_secondary`, `apache-tika`, `kibana`, `gotenberg`; ES/Kibana versions + passwords come from `.env.infra` (present). | `docker compose ps` — all `(healthy)`. |
 | Database URIs | `FRONT_DATABASE_URI`, `CONNECTORS_DATABASE_URI`, `CORE_DATABASE_URI`, `OAUTH_DATABASE_URI`, `DATABASES_STORE_DATABASE_URI` are all **present and set** in `.env`. ORM is Sequelize + `pg`. | `psql "$FRONT_DATABASE_URI" -c 'select 1'`. |
 | Redis | `REDIS_URI` + `REDIS_CACHE_URI` both **present**; consumed by front, connectors, and core (Rust). | `redis-cli -u "$REDIS_URI" ping` → `PONG`. |
 | Search (ES) | `ELASTICSEARCH_URL/USERNAME/PASSWORD` present. | `curl -s "$ELASTICSEARCH_URL/_cluster/health"` — status green/yellow. |
 | Search (Qdrant) | `QDRANT_URL`, `QDRANT_CLUSTER_0_URL`, `QDRANT_CLUSTER_0_API_KEY` present. | `curl -s "$QDRANT_URL/collections"` returns JSON. |
 | WorkOS core auth | `WORKOS_API_KEY`, `WORKOS_CLIENT_ID`, `WORKOS_COOKIE_PASSWORD`, `WORKOS_ISSUER_URL`, `WORKOS_AUTHKIT_DOMAIN`, `WORKOS_ENVIRONMENT_ID`, `WORKOS_API_HOSTNAME` all **present**. | See TICKET-08 (full login round-trip). |
-| DeepSeek | `DUST_MANAGED_DEEPSEEK_API_KEY` present; full integration wired (model config, endpoint class, client, input config, BYOK, 40-case tests). | See TICKET-11 (live chat). |
+| DeepSeek | `UDAY_MANAGED_DEEPSEEK_API_KEY` present; full integration wired (model config, endpoint class, client, input config, BYOK, 40-case tests). | See TICKET-11 (live chat). |
 | Temporal (dev) | `temporal/docker-compose.yml` runs `temporalio/auto-setup` on `localhost:7233`; front connects with `{}` (no TLS) in dev (`front/lib/temporal.ts:50-87`); search-attributes bootstrapped by `infra-temporal`. | See TICKET-06. |
 
 ---
@@ -81,8 +81,8 @@ here must pass before any P1/P2 work.
   and core (Rust-owned SQL). A half-applied migration set is the most common
   "app boots but every request 500s" cause.
 - **What to verify:**
-  - All five databases exist: `dust_front`, `dust_connectors`, `dust_api`,
-    `dust_oauth`, `dust_databases_store` (`psql -h localhost -U dev -l`).
+  - All five databases exist: `uday_front`, `uday_connectors`, `uday_api`,
+    `uday_oauth`, `uday_databases_store` (`psql -h localhost -U dev -l`).
   - front migrations: `cd front && npm run migration:status` → **0 pending**
     across pre-deploy (57 files) and post-deploy (20 files).
   - connectors migrations: `cd connectors && npm run migration:status` →
@@ -91,11 +91,11 @@ here must pass before any P1/P2 work.
     at `core/src/stores/migrations/` and `core/src/oauth/migrations/`, NOT part
     of the Umzug runner).
 - **Expected outcome:** `migration:status` reports zero pending in both Node
-  workspaces; core `init_db` exits 0; spot query on `dust_front` returns rows
+  workspaces; core `init_db` exits 0; spot query on `uday_front` returns rows
   (e.g. plans seeded by `front/admin/init_plans.sh`).
-- **Verification (2026-08-01):** All 5 databases exist. `dust_front` has **127
+- **Verification (2026-08-01):** All 5 databases exist. `uday_front` has **127
   tables** (incl. `workspaces`, `users`, `conversations`, `agent_messages`,
-  `plans`) and `dust_connectors` has **63 tables**, so the schema is present and
+  `plans`) and `uday_connectors` has **63 tables**, so the schema is present and
   the app serves requests. connectors `migration:status` → **0 pending** ✅.
   ⚠️ **Caveat — front migration tracker is out of sync:** front
   `migration:status` reports **57 pre-deploy + 20 post-deploy = 77 pending**,
@@ -116,7 +116,7 @@ here must pass before any P1/P2 work.
   `REDIS_CACHE_URI`.
 - **Expected outcome:** Both URIs resolve to the local `redis` container
   (`localhost:6379`) and return `PONG`.
-- **Verification (2026-08-01):** ✅ `docker exec dust-redis-1 redis-cli ping` →
+- **Verification (2026-08-01):** ✅ `docker exec uday-redis-1 redis-cli ping` →
   `PONG`. (Host `redis-cli` is not installed locally; use the container.)
 - **Priority:** P0
 
@@ -140,7 +140,7 @@ here must pass before any P1/P2 work.
   in chat. `QDRANT_URL`/`QDRANT_CLUSTER_0_URL`/`QDRANT_CLUSTER_0_API_KEY` are
   present.
 - **What to verify:** `curl -s "$QDRANT_URL/collections"` returns JSON; the
-  Dust collection exists.
+  Uday collection exists.
 - **Expected outcome:** Collection present; core-api can read/write vectors.
 - **Verification (2026-08-01):** ✅ `curl "$QDRANT_URL/collections"` returns JSON
   with collection `c_openai_text-embedding-3-large-1536` present.
@@ -161,7 +161,7 @@ here must pass before any P1/P2 work.
     does not resolve to the server there).
 - **Expected outcome:** All three search attributes listed.
 - **Verification (2026-08-01):** ✅ Temporal container `Up` on `0.0.0.0:7233`,
-  reachable from the host. All three Dust search attributes are registered:
+  reachable from the host. All three Uday search attributes are registered:
   `connectorId` (Int), `conversationId` (Text), `workspaceId` (Keyword).
 - **Priority:** P0
 
@@ -173,7 +173,7 @@ here must pass before any P1/P2 work.
 - **What to verify:** `curl -s localhost:3001/health` (or the core health
   route); process-compose shows `core`, `sqlite-workers`, `oauth` running.
 - **Expected outcome:** core-api responds; all three Rust processes healthy.
-- **Verification (2026-08-01):** ✅ core-api responds `dust_api server ready` on
+- **Verification (2026-08-01):** ✅ core-api responds `uday_api server ready` on
   `GET localhost:3001/` (HTTP 200). Note: there is **no `/health` route** — it
   404s; use `/` instead as the liveness probe.
 - **Priority:** P0
@@ -184,7 +184,7 @@ here must pass before any P1/P2 work.
   means no one can log in. (These are present — this ticket verifies the live
   round-trip.)
 - **What to verify:**
-  - Browse to the app (`NEXT_PUBLIC_DUST_APP_URL`) → redirected to WorkOS
+  - Browse to the app (`NEXT_PUBLIC_UDAY_APP_URL`) → redirected to WorkOS
     AuthKit → log in → redirected back with a `workos_session` cookie set.
   - Cookie unseals with `WORKOS_COOKIE_PASSWORD`
     (`front/lib/api/workos/user.ts:41-79`).
@@ -204,7 +204,7 @@ here must pass before any P1/P2 work.
 - **What to verify:**
   - The path in `SERVICE_ACCOUNT` exists on disk and parses as JSON.
   - `GET /api/w/.../plan_mode` returns 200 (not 500).
-  - A trivial `FileStorage` operation against `DUST_PRIVATE_UPLOADS_BUCKET`
+  - A trivial `FileStorage` operation against `UDAY_PRIVATE_UPLOADS_BUCKET`
     succeeds.
 - **Expected outcome:**
   - **Path A (real GCP available):** `SERVICE_ACCOUNT` points at a valid
@@ -225,7 +225,7 @@ here must pass before any P1/P2 work.
   but `GET .../plan_mode` does a file op and will 500, which **aborts the
   conversation load in the UI** — so chat *appears* broken even though the model
   call would succeed. **Minimum to unblock chat:** set `SERVICE_ACCOUNT` +
-  `DUST_PRIVATE_UPLOADS_BUCKET` (Path A) OR mock GCS for local dev.
+  `UDAY_PRIVATE_UPLOADS_BUCKET` (Path A) OR mock GCS for local dev.
 - **Status:** The boot validator (TICKET-21) now flags `SERVICE_ACCOUNT` as a
   critical `placeholder` at startup, so this is no longer a silent failure.
 - **Priority:** P0
@@ -245,7 +245,7 @@ here must pass before any P1/P2 work.
 ### TICKET-11 — Live chat round-trip (the real proof)
 - **Why it matters:** This is the end-to-end proof that Temporal agent-loop +
   core-api + DB + Redis + a working LLM key all compose. `deepseek-chat` is the
-  one model with a working Dust-managed key today.
+  one model with a working Uday-managed key today.
 - **What to verify:** In the running app, open a conversation, select
   `deepseek-chat`, send a message, and receive streamed tokens.
 - **Expected outcome:** Tokens stream back; the message persists across reload.
@@ -272,24 +272,24 @@ Each item fails lazily today. Resolve them to move beyond chat-only.
 
 ### TICKET-13 — Missing LLM provider keys (only DeepSeek is set)
 - **Why it matters:** On non-BYOK plans, `getLlmCredentials`
-  (`front/lib/api/provider_credentials.ts`) returns the Dust-managed key per
-  provider. Only `DUST_MANAGED_DEEPSEEK_API_KEY` is set. Every other model
-  (`DUST_MANAGED_ANTHROPIC_API_KEY`, `DUST_MANAGED_OPENAI_API_KEY`,
-  `DUST_MANAGED_GOOGLE_AI_STUDIO_API_KEY`, Mistral, Fireworks, xAI, Azure,
+  (`front/lib/api/provider_credentials.ts`) returns the Uday-managed key per
+  provider. Only `UDAY_MANAGED_DEEPSEEK_API_KEY` is set. Every other model
+  (`UDAY_MANAGED_ANTHROPIC_API_KEY`, `UDAY_MANAGED_OPENAI_API_KEY`,
+  `UDAY_MANAGED_GOOGLE_AI_STUDIO_API_KEY`, Mistral, Fireworks, xAI, Azure,
   TextSynth) returns an empty string → provider **401s**.
 - **What to verify / Fix:** For each provider you intend to use, set its
-  `DUST_MANAGED_*_API_KEY` in `.env` and live-verify against the provider's
+  `UDAY_MANAGED_*_API_KEY` in `.env` and live-verify against the provider's
   `/models` endpoint (the pattern used for DeepSeek in `AGENTS.md:44`).
 - **Expected outcome:** Each provisioned model returns tokens in a live chat.
 - **Priority:** P1
 
 ### TICKET-14 — Connectors shared secrets are placeholders
 - **Why it matters:** front-api signs calls to the connectors service with
-  `DUST_CONNECTORS_SECRET`; connectors verifies the HMAC. A stub fails
+  `UDAY_CONNECTORS_SECRET`; connectors verifies the HMAC. A stub fails
   verification, so any data-source/connector operation 401s/500s even though
   connectors (`:3002`) is running. (`config.ts:214-225`.)
-- **What to verify / Fix:** Set `DUST_CONNECTORS_SECRET` and
-  `DUST_CONNECTORS_WEBHOOKS_SECRET` to real shared secrets (the **same** string
+- **What to verify / Fix:** Set `UDAY_CONNECTORS_SECRET` and
+  `UDAY_CONNECTORS_WEBHOOKS_SECRET` to real shared secrets (the **same** string
   front-api and connectors read from the shared `.env`). Confirm an HMAC
   round-trip between `:3000` and `:3002`.
 - **Expected outcome:** A connector CRUD call succeeds (no HMAC mismatch).
@@ -350,12 +350,12 @@ Each item fails lazily today. Resolve them to move beyond chat-only.
 ### TICKET-20 — Missing GCS buckets (6 getters, no env var)
 - **Why it matters:** `front/lib/file_storage/config.ts` defines bucket getters
   that read env vars **absent from `.env`**:
-  `DUST_UPSERT_QUEUE_BUCKET` (`:14`),
-  `DUST_DATA_SOURCES_BUCKET` (`:17`),
-  `DUST_WEBHOOK_REQUESTS_BUCKET` (`:20`),
-  `DUST_LLM_TRACES_BUCKET` (`:23`),
-  `DUST_POKE_USER_CONFIG_BUCKET` (`:26`),
-  `DUST_TABLES_BUCKET` (`:30`, which even carries a `TODO` comment). Each throws
+  `UDAY_UPSERT_QUEUE_BUCKET` (`:14`),
+  `UDAY_DATA_SOURCES_BUCKET` (`:17`),
+  `UDAY_WEBHOOK_REQUESTS_BUCKET` (`:20`),
+  `UDAY_LLM_TRACES_BUCKET` (`:23`),
+  `UDAY_POKE_USER_CONFIG_BUCKET` (`:26`),
+  `UDAY_TABLES_BUCKET` (`:30`, which even carries a `TODO` comment). Each throws
   lazily on first access of its feature (data-source sync, webhook capture, LLM
   traces, tables, poke config).
 - **What to verify / Fix:** Set all 6 to real GCS buckets (with `SERVICE_ACCOUNT`
@@ -411,7 +411,7 @@ Eliminate the lazy-failure class entirely and tighten secret hygiene.
 ### TICKET-23 — Placeholder-value guard  ✅ DONE
 - **Why it matters:** `EnvironmentConfig` treats **any non-empty** value as
   valid. So `SERVICE_ACCOUNT=local-placeholder`, the stub-shaped
-  `DUST_CONNECTORS_SECRET`, and `NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER` all
+  `UDAY_CONNECTORS_SECRET`, and `NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER` all
   "pass" yet are invalid at runtime.
 - **Implemented (2026-08-01):** Folded into the TICKET-21 validator
   (`front-api/lib/env-check.ts`). Checks marked `rejectPlaceholderValue` re-read

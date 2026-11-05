@@ -61,7 +61,7 @@ export abstract class ZAiStream extends WithOpenAICompletionsInputConverter(
     content: message.content.value,
   });
 
-  // Dust model ids encode dots as `p` (glm-5p3); the wire ids carry the dot.
+  // Uday model ids encode dots as `p` (glm-5p3); the wire ids carry the dot.
   modelToHostModel = (modelId: Model): string => {
     const wire = ZAI_MODEL_TO_WIRE_MODEL[modelId];
     if (!wire) {

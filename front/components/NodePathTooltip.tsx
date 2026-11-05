@@ -8,7 +8,7 @@ import {
   TooltipProvider,
   TooltipRoot,
   TooltipTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React, { useEffect, useState } from "react";
 
 interface NodePathTooltipProps {

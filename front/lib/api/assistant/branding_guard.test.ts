@@ -1,9 +1,9 @@
 import {
   extractTemplateLiteralContents,
   findBrandingViolations,
-  findDustNameTokens,
-  findDustPromptTags,
-  MODEL_VISIBLE_DUST_ALLOWLIST,
+  findUdayNameTokens,
+  findUdayPromptTags,
+  MODEL_VISIBLE_UDAY_ALLOWLIST,
 } from "@app/lib/api/assistant/branding_guard";
 import { HELPER_PROMPT_TEMPLATE } from "@app/lib/api/assistant/global_agents/configurations/helper_prompt";
 import { getGlobalAgentMetadata } from "@app/lib/api/assistant/global_agents/global_agent_metadata";
@@ -80,7 +80,7 @@ describe("branding guard — model-visible layer (spec #405)", () => {
   it("agent definition tree: no upstream-brand name tokens in source (names, prose, tool descriptions)", () => {
     const offenders: string[] = [];
     for (const file of collectTsFiles(GLOBAL_AGENTS_TREE)) {
-      const tokens = findDustNameTokens(fs.readFileSync(file, "utf8"));
+      const tokens = findUdayNameTokens(fs.readFileSync(file, "utf8"));
       if (tokens.length > 0) {
         offenders.push(
           `${path.relative(FRONT_ROOT, file)}: ${tokens.join(", ")}`
@@ -97,7 +97,7 @@ describe("branding guard — model-visible layer (spec #405)", () => {
     const offenders: string[] = [];
     for (const root of SOURCE_SCAN_ROOTS) {
       for (const file of collectTsFiles(root)) {
-        const tags = findDustPromptTags(fs.readFileSync(file, "utf8"));
+        const tags = findUdayPromptTags(fs.readFileSync(file, "utf8"));
         if (tags.length > 0) {
           offenders.push(
             `${path.relative(FRONT_ROOT, file)}: ${tags.join(", ")}`
@@ -114,14 +114,14 @@ describe("branding guard — model-visible layer (spec #405)", () => {
   it("prompt catalog template literals carry no upstream-brand identifiers", () => {
     // Scans the prompt strings themselves (template-literal contents) in the
     // agent prompt catalogs — the layer the kebab-token tree scan cannot
-    // see: bare words like a "Dust" sentence inside deep-dive or memory
+    // see: bare words like a "Uday" sentence inside deep-dive or memory
     // instructions. Imports, comments and asset URLs are not template
     // literals and stay out of the surface; interpolated ${...} values are
     // separate constants covered by the other legs.
     const promptCatalogFiles = [
       "lib/api/assistant/global_agents/configurations/helper_prompt.ts",
-      "lib/api/assistant/global_agents/configurations/dust/dust.ts",
-      "lib/api/assistant/global_agents/configurations/dust/deep-dive.ts",
+      "lib/api/assistant/global_agents/configurations/uday/uday.ts",
+      "lib/api/assistant/global_agents/configurations/uday/deep-dive.ts",
     ];
     const offenders: string[] = [];
     for (const relativePath of promptCatalogFiles) {
@@ -153,7 +153,7 @@ describe("branding guard — model-visible layer (spec #405)", () => {
   });
 
   it("sanctioned non-affiliation rule stays in sync between prompt and allowlist", () => {
-    const sanctioned = MODEL_VISIBLE_DUST_ALLOWLIST.find(
+    const sanctioned = MODEL_VISIBLE_UDAY_ALLOWLIST.find(
       (entry) => entry.id === "sanctioned-helper-non-affiliation-rule"
     );
     expect(sanctioned).toBeDefined();
@@ -165,9 +165,9 @@ describe("branding guard — model-visible layer (spec #405)", () => {
   it("guard unit: branded text is flagged, clean text is not", () => {
     expect(findBrandingViolations("Welcome to Uday by Prossima.")).toEqual([]);
     expect(
-      findBrandingViolations("Legacy mention handle @dust must not appear.")
+      findBrandingViolations("Legacy mention handle @uday must not appear.")
     ).not.toEqual([]);
-    expect(findDustPromptTags("<dust_system>ok</dust_system>")).toEqual([]);
-    expect(findDustPromptTags("<dust_custom>")).toEqual(["<dust_custom>"]);
+    expect(findUdayPromptTags("<uday_system>ok</uday_system>")).toEqual([]);
+    expect(findUdayPromptTags("<uday_custom>")).toEqual(["<uday_custom>"]);
   });
 });

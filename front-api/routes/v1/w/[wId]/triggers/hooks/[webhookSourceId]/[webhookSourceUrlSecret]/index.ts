@@ -9,11 +9,11 @@ import {
   processWebhookRequest,
 } from "@app/lib/triggers/webhook";
 import { isString } from "@app/types/shared/utils/general";
-import type { PostWebhookTriggerResponseType } from "@dust-tt/client";
 import { createHono } from "@front-api/lib/hono";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type { PostWebhookTriggerResponseType } from "@uday-tt/client";
 import { z } from "zod";
 
 const ParamsSchema = z.object({

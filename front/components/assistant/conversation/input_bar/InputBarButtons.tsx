@@ -31,7 +31,7 @@ import {
   InfoCircle,
   Robot,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React from "react";
 
 interface InputBarButtonsProps {

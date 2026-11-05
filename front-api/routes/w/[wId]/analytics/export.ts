@@ -10,7 +10,7 @@ import { z } from "zod";
 
 // Session-authed sibling of the public /api/v1/w/:wId/analytics/export
 // endpoint. It shares the same query contract, but files outside routes/v1/
-// cannot import the schema from @dust-tt/client, so it is redeclared here.
+// cannot import the schema from @uday-tt/client, so it is redeclared here.
 const AnalyticsDateSchema = z
   .string()
   .regex(

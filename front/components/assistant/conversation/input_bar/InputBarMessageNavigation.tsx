@@ -11,7 +11,7 @@ import {
   IconButton,
   Stop,
   Zap,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface InputBarMessageNavigationProps {
   variant: "floating" | "compact";

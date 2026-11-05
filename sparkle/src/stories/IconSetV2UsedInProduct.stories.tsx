@@ -11,7 +11,7 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: `The curated subset of v2 stroke icons actually used across the Dust product. Treat this as the recommended palette to keep the product's iconography consistent; reach for the full **All Icons** catalog only when nothing here fits.`,
+        component: `The curated subset of v2 stroke icons actually used across the Uday product. Treat this as the recommended palette to keep the product's iconography consistent; reach for the full **All Icons** catalog only when nothing here fits.`,
       },
     },
   },
@@ -90,7 +90,7 @@ const ICONS_USED_IN_PRODUCT = [
   "Hexagon01",
   "Image01",
   "InfoCircle",
-  "IntersectDust",
+  "IntersectUday",
   "Italic01",
   "LayersThree01",
   "LayoutRight",

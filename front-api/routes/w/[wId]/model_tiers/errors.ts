@@ -1,8 +1,8 @@
-import type { DustError } from "@app/lib/error";
+import type { UdayError } from "@app/lib/error";
 import type { APIErrorWithContentfulStatusCode } from "@app/types/error";
 
 export function modelTierErrorToApiError(
-  error: DustError
+  error: UdayError
 ): APIErrorWithContentfulStatusCode {
   switch (error.code) {
     case "invalid_request_error":

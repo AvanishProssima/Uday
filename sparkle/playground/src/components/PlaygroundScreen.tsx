@@ -1,4 +1,4 @@
-import { Notification } from "@dust-tt/sparkle";
+import { Notification } from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 
 interface PlaygroundScreenProps {

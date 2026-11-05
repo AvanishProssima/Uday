@@ -5,29 +5,29 @@ const config = {
     return EnvironmentConfig.getEnvVariable("SERVICE_ACCOUNT");
   },
   getPublicUploadBucket: (): string => {
-    return EnvironmentConfig.getEnvVariable("DUST_UPLOAD_BUCKET");
+    return EnvironmentConfig.getEnvVariable("UDAY_UPLOAD_BUCKET");
   },
   getPrivateUploadsBucket: (): string => {
-    return EnvironmentConfig.getEnvVariable("DUST_PRIVATE_UPLOADS_BUCKET");
+    return EnvironmentConfig.getEnvVariable("UDAY_PRIVATE_UPLOADS_BUCKET");
   },
   getUpsertQueueBucket: (): string => {
-    return EnvironmentConfig.getEnvVariable("DUST_UPSERT_QUEUE_BUCKET");
+    return EnvironmentConfig.getEnvVariable("UDAY_UPSERT_QUEUE_BUCKET");
   },
-  getDustDataSourcesBucket: (): string => {
-    return EnvironmentConfig.getEnvVariable("DUST_DATA_SOURCES_BUCKET");
+  getUdayDataSourcesBucket: (): string => {
+    return EnvironmentConfig.getEnvVariable("UDAY_DATA_SOURCES_BUCKET");
   },
   getWebhookRequestsBucket: (): string => {
-    return EnvironmentConfig.getEnvVariable("DUST_WEBHOOK_REQUESTS_BUCKET");
+    return EnvironmentConfig.getEnvVariable("UDAY_WEBHOOK_REQUESTS_BUCKET");
   },
   getLLMTracesBucket: (): string => {
-    return EnvironmentConfig.getEnvVariable("DUST_LLM_TRACES_BUCKET");
+    return EnvironmentConfig.getEnvVariable("UDAY_LLM_TRACES_BUCKET");
   },
   getPokeUserConfigBucket: (): string => {
-    return EnvironmentConfig.getEnvVariable("DUST_POKE_USER_CONFIG_BUCKET");
+    return EnvironmentConfig.getEnvVariable("UDAY_POKE_USER_CONFIG_BUCKET");
   },
-  getDustTablesBucket: (): string => {
+  getUdayTablesBucket: (): string => {
     // TODO: we need to make sure this is set on front-reloc deployments
-    return EnvironmentConfig.getEnvVariable("DUST_TABLES_BUCKET");
+    return EnvironmentConfig.getEnvVariable("UDAY_TABLES_BUCKET");
   },
   /**
    * Selects the object-storage backend: `"gcs"` (default) or `"s3"`. Driven by

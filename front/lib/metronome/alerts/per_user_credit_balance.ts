@@ -30,7 +30,7 @@ export type PerUserCreditAlerts = {
 // so the seat-balance alert can't track it. Metronome alerts can filter on a
 // credit's custom field but not on its presentation specifier, so we scope a
 // per-user `low_remaining_contract_credit_balance_reached` alert to the credit
-// stamped with this user's sId (`DUST_PER_USER_CREDIT_USER`). Two alerts per
+// stamped with this user's sId (`UDAY_PER_USER_CREDIT_USER`). Two alerts per
 // user mirror the seat-balance bands, distinguished by `threshold` in the
 // webhook payload (the same way `low_remaining_seat_balance_reached` is
 // handled): the exhaustion alert (threshold 0) drives `capped`, the low-balance
@@ -52,7 +52,7 @@ function perUserCreditAlertName(
 
 /**
  * Resolve the seat user sId a per-user credit-balance alert is scoped to, from
- * the `alert_id` carried in the webhook. Reads the `DUST_PER_USER_CREDIT_USER`
+ * the `alert_id` carried in the webhook. Reads the `UDAY_PER_USER_CREDIT_USER`
  * value off the alert's enforced `custom_field_filters` — robust against alert
  * name changes/collisions, unlike parsing the name. Returns null when the alert
  * can't be retrieved or carries no per-user-credit filter.
@@ -103,7 +103,7 @@ function lowBalanceAlertUniquenessKey(
  * Map each free-seat user in a workspace to their per-user credit-balance alert
  * ids (low + empty). Alerts are identified (and their band classified) by the
  * per-user-credit uniqueness-key prefixes for this workspace; the target user is
- * read from the alert's enforced `DUST_PER_USER_CREDIT_USER` custom field.
+ * read from the alert's enforced `UDAY_PER_USER_CREDIT_USER` custom field.
  * Mirrors `listMetronomePerUserCapsForWorkspace`; used to link the poke balance
  * badges to their Metronome alerts.
  */
@@ -177,7 +177,7 @@ const MIN_ALLOWANCE_FOR_ALERTS_AWU = 100;
 /**
  * Idempotently ensure the two per-user credit-balance alerts (exhaustion at 0,
  * low balance at 20% of the allowance) exist for a free seat user. Both filter
- * on the credit's `DUST_PER_USER_CREDIT_USER` custom field so Metronome
+ * on the credit's `UDAY_PER_USER_CREDIT_USER` custom field so Metronome
  * evaluates only that user's credit. No-ops when the allowance is too small for
  * the bands to be meaningful (< `MIN_ALLOWANCE_FOR_ALERTS_AWU`). Best-effort
  * caller: alert failures must not fail the grant.

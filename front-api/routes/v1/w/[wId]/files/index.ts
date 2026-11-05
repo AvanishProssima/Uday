@@ -10,12 +10,12 @@ import {
   isSupportedFileContentType,
 } from "@app/types/files";
 import { isComputerFeatureEnabled } from "@app/types/shared/feature_flags";
-import type { FileUploadRequestResponseType } from "@dust-tt/client";
-import { FileUploadUrlRequestSchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type { FileUploadRequestResponseType } from "@uday-tt/client";
+import { FileUploadUrlRequestSchema } from "@uday-tt/client";
 
 import fileIdApp from "./[fileId]";
 

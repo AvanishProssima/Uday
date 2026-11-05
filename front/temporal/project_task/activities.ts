@@ -18,7 +18,7 @@ import { Err, type Result } from "@app/types/shared/result";
 import { removeNulls } from "@app/types/shared/utils/general";
 import type { TimeFrame } from "@app/types/shared/utils/time_frame";
 // biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
-import { INTERNAL_MIME_TYPES, Ok } from "@dust-tt/client";
+import { INTERNAL_MIME_TYPES, Ok } from "@uday-tt/client";
 
 function resultToTakeawaySourceDocument(
   result: any
@@ -26,10 +26,10 @@ function resultToTakeawaySourceDocument(
   if (isIncludeResultResourceType(result)) {
     let sourceType: PodTaskSourceType | null = null;
     switch (result.resource.source.provider as ConnectorProvider) {
-      case "dust_project":
+      case "uday_project":
         sourceType =
           result.resource.source.mimeType ===
-          INTERNAL_MIME_TYPES.DUST_PROJECT.CONVERSATION_MESSAGES
+          INTERNAL_MIME_TYPES.UDAY_PROJECT.CONVERSATION_MESSAGES
             ? "project_conversation"
             : "project_knowledge";
         break;

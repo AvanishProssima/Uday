@@ -26,13 +26,13 @@ import {
 } from "@app/components/agent_builder/capabilities/mcp/utils/sheetUtils";
 import { AdditionalConfigurationSection } from "@app/components/agent_builder/capabilities/shared/AdditionalConfigurationSection";
 import { ChildAgentSection } from "@app/components/agent_builder/capabilities/shared/ChildAgentSection";
-import { DustAppSection } from "@app/components/agent_builder/capabilities/shared/DustAppSection";
 import { JsonSchemaSection } from "@app/components/agent_builder/capabilities/shared/JsonSchemaSection";
 import { NameSection } from "@app/components/agent_builder/capabilities/shared/NameSection";
 import { SecretSection } from "@app/components/agent_builder/capabilities/shared/SecretSection";
 import { TimeFrameSection } from "@app/components/agent_builder/capabilities/shared/TimeFrameSection";
 import type { SelectedTool } from "@app/components/agent_builder/capabilities/shared/types";
 import { TOP_MCP_SERVER_VIEWS } from "@app/components/agent_builder/capabilities/shared/types";
+import { UdayAppSection } from "@app/components/agent_builder/capabilities/shared/UdayAppSection";
 import type { ConfigurationPagePageId } from "@app/components/agent_builder/types";
 import {
   getDefaultMCPAction,
@@ -50,14 +50,14 @@ import { useSendNotification } from "@app/hooks/useNotification";
 import { getAvatar } from "@app/lib/actions/mcp_icons";
 import { getMCPServerRequirements } from "@app/lib/actions/mcp_internal_actions/input_configuration";
 import type { MCPServerViewType } from "@app/lib/api/mcp";
-import type { MultiPageSheetPage } from "@dust-tt/sparkle";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { MultiPageSheetPage } from "@uday-tt/sparkle";
 import {
   MultiPageSheet,
   MultiPageSheetContent,
   SearchInput,
   Spinner,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import React, {
   useCallback,
   useEffect,
@@ -482,8 +482,8 @@ export function MCPServerViewsSheet({
                   <TimeFrameSection actionType="search" />
                 )}
 
-                {requirements.requiresDustAppConfiguration && (
-                  <DustAppSection />
+                {requirements.requiresUdayAppConfiguration && (
+                  <UdayAppSection />
                 )}
 
                 {requirements.developerSecretSelection && (

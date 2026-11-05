@@ -10,7 +10,7 @@ import {
   cn,
   Markdown,
   Terminal,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 const SANDBOX_SECTION_TYPES = [

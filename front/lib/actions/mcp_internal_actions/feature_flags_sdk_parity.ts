@@ -1,5 +1,5 @@
 import type { WhitelistableFeature as FrontWhitelistableFeature } from "@app/types/shared/feature_flags";
-import type { WhitelistableFeature } from "@dust-tt/client";
+import type { WhitelistableFeature } from "@uday-tt/client";
 
 /**
  * Type-level tripwire (enforced by tsgo, no runtime behavior).
@@ -13,7 +13,7 @@ import type { WhitelistableFeature } from "@dust-tt/client";
  *
  * Lives here (not next to the flags in types/shared) because of the biome
  * boundary rule: only mcp_internal_actions/, api/actions/servers/, and the
- * public API surfaces may import from @dust-tt/client — this directory is
+ * public API surfaces may import from @uday-tt/client — this directory is
  * also where internal-server gating consumes WhitelistableFeature.
  *
  * Do not delete; adding a feature flag means adding it to BOTH lists.

@@ -2,7 +2,7 @@
 
 // import { AgentBrowseAction } from "@app/lib/models/assistant/actions/browse";
 // import { AgentConversationIncludeFileAction } from "@app/lib/models/assistant/actions/conversation/include_file";
-// import { AgentDustAppRunAction } from "@app/lib/models/assistant/actions/dust_app_run";
+// import { AgentUdayAppRunAction } from "@app/lib/models/assistant/actions/uday_app_run";
 // import { AgentMCPAction } from "@app/lib/models/assistant/actions/mcp";
 // import { AgentProcessAction } from "@app/lib/models/assistant/actions/process";
 // import { AgentReasoningAction } from "@app/lib/models/assistant/actions/reasoning";
@@ -24,7 +24,7 @@
 
 // type ActionModelType =
 //   | AgentRetrievalAction
-//   | AgentDustAppRunAction
+//   | AgentUdayAppRunAction
 //   | AgentTablesQueryAction
 //   | AgentProcessAction
 //   | AgentWebsearchAction
@@ -36,7 +36,7 @@
 
 // type ActionType =
 //   | "retrieval"
-//   | "dustAppRun"
+//   | "udayAppRun"
 //   | "tablesQuery"
 //   | "process"
 //   | "websearch"
@@ -60,7 +60,7 @@
 //   // Fetch from all action tables in parallel
 //   const [
 //     retrievalActions,
-//     dustAppRunActions,
+//     udayAppRunActions,
 //     tablesQueryActions,
 //     processActions,
 //     websearchActions,
@@ -76,7 +76,7 @@
 //         workspaceId,
 //       },
 //     }),
-//     AgentDustAppRunAction.findAll({
+//     AgentUdayAppRunAction.findAll({
 //       where: {
 //         agentMessageId: { [Op.in]: agentMessageIds },
 //         workspaceId,
@@ -153,11 +153,11 @@
 //     }
 //   });
 
-//   dustAppRunActions.forEach((action) => {
+//   udayAppRunActions.forEach((action) => {
 //     const agentActions = actionsByAgentMessageId.get(action.agentMessageId);
 //     if (agentActions) {
 //       agentActions.push({
-//         actionType: "dustAppRun",
+//         actionType: "udayAppRun",
 //         action,
 //         step: action.step,
 //         createdAt: action.createdAt,
@@ -314,12 +314,12 @@
 //         };
 //         break;
 //       }
-//       case "dustAppRun": {
-//         const dustAppRunAction = action as AgentDustAppRunAction;
+//       case "udayAppRun": {
+//         const udayAppRunAction = action as AgentUdayAppRunAction;
 //         functionCall = {
-//           id: dustAppRunAction.functionCallId || `call_${dustAppRunAction.id}`,
-//           name: dustAppRunAction.functionCallName || "run_dust_app",
-//           arguments: JSON.stringify(dustAppRunAction.params || {}),
+//           id: udayAppRunAction.functionCallId || `call_${udayAppRunAction.id}`,
+//           name: udayAppRunAction.functionCallName || "run_uday_app",
+//           arguments: JSON.stringify(udayAppRunAction.params || {}),
 //         };
 //         break;
 //       }

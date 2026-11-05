@@ -30,8 +30,8 @@ import type { AgentsUsageType } from "@app/types/data_source";
 import type { SpaceType } from "@app/types/space";
 import type { LightWorkspaceType, UserType } from "@app/types/user";
 import { ANONYMOUS_USER_IMAGE_URL } from "@app/types/user";
-import { Chip, cn, DataTable, EmptyCTA, Spinner } from "@dust-tt/sparkle";
 import type { CellContext, ColumnDef } from "@tanstack/react-table";
+import { Chip, cn, DataTable, EmptyCTA, Spinner } from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 type RowData = {

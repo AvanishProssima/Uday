@@ -11,7 +11,7 @@ import logger from "@app/logger/logger";
 // Langfuse is disabled — the common dev path. When Langfuse IS enabled it
 // lazily imports the OTel/Langfuse modules and starts the SDK; we fire that
 // off without blocking boot and log any failure.
-initializeOpenTelemetryInstrumentation({ serviceName: "dust-front" }).catch(
+initializeOpenTelemetryInstrumentation({ serviceName: "uday-front" }).catch(
   (err) =>
     logger.warn(
       { err },

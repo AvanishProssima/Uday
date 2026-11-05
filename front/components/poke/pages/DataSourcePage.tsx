@@ -25,6 +25,7 @@ import type {
 import type { DataSourceType } from "@app/types/data_source";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import type { WorkspaceType } from "@app/types/user";
+import { JsonViewer } from "@textea/json-viewer";
 import {
   Button,
   Chip,
@@ -39,8 +40,7 @@ import {
   Spinner,
   Table,
   Tooltip,
-} from "@dust-tt/sparkle";
-import { JsonViewer } from "@textea/json-viewer";
+} from "@uday-tt/sparkle";
 import capitalize from "lodash/capitalize";
 import { useEffect, useState } from "react";
 

@@ -7,6 +7,7 @@ import {
   SLASH_COMMAND_DEFAULT_LOADING_MESSAGE,
   SLASH_COMMAND_DROPDOWN_LIST_CLASS_NAME,
 } from "@app/components/editor/extensions/shared/slash_suggestion/slashSuggestionUtils";
+import type { SuggestionProps } from "@tiptap/suggestion";
 import {
   ArrowLeft,
   Button,
@@ -20,8 +21,7 @@ import {
   DropdownMenuTrigger,
   DropdownTooltipTrigger,
   Spinner,
-} from "@dust-tt/sparkle";
-import type { SuggestionProps } from "@tiptap/suggestion";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import {
   Fragment,

@@ -34,8 +34,8 @@ import { SandboxFunctionMCPActionFactory } from "@app/tests/utils/SandboxFunctio
 import { createPersistedSandboxFunctionInvocationTokenTestContext } from "@app/tests/utils/SandboxTokenFactory";
 import { UserFactory } from "@app/tests/utils/UserFactory";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import type { JSONSchema7 as JSONSchema } from "json-schema";
 import { assert, describe, expect, it, vi } from "vitest";
 
@@ -100,10 +100,10 @@ async function setupTest({
     jsonSchema: null,
     additionalConfiguration: {},
     mcpServerViewId: generateRandomModelSId(),
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     internalMCPServerId: null,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
     availability: "auto",
     permission: "never_ask",
     toolServerId: generateRandomModelSId(),
@@ -180,10 +180,10 @@ function createServerSideToolConfiguration(
     jsonSchema: null,
     additionalConfiguration: {},
     mcpServerViewId: generateRandomModelSId(),
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     internalMCPServerId: null,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
     availability: "manual",
     permission: "never_ask",
     toolServerId: generateRandomModelSId(),
@@ -303,7 +303,7 @@ describe("processToolResults", () => {
       );
     }
 
-    // Offloaded to DustFileSystem, so generatedFiles is empty.
+    // Offloaded to UdayFileSystem, so generatedFiles is empty.
     expect(generatedFiles).toHaveLength(0);
   });
 
@@ -340,7 +340,7 @@ describe("processToolResults", () => {
       );
     }
 
-    // Offloaded to DustFileSystem, so generatedFiles is empty.
+    // Offloaded to UdayFileSystem, so generatedFiles is empty.
     expect(generatedFiles).toHaveLength(0);
   });
 

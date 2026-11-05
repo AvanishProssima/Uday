@@ -35,14 +35,14 @@ interface WhyReason {
 
 interface ComparisonTableRow {
   name: string;
-  dust: string;
+  uday: string;
   ms: string;
   google: string;
   claude: string;
   perplexity: string;
 }
 
-interface DustProConfig {
+interface UdayProConfig {
   pros: string[];
   testimonials: HeroTestimonial[];
 }
@@ -72,7 +72,7 @@ export interface ChatGptEnterpriseConfig {
     title: string;
     rows: ComparisonTableRow[];
   };
-  dustDeepDive: DustProConfig;
+  udayDeepDive: UdayProConfig;
   cta: CTAConfig;
 }
 
@@ -88,22 +88,22 @@ export const chatGptEnterpriseConfig: ChatGptEnterpriseConfig = {
       </>
     ),
     subtitle:
-      "See why fast moving companies picked Dust to scale AI at their company.",
+      "See why fast moving companies picked Uday to scale AI at their company.",
     ctaButtonText: "See the Comparison",
-    ctaButtonLink: "#dust-deep-dive",
+    ctaButtonLink: "#uday-deep-dive",
     secondaryButtonText: "Talk to an Expert",
     secondaryButtonLink: "/home/contact",
     testimonials: [
       {
         quote:
-          "Dust is the most impactful software we've adopted since building Clay.",
+          "Uday is the most impactful software we've adopted since building Clay.",
         company: "Clay",
         author: "Everett Berry, Head of GTM Engineering",
         image: "/static/landing/chatgpt-enterprise/everett.png",
       },
       {
         quote:
-          "We use Dust to query our internal API documentation instantly. It's magic.",
+          "We use Uday to query our internal API documentation instantly. It's magic.",
         company: "Vanta",
         author: "Daniel Baralt, Head of AI Solutions",
         image: "/static/landing/chatgpt-enterprise/martin.png",
@@ -118,7 +118,7 @@ export const chatGptEnterpriseConfig: ChatGptEnterpriseConfig = {
     ],
   },
 
-  logoBarTitle: "2,000+ teams already building with Dust",
+  logoBarTitle: "2,000+ teams already building with Uday",
 
   whatIs: {
     title: "What is ChatGPT Enterprise?",
@@ -143,7 +143,7 @@ export const chatGptEnterpriseConfig: ChatGptEnterpriseConfig = {
         ],
       },
       {
-        title: "The Dust Approach",
+        title: "The Uday Approach",
         variant: "positive",
         items: [
           { text: "Shared AI agents acting as team infrastructure" },
@@ -182,7 +182,7 @@ export const chatGptEnterpriseConfig: ChatGptEnterpriseConfig = {
       {
         title: "Generic capabilities for all teams",
         description:
-          "Marketing, sales, engineering, and support need different tools. ChatGPT's general-purpose design doesn't optimize for your team's specific needs, Dust gives teams AI Domain experts trained on your companies data/work.",
+          "Marketing, sales, engineering, and support need different tools. ChatGPT's general-purpose design doesn't optimize for your team's specific needs, Uday gives teams AI Domain experts trained on your companies data/work.",
         iconColor: "blue",
       },
     ],
@@ -193,7 +193,7 @@ export const chatGptEnterpriseConfig: ChatGptEnterpriseConfig = {
     rows: [
       {
         name: "Starting price",
-        dust: "$29/user/month",
+        uday: "$29/user/month",
         ms: "$21/user/month",
         google: "$14/user/month",
         claude: "Custom",
@@ -201,7 +201,7 @@ export const chatGptEnterpriseConfig: ChatGptEnterpriseConfig = {
       },
       {
         name: "Best for",
-        dust: "Specialized agents + company data",
+        uday: "Specialized agents + company data",
         ms: "Microsoft ecosystem",
         google: "Google Workspace teams",
         claude: "Coding & long documents",
@@ -209,7 +209,7 @@ export const chatGptEnterpriseConfig: ChatGptEnterpriseConfig = {
       },
       {
         name: "Key differentiator",
-        dust: "Multi-model, 50+ integrations, workflow automation",
+        uday: "Multi-model, 50+ integrations, workflow automation",
         ms: "Native Office/Teams integration",
         google: "1M token context, Google app integration",
         claude: "Superior coding, 1M token context",
@@ -218,7 +218,7 @@ export const chatGptEnterpriseConfig: ChatGptEnterpriseConfig = {
     ],
   },
 
-  dustDeepDive: {
+  udayDeepDive: {
     pros: [
       "Model-agnostic prevents vendor lock-in (GPT-5, Sonnet 4.6, Gemini)",
       "Build domain expert AI agents in minutes without an engineer",
@@ -230,14 +230,14 @@ export const chatGptEnterpriseConfig: ChatGptEnterpriseConfig = {
     testimonials: [
       {
         quote:
-          "Dust is the most impactful software we've adopted since building Clay.",
+          "Uday is the most impactful software we've adopted since building Clay.",
         company: "Clay",
         author: "Everett Berry, Head of GTM Engineering",
         image: "/static/landing/chatgpt-enterprise/everett.png",
       },
       {
         quote:
-          "We use Dust to query our internal API documentation instantly. It's magic.",
+          "We use Uday to query our internal API documentation instantly. It's magic.",
         company: "Vanta",
         author: "Daniel Baralt, Head of AI Solutions",
         image: "/static/landing/chatgpt-enterprise/martin.png",
@@ -255,7 +255,7 @@ export const chatGptEnterpriseConfig: ChatGptEnterpriseConfig = {
   cta: {
     title: "Want AI that actually knows your company?",
     subtitle:
-      "Join fast-moving builders like Clay, Vanta, and WhatNot who have already scaled their impact with Dust's connected AI agents.",
+      "Join fast-moving builders like Clay, Vanta, and WhatNot who have already scaled their impact with Uday's connected AI agents.",
     buttonText: "Schedule a Demo",
     buttonLink: "/home/contact",
   },

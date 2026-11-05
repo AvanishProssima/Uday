@@ -25,6 +25,7 @@ import {
 } from "@app/types/sandbox/env_var";
 import { isComputerFeatureEnabled } from "@app/types/shared/feature_flags";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Button,
   Chip,
@@ -49,8 +50,7 @@ import {
   Spinner,
   TextArea,
   Trash01,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 import { useController, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";

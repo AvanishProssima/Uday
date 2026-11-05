@@ -3,8 +3,8 @@
 Reviewer thread: PR #66 `README.md:474` [Spec P1] — "Do not mark collection
 migration N/A without inventorying the source Qdrant".
 
-Method: the two stopped containers (`dust-qdrant_primary-1`,
-`dust-qdrant_secondary-1`, image `qdrant/qdrant:v1.18.3`, volumes intact since
+Method: the two stopped containers (`uday-qdrant_primary-1`,
+`uday-qdrant_secondary-1`, image `qdrant/qdrant:v1.18.3`, volumes intact since
 they were stopped 2026-08-11) were started, queried over REST on
 `localhost:6333`, then stopped again (host state restored). Raw outputs below
 are unabridged command results.

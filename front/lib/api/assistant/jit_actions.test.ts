@@ -418,7 +418,7 @@ describe("getJITServers", () => {
       await DataSourceViewFactory.fromConnector(
         workspace,
         conversationsSpace,
-        "dust_project",
+        "uday_project",
         auth.user()
       );
 
@@ -1143,7 +1143,7 @@ describe("getJITServers", () => {
         expect(server.timeFrame).toBeNull();
         expect(server.jsonSchema).toBeNull();
         expect(server.secretName).toBeNull();
-        expect(server.dustAppConfiguration).toBeNull();
+        expect(server.udayAppConfiguration).toBeNull();
       }
     });
 

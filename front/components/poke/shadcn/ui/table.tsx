@@ -5,7 +5,7 @@ import {
   ClipboardCheck,
   Label,
   LinkWrapper,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import * as React from "react";
 
 const Table = React.forwardRef<

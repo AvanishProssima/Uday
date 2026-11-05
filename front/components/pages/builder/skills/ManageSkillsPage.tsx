@@ -21,7 +21,7 @@ import {
   useWorkspace,
 } from "@app/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "@app/lib/product";
-import { isDustProvidedSkill, SKILL_ICON } from "@app/lib/skill";
+import { isUdayProvidedSkill, SKILL_ICON } from "@app/lib/skill";
 import { useWorkspacePermissions } from "@app/lib/swr/permissions";
 import {
   useSkillsWithRelations,
@@ -34,6 +34,7 @@ import type {
   SkillWithoutInstructionsAndToolsWithRelationsType,
 } from "@app/types/assistant/skill_configuration";
 import { isEmptyString } from "@app/types/shared/utils/general";
+import type { RowSelectionState } from "@tanstack/react-table";
 import {
   Button,
   DropdownMenu,
@@ -49,8 +50,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "@dust-tt/sparkle";
-import type { RowSelectionState } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const SKILL_MANAGER_TABS = [
@@ -189,14 +189,14 @@ export function ManageSkillsPage() {
             // skills: exactly the ones agents can activate on their own.
             hasSkillPublicationGovernance
               ? s.availability === "users_and_agents"
-              : s.availability === "users_and_agents" || isDustProvidedSkill(s)
+              : s.availability === "users_and_agents" || isUdayProvidedSkill(s)
           )
           .sort((a, b) => {
-            // Display Dust-managed skills first.
-            const aIsDustProvided = isDustProvidedSkill(a);
-            const bIsDustProvided = isDustProvidedSkill(b);
-            if (aIsDustProvided !== bIsDustProvided) {
-              return aIsDustProvided ? -1 : 1;
+            // Display Uday-managed skills first.
+            const aIsUdayProvided = isUdayProvidedSkill(a);
+            const bIsUdayProvided = isUdayProvidedSkill(b);
+            if (aIsUdayProvided !== bIsUdayProvided) {
+              return aIsUdayProvided ? -1 : 1;
             }
             // Fallback to a name sort.
             return a.name.localeCompare(b.name);

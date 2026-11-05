@@ -9,7 +9,7 @@ import { z } from "zod";
 const CONTEXT_SIZE = 256_000;
 // Capability metadata only (not sent to the API — Mistral uses its own
 // default). Mistral publishes no separate output cap, so the ceiling is the
-// context window; the Dust layer applies the 2048 product value.
+// context window; the Uday layer applies the 2048 product value.
 const MAX_OUTPUT_TOKENS = CONTEXT_SIZE;
 const DEFAULT_REASONING_EFFORT = "none";
 
@@ -40,7 +40,7 @@ export function WithMistralMedium35Config<
     static readonly configSchema = configSchema;
 
     static readonly contextSize = CONTEXT_SIZE;
-    // Typed as `number` (not the literal) so the Dust layer can cap it.
+    // Typed as `number` (not the literal) so the Uday layer can cap it.
     static readonly maxOutputTokens: number = MAX_OUTPUT_TOKENS;
   }
 

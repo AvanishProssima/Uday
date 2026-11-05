@@ -8,7 +8,7 @@ import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 export const ZAiGlmFiveDotThreeFlashGlobalZaiStreamSetup: StreamSetup = {
   createInstance: () =>
     new ZAiGlmFiveDotThreeFlashGlobalZaiStream({
-      ZAI_API_KEY: process.env.DUST_MANAGED_ZAI_API_KEY ?? "",
+      ZAI_API_KEY: process.env.UDAY_MANAGED_ZAI_API_KEY ?? "",
     }),
   tests: {
     "simple/no-tools/t-default/r-default": null,

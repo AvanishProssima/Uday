@@ -21,7 +21,7 @@ import {
   SheetTitle,
   Tabs,
   TabsContent,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useVirtuosoMethods } from "@virtuoso.dev/message-list";
 import { useMemo, useState } from "react";
 

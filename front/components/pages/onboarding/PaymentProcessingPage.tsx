@@ -3,7 +3,7 @@ import { useAppRouter, useSearchParam } from "@app/lib/platform";
 import { useAuthContext, useCheckoutStatus } from "@app/lib/swr/workspaces";
 import { getConversationRoute } from "@app/lib/utils/router";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
-import { BarHeader, Button, Page, Spinner } from "@dust-tt/sparkle";
+import { BarHeader, Button, Page, Spinner } from "@uday-tt/sparkle";
 import { useEffect, useRef, useState } from "react";
 
 const MAX_CHECKOUT_POLL_ATTEMPTS = 15;

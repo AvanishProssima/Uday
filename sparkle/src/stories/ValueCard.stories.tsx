@@ -86,17 +86,17 @@ export const Composable: Story = {
           <Avatar
             size="sm"
             name="John Doe"
-            visual="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+            visual="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
           />
           <Avatar
             size="sm"
             name="Jane Smith"
-            visual="https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg"
+            visual="https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg"
           />
           <Avatar
             size="sm"
             name="Bob Johnson"
-            visual="https://dust.tt/static/droidavatar/Droid_Red_3.jpg"
+            visual="https://uday.prossimatech.com/static/droidavatar/Droid_Red_3.jpg"
           />
         </div>
       </ComposableCard.Footer>

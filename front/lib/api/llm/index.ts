@@ -9,8 +9,8 @@ import {
 import type { LLMParameters } from "@app/lib/api/llm/types/options";
 import { config as multiRegionsConfig } from "@app/lib/api/regions/config";
 import type { Authenticator } from "@app/lib/auth";
-import type { DustBatchEndpointConstructor } from "@app/lib/llms/batch/dust_batch_endpoint";
-import type { DustStreamEndpointConstructor } from "@app/lib/llms/stream/dust_stream_endpoint";
+import type { UdayBatchEndpointConstructor } from "@app/lib/llms/batch/uday_batch_endpoint";
+import type { UdayStreamEndpointConstructor } from "@app/lib/llms/stream/uday_stream_endpoint";
 import type {
   EndpointConfig,
   ValueFilter,
@@ -37,7 +37,7 @@ import compact from "lodash/compact";
 
 // EAP (Early Access Program) models are served through a dedicated Anthropic
 // workspace key (ANTHROPIC_EAP_API_KEY) rather than the workspace's
-// Dust-managed / BYOK credentials.
+// Uday-managed / BYOK credentials.
 //
 // Invariant: the env key must be set before any model opts into `useEapKey`
 // (see deploy plan). We throw rather than degrade to "unsupported" so the
@@ -56,14 +56,14 @@ function withEapAnthropicKey(
 }
 
 function getRegionFilter(auth: Authenticator): ValueFilter<Region> | undefined {
-  const dustRegion = multiRegionsConfig.getCurrentRegion();
+  const udayRegion = multiRegionsConfig.getCurrentRegion();
 
   const regionalModelsOnly = auth.getNonNullableWorkspace().regionalModelsOnly;
   // The regional-models endpoint restriction exists for the EU deployment
   // (regionalModelsOnly workspaces served by EUROPE-registry endpoints only).
   // Every other region — the AWS single-region deployment included — is
   // unrestricted, exactly as us-central1 always was.
-  if (dustRegion !== "europe-west1" || !regionalModelsOnly) {
+  if (udayRegion !== "europe-west1" || !regionalModelsOnly) {
     return undefined;
   }
 
@@ -168,8 +168,8 @@ export function legacyModelIdToModel(modelId: string): Model | null {
 
 export function getStreamLLM(
   auth: Authenticator,
-  llmParameters: LLMParameters<DustStreamEndpointConstructor>
-): LLM<DustStreamEndpointConstructor> | null {
+  llmParameters: LLMParameters<UdayStreamEndpointConstructor>
+): LLM<UdayStreamEndpointConstructor> | null {
   const endpoint = llmParameters.modelInfo.endpoint;
 
   // The noop model needs a dedicated transition to preserve its static-response
@@ -192,7 +192,7 @@ export function getStreamLLM(
 
 export async function getBatchLLM(
   auth: Authenticator,
-  llmParameters: LLMParameters<DustBatchEndpointConstructor>
+  llmParameters: LLMParameters<UdayBatchEndpointConstructor>
 ): Promise<LLM | null> {
   const endpoint = llmParameters.modelInfo.endpoint;
 

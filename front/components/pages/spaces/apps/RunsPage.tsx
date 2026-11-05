@@ -9,7 +9,7 @@ import { useApp, useRuns } from "@app/lib/swr/apps";
 import { useWorkspacePermissions } from "@app/lib/swr/permissions";
 import { classNames, timeAgoFrom } from "@app/lib/utils";
 import type { RunRunType, RunStatus } from "@app/types/run";
-import { Button, Spinner } from "@dust-tt/sparkle";
+import { Button, Spinner } from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 
 const TABS = [
@@ -35,7 +35,7 @@ export function RunsPage() {
   const owner = useWorkspace();
   const { hasPermission } = useWorkspacePermissions();
 
-  const readOnly = !hasPermission("admin", "dust_app");
+  const readOnly = !hasPermission("admin", "uday_app");
 
   const { app, isAppLoading, isAppError } = useApp({
     workspaceId: owner.sId,

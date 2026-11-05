@@ -1,7 +1,7 @@
 // biome-ignore-all lint/plugin/noNextImports: Next.js-specific file
 import { P } from "@marketing/components/home/ContentComponents";
 import { LandingEmailSignup } from "@marketing/components/home/content/Landing/LandingEmailSignup";
-import { ChevronLeft, ChevronRight, cn, Users01 } from "@dust-tt/sparkle";
+import { ChevronLeft, ChevronRight, cn, Users01 } from "@uday-tt/sparkle";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";

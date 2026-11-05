@@ -34,8 +34,8 @@ import type {
   DataSourceConfig,
 } from "@connectors/types";
 import { isBigQueryWithLocationCredentials } from "@connectors/types";
-import type { ConnectorProvider, Result } from "@dust-tt/client";
-import { assertNever, Err, Ok } from "@dust-tt/client";
+import type { ConnectorProvider, Result } from "@uday-tt/client";
+import { assertNever, Err, Ok } from "@uday-tt/client";
 
 const logger = mainLogger.child({
   connector: "bigquery",

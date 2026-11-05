@@ -76,7 +76,7 @@ routing that served R1 (a different model) from us-west-2.
   region** — a region change cannot recover them. Only `mistral-large-latest`
   exists elsewhere (us-west-2 has the older `2402` build, not the alias's
   `2407`), which is not worth a region move.
-- **Native fallback already covers the gaps.** Dust's "Bedrock-default,
+- **Native fallback already covers the gaps.** Uday's "Bedrock-default,
   native-fallback" routing serves a model from its native endpoint when no
   LiteLLM alias is active for it. So the 5 Bedrock-absent models continue to
   work via their native APIs; no functionality is lost.
@@ -96,7 +96,7 @@ routing that served R1 (a different model) from us-west-2.
   Bedrock-served; their Bedrock attribution / consolidated-billing benefit is
   absent until Bedrock ships them in-region.
 - **Coupling — required follow-up (code ticket):** the 5 native-only models
-  still have registered Dust-side LiteLLM endpoint classes + tests in `front/`
+  still have registered Uday-side LiteLLM endpoint classes + tests in `front/`
   (added before this gate resolved). They MUST be de-registered at the 3
   completeness-checked registration sites
   (`lib/model_constructors/stream/index.ts`, `lib/llms/stream/index.ts`,

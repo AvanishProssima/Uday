@@ -8,7 +8,7 @@ import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 export const OpenAIGptFiveEuropeOpenAIResponsesStreamSetup: StreamSetup = {
   createInstance: () =>
     new OpenAIGptFiveEuropeOpenAIResponsesStream({
-      OPENAI_API_KEY: process.env.DUST_MANAGED_OPENAI_API_KEY ?? "",
+      OPENAI_API_KEY: process.env.UDAY_MANAGED_OPENAI_API_KEY ?? "",
     }),
   // `null` runs the case with its default checkers; a checker array overrides
   // them. Every case always runs.

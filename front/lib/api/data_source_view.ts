@@ -10,7 +10,7 @@ import type {
 } from "@app/lib/api/pagination";
 import { SortingParamsCodec } from "@app/lib/api/pagination";
 import type { Authenticator } from "@app/lib/auth";
-import type { DustError } from "@app/lib/error";
+import type { UdayError } from "@app/lib/error";
 import { DataSourceViewResource } from "@app/lib/resources/data_source_view_resource";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
 import logger from "@app/logger/logger";
@@ -94,7 +94,7 @@ function makeCoreDataSourceViewFilter(
   dataSourceView: DataSourceViewResource | DataSourceViewType
 ): CoreAPIDatasourceViewFilter {
   return {
-    data_source_id: dataSourceView.dataSource.dustAPIDataSourceId,
+    data_source_id: dataSourceView.dataSource.udayAPIDataSourceId,
     view_filter: dataSourceView.parentsIn ?? [],
   };
 }
@@ -293,14 +293,14 @@ export async function handlePatchDataSourceView(
 ): Promise<
   Result<
     DataSourceViewResource,
-    Omit<DustError, "code"> & {
+    Omit<UdayError, "code"> & {
       code: "unauthorized" | "internal_error";
     }
   >
 > {
   if (!dataSourceView.canAdministrate(auth)) {
     return new Err({
-      name: "dust_error",
+      name: "uday_error",
       code: "unauthorized",
       message: "Only admins can update data source views.",
     });
@@ -324,7 +324,7 @@ export async function handlePatchDataSourceView(
 
   if (updateResultRes.isErr()) {
     return new Err({
-      name: "dust_error",
+      name: "uday_error",
       code: "internal_error",
       message: updateResultRes.error.message,
     });

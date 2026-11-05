@@ -11,7 +11,7 @@ import { PageMetadata } from "@marketing/components/home/PageMetadata";
 import { HomeTrustedMarqueeCompact } from "@marketing/components/home/content/Product/HomeTrustedSection";
 import { TRACKING_AREAS, withTracking } from "@marketing/lib/tracking";
 import { cn } from "@marketing/components/poke/shadcn/lib/utils";
-import { ArrowRight, LegacyButton as Button, Icon } from "@dust-tt/sparkle";
+import { ArrowRight, LegacyButton as Button, Icon } from "@uday-tt/sparkle";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import type { ReactElement, ReactNode } from "react";
@@ -21,7 +21,7 @@ export async function getStaticProps() {
     props: {
       shape: 0,
       gtmTrackingId: process.env.NEXT_PUBLIC_GTM_TRACKING_ID ?? null,
-      // Standalone "blank" landing: only the centered Dust logo at the top,
+      // Standalone "blank" landing: only the centered Uday logo at the top,
       // no site navigation or footer (same as the ebook landing pages).
       hideNavigation: true,
     },
@@ -29,9 +29,9 @@ export async function getStaticProps() {
 }
 
 const TALK_TO_SECURITY_HREF = "/home/contact";
-const TRUST_PAGE_HREF = "https://dust.tt/security";
+const TRUST_PAGE_HREF = "https://uday.prossimatech.com/security";
 const WEBINAR_HREF =
-  "https://watch.getcontrast.io/register/dust-dust-security-webinar-the-ai-security-gap?utm_source=landing-security";
+  "https://watch.getcontrast.io/register/uday-uday-security-webinar-the-ai-security-gap?utm_source=landing-security";
 
 const CONTAINER = "mx-auto w-full max-w-[1180px] px-6";
 const H2_CLASSES =
@@ -228,8 +228,8 @@ export default function LandingSecurity() {
   return (
     <>
       <PageMetadata
-        title="Dust for Security: Stay in control of the agentic enterprise"
-        description="AI agents are already inside your organization. Dust gives security teams real attribution, hard knowledge boundaries, admin-owned controls, and an architecture that breaks the Lethal Trifecta apart by design."
+        title="Uday for Security: Stay in control of the agentic enterprise"
+        description="AI agents are already inside your organization. Uday gives security teams real attribution, hard knowledge boundaries, admin-owned controls, and an architecture that breaks the Lethal Trifecta apart by design."
         pathname={router.asPath}
       />
       <HomeRevealStyles />
@@ -247,7 +247,7 @@ export default function LandingSecurity() {
           >
             <div className="flex w-full flex-col gap-7 lg:w-[55%]">
               <HomeReveal>
-                <HomeEyebrow label="Dust for Security" />
+                <HomeEyebrow label="Uday for Security" />
               </HomeReveal>
               <HomeReveal delay={80}>
                 <h1 className="m-0 text-balance font-semibold leading-[1.04] tracking-[-0.035em] text-foreground text-[clamp(2.25rem,6vw,4.25rem)]">
@@ -259,7 +259,7 @@ export default function LandingSecurity() {
                   size="md"
                   className="max-w-[480px] leading-[1.6] text-muted-foreground"
                 >
-                  AI agents are already inside your organization. Dust gives
+                  AI agents are already inside your organization. Uday gives
                   security teams the levers to pull, and the evidence to show an
                   auditor.
                 </P>
@@ -380,7 +380,7 @@ export default function LandingSecurity() {
                   className="max-w-[760px] leading-[1.6] text-muted-foreground"
                 >
                   A handful of concerns drive every AI security conversation.
-                  Each has a concrete answer in how Dust is built.
+                  Each has a concrete answer in how Uday is built.
                 </P>
               </HomeReveal>
             </div>
@@ -455,7 +455,7 @@ export default function LandingSecurity() {
               <HomeReveal delay={220}>
                 <P size="sm" className="max-w-[520px] leading-[1.6]">
                   <span className="font-semibold text-foreground">
-                    Dust is different.
+                    Uday is different.
                   </span>{" "}
                   <span className="text-muted-foreground">
                     Our logs go beyond observability into real monitoring: the
@@ -519,7 +519,7 @@ export default function LandingSecurity() {
                   className="max-w-[520px] leading-[1.6] text-muted-foreground"
                 >
                   IP, client names, deals in flight, PII. One mishandled record
-                  can become a regulatory filing or a headline. Dust enforces
+                  can become a regulatory filing or a headline. Uday enforces
                   boundaries, not policies on paper.
                 </P>
               </HomeReveal>
@@ -574,7 +574,7 @@ export default function LandingSecurity() {
               <div className="flex w-full flex-col gap-5 lg:w-1/2">
                 <HomeReveal delay={120}>
                   <p className="m-0 text-sm font-semibold text-foreground">
-                    With Dust, administrators decide:
+                    With Uday, administrators decide:
                   </p>
                 </HomeReveal>
                 <DotList
@@ -654,7 +654,7 @@ export default function LandingSecurity() {
                 size="sm"
                 className="max-w-[760px] leading-[1.6] text-muted-foreground"
               >
-                Dust pulls the three circles apart by design, with{" "}
+                Uday pulls the three circles apart by design, with{" "}
                 <span className="font-semibold text-foreground">
                   Structured Output
                 </span>{" "}
@@ -755,7 +755,7 @@ export default function LandingSecurity() {
               >
                 <img
                   src="/static/landing/security/ai-security-gap-webinar.svg"
-                  alt="The AI Security Gap — Dust & Contrast online event"
+                  alt="The AI Security Gap — Uday & Contrast online event"
                   className="h-auto w-full"
                 />
               </a>
@@ -826,7 +826,7 @@ export default function LandingSecurity() {
                 className="group inline-flex items-center gap-2 text-sm uppercase tracking-[0.1em] text-white/80 transition-colors hover:text-white"
               >
                 <span className="block h-px w-6 bg-white/40 transition-all duration-200 group-hover:w-10 group-hover:bg-white" />
-                dust.tt/security
+                uday.prossimatech.com/security
                 <span aria-hidden="true">→</span>
               </a>
             </HomeReveal>

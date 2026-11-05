@@ -9,8 +9,8 @@ import { fromError } from "zod-validation-error";
 export const importAppPlugin = createPlugin({
   manifest: {
     id: "import-app",
-    name: "Import dust-app",
-    description: "Import a dust-app",
+    name: "Import uday-app",
+    description: "Import a uday-app",
     resourceTypes: ["spaces"],
     args: {
       file: {

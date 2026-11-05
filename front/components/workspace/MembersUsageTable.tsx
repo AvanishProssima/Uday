@@ -34,6 +34,13 @@ import {
   toBaseSeatType,
 } from "@app/types/memberships";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
+import type {
+  CellContext,
+  ColumnDef,
+  PaginationState,
+  RowSelectionState,
+  SortingState,
+} from "@tanstack/react-table";
 import {
   Clock,
   createSelectionColumn,
@@ -43,14 +50,7 @@ import {
   type MenuItem,
   Spinner,
   Tooltip,
-} from "@dust-tt/sparkle";
-import type {
-  CellContext,
-  ColumnDef,
-  PaginationState,
-  RowSelectionState,
-  SortingState,
-} from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 const EMPTY_USER_MODEL_TIER_SELECTION_BY_USER_ID: Record<

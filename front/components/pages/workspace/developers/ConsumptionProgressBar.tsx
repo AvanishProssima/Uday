@@ -1,4 +1,4 @@
-import { cn, Page } from "@dust-tt/sparkle";
+import { cn, Page } from "@uday-tt/sparkle";
 
 interface ConsumptionProgressBarProps {
   consumed: number;

@@ -37,10 +37,10 @@ export default function Contact() {
 
   const partnerNotice = (
     <span className="mt-3 block">
-      If you're looking to sell implementation services based on Dust or partner
+      If you're looking to sell implementation services based on Uday or partner
       with us, please contact us{" "}
       <Link
-        href="https://dust.tt/home/partner"
+        href="https://uday.prossimatech.com/home/partner"
         className="underline underline-offset-2"
       >
         here
@@ -51,7 +51,7 @@ export default function Contact() {
 
   const subtitle = companyName ? (
     <>
-      We're excited to show you how Dust can help <strong>{companyName}</strong>
+      We're excited to show you how Uday can help <strong>{companyName}</strong>
       . To prepare for our demo call, please share a bit about yourself and the
       challenges you're hoping to address.
       {partnerNotice}
@@ -59,7 +59,7 @@ export default function Contact() {
   ) : (
     <>
       To prepare for our demo call, please share a bit about yourself and the
-      challenges you're hoping to address with Dust.
+      challenges you're hoping to address with Uday.
       {partnerNotice}
     </>
   );
@@ -67,13 +67,13 @@ export default function Contact() {
   return (
     <>
       <PageMetadata
-        title="Contact Dust: Schedule a Demo for AI Agents"
-        description="Get in touch with the Dust team. Schedule a demo call to learn how AI agents can help address your team's challenges and improve productivity."
+        title="Contact Uday: Schedule a Demo for AI Agents"
+        description="Get in touch with the Uday team. Schedule a demo call to learn how AI agents can help address your team's challenges and improve productivity."
         pathname={router.asPath}
       />
       <div className="flex w-full flex-col justify-center gap-12 pb-24">
         <HeaderContentBlock
-          title="Contact Dust"
+          title="Contact Uday"
           hasCTA={false}
           subtitle={subtitle}
         />

@@ -67,10 +67,10 @@ export async function getSchedulesManagementServer(
     timeFrame: null,
     jsonSchema: null,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
     additionalConfiguration: {},
     mcpServerViewId: schedulesManagementViewJSON.sId,
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     internalMCPServerId: schedulesManagementView.mcpServerId,
   };
 }

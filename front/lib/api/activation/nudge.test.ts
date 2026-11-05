@@ -45,7 +45,7 @@ async function createPodActivationTrigger(
   });
 
   const trigger = await TriggerFactory.webhook(auth, {
-    agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+    agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
     status: options.status ?? "enabled",
     spaceId: pod.id,
     webhookSourceViewId: podView.id,
@@ -186,7 +186,7 @@ describe("isEligibleForNudge", () => {
 
     // The user replied in the conversation created by the trigger firing.
     const conversation = await ConversationFactory.create(refreshedAuth, {
-      agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+      agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
       spaceId: globalSpace.id,
       messagesCreatedAt: [new Date(Date.now() - 4 * DAY_MS)],
     });

@@ -1,5 +1,5 @@
 import type { ConversationDotStatus } from "@app/lib/utils/conversation_dot_status";
-import { cn } from "@dust-tt/sparkle";
+import { cn } from "@uday-tt/sparkle";
 
 /**
  * Same colors as Sparkle `NavigationListItem` status dots (sidebar conversation rows).

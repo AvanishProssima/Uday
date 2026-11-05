@@ -69,7 +69,7 @@ vi.mock("@app/types/oauth/lib", () => ({
   getOverridablePersonalAuthInputs: () => null,
 }));
 
-vi.mock("@dust-tt/sparkle", () => ({
+vi.mock("@uday-tt/sparkle", () => ({
   ActionCardBlock: ({
     title,
     description,

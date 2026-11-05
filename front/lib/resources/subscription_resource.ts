@@ -2,7 +2,7 @@ import { sendProactiveTrialCancelledEmail } from "@app/lib/api/email";
 import { getOrCreateWorkOSOrganization } from "@app/lib/api/workos/organization";
 import { getWorkspaceInfos } from "@app/lib/api/workspace";
 import type { Authenticator } from "@app/lib/auth";
-import type { DustError } from "@app/lib/error";
+import type { UdayError } from "@app/lib/error";
 import { scheduleMetronomeContractEnd } from "@app/lib/metronome/client";
 import {
   ensureMetronomeCustomerForWorkspace,
@@ -232,7 +232,7 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
     plan: PlanModel;
     metronomeContractId: string;
     now: Date;
-  }): Promise<Result<void, DustError>> {
+  }): Promise<Result<void, UdayError>> {
     return withTransaction(async (t) => {
       const activeSubscription =
         await SubscriptionResource.fetchActiveByWorkspaceModelId(
@@ -791,13 +791,13 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
   /**
    * Get workspace ids with an active subscription matching ANY non-free poke
    * plan-type bucket (enterprise, legacy_enterprise, legacy_pro, business,
-   * friends_and_family, dust).
+   * friends_and_family, uday).
    *
    * Used to implement the "free" plan-type filter on the poke workspaces
    * list as an exclude-list: a workspace counts as "free" if it has no
    * active subscription at all, or one that isn't in one of the other
    * buckets — there's no plan-code pattern to match "free" directly. This
-   * set is expected to stay in the low thousands (paying + legacy + F&F/dust
+   * set is expected to stay in the low thousands (paying + legacy + F&F/uday
    * tenants) even as the free-tier population grows into the hundreds of
    * thousands, since it excludes free plans entirely.
    */
@@ -1092,7 +1092,7 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
   ) {
     const owner = auth.getNonNullableWorkspace();
 
-    if (!auth.isDustSuperUser()) {
+    if (!auth.isUdaySuperUser()) {
       throw new Error("Cannot upgrade workspace to plan: not allowed.");
     }
 
@@ -1161,7 +1161,7 @@ export class SubscriptionResource extends BaseResource<SubscriptionModel> {
   }) {
     const owner = auth.getNonNullableWorkspace();
 
-    if (!auth.isDustSuperUser()) {
+    if (!auth.isUdaySuperUser()) {
       throw new Error("Cannot upgrade workspace to plan: not allowed.");
     }
 

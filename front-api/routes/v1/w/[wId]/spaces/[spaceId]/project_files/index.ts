@@ -1,5 +1,5 @@
-import { DustFileSystem } from "@app/lib/api/file_system/dust_file_system";
 import { SCOPED_PREFIX_POD } from "@app/lib/api/file_system/types";
+import { UdayFileSystem } from "@app/lib/api/file_system/uday_file_system";
 import { enrichListWithFileResourceIds } from "@app/lib/api/files/file_system_ops";
 import { SpaceResource } from "@app/lib/resources/space_resource";
 import { concurrentExecutor } from "@app/lib/utils/async_utils";
@@ -70,7 +70,7 @@ app.get(
         ? updatedSinceMs
         : null;
 
-    const fsResult = await DustFileSystem.forPod(auth, space);
+    const fsResult = await UdayFileSystem.forPod(auth, space);
     if (fsResult.isErr()) {
       return apiError(ctx, {
         status_code: 500,
@@ -80,9 +80,9 @@ app.get(
         },
       });
     }
-    const dustFs = fsResult.value;
+    const udayFs = fsResult.value;
 
-    const listResult = await dustFs.list(`${SCOPED_PREFIX_POD}${space.sId}`);
+    const listResult = await udayFs.list(`${SCOPED_PREFIX_POD}${space.sId}`);
     if (listResult.isErr()) {
       return apiError(ctx, {
         status_code: 500,
@@ -95,7 +95,7 @@ app.get(
 
     let entries = await enrichListWithFileResourceIds(
       auth,
-      dustFs,
+      udayFs,
       listResult.value
     );
 
@@ -109,7 +109,7 @@ app.get(
         if (entry.isDirectory) {
           return entry;
         }
-        const urlResult = await dustFs.getDownloadUrl(entry.path);
+        const urlResult = await udayFs.getDownloadUrl(entry.path);
         return {
           ...entry,
           signedDownloadUrl: urlResult.isOk() ? urlResult.value : null,

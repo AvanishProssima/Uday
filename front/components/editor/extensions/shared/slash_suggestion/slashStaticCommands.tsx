@@ -1,7 +1,7 @@
 import { INSERT_KNOWLEDGE_SLASH_COMMAND_ACTION } from "@app/components/editor/extensions/shared/SlashCommandCapabilitiesItems";
 import type { SlashCommand } from "@app/components/editor/extensions/shared/slash_suggestion/SlashCommandDropdown";
 import { getSlashCommandAvatarIcon } from "@app/components/editor/extensions/shared/slash_suggestion/slashCommandIcons";
-import { Attachment01 } from "@dust-tt/sparkle";
+import { Attachment01 } from "@uday-tt/sparkle";
 
 export function createAttachKnowledgeSlashCommand(): SlashCommand {
   return {

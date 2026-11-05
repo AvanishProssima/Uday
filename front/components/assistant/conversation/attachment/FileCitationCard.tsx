@@ -7,7 +7,7 @@ import {
   CitationTitle,
   Icon,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import { type ComponentType, isValidElement } from "react";
 

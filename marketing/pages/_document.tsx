@@ -55,10 +55,10 @@ class MyDocument extends Document {
                    process.env.NEXT_PUBLIC_COMMIT_HASH || ""
 }',
                  allowedTracingUrls: [
-                   "https://dust.tt",
-                   "https://eu.dust.tt",
-                   "https://front-edge.dust.tt",
-                   "https://eu.front-edge.dust.tt",
+                   "https://uday.prossimatech.com",
+                   "https://uday.prossimatech.com",
+                   "https://uday.prossimatech.com",
+                   "https://uday.prossimatech.com",
                  ],
                  traceSampleRate: 5,
                  traceContextInjection: 'sampled',

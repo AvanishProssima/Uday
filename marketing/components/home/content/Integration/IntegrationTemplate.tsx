@@ -36,7 +36,7 @@ function generateIntegrationSchema(integration: IntegrationPageConfig) {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: `${integration.name} Integration for Dust`,
+    name: `${integration.name} Integration for Uday`,
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     description:
@@ -101,7 +101,7 @@ export default function IntegrationTemplate({
   // Default CTA config
   const finalCTAConfig = {
     title: `Get started with ${integration.name}`,
-    subtitle: `Connect ${integration.name} to Dust and let AI agents handle your workflows.`,
+    subtitle: `Connect ${integration.name} to Uday and let AI agents handle your workflows.`,
     primaryCTA: {
       label: "Start free trial",
       href: "/api/workos/login?screenHint=sign-up",

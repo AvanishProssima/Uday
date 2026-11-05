@@ -4,7 +4,7 @@ import { PreferencesSection } from "@app/components/workspace/settings/Preferenc
 import { WorkspaceNameEditor } from "@app/components/workspace/settings/WorkspaceNameEditor";
 import { getPublishingRestrictionMessage } from "@app/lib/api/assistant/publishing_restrictions";
 import { useFeatureFlags, useWorkspace } from "@app/lib/auth/AuthContext";
-import { Building04, Page } from "@dust-tt/sparkle";
+import { Building04, Page } from "@uday-tt/sparkle";
 
 export function WorkspaceSettingsPage() {
   const owner = useWorkspace();

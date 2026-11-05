@@ -11,7 +11,7 @@ import { ChartContainer } from "@app/components/charts/ChartContainer";
 import { RoundedBarShape } from "@app/components/charts/ChartShapes";
 import { useSelectableSeries } from "@app/components/charts/useSelectableSeries";
 import { useAgentMcpConfigurations } from "@app/lib/swr/assistants";
-import { ButtonsSwitch, ButtonsSwitchList, cn } from "@dust-tt/sparkle";
+import { ButtonsSwitch, ButtonsSwitchList, cn } from "@uday-tt/sparkle";
 import { useCallback, useMemo, useState } from "react";
 import {
   Bar,

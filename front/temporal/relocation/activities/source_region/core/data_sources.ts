@@ -59,8 +59,8 @@ export async function retrieveDataSourceCoreIdsBatch({
   return {
     dataSourceCoreIds: dataSources.map((ds) => ({
       id: ds.id,
-      dustAPIDataSourceId: ds.dustAPIDataSourceId,
-      dustAPIProjectId: ds.dustAPIProjectId,
+      udayAPIDataSourceId: ds.udayAPIDataSourceId,
+      udayAPIProjectId: ds.udayAPIProjectId,
     })),
     hasMore: dataSources.length === BATCH_SIZE,
     lastId: dataSources[dataSources.length - 1].id,
@@ -84,8 +84,8 @@ export async function getCoreDataSource({
   const coreAPI = new CoreAPI(config.getCoreAPIConfig(), localLogger);
 
   const dataSourceRes = await coreAPI.getDataSource({
-    projectId: dataSourceCoreIds.dustAPIProjectId,
-    dataSourceId: dataSourceCoreIds.dustAPIDataSourceId,
+    projectId: dataSourceCoreIds.udayAPIProjectId,
+    dataSourceId: dataSourceCoreIds.udayAPIDataSourceId,
   });
 
   if (dataSourceRes.isErr()) {

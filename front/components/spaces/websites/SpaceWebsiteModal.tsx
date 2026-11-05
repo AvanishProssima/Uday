@@ -28,7 +28,7 @@ import {
   SheetHeader,
   SheetTitle,
   Trash01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useReducer, useState } from "react";
 
 const WEBSITE_CAT = "website";

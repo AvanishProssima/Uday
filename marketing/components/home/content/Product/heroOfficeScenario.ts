@@ -667,7 +667,7 @@ const onboardingScenario: Scenario = {
 };
 
 // ---------------------------------------------------------------------------
-// Scenario 4B: Knowledge — Org navigation (Kai, Clara, Tom, Nora + Dust)
+// Scenario 4B: Knowledge — Org navigation (Kai, Clara, Tom, Nora + Uday)
 // ---------------------------------------------------------------------------
 
 const orgNavScenario: Scenario = {
@@ -675,10 +675,10 @@ const orgNavScenario: Scenario = {
     {
       id: "a8",
       startRoom: "office-c",
-      label: "@Dust",
+      label: "@Uday",
       cardRole: "Agent · Knowledge",
       iconSvg: ICON_SPARKLE,
-      iconImage: "/static/landing/home/agent-dust.png",
+      iconImage: "/static/landing/home/agent-uday.png",
     },
   ],
   cast: [
@@ -691,7 +691,7 @@ const orgNavScenario: Scenario = {
     {
       type: "person",
       ref: "clara",
-      msg: "@{kai} — @Dust has full context on our {Slack} channels, {Notion} spaces, and {Gmail} threads. Best way to get up to speed fast.",
+      msg: "@{kai} — @Uday has full context on our {Slack} channels, {Notion} spaces, and {Gmail} threads. Best way to get up to speed fast.",
       holdMs: 5000,
       reactions: [
         { from: "kai", emoji: "👋", at: 3200 },
@@ -703,7 +703,7 @@ const orgNavScenario: Scenario = {
     {
       type: "person",
       ref: "kai",
-      msg: "@Dust I'm already in 40+ Slack channels. What should I actually be paying attention to?",
+      msg: "@Uday I'm already in 40+ Slack channels. What should I actually be paying attention to?",
       holdMs: 4400,
     },
     { type: "pause", ms: 300 },
@@ -753,7 +753,7 @@ const orgNavScenario: Scenario = {
     {
       type: "person",
       ref: "clara",
-      msg: "@{kai} this is why I stopped writing onboarding docs. @Dust just knows. 😄",
+      msg: "@{kai} this is why I stopped writing onboarding docs. @Uday just knows. 😄",
       holdMs: 4200,
       reactions: [
         { from: "kai", emoji: "😄", at: 2800 },

@@ -437,9 +437,9 @@ export async function submitAgentBuilderForm({
                   action.configuration.additionalConfiguration
                 )
               : {},
-          dustAppConfiguration: action.configuration.dustAppConfiguration,
+          udayAppConfiguration: action.configuration.udayAppConfiguration,
           secretName: action.configuration.secretName,
-          dustProject: action.configuration.dustProject,
+          udayProject: action.configuration.udayProject,
         };
       },
       { concurrency: 3 }

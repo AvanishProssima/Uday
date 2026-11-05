@@ -16,7 +16,7 @@ import {
   DropdownMenuTagList,
   DropdownMenuTrigger,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 type TableTagSelectorProps = {

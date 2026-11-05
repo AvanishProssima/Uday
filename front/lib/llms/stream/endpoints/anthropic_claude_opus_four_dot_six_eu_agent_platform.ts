@@ -1,8 +1,8 @@
-import { WithDustClaudeOpusFourDotSixConfig } from "@app/lib/llms/providers/anthropic/models/claude_opus_four_dot_six";
-import { defineDustStreamEndpoint } from "@app/lib/llms/stream/dust_stream_endpoint";
+import { WithUdayClaudeOpusFourDotSixConfig } from "@app/lib/llms/providers/anthropic/models/claude_opus_four_dot_six";
+import { defineUdayStreamEndpoint } from "@app/lib/llms/stream/uday_stream_endpoint";
 import { AnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_opus_four_dot_six_eu_agent_platform";
 
-export class DustAnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream extends WithDustClaudeOpusFourDotSixConfig(
+export class UdayAnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream extends WithUdayClaudeOpusFourDotSixConfig(
   AnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream
 ) {
   static readonly endpointFilter = {
@@ -15,6 +15,6 @@ export class DustAnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream extends 
   };
 }
 
-defineDustStreamEndpoint(
-  DustAnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream
+defineUdayStreamEndpoint(
+  UdayAnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream
 );

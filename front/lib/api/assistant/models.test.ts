@@ -126,7 +126,7 @@ describe("getWhitelistedProviders", () => {
   // worker's lifetime, so every later getWhitelistedProviders call would
   // also see the staged key.
   it("BYOK + no keys: platform-managed providers stay visible when their serving key is staged", async () => {
-    vi.stubEnv("DUST_MANAGED_LITELLM_API_KEY", "test-litellm-master-key");
+    vi.stubEnv("UDAY_MANAGED_LITELLM_API_KEY", "test-litellm-master-key");
     const workspace = await WorkspaceFactory.byok();
     mockCredentials([]);
     const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
@@ -134,7 +134,7 @@ describe("getWhitelistedProviders", () => {
     const providers = getWhitelistedProviders(auth);
     // bedrock AND deepseek ride the LiteLLM proxy master key in this
     // deployment (deepseek-chat is served by the litellm-hosted endpoint,
-    // not a direct DUST_MANAGED_DEEPSEEK_API_KEY).
+    // not a direct UDAY_MANAGED_DEEPSEEK_API_KEY).
     expect(providers).toEqual(new Set(["bedrock", "deepseek", "noop"]));
   });
 });

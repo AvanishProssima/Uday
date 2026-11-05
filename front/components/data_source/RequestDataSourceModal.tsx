@@ -20,7 +20,7 @@ import {
   SheetTitle,
   SheetTrigger,
   TextArea,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import capitalize from "lodash/capitalize";
 import { useEffect, useState } from "react";
 

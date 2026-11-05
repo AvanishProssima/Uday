@@ -1,4 +1,4 @@
-import { Icon, Spinner } from "@dust-tt/sparkle";
+import { Icon, Spinner } from "@uday-tt/sparkle";
 
 const LINE_ANIMATION_STYLE: React.CSSProperties = {
   transformOrigin: "top",

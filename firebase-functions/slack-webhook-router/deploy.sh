@@ -31,4 +31,4 @@ echo "🚀 Deploying slack-webhook-router to Firebase Functions..."
 firebase deploy
 
 echo "✅ Deployment complete!"
-echo "🌍 Function available at: https://us-central1-dust-infra.cloudfunctions.net/slackWebhookRouter"
+echo "🌍 Function available at: https://us-central1-uday-infra.cloudfunctions.net/slackWebhookRouter"

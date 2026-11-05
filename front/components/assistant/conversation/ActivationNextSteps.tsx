@@ -18,7 +18,7 @@ import {
   PopoverRoot,
   PopoverTrigger,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useContext, useState } from "react";
 
 interface ActivationNextStepsProps {

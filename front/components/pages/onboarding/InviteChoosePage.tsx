@@ -4,7 +4,7 @@ import { getRegionUrl } from "@app/lib/auth/RegionContext";
 import { useUser } from "@app/lib/swr/user";
 import { usePendingInvitations } from "@app/lib/swr/workspaces";
 import type { RegionType } from "@app/types/region";
-import { BarHeader, Button, cn, Icon, Page, Spinner } from "@dust-tt/sparkle";
+import { BarHeader, Button, cn, Icon, Page, Spinner } from "@uday-tt/sparkle";
 import { useCallback } from "react";
 
 export function InviteChoosePage() {

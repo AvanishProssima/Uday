@@ -8,6 +8,6 @@
 
 - [ ] MCP server instruction text describes "Uday" (workspace/conversation/pod/skill definitions); wire name unchanged
 - [ ] All injected "Sent via …" footers across Slack/Teams/Drive read "on Uday"
-- [ ] Tool/parameter descriptions and poke/file-target labels contain no user-readable "Dust"
+- [ ] Tool/parameter descriptions and poke/file-target labels contain no user-readable "Uday"
 - [ ] Relayed error strings (credits, caps, MCP auth, interruption, email agent suffix) say Uday
 - [ ] Existing tests asserting these strings updated and green; `tsgo --noEmit` + `biome ci` green

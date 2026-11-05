@@ -1,4 +1,4 @@
-import type { DustFileSystem } from "@app/lib/api/file_system";
+import type { UdayFileSystem } from "@app/lib/api/file_system";
 import { enrichListWithFileResourceIds } from "@app/lib/api/files/file_system_ops";
 import { parseProcessedFilename } from "@app/lib/api/files/mount_path";
 import type { Authenticator } from "@app/lib/auth";
@@ -28,10 +28,10 @@ function getDirAndFileName(path: string): { dir: string; fileName: string } {
 
 export async function formatFileListOutput(
   auth: Authenticator,
-  dustFs: DustFileSystem,
+  udayFs: UdayFileSystem,
   scopedPrefix: string
 ): Promise<Result<string, Error>> {
-  const listResult = await dustFs.list(scopedPrefix, {
+  const listResult = await udayFs.list(scopedPrefix, {
     includeProcessed: true,
   });
   if (listResult.isErr()) {
@@ -40,7 +40,7 @@ export async function formatFileListOutput(
 
   const entries = await enrichListWithFileResourceIds(
     auth,
-    dustFs,
+    udayFs,
     listResult.value
   );
 

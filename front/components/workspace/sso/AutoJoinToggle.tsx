@@ -16,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
   Page,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { Organization } from "@workos-inc/node";
 import { useState } from "react";
 

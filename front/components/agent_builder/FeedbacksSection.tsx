@@ -29,7 +29,7 @@ import {
   ThumbsDown,
   ThumbsUp,
   Timeline,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { memo, useEffect, useState } from "react";
 import { useInView } from "react-intersection-observer";
 

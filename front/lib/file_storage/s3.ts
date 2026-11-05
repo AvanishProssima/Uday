@@ -5,7 +5,7 @@
  * Manual smoke command (operator-run, with a real bucket + AWS creds):
  *
  *   STORAGE_BACKEND=s3 \
- *   DUST_TEST_STORAGE_BACKEND=s3 DUST_TEST_STORAGE_BUCKET=<test-bucket> \
+ *   UDAY_TEST_STORAGE_BACKEND=s3 UDAY_TEST_STORAGE_BUCKET=<test-bucket> \
  *   AWS_REGION=<region> AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... \
  *   npx vitest --run lib/file_storage/backend.test.ts
  *

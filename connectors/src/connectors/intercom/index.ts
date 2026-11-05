@@ -55,8 +55,8 @@ import {
   makeIntercomConversationScheduleId,
   makeIntercomHelpCenterScheduleId,
 } from "@connectors/types";
-import type { ConnectorProvider, Result } from "@dust-tt/client";
-import { Err, Ok } from "@dust-tt/client";
+import type { ConnectorProvider, Result } from "@uday-tt/client";
+import { Err, Ok } from "@uday-tt/client";
 
 const logger = mainLogger.child(
   {

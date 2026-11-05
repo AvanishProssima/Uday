@@ -1,6 +1,6 @@
 FROM alpine:3.20
 
-LABEL maintainer="Dust <dev@dust.tt>"
+LABEL maintainer="Uday <dev@prossimatech.com>"
 
 RUN set -x \
     && apk add --no-cache linux-pam \

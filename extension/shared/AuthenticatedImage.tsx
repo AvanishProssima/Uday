@@ -1,7 +1,7 @@
 import { getBaseUrl } from "@app/lib/api/config";
 import { clientFetch } from "@app/lib/egress/client";
 import { isString } from "@app/types/shared/utils/general";
-import type { SparkleContextImageType } from "@dust-tt/sparkle";
+import type { SparkleContextImageType } from "@uday-tt/sparkle";
 import { forwardRef, type ImgHTMLAttributes, useEffect, useState } from "react";
 
 /**
@@ -9,7 +9,7 @@ import { forwardRef, type ImgHTMLAttributes, useEffect, useState } from "react";
  * Authorization header. Matches relative `/api/…` paths and absolute URLs
  * whose origin equals the configured base URL (region-aware).
  */
-function isDustApiUrl(url: string): boolean {
+function isUdayApiUrl(url: string): boolean {
   if (url.startsWith("/api/")) {
     return true;
   }
@@ -41,7 +41,7 @@ export const AuthenticatedImage: SparkleContextImageType = forwardRef<
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [error, setError] = useState(false);
 
-  const needsAuth = !!src && isDustApiUrl(src);
+  const needsAuth = !!src && isUdayApiUrl(src);
 
   useEffect(() => {
     if (!src || !needsAuth) {

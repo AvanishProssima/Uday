@@ -13,7 +13,7 @@ import {
 } from "@app/lib/model_constructors/types/models";
 import {
   isCreditPricedPlanPrefix,
-  isEnterpriseOrDust,
+  isEnterpriseOrUday,
 } from "@app/lib/plans/plan_codes";
 import { ProviderCredentialFactory } from "@app/tests/utils/ProviderCredentialFactory";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
@@ -26,7 +26,7 @@ async function getWorkspaceConfig(
 
   return {
     featureFlags: await getFeatureFlags(auth),
-    isEnterprise: isEnterpriseOrDust(plan),
+    isEnterprise: isEnterpriseOrUday(plan),
     isCreditPriced: isCreditPricedPlanPrefix(plan.code),
   };
 }

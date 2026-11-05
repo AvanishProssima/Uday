@@ -1,5 +1,5 @@
-import type { LoggerInterface } from "@dust-tt/client";
 import { CancelledFailure } from "@temporalio/common";
+import type { LoggerInterface } from "@uday-tt/client";
 import { v4 as uuidv4 } from "uuid";
 
 let once = false;

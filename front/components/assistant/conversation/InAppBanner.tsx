@@ -1,11 +1,11 @@
 import { TRACKING_AREAS, withTracking } from "@app/lib/tracking";
-import { Button, Plus, XClose } from "@dust-tt/sparkle";
+import { Button, Plus, XClose } from "@uday-tt/sparkle";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 
 const POD_IMAGE_PATH = "/static/Pod_Banner.png";
 const POD_BANNER_LOCAL_STORAGE_KEY = "pod-banner-dismissed";
-const POD_DOCS_URL = "https://docs.dust.tt/docs/pods-overview";
+const POD_DOCS_URL = "https://uday.prossimatech.com/docs/pods-overview";
 
 interface PodBannerProps {
   showPodBanner: boolean;

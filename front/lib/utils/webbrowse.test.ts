@@ -10,8 +10,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Managed credentials are read at module load; vi.hoisted runs before the
 // static import above is initialized, so the providers find test keys.
 vi.hoisted(() => {
-  process.env.DUST_MANAGED_FIRECRAWL_API_KEY = "test-firecrawl-key";
-  process.env.DUST_MANAGED_BROWSERLESS_API_KEY = "test-browserless-key";
+  process.env.UDAY_MANAGED_FIRECRAWL_API_KEY = "test-firecrawl-key";
+  process.env.UDAY_MANAGED_BROWSERLESS_API_KEY = "test-browserless-key";
 });
 
 // The egress layer is mocked so pre-checks (HEAD/GET) and provider calls

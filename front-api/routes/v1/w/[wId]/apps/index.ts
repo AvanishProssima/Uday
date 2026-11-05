@@ -1,8 +1,8 @@
 import { AppResource } from "@app/lib/resources/app_resource";
-import type { GetAppsResponseType } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { withSpace } from "@front-api/middlewares/with_space";
+import type { GetAppsResponseType } from "@uday-tt/client";
 
 import runs from "./[aId]/runs";
 

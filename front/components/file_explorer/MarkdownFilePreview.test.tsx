@@ -62,7 +62,7 @@ describe("MarkdownFilePreview", () => {
   it("keeps external links opening in a new tab", () => {
     render(
       <MarkdownFilePreview
-        content={"[Uday](https://www.dust.tt)"}
+        content={"[Uday](https://uday.prossimatech.com)"}
         viewMode="preview"
       />
     );
@@ -95,7 +95,7 @@ describe("MarkdownFilePreview", () => {
     render(
       <MarkdownFilePreview
         canEdit
-        content={"[Uday](https://www.dust.tt)"}
+        content={"[Uday](https://uday.prossimatech.com)"}
         viewMode="preview"
         onViewModeChange={onViewModeChange}
       />

@@ -8,7 +8,8 @@ import {
 
 import { ImagePreview } from "../index_with_tw_base";
 
-const SAMPLE_IMAGE = "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg";
+const SAMPLE_IMAGE =
+  "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg";
 
 const meta = {
   title: "Product/Conversation/ImagePreview",

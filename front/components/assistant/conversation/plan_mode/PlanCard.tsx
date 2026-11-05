@@ -15,7 +15,7 @@ import {
   ContentMessageInline,
   ListSelect,
   Trash04,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React, { useEffect, useMemo, useRef } from "react";
 
 interface PlanCardProps {

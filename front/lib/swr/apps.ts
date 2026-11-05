@@ -12,9 +12,9 @@ import type {
   GetAppsResponseBody,
   GetOrPostAppResponseBody,
 } from "@app/types/api/apps";
-import type { GetDustAppSecretsResponseBody } from "@app/types/api/dust_app_secrets";
 import type { GetKeysResponseBody } from "@app/types/api/keys";
 import type { GetProvidersResponseBody } from "@app/types/api/providers";
+import type { GetUdayAppSecretsResponseBody } from "@app/types/api/uday_app_secrets";
 import type { AppType } from "@app/types/app";
 import type { RunRunType } from "@app/types/run";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
@@ -129,11 +129,11 @@ export function useRunBlock(
   };
 }
 
-export function useDustAppSecrets(owner: LightWorkspaceType | null) {
+export function useUdayAppSecrets(owner: LightWorkspaceType | null) {
   const { fetcher } = useFetcher();
-  const keysFetcher: Fetcher<GetDustAppSecretsResponseBody> = fetcher;
+  const keysFetcher: Fetcher<GetUdayAppSecretsResponseBody> = fetcher;
   const { data, error } = useSWRWithDefaults(
-    owner ? `/api/w/${owner.sId}/dust_app_secrets` : null,
+    owner ? `/api/w/${owner.sId}/uday_app_secrets` : null,
     keysFetcher
   );
 

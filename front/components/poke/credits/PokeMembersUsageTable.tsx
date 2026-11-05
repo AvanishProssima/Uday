@@ -13,6 +13,7 @@ import type {
   UserCreditState,
 } from "@app/types/memberships";
 import type { WorkspaceType } from "@app/types/user";
+import type { ColumnDef, PaginationState } from "@tanstack/react-table";
 import {
   AlertCircle,
   ArrowDown,
@@ -21,8 +22,7 @@ import {
   ContentMessage,
   Icon,
   LinkWrapper,
-} from "@dust-tt/sparkle";
-import type { ColumnDef, PaginationState } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 type SortDirection = "asc" | "desc";

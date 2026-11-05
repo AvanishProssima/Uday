@@ -1384,7 +1384,7 @@ impl Provider for OpenAIProvider {
         );
         utils::info("Your API key can be found at `https://platform.openai.com/account/api-keys`.");
         utils::info("");
-        utils::info("Once ready you can check your setup with `dust provider test openai`");
+        utils::info("Once ready you can check your setup with `uday provider test openai`");
 
         Ok(())
     }

@@ -9,7 +9,7 @@ import {
   Robot,
   Square,
   Triangle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 
@@ -229,7 +229,7 @@ export function CloudConnectorsSection() {
         <div className="w-full text-left lg:w-1/2">
           <H3 className="mb-4 sm:mb-6">Work amplified</H3>
           <P size="md" className="text-muted-foreground">
-            Dust is your future-proof AI platform: we are model-agnostic and let
+            Uday is your future-proof AI platform: we are model-agnostic and let
             you connect all your existing systems.
           </P>
         </div>

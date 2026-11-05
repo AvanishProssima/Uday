@@ -1,7 +1,7 @@
-import { markdownHeaderClasses } from "@dust-tt/sparkle";
 import { mergeAttributes } from "@tiptap/core";
 import { Heading } from "@tiptap/extension-heading";
 import type { Node } from "@tiptap/pm/model";
+import { markdownHeaderClasses } from "@uday-tt/sparkle";
 
 export const HeadingExtension = Heading.extend({
   addOptions() {

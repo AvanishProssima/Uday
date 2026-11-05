@@ -1,7 +1,6 @@
 import { RootLayout } from "@app/components/app/RootLayout";
 import { RegionProvider } from "@app/lib/auth/RegionContext";
 import { ClientTypeProvider } from "@app/lib/context/clientType";
-import { SparkleContext } from "@dust-tt/sparkle";
 import { PortProvider } from "@extension/platforms/firefox/context/PortContext";
 import { FirefoxPlatformService } from "@extension/platforms/firefox/services/platform";
 import { AuthenticatedImage } from "@extension/shared/AuthenticatedImage";
@@ -11,6 +10,7 @@ import { ExtensionFetcherProvider } from "@extension/shared/lib/ExtensionFetcher
 import { ReactRouterLinkWrapper } from "@extension/shared/ReactRouterLinkWrapper";
 import { ExtensionAuthProvider } from "@extension/ui/components/auth/AuthProvider";
 import { routes } from "@extension/ui/pages/routes";
+import { SparkleContext } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { FirefoxExtensionWrapper } from "./FirefoxExtensionWrapper";

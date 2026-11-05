@@ -23,8 +23,8 @@
     /* Path mapping */
     "baseUrl": ".",
     "paths": {
-      "@dust-tt/sparkle": ["../src"],
-      "@dust-tt/sparkle/*": ["../src/*"],
+      "@uday-tt/sparkle": ["../src"],
+      "@uday-tt/sparkle/*": ["../src/*"],
       "@sparkle/*": ["../src/*"]
     }
   },

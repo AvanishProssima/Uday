@@ -52,7 +52,7 @@ export async function pauseSandboxBashForBlockedChild(
 
   // Flip the action status BEFORE pausing the sandbox provider. If the
   // provider pause then fails, the bash exec inside the sandbox is still
-  // synchronously blocked on the dust-call awaiting the child response —
+  // synchronously blocked on the uday-call awaiting the child response —
   // so when the child resolves, resolveSandboxChildBlock observes the
   // parent as blocked, relaunches in resume mode, and the running bash
   // reconnects via execId. DB-first is the self-converging shape.
@@ -152,7 +152,7 @@ export async function resolveSandboxChildBlock(
 
   // Defer the relaunch if any sibling sandbox-child of the same parent is
   // still blocked. The parent bash issued multiple in-flight tool calls
-  // (e.g. `dust call A & dust call B`); each blocked one paused the
+  // (e.g. `uday call A & uday call B`); each blocked one paused the
   // sandbox once, but the bash inside is still waiting on every response.
   // We only resume once they're all resolved so the bash sees all
   // approvals at once. The last resolution flips the parent and relaunches.

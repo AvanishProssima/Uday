@@ -26,7 +26,7 @@ matt-pocock loop (implement → two-axis code-review → PR → pr-review ledger
 tickets merged, building the system's transactional core end-to-end:
 
 1. **T1 #342 — walking skeleton**: standalone `prag/` TS app (Fastify /healthz, strict
-   NodeNext ESM, vitest, pino, zod env config, dust-idiom shared utils).
+   NodeNext ESM, vitest, pino, zod env config, uday-idiom shared utils).
 2. **T2 #343 — domain schema**: 15-table Postgres schema as ordered plain-SQL
    migrations + checksum-ledger runner + advisory lock + throwaway-DB test harness.
 3. **T3 #344 — pending actions + governed Executor**: typed action registry (8 types),
@@ -330,7 +330,7 @@ flowchart LR
 Consumer/deploy consequences: the dashboard (T13), MA flow (T8), and approval UI
 (T9) are direct callers of the action API and the `changes` ledger; migrations 0001–
 0003 must apply before any front rolls (the runner is idempotent + advisory-locked);
-no monorepo code paths changed except the one biome allowlist line — no dust
+no monorepo code paths changed except the one biome allowlist line — no uday
 workspace behavior shifts.
 
 ## Pros and cons

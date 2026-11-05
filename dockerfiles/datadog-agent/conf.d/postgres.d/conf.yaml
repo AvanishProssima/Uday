@@ -1,4 +1,4 @@
-# DBM check config (spec #283) — baked into dust/datadog-agent (thin build
+# DBM check config (spec #283) — baked into uday/datadog-agent (thin build
 # off the pinned upstream agent; see dockerfiles/datadog-agent.Dockerfile).
 #
 # One instance entry per monitored database: the six databases on the app
@@ -33,7 +33,7 @@ instances:
     port: 5432
     username: datadog
     password: ENC[DATADOG_DB_APP_PASSWORD]
-    dbname: dust_front
+    dbname: uday_front
     ssl: require
     aws:
       instance_endpoint: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
@@ -45,7 +45,7 @@ instances:
     port: 5432
     username: datadog
     password: ENC[DATADOG_DB_APP_PASSWORD]
-    dbname: dust_connectors
+    dbname: uday_connectors
     ssl: require
     aws:
       instance_endpoint: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
@@ -57,7 +57,7 @@ instances:
     port: 5432
     username: datadog
     password: ENC[DATADOG_DB_APP_PASSWORD]
-    dbname: dust_api
+    dbname: uday_api
     ssl: require
     aws:
       instance_endpoint: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
@@ -69,7 +69,7 @@ instances:
     port: 5432
     username: datadog
     password: ENC[DATADOG_DB_APP_PASSWORD]
-    dbname: dust_oauth
+    dbname: uday_oauth
     ssl: require
     aws:
       instance_endpoint: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com
@@ -81,7 +81,7 @@ instances:
     port: 5432
     username: datadog
     password: ENC[DATADOG_DB_APP_PASSWORD]
-    dbname: dust_databases_store
+    dbname: uday_databases_store
     ssl: require
     aws:
       instance_endpoint: prossima-prod-db-primary.c36c28u8ig45.ap-southeast-2.rds.amazonaws.com

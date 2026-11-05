@@ -80,28 +80,28 @@ vi.mock("e2b", () => ({
 
 describe("formatSandboxImageId()", () => {
   test("replaces dots with hyphens in tag", () => {
-    const id: SandboxImageId = { imageName: "dust-base", tag: "v0.1.1" };
-    expect(formatSandboxImageId(id)).toBe("dust-base_v0-1-1");
+    const id: SandboxImageId = { imageName: "uday-base", tag: "v0.1.1" };
+    expect(formatSandboxImageId(id)).toBe("uday-base_v0-1-1");
   });
 
   test("replaces underscores with hyphens in tag", () => {
-    const id: SandboxImageId = { imageName: "dust-base", tag: "my_tag" };
-    expect(formatSandboxImageId(id)).toBe("dust-base_my-tag");
+    const id: SandboxImageId = { imageName: "uday-base", tag: "my_tag" };
+    expect(formatSandboxImageId(id)).toBe("uday-base_my-tag");
   });
 
   test("lowercases uppercase characters", () => {
-    const id: SandboxImageId = { imageName: "dust-base", tag: "Staging" };
-    expect(formatSandboxImageId(id)).toBe("dust-base_staging");
+    const id: SandboxImageId = { imageName: "uday-base", tag: "Staging" };
+    expect(formatSandboxImageId(id)).toBe("uday-base_staging");
   });
 
   test("sanitizes both imageName and tag", () => {
-    const id: SandboxImageId = { imageName: "dust-base", tag: "v0.1.1" };
-    expect(formatSandboxImageId(id)).toBe("dust-base_v0-1-1");
+    const id: SandboxImageId = { imageName: "uday-base", tag: "v0.1.1" };
+    expect(formatSandboxImageId(id)).toBe("uday-base_v0-1-1");
   });
 
   test("handles alphanumeric and hyphens without modification", () => {
-    const id: SandboxImageId = { imageName: "dust-base", tag: "edge" };
-    expect(formatSandboxImageId(id)).toBe("dust-base_edge");
+    const id: SandboxImageId = { imageName: "uday-base", tag: "edge" };
+    expect(formatSandboxImageId(id)).toBe("uday-base_edge");
   });
 });
 
@@ -112,7 +112,7 @@ describe("createAWSRegistryFactory()", () => {
 
   test("builds fromAWSRegistry refs from the full registry+repo path and the image tag", () => {
     const registryRepository =
-      "123456789012.dkr.ecr.ap-southeast-2.amazonaws.com/dust/sbx-bedrock";
+      "123456789012.dkr.ecr.ap-southeast-2.amazonaws.com/uday/sbx-bedrock";
     const credentials = {
       accessKeyId: "AKIA-TEST",
       secretAccessKey: "test-secret",
@@ -120,7 +120,7 @@ describe("createAWSRegistryFactory()", () => {
     };
     const factory = createAWSRegistryFactory(registryRepository, credentials);
 
-    const builder = factory("dust-sbx-bedrock:1.11.0");
+    const builder = factory("uday-sbx-bedrock:1.11.0");
 
     expect(mockE2BTemplateFactory.fromAWSRegistry).toHaveBeenCalledTimes(1);
     expect(mockE2BTemplateFactory.fromAWSRegistry).toHaveBeenCalledWith(
@@ -132,7 +132,7 @@ describe("createAWSRegistryFactory()", () => {
 
   test("rejects image references that are not exactly name:tag", () => {
     const factory = createAWSRegistryFactory(
-      "123456789012.dkr.ecr.ap-southeast-2.amazonaws.com/dust/sbx-bedrock",
+      "123456789012.dkr.ecr.ap-southeast-2.amazonaws.com/uday/sbx-bedrock",
       {
         accessKeyId: "AKIA-TEST",
         secretAccessKey: "test-secret",
@@ -140,8 +140,8 @@ describe("createAWSRegistryFactory()", () => {
       }
     );
 
-    expect(() => factory("dust-sbx-bedrock")).toThrow(/name:tag/);
-    expect(() => factory("reg.io:5000/dust-sbx-bedrock:v1")).toThrow(
+    expect(() => factory("uday-sbx-bedrock")).toThrow(/name:tag/);
+    expect(() => factory("reg.io:5000/uday-sbx-bedrock:v1")).toThrow(
       /name:tag/
     );
   });
@@ -155,7 +155,7 @@ describe("buildSandboxImage()", () => {
   test("calls E2B Template builder methods in operation order", async () => {
     mockBuild.mockResolvedValueOnce({ templateId: "built-template-id" });
     const testImage = createTestImage();
-    const imageId: SandboxImageId = { imageName: "dust-base", tag: "edge" };
+    const imageId: SandboxImageId = { imageName: "uday-base", tag: "edge" };
 
     const result = await buildSandboxImage(testImage, imageId, {
       apiKey: "test-api-key",
@@ -177,7 +177,7 @@ describe("buildSandboxImage()", () => {
   test("returns templateId from E2B build result", async () => {
     mockBuild.mockResolvedValueOnce({ templateId: "my-template-123" });
     const testImage = createTestImage();
-    const imageId: SandboxImageId = { imageName: "dust-base", tag: "staging" };
+    const imageId: SandboxImageId = { imageName: "uday-base", tag: "staging" };
 
     const result = await buildSandboxImage(testImage, imageId, {
       apiKey: "test-api-key",
@@ -193,7 +193,7 @@ describe("buildSandboxImage()", () => {
   test("passes sanitized name_tag format to E2B build", async () => {
     mockBuild.mockResolvedValueOnce({ templateId: "built-template-id" });
     const testImage = createTestImage();
-    const imageId: SandboxImageId = { imageName: "dust-base", tag: "v0.1.1" };
+    const imageId: SandboxImageId = { imageName: "uday-base", tag: "v0.1.1" };
 
     await buildSandboxImage(testImage, imageId, {
       apiKey: "test-api-key",
@@ -203,7 +203,7 @@ describe("buildSandboxImage()", () => {
 
     expect(mockBuild).toHaveBeenCalledWith(
       mockDockerRegistryBuilder,
-      "dust-base_v0-1-1",
+      "uday-base_v0-1-1",
       expect.objectContaining({
         apiKey: "test-api-key",
         domain: "custom.e2b.dev",
@@ -216,7 +216,7 @@ describe("buildSandboxImage()", () => {
   test("returns Err when E2B build fails", async () => {
     mockBuild.mockRejectedValueOnce(new Error("Build failed"));
     const testImage = createTestImage();
-    const imageId: SandboxImageId = { imageName: "dust-base", tag: "edge" };
+    const imageId: SandboxImageId = { imageName: "uday-base", tag: "edge" };
 
     const result = await buildSandboxImage(testImage, imageId, {
       apiKey: "test-api-key",
@@ -232,7 +232,7 @@ describe("buildSandboxImage()", () => {
   test("processes operations in correct order", async () => {
     mockBuild.mockResolvedValueOnce({ templateId: "built-template-id" });
     const testImage = createTestImage();
-    const imageId: SandboxImageId = { imageName: "dust-base", tag: "edge" };
+    const imageId: SandboxImageId = { imageName: "uday-base", tag: "edge" };
 
     const callOrder: string[] = [];
     const trackingDockerRegistryFactory: DockerRegistryFactory = (

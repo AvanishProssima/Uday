@@ -4,7 +4,7 @@ import type {
 } from "@app/components/resources/resources_icons";
 import { WEBHOOK_SERVICES } from "@app/lib/api/triggers/built-in-webhooks/services";
 import type { Authenticator } from "@app/lib/auth";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { SpaceResource } from "@app/lib/resources/space_resource";
 import { TriggerResource } from "@app/lib/resources/trigger_resource";
 import { UserResource } from "@app/lib/resources/user_resource";
@@ -201,7 +201,7 @@ export async function propagateWebhookSourceViewName(
   auth: Authenticator,
   webhookSourceView: WebhookSourcesViewResource,
   newName: string
-): Promise<Result<undefined, DustError<"unauthorized">>> {
+): Promise<Result<undefined, UdayError<"unauthorized">>> {
   const systemView =
     await WebhookSourcesViewResource.getWebhookSourceViewForSystemSpace(
       auth,
@@ -210,7 +210,7 @@ export async function propagateWebhookSourceViewName(
 
   if (!systemView) {
     // This should never happen as we already validated that the view is a system view
-    return new Err(new DustError("unauthorized", "Only system views allowed"));
+    return new Err(new UdayError("unauthorized", "Only system views allowed"));
   }
 
   // Get all views with the same webhook source (excluding the system view already updated)
@@ -223,7 +223,7 @@ export async function propagateWebhookSourceViewName(
   for (const view of allViews) {
     if (view.sId !== webhookSourceView.sId && !view.canAdministrate(auth)) {
       return new Err(
-        new DustError("unauthorized", "Not allowed to update all views.")
+        new UdayError("unauthorized", "Not allowed to update all views.")
       );
     }
   }
@@ -252,7 +252,7 @@ export async function propagateWebhookSourceViewDescriptionAndIcon(
   webhookSourceView: WebhookSourcesViewResource,
   description?: string,
   icon?: InternalAllowedIconType | CustomResourceIconType
-): Promise<Result<undefined, DustError<"unauthorized">>> {
+): Promise<Result<undefined, UdayError<"unauthorized">>> {
   const systemView =
     await WebhookSourcesViewResource.getWebhookSourceViewForSystemSpace(
       auth,
@@ -261,7 +261,7 @@ export async function propagateWebhookSourceViewDescriptionAndIcon(
 
   if (!systemView) {
     // This should never happen as we already validated that the view is a system view
-    return new Err(new DustError("unauthorized", "Only system views allowed"));
+    return new Err(new UdayError("unauthorized", "Only system views allowed"));
   }
 
   // Get all views with the same webhook source (excluding the system view already updated)
@@ -274,7 +274,7 @@ export async function propagateWebhookSourceViewDescriptionAndIcon(
   for (const view of allViews) {
     if (view.sId !== webhookSourceView.sId && !view.canAdministrate(auth)) {
       return new Err(
-        new DustError("unauthorized", "Not allowed to update all views.")
+        new UdayError("unauthorized", "Not allowed to update all views.")
       );
     }
   }

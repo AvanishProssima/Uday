@@ -18,7 +18,7 @@ import {
   Icon,
   Robot,
   X,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface AgentPickerProps {

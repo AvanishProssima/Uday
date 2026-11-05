@@ -30,7 +30,7 @@ import {
   Edit04,
   Stars02,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { menuStyleClasses } from "@sparkle/components/Dropdown";
 import { cn } from "@sparkle/lib/utils";
 

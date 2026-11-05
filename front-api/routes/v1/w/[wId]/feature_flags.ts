@@ -1,11 +1,11 @@
 import { getFeatureFlags } from "@app/lib/auth";
-import type { GetWorkspaceFeatureFlagsResponseType } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import { ensureIsSystemKey } from "@front-api/middlewares/ensure_role";
+import type { GetWorkspaceFeatureFlagsResponseType } from "@uday-tt/client";
 
 // Re-exported so consumers can import the response type from the route
 // file, matching the convention of our other migrated routes.
-export type { GetWorkspaceFeatureFlagsResponseType } from "@dust-tt/client";
+export type { GetWorkspaceFeatureFlagsResponseType } from "@uday-tt/client";
 
 // Mounted at /api/v1/w/:wId/feature_flags.
 const app = publicApiApp();

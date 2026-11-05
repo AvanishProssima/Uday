@@ -14,7 +14,7 @@ import {
   Input,
   Label,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useController, useFormContext } from "react-hook-form";
 
 function getAuthMethodLabel(

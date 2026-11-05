@@ -1,7 +1,7 @@
-import { Spinner } from "@dust-tt/sparkle";
 import { useFrontContext } from "@extension/platforms/front/context/FrontProvider";
 import { FrontPlatformService } from "@extension/platforms/front/services/platform";
 import { PlatformProvider } from "@extension/shared/context/PlatformContext";
+import { Spinner } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 export const FrontPlatformProvider = ({

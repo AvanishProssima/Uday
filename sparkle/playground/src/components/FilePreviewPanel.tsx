@@ -5,7 +5,7 @@ import {
   ButtonsSwitchList,
   LinkExternal01,
   Icon,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 import type { DataSource } from "../data/types";

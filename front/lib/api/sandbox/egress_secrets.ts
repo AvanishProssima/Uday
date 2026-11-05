@@ -9,9 +9,9 @@ import { Err, Ok, type Result } from "@app/types/shared/result";
 import { decrypt } from "@app/types/shared/utils/encryption";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 
-export const EGRESS_SECRETS_PATH = "/run/dust/egress-secrets.json";
+export const EGRESS_SECRETS_PATH = "/run/uday/egress-secrets.json";
 
-const EGRESS_SECRETS_DIR = "/run/dust";
+const EGRESS_SECRETS_DIR = "/run/uday";
 
 export type EgressSecretFileEntry = {
   // Bare workspace-row name (no DSEC_ prefix). dsbx pairs this with the
@@ -83,7 +83,7 @@ export async function writeEgressSecretsFile(
     return entriesResult;
   }
 
-  // /run/dust is created by dsbx (for egress-ca.{pem,key}) before front ever
+  // /run/uday is created by dsbx (for egress-ca.{pem,key}) before front ever
   // writes here in a healthy sandbox; the mkdir -p covers cold-start ordering
   // (front beats dsbx) without changing perms on a directory dsbx may have
   // hardened. install -m 600 sets the file's perms; the directory's perms are

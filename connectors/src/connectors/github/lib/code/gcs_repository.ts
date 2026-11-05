@@ -16,10 +16,10 @@ import { pipeline } from "stream/promises";
 
 export const DIRECTORY_PLACEHOLDER_FILE = ".gitkeep";
 export const DIRECTORY_PLACEHOLDER_METADATA = "isDirectoryPlaceholder";
-const DUST_INTERNAL_MARKER = "dustInternalMarker";
-const DUST_INTERNAL_INDEX_FILE = "DUST_INTERNAL_INDEX_v1";
+const UDAY_INTERNAL_MARKER = "udayInternalMarker";
+const UDAY_INTERNAL_INDEX_FILE = "UDAY_INTERNAL_INDEX_v1";
 
-const DUST_INTERNAL_INDEX_FILE_PREFIX = "._dust_internal_index";
+const UDAY_INTERNAL_INDEX_FILE_PREFIX = "._uday_internal_index";
 
 const DEFAULT_MAX_RESULTS = 1000;
 const STREAM_THRESHOLD_BYTES = 2 * 1024 * 1024; // 2MB - files smaller than this will be buffered.
@@ -75,7 +75,7 @@ export class GCSRepositoryManager {
   }
 
   private bucketName(): string {
-    return connectorsConfig.getDustTmpSyncBucketName();
+    return connectorsConfig.getUdayTmpSyncBucketName();
   }
 
   /**
@@ -299,7 +299,7 @@ export class GCSRepositoryManager {
     const { batchSize = DEFAULT_MAX_RESULTS, childLogger = logger } =
       options || {};
 
-    const indexBasePath = `${gcsBasePath}/${DUST_INTERNAL_INDEX_FILE_PREFIX}`;
+    const indexBasePath = `${gcsBasePath}/${UDAY_INTERNAL_INDEX_FILE_PREFIX}`;
     const directories: Array<DirectoryListing> = [];
     const files: Array<FileListing> = [];
 
@@ -395,7 +395,7 @@ export class GCSRepositoryManager {
         await this.uploadFile(chunk.path, JSON.stringify(chunk.data), {
           contentType: "application/json",
           metadata: {
-            [DUST_INTERNAL_MARKER]: DUST_INTERNAL_INDEX_FILE,
+            [UDAY_INTERNAL_MARKER]: UDAY_INTERNAL_INDEX_FILE,
             repoId: repoId.toString(),
             gcsBasePath,
             indexNumber: chunk.index.toString(),
@@ -422,7 +422,7 @@ export class GCSRepositoryManager {
   }
 
   /**
-   * Validate that an index file was created by Dust and is safe to read.
+   * Validate that an index file was created by Uday and is safe to read.
    */
   private async validateIndexFile(
     indexPath: string,
@@ -431,11 +431,11 @@ export class GCSRepositoryManager {
     const file = this.storage.file(this.bucketName(), indexPath);
     const metadata = await file.getMetadata();
 
-    // Check if this is a Dust internal index file.
+    // Check if this is a Uday internal index file.
     if (
-      metadata.metadata?.[DUST_INTERNAL_MARKER] !== DUST_INTERNAL_INDEX_FILE
+      metadata.metadata?.[UDAY_INTERNAL_MARKER] !== UDAY_INTERNAL_INDEX_FILE
     ) {
-      throw new Error("Invalid index file: not a Dust internal index file");
+      throw new Error("Invalid index file: not a Uday internal index file");
     }
 
     // Validate that the index file matches the expected GCS base path.

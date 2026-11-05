@@ -40,7 +40,7 @@ const CARDS: FeatureCard[] = [
     number: "02",
     title: "Multiplayer AI",
     subtitle:
-      "Built for collaboration across departments, teams, and agents. Dust is a team sport.",
+      "Built for collaboration across departments, teams, and agents. Uday is a team sport.",
     accent: "text-rose-500",
     hoverVideoSrc: "/static/landing/home/features/team-sport.mp4",
   },
@@ -220,7 +220,7 @@ export function HomeAgentsImproveSection() {
               size="sm"
               className="max-w-[680px] text-center text-muted-foreground"
             >
-              Dust agents don&apos;t just search your data, they learn how you
+              Uday agents don&apos;t just search your data, they learn how you
               work. Best practices consolidate into shared skills, improvements
               spread automatically, and your fiftieth workflow is easier to
               build than your fifth.

@@ -23,7 +23,7 @@ import {
 } from "@marketing/lib/utils";
 import logger from "@marketing/logger/logger";
 import { isString } from "@marketing/types/shared/utils/general";
-import { Chip } from "@dust-tt/sparkle";
+import { Chip } from "@uday-tt/sparkle";
 import type { GetStaticPaths, GetStaticProps } from "next";
 import Head from "next/head";
 import Image from "next/image";
@@ -101,8 +101,9 @@ export default function BlogPost({
   relatedPosts,
   preview,
 }: BlogPostPageProps) {
-  const ogImageUrl = post.image?.url ?? "https://dust.tt/static/og_image.png";
-  const canonicalUrl = `https://dust.tt/blog/${post.slug}`;
+  const ogImageUrl =
+    post.image?.url ?? "https://uday.prossimatech.com/static/og_image.png";
+  const canonicalUrl = `https://uday.prossimatech.com/blog/${post.slug}`;
   const tocItems = extractTableOfContents(post.body);
   const ctaContent = useMemo(
     () => renderCtaFromContentful(post.cta),
@@ -125,7 +126,7 @@ export default function BlogPost({
         </div>
       )}
       <Head>
-        <title>{post.title} | Dust Blog</title>
+        <title>{post.title} | Uday Blog</title>
         {preview && <meta name="robots" content="noindex, nofollow" />}
         {post.description && (
           <meta name="description" content={post.description} />
@@ -139,7 +140,7 @@ export default function BlogPost({
         <meta property="og:type" content="article" />
         <meta property="og:image" content={ogImageUrl} />
         <meta property="og:url" content={canonicalUrl} />
-        <meta property="og:site_name" content="Dust" />
+        <meta property="og:site_name" content="Uday" />
 
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={post.title} />
@@ -153,10 +154,10 @@ export default function BlogPost({
         {post.tags.map((tag) => (
           <meta key={tag} property="article:tag" content={tag} />
         ))}
-        <meta name="dust:is_seo_article" content={String(post.isSeoArticle)} />
-        <meta name="dust:is_geo_article" content={String(post.isGeoArticle)} />
+        <meta name="uday:is_seo_article" content={String(post.isSeoArticle)} />
+        <meta name="uday:is_geo_article" content={String(post.isGeoArticle)} />
         <meta
-          name="dust:is_thought_leadership"
+          name="uday:is_thought_leadership"
           content={String(post.isThoughtLeadership)}
         />
 
@@ -174,14 +175,14 @@ export default function BlogPost({
               dateModified: post.updatedAt,
               author: {
                 "@type": "Organization",
-                name: "Dust Team",
+                name: "Uday Team",
               },
               publisher: {
                 "@type": "Organization",
-                name: "Dust",
+                name: "Uday",
                 logo: {
                   "@type": "ImageObject",
-                  url: "https://dust.tt/static/og_image.png",
+                  url: "https://uday.prossimatech.com/static/og_image.png",
                 },
               },
               mainEntityOfPage: {

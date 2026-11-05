@@ -1,14 +1,14 @@
 import { useAuth } from "@app/lib/auth/AuthContext";
 import { useRegionContext } from "@app/lib/auth/RegionContext";
+import { UserDropdownMenu } from "@extension/ui/components/navigation/UserDropdownMenu";
 import {
   BarHeader,
   Button,
   cn,
-  DustLogo,
   Page,
   Rocket02,
-} from "@dust-tt/sparkle";
-import { UserDropdownMenu } from "@extension/ui/components/navigation/UserDropdownMenu";
+  UdayLogo,
+} from "@uday-tt/sparkle";
 import { Link } from "react-router-dom";
 
 export const SubscribePage = () => {
@@ -33,8 +33,8 @@ export const SubscribePage = () => {
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           <div className="flex max-w-[400px] flex-col items-center text-center">
-            <Link to="https://dust.tt" target="_blank">
-              <DustLogo className="h-8 w-36" />
+            <Link to="https://uday.prossimatech.com" target="_blank">
+              <UdayLogo className="h-8 w-36" />
             </Link>
           </div>
           <div className="max-w-[400px] text-center">

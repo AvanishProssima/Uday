@@ -21,10 +21,10 @@ import {
   microsoftGarbageCollectionWorkflowId,
   normalizeError,
 } from "@connectors/types";
-import type { Result } from "@dust-tt/client";
-import { Err, Ok } from "@dust-tt/client";
 import type { WorkflowHandle } from "@temporalio/client";
 import { WorkflowNotFoundError } from "@temporalio/common";
+import type { Result } from "@uday-tt/client";
+import { Err, Ok } from "@uday-tt/client";
 
 export async function launchMicrosoftFullSyncWorkflow(
   connectorId: ModelId,

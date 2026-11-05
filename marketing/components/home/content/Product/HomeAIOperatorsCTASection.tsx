@@ -2,7 +2,7 @@
 import { HomeReveal } from "@marketing/components/home/content/Product/HomeReveal";
 import { useSignUpModal } from "@marketing/hooks/useSignUpModal";
 import { TRACKING_AREAS, withTracking } from "@marketing/lib/tracking";
-import { LegacyButton as Button } from "@dust-tt/sparkle";
+import { LegacyButton as Button } from "@uday-tt/sparkle";
 import Link from "next/link";
 
 type CTAStatAccent = "blue" | "golden" | "green";
@@ -20,7 +20,7 @@ const STATS: CTAStat[] = [
     accent: "blue",
   },
   {
-    label: "Teams running on Dust",
+    label: "Teams running on Uday",
     display: "3,000+",
     accent: "golden",
   },
@@ -108,7 +108,7 @@ export function HomeAIOperatorsCTASection() {
             )}
           />
           <Link
-            href="https://dust.tt/jobs"
+            href="https://uday.prossimatech.com/jobs"
             className="group inline-flex items-center gap-2 font-mono text-sm uppercase tracking-[0.1em] text-white/80 transition-colors hover:text-white"
           >
             <span className="block h-px w-6 bg-white/40 transition-all duration-200 group-hover:w-10 group-hover:bg-white" />

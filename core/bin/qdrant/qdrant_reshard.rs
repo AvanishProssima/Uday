@@ -39,10 +39,10 @@
 
 use anyhow::{anyhow, Result};
 use clap::Parser;
-use dust::data_sources::qdrant::{env_var_prefix_for_cluster, QdrantCluster};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
 use std::time::Duration;
+use uday::data_sources::qdrant::{env_var_prefix_for_cluster, QdrantCluster};
 
 #[derive(Parser, Debug)]
 #[command(version, about = "Reshard a Qdrant collection per shard key, up or down to a target shard count.", long_about = None)]

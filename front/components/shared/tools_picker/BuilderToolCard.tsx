@@ -1,7 +1,7 @@
 import type { BuilderAction } from "@app/components/shared/tools_picker/types";
 import { useActionDisplay } from "@app/components/shared/tools_picker/useActionDisplay";
-import type { ActionCardDiffStatus } from "@dust-tt/sparkle";
-import { ActionCard } from "@dust-tt/sparkle";
+import type { ActionCardDiffStatus } from "@uday-tt/sparkle";
+import { ActionCard } from "@uday-tt/sparkle";
 
 interface BuilderToolCardProps {
   action: BuilderAction;

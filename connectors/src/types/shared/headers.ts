@@ -12,7 +12,7 @@
  * Has access to the list of spaces configured by workspace admins.
  */
 
-const DustGroupIdsHeader = "X-Dust-Group-Ids";
+const UdayGroupIdsHeader = "X-Uday-Group-Ids";
 
 export function getHeaderFromGroupIds(groupIds: string[] | undefined) {
   if (!groupIds) {
@@ -20,20 +20,20 @@ export function getHeaderFromGroupIds(groupIds: string[] | undefined) {
   }
 
   return {
-    [DustGroupIdsHeader]: groupIds.join(","),
+    [UdayGroupIdsHeader]: groupIds.join(","),
   };
 }
 
-const DustUserEmailHeader = "x-api-user-email";
+const UdayUserEmailHeader = "x-api-user-email";
 
 export function getHeaderFromUserEmail(email: string | undefined) {
   if (!email) {
     return undefined;
   }
 
-  // The email may exceed Latin-1 (internationalized addresses); DustAPI
-  // encodes extra header values on the wire (see @dust-tt/client baseHeaders).
+  // The email may exceed Latin-1 (internationalized addresses); UdayAPI
+  // encodes extra header values on the wire (see @uday-tt/client baseHeaders).
   return {
-    [DustUserEmailHeader]: email,
+    [UdayUserEmailHeader]: email,
   };
 }

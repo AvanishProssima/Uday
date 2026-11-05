@@ -18,7 +18,7 @@ import { useDataSourceViews } from "@app/lib/swr/data_source_views";
 import { useLabsTranscriptsConfiguration } from "@app/lib/swr/labs";
 import { useSpaces } from "@app/lib/swr/spaces";
 import { isProviderWithDefaultWorkspaceConfiguration } from "@app/types/oauth/lib";
-import { BookOpen01, Breadcrumbs, Page, Spinner } from "@dust-tt/sparkle";
+import { BookOpen01, Breadcrumbs, Page, Spinner } from "@uday-tt/sparkle";
 import { useEffect, useMemo, useState } from "react";
 
 export function TranscriptsPage() {

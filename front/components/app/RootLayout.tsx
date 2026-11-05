@@ -4,7 +4,7 @@ import { SidebarProvider } from "@app/components/sparkle/SidebarContext";
 import { ThemeProvider } from "@app/components/sparkle/ThemeContext";
 import { useServerPageView } from "@app/hooks/useServerPageView";
 import { useStripUtmParams } from "@app/hooks/useStripUtmParams";
-import { Notification } from "@dust-tt/sparkle";
+import { Notification } from "@uday-tt/sparkle";
 import { ConversationSidePanelProvider } from "../assistant/conversation/ConversationSidePanelContext";
 
 /**

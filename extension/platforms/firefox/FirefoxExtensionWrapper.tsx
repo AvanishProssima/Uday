@@ -1,5 +1,5 @@
-import { Button, cn, DustLogo, Page } from "@dust-tt/sparkle";
 import { usePlatform } from "@extension/shared/context/PlatformContext";
+import { Button, cn, Page, UdayLogo } from "@uday-tt/sparkle";
 import { compare } from "compare-versions";
 import React from "react";
 import type { FirefoxPlatformService } from "./services/platform";
@@ -45,7 +45,7 @@ export const FirefoxExtensionWrapper = ({
       >
         <div className="flex h-full w-full flex-col items-center justify-center gap-4 text-center">
           <div className="flex flex-col items-center gap-4 text-center">
-            <DustLogo width={256} height={64} />
+            <UdayLogo width={256} height={64} />
             <Page.Header title="New version ready" />
             <Page.P>
               Install the latest version to keep using Uday. <br />

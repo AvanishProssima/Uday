@@ -10,7 +10,7 @@ import {
   ThumbsDown,
   ThumbsUp,
   ValueCard,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 const FeedbackDistributionChart = safeLazy(
   () =>

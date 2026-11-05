@@ -4,8 +4,8 @@ import { useWorkspace } from "@app/lib/auth/AuthContext";
 import { useRequiredPathParam } from "@app/lib/platform";
 import { usePokeAgentDetails } from "@app/poke/swr/agent_details";
 import { usePokePageMetadata } from "@app/poke/swr/currentPage";
-import { Spinner } from "@dust-tt/sparkle";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { Spinner } from "@uday-tt/sparkle";
 import { useEffect, useMemo, useRef } from "react";
 
 export function AssistantInstructionsPage() {

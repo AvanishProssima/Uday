@@ -1,4 +1,4 @@
-import { BarHeader, cn } from "@dust-tt/sparkle";
+import { BarHeader, cn } from "@uday-tt/sparkle";
 import type React from "react";
 
 interface AppLayoutTitleProps {

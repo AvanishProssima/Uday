@@ -13,7 +13,7 @@ import {
   BreadcrumbItem,
   BreadcrumbPage,
   cn,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 
 interface BreadcrumbDropZoneProps {

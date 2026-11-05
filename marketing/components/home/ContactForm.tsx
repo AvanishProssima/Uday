@@ -27,7 +27,7 @@ import {
   Label,
   Spinner,
   TextArea,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useController, useForm } from "react-hook-form";
@@ -208,7 +208,7 @@ function MarketingConsentCheckbox() {
         htmlFor="consent_marketing"
         className="cursor-pointer text-sm font-normal leading-tight"
       >
-        I consent to receive marketing communications from Dust about products,
+        I consent to receive marketing communications from Uday about products,
         services, and events.
       </Label>
     </div>
@@ -275,7 +275,7 @@ export function ContactForm({
       {submitResult ? (
         <ContactFormThankYou isQualified={submitResult.isQualified} />
       ) : (
-        <div id="dust-contact-form" className="flex flex-col gap-6">
+        <div id="uday-contact-form" className="flex flex-col gap-6">
           {/* First Name / Last Name */}
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <Input
@@ -350,9 +350,9 @@ export function ContactForm({
             required
           />
 
-          {/* How do you want to use Dust? */}
+          {/* How do you want to use Uday? */}
           <div className="flex flex-col gap-2">
-            <Label>How do you want to use Dust?</Label>
+            <Label>How do you want to use Uday?</Label>
             <TextArea
               {...form.register("landing_use_cases")}
               rows={4}
@@ -366,12 +366,12 @@ export function ContactForm({
           {/* Disclaimer */}
           <div className="text-xs text-muted-foreground">
             <p className="mb-2">
-              By submitting this form, you consent to Dust processing your
-              personal data to respond to your contact request. Dust uses your
+              By submitting this form, you consent to Uday processing your
+              personal data to respond to your contact request. Uday uses your
               contact information to communicate with you about our products and
               services. You may unsubscribe at any time. Please review our{" "}
               <a
-                href="https://dust.tt/home/platform-privacy"
+                href="https://uday.prossimatech.com/home/platform-privacy"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline hover:text-foreground"
@@ -382,7 +382,7 @@ export function ContactForm({
               and unsubscribe procedures.
             </p>
             <p>
-              Dust serves certain geographic regions and customer segments
+              Uday serves certain geographic regions and customer segments
               exclusively through our certified partner network. When you submit
               an inquiry from these regions, your contact information will be
               directed to the appropriate authorized partner who will handle

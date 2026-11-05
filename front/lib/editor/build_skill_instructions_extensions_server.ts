@@ -2,7 +2,7 @@
 // builder but uses schema-only TipTap extensions and avoids React/sparkle
 // imports, so it can be loaded by server and worker code (e.g.
 // skill_instructions_html) without dragging the editor's React NodeView chain
-// or @dust-tt/sparkle into the import graph (the worker bundle forbids sparkle).
+// or @uday-tt/sparkle into the import graph (the worker bundle forbids sparkle).
 import { InstructionSuggestionExtension } from "@app/components/editor/extensions/agent_builder/InstructionSuggestionExtension";
 import { CodeExtension } from "@app/components/editor/extensions/CodeExtension";
 import { BlockIdExtension } from "@app/components/editor/extensions/instructions/BlockIdExtension";
@@ -25,7 +25,7 @@ import { StarterKit } from "@tiptap/starter-kit";
 // Server-side rendering strips presentation attributes from the output HTML
 // (see stripPresentationAttributes in skill_instructions_html.ts), so the
 // editor's markdownStyles classes would be removed anyway. Omit them here
-// to avoid importing @dust-tt/sparkle.
+// to avoid importing @uday-tt/sparkle.
 export function buildSkillInstructionsExtensionsForServer(): Extensions {
   return [
     InstructionsDocumentExtension,
@@ -50,7 +50,7 @@ export function buildSkillInstructionsExtensionsForServer(): Extensions {
       openOnClick: false,
     }),
     // Use the plain TipTap Heading (not HeadingExtension) here: HeadingExtension
-    // imports markdownHeaderClasses from @dust-tt/sparkle, which is forbidden in
+    // imports markdownHeaderClasses from @uday-tt/sparkle, which is forbidden in
     // the worker bundle. Server-side rendering strips presentation attributes
     // anyway (see stripPresentationAttributes in skill_instructions_html.ts), so
     // the sparkle-derived classes would be removed regardless.

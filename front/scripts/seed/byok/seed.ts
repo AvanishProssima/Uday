@@ -47,7 +47,7 @@ makeScript({}, async ({ execute }, logger) => {
   const workspace = await WorkspaceResource.fetchById(WORKSPACE_SID);
   if (!workspace) {
     throw new Error(
-      `Workspace ${WORKSPACE_SID} not found. Make sure dust-hive seed has run first.`
+      `Workspace ${WORKSPACE_SID} not found. Make sure uday-hive seed has run first.`
     );
   }
 

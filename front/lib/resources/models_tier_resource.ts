@@ -7,7 +7,7 @@ import {
   STATIC_MODEL_TIERS,
 } from "@app/lib/api/assistant/token_pricing/tiers";
 import type { Authenticator } from "@app/lib/auth";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { isModelTierOverrideGroupKind } from "@app/lib/model_tiers/group_kinds";
 import { resolveAllowedModelTiers } from "@app/lib/model_tiers/resolve_allowed";
 import {
@@ -245,7 +245,7 @@ export class ModelsTierResource {
   ): Promise<
     Result<
       undefined,
-      DustError<"invalid_request_error" | "user_not_found" | "user_not_member">
+      UdayError<"invalid_request_error" | "user_not_found" | "user_not_member">
     >
   > {
     this.assertIsAdmin(auth);
@@ -253,7 +253,7 @@ export class ModelsTierResource {
     const workspace = auth.getNonNullableWorkspace();
     const user = await UserResource.fetchById(userId);
     if (!user) {
-      return new Err(new DustError("user_not_found", "User not found."));
+      return new Err(new UdayError("user_not_found", "User not found."));
     }
 
     const membership =
@@ -263,7 +263,7 @@ export class ModelsTierResource {
       });
     if (!membership) {
       return new Err(
-        new DustError(
+        new UdayError(
           "user_not_member",
           "User is not an active member of the workspace."
         )
@@ -279,7 +279,7 @@ export class ModelsTierResource {
     });
     if (result.isErr()) {
       return new Err(
-        new DustError("invalid_request_error", result.error.message)
+        new UdayError("invalid_request_error", result.error.message)
       );
     }
 
@@ -292,7 +292,7 @@ export class ModelsTierResource {
   ): Promise<
     Result<
       undefined,
-      DustError<"invalid_request_error" | "user_not_found" | "user_not_member">
+      UdayError<"invalid_request_error" | "user_not_found" | "user_not_member">
     >
   > {
     this.assertIsAdmin(auth);
@@ -300,7 +300,7 @@ export class ModelsTierResource {
     const workspace = auth.getNonNullableWorkspace();
     const user = await UserResource.fetchById(userId);
     if (!user) {
-      return new Err(new DustError("user_not_found", "User not found."));
+      return new Err(new UdayError("user_not_found", "User not found."));
     }
 
     const membership =
@@ -310,7 +310,7 @@ export class ModelsTierResource {
       });
     if (!membership) {
       return new Err(
-        new DustError(
+        new UdayError(
           "user_not_member",
           "User is not an active member of the workspace."
         )
@@ -328,7 +328,7 @@ export class ModelsTierResource {
   ): Promise<
     Result<
       undefined,
-      DustError<
+      UdayError<
         | "invalid_request_error"
         | "group_not_found"
         | "invalid_id"
@@ -358,7 +358,7 @@ export class ModelsTierResource {
   ): Promise<
     Result<
       undefined,
-      DustError<
+      UdayError<
         | "invalid_request_error"
         | "group_not_found"
         | "invalid_id"
@@ -401,12 +401,12 @@ export class ModelsTierResource {
   static async setWorkspaceMaxAllowedTierName(
     auth: Authenticator,
     maxTierName: ModelsTierName
-  ): Promise<Result<undefined, DustError<"invalid_request_error">>> {
+  ): Promise<Result<undefined, UdayError<"invalid_request_error">>> {
     this.assertIsAdmin(auth);
 
     if (!this.getTier(maxTierName)) {
       return new Err(
-        new DustError("invalid_request_error", "Unknown models tier.")
+        new UdayError("invalid_request_error", "Unknown models tier.")
       );
     }
 

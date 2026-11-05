@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 // have localStorage initialized when mock factories evaluate, which crashes
 // any test whose mocked lib transitively imports AuthContext. Stub it here.
 vi.mock("@app/components/dev/devModeConstants", () => ({
-  DEV_MODE_STORAGE_KEY: "dust_dev_mode",
+  DEV_MODE_STORAGE_KEY: "uday_dev_mode",
   DEV_MODE_ACTIVE: false,
 }));
 

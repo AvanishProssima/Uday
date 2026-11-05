@@ -75,7 +75,7 @@ export const ListItemExample = () => (
         visual={<ContextItem.Visual visual={NotionLogo} />}
         onClick={() => console.log("clicked item")}
       >
-        <ContextItem.Description description="Teamspaces “General” and “Public”, pages “Engineering”, “Team Life”, “Marketing”, “Brand”, “Getting Started at Dust”, “Brand”, “Design”, “Product Decisions”, “Hiring”, “Man" />
+        <ContextItem.Description description="Teamspaces “General” and “Public”, pages “Engineering”, “Team Life”, “Marketing”, “Brand”, “Getting Started at Uday”, “Brand”, “Design”, “Product Decisions”, “Hiring”, “Man" />
       </ContextItem>
       <ContextItem
         title="Drive"
@@ -112,14 +112,14 @@ export const ListItemExample = () => (
           <div className="py-2">
             <Chip label="Syncing…" color="info" size="sm" isBusy />
           </div>
-          <ContextItem.Description description="Teamspaces “General” and “Public”, pages “Engineering”, “Team Life”, “Marketing”, “Brand”, “Getting Started at Dust”, “Brand”, “Design”, “Product Decisions”, “Hiring”, “Man" />
+          <ContextItem.Description description="Teamspaces “General” and “Public”, pages “Engineering”, “Team Life”, “Marketing”, “Brand”, “Getting Started at Uday”, “Brand”, “Design”, “Product Decisions”, “Hiring”, “Man" />
         </>
       </ContextItem>
       <ContextItem
         title="@Gpt4"
         action={<SliderToggle />}
         visual={
-          <Avatar visual="https://dust.tt/static/systemavatar/gpt4_avatar_full.png" />
+          <Avatar visual="https://uday.prossimatech.com/static/systemavatar/gpt4_avatar_full.png" />
         }
       >
         <ContextItem.Description description="Lats, pricing, history of contacts, contact message" />
@@ -137,7 +137,7 @@ export const ListItemExample = () => (
         }
         visual={
           <Avatar
-            visual="https://dust.tt/static/droidavatar/Droid_Indigo_4.jpg"
+            visual="https://uday.prossimatech.com/static/droidavatar/Droid_Indigo_4.jpg"
             size="sm"
           />
         }
@@ -157,7 +157,7 @@ export const ListItemExample = () => (
         }
         visual={
           <Avatar
-            visual="https://dust.tt/static/droidavatar/Droid_Pink_4.jpg"
+            visual="https://uday.prossimatech.com/static/droidavatar/Droid_Pink_4.jpg"
             size="sm"
           />
         }

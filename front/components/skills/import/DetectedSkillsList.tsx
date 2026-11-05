@@ -4,6 +4,7 @@ import {
   type DetectedSkillStatus,
   isImportableSkillStatus,
 } from "@app/lib/skill_detection";
+import type { CellContext, ColumnDef } from "@tanstack/react-table";
 import {
   Chip,
   ContentMessage,
@@ -13,8 +14,7 @@ import {
   InfoCircle,
   PuzzlePiece01,
   ScrollableDataTable,
-} from "@dust-tt/sparkle";
-import type { CellContext, ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useEffect, useMemo } from "react";
 import { useController, useFormContext } from "react-hook-form";
 

@@ -13,8 +13,8 @@ export async function garbageCollectGoogleDriveDocument(
   return (async () => {
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const getRes = await coreAPI.getDataSourceDocument({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       documentId: args.documentId,
     });
     if (getRes.isErr()) {
@@ -24,8 +24,8 @@ export async function garbageCollectGoogleDriveDocument(
     }
 
     const delRes = await coreAPI.deleteDataSourceDocument({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       documentId: args.documentId,
       caller: "poke-gc-gdrive",
     });

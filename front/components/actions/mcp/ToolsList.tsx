@@ -26,7 +26,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   InfoCircle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { memo } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 

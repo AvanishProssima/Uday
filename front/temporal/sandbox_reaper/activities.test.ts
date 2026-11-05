@@ -1,4 +1,4 @@
-import { DustFileSystem } from "@app/lib/api/file_system/dust_file_system";
+import { UdayFileSystem } from "@app/lib/api/file_system/uday_file_system";
 import type { ensurePodStateHealthOnSleep } from "@app/lib/api/sandbox/db";
 import { ConversationSandboxAdapter } from "@app/lib/resources/conversation_sandbox_adapter";
 import { PodSandboxAdapter } from "@app/lib/resources/pod_sandbox_adapter";
@@ -74,7 +74,7 @@ describe("reapSandboxPhaseActivity", () => {
         return refreshMountCredential();
       }
     );
-    vi.spyOn(DustFileSystem.prototype, "refreshSandboxMount").mockResolvedValue(
+    vi.spyOn(UdayFileSystem.prototype, "refreshSandboxMount").mockResolvedValue(
       new Ok(undefined)
     );
   });
@@ -152,7 +152,7 @@ describe("reapSandboxPhaseActivity", () => {
     });
     // Pod sleeps run the pre-sleep state health check; conversations don't.
     expect(mockEnsurePodStateHealthOnSleep).toHaveBeenCalledTimes(1);
-    expect(DustFileSystem.prototype.refreshSandboxMount).toHaveBeenCalledTimes(
+    expect(UdayFileSystem.prototype.refreshSandboxMount).toHaveBeenCalledTimes(
       1
     );
   });
@@ -210,7 +210,7 @@ describe("reapSandboxPhaseActivity", () => {
     expect(mockProviderDestroy).toHaveBeenCalledWith("pod-provider", {
       workspaceId: workspace.sId,
     });
-    expect(DustFileSystem.prototype.refreshSandboxMount).toHaveBeenCalledTimes(
+    expect(UdayFileSystem.prototype.refreshSandboxMount).toHaveBeenCalledTimes(
       1
     );
     const sandbox = await PodSandboxAdapter.fetchSandbox(authenticator, pod);

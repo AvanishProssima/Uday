@@ -22,7 +22,7 @@ import {
   Hoverable,
   Page,
   Zap,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 // A credit is active if it has started and has not expired.
@@ -344,7 +344,7 @@ export function CreditsUsagePage() {
                 </Hoverable>
                 . Learn more in the{" "}
                 <Hoverable
-                  href="https://docs.dust.tt/docs/programmatic-usage"
+                  href="https://uday.prossimatech.com/docs/programmatic-usage"
                   target="_blank"
                   variant="primary"
                 >

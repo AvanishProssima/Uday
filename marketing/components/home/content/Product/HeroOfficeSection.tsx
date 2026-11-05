@@ -6,14 +6,14 @@ import { mountFloorScene } from "@marketing/components/home/content/Product/hero
 import type { TeamMember } from "@marketing/components/home/content/shared/team";
 import { useSignUpModal } from "@marketing/hooks/useSignUpModal";
 import { TRACKING_AREAS, withTracking } from "@marketing/lib/tracking";
-import { LegacyButton as Button } from "@dust-tt/sparkle";
+import { LegacyButton as Button } from "@uday-tt/sparkle";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 const HEADLINE_LINE_1 = "Multiplayer AI for";
 const HEADLINE_LINE_2 = "human-agent collaboration.";
 const LEAD_COPY =
-  "Dust is where people and agents collaborate as co-contributors, so that work doesn't just get done – it gets rewired.";
+  "Uday is where people and agents collaborate as co-contributors, so that work doesn't just get done – it gets rewired.";
 
 const OFFICE_FIRST_NAMES = [
   "Aisha",
@@ -69,7 +69,7 @@ export function HeroOfficeSection() {
     });
     // Pause the scene's CSS animations when the hero scrolls out of view OR
     // the tab loses focus. The CSS rule
-    //   .dust-floor-host[data-paused="true"] * { animation-play-state: paused; }
+    //   .uday-floor-host[data-paused="true"] * { animation-play-state: paused; }
     // freezes every running keyframe. We only toggle the attribute when the
     // resolved state actually changed (idempotent) and we ignore transient
     // off-screen flips with a 500ms debounce so browser-zoom reflow chatter
@@ -176,7 +176,7 @@ export function HeroOfficeSection() {
         >
           <div
             ref={sceneRef}
-            className="dust-floor-host w-full lg:h-[min(86vh,900px)]"
+            className="uday-floor-host w-full lg:h-[min(86vh,900px)]"
             aria-hidden="true"
           />
         </HomeReveal>

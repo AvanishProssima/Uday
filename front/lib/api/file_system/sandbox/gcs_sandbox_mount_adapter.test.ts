@@ -85,7 +85,7 @@ describe("buildMountCommand", () => {
     expect(command).toContain("--token-url http://127.0.0.1:987/token/mount-1");
   });
 
-  test("pod_state_replica profile mounts as dust-state without allow_other or list caching", () => {
+  test("pod_state_replica profile mounts as uday-state without allow_other or list caching", () => {
     const command = renderRootCommand(
       buildMountCommand({
         bucket: "bucket-x",
@@ -99,10 +99,10 @@ describe("buildMountCommand", () => {
       })
     );
 
-    // Mounted as dust-state: FUSE denies every other uid without allow_other,
+    // Mounted as uday-state: FUSE denies every other uid without allow_other,
     // which is what keeps the replica invisible to the workload uid 1003.
     expect(command).toContain(
-      "/usr/sbin/runuser -u dust-state -- /usr/bin/gcsfuse"
+      "/usr/sbin/runuser -u uday-state -- /usr/bin/gcsfuse"
     );
     expect(command).not.toContain("allow_other");
     // Restore must never see a cached LTX listing.
@@ -119,7 +119,7 @@ describe("pod sandbox mount wiring", () => {
   beforeAll(() => {
     // Config reads used by createSandboxAdapter/getAccessBoundaryRules.
     process.env.GOOGLE_CLOUD_PROJECT_ID ??= "test-project";
-    process.env.DUST_PRIVATE_UPLOADS_BUCKET ??= "test-private-uploads";
+    process.env.UDAY_PRIVATE_UPLOADS_BUCKET ??= "test-private-uploads";
   });
 
   test("the real pod mount set produces the full 7-rule CAB grant including the state prefix", () => {
@@ -195,7 +195,7 @@ describe("GCS credential lifecycle", () => {
     expect(result.isOk()).toBe(true);
     const command = getRootCommandCall(sandbox.execRoot, 1);
     expect(command).toContain(
-      "/usr/local/bin/dust-gcs-token-firewall.sh; firewall_exit=$?"
+      "/usr/local/bin/uday-gcs-token-firewall.sh; firewall_exit=$?"
     );
     expect(command).toContain("--connect-timeout 0.3 --max-time 1");
     expect(command).toContain("deny_check_exit -ne 28");
@@ -252,7 +252,7 @@ describe("GCS credential lifecycle", () => {
     expect(result.isOk()).toBe(true);
     expect(sandbox.execRoot).toHaveBeenCalledTimes(2);
     const firewallCommand = getRootCommandCall(sandbox.execRoot, 0);
-    expect(firewallCommand).toBe("/usr/local/bin/dust-gcs-token-firewall.sh");
+    expect(firewallCommand).toBe("/usr/local/bin/uday-gcs-token-firewall.sh");
     expect(sandbox.requestKill).not.toHaveBeenCalled();
   });
 

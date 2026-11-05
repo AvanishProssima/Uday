@@ -27,11 +27,11 @@ describe("getDefaultConfiguration", () => {
         childAgentId: null,
         timeFrame: null,
         additionalConfiguration: {},
-        dustAppConfiguration: null,
+        udayAppConfiguration: null,
         jsonSchema: null,
         _jsonSchemaString: null,
         secretName: null,
-        dustProject: null,
+        udayProject: null,
       });
     });
 
@@ -45,11 +45,11 @@ describe("getDefaultConfiguration", () => {
         childAgentId: null,
         timeFrame: null,
         additionalConfiguration: {},
-        dustAppConfiguration: null,
+        udayAppConfiguration: null,
         jsonSchema: null,
         _jsonSchemaString: null,
         secretName: null,
-        dustProject: null,
+        udayProject: null,
       });
     });
   });
@@ -111,8 +111,8 @@ describe("getDefaultConfiguration", () => {
           ],
           requiredEnums: {},
           requiredLists: {},
-          requiresDustAppConfiguration: false,
-          requiresDustProjectConfiguration: false,
+          requiresUdayAppConfiguration: false,
+          requiresUdayProjectConfiguration: false,
           developerSecretSelection: null,
           noRequirement: true,
         });
@@ -159,8 +159,8 @@ describe("getDefaultConfiguration", () => {
           ],
           requiredEnums: {},
           requiredLists: {},
-          requiresDustAppConfiguration: false,
-          requiresDustProjectConfiguration: false,
+          requiresUdayAppConfiguration: false,
+          requiresUdayProjectConfiguration: false,
           developerSecretSelection: null,
           noRequirement: true,
         });
@@ -187,8 +187,8 @@ describe("getDefaultConfiguration", () => {
           requiredBooleans: [],
           requiredEnums: {},
           requiredLists: {},
-          requiresDustAppConfiguration: false,
-          requiresDustProjectConfiguration: false,
+          requiresUdayAppConfiguration: false,
+          requiresUdayProjectConfiguration: false,
           developerSecretSelection: null,
           noRequirement: true,
         });
@@ -240,8 +240,8 @@ describe("getDefaultConfiguration", () => {
             },
           },
           requiredLists: {},
-          requiresDustAppConfiguration: false,
-          requiresDustProjectConfiguration: false,
+          requiresUdayAppConfiguration: false,
+          requiresUdayProjectConfiguration: false,
           developerSecretSelection: null,
           noRequirement: true,
         });
@@ -284,8 +284,8 @@ describe("getDefaultConfiguration", () => {
             },
           },
           requiredLists: {},
-          requiresDustAppConfiguration: false,
-          requiresDustProjectConfiguration: false,
+          requiresUdayAppConfiguration: false,
+          requiresUdayProjectConfiguration: false,
           developerSecretSelection: null,
           noRequirement: true,
         });
@@ -330,8 +330,8 @@ describe("getDefaultConfiguration", () => {
             },
           },
           requiredLists: {},
-          requiresDustAppConfiguration: false,
-          requiresDustProjectConfiguration: false,
+          requiresUdayAppConfiguration: false,
+          requiresUdayProjectConfiguration: false,
           developerSecretSelection: null,
           noRequirement: true,
         });
@@ -381,8 +381,8 @@ describe("getDefaultConfiguration", () => {
               default: null,
             },
           },
-          requiresDustAppConfiguration: false,
-          requiresDustProjectConfiguration: false,
+          requiresUdayAppConfiguration: false,
+          requiresUdayProjectConfiguration: false,
           developerSecretSelection: null,
           noRequirement: true,
         });
@@ -429,8 +429,8 @@ describe("getDefaultConfiguration", () => {
           requiredBooleans: [],
           requiredEnums: {},
           requiredLists: {},
-          requiresDustAppConfiguration: false,
-          requiresDustProjectConfiguration: false,
+          requiresUdayAppConfiguration: false,
+          requiresUdayProjectConfiguration: false,
           developerSecretSelection: null,
           noRequirement: true,
         });
@@ -464,8 +464,8 @@ describe("getDefaultConfiguration", () => {
           requiredBooleans: [],
           requiredEnums: {},
           requiredLists: {},
-          requiresDustAppConfiguration: false,
-          requiresDustProjectConfiguration: false,
+          requiresUdayAppConfiguration: false,
+          requiresUdayProjectConfiguration: false,
           developerSecretSelection: null,
           noRequirement: true,
         });
@@ -517,8 +517,8 @@ describe("getDefaultConfiguration", () => {
               default: null,
             },
           },
-          requiresDustAppConfiguration: false,
-          requiresDustProjectConfiguration: false,
+          requiresUdayAppConfiguration: false,
+          requiresUdayProjectConfiguration: false,
           developerSecretSelection: null,
           noRequirement: true,
         });
@@ -630,8 +630,8 @@ describe("getDefaultConfiguration", () => {
               default: null,
             },
           },
-          requiresDustAppConfiguration: false,
-          requiresDustProjectConfiguration: false,
+          requiresUdayAppConfiguration: false,
+          requiresUdayProjectConfiguration: false,
           developerSecretSelection: null,
           noRequirement: true,
         });
@@ -708,8 +708,8 @@ describe("getDefaultConfiguration", () => {
               default: null,
             },
           },
-          requiresDustAppConfiguration: false,
-          requiresDustProjectConfiguration: false,
+          requiresUdayAppConfiguration: false,
+          requiresUdayProjectConfiguration: false,
           developerSecretSelection: null,
           noRequirement: true,
         });

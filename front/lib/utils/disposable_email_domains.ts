@@ -2140,7 +2140,7 @@ const DISPOSABLE_EMAIL_DOMAINS = new Set([
   "mail2dream.com",
   "mail2dreamer.com",
   "mail2dude.com",
-  "mail2dustin.com",
+  "mail2udayin.com",
   "mail2dyke.com",
   "mail2dylan.com",
   "mail2earl.com",

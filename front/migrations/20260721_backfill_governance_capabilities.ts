@@ -41,12 +41,12 @@ const WORKSPACE_CONCURRENCY = 4;
  * `auth.hasWorkspacePermission(verb, resourceType)` check is enforced server-side, every
  * workspace preserves its effective access as of today. Runs every registered capability in one
  * pass — adding a new seeder to the registry is picked up here automatically, no script changes
- * needed. First capabilities: `create agent` (dust-tt/tasks#9463) and `create skill`
- * (dust-tt/tasks#9464).
+ * needed. First capabilities: `create agent` (uday-tt/tasks#9463) and `create skill`
+ * (uday-tt/tasks#9464).
  *
  * The seeders themselves — which capability, and what target (everyone / builders / admins_only)
  * a workspace resolves to — are shared with `seedWorkspaceCapabilities`, which applies the same
- * registry to brand-new workspaces at creation time (dust-tt/tasks#9454). This script adds what a
+ * registry to brand-new workspaces at creation time (uday-tt/tasks#9454). This script adds what a
  * one-time backfill needs on top: it resolves the effective target up front (via
  * `resolveEffectiveTarget`) so it can decide, per workspace, whether to preserve an existing
  * manual configuration, actively revert to admins_only, or apply a fresh grant — plus the

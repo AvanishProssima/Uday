@@ -114,22 +114,28 @@ export default function AcademyListing({
   return (
     <>
       <Head>
-        <title>Dust Academy</title>
+        <title>Uday Academy</title>
         <meta
           name="description"
-          content="Master AI agents with Dust through hands-on courses and interactive lessons"
+          content="Master AI agents with Uday through hands-on courses and interactive lessons"
         />
-        <meta property="og:title" content="Dust Academy" />
+        <meta property="og:title" content="Uday Academy" />
         <meta
           property="og:description"
-          content="Master AI agents with Dust through hands-on courses and interactive lessons"
+          content="Master AI agents with Uday through hands-on courses and interactive lessons"
         />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://dust.tt/academy" />
+        <meta
+          property="og:url"
+          content="https://uday.prossimatech.com/academy"
+        />
         <meta property="og:image" content="/static/og_image.png" />
-        <link rel="canonical" href="https://dust.tt/academy" />
+        <link rel="canonical" href="https://uday.prossimatech.com/academy" />
         {totalPages > 1 && (
-          <link rel="next" href="https://dust.tt/academy/page/2" />
+          <link
+            rel="next"
+            href="https://uday.prossimatech.com/academy/page/2"
+          />
         )}
       </Head>
 

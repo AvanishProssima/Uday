@@ -7,7 +7,7 @@ export function isProfile(value: string | undefined): value is Profile {
 }
 
 export function getProfile(rawProfile?: string): Profile {
-  const candidate = rawProfile ?? process.env.DUST_PROFILE;
+  const candidate = rawProfile ?? process.env.UDAY_PROFILE;
 
   if (isProfile(candidate)) {
     return candidate;

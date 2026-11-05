@@ -22,7 +22,7 @@ import {
   LoadingBlock,
   Lock01,
   Page,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { Organization } from "@workos-inc/node";
 import React from "react";
 

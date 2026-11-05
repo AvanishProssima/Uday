@@ -45,7 +45,7 @@ export const GROUP_PERMISSION_RESOURCE_TYPES = [
   "billing",
   "security",
   "models_tier",
-  "dust_app",
+  "uday_app",
   "*",
 ] as const;
 export type GroupPermissionResourceType =
@@ -128,7 +128,7 @@ export function emptyWorkspacePermissions(): WorkspacePermissions {
     billing: [],
     security: [],
     models_tier: [],
-    dust_app: [],
+    uday_app: [],
   };
 }
 

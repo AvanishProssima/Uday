@@ -86,8 +86,8 @@ makeScript({}, async ({ execute }, logger) => {
     skills: skillsToLink,
   });
 
-  // Add Dust global agent for conversations
-  createdAgents.set("Dust", { sId: GLOBAL_AGENTS_SID.DUST, name: "Dust" });
+  // Add Uday global agent for conversations
+  createdAgents.set("Uday", { sId: GLOBAL_AGENTS_SID.UDAY, name: "Uday" });
 
   await seedConversations(ctx, conversationsAsset, {
     agents: createdAgents,

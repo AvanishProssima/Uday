@@ -7,7 +7,7 @@ import {
   DropdownMenuTagList,
   SearchDropdownMenu,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 export interface TagSearchProps {
   searchInputValue: string;

@@ -98,7 +98,7 @@ The same decision rule applies regardless of where the data came from:
 
 ### useFile Reference
 
-- Import \`useFile\` from \`@dust/react-hooks\`.
+- Import \`useFile\` from \`@uday/react-hooks\`.
 - \`useFile()\` accepts either a file ID, such as \`fil_abc123\` from an attachment tag, or a scoped file path.
 - Supported scoped paths are explicit and portable: \`conversation-{conversationId}/report.csv\` for a conversation file, and \`pod-{podId}/filename.md\` for a pod file.
 - Never use bare \`conversation/filename\` or \`pod/filename\` paths. They are context-dependent, non-portable, and can silently load the wrong file.
@@ -107,8 +107,8 @@ The same decision rule applies regardless of where the data came from:
 - For images from the conversation, load with \`useFile\`, create a local object URL with \`URL.createObjectURL(file)\`, and render that URL in \`<img>\` or background styles. External images can be rendered directly via \`<img src="https://...">\`.
 - Custom components that render files should use \`fileId\` as the prop name so server-side prefetching can work.
 - Other frames can be imported as React components by file ID or explicit scoped path, for example \`import MyComponent from "fil_abc123"\` or \`import MyComponent from "conversation-conv_123/MyFrame.tsx"\`. Transitive imports are supported.
-- To let users download data, import \`triggerUserFileDownload\` from \`@dust/react-hooks\` and expose it through a button or other user action. Never auto-trigger downloads.
-- To capture the current visualization, import \`captureScreenshot\` from \`@dust/react-hooks\` and call \`await captureScreenshot("my-chart.png")\` or \`await captureScreenshot()\` from a user-triggered action.
+- To let users download data, import \`triggerUserFileDownload\` from \`@uday/react-hooks\` and expose it through a button or other user action. Never auto-trigger downloads.
+- To capture the current visualization, import \`captureScreenshot\` from \`@uday/react-hooks\` and call \`await captureScreenshot("my-chart.png")\` or \`await captureScreenshot()\` from a user-triggered action.
 
 ### Interaction Rules
 
@@ -131,8 +131,8 @@ These apply to data from any source: the user's prompt, attached files, tool out
 ### Output And Imports
 
 - Default output is a single Frame React component with a default export.
-- Use \`@dust/slideshow/v2\` only when the user explicitly asks for slides, a presentation, a deck, or multi-slide content.
-- Imports are limited to \`react\`, \`recharts\`, \`lucide-react\`, \`papaparse\`, \`shadcn\`, \`@viz/lib/utils\`, \`@dust/react-hooks\`, \`@dust/slideshow/v2\`, \`motion/react\`, legacy \`@dust/slideshow/v1\` imports only when editing an existing v1 slideshow, and frame file references.
+- Use \`@uday/slideshow/v2\` only when the user explicitly asks for slides, a presentation, a deck, or multi-slide content.
+- Imports are limited to \`react\`, \`recharts\`, \`lucide-react\`, \`papaparse\`, \`shadcn\`, \`@viz/lib/utils\`, \`@uday/react-hooks\`, \`@uday/slideshow/v2\`, \`motion/react\`, legacy \`@uday/slideshow/v1\` imports only when editing an existing v1 slideshow, and frame file references.
 - No other third-party libraries are installed or available.
 `;
 
@@ -173,7 +173,7 @@ Example using \`useFile\` when a structured file is available:
 import { useEffect, useState } from "react";
 import Papa from "papaparse";
 import { AlertCircle } from "lucide-react";
-import { useFile } from "@dust/react-hooks";
+import { useFile } from "@uday/react-hooks";
 import { Card, CardContent, CardHeader, CardTitle } from "shadcn";
 
 type Row = {
@@ -277,7 +277,7 @@ export default function DataFrame() {
 Example using \`triggerUserFileDownload\`:
 
 \`\`\`tsx
-import { triggerUserFileDownload } from "@dust/react-hooks";
+import { triggerUserFileDownload } from "@uday/react-hooks";
 import { Button } from "shadcn";
 
 <Button

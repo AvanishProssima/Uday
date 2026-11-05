@@ -1,5 +1,5 @@
 import type { LabsTranscriptsConfigurationType } from "@app/types/labs";
-import { Button, CloudArrowLeftRight, Page, XClose } from "@dust-tt/sparkle";
+import { Button, CloudArrowLeftRight, Page, XClose } from "@uday-tt/sparkle";
 
 interface GoogleDriveConnectionProps {
   transcriptsConfiguration: LabsTranscriptsConfigurationType | null;

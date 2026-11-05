@@ -39,16 +39,16 @@ impl std::error::Error for ParseError {
 }
 
 pub async fn init_check() -> Result<PathBuf> {
-    let current_dir = tokio::task::spawn_blocking(|| match std::env::var("DUST_DIR") {
-        Ok(dust_dir) => PathBuf::from(shellexpand::tilde(&dust_dir).into_owned()),
+    let current_dir = tokio::task::spawn_blocking(|| match std::env::var("UDAY_DIR") {
+        Ok(uday_dir) => PathBuf::from(shellexpand::tilde(&uday_dir).into_owned()),
         Err(_) => PathBuf::from(std::env::current_dir().unwrap()),
     })
     .await?;
 
-    let index_path = current_dir.join("index.dust");
+    let index_path = current_dir.join("index.uday");
     if !index_path.exists().await {
         Err(anyhow::anyhow!(
-            "Not a Uday directory (index.dust not found in {})",
+            "Not a Uday directory (index.uday not found in {})",
             current_dir.display()
         ))?
     }
@@ -178,12 +178,12 @@ impl<B> MakeSpan<B> for CoreRequestMakeSpan {
             method = %request.method(),
             uri = %request.uri(),
             request_span_id = new_id()[0..12].to_string(),
-            dust_client_name = request.extensions()
+            uday_client_name = request.extensions()
             .get::<Extension<Arc<String>>>()
             .map(|ext| ext.as_ref().as_str())
             .unwrap_or("unknown"),
-            dust_caller = request.headers()
-                .get("x-dust-caller")
+            uday_caller = request.headers()
+                .get("x-uday-caller")
                 .and_then(|v| v.to_str().ok())
                 .unwrap_or("unknown")
         )

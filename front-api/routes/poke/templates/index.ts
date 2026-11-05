@@ -23,7 +23,7 @@ export interface CreateTemplateResponseBody {
 
 interface PokeFetchAssistantTemplatesResponse {
   templates: AssistantTemplateListType[];
-  dustRegionSyncEnabled: boolean;
+  udayRegionSyncEnabled: boolean;
 }
 
 // Mounted at /api/poke/templates. pokeAuth is applied by the parent poke
@@ -42,7 +42,7 @@ app.get(
 
     return ctx.json({
       templates: templates.map((t) => t.toListJSON()),
-      dustRegionSyncEnabled: regionConfig.getDustRegionSyncEnabled(),
+      udayRegionSyncEnabled: regionConfig.getUdayRegionSyncEnabled(),
     });
   }
 );
@@ -73,7 +73,7 @@ app.post("/", async (ctx): HandlerResult<CreateTemplateResponseBody> => {
     });
   }
 
-  if (regionConfig.getDustRegionSyncEnabled() && !isDevelopment()) {
+  if (regionConfig.getUdayRegionSyncEnabled() && !isDevelopment()) {
     return apiError(ctx, {
       status_code: 400,
       api_error: {

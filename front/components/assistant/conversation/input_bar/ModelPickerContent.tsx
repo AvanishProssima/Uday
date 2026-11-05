@@ -25,7 +25,7 @@ import {
   DropdownMenuSeparator,
   Icon,
   Lock01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 
 // Tier trigger icons: rising bars from Fast to Complex.

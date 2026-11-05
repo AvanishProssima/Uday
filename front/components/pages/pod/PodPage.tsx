@@ -19,7 +19,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 export function PodPage() {
   const owner = useWorkspace();

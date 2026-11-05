@@ -5,7 +5,7 @@ import { errorToString, normalizeError } from "./error_utils";
 import { AgentsAPI } from "./high_level/agents";
 import { ConversationsAPI } from "./high_level/conversations";
 import { FilesAPI } from "./high_level/files";
-import type { DustAPIOptions } from "./high_level/types";
+import type { UdayAPIOptions } from "./high_level/types";
 import { encodeUtf8HeaderValue } from "./http_headers";
 import type {
   AgentConfigurationViewType,
@@ -23,18 +23,6 @@ import type {
   CreateConversationResponseType,
   DataSourceContentNodeType,
   DataSourceViewType,
-  DustAPICredentials,
-  DustAppConfigType,
-  DustAppRunBlockExecutionEvent,
-  DustAppRunBlockStatusEvent,
-  DustAppRunErroredEvent,
-  DustAppRunFinalEvent,
-  DustAppRunFunctionCallArgumentsTokensEvent,
-  DustAppRunFunctionCallEvent,
-  DustAppRunReasoningItemEvent,
-  DustAppRunReasoningTokensEvent,
-  DustAppRunRunStatusEvent,
-  DustAppRunTokensEvent,
   FileUploadUrlRequestType,
   HeartbeatMCPResponseType,
   LoggerInterface,
@@ -52,6 +40,18 @@ import type {
   Result,
   SearchRequestBodyType,
   SearchWarningCode,
+  UdayAPICredentials,
+  UdayAppConfigType,
+  UdayAppRunBlockExecutionEvent,
+  UdayAppRunBlockStatusEvent,
+  UdayAppRunErroredEvent,
+  UdayAppRunFinalEvent,
+  UdayAppRunFunctionCallArgumentsTokensEvent,
+  UdayAppRunFunctionCallEvent,
+  UdayAppRunReasoningItemEvent,
+  UdayAppRunReasoningTokensEvent,
+  UdayAppRunRunStatusEvent,
+  UdayAppRunTokensEvent,
   ValidateActionRequestBodyType,
   ValidateActionResponseType,
 } from "./types";
@@ -111,7 +111,7 @@ export * from "./mcp_transport";
 export * from "./output_schemas";
 export * from "./types";
 
-interface DustResponse {
+interface UdayResponse {
   status: number;
   ok: boolean;
   url: string;
@@ -187,7 +187,7 @@ export type AgentEvent = AgentMessageEventData;
 
 export type ConversationEvent = ConversationEventData;
 
-const textFromResponse = async (response: DustResponse): Promise<string> => {
+const textFromResponse = async (response: UdayResponse): Promise<string> => {
   if (typeof response.body === "string") {
     return response.body;
   }
@@ -228,7 +228,7 @@ type RequestArgsType = {
   stream?: boolean;
 };
 
-function isDustAPIOptions(obj: unknown): obj is DustAPIOptions {
+function isUdayAPIOptions(obj: unknown): obj is UdayAPIOptions {
   return (
     typeof obj === "object" &&
     obj !== null &&
@@ -237,32 +237,32 @@ function isDustAPIOptions(obj: unknown): obj is DustAPIOptions {
   );
 }
 
-export class DustAPI {
+export class UdayAPI {
   _url: string;
-  _credentials: DustAPICredentials;
+  _credentials: UdayAPICredentials;
   _logger: LoggerInterface;
   _urlOverride: string | undefined | null;
 
   private _agents?: AgentsAPI;
   private _conversations?: ConversationsAPI;
   private _files?: FilesAPI;
-  private _options?: DustAPIOptions;
+  private _options?: UdayAPIOptions;
 
-  constructor(options: DustAPIOptions);
+  constructor(options: UdayAPIOptions);
   constructor(
     config: { url: string },
-    credentials: DustAPICredentials,
+    credentials: UdayAPICredentials,
     logger: LoggerInterface,
     urlOverride?: string | undefined | null
   );
   constructor(
-    configOrOptions: { url: string } | DustAPIOptions,
-    credentials?: DustAPICredentials,
+    configOrOptions: { url: string } | UdayAPIOptions,
+    credentials?: UdayAPICredentials,
     logger?: LoggerInterface,
     urlOverride?: string | undefined | null
   ) {
-    if (isDustAPIOptions(configOrOptions)) {
-      this._url = configOrOptions.baseUrl ?? "https://dust.tt";
+    if (isUdayAPIOptions(configOrOptions)) {
+      this._url = configOrOptions.baseUrl ?? "https://uday.prossimatech.com";
       this._credentials = {
         workspaceId: configOrOptions.workspaceId,
         apiKey: configOrOptions.apiKey,
@@ -398,10 +398,10 @@ export class DustAPI {
   }
 
   /**
-   * This functions talks directly to the Dust production API to create a run.
+   * This functions talks directly to the Uday production API to create a run.
    *
-   * @param app DustAppType the app to run streamed
-   * @param config DustAppConfigType the app config
+   * @param app UdayAppType the app to run streamed
+   * @param config UdayAppConfigType the app config
    * @param inputs any[] the app inputs
    */
   async runApp(
@@ -416,7 +416,7 @@ export class DustAPI {
       appSpaceId: string;
       appHash: string;
     },
-    config: DustAppConfigType,
+    config: UdayAppConfigType,
     inputs: unknown[],
     { useWorkspaceCredentials }: { useWorkspaceCredentials: boolean } = {
       useWorkspaceCredentials: false,
@@ -447,10 +447,10 @@ export class DustAPI {
   }
 
   /**
-   * This functions talks directly to the Dust production API to create a streamed run.
+   * This functions talks directly to the Uday production API to create a streamed run.
    *
-   * @param app DustAppType the app to run streamed
-   * @param config DustAppConfigType the app config
+   * @param app UdayAppType the app to run streamed
+   * @param config UdayAppConfigType the app config
    * @param inputs any[] the app inputs
    */
   async runAppStreamed(
@@ -465,7 +465,7 @@ export class DustAPI {
       appSpaceId: string;
       appHash: string;
     },
-    config: DustAppConfigType,
+    config: UdayAppConfigType,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     inputs: any[],
     { useWorkspaceCredentials }: { useWorkspaceCredentials: boolean } = {
@@ -494,42 +494,42 @@ export class DustAPI {
     }
 
     /**
-     * This help functions process a streamed response in the format of the Dust API for running
+     * This help functions process a streamed response in the format of the Uday API for running
      * streamed apps.
      *
      * @param res an HTTP response ready to be consumed as a stream
      */
     async function processStreamedRunResponse(
-      res: DustResponse,
+      res: UdayResponse,
       logger: LoggerInterface
     ) {
       if (!res.ok || !res.body) {
         const text = await textFromResponse(res);
         return new Err({
-          type: "dust_api_error",
+          type: "uday_api_error",
           message: `Error running streamed app: status_code=${res.status} body=${text}`,
         });
       }
 
       let hasRunId = false;
-      let rejectDustRunIdPromise: (err: Error) => void;
-      let resolveDustRunIdPromise: (runId: string) => void;
-      const dustRunIdPromise = new Promise<string>((resolve, reject) => {
-        rejectDustRunIdPromise = reject;
-        resolveDustRunIdPromise = resolve;
+      let rejectUdayRunIdPromise: (err: Error) => void;
+      let resolveUdayRunIdPromise: (runId: string) => void;
+      const udayRunIdPromise = new Promise<string>((resolve, reject) => {
+        rejectUdayRunIdPromise = reject;
+        resolveUdayRunIdPromise = resolve;
       });
 
       let pendingEvents: (
-        | DustAppRunErroredEvent
-        | DustAppRunRunStatusEvent
-        | DustAppRunBlockStatusEvent
-        | DustAppRunBlockExecutionEvent
-        | DustAppRunTokensEvent
-        | DustAppRunReasoningTokensEvent
-        | DustAppRunReasoningItemEvent
-        | DustAppRunFunctionCallEvent
-        | DustAppRunFunctionCallArgumentsTokensEvent
-        | DustAppRunFinalEvent
+        | UdayAppRunErroredEvent
+        | UdayAppRunRunStatusEvent
+        | UdayAppRunBlockStatusEvent
+        | UdayAppRunBlockExecutionEvent
+        | UdayAppRunTokensEvent
+        | UdayAppRunReasoningTokensEvent
+        | UdayAppRunReasoningItemEvent
+        | UdayAppRunFunctionCallEvent
+        | UdayAppRunFunctionCallArgumentsTokensEvent
+        | UdayAppRunFinalEvent
       )[] = [];
 
       const parser = createParser((event) => {
@@ -546,7 +546,7 @@ export class DustAPI {
                       code: data.content.code,
                       message: data.content.message,
                     },
-                  } as DustAppRunErroredEvent);
+                  } as UdayAppRunErroredEvent);
                   break;
                 }
                 case "run_status": {
@@ -574,7 +574,7 @@ export class DustAPI {
                   pendingEvents.push({
                     type: "tokens",
                     content: data.content,
-                  } as DustAppRunTokensEvent);
+                  } as UdayAppRunTokensEvent);
                   break;
                 }
 
@@ -582,7 +582,7 @@ export class DustAPI {
                   pendingEvents.push({
                     type: "reasoning_tokens",
                     content: data.content,
-                  } as DustAppRunReasoningTokensEvent);
+                  } as UdayAppRunReasoningTokensEvent);
                   break;
                 }
 
@@ -590,7 +590,7 @@ export class DustAPI {
                   pendingEvents.push({
                     type: "reasoning_item",
                     content: data.content,
-                  } as DustAppRunReasoningItemEvent);
+                  } as UdayAppRunReasoningItemEvent);
                   break;
                 }
 
@@ -598,31 +598,31 @@ export class DustAPI {
                   pendingEvents.push({
                     type: "function_call",
                     content: data.content,
-                  } as DustAppRunFunctionCallEvent);
+                  } as UdayAppRunFunctionCallEvent);
                   break;
                 }
                 case "function_call_arguments_tokens": {
                   pendingEvents.push({
                     type: "function_call_arguments_tokens",
                     content: data.content,
-                  } as DustAppRunFunctionCallArgumentsTokensEvent);
+                  } as UdayAppRunFunctionCallArgumentsTokensEvent);
                   break;
                 }
                 case "final": {
                   pendingEvents.push({
                     type: "final",
-                  } as DustAppRunFinalEvent);
+                  } as UdayAppRunFinalEvent);
                   break;
                 }
               }
               if (data.content?.run_id && !hasRunId) {
                 hasRunId = true;
-                resolveDustRunIdPromise(data.content.run_id);
+                resolveUdayRunIdPromise(data.content.run_id);
               }
             } catch (err) {
               logger.error(
                 { error: err },
-                "Failed parsing chunk from Dust API"
+                "Failed parsing chunk from Uday API"
               );
             }
           }
@@ -663,7 +663,7 @@ export class DustAPI {
             // promise.
             setImmediate(() => {
               logger.error({}, "No run id received.");
-              rejectDustRunIdPromise(new Error("No run id received"));
+              rejectUdayRunIdPromise(new Error("No run id received"));
             });
           }
         } catch (e) {
@@ -673,7 +673,7 @@ export class DustAPI {
               errorStr: JSON.stringify(e),
               errorSource: "processStreamedRunResponse",
             },
-            "DustAPI error: streaming chunks"
+            "UdayAPI error: streaming chunks"
           );
           yield {
             type: "error",
@@ -681,13 +681,13 @@ export class DustAPI {
               code: "stream_error",
               message: "Error streaming chunks",
             },
-          } as DustAppRunErroredEvent;
+          } as UdayAppRunErroredEvent;
         }
       };
 
       return new Ok({
         eventStream: streamEvents(),
-        dustRunId: dustRunIdPromise,
+        udayRunId: udayRunIdPromise,
       });
     }
 
@@ -695,7 +695,7 @@ export class DustAPI {
   }
 
   /**
-   * This actions talks to the Dust production API to retrieve the list of data sources of the
+   * This actions talks to the Uday production API to retrieve the list of data sources of the
    * current workspace.
    */
   async getDataSources() {
@@ -1219,7 +1219,7 @@ export class DustAPI {
     createRequest: (
       lastEventId?: string | null
     ) => Promise<
-      Result<{ response: DustResponse; duration: number }, APIError>
+      Result<{ response: UdayResponse; duration: number }, APIError>
     >;
     signal?: AbortSignal;
     options: {
@@ -1294,7 +1294,7 @@ export class DustAPI {
               pendingEvents.push(parsedEvent);
             }
           } catch (err) {
-            logger.error({ error: err }, "Failed parsing chunk from Dust API");
+            logger.error({ error: err }, "Failed parsing chunk from Uday API");
           }
         }
       });
@@ -2284,7 +2284,7 @@ export class DustAPI {
       signal?: AbortSignal;
       stream?: boolean;
     } = {}
-  ): Promise<Result<{ response: DustResponse; duration: number }, APIError>> {
+  ): Promise<Result<{ response: UdayResponse; duration: number }, APIError>> {
     const now = Date.now();
     const init = { method, headers, body, signal };
     try {
@@ -2301,7 +2301,7 @@ export class DustAPI {
         }
         this._logger.warn(
           { url, method, error: e },
-          "DustAPI retrying fetch after connection closed before response"
+          "UdayAPI retrying fetch after connection closed before response"
         );
         await new Promise((resolve) =>
           setTimeout(resolve, CONNECTION_CLOSED_RETRY_DELAY_MS)
@@ -2311,7 +2311,7 @@ export class DustAPI {
 
       const responseBody = stream && res.body ? res.body : await res.text();
 
-      const response: DustResponse = {
+      const response: UdayResponse = {
         status: res.status,
         url: res.url,
         body: responseBody,
@@ -2323,17 +2323,17 @@ export class DustAPI {
       const duration = Date.now() - now;
       const err: APIError = {
         type: "unexpected_network_error",
-        message: `Unexpected network error from DustAPI: ${errorToString(e)}`,
+        message: `Unexpected network error from UdayAPI: ${errorToString(e)}`,
       };
       this._logger.error(
         {
-          dustError: err,
+          udayError: err,
           url,
           duration,
           connectorsError: err,
           error: e,
         },
-        "DustAPI error"
+        "UdayAPI error"
       );
       return new Err(err);
     }
@@ -2343,7 +2343,7 @@ export class DustAPI {
     schema: T,
     res: Result<
       {
-        response: DustResponse;
+        response: UdayResponse;
         duration: number;
       },
       APIError
@@ -2361,12 +2361,12 @@ export class DustAPI {
       };
       this._logger.error(
         {
-          dustError: err,
+          udayError: err,
           status: res.value.response.status,
           url: res.value.response.url,
           duration: res.value.duration,
         },
-        "DustAPI error"
+        "UdayAPI error"
       );
       return new Err(err);
     }
@@ -2388,12 +2388,12 @@ export class DustAPI {
           // Successfully parsed an error
           this._logger.error(
             {
-              dustError: rErr.data,
+              udayError: rErr.data,
               status: res.value.response.status,
               url: res.value.response.url,
               duration: res.value.duration,
             },
-            "DustAPI error"
+            "UdayAPI error"
           );
           return new Err(rErr.data);
         } else {
@@ -2401,19 +2401,19 @@ export class DustAPI {
           const err: APIError = {
             type: "unexpected_response_format",
             message:
-              `Unexpected response format from DustAPI calling ` +
+              `Unexpected response format from UdayAPI calling ` +
               `${res.value.response.url} : ${r.error.message}`,
           };
           this._logger.error(
             {
-              dustError: err,
+              udayError: err,
               parseError: r.error.message,
               rawText: text,
               status: res.value.response.status,
               url: res.value.response.url,
               duration: res.value.duration,
             },
-            "DustAPI error"
+            "UdayAPI error"
           );
           return new Err(err);
         }
@@ -2422,19 +2422,19 @@ export class DustAPI {
       const err: APIError = {
         type: "unexpected_response_format",
         message:
-          `Fail to parse response from DustAPI calling ` +
+          `Fail to parse response from UdayAPI calling ` +
           `${res.value.response.url} : ${e}`,
       };
       this._logger.error(
         {
-          dustError: err,
+          udayError: err,
           error: e,
           rawText: text,
           status: res.value.response.status,
           url: res.value.response.url,
           duration: res.value.duration,
         },
-        "DustAPI error"
+        "UdayAPI error"
       );
       return new Err(err);
     }

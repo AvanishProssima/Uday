@@ -1,5 +1,5 @@
 import { AppLayoutTitle } from "@app/components/sparkle/AppLayoutTitle";
-import { Button, XClose } from "@dust-tt/sparkle";
+import { Button, XClose } from "@uday-tt/sparkle";
 import type React from "react";
 
 interface ConversationSidePanelHeaderProps {

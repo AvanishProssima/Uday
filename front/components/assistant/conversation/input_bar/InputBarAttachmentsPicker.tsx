@@ -54,8 +54,8 @@ import {
   SearchMd,
   Spinner,
   UploadCloud02,
-} from "@dust-tt/sparkle";
-import type { ButtonVariantType } from "@dust-tt/sparkle/dist/esm/components/Button";
+} from "@uday-tt/sparkle";
+import type { ButtonVariantType } from "@uday-tt/sparkle/dist/esm/components/Button";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const SEARCH_RESULTS_PLACEHOLDER_COUNT = 5;
@@ -71,7 +71,7 @@ const getKeyForConnectorProvider = ({
     return `ds-webcrawler`;
   } else if (!connectorProvider) {
     return `ds-folder`;
-  } else if (connectorProvider === "dust_project") {
+  } else if (connectorProvider === "uday_project") {
     return `ds-project`;
   } else {
     return `ds-${dataSourceSId}`;
@@ -112,7 +112,7 @@ interface InputBarAttachmentsPickerProps {
 
 const PAGE_SIZE = 25;
 const PROJECT_FILTER_KEY = getKeyForConnectorProvider({
-  connectorProvider: "dust_project",
+  connectorProvider: "uday_project",
   dataSourceSId: "project",
 });
 

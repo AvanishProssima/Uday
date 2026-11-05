@@ -6,29 +6,29 @@ describe("extractArgRequiringApprovalValues", () => {
     const values = extractArgRequiringApprovalValues(
       ["recipient", "retries", "dryRun", "email"],
       {
-        recipient: "team@dust.tt",
+        recipient: "team@prossimatech.com",
         retries: 3,
         dryRun: false,
-        email: ["adrien@dust.tt"],
+        email: ["adrien@prossimatech.com"],
       }
     );
 
     expect(values).toEqual({
-      recipient: "team@dust.tt",
+      recipient: "team@prossimatech.com",
       retries: "3",
       dryRun: "false",
-      email: "adrien@dust.tt",
+      email: "adrien@prossimatech.com",
     });
   });
 
   it("serializes multi-element arrays", () => {
     const values = extractArgRequiringApprovalValues(["emails", "ids"], {
-      emails: ["first@dust.tt", "second@dust.tt"],
+      emails: ["first@prossimatech.com", "second@prossimatech.com"],
       ids: [2, 1],
     });
 
     expect(values).toEqual({
-      emails: '["first@dust.tt","second@dust.tt"]',
+      emails: '["first@prossimatech.com","second@prossimatech.com"]',
       ids: "[2,1]",
     });
   });

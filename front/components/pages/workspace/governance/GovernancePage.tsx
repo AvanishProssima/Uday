@@ -5,7 +5,6 @@ import { GovernanceSettingSection } from "@app/components/pages/workspace/govern
 import { ExtensionMcpToolsSection } from "@app/components/workspace/ExtensionMcpToolsSection";
 import { LinkedSectionNotice } from "@app/components/workspace/LinkedSectionNotice";
 import { AuditLogsGovernanceSection } from "@app/components/workspace/settings/AuditLogsToggle";
-import { DustMcpServerSettingsItem } from "@app/components/workspace/settings/DustMcpServerSettingsItem";
 import { EmailAgentsToggle } from "@app/components/workspace/settings/EmailAgentsToggle";
 import { InteractiveContentSharing } from "@app/components/workspace/settings/InteractiveContentSharingToggle";
 import { MessagingAppToggles } from "@app/components/workspace/settings/MessagingAppToggles";
@@ -13,6 +12,7 @@ import { OpenPodPolicy } from "@app/components/workspace/settings/OpenPodsPolicy
 import { PodKnowledgePolicy } from "@app/components/workspace/settings/PodKnowledgePolicy";
 import { PrivateConversationUrlsToggle } from "@app/components/workspace/settings/PrivateConversationUrlsToggle";
 import { SlackPersonalFooterRemovalToggle } from "@app/components/workspace/settings/SlackPersonalFooterRemovalToggle";
+import { UdayMcpServerSettingsItem } from "@app/components/workspace/settings/UdayMcpServerSettingsItem";
 import { VoiceTranscriptionToggle } from "@app/components/workspace/settings/VoiceTranscriptionToggle";
 import { WorkspaceAnalyticsToggle } from "@app/components/workspace/settings/WorkspaceAnalyticsToggle";
 import { WorkspaceNameEditor } from "@app/components/workspace/settings/WorkspaceNameEditor";
@@ -51,7 +51,7 @@ import {
   PuzzlePiece01,
   Robot,
   ShapesPlus,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 
 // Frame governance permissions are only relevant when the workspace sharing policy actually
@@ -250,7 +250,7 @@ export const GovernancePage = () => {
               <VoiceTranscriptionToggle owner={owner} />
               <EmailAgentsToggle owner={owner} />
               <PrivateConversationUrlsToggle owner={owner} />
-              <DustMcpServerSettingsItem owner={owner} />
+              <UdayMcpServerSettingsItem owner={owner} />
               <ExtensionMcpToolsSection owner={owner} />
               <SlackPersonalFooterRemovalToggle owner={owner} />
               <WorkspaceAnalyticsToggle owner={owner} />

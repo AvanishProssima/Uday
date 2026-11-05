@@ -5,7 +5,7 @@ import type {
   FileSystemMount,
   SandboxOnlyMount,
 } from "@app/lib/api/file_system/types";
-import { DustFileSystemError } from "@app/lib/api/file_system/types";
+import { UdayFileSystemError } from "@app/lib/api/file_system/types";
 import fileStorageConfig from "@app/lib/file_storage/config";
 import type {
   FileSystemDirectoryEntry,
@@ -23,12 +23,12 @@ import type { FileSystemBackend } from "./file_system_backend";
  *
  * Only the sandbox MOUNT plane is real today: `createSandboxAdapter` builds
  * the S3 mount adapter (Mountpoint-for-S3 mounts of the private-uploads
- * bucket, gated on the image's `s3fuse` capability — registered on dust-base
+ * bucket, gated on the image's `s3fuse` capability — registered on uday-base
  * since E4/#24's dual-tool image). Production never reaches this class: the
  * tree still instantiates the GCS backend at its factory sites, which is the
  * only reason the adapter stays dormant post-E4.
  *
- * The DATA plane is deliberately unwired: DustFileSystem still instantiates
+ * The DATA plane is deliberately unwired: UdayFileSystem still instantiates
  * the GCS backend at its factory sites, and that backend's data plane already
  * rides the S3-capable file_storage abstraction (STORAGE_BACKEND=s3 is live).
  * Migrating the tree layer to this backend is a later, deliberate cutover —
@@ -129,8 +129,8 @@ export class S3FileSystemBackend implements FileSystemBackend {
   // nothing routes here until the tree-layer cutover.
   // -------------------------------------------------------------------------
 
-  private unwiredError(method: string): DustFileSystemError {
-    return new DustFileSystemError(
+  private unwiredError(method: string): UdayFileSystemError {
+    return new UdayFileSystemError(
       "internal",
       `S3FileSystemBackend.${method} is not wired: the S3 data plane is deferred to the file-system S3 cutover (post-E4). ` +
         `The tree layer still uses the GCS backend, whose data plane rides the S3-capable storage abstraction.`
@@ -140,13 +140,13 @@ export class S3FileSystemBackend implements FileSystemBackend {
   async list(
     scopedPath: string,
     opts?: { maxFiles?: number; includeProcessed?: boolean }
-  ): Promise<Result<FileSystemEntry[], DustFileSystemError>> {
+  ): Promise<Result<FileSystemEntry[], UdayFileSystemError>> {
     return new Err(this.unwiredError("list"));
   }
 
   async read(
     scopedPath: string
-  ): Promise<Result<Readable | null, DustFileSystemError>> {
+  ): Promise<Result<Readable | null, UdayFileSystemError>> {
     return new Err(this.unwiredError("read"));
   }
 
@@ -155,7 +155,7 @@ export class S3FileSystemBackend implements FileSystemBackend {
   ): Promise<
     Result<
       { contentType: string; sizeBytes: number } | null,
-      DustFileSystemError
+      UdayFileSystemError
     >
   > {
     return new Err(this.unwiredError("stat"));
@@ -163,7 +163,7 @@ export class S3FileSystemBackend implements FileSystemBackend {
 
   async exists(
     scopedPath: string
-  ): Promise<Result<boolean, DustFileSystemError>> {
+  ): Promise<Result<boolean, UdayFileSystemError>> {
     return new Err(this.unwiredError("exists"));
   }
 
@@ -171,20 +171,20 @@ export class S3FileSystemBackend implements FileSystemBackend {
     scopedPath: string,
     content: Buffer | string | Readable,
     contentType: string
-  ): Promise<Result<void, DustFileSystemError>> {
+  ): Promise<Result<void, UdayFileSystemError>> {
     return new Err(this.unwiredError("write"));
   }
 
   async mkdir(
     scopedPath: string
-  ): Promise<Result<FileSystemDirectoryEntry, DustFileSystemError>> {
+  ): Promise<Result<FileSystemDirectoryEntry, UdayFileSystemError>> {
     return new Err(this.unwiredError("mkdir"));
   }
 
   async delete(
     scopedPath: string,
     opts?: { ignoreNotFound?: boolean }
-  ): Promise<Result<void, DustFileSystemError>> {
+  ): Promise<Result<void, UdayFileSystemError>> {
     return new Err(this.unwiredError("delete"));
   }
 
@@ -194,14 +194,14 @@ export class S3FileSystemBackend implements FileSystemBackend {
   }: {
     src: string;
     dest: string;
-  }): Promise<Result<void, DustFileSystemError>> {
+  }): Promise<Result<void, UdayFileSystemError>> {
     return new Err(this.unwiredError("copy"));
   }
 
   async getDownloadUrl(
     scopedPath: string,
     opts?: { expiresInMs?: number; fileName?: string }
-  ): Promise<Result<string, DustFileSystemError>> {
+  ): Promise<Result<string, UdayFileSystemError>> {
     return new Err(this.unwiredError("getDownloadUrl"));
   }
 }

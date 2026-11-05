@@ -34,7 +34,7 @@ import {
   Separator,
   Spinner,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useMemo, useState } from "react";
 import { visit } from "unist-util-visit";
 

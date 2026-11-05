@@ -22,16 +22,16 @@ import type { LLMCredentialsType } from "@app/types/provider_credential";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { safeSubstring } from "@app/types/shared/utils/string_utils";
 import { validateUrl } from "@app/types/shared/utils/url_utils";
-import type {
-  DeleteDocumentResponseType,
-  GetDocumentResponseType,
-  UpsertDocumentResponseType,
-} from "@dust-tt/client";
-import { PostDataSourceDocumentRequestSchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type {
+  DeleteDocumentResponseType,
+  GetDocumentResponseType,
+  UpsertDocumentResponseType,
+} from "@uday-tt/client";
+import { PostDataSourceDocumentRequestSchema } from "@uday-tt/client";
 import { z } from "zod";
 
 import parents from "./parents";
@@ -310,8 +310,8 @@ app.get(
 
     const coreAPI = new CoreAPI(apiConfig.getCoreAPIConfig(), logger);
     const docRes = await coreAPI.getDataSourceDocument({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       documentId,
     });
 
@@ -500,8 +500,8 @@ app.post(
         logger.info(
           {
             workspace: owner.sId,
-            datasource_project_id: dataSource.dustAPIProjectId,
-            datasource_id: dataSource.dustAPIDataSourceId,
+            datasource_project_id: dataSource.udayAPIProjectId,
+            datasource_id: dataSource.udayAPIDataSourceId,
             quota_used: quotaUsed,
             quota_limit: activeSeats * DATASOURCE_QUOTA_PER_SEAT,
           },
@@ -520,8 +520,8 @@ app.post(
         {
           error,
           workspace: owner.sId,
-          datasource_project_id: dataSource.dustAPIProjectId,
-          datasource_id: dataSource.dustAPIDataSourceId,
+          datasource_project_id: dataSource.udayAPIProjectId,
+          datasource_id: dataSource.udayAPIDataSourceId,
         },
         "Unable to enforce datasource quota"
       );
@@ -677,10 +677,10 @@ app.post(
         });
       }
 
-      // Create document with the Dust internal API.
+      // Create document with the Uday internal API.
       const upsertRes = await coreAPI.upsertDataSourceDocument({
-        projectId: dataSource.dustAPIProjectId,
-        dataSourceId: dataSource.dustAPIDataSourceId,
+        projectId: dataSource.udayAPIProjectId,
+        dataSourceId: dataSource.udayAPIDataSourceId,
         documentId,
         // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         tags: (body.tags || []).map((tag) => safeSubstring(tag, 0)),
@@ -783,10 +783,10 @@ app.delete(
 
     const coreAPI = new CoreAPI(apiConfig.getCoreAPIConfig(), logger);
     const delRes = await coreAPI.deleteDataSourceDocument({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       documentId,
-      caller: ctx.req.header("X-Dust-Caller") ?? "public-api",
+      caller: ctx.req.header("X-Uday-Caller") ?? "public-api",
     });
 
     if (delRes.isErr()) {

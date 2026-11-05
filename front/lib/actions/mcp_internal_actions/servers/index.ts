@@ -58,7 +58,7 @@ import { default as primitiveTypesDebuggerServer } from "@app/lib/api/actions/se
 import { default as productboardServer } from "@app/lib/api/actions/servers/productboard";
 import { default as tablesQueryServerV2 } from "@app/lib/api/actions/servers/query_tables_v2";
 import { default as runAgentServer } from "@app/lib/api/actions/servers/run_agent";
-import { default as dustAppServer } from "@app/lib/api/actions/servers/run_dust_app";
+import { default as udayAppServer } from "@app/lib/api/actions/servers/run_uday_app";
 import { default as salesforceServer } from "@app/lib/api/actions/servers/salesforce";
 import { default as salesloftServer } from "@app/lib/api/actions/servers/salesloft";
 import { default as sandboxServer } from "@app/lib/api/actions/servers/sandbox";
@@ -170,8 +170,8 @@ export async function getInternalMCPServer(
       return includeDataServer(auth, toolContext);
     case "run_agent":
       return runAgentServer(auth, toolContext);
-    case "run_dust_app":
-      return dustAppServer(auth, toolContext);
+    case "run_uday_app":
+      return udayAppServer(auth, toolContext);
     case "agent_router":
       return agentRouterServer(auth, toolContext);
     case "extract_data":

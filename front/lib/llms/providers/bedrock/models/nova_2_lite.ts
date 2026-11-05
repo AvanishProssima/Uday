@@ -1,22 +1,22 @@
 import { NOVA2LITE_MODEL_CONFIG } from "@app/types/assistant/models/bedrock";
 
-export function WithDustNova2LiteConfig<
+export function WithUdayNova2LiteConfig<
   TBase extends abstract new (
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class DustNova2Lite extends Base {
+  abstract class UdayNova2Lite extends Base {
     static readonly displayName = "Nova 2 Lite";
     static readonly description =
       "Amazon's Nova 2 Lite with 1M context and strong agentic performance. Served on AWS Bedrock.";
     static readonly byok = false;
 
     // Nest the legacy model config under a single `modelConfig` static (see
-    // `DustStreamEndpointConfiguration`) so consumers can retrieve the full
+    // `UdayStreamEndpointConfiguration`) so consumers can retrieve the full
     // `ModelConfigurationType` off the endpoint without spreading its fields
     // onto the class statics.
     static readonly modelConfig = NOVA2LITE_MODEL_CONFIG;
   }
 
-  return DustNova2Lite;
+  return UdayNova2Lite;
 }

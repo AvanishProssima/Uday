@@ -30,7 +30,7 @@ type NotionUrlStatus = {
     exists: boolean;
     type?: "page" | "database";
   };
-  dust: {
+  uday: {
     synced: boolean;
     lastSync?: string;
     breadcrumbs?: BreadcrumbItem[];
@@ -107,20 +107,20 @@ export const getNotionUrlStatusHandler = withLogging(
         url,
       });
 
-      // Find if URL is synced in Dust
-      const dustFindResult = await findNotionUrl({
+      // Find if URL is synced in Uday
+      const udayFindResult = await findNotionUrl({
         connectorId: connector.id,
         url,
       });
 
-      // Build breadcrumbs if the content is synced in Dust
+      // Build breadcrumbs if the content is synced in Uday
       let breadcrumbs: BreadcrumbItem[] | undefined;
 
-      if (dustFindResult.page !== null || dustFindResult.db !== null) {
+      if (udayFindResult.page !== null || udayFindResult.db !== null) {
         const pageOrDbId = pageOrDbIdFromUrl(url);
         if (pageOrDbId) {
           const resourceType =
-            dustFindResult.page !== null ? "page" : "database";
+            udayFindResult.page !== null ? "page" : "database";
           breadcrumbs = await buildNotionBreadcrumbs(
             connector.id,
             pageOrDbId,
@@ -141,14 +141,14 @@ export const getNotionUrlStatusHandler = withLogging(
                 ? "database"
                 : undefined,
         },
-        dust: {
-          synced: dustFindResult.page !== null || dustFindResult.db !== null,
+        uday: {
+          synced: udayFindResult.page !== null || udayFindResult.db !== null,
           breadcrumbs:
             breadcrumbs && breadcrumbs.length > 0 ? breadcrumbs : undefined,
         },
         summary: generateStatusSummary(
           notionCheckResult.page !== null || notionCheckResult.db !== null,
-          dustFindResult.page !== null || dustFindResult.db !== null
+          udayFindResult.page !== null || udayFindResult.db !== null
         ),
       };
 
@@ -167,14 +167,14 @@ export const getNotionUrlStatusHandler = withLogging(
 
 function generateStatusSummary(
   existsInNotion: boolean,
-  syncedInDust: boolean
+  syncedInUday: boolean
 ): string {
-  if (existsInNotion && syncedInDust) {
-    return "✅ Content is synced and available in Dust";
-  } else if (existsInNotion && !syncedInDust) {
-    return "⚠️ Content exists in Notion but is not synced to Dust";
-  } else if (!existsInNotion && syncedInDust) {
-    return "⚠️ Content was deleted from Notion but still exists in Dust";
+  if (existsInNotion && syncedInUday) {
+    return "✅ Content is synced and available in Uday";
+  } else if (existsInNotion && !syncedInUday) {
+    return "⚠️ Content exists in Notion but is not synced to Uday";
+  } else if (!existsInNotion && syncedInUday) {
+    return "⚠️ Content was deleted from Notion but still exists in Uday";
   } else {
     return "❌ URL not found in Notion";
   }

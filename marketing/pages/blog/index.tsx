@@ -133,22 +133,22 @@ export default function BlogListing({ posts }: BlogListingPageProps) {
   return (
     <>
       <Head>
-        <title>{selectedTag ? `${selectedTag} | ` : ""}Blog | Dust</title>
+        <title>{selectedTag ? `${selectedTag} | ` : ""}Blog | Uday</title>
         <meta
           name="description"
-          content="Insights, tutorials, and updates from the Dust team on AI agents, enterprise productivity, and building with AI."
+          content="Insights, tutorials, and updates from the Uday team on AI agents, enterprise productivity, and building with AI."
         />
-        <meta property="og:title" content="Blog | Dust" />
+        <meta property="og:title" content="Blog | Uday" />
         <meta
           property="og:description"
-          content="Insights, tutorials, and updates from the Dust team on AI agents and enterprise productivity."
+          content="Insights, tutorials, and updates from the Uday team on AI agents and enterprise productivity."
         />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://dust.tt/blog" />
+        <meta property="og:url" content="https://uday.prossimatech.com/blog" />
         <meta property="og:image" content="/static/og_image.png" />
-        <link rel="canonical" href="https://dust.tt/blog" />
+        <link rel="canonical" href="https://uday.prossimatech.com/blog" />
         {!selectedTag && totalPages > 1 && (
-          <link rel="next" href="https://dust.tt/blog/page/2" />
+          <link rel="next" href="https://uday.prossimatech.com/blog/page/2" />
         )}
       </Head>
 

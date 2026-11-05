@@ -1,5 +1,5 @@
 import config from "@app/lib/api/config";
-import { getDustAppSecrets } from "@app/lib/api/dust_app_secrets";
+import { getUdayAppSecrets } from "@app/lib/api/uday_app_secrets";
 import { Authenticator, getFeatureFlags } from "@app/lib/auth";
 import { AppResource } from "@app/lib/resources/app_resource";
 import { RunResource } from "@app/lib/resources/run_resource";
@@ -92,7 +92,7 @@ app.get(
         session,
         wIdTarget
       );
-      if (!target.isAdmin() || !auth.isDustSuperUser()) {
+      if (!target.isAdmin() || !auth.isUdaySuperUser()) {
         return apiError(ctx, {
           status_code: 404,
           api_error: {
@@ -142,15 +142,15 @@ app.get(
       appId: appResource.id,
       runType,
     });
-    const userDustRunIds = userRuns.map((r) => r.dustRunId);
+    const userUdayRunIds = userRuns.map((r) => r.udayRunId);
 
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
-    const dustRuns = await coreAPI.getRunsBatch({
-      projectId: appResource.dustAPIProjectId,
-      dustRunIds: userDustRunIds,
+    const udayRuns = await coreAPI.getRunsBatch({
+      projectId: appResource.udayAPIProjectId,
+      udayRunIds: userUdayRunIds,
     });
 
-    if (dustRuns.isErr()) {
+    if (udayRuns.isErr()) {
       return apiError(ctx, {
         status_code: 500,
         api_error: {
@@ -161,7 +161,7 @@ app.get(
     }
 
     return ctx.json({
-      runs: userDustRunIds.map((dustRunId) => dustRuns.value.runs[dustRunId]),
+      runs: userUdayRunIds.map((udayRunId) => udayRuns.value.runs[udayRunId]),
       total: totalNumberOfRuns,
     });
   }
@@ -185,7 +185,7 @@ app.post(
           workspaceId: owner.id,
         },
       }),
-      getDustAppSecrets(auth, true),
+      getUdayAppSecrets(auth, true),
     ]);
 
     const body = await ctx.req.json().catch(() => null);
@@ -206,7 +206,7 @@ app.post(
 
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const datasets = await coreAPI.getDatasets({
-      projectId: appResource.dustAPIProjectId,
+      projectId: appResource.udayAPIProjectId,
     });
     if (datasets.isErr()) {
       return apiError(ctx, {
@@ -232,8 +232,8 @@ app.post(
     const flags = await getFeatureFlags(auth);
     const storeBlocksResults = !flags.includes("disable_run_logs");
 
-    const dustRun = await coreAPI.createRun(owner, flags, {
-      projectId: appResource.dustAPIProjectId,
+    const udayRun = await coreAPI.createRun(owner, flags, {
+      projectId: appResource.udayAPIProjectId,
       runType: "local",
       specification: dumpSpecification(
         JSON.parse(body.specification),
@@ -246,7 +246,7 @@ app.post(
       storeBlocksResults,
     });
 
-    if (dustRun.isErr()) {
+    if (udayRun.isErr()) {
       return apiError(ctx, {
         status_code: 400,
         api_error: {
@@ -258,7 +258,7 @@ app.post(
 
     await Promise.all([
       RunResource.makeNew({
-        dustRunId: dustRun.value.run.run_id,
+        udayRunId: udayRun.value.run.run_id,
         appId: appResource.id,
         runType: "local",
         workspaceId: owner.id,
@@ -267,11 +267,11 @@ app.post(
       appResource.updateState(auth, {
         savedSpecification: body.specification,
         savedConfig: body.config,
-        savedRun: dustRun.value.run.run_id,
+        savedRun: udayRun.value.run.run_id,
       }),
     ]);
 
-    return ctx.json({ run: dustRun.value.run });
+    return ctx.json({ run: udayRun.value.run });
   }
 );
 

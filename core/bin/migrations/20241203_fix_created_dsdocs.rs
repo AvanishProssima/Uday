@@ -3,10 +3,10 @@ use std::collections::HashMap;
 use anyhow::{anyhow, Result};
 use clap::Parser;
 use cloud_storage::{ListRequest, Object};
-use dust::data_sources::data_source::make_document_id_hash;
-use dust::data_sources::file_storage_document::FileStorageDocument;
-use dust::stores::{postgres, store};
 use futures::{pin_mut, StreamExt};
+use uday::data_sources::data_source::make_document_id_hash;
+use uday::data_sources::file_storage_document::FileStorageDocument;
+use uday::stores::{postgres, store};
 
 #[derive(Parser, Debug)]
 struct Args {

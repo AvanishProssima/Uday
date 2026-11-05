@@ -95,7 +95,7 @@ export interface UseCaseConfig {
   features: UseCaseFeatureConfig[];
 }
 
-export interface DustInActionSectionConfig {
+export interface UdayInActionSectionConfig {
   title: string;
   useCases: UseCaseConfig[];
 }
@@ -153,8 +153,8 @@ export interface CustomerStoriesSectionConfig {
   stories: CustomerStoryConfig[];
 }
 
-// Just Use Dust Section Config
-export interface JustUseDustSectionConfig {
+// Just Use Uday Section Config
+export interface JustUseUdaySectionConfig {
   title: string;
   titleColor?: string;
   ctaButtons: CTAButtonsConfig;
@@ -168,13 +168,13 @@ export type SectionType =
   | "aiAgents"
   | "trustedBy"
   | "painPoints"
-  | "dustInAction"
+  | "udayInAction"
   | "impactMetrics"
   | "demoVideo"
   | "trustedBySecond"
   | "testimonial"
   | "customerStories"
-  | "justUseDust";
+  | "justUseUday";
 
 export interface SectionConfig {
   type: SectionType;
@@ -198,13 +198,13 @@ export interface IndustryPageConfig {
   aiAgents?: AIAgentsSectionConfig;
   trustedBy?: TrustedBySectionConfig;
   painPoints?: PainPointsSectionConfig;
-  dustInAction?: DustInActionSectionConfig;
+  udayInAction?: UdayInActionSectionConfig;
   impactMetrics?: ImpactMetricsSectionConfig;
   demoVideo?: DemoVideoSectionConfig;
   trustedBySecond?: TrustedBySectionConfig;
   testimonial?: TestimonialSectionConfig;
   customerStories?: CustomerStoriesSectionConfig;
-  justUseDust?: JustUseDustSectionConfig;
+  justUseUday?: JustUseUdaySectionConfig;
 }
 
 // Utility functions for section management
@@ -213,13 +213,13 @@ export const defaultSectionOrder: SectionType[] = [
   "aiAgents",
   "trustedBy",
   "painPoints",
-  "dustInAction",
+  "udayInAction",
   "impactMetrics",
   "demoVideo",
   "trustedBySecond",
   "testimonial",
   "customerStories",
-  "justUseDust",
+  "justUseUday",
 ];
 
 export function createLayoutConfig(

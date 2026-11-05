@@ -20,7 +20,7 @@ import {
   Scan,
   SearchMd,
   Table,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import isEmpty from "lodash/isEmpty";
 import type { ComponentType } from "react";
 

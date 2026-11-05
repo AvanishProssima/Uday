@@ -2,11 +2,11 @@ import {
   downloadAndUploadToolFile,
   getToolAccessToken,
 } from "@app/lib/search/tools/search";
-import type { FileUploadedRequestResponseType } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type { FileUploadedRequestResponseType } from "@uday-tt/client";
 import { z } from "zod";
 
 const SearchToolsUploadBodySchema = z.object({

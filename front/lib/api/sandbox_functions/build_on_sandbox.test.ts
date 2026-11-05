@@ -39,7 +39,7 @@ async function setup(): Promise<{
   const sandbox = await SandboxResource.makeNew(authenticator, {
     providerId: "test-provider-id",
     status: "running",
-    baseImage: "dust-base",
+    baseImage: "uday-base",
     version: "0.0.0-test",
   });
   vi.mocked(ensurePodSandboxReady).mockResolvedValue(
@@ -107,10 +107,10 @@ describe("buildSandboxFunctionOnSandbox", () => {
     const bundleReadPath = readSpy.mock.calls[0]?.[1];
     const schemaReadPath = readSpy.mock.calls[1]?.[1];
     expect(bundleReadPath).toMatch(
-      /^\/tmp\/dust-sandbox-function-builds\/.+\/bundle\.js$/
+      /^\/tmp\/uday-sandbox-function-builds\/.+\/bundle\.js$/
     );
     expect(schemaReadPath).toMatch(
-      /^\/tmp\/dust-sandbox-function-builds\/.+\/schema\.json$/
+      /^\/tmp\/uday-sandbox-function-builds\/.+\/schema\.json$/
     );
     expect(command).toContain(bundleReadPath);
     expect(command).toContain(schemaReadPath);

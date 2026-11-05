@@ -1,12 +1,12 @@
 import { dropTemperatureWhenReasoning } from "@app/lib/llms/stream/types/configuration";
 import { GPT_5_2_MODEL_CONFIG } from "@app/types/assistant/models/openai";
 
-export function WithDustGptFiveDotTwoConfig<
+export function WithUdayGptFiveDotTwoConfig<
   TBase extends abstract new (
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class DustGptFiveDotTwo extends Base {
+  abstract class UdayGptFiveDotTwo extends Base {
     static readonly displayName = "GPT-5.2";
     static readonly description =
       "OpenAI's GPT-5.2 reasoning model for complex reasoning tasks (400k context).";
@@ -15,11 +15,11 @@ export function WithDustGptFiveDotTwoConfig<
     static readonly configParsers = [dropTemperatureWhenReasoning];
 
     // Nest the legacy model config under a single `modelConfig` static (see
-    // `DustStreamEndpointConfiguration`) so consumers can retrieve the full
+    // `UdayStreamEndpointConfiguration`) so consumers can retrieve the full
     // `ModelConfigurationType` off the endpoint without spreading its fields
     // onto the class statics.
     static readonly modelConfig = GPT_5_2_MODEL_CONFIG;
   }
 
-  return DustGptFiveDotTwo;
+  return UdayGptFiveDotTwo;
 }

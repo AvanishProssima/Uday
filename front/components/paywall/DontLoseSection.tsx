@@ -6,7 +6,7 @@ import {
   MessageChatSquare,
   Robot,
   Stars02,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 
 interface DontLoseSectionProps {

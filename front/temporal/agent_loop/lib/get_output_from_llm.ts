@@ -1,4 +1,4 @@
-import { isDustLikeAgent } from "@app/lib/api/assistant/global_agents/prompt_context";
+import { isUdayLikeAgent } from "@app/lib/api/assistant/global_agents/prompt_context";
 import {
   type CacheDiagnosticsKey,
   getPreviousMessageId,
@@ -542,7 +542,7 @@ export async function getOutputFromLLMStream(
             const _reasonTags = [
               `model_id:${model.modelId}`,
               `reason:${cacheMissReason.type}`,
-              `is_dust_like_agent:${isDustLikeAgent(agentConfiguration.sId)}`,
+              `is_uday_like_agent:${isUdayLikeAgent(agentConfiguration.sId)}`,
             ];
             // Count: how often each reason occurs.
             // Weighted by lost-cache tokens: which reason actually costs the most,
@@ -602,7 +602,7 @@ export async function getOutputFromLLMStream(
       contents,
     },
     nativeChainOfThought,
-    dustRunId: llm.getTraceId(),
+    udayRunId: llm.getTraceId(),
     timeToFirstEvent,
   });
 }

@@ -13,7 +13,7 @@ import {
   AnimatedText,
   ContentMessage,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface CompactionMessageProps {
   message: CompactionMessageType;

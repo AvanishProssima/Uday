@@ -1,5 +1,4 @@
 import { AuditLogsToggle } from "@app/components/workspace/settings/AuditLogsToggle";
-import { DustMcpServerSettingsItem } from "@app/components/workspace/settings/DustMcpServerSettingsItem";
 import { EmailAgentsToggle } from "@app/components/workspace/settings/EmailAgentsToggle";
 import { InteractiveContentSharingToggle } from "@app/components/workspace/settings/InteractiveContentSharingToggle";
 import { OpenPodPolicy } from "@app/components/workspace/settings/OpenPodsPolicy";
@@ -7,10 +6,11 @@ import { PodKnowledgePolicy } from "@app/components/workspace/settings/PodKnowle
 import { PrivateConversationUrlsToggle } from "@app/components/workspace/settings/PrivateConversationUrlsToggle";
 import { RestrictAgentsPublishingCapability } from "@app/components/workspace/settings/RestrictAgentsPublishingCapability";
 import { SlackPersonalFooterRemovalToggle } from "@app/components/workspace/settings/SlackPersonalFooterRemovalToggle";
+import { UdayMcpServerSettingsItem } from "@app/components/workspace/settings/UdayMcpServerSettingsItem";
 import { VoiceTranscriptionToggle } from "@app/components/workspace/settings/VoiceTranscriptionToggle";
 import { WorkspaceAnalyticsToggle } from "@app/components/workspace/settings/WorkspaceAnalyticsToggle";
 import type { WorkspaceType } from "@app/types/user";
-import { ContextItem, Page } from "@dust-tt/sparkle";
+import { ContextItem, Page } from "@uday-tt/sparkle";
 
 interface CapabilitiesSectionProps {
   owner: WorkspaceType;
@@ -34,7 +34,7 @@ export function CapabilitiesSection({
         <PrivateConversationUrlsToggle owner={owner} />
         <SlackPersonalFooterRemovalToggle owner={owner} />
         <WorkspaceAnalyticsToggle owner={owner} />
-        <DustMcpServerSettingsItem owner={owner} />
+        <UdayMcpServerSettingsItem owner={owner} />
         <AuditLogsToggle owner={owner} />
         {publishingRestrictionMessage && (
           <RestrictAgentsPublishingCapability

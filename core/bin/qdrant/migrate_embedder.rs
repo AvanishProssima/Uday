@@ -1,6 +1,19 @@
 use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
-use dust::{
+use futures::StreamExt;
+use futures::TryStreamExt;
+use qdrant_client::{
+    qdrant::{self, point_id, value, PointId},
+    Payload,
+};
+use serde::{Deserialize, Serialize};
+use std::{collections::HashMap, fs::File};
+use std::{
+    env,
+    io::{self, BufRead, BufReader},
+};
+use tokio_stream::{self as stream};
+use uday::{
     data_sources::{
         data_source::{
             make_document_id_hash, DataSource, EmbedderConfig, EmbedderDataSourceConfig,
@@ -16,19 +29,6 @@ use dust::{
     stores::{postgres, store::Store},
     utils,
 };
-use futures::StreamExt;
-use futures::TryStreamExt;
-use qdrant_client::{
-    qdrant::{self, point_id, value, PointId},
-    Payload,
-};
-use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, fs::File};
-use std::{
-    env,
-    io::{self, BufRead, BufReader},
-};
-use tokio_stream::{self as stream};
 
 #[derive(Debug, Subcommand)]
 enum Commands {
@@ -82,8 +82,8 @@ enum Commands {
 async fn load_credentials_from_env() -> Credentials {
     // Retrieve the environment variables.
     let mistral_api_key =
-        env::var("DUST_MANAGED_MISTRAL_API_KEY").expect("MISTRAL_API_KEY not set");
-    let openai_api_key = env::var("DUST_MANAGED_OPENAI_API_KEY").expect("OPENAI_API_KEY not set");
+        env::var("UDAY_MANAGED_MISTRAL_API_KEY").expect("MISTRAL_API_KEY not set");
+    let openai_api_key = env::var("UDAY_MANAGED_OPENAI_API_KEY").expect("OPENAI_API_KEY not set");
 
     // Create the credentials HashMap.
     let credentials: Credentials = [

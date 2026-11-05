@@ -10,9 +10,9 @@
 use std::time::Duration;
 use tracing_subscriber::prelude::*;
 
-use dust::cache::redis_ready;
-use dust::data_sources::qdrant::qdrant_ready;
-use dust::search_stores::search_store::elasticsearch_ready;
+use uday::cache::redis_ready;
+use uday::data_sources::qdrant::qdrant_ready;
+use uday::search_stores::search_store::elasticsearch_ready;
 
 /// A minimal recording layer: captures every event's name + fields, so the
 /// #134/#135 emissions are asserted end-to-end through the real tracing

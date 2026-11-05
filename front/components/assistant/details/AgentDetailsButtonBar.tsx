@@ -31,7 +31,7 @@ import {
   Star01,
   StarFilled,
   Trash01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface AgentDetailsButtonBarProps {

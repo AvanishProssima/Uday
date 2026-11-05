@@ -5,7 +5,7 @@ import {
   useWorkspace,
 } from "@app/lib/auth/AuthContext";
 import { useWorkspaceVerifiedDomains } from "@app/lib/swr/workspaces";
-import { Fingerprint04, Page, Spinner } from "@dust-tt/sparkle";
+import { Fingerprint04, Page, Spinner } from "@uday-tt/sparkle";
 
 export function WorkspaceIdentityProvisioningPage() {
   const owner = useWorkspace();

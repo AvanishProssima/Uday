@@ -16,7 +16,7 @@ const TESTIMONIAL_IMAGE = "/static/landing/people/quote-testimonial.png";
 const QUOTES = [
   {
     quote:
-      "Dust is the most impactful software we've adopted since building Clay.",
+      "Uday is the most impactful software we've adopted since building Clay.",
     authorName: "Everett Berry",
     authorRole: "Head of GTM Engineering at Clay",
     imageSrc: TESTIMONIAL_IMAGE,

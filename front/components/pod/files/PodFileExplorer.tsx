@@ -63,7 +63,7 @@ import {
   Pin02,
   Tooltip,
   UploadCloud02,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import {
   useCallback,

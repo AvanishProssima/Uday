@@ -329,7 +329,7 @@ describe("determineUserRoleFromGroups", () => {
     expect(role).toBe("user");
   });
 
-  it("returns 'admin' when the user is in the dust-admins group", async () => {
+  it("returns 'admin' when the user is in the uday-admins group", async () => {
     await addUserToRoleGroup(ADMIN_GROUP_NAME);
 
     const role = await determineUserRoleFromGroups(workspace, user);
@@ -337,7 +337,7 @@ describe("determineUserRoleFromGroups", () => {
     expect(role).toBe("admin");
   });
 
-  it("returns 'builder' when the user is in the dust-builders group", async () => {
+  it("returns 'builder' when the user is in the uday-builders group", async () => {
     await addUserToRoleGroup(BUILDER_GROUP_NAME);
 
     const role = await determineUserRoleFromGroups(workspace, user);
@@ -345,7 +345,7 @@ describe("determineUserRoleFromGroups", () => {
     expect(role).toBe("builder");
   });
 
-  it("grants 'manager' from the dust-managers group when admin governance is enabled", async () => {
+  it("grants 'manager' from the uday-managers group when admin governance is enabled", async () => {
     await addUserToRoleGroup(MANAGER_GROUP_NAME);
     await FeatureFlagFactory.basic(adminAuthenticator, "admin_governance");
 
@@ -375,7 +375,7 @@ describe("determineUserRoleFromGroups", () => {
     expect(role).toBe("manager");
   });
 
-  it("falls back to 'builder' when in both dust-managers and dust-builders groups but admin governance is disabled", async () => {
+  it("falls back to 'builder' when in both uday-managers and uday-builders groups but admin governance is disabled", async () => {
     await addUserToRoleGroup(MANAGER_GROUP_NAME);
     await addUserToRoleGroup(BUILDER_GROUP_NAME);
 

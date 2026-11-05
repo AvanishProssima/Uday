@@ -3,12 +3,12 @@ import { AppResource } from "@app/lib/resources/app_resource";
 import logger from "@app/logger/logger";
 import { CoreAPI } from "@app/types/core/core_api";
 import type { RunType } from "@app/types/run";
-import type { RunAppResponseType } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
 import { withSpace } from "@front-api/middlewares/with_space";
+import type { RunAppResponseType } from "@uday-tt/client";
 import { z } from "zod";
 
 const ParamsSchema = z.object({
@@ -109,7 +109,7 @@ app.get(
 
     const coreAPI = new CoreAPI(apiConfig.getCoreAPIConfig(), logger);
     const runRes = await coreAPI.getRun({
-      projectId: appResource.dustAPIProjectId,
+      projectId: appResource.udayAPIProjectId,
       runId,
     });
     if (runRes.isErr()) {

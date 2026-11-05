@@ -35,38 +35,48 @@ const images = [
   },
   {
     alt: "Example of an interactive image",
-    downloadUrl: "https://dust.tt/static/droidavatar/Droid_Lime_2.jpg",
-    imageUrl: "https://dust.tt/static/droidavatar/Droid_Lime_2.jpg",
+    downloadUrl:
+      "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_2.jpg",
+    imageUrl:
+      "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_2.jpg",
     title: "Example of an interactive image",
   },
   {
     alt: "Example of an interactive image",
-    downloadUrl: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
-    imageUrl: "https://dust.tt/static/droidavatar/Droid_Lime_3.jpg",
+    downloadUrl:
+      "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
+    imageUrl:
+      "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg",
     title: "Example of an interactive image",
   },
   {
     alt: "Example of an interactive image",
-    downloadUrl: "https://dust.tt/static/droidavatar/Droid_Lime_4.jpg",
-    imageUrl: "https://dust.tt/static/droidavatar/Droid_Lime_4.jpg",
+    downloadUrl:
+      "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_4.jpg",
+    imageUrl:
+      "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_4.jpg",
     title: "Example of an interactive image",
   },
   {
     alt: "Example of an interactive image",
-    downloadUrl: "https://dust.tt/static/droidavatar/Droid_Lime_5.jpg",
-    imageUrl: "https://dust.tt/static/droidavatar/Droid_Lime_5.jpg",
+    downloadUrl:
+      "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_5.jpg",
+    imageUrl:
+      "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_5.jpg",
     title: "Example of an interactive image",
   },
   {
     alt: "Example of an interactive image",
-    downloadUrl: "https://dust.tt/static/droidavatar/Droid_Lime_6.jpg",
-    imageUrl: "https://dust.tt/static/droidavatar/Droid_Lime_6.jpg",
+    downloadUrl:
+      "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_6.jpg",
+    imageUrl:
+      "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_6.jpg",
     title: "Example of an interactive image",
   },
   {
     alt: "Example of an interactive PNG image",
-    downloadUrl: "https://dust.tt/static/DustHorizontalIcon.png",
-    imageUrl: "https://dust.tt/static/DustHorizontalIcon.png",
+    downloadUrl: "https://uday.prossimatech.com/static/UdayHorizontalIcon.png",
+    imageUrl: "https://uday.prossimatech.com/static/UdayHorizontalIcon.png",
     title: "Example of an interactive image",
   },
 ];

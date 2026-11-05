@@ -1,5 +1,5 @@
 import { config as regionsConfig } from "@app/lib/api/regions/config";
-import { dustManagedServiceCredentials } from "@app/types/api/credentials";
+import { udayManagedServiceCredentials } from "@app/types/api/credentials";
 import type { GetTranscribeTokenResponseBody } from "@app/types/api/transcribe";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
@@ -26,7 +26,7 @@ app.get("/", async (ctx): HandlerResult<GetTranscribeTokenResponseBody> => {
     });
   }
 
-  const { ELEVENLABS_API_KEY: apiKey } = dustManagedServiceCredentials();
+  const { ELEVENLABS_API_KEY: apiKey } = udayManagedServiceCredentials();
 
   if (!apiKey) {
     return apiError(ctx, {

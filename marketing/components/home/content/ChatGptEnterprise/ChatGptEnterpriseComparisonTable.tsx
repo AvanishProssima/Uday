@@ -1,9 +1,9 @@
 import { H2 } from "@marketing/components/home/ContentComponents";
-import { cn } from "@dust-tt/sparkle";
+import { cn } from "@uday-tt/sparkle";
 
 interface ComparisonTableRow {
   name: string;
-  dust: string;
+  uday: string;
   ms: string;
   google: string;
   claude: string;
@@ -35,7 +35,7 @@ export function ChatGptEnterpriseComparisonTable({
                   Alternative
                 </div>
                 <div className="flex items-center justify-center gap-1 text-center text-xs font-bold uppercase tracking-wider text-[#1C91FF]">
-                  Dust{" "}
+                  Uday{" "}
                   <span className="rounded bg-[#1C91FF]/10 px-1.5 py-0.5 text-[10px] text-[#1C91FF]">
                     #1 Pick
                   </span>
@@ -68,7 +68,7 @@ export function ChatGptEnterpriseComparisonTable({
                       {row.name}
                     </div>
                     <div className="-mx-2 -my-4 flex h-full items-center justify-center border-x border-[#1C91FF]/10 bg-[#1C91FF]/5 px-2 py-6 text-center font-bold text-gray-900">
-                      {row.dust}
+                      {row.uday}
                     </div>
                     <div className="px-2 text-center text-gray-600">
                       {row.ms}

@@ -1,4 +1,4 @@
-import { Check, Icon, X } from "@dust-tt/sparkle";
+import { Check, Icon, X } from "@uday-tt/sparkle";
 
 interface ModelPickerSelectionIndicatorProps {
   // Whether the current selection can be reverted (i.e. it differs from the

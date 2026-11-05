@@ -37,7 +37,7 @@ A secure Firebase Function that routes Slack webhooks to multiple regional endpo
 
 ### Project Configuration
 
-The project is configured to deploy to `dust-infra` (see `.firebaserc`).
+The project is configured to deploy to `uday-infra` (see `.firebaserc`).
 
 ## Deployment
 
@@ -65,8 +65,8 @@ npm run dev      # Start Firebase emulator
 ### Local Development (Emulator)
 
 ```
-http://localhost:5001/dust-infra/us-central1/slackWebhookRouter/YOUR_WEBHOOK_SECRET/events
-http://localhost:5001/dust-infra/us-central1/slackWebhookRouter/YOUR_WEBHOOK_SECRET/interactions
+http://localhost:5001/uday-infra/us-central1/slackWebhookRouter/YOUR_WEBHOOK_SECRET/events
+http://localhost:5001/uday-infra/us-central1/slackWebhookRouter/YOUR_WEBHOOK_SECRET/interactions
 ```
 
 ### Production
@@ -74,15 +74,15 @@ http://localhost:5001/dust-infra/us-central1/slackWebhookRouter/YOUR_WEBHOOK_SEC
 **Direct Function URL:**
 
 ```
-https://us-central1-dust-infra.cloudfunctions.net/slackWebhookRouter/YOUR_WEBHOOK_SECRET/events
-https://us-central1-dust-infra.cloudfunctions.net/slackWebhookRouter/YOUR_WEBHOOK_SECRET/interactions
+https://us-central1-uday-infra.cloudfunctions.net/slackWebhookRouter/YOUR_WEBHOOK_SECRET/events
+https://us-central1-uday-infra.cloudfunctions.net/slackWebhookRouter/YOUR_WEBHOOK_SECRET/interactions
 ```
 
 **Custom Domain (via Firebase Hosting):**
 
 ```
-https://slack-webhook.dust.tt/YOUR_WEBHOOK_SECRET/events
-https://slack-webhook.dust.tt/YOUR_WEBHOOK_SECRET/interactions
+https://uday.prossimatech.com/YOUR_WEBHOOK_SECRET/events
+https://uday.prossimatech.com/YOUR_WEBHOOK_SECRET/interactions
 ```
 
 ## Architecture
@@ -107,13 +107,13 @@ Slack → Firebase Hosting → Firebase Function → [US Endpoint, EU Endpoint]
 
 Uses GCP Secret Manager for production:
 
-- `connectors-DUST_CONNECTORS_WEBHOOKS_SECRET` - Webhook secret
+- `connectors-UDAY_CONNECTORS_WEBHOOKS_SECRET` - Webhook secret
 - `SLACK_SIGNING_SECRET` - Slack app signing secret
 
 For local development, set environment variables:
 
 ```bash
-export DUST_CONNECTORS_WEBHOOKS_SECRET="your-webhook-secret"
+export UDAY_CONNECTORS_WEBHOOKS_SECRET="your-webhook-secret"
 export SLACK_SIGNING_SECRET="your-slack-signing-secret"
 ```
 

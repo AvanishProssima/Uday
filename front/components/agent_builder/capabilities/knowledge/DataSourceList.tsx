@@ -13,7 +13,7 @@ import {
   removeNodeFromTree,
 } from "@app/components/data_source_view/context/utils";
 import { isRemoteDatabase } from "@app/lib/data_sources";
-import { Checkbox, cn, Icon, Separator, Spinner } from "@dust-tt/sparkle";
+import { Checkbox, cn, Icon, Separator, Spinner } from "@uday-tt/sparkle";
 import type { ComponentType, ReactNode } from "react";
 import {
   Fragment,

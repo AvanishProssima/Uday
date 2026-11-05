@@ -80,10 +80,10 @@ function isMeaningfulTitle(
 async function fetchNodesById(
   coreAPI: CoreAPI,
   {
-    dustDataSourceId,
+    udayDataSourceId,
     nodeIds,
   }: {
-    dustDataSourceId: string;
+    udayDataSourceId: string;
     nodeIds: string[];
   }
 ): Promise<Map<string, CoreAPIContentNode>> {
@@ -95,7 +95,7 @@ async function fetchNodesById(
 
   const dataSourceViews = [
     {
-      data_source_id: dustDataSourceId,
+      data_source_id: udayDataSourceId,
       view_filter: [],
     },
   ];
@@ -268,11 +268,11 @@ export async function fetchDatasourceRetrievalDocumentsMetrics(
   }
 
   const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
-  const dustDataSourceId = dataSource.dustAPIDataSourceId;
+  const udayDataSourceId = dataSource.udayAPIDataSourceId;
   const documentIds = documents.map((document) => document.documentId);
 
   const documentNodesById = await fetchNodesById(coreAPI, {
-    dustDataSourceId,
+    udayDataSourceId,
     nodeIds: documentIds,
   });
 
@@ -317,7 +317,7 @@ export async function fetchDatasourceRetrievalDocumentsMetrics(
 
   if (unresolvedParentIds.length > 0) {
     const parentNodesById = await fetchNodesById(coreAPI, {
-      dustDataSourceId,
+      udayDataSourceId,
       nodeIds: unresolvedParentIds,
     });
 

@@ -6,15 +6,15 @@ import { patchAgentConfigurationFromJSON } from "@app/lib/api/assistant/configur
 import { isRetiredGlobalAgent } from "@app/lib/api/assistant/global_agents/global_agents";
 import { setAgentUserFavorite } from "@app/lib/api/assistant/user_relation";
 import logger from "@app/logger/logger";
-import type {
-  DeleteAgentConfigurationResponseType,
-  GetOrPatchAgentConfigurationResponseType,
-} from "@dust-tt/client";
-import { PatchAgentConfigurationRequestSchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import { ensureIsBuilder } from "@front-api/middlewares/ensure_role";
 import { apiError, type HandlerResult } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type {
+  DeleteAgentConfigurationResponseType,
+  GetOrPatchAgentConfigurationResponseType,
+} from "@uday-tt/client";
+import { PatchAgentConfigurationRequestSchema } from "@uday-tt/client";
 import { z } from "zod";
 
 import yaml from "./export/yaml";

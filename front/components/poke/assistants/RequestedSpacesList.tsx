@@ -1,7 +1,7 @@
 import { getSpaceIcon, getSpaceName } from "@app/lib/spaces";
 import type { SpaceType } from "@app/types/space";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Icon, LinkWrapper } from "@dust-tt/sparkle";
+import { Icon, LinkWrapper } from "@uday-tt/sparkle";
 
 interface RequestedSpacesListProps {
   owner?: LightWorkspaceType;

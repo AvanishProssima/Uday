@@ -10,7 +10,7 @@ import {
 // Mock the config module before importing
 vi.mock("@app/lib/api/config", () => ({
   default: {
-    getAppUrl: vi.fn(() => "dust.tt"),
+    getAppUrl: vi.fn(() => "uday.prossimatech.com"),
   },
 }));
 
@@ -20,7 +20,9 @@ import config from "@app/lib/api/config";
 describe("nodeCandidateFromUrl", () => {
   beforeEach(() => {
     // Reset the mock before each test
-    vi.mocked(config.getAppUrl).mockReturnValue("https://app.dust.tt");
+    vi.mocked(config.getAppUrl).mockReturnValue(
+      "https://uday.prossimatech.com"
+    );
   });
   describe("Confluence", () => {
     it("should extract node ID from Confluence page URL", () => {
@@ -145,14 +147,14 @@ describe("nodeCandidateFromUrl", () => {
 
     it("should remove fragments from GitHub URLs", () => {
       const result = nodeCandidateFromUrl(
-        "https://github.com/dust-tt/decisions/issues/797#issuecomment-4325601982"
+        "https://github.com/uday-tt/decisions/issues/797#issuecomment-4325601982"
       );
 
       expect(result).not.toBeNull();
       expect(isUrlCandidate(result)).toBe(true);
       if (isUrlCandidate(result)) {
         expect(result.url).toBe(
-          "https://github.com/dust-tt/decisions/issues/797"
+          "https://github.com/uday-tt/decisions/issues/797"
         );
         expect(result.provider).toBe("github");
       }
@@ -160,13 +162,15 @@ describe("nodeCandidateFromUrl", () => {
 
     it("should remove query parameters from GitHub URLs", () => {
       const result = nodeCandidateFromUrl(
-        "https://github.com/dust-tt/dust/pull/123?notification_referrer_id=abc"
+        "https://github.com/prossima-ai/Beta-App-ProssimaAI/pull/123?notification_referrer_id=abc"
       );
 
       expect(result).not.toBeNull();
       expect(isUrlCandidate(result)).toBe(true);
       if (isUrlCandidate(result)) {
-        expect(result.url).toBe("https://github.com/dust-tt/dust/pull/123");
+        expect(result.url).toBe(
+          "https://github.com/prossima-ai/Beta-App-ProssimaAI/pull/123"
+        );
         expect(result.provider).toBe("github");
       }
     });
@@ -228,7 +232,7 @@ describe("nodeCandidateFromUrl", () => {
   describe("Slack", () => {
     it("should extract thread node ID from archives URL with thread_ts parameter", () => {
       const url =
-        "https://dust4ai.slack.com/archives/C05V0P20A72/p1748353621866279?thread_ts=1748353030.562719&cid=C05V0P20A72";
+        "https://uday4ai.slack.com/archives/C05V0P20A72/p1748353621866279?thread_ts=1748353030.562719&cid=C05V0P20A72";
       const result = nodeCandidateFromUrl(url);
 
       expect(result).not.toBeNull();
@@ -241,7 +245,7 @@ describe("nodeCandidateFromUrl", () => {
 
     it("should extract thread node ID from archives URL without thread_ts (using p timestamp)", () => {
       const url =
-        "https://dust4ai.slack.com/archives/C05V0P20A72/p1748353030562719";
+        "https://uday4ai.slack.com/archives/C05V0P20A72/p1748353030562719";
       const result = nodeCandidateFromUrl(url);
 
       expect(result).not.toBeNull();
@@ -253,7 +257,7 @@ describe("nodeCandidateFromUrl", () => {
     });
 
     it("should extract channel node ID from client URL", () => {
-      const url = "https://dust4ai.slack.com/client/T1234567890/C05V0P20A72";
+      const url = "https://uday4ai.slack.com/client/T1234567890/C05V0P20A72";
       const result = nodeCandidateFromUrl(url);
 
       expect(result).not.toBeNull();
@@ -265,7 +269,7 @@ describe("nodeCandidateFromUrl", () => {
     });
 
     it("should return null node when Slack URL doesn't match patterns", () => {
-      const url = "https://dust4ai.slack.com/archives/C05V0P20A72";
+      const url = "https://uday4ai.slack.com/archives/C05V0P20A72";
       const result = nodeCandidateFromUrl(url);
 
       expect(result).not.toBeNull();
@@ -404,47 +408,49 @@ describe("nodeCandidateFromUrl", () => {
     });
   });
 
-  describe("Dust Project", () => {
-    it("should normalize Dust project URL", () => {
+  describe("Uday Project", () => {
+    it("should normalize Uday project URL", () => {
       const url =
-        "https://app.dust.tt/w/workspace123/spaces/space456/apps/app789";
+        "https://uday.prossimatech.com/w/workspace123/spaces/space456/apps/app789";
       const result = nodeCandidateFromUrl(url);
 
       expect(result).not.toBeNull();
       expect(isUrlCandidate(result)).toBe(true);
       if (isUrlCandidate(result)) {
         expect(result.url).toBe(
-          "https://app.dust.tt/w/workspace123/spaces/space456/apps/app789"
+          "https://uday.prossimatech.com/w/workspace123/spaces/space456/apps/app789"
         );
-        expect(result.provider).toBe("dust_project");
+        expect(result.provider).toBe("uday_project");
       }
     });
 
-    it("should remove trailing slash from Dust project URL", () => {
-      const url = "https://app.dust.tt/w/workspace123/conversation/conv456/";
+    it("should remove trailing slash from Uday project URL", () => {
+      const url =
+        "https://uday.prossimatech.com/w/workspace123/conversation/conv456/";
       const result = nodeCandidateFromUrl(url);
 
       expect(result).not.toBeNull();
       expect(isUrlCandidate(result)).toBe(true);
       if (isUrlCandidate(result)) {
         expect(result.url).toBe(
-          "https://app.dust.tt/w/workspace123/conversation/conv456"
+          "https://uday.prossimatech.com/w/workspace123/conversation/conv456"
         );
-        expect(result.provider).toBe("dust_project");
+        expect(result.provider).toBe("uday_project");
       }
     });
 
-    it("should handle Dust project URLs with subdomains when implementation supports it", () => {
-      const url = "https://eu.dust.tt/w/workspace123/spaces/space456";
+    it("should handle Uday project URLs with subdomains when implementation supports it", () => {
+      const url =
+        "https://app.uday.prossimatech.com/w/workspace123/spaces/space456";
       const result = nodeCandidateFromUrl(url);
 
       // For now, with startsWith, subdomains don't match
       expect(result).toBeNull();
     });
 
-    it("should normalize Dust project URLs (query parameters are not preserved)", () => {
+    it("should normalize Uday project URLs (query parameters are not preserved)", () => {
       const url =
-        "https://app.dust.tt/w/workspace123/conversation/conv456?param=value";
+        "https://uday.prossimatech.com/w/workspace123/conversation/conv456?param=value";
       const result = nodeCandidateFromUrl(url);
 
       expect(result).not.toBeNull();
@@ -452,42 +458,43 @@ describe("nodeCandidateFromUrl", () => {
       if (isUrlCandidate(result)) {
         // Query parameters are not preserved in the normalized URL
         expect(result.url).toBe(
-          "https://app.dust.tt/w/workspace123/conversation/conv456"
+          "https://uday.prossimatech.com/w/workspace123/conversation/conv456"
         );
-        expect(result.provider).toBe("dust_project");
+        expect(result.provider).toBe("uday_project");
       }
     });
 
-    it("should handle root Dust project URL", () => {
-      const url = "https://app.dust.tt/";
+    it("should handle root Uday project URL", () => {
+      const url = "https://uday.prossimatech.com/";
       const result = nodeCandidateFromUrl(url);
 
       expect(result).not.toBeNull();
       expect(isUrlCandidate(result)).toBe(true);
       if (isUrlCandidate(result)) {
-        expect(result.url).toBe("https://app.dust.tt");
-        expect(result.provider).toBe("dust_project");
+        expect(result.url).toBe("https://uday.prossimatech.com");
+        expect(result.provider).toBe("uday_project");
       }
     });
 
-    it("should not match URLs that don't end with dust.tt", () => {
-      const url = "https://app.dust-tt.com/page";
+    it("should not match URLs that don't end with uday.prossimatech.com", () => {
+      const url = "https://app.uday-tt.com/page";
       const result = nodeCandidateFromUrl(url);
 
       expect(result).toBeNull();
     });
 
     it("should handle localhost URLs when configured", () => {
-      const url = "https://app.dust.tt/w/workspace123/conversation/conv456";
+      const url =
+        "https://uday.prossimatech.com/w/workspace123/conversation/conv456";
       const result = nodeCandidateFromUrl(url);
 
       expect(result).not.toBeNull();
       expect(isUrlCandidate(result)).toBe(true);
       if (isUrlCandidate(result)) {
         expect(result.url).toBe(
-          "https://app.dust.tt/w/workspace123/conversation/conv456"
+          "https://uday.prossimatech.com/w/workspace123/conversation/conv456"
         );
-        expect(result.provider).toBe("dust_project");
+        expect(result.provider).toBe("uday_project");
       }
     });
   });
@@ -573,9 +580,9 @@ describe("normalizeUrlForSourceUrlSearch", () => {
   it("should normalize GitHub URL candidates", () => {
     expect(
       normalizeUrlForSourceUrlSearch(
-        "https://github.com/dust-tt/decisions/issues/797#issuecomment-4325601982"
+        "https://github.com/uday-tt/decisions/issues/797#issuecomment-4325601982"
       )
-    ).toBe("https://github.com/dust-tt/decisions/issues/797");
+    ).toBe("https://github.com/uday-tt/decisions/issues/797");
   });
 
   it("should preserve non-URL search queries", () => {
@@ -616,12 +623,12 @@ describe("normalizeUrlForSourceUrlSearch", () => {
     ).toBe("https://us-5302.app.gong.io/call?id=12345");
   });
 
-  it("should normalize Dust project URLs", () => {
+  it("should normalize Uday project URLs", () => {
     expect(
       normalizeUrlForSourceUrlSearch(
-        "https://app.dust.tt/w/workspace123/conversation/conv456?utm=value#message"
+        "https://uday.prossimatech.com/w/workspace123/conversation/conv456?utm=value#message"
       )
-    ).toBe("https://app.dust.tt/w/workspace123/conversation/conv456");
+    ).toBe("https://uday.prossimatech.com/w/workspace123/conversation/conv456");
   });
 
   it("should preserve non-opted URL candidate search queries", () => {
@@ -632,7 +639,7 @@ describe("normalizeUrlForSourceUrlSearch", () => {
 
   it("should preserve URLs handled through node candidates", () => {
     const slackUrl =
-      "https://dust4ai.slack.com/archives/C05V0P20A72/p1748353621866279?thread_ts=1748353030.562719&cid=C05V0P20A72";
+      "https://uday4ai.slack.com/archives/C05V0P20A72/p1748353621866279?thread_ts=1748353030.562719&cid=C05V0P20A72";
 
     expect(normalizeUrlForSourceUrlSearch(slackUrl)).toBe(slackUrl);
   });

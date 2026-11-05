@@ -9,7 +9,7 @@ import {
   useWorkspaceAllowedModelTiers,
 } from "@app/lib/swr/model_tiers";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Page, SettingsList, SliderToggle } from "@dust-tt/sparkle";
+import { Page, SettingsList, SliderToggle } from "@uday-tt/sparkle";
 
 interface ModelTiersSettingsCardProps {
   owner: LightWorkspaceType;

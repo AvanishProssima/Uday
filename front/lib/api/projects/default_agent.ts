@@ -14,13 +14,13 @@ export async function resolvePodDefaultAgentId(
 ): Promise<string> {
   const featureFlags = await getFeatureFlags(auth);
   if (!featureFlags.includes("pod_default_agent")) {
-    return GLOBAL_AGENTS_SID.DUST;
+    return GLOBAL_AGENTS_SID.UDAY;
   }
 
   const metadata = await ProjectMetadataResource.fetchBySpace(auth, space);
   const candidateId = metadata?.defaultAgentId ?? null;
-  if (!candidateId || candidateId === GLOBAL_AGENTS_SID.DUST) {
-    return GLOBAL_AGENTS_SID.DUST;
+  if (!candidateId || candidateId === GLOBAL_AGENTS_SID.UDAY) {
+    return GLOBAL_AGENTS_SID.UDAY;
   }
 
   const agent = await getAgentConfiguration(auth, {
@@ -28,7 +28,7 @@ export async function resolvePodDefaultAgentId(
     variant: "extra_light",
   });
   if (!agent || agent.status !== "active") {
-    return GLOBAL_AGENTS_SID.DUST;
+    return GLOBAL_AGENTS_SID.UDAY;
   }
   return candidateId;
 }

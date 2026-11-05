@@ -1,5 +1,5 @@
 import type { Authenticator } from "@app/lib/auth";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { AgentProjectConfigurationModel } from "@app/lib/models/agent/actions/projects";
 import { MessageModel } from "@app/lib/models/agent/conversation";
 import { BaseResource } from "@app/lib/resources/base_resource";
@@ -809,7 +809,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
     await this.update({ name: trimmedName });
     if (this.isRegular() || this.isProject()) {
       // For regular spaces that only have a single group, update
-      // the group's name too (see https://github.com/dust-tt/tasks/issues/1738)
+      // the group's name too (see https://github.com/uday-tt/tasks/issues/1738)
       const regularGroupReference = this.getSpaceManualMemberGroupReference();
       const spaceEditorGroupReference =
         this.getSpaceManualEditorGroupReference();
@@ -858,7 +858,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
   ): Promise<
     Result<
       undefined,
-      DustError<
+      UdayError<
         | "unauthorized"
         | "group_not_found"
         | "user_not_found"
@@ -872,7 +872,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
   > {
     if (!this.canAdministrate(auth)) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "You do not have permission to update space permissions."
         )
@@ -881,7 +881,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
 
     if (!this.isRegular() && !this.isProject()) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "Only projects and regular spaces can have members."
         )
@@ -1154,7 +1154,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
   ): Promise<
     Result<
       UserResource[],
-      DustError<
+      UdayError<
         | "unauthorized"
         | "user_not_found"
         | "user_already_member"
@@ -1166,7 +1166,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
   > {
     if (!this.canAdministrate(auth)) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "You do not have permission to add members to this space."
         )
@@ -1188,7 +1188,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
 
     if (missingIds.length > 0) {
       return new Err(
-        new DustError(
+        new UdayError(
           "user_not_found",
           `User(s) not found: ${missingIds.join(", ")}`
         )
@@ -1228,7 +1228,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
   ): Promise<
     Result<
       UserResource[],
-      DustError<
+      UdayError<
         | "unauthorized"
         | "user_not_found"
         | "user_already_member"
@@ -1241,7 +1241,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
   > {
     if (!this.canAdministrate(auth)) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "You do not have permission to add editors to this space."
         )
@@ -1260,7 +1260,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
 
     if (missingIds.length > 0) {
       return new Err(
-        new DustError(
+        new UdayError(
           "user_not_found",
           `User(s) not found: ${missingIds.join(", ")}`
         )
@@ -1313,7 +1313,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
   ): Promise<
     Result<
       UserResource[],
-      DustError<
+      UdayError<
         | "unauthorized"
         | "user_not_found"
         | "user_not_member"
@@ -1325,7 +1325,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
   > {
     if (!this.canAdministrate(auth)) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "You do not have permission to remove editors from this space."
         )
@@ -1340,7 +1340,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
 
     const users = await UserResource.fetchByIds(userIds);
     if (users.length === 0) {
-      return new Err(new DustError("user_not_found", "User not found"));
+      return new Err(new UdayError("user_not_found", "User not found"));
     }
 
     const editorGroupSpace = await this.fetchManualEditorGroupSpace();
@@ -1354,7 +1354,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
 
     if (activeEditors.length - usersToRemove.length < 1) {
       return new Err(
-        new DustError(
+        new UdayError(
           "group_requirements_not_met",
           "Pods must have at least one editor."
         )
@@ -1382,7 +1382,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
   ): Promise<
     Result<
       UserResource[],
-      DustError<
+      UdayError<
         | "unauthorized"
         | "user_not_found"
         | "user_not_member"
@@ -1393,7 +1393,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
   > {
     if (!this.canAdministrate(auth)) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "You do not have permission to remove members from this space."
         )
@@ -1403,7 +1403,7 @@ export class SpaceResource extends BaseResource<SpaceModel> {
     const users = await UserResource.fetchByIds(userIds);
 
     if (!users) {
-      return new Err(new DustError("user_not_found", "User not found"));
+      return new Err(new UdayError("user_not_found", "User not found"));
     }
 
     const memberGroupSpace = await this.fetchManualMemberGroupSpace();

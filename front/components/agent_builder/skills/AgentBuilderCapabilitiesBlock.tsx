@@ -37,7 +37,7 @@ import {
   Hoverable,
   ShapesPlus,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 
@@ -268,7 +268,7 @@ export function AgentBuilderCapabilitiesBlock({
           Need help? Check our{" "}
           <Hoverable
             variant="primary"
-            href="https://docs.dust.tt/docs/skills"
+            href="https://uday.prossimatech.com/docs/skills"
             target="_blank"
           >
             guide

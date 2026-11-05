@@ -25,7 +25,7 @@ import {
   PlusCircle,
   Upload01,
   XCircle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useRef, useState } from "react";
 import TextareaAutosize from "react-textarea-autosize";
 

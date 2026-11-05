@@ -1,5 +1,5 @@
 // biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
-import { type ConnectorsAPIError, isConnectorsAPIError } from "@dust-tt/client";
+import { type ConnectorsAPIError, isConnectorsAPIError } from "@uday-tt/client";
 import { z } from "zod";
 import type { ContentNodeType } from "../core/content_node";
 import type { ConnectorProvider, DataSourceType } from "../data_source";
@@ -122,7 +122,7 @@ export type ProviderVisibility = "public" | "private";
  * own. This is because the Microsoft API does not allow to query a document or
  * list its children using its id alone. We compute an internal id that contains all
  * information. More details here:
- * https://www.notion.so/dust-tt/Design-Doc-Microsoft-ids-parents-c27726652aae45abafaac587b971a41d?pvs=4
+ * https://www.notion.so/uday-tt/Design-Doc-Microsoft-ids-parents-c27726652aae45abafaac587b971a41d?pvs=4
  */
 export interface ContentNode {
   childrenCount: number;
@@ -566,11 +566,11 @@ export class ConnectorsAPI {
     slackTeamId: string;
     signingSecret: string;
   }): Promise<ConnectorsAPIResponse<{ success: boolean }>> {
-    const webhooksSecret = process.env.DUST_CONNECTORS_WEBHOOKS_SECRET;
+    const webhooksSecret = process.env.UDAY_CONNECTORS_WEBHOOKS_SECRET;
     if (!webhooksSecret) {
       return new Err({
         type: "internal_server_error",
-        message: "DUST_CONNECTORS_WEBHOOKS_SECRET is not configured",
+        message: "UDAY_CONNECTORS_WEBHOOKS_SECRET is not configured",
       });
     }
 
@@ -600,7 +600,7 @@ export class ConnectorsAPI {
         exists: boolean;
         type?: "page" | "database";
       };
-      dust: {
+      uday: {
         synced: boolean;
         lastSync?: string;
         breadcrumbs?: Array<{

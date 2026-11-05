@@ -30,7 +30,7 @@ import {
   LayerSingle,
   LayersThree01,
   LayersTwo01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 
 // Shared building blocks for the plan-selection pages (SelectSubscriptionPage

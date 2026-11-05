@@ -22,19 +22,19 @@
 //   let countDeleted = 0;
 
 //   for (const ds of dataSources) {
-//     const dustAPIProjectId = ds.dustAPIProjectId;
+//     const udayAPIProjectId = ds.udayAPIProjectId;
 
 //     /* eslint-disable-next-line @typescript-eslint/no-unused-vars */
 //     const [dsData, dsMetaData] = (await coreSequelize.query(`
-//       SELECT * FROM data_sources WHERE project = ${dustAPIProjectId};
+//       SELECT * FROM data_sources WHERE project = ${udayAPIProjectId};
 //     `)) as [any[], { rowCount?: number }];
 
 //     if (dsData.length == 0) {
-//       console.log(`[!] CORE Data Source Not Found: ${dustAPIProjectId}`);
+//       console.log(`[!] CORE Data Source Not Found: ${udayAPIProjectId}`);
 //       continue;
 //     }
 //     if (dsData.length > 1) {
-//       console.log(`[!] CORE Data Source Found >1: ${dustAPIProjectId}`);
+//       console.log(`[!] CORE Data Source Found >1: ${udayAPIProjectId}`);
 //       continue;
 //     }
 
@@ -59,13 +59,13 @@
 //     ) {
 //       countDeleted += 1;
 //       console.log(
-//         `[DELETE] Data Source: ${dustAPIProjectId} ${ds.id} ${ds.name} ${dsData[0].internal_id}`
+//         `[DELETE] Data Source: ${udayAPIProjectId} ${ds.id} ${ds.name} ${dsData[0].internal_id}`
 //       );
 //       if (LIVE) {
 //         const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
 //         const coreDeleteRes = await coreAPI.deleteDataSource({
-//           projectId: dustAPIProjectId,
-//           dataSourceId: ds.dustAPIDataSourceId,
+//           projectId: udayAPIProjectId,
+//           dataSourceId: ds.udayAPIDataSourceId,
 //         });
 //         if (coreDeleteRes.isErr()) {
 //           console.log("[x] Error deleting CoreAPI data source", ds);
@@ -90,12 +90,12 @@
 //         console.log(
 //           "Launching scrub workflow",
 //           workspace.sId,
-//           dustAPIProjectId
+//           udayAPIProjectId
 //         );
 
 //         await launchScrubDataSourceWorkflow({
 //           wId: workspace.sId,
-//           dustAPIProjectId,
+//           udayAPIProjectId,
 //         });
 //       }
 //     }

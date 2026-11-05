@@ -1,28 +1,28 @@
 const STATIC_ALLOWED_ORIGINS = [
   // Front edge.
-  "https://front-edge.dust.tt",
-  "https://eu.front-edge.dust.tt",
+  "https://uday.prossimatech.com",
+  "https://uday.prossimatech.com",
   // Marketing edge.
-  "https://marketing-edge.dust.tt",
+  "https://uday.prossimatech.com",
   // Front extension.
-  "https://front-ext.dust.tt",
+  "https://uday.prossimatech.com",
   // Chrome extension.
   "chrome-extension://okjldflokifdjecnhbmkdanjjbnmlihg",
   "chrome-extension://fnkfcndbgingjcbdhaofkcnhcjpljhdn",
   // Documentation website.
-  "https://docs.dust.tt",
+  "https://uday.prossimatech.com",
   // Microsoft Power Automate.
   "https://make.powerautomate.com",
-  "https://office-addins.dust.tt",
+  "https://uday.prossimatech.com",
   // Poke SPA (backoffice).
-  "https://poke.dust.tt",
+  "https://uday.prossimatech.com",
   // Main app (front-spa).
-  "https://app.dust.tt",
+  "https://uday.prossimatech.com",
   // Next.js server (landing page, OAuth, API routes).
-  "https://dust.tt",
-  "https://eu.dust.tt",
+  "https://uday.prossimatech.com",
+  "https://uday.prossimatech.com",
   // Marketing edge (standalone marketing Next.js app).
-  "https://marketing-edge.dust.tt",
+  "https://uday.prossimatech.com",
   // Prossima production SPA (Hostinger static hosting; API on
   // api.prossimatech.com - same registrable domain, so the SameSite=Lax
   // session cookie flows). uday.prossimatech.com is the app hostname since
@@ -36,8 +36,8 @@ const STATIC_ALLOWED_ORIGINS = [
 const ALLOWED_ORIGIN_PATTERNS = [
   // Zendesk domains
   new RegExp("^https://.+\\.zendesk\\.com$"),
-  // Staging apps - allow all builds from *.preview.dust.tt .
-  new RegExp("^https://.*\\.preview\\.dust\\.tt$"),
+  // Staging apps - allow all builds from *.uday.prossimatech.com .
+  new RegExp("^https://.*\\.preview\\.uday\\.prossimatech\\.com$"),
   // Firefox Internal UUID is not stable, allow all moz-extension origins.
   new RegExp("^moz-extension://"),
 ] as const;
@@ -57,7 +57,7 @@ export const ALLOWED_HEADERS = [
   "mcp-protocol-version",
   "mcp-session-id",
   "x-commit-hash",
-  "x-dust-extension-version",
+  "x-uday-extension-version",
   "x-build-date",
   "x-hackerone-research",
   "x-request-origin",

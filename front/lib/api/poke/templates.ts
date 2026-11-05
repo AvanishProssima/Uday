@@ -56,7 +56,7 @@ export type PullTemplatesError = "main_region_fetch_failed";
 export async function pullTemplatesFromMainRegion(): Promise<
   Result<{ count: number }, PullTemplatesError>
 > {
-  const mainRegionUrl = config.getDustRegionSyncMasterUrl();
+  const mainRegionUrl = config.getUdayRegionSyncMasterUrl();
   // eslint-disable-next-line no-restricted-globals
   const response = await fetch(`${mainRegionUrl}/api/templates`, {
     method: "GET",

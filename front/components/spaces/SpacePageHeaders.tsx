@@ -35,7 +35,7 @@ export function SpacePageHeader({
             access). <br />
             Need help? Check out our{" "}
             <LinkWrapper
-              href="https://docs.dust.tt/docs/data"
+              href="https://uday.prossimatech.com/docs/data"
               className="text-highlight"
               target="_blank"
             >

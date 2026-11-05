@@ -1,11 +1,11 @@
 import { importApps } from "@app/lib/utils/apps";
-import type { ImportAppsResponseType } from "@dust-tt/client";
-import { PostAppsRequestSchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import { ensureIsSystemKey } from "@front-api/middlewares/ensure_role";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
 import { withSpace } from "@front-api/middlewares/with_space";
+import type { ImportAppsResponseType } from "@uday-tt/client";
+import { PostAppsRequestSchema } from "@uday-tt/client";
 
 /**
  * @ignoreswagger

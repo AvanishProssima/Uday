@@ -756,8 +756,8 @@ export const getPublicUploadBucket = (options?: FileStorageOptions) =>
 export const getUpsertQueueBucket = (options?: FileStorageOptions) =>
   getBucketInstance(config.getUpsertQueueBucket(), options);
 
-export const getDustDataSourcesBucket = (options?: FileStorageOptions) =>
-  getBucketInstance(config.getDustDataSourcesBucket(), options);
+export const getUdayDataSourcesBucket = (options?: FileStorageOptions) =>
+  getBucketInstance(config.getUdayDataSourcesBucket(), options);
 
 export const getWebhookRequestsBucket = (options?: FileStorageOptions) =>
   getBucketInstance(config.getWebhookRequestsBucket(), options);
@@ -769,4 +769,4 @@ export const getPokeUserConfigBucket = (options?: FileStorageOptions) =>
   getBucketInstance(config.getPokeUserConfigBucket(), options);
 
 export const getTablesBucket = (options?: FileStorageOptions) =>
-  getBucketInstance(config.getDustTablesBucket(), options);
+  getBucketInstance(config.getUdayTablesBucket(), options);

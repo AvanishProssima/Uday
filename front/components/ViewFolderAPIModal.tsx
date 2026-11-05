@@ -17,7 +17,7 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface ViewFolderAPIModalProps {
@@ -209,7 +209,7 @@ export function ViewFolderAPIModal({
                 For a detailed documentation of the Data source API, please
                 refer to the{" "}
                 <Hoverable
-                  href={"https://docs.dust.tt/reference/"}
+                  href={"https://uday.prossimatech.com/reference/"}
                   variant="highlight"
                 >
                   API Reference

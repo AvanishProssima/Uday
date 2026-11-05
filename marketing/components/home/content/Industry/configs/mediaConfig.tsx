@@ -1,18 +1,18 @@
 import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
-import { BookOpen01 } from "@dust-tt/sparkle";
+import { BookOpen01 } from "@uday-tt/sparkle";
 
 export const mediaConfig: IndustryPageConfig = {
   seo: {
-    title: "Dust for Media Companies",
+    title: "Uday for Media Companies",
     description:
       "Accelerate content creation, improve audience engagement, and streamline operations with AI-powered workflows.",
   },
   layout: createLayoutConfig([
     "hero",
     "painPoints",
-    "dustInAction",
-    "justUseDust",
+    "udayInAction",
+    "justUseUday",
   ]),
   hero: {
     chip: {
@@ -22,7 +22,7 @@ export const mediaConfig: IndustryPageConfig = {
     },
     title: (
       <>
-        Dust for
+        Uday for
         <br /> Media
         <br /> Companies
       </>
@@ -40,7 +40,7 @@ export const mediaConfig: IndustryPageConfig = {
       },
     },
     heroImage: {
-      src: "/static/landing/industry/Dust_connectors_microsoft.webp",
+      src: "/static/landing/industry/Uday_connectors_microsoft.webp",
       alt: "Media Companies AI-powered workflows illustration",
     },
   },
@@ -70,8 +70,8 @@ export const mediaConfig: IndustryPageConfig = {
       },
     ],
   },
-  dustInAction: {
-    title: "Dust in action",
+  udayInAction: {
+    title: "Uday in action",
     useCases: [
       {
         title: "Editorial & newsroom operations",
@@ -212,8 +212,8 @@ export const mediaConfig: IndustryPageConfig = {
       },
     ],
   },
-  justUseDust: {
-    title: "#JustUseDust",
+  justUseUday: {
+    title: "#JustUseUday",
     titleColor: "text-blue-600",
     ctaButtons: {
       primary: {

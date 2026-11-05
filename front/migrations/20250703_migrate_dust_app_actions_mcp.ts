@@ -1,11 +1,11 @@
-// import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+// import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 // import assert from "assert";
 // import type { CreationAttributes } from "sequelize";
 // import { Op } from "sequelize";
 
 // import { getWorkspaceInfos } from "@app/lib/api/workspace";
 // import { Authenticator } from "@app/lib/auth";
-// import { AgentDustAppRunAction } from "@app/lib/models/assistant/actions/dust_app_run";
+// import { AgentUdayAppRunAction } from "@app/lib/models/assistant/actions/uday_app_run";
 // import {
 //   AgentMCPAction,
 //   AgentMCPActionOutputItem,
@@ -26,9 +26,9 @@
 // const NOT_FOUND_MCP_SERVER_CONFIGURATION_ID = "unknown";
 
 // /**
-//  * Migrates dust app run actions from non-MCP to MCP version for a specific workspace.
+//  * Migrates uday app run actions from non-MCP to MCP version for a specific workspace.
 //  */
-// async function migrateWorkspaceDustAppRunActions({
+// async function migrateWorkspaceUdayAppRunActions({
 //   workspaceModelId,
 //   execute,
 //   parentLogger,
@@ -45,19 +45,19 @@
 
 //   const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
 
-//   const mcpServerViewForDustAppRun =
+//   const mcpServerViewForUdayAppRun =
 //     await MCPServerViewResource.getMCPServerViewForAutoInternalTool(
 //       auth,
-//       "run_dust_app"
+//       "run_uday_app"
 //     );
 
-//   assert(mcpServerViewForDustAppRun, "Dust App Run MCP server view must exist");
+//   assert(mcpServerViewForUdayAppRun, "Uday App Run MCP server view must exist");
 
 //   let hasMore = false;
 //   let lastId = 0;
 //   do {
-//     // Step 1: Retrieve the legacy Dust App Run actions.
-//     const dustAppRunActions = await AgentDustAppRunAction.findAll({
+//     // Step 1: Retrieve the legacy Uday App Run actions.
+//     const udayAppRunActions = await AgentUdayAppRunAction.findAll({
 //       where: {
 //         workspaceId: workspaceModelId,
 //         id: {
@@ -68,16 +68,16 @@
 //       order: [["id", "ASC"]],
 //     });
 
-//     if (dustAppRunActions.length === 0) {
+//     if (udayAppRunActions.length === 0) {
 //       return;
 //     }
-//     parentLogger.info(`Found ${dustAppRunActions.length} Dust App Run actions`);
+//     parentLogger.info(`Found ${udayAppRunActions.length} Uday App Run actions`);
 
 //     // Step 2: Find the corresponding AgentMessages.
 //     const agentMessages = await AgentMessage.findAll({
 //       where: {
 //         id: {
-//           [Op.in]: dustAppRunActions.map((action) => action.agentMessageId),
+//           [Op.in]: udayAppRunActions.map((action) => action.agentMessageId),
 //         },
 //         workspaceId: workspaceModelId,
 //       },
@@ -115,10 +115,10 @@
 
 //     // Step 4: Create the MCP actions with their output items.
 //     await concurrentExecutor(
-//       dustAppRunActions,
-//       async (dustAppRunAction) => {
+//       udayAppRunActions,
+//       async (udayAppRunAction) => {
 //         const agentMessage = agentMessagesMap.get(
-//           dustAppRunAction.agentMessageId
+//           udayAppRunAction.agentMessageId
 //         );
 //         assert(agentMessage, "Agent message must exist");
 
@@ -126,11 +126,11 @@
 //           `${agentMessage.agentConfigurationId}-${agentMessage.agentConfigurationVersion}`
 //         );
 
-//         await migrateSingleDustAppRunAction({
+//         await migrateSingleUdayAppRunAction({
 //           auth,
 //           agentConfiguration: agentConfiguration ?? null,
-//           dustAppRunAction,
-//           mcpServerViewForDustAppRun,
+//           udayAppRunAction,
+//           mcpServerViewForUdayAppRun,
 //           parentLogger,
 //           execute,
 //         });
@@ -140,64 +140,64 @@
 //       }
 //     );
 
-//     // Step 5: Delete the legacy Dust App Run actions.
+//     // Step 5: Delete the legacy Uday App Run actions.
 //     if (execute) {
-//       await AgentDustAppRunAction.destroy({
+//       await AgentUdayAppRunAction.destroy({
 //         where: {
 //           id: {
-//             [Op.in]: dustAppRunActions.map((action) => action.id),
+//             [Op.in]: udayAppRunActions.map((action) => action.id),
 //           },
 //           workspaceId: workspaceModelId,
 //         },
 //       });
 //     }
 
-//     hasMore = dustAppRunActions.length === BATCH_SIZE;
-//     lastId = dustAppRunActions[dustAppRunActions.length - 1].id;
+//     hasMore = udayAppRunActions.length === BATCH_SIZE;
+//     lastId = udayAppRunActions[udayAppRunActions.length - 1].id;
 //   } while (hasMore);
 // }
 
 // /**
-//  * Migrates a single Dust App Run action from non-MCP to MCP version.
+//  * Migrates a single Uday App Run action from non-MCP to MCP version.
 //  */
-// async function migrateSingleDustAppRunAction({
+// async function migrateSingleUdayAppRunAction({
 //   auth,
 //   agentConfiguration,
-//   dustAppRunAction,
-//   mcpServerViewForDustAppRun,
+//   udayAppRunAction,
+//   mcpServerViewForUdayAppRun,
 //   parentLogger,
 //   execute,
 // }: {
 //   auth: Authenticator;
 //   agentConfiguration: AgentConfiguration | null;
-//   dustAppRunAction: AgentDustAppRunAction;
+//   udayAppRunAction: AgentUdayAppRunAction;
 //   execute: boolean;
-//   mcpServerViewForDustAppRun: MCPServerViewResource;
+//   mcpServerViewForUdayAppRun: MCPServerViewResource;
 //   parentLogger: Logger;
 // }) {
-//   // Find the MCP server configuration for Dust App Run.
-//   const dustAppRunMcpServerConfiguration =
+//   // Find the MCP server configuration for Uday App Run.
+//   const udayAppRunMcpServerConfiguration =
 //     agentConfiguration?.mcpServerConfigurations.find(
 //       (config) =>
-//         config.mcpServerViewId === mcpServerViewForDustAppRun.id &&
-//         config.appId === dustAppRunAction.appId
+//         config.mcpServerViewId === mcpServerViewForUdayAppRun.id &&
+//         config.appId === udayAppRunAction.appId
 //     );
 
 //   const mcpServerConfigurationId =
-//     dustAppRunMcpServerConfiguration?.sId ??
+//     udayAppRunMcpServerConfiguration?.sId ??
 //     NOT_FOUND_MCP_SERVER_CONFIGURATION_ID;
 
 //   if (execute) {
 //     const mcpAction = await AgentMCPAction.create({
-//       workspaceId: dustAppRunAction.workspaceId,
-//       createdAt: dustAppRunAction.createdAt,
-//       updatedAt: dustAppRunAction.updatedAt,
+//       workspaceId: udayAppRunAction.workspaceId,
+//       createdAt: udayAppRunAction.createdAt,
+//       updatedAt: udayAppRunAction.updatedAt,
 //       mcpServerConfigurationId,
-//       params: dustAppRunAction.params,
-//       functionCallId: dustAppRunAction.functionCallId,
-//       functionCallName: dustAppRunAction.functionCallName,
-//       step: dustAppRunAction.step,
-//       agentMessageId: dustAppRunAction.agentMessageId,
+//       params: udayAppRunAction.params,
+//       functionCallId: udayAppRunAction.functionCallId,
+//       functionCallName: udayAppRunAction.functionCallName,
+//       step: udayAppRunAction.step,
+//       agentMessageId: udayAppRunAction.agentMessageId,
 //       isError: false,
 //       executionState: "allowed_implicitly",
 //     });
@@ -206,18 +206,18 @@
 //     const outputItems: CreationAttributes<AgentMCPActionOutputItem>[] = [];
 
 //     // If there's a file, create a file resource output item.
-//     if (dustAppRunAction.resultsFileId) {
+//     if (udayAppRunAction.resultsFileId) {
 //       // Fetch the file to get its actual properties.
 //       const file = await FileResource.fetchByModelIdWithAuth(
 //         auth,
-//         dustAppRunAction.resultsFileId
+//         udayAppRunAction.resultsFileId
 //       );
 
 //       if (file) {
 //         outputItems.push({
-//           workspaceId: dustAppRunAction.workspaceId,
-//           createdAt: dustAppRunAction.createdAt,
-//           updatedAt: dustAppRunAction.updatedAt,
+//           workspaceId: udayAppRunAction.workspaceId,
+//           createdAt: udayAppRunAction.createdAt,
+//           updatedAt: udayAppRunAction.updatedAt,
 //           agentMCPActionId: mcpAction.id,
 //           content: {
 //             type: "resource" as const,
@@ -227,32 +227,32 @@
 //               fileId: file.sId,
 //               title: file.fileName,
 //               contentType: file.contentType,
-//               snippet: dustAppRunAction.resultsFileSnippet,
+//               snippet: udayAppRunAction.resultsFileSnippet,
 //               text: `Generated ${file.contentType === "text/csv" ? "CSV" : "text"} file: ${file.fileName}`,
 //             },
 //           },
-//           fileId: dustAppRunAction.resultsFileId,
+//           fileId: udayAppRunAction.resultsFileId,
 //         });
 //       } else {
 //         parentLogger.warn(
 //           {
-//             dustAppRunActionId: dustAppRunAction.id,
-//             resultsFileId: dustAppRunAction.resultsFileId,
+//             udayAppRunActionId: udayAppRunAction.id,
+//             resultsFileId: udayAppRunAction.resultsFileId,
 //           },
-//           "File not found for Dust App Run action"
+//           "File not found for Uday App Run action"
 //         );
 //       }
 //     }
 
 //     // Always create a text output item with the JSON output.
 //     outputItems.push({
-//       workspaceId: dustAppRunAction.workspaceId,
-//       createdAt: dustAppRunAction.createdAt,
-//       updatedAt: dustAppRunAction.updatedAt,
+//       workspaceId: udayAppRunAction.workspaceId,
+//       createdAt: udayAppRunAction.createdAt,
+//       updatedAt: udayAppRunAction.updatedAt,
 //       agentMCPActionId: mcpAction.id,
 //       content: {
 //         type: "text",
-//         text: JSON.stringify(dustAppRunAction.output, null, 2),
+//         text: JSON.stringify(udayAppRunAction.output, null, 2),
 //       },
 //       fileId: null,
 //     });
@@ -261,31 +261,31 @@
 
 //     parentLogger.info(
 //       {
-//         dustAppRunActionId: dustAppRunAction.id,
+//         udayAppRunActionId: udayAppRunAction.id,
 //         agentConfigurationId: agentConfiguration?.sId ?? "unknown",
-//         appId: dustAppRunAction.appId,
+//         appId: udayAppRunAction.appId,
 //         mcpServerConfigurationId,
 //         mcpActionId: mcpAction.id,
 //         outputItemsCount: outputItems.length,
-//         hasFile: !!dustAppRunAction.resultsFileId,
+//         hasFile: !!udayAppRunAction.resultsFileId,
 //       },
-//       "Successfully migrated Dust App Run action to MCP"
+//       "Successfully migrated Uday App Run action to MCP"
 //     );
 //   } else {
 //     parentLogger.info(
 //       {
-//         dustAppRunActionId: dustAppRunAction.id,
+//         udayAppRunActionId: udayAppRunAction.id,
 //         mcpServerConfigurationId,
 //         agentConfigurationId: agentConfiguration?.sId ?? "unknown",
-//         appId: dustAppRunAction.appId,
+//         appId: udayAppRunAction.appId,
 //       },
-//       "Would migrate Dust App Run action to MCP (dry run)"
+//       "Would migrate Uday App Run action to MCP (dry run)"
 //     );
 //   }
 // }
 
 // /**
-//  * Script to migrate dust app run actions from non-MCP to MCP version.
+//  * Script to migrate uday app run actions from non-MCP to MCP version.
 //  *
 //  */
 // makeScript(
@@ -306,16 +306,16 @@
 //       }
 //       workspaceModelIds = [workspace.id];
 //     } else {
-//       const dustAppRunActions = await AgentDustAppRunAction.findAll({
+//       const udayAppRunActions = await AgentUdayAppRunAction.findAll({
 //         attributes: ["workspaceId"],
 //         group: ["workspaceId"],
 //         raw: true,
 //       });
-//       workspaceModelIds = dustAppRunActions.map((action) => action.workspaceId);
+//       workspaceModelIds = udayAppRunActions.map((action) => action.workspaceId);
 //     }
 
 //     for (const workspaceModelId of workspaceModelIds) {
-//       await migrateWorkspaceDustAppRunActions({
+//       await migrateWorkspaceUdayAppRunActions({
 //         execute,
 //         workspaceModelId,
 //         parentLogger,

@@ -9,7 +9,7 @@ import {
 import { formatTimestampToFriendlyDate, timeAgoFrom } from "@app/lib/utils";
 import { usePokeProjectWorkflow } from "@app/poke/swr/project_tasks_workflow";
 import type { WorkspaceType } from "@app/types/user";
-import { Chip, LinkWrapper, Spinner } from "@dust-tt/sparkle";
+import { Chip, LinkWrapper, Spinner } from "@uday-tt/sparkle";
 
 interface ViewProjectWorkflowTableProps {
   owner: WorkspaceType;

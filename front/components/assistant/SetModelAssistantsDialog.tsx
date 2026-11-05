@@ -28,7 +28,7 @@ import {
   RadioGroupCustomItem,
   SearchInput,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useRef, useState } from "react";
 
 const NOT_SELECTABLE_MODEL_DESCRIPTION = "Not enabled for you.";

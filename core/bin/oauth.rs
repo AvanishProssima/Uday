@@ -1,10 +1,10 @@
-use dust::oauth::app;
-use dust::open_telemetry::init_subscribers;
-use dust::utils::mark_shutting_down;
 use tokio::{
     net::TcpListener,
     signal::unix::{signal, SignalKind},
 };
+use uday::oauth::app;
+use uday::open_telemetry::init_subscribers;
+use uday::utils::mark_shutting_down;
 
 use tracing::{error, info};
 
@@ -13,7 +13,7 @@ fn main() {
     // every bin that TLSes must install the process-level provider FIRST —
     // oauth panicked at boot (exit 101) in production without this, the
     // third occurrence of the class (init_db D4, then this).
-    dust::install_default_tls_provider();
+    uday::install_default_tls_provider();
 
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()

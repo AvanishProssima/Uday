@@ -25,7 +25,7 @@ export function podSandboxFunctionsMount(pod: PodRef): SandboxOnlyMount {
   };
 }
 
-// The pod's litestream replica prefix, mounted dust-state-only (no
+// The pod's litestream replica prefix, mounted uday-state-only (no
 // allow_other) at /pod-state/replica. rw: the in-sandbox litestream daemon is
 // the writer.
 export function podStateReplicaMount(pod: PodRef): SandboxOnlyMount {

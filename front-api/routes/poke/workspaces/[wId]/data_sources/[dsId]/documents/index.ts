@@ -44,8 +44,8 @@ app.get(
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const documents = await coreAPI.getDataSourceDocuments(
       {
-        projectId: dataSource.dustAPIProjectId,
-        dataSourceId: dataSource.dustAPIDataSourceId,
+        projectId: dataSource.udayAPIProjectId,
+        dataSourceId: dataSource.udayAPIDataSourceId,
       },
       { limit, offset }
     );

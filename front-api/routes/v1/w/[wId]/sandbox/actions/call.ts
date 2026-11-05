@@ -6,11 +6,11 @@ import { createSandboxChildAction } from "@app/lib/api/sandbox/create_child_acti
 import { createSandboxFunctionMCPAction } from "@app/lib/api/sandbox_functions/create_sandbox_function_mcp_action";
 import logger from "@app/logger/logger";
 import { assertNever } from "@app/types/shared/utils/assert_never";
-import { CallMCPToolRequestBodySchema } from "@dust-tt/client";
 import { sandboxApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import { CallMCPToolRequestBodySchema } from "@uday-tt/client";
 
 type CallSandboxToolResponse = {
   status: "pending";

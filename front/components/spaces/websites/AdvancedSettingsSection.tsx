@@ -8,7 +8,7 @@ import {
   Input,
   Label,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 type Header = { key: string; value: string };
 

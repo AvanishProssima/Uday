@@ -15,7 +15,7 @@ import type { KeyType } from "@app/types/key";
 import { isCreditPricedPlan } from "@app/types/plan";
 import type { ModelId } from "@app/types/shared/model_id";
 import type { WorkspaceType } from "@app/types/user";
-import { BookOpen01, Button, Lock01, Page, Spinner } from "@dust-tt/sparkle";
+import { BookOpen01, Button, Lock01, Page, Spinner } from "@uday-tt/sparkle";
 import get from "lodash/get";
 import { useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
@@ -195,7 +195,7 @@ export function APIKeys({ owner }: APIKeysProps) {
           variant="outline"
           icon={BookOpen01}
           onClick={() => {
-            window.open("https://docs.dust.tt/reference", "_blank");
+            window.open("https://uday.prossimatech.com/reference", "_blank");
           }}
         />
         <NewAPIKeyDialog

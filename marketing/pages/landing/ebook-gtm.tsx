@@ -8,7 +8,7 @@ import { EbookForm } from "@marketing/components/home/EbookForm";
 import type { LandingLayoutProps } from "@marketing/components/home/LandingLayout";
 import LandingLayout from "@marketing/components/home/LandingLayout";
 import { PageMetadata } from "@marketing/components/home/PageMetadata";
-import { Check } from "@dust-tt/sparkle";
+import { Check } from "@uday-tt/sparkle";
 import Image from "next/image";
 import type { ReactElement } from "react";
 
@@ -35,7 +35,7 @@ export default function EbookGtmLandingPage() {
   return (
     <>
       <PageMetadata
-        title="The AI-First GTM Playbook | Dust"
+        title="The AI-First GTM Playbook | Uday"
         description="Download the free ebook with best practices and customer stories from Sales, Growth, GTM Engineering, and Revenue Operations. Learn how AI operators deploy agents across GTM teams."
         pathname="/landing/ebook-gtm"
       />
@@ -63,7 +63,7 @@ export default function EbookGtmLandingPage() {
               <HomeReveal delay={120}>
                 <p className="copy-lg max-w-[520px] text-pretty leading-[1.55] text-muted-foreground">
                   Best practices and customer stories from Sales, Growth, GTM
-                  Engineering, and Revenue Operations teams using Dust.
+                  Engineering, and Revenue Operations teams using Uday.
                 </p>
               </HomeReveal>
               <HomeReveal delay={160} className="mt-2">

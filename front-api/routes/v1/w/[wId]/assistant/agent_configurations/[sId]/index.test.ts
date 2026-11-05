@@ -72,7 +72,7 @@ describe("GET /api/v1/w/[wId]/assistant/agent_configurations/[sId]", () => {
 });
 
 describe("PATCH /api/v1/w/[wId]/assistant/agent_configurations/[sId]", () => {
-  it("applies configuration patch fields beyond userFavorite (regression dust-tt/dust#26698)", async () => {
+  it("applies configuration patch fields beyond userFavorite (regression prossima-ai/Beta-App-ProssimaAI#26698)", async () => {
     const { workspace, key, agentConfig } = await setupTest();
 
     const response = await patchAgentConfiguration(

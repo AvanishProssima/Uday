@@ -20,7 +20,7 @@ export const SUGGESTION_DISPLAY_LIMIT = 20;
  * Lower numbers appear first in the list when within the display limit.
  */
 export const SUGGESTION_PRIORITY: Record<string, number> = {
-  [GLOBAL_AGENTS_SID.DUST]: 1,
+  [GLOBAL_AGENTS_SID.UDAY]: 1,
   [GLOBAL_AGENTS_SID.DEEP_DIVE]: 2,
 };
 

@@ -1,10 +1,10 @@
 import { exportApps } from "@app/lib/utils/apps";
-import type { GetAppsResponseType } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import { ensureIsSystemKey } from "@front-api/middlewares/ensure_role";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { withSpace } from "@front-api/middlewares/with_space";
+import type { GetAppsResponseType } from "@uday-tt/client";
 
 /**
  * @ignoreswagger

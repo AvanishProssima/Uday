@@ -31,7 +31,7 @@ import {
   Planet,
   Tooltip,
   User01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type {
   ForwardRefExoticComponent,
   RefAttributes,

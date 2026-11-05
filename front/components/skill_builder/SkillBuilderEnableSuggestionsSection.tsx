@@ -1,6 +1,6 @@
 import { useSkillBuilderContext } from "@app/components/skill_builder/SkillBuilderContext";
 import type { SkillBuilderFormData } from "@app/components/skill_builder/SkillBuilderFormContext";
-import { InfoCircle, SliderToggle, Tooltip } from "@dust-tt/sparkle";
+import { InfoCircle, SliderToggle, Tooltip } from "@uday-tt/sparkle";
 import { useFormContext, useFormState } from "react-hook-form";
 
 interface SkillBuilderEnableSuggestionsSectionProps {

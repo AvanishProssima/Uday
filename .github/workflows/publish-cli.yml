@@ -25,5 +25,5 @@ jobs:
       - name: Upgrade npm for OIDC support
         run: npm install -g npm@latest
 
-      - working-directory: cli/dust-cli
+      - working-directory: cli/uday-cli
         run: npm ci && npm run build:prod && npm publish --provenance --access public

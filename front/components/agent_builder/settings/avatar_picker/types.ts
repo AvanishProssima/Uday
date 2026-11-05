@@ -213,7 +213,7 @@ export const SPIRIT_AVATAR_FILES = [
 export const EMOJI_AVATARS_BASE_PATH = "/static/";
 
 // Avatar URLs
-const BASE_URL = "https://dust.tt/";
+const BASE_URL = "https://uday.prossimatech.com/";
 const buildAvatarUrl = (basePath: string, fileName: string) => {
   const url = new URL(BASE_URL);
   url.pathname = `${basePath}${fileName}`;

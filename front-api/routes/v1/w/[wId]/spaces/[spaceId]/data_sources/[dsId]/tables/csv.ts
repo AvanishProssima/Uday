@@ -3,16 +3,16 @@ import {
   upsertTable,
 } from "@app/lib/api/data_sources";
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
-import type {
-  PostTableCSVAsyncResponseType,
-  PostTableCSVResponseType,
-} from "@dust-tt/client";
-import { UpsertTableFromCsvRequestSchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import { ensureIsSystemKey } from "@front-api/middlewares/ensure_role";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type {
+  PostTableCSVAsyncResponseType,
+  PostTableCSVResponseType,
+} from "@uday-tt/client";
+import { UpsertTableFromCsvRequestSchema } from "@uday-tt/client";
 import { z } from "zod";
 
 const ParamsSchema = z.object({

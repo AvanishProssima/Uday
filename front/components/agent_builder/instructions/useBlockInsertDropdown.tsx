@@ -1,4 +1,3 @@
-import { Code01, CodeSquare01, Heading01 } from "@dust-tt/sparkle";
 import type { Editor as CoreEditor } from "@tiptap/core";
 import type { Editor as ReactEditor } from "@tiptap/react";
 import type {
@@ -6,6 +5,7 @@ import type {
   SuggestionOptions,
   SuggestionProps,
 } from "@tiptap/suggestion";
+import { Code01, CodeSquare01, Heading01 } from "@uday-tt/sparkle";
 import type { ComponentType, MutableRefObject } from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
 

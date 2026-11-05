@@ -1,11 +1,11 @@
-import { ErrorBoundary } from "@dust-tt/front/components/error_boundary/ErrorBoundary";
-import { OAuthFinalizePage } from "@dust-tt/front/components/pages/oauth/OAuthFinalizePage";
-import { OAuthSetupRedirectPage } from "@dust-tt/front/components/pages/oauth/OAuthSetupRedirectPage";
-import { RegionProvider } from "@dust-tt/front/lib/auth/RegionContext";
-import { FetcherProvider } from "@dust-tt/front/lib/swr/FetcherContext";
-import { fetcher, fetcherWithBody } from "@dust-tt/front/lib/swr/fetcher";
 import { GlobalErrorFallback } from "@spa/app/components/GlobalErrorFallback";
 import { RootRouterLayout } from "@spa/app/layouts/RootRouterLayout";
+import { ErrorBoundary } from "@uday-tt/front/components/error_boundary/ErrorBoundary";
+import { OAuthFinalizePage } from "@uday-tt/front/components/pages/oauth/OAuthFinalizePage";
+import { OAuthSetupRedirectPage } from "@uday-tt/front/components/pages/oauth/OAuthSetupRedirectPage";
+import { RegionProvider } from "@uday-tt/front/lib/auth/RegionContext";
+import { FetcherProvider } from "@uday-tt/front/lib/swr/FetcherContext";
+import { fetcher, fetcherWithBody } from "@uday-tt/front/lib/swr/fetcher";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
 const router = createBrowserRouter(

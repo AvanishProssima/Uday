@@ -137,7 +137,7 @@ describe("S3 sandbox mount adapter", () => {
   beforeAll(() => {
     // Config reads used by the adapter (region, KMS override) and its tests.
     process.env.AWS_REGION ??= "ap-southeast-2";
-    process.env.DUST_SANDBOX_STORAGE_KMS_KEY_ARN ??= TEST_KMS_KEY_ARN;
+    process.env.UDAY_SANDBOX_STORAGE_KMS_KEY_ARN ??= TEST_KMS_KEY_ARN;
   });
 
   beforeEach(() => {
@@ -189,16 +189,16 @@ describe("S3 sandbox mount adapter", () => {
     expect(sandbox.execRoot).toHaveBeenCalledTimes(7);
 
     expect(getRootCommandCall(sandbox.execRoot, 0)).toBe(
-      "/usr/bin/install -d -o root -g root -m 700 /run/dust-s3-sbx"
+      "/usr/bin/install -d -o root -g root -m 700 /run/uday-s3-sbx"
     );
 
     const credsStageCommand = getRootCommandCall(sandbox.execRoot, 1);
     expect(credsStageCommand).toContain(
-      "mktemp /run/dust-s3-sbx/.stage.XXXXXX"
+      "mktemp /run/uday-s3-sbx/.stage.XXXXXX"
     );
     expect(credsStageCommand).toContain("/usr/bin/chmod 600");
     expect(credsStageCommand).toContain(
-      '/usr/bin/mv -f -- "$tmp" /run/dust-s3-sbx/mount-0.json'
+      '/usr/bin/mv -f -- "$tmp" /run/uday-s3-sbx/mount-0.json'
     );
     // The staged payload is the AWS credential_process JSON (Version 1) and
     // rides stdin, never argv.
@@ -215,12 +215,12 @@ describe("S3 sandbox mount adapter", () => {
 
     const configStdin = getRootCommandOpts(sandbox.execRoot, 2).stdin ?? "";
     expect(getRootCommandCall(sandbox.execRoot, 2)).toContain(
-      '/usr/bin/mv -f -- "$tmp" /run/dust-s3-sbx/aws-config'
+      '/usr/bin/mv -f -- "$tmp" /run/uday-s3-sbx/aws-config'
     );
-    expect(configStdin).toContain("[profile dust-sbx-mount-0]");
+    expect(configStdin).toContain("[profile uday-sbx-mount-0]");
     expect(configStdin).toContain("region = ap-southeast-2");
     expect(configStdin).toContain(
-      "credential_process = /usr/bin/cat /run/dust-s3-sbx/mount-0.json"
+      "credential_process = /usr/bin/cat /run/uday-s3-sbx/mount-0.json"
     );
 
     expect(getRootCommandCall(sandbox.execRoot, 3)).toBe(
@@ -231,8 +231,8 @@ describe("S3 sandbox mount adapter", () => {
     expect(mountCommand).toContain("/usr/bin/mount-s3");
     // The AWS_CONFIG_FILE/AWS_PROFILE pair selects the staged profile.
     expect(getRootCommandOpts(sandbox.execRoot, 4).envVars).toEqual({
-      AWS_CONFIG_FILE: "/run/dust-s3-sbx/aws-config",
-      AWS_PROFILE: "dust-sbx-mount-0",
+      AWS_CONFIG_FILE: "/run/uday-s3-sbx/aws-config",
+      AWS_PROFILE: "uday-sbx-mount-0",
     });
 
     const verifyCommand = getRootCommandCall(sandbox.execRoot, 5);
@@ -283,7 +283,7 @@ describe("S3 sandbox mount adapter", () => {
     expect(credsStageCommand).toContain("; trap - EXIT");
 
     // Execute a localized variant end-to-end: paths and ownership are
-    // localized (the root/dust-state ownership is pinned by the string
+    // localized (the root/uday-state ownership is pinned by the string
     // assertions and the live battery), everything else is the real writer.
     const tmpRoot = fs.mkdtempSync(join(tmpdir(), "stage-regression-"));
     try {
@@ -294,7 +294,7 @@ describe("S3 sandbox mount adapter", () => {
       // misattributed failure inside bash).
       expect(credsStageCommand).toContain("/usr/bin/chown root:root");
       const local = credsStageCommand
-        .replaceAll("/run/dust-s3-sbx/", `${tmpRoot}/`)
+        .replaceAll("/run/uday-s3-sbx/", `${tmpRoot}/`)
         .replace(
           "/usr/bin/chown root:root",
           '/usr/bin/chown "$(id -u):$(id -g)"'
@@ -499,14 +499,14 @@ describe("S3 sandbox mount adapter", () => {
     const commands = sandbox.execRoot.mock.calls.map((call) =>
       renderRootCommand(call[1] as RootCommand)
     );
-    // One staging root, created once, root-owned (E5: the dust-state replica
+    // One staging root, created once, root-owned (E5: the uday-state replica
     // root is gone with the pod_state_replica profile).
     expect(commands).toContain(
-      "/usr/bin/install -d -o root -g root -m 700 /run/dust-s3-sbx"
+      "/usr/bin/install -d -o root -g root -m 700 /run/uday-s3-sbx"
     );
     expect(
       commands.filter((command) =>
-        command.includes("/usr/bin/install -d -o dust-state")
+        command.includes("/usr/bin/install -d -o uday-state")
       )
     ).toHaveLength(0);
 
@@ -517,15 +517,15 @@ describe("S3 sandbox mount adapter", () => {
       (call) => (call[2] as { stdin?: string } | undefined)?.stdin ?? ""
     );
     const sharedConfig = stdins.find((s) =>
-      s.includes("[profile dust-sbx-mount-0]")
+      s.includes("[profile uday-sbx-mount-0]")
     );
     expect(sharedConfig).toBeDefined();
-    expect(sharedConfig).toContain("[profile dust-sbx-mount-1]");
+    expect(sharedConfig).toContain("[profile uday-sbx-mount-1]");
     expect(sharedConfig).toContain(
-      "credential_process = /usr/bin/cat /run/dust-s3-sbx/mount-0.json"
+      "credential_process = /usr/bin/cat /run/uday-s3-sbx/mount-0.json"
     );
     expect(sharedConfig).toContain(
-      "credential_process = /usr/bin/cat /run/dust-s3-sbx/mount-1.json"
+      "credential_process = /usr/bin/cat /run/uday-s3-sbx/mount-1.json"
     );
   });
 
@@ -547,7 +547,7 @@ describe("S3 sandbox mount adapter", () => {
     // staging succeeded can always be remounted).
     expect(sandbox.execRoot).toHaveBeenCalledTimes(4);
     expect(getRootCommandCall(sandbox.execRoot, 0)).toContain(
-      "/run/dust-s3-sbx/mount-0.json"
+      "/run/uday-s3-sbx/mount-0.json"
     );
     expect(getRootCommandCall(sandbox.execRoot, 1)).toBe(
       "/usr/bin/umount /files/conversation-conv1"
@@ -556,8 +556,8 @@ describe("S3 sandbox mount adapter", () => {
       "/usr/bin/mount-s3"
     );
     expect(getRootCommandOpts(sandbox.execRoot, 2).envVars).toEqual({
-      AWS_CONFIG_FILE: "/run/dust-s3-sbx/aws-config",
-      AWS_PROFILE: "dust-sbx-mount-0",
+      AWS_CONFIG_FILE: "/run/uday-s3-sbx/aws-config",
+      AWS_PROFILE: "uday-sbx-mount-0",
     });
     expect(getRootCommandCall(sandbox.execRoot, 3)).toContain(
       "/proc/self/mountinfo"

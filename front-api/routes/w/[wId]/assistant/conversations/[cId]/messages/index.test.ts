@@ -18,7 +18,7 @@ async function setupTest(role: MembershipRoleType = "admin") {
     await createPrivateApiMockRequest({ role, method: "POST" });
 
   const conversation = await ConversationFactory.create(auth, {
-    agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+    agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
     messagesCreatedAt: [new Date()],
   });
 
@@ -68,7 +68,7 @@ describe("POST /api/w/:wId/assistant/conversations/:cId/messages", () => {
 
     const response = await postMessage(workspace, conversation.sId, {
       content: "Message with conversation tools",
-      mentions: [{ configurationId: GLOBAL_AGENTS_SID.DUST }],
+      mentions: [{ configurationId: GLOBAL_AGENTS_SID.UDAY }],
       context: {
         timezone: "Europe/Paris",
         profilePictureUrl: user.imageUrl ?? null,
@@ -99,7 +99,7 @@ describe("POST /api/w/:wId/assistant/conversations/:cId/messages", () => {
 
     const response = await postMessage(workspace, "non-existent-conversation", {
       content: "Hello",
-      mentions: [{ configurationId: GLOBAL_AGENTS_SID.DUST }],
+      mentions: [{ configurationId: GLOBAL_AGENTS_SID.UDAY }],
       context: {
         timezone: "Europe/Paris",
         profilePictureUrl: null,

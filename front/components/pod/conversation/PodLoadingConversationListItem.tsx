@@ -1,4 +1,4 @@
-import { LoadingBlock } from "@dust-tt/sparkle";
+import { LoadingBlock } from "@uday-tt/sparkle";
 
 export function PodLoadingConversationListItem() {
   return (

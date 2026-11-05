@@ -1,12 +1,12 @@
 import { useTheme } from "@app/components/sparkle/ThemeContext";
 import type { WorkspaceType } from "@app/types/user";
+import { JsonViewer } from "@textea/json-viewer";
 import {
   Button,
   Clipboard,
   ClipboardCheck,
   useCopyToClipboard,
-} from "@dust-tt/sparkle";
-import { JsonViewer } from "@textea/json-viewer";
+} from "@uday-tt/sparkle";
 
 interface WorkspaceMetadataTabProps {
   owner: WorkspaceType;

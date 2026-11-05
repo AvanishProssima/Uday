@@ -7,7 +7,7 @@ import {
   ProjectConfigurationSchema,
   TableDataSourceConfigurationSchema,
 } from "@app/lib/api/assistant/configuration/types";
-import { DustAppRunConfigurationSchema } from "@app/types/app";
+import { UdayAppRunConfigurationSchema } from "@app/types/app";
 import { DbModelIdSchema } from "@app/types/shared/model_id";
 import type { JSONSchema7 as JSONSchema } from "json-schema";
 import { z } from "zod";
@@ -44,9 +44,9 @@ export const ServerSideMCPServerConfigurationSchema =
       z.union([z.boolean(), z.number(), z.string(), z.array(z.string())])
     ),
     mcpServerViewId: z.string(),
-    dustAppConfiguration: DustAppRunConfigurationSchema.nullable(),
+    udayAppConfiguration: UdayAppRunConfigurationSchema.nullable(),
     secretName: z.string().nullable(),
-    dustProject: ProjectConfigurationSchema.nullable(),
+    udayProject: ProjectConfigurationSchema.nullable(),
     internalMCPServerId: z.string().nullable(),
   });
 

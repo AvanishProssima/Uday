@@ -46,7 +46,7 @@ report to confirm it now shows fewer failures.
   that file (or the JSON contents inline). Requires
   `constraints/iam.disableServiceAccountKeyCreation` to be unenforced. Leave
   `GCP_USE_ADC` unset.
-- **Then:** set `DUST_PRIVATE_UPLOADS_BUCKET` and the 6 buckets in P1 step 6.
+- **Then:** set `UDAY_PRIVATE_UPLOADS_BUCKET` and the 6 buckets in P1 step 6.
   Code reference: `front/lib/file_storage/index.ts` (constructor),
   `front/lib/api/config.ts:getGcpUseAdc`.
 
@@ -54,7 +54,7 @@ report to confirm it now shows fewer failures.
 - **Why:** Required getter (`config.ts:641`); currently **missing**. The
   validator flags it critical.
 - **Do:** Set to the GCP project ID that owns the buckets (e.g.
-  `my-dust-dev-12345`).
+  `my-uday-dev-12345`).
 
 ### 3. `ELASTICSEARCH_PASSWORD` and `E2B_API_KEY` — replace placeholders  (TICKET-23)
 - **Why:** Both are placeholder-shaped in `.env`. ES auth is disabled for the
@@ -66,7 +66,7 @@ report to confirm it now shows fewer failures.
   `E2B_API_KEY` to a real E2B key (https://e2b.dev) if you use sandboxes.
 
 ### 4. front migration tracker reconciliation  (TICKET-02 caveat)
-- **Why:** `dust_front` has all 127 tables (app works), but the
+- **Why:** `uday_front` has all 127 tables (app works), but the
   `schema_migrations` tracker has **0 rows**, so `migration:status` reports 77
   "pending" that are actually already applied. This is a tracker/DB
   disagreement, not a missing schema.
@@ -84,28 +84,28 @@ report to confirm it now shows fewer failures.
 ## 🟡 P1 — full feature coverage (each only fails when its feature runs)
 
 ### 5. LLM provider keys  (TICKET-13)
-Only `DUST_MANAGED_DEEPSEEK_API_KEY` is set. For each provider you want, add a
+Only `UDAY_MANAGED_DEEPSEEK_API_KEY` is set. For each provider you want, add a
 real key and live-verify against its `/models` endpoint:
-- `DUST_MANAGED_ANTHROPIC_API_KEY`, `DUST_MANAGED_OPENAI_API_KEY`,
-  `DUST_MANAGED_GOOGLE_AI_STUDIO_API_KEY`, `DUST_MANAGED_MISTRAL_API_KEY`,
-  `DUST_MANAGED_FIREWORKS_API_KEY`, `DUST_MANAGED_XAI_API_KEY`,
-  `DUST_MANAGED_TEXTSYNTH_API_KEY`, `DUST_MANAGED_AZURE_OPENAI_API_KEY` (+ the
-  Azure endpoint `DUST_MANAGED_AZURE_OPENAI_ENDPOINT`).
+- `UDAY_MANAGED_ANTHROPIC_API_KEY`, `UDAY_MANAGED_OPENAI_API_KEY`,
+  `UDAY_MANAGED_GOOGLE_AI_STUDIO_API_KEY`, `UDAY_MANAGED_MISTRAL_API_KEY`,
+  `UDAY_MANAGED_FIREWORKS_API_KEY`, `UDAY_MANAGED_XAI_API_KEY`,
+  `UDAY_MANAGED_TEXTSYNTH_API_KEY`, `UDAY_MANAGED_AZURE_OPENAI_API_KEY` (+ the
+  Azure endpoint `UDAY_MANAGED_AZURE_OPENAI_ENDPOINT`).
 
 ### 6. The 6 missing GCS buckets  (TICKET-20)
 Each has a getter but no env var; each throws lazily on first use of its feature:
-- `DUST_DATA_SOURCES_BUCKET` — data-source sync
-- `DUST_UPSERT_QUEUE_BUCKET` — upsert queue
-- `DUST_WEBHOOK_REQUESTS_BUCKET` — webhook capture
-- `DUST_LLM_TRACES_BUCKET` — LLM traces
-- `DUST_POKE_USER_CONFIG_BUCKET` — poke user config
-- `DUST_TABLES_BUCKET` — tables (has a `TODO` at `file_storage/config.ts:29`)
+- `UDAY_DATA_SOURCES_BUCKET` — data-source sync
+- `UDAY_UPSERT_QUEUE_BUCKET` — upsert queue
+- `UDAY_WEBHOOK_REQUESTS_BUCKET` — webhook capture
+- `UDAY_LLM_TRACES_BUCKET` — LLM traces
+- `UDAY_POKE_USER_CONFIG_BUCKET` — poke user config
+- `UDAY_TABLES_BUCKET` — tables (has a `TODO` at `file_storage/config.ts:29`)
 - **Do:** Create the buckets in GCS (needs `SERVICE_ACCOUNT` from P0-1) and set
   all 6 to real bucket names, **or** leave unset and accept those features are
   degraded in this env.
 
 ### 7. Connectors shared secrets  (TICKET-14)
-`DUST_CONNECTORS_SECRET` and `DUST_CONNECTORS_WEBHOOKS_SECRET` are present but
+`UDAY_CONNECTORS_SECRET` and `UDAY_CONNECTORS_WEBHOOKS_SECRET` are present but
 verify they are the **same** string front-api and connectors read. A mismatch →
 any connector CRUD 401s. Confirm an HMAC round-trip between `:3000` and `:3002`.
 
@@ -178,7 +178,7 @@ now support TLS and are **env-gated** so local Docker dev is unaffected:
 3. Create the role + the **5 logical DBs** with the **versioned script** — do NOT
    hand-run inline SQL (the old inline sequence ran `ALTER DATABASE … OWNER TO
    prossima_app` before ever creating that role and omitted
-   `dust_databases_store` from the ownership pass — it failed on the first
+   `uday_databases_store` from the ownership pass — it failed on the first
    statement). The script creates `prossima_app` **first** (with `CREATEDB`,
    password via psql `-v`), then creates all 5 DBs and makes `prossima_app`
    the **owner of each** — ownership is required because PostgreSQL 15+ `PUBLIC`
@@ -198,15 +198,15 @@ getter throws at runtime if a replica code-path runs). Keep a backup of the
 current local-Docker values as `.env.local-docker`.
 
 ```bash
-FRONT_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_front?sslmode=require
-FRONT_DATABASE_READ_REPLICA_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_front?sslmode=require
-CONNECTORS_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_connectors?sslmode=require
-CONNECTORS_DATABASE_READ_REPLICA_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_connectors?sslmode=require
-CORE_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_api?sslmode=require
-CORE_DATABASE_READ_REPLICA_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_api?sslmode=require
-OAUTH_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_oauth?sslmode=require
-OAUTH_DATABASE_READ_REPLICA_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_oauth?sslmode=require
-DATABASES_STORE_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust_databases_store?sslmode=require
+FRONT_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/uday_front?sslmode=require
+FRONT_DATABASE_READ_REPLICA_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/uday_front?sslmode=require
+CONNECTORS_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/uday_connectors?sslmode=require
+CONNECTORS_DATABASE_READ_REPLICA_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/uday_connectors?sslmode=require
+CORE_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/uday_api?sslmode=require
+CORE_DATABASE_READ_REPLICA_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/uday_api?sslmode=require
+OAUTH_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/uday_oauth?sslmode=require
+OAUTH_DATABASE_READ_REPLICA_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/uday_oauth?sslmode=require
+DATABASES_STORE_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/uday_databases_store?sslmode=require
 ```
 > front/connectors get SSL **both** ways: `?sslmode=require` in the URI (covers
 > `psql` migrations) **and** the Sequelize `dialectOptions.ssl` (now the default
@@ -214,9 +214,9 @@ DATABASES_STORE_DATABASE_URI=postgresql://prossima_app:<pw>@<rds-host>:5432/dust
 
 ### R3. Apply schema to RDS  (run once `.env` points at RDS — fresh empty DBs)
 ```bash
-npm -w front run migration:apply        # ~57 pre + ~20 post on dust_front
-npm -w connectors run migration:apply   # 3 pre-deploy on dust_connectors
-( cd core && cargo run --bin init_db )   # CREATE TABLE IF NOT EXISTS on dust_api + dust_oauth (idempotent)
+npm -w front run migration:apply        # ~57 pre + ~20 post on uday_front
+npm -w connectors run migration:apply   # 3 pre-deploy on uday_connectors
+( cd core && cargo run --bin init_db )   # CREATE TABLE IF NOT EXISTS on uday_api + uday_oauth (idempotent)
 # optional seed: front/admin/init_plans.sh
 ```
 > Fresh empty RDS = clean `schema_migrations` ledger (resolves the local
@@ -228,9 +228,9 @@ npm -w connectors run migration:apply   # 3 pre-deploy on dust_connectors
 - `psql "<FRONT_DATABASE_URI>" -c 'select 1'` from an app host (SSL + SG).
 - `psql "<FRONT_DATABASE_URI>" -c 'show ssl'` → `on`.
 - `npm -w front run migration:status` → 0 pending; `npm -w connectors run migration:status` → 0 pending.
-- `dust_front` ~127 tables; `dust_connectors` ~63; core tables in `dust_api`/`dust_oauth`.
+- `uday_front` ~127 tables; `uday_connectors` ~63; core tables in `uday_api`/`uday_oauth`.
 - `process-compose process restart front-api` → `[env-check]` clean → `GET :3000/api/healthz` 200.
-- `process-compose process restart core-api` → `GET :3001/` → `dust_api server ready`.
+- `process-compose process restart core-api` → `GET :3001/` → `uday_api server ready`.
 - `[MODELS_DEBUG]` still returns 27 models incl. `deepseek-chat`.
 
 ### R5. Rollback (if cutover fails)
@@ -296,8 +296,8 @@ The foundation VPC + private subnets + KMS CMK already exist in `infra/aws/`
    This becomes the **real** `*_READ_REPLICA_URI` (the `.env` replicas currently
    all point at the primary).
 4. **5 logical DBs + make `prossima_app` the owner of each** (same DBs as R1 step 3:
-   `dust_front`, `dust_connectors`, `dust_api`, `dust_oauth`,
-   `dust_databases_store`). **Owner, not just `GRANT … ON DATABASE`** —
+   `uday_front`, `uday_connectors`, `uday_api`, `uday_oauth`,
+   `uday_databases_store`). **Owner, not just `GRANT … ON DATABASE`** —
    PostgreSQL 16 revoked `CREATE` on `public` from `PUBLIC`, so a non-owner role
    cannot run migrations (`CREATE TABLE` → `permission denied for schema
    public`), and pg-schema-diff requires the migrating role to own the objects it

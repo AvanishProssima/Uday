@@ -1,6 +1,7 @@
 import { calculateLinkTextAndPosition } from "@app/components/assistant/conversation/input_bar/toolbar/helpers";
 import { useKeyboardShortcutLabel } from "@app/hooks/useKeyboardShortcutLabel";
 import { useIsMobile } from "@app/lib/swr/useIsMobile";
+import type { Editor } from "@tiptap/react";
 import {
   Bold01,
   CheckDone01,
@@ -13,8 +14,7 @@ import {
   ToolbarContent,
   ToolbarIcon,
   ToolbarLink,
-} from "@dust-tt/sparkle";
-import type { Editor } from "@tiptap/react";
+} from "@uday-tt/sparkle";
 import { useEffect, useRef, useState } from "react";
 
 interface ToolBarContentProps {
@@ -81,9 +81,9 @@ export function ToolBarContent({ editor }: ToolBarContentProps) {
       openLinkDialog(editorRef.current);
     }
 
-    window.addEventListener("dust:openLinkDialog", handleOpenDialog);
+    window.addEventListener("uday:openLinkDialog", handleOpenDialog);
     return () => {
-      window.removeEventListener("dust:openLinkDialog", handleOpenDialog);
+      window.removeEventListener("uday:openLinkDialog", handleOpenDialog);
     };
   }, []);
 

@@ -15,7 +15,7 @@ import {
 import { CATEGORY_DETAILS } from "@app/lib/spaces";
 import { useSpaceDataSourceViews } from "@app/lib/swr/spaces";
 import type { ContentNodesViewType } from "@app/types/connectors/content_nodes";
-import { Folder, Spinner } from "@dust-tt/sparkle";
+import { Folder, Spinner } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 export function DataSourceViewTable({

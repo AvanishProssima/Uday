@@ -52,10 +52,10 @@ export async function getSkillManagementServer(
     timeFrame: null,
     jsonSchema: null,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
     additionalConfiguration: {},
     mcpServerViewId: skillManagementView.sId,
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     internalMCPServerId: skillManagementView.mcpServerId,
   };
 }

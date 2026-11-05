@@ -3,8 +3,8 @@ import type { Logger } from "@connectors/logger/logger";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
 import type { ModelId, OAuthAPIError } from "@connectors/types";
 import { OAuthAPI } from "@connectors/types";
-import type { Result } from "@dust-tt/client";
-import { Ok } from "@dust-tt/client";
+import type { Result } from "@uday-tt/client";
+import { Ok } from "@uday-tt/client";
 import { promises as fs } from "fs";
 import { makeScript } from "scripts/helpers";
 
@@ -20,7 +20,7 @@ async function appendRollbackCommand(
 }
 
 function getRedirectUri(): string {
-  return `${apiConfig.getDustFrontAPIUrl()}/oauth/${PROVIDER}/finalize`;
+  return `${apiConfig.getUdayFrontAPIUrl()}/oauth/${PROVIDER}/finalize`;
 }
 
 async function migrateGithubConnectionId(

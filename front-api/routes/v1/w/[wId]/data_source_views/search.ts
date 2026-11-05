@@ -1,10 +1,10 @@
 import { DataSourceViewResource } from "@app/lib/resources/data_source_view_resource";
-import type { SearchDataSourceViewsResponseType } from "@dust-tt/client";
-import { SearchDataSourceViewsRequestSchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import { ensureIsSystemKey } from "@front-api/middlewares/ensure_role";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type { SearchDataSourceViewsResponseType } from "@uday-tt/client";
+import { SearchDataSourceViewsRequestSchema } from "@uday-tt/client";
 
 /**
  * @ignoreswagger

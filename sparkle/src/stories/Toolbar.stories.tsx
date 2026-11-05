@@ -24,8 +24,8 @@ interface ToolbarPreviewProps
 
 function ToolbarPreview({ variant, scroll, onClose }: ToolbarPreviewProps) {
   const [isLinkDialogOpen, setIsLinkDialogOpen] = useState(false);
-  const [linkText, setLinkText] = useState("Dust");
-  const [linkUrl, setLinkUrl] = useState("dust.tt");
+  const [linkText, setLinkText] = useState("Uday");
+  const [linkUrl, setLinkUrl] = useState("uday.prossimatech.com");
   const isOverlay = variant === "overlay";
   const buttonSize = isOverlay ? "xs" : "sm";
 
