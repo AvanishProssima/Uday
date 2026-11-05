@@ -23,6 +23,7 @@ const ModelProviderIdSchema = FlexibleEnumSchema<
   | "fireworks"
   | "xai"
   | "bedrock"
+  | "z_ai"
   | "noop"
   | "auto"
   | "auto_fast"
