@@ -261,4 +261,36 @@ describe("getLlmCredentials", () => {
 
     expect(result.OPENAI_API_KEY).toBe("platform-openai-key");
   });
+
+  it("stored keys override a staged platform key per provider (overlay floor under customer keys)", async () => {
+    vi.stubEnv("DUST_MANAGED_ANTHROPIC_API_KEY", "platform-anthropic-key");
+    const { authenticator } = await createResourceTest({
+      role: "admin",
+      isByok: true,
+    });
+    const workspace = authenticator.getNonNullableWorkspace();
+
+    await ProviderCredentialFactory.basic(workspace, "openai");
+
+    mockGetCredentials.mockImplementation(
+      ({ credentialsId }: { credentialsId: string }) => {
+        if (credentialsId === "cred-openai") {
+          return new Ok({
+            credential: { content: { api_key: "sk-openai-test" } },
+          });
+        }
+        throw new Error(`Unexpected credentialsId: ${credentialsId}`);
+      }
+    );
+
+    const result = await getLlmCredentials(authenticator, {
+      skipEmbeddingApiKeyRequirement: true,
+    });
+
+    // Stored key wins for openai; the staged platform key stays under it for
+    // anthropic.
+    expect(result.OPENAI_API_KEY).toBe("sk-openai-test");
+    expect(result.OPENAI_EMBEDDING_API_KEY).toBe("sk-openai-test");
+    expect(result.ANTHROPIC_API_KEY).toBe("platform-anthropic-key");
+  });
 });
