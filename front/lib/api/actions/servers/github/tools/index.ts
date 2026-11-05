@@ -48,6 +48,32 @@ function isTeamReviewerAccessError(error: unknown): boolean {
   );
 }
 
+// Without a connection the MCP transport carries no credentials and every
+// request would execute anonymously: public reads "work" while user-scoped
+// queries (user:@me, org:..., private repos) silently return nothing, which
+// reads to the agent as "connected but empty" (live failure 2026-11-04,
+// conversation 283). Refuse instead, so the agent can tell the user what to
+// fix rather than burning steps rediscovering it.
+const GITHUB_NOT_CONNECTED_ERROR =
+  "GitHub is enabled but not connected. Connect GitHub in Settings > Tools " +
+  "(a personal connection resolves @me to your account; on a workspace " +
+  "connection @me resolves to the workspace app bot, so pass explicit " +
+  "usernames there), then retry.";
+
+function requireGithubConnection<T extends ToolDefinition>(tool: T): T {
+  return {
+    ...tool,
+    handler: async (params, extra) => {
+      if (!extra.authInfo?.token) {
+        return new Err(
+          new MCPError(GITHUB_NOT_CONNECTED_ERROR, { tracked: false })
+        );
+      }
+      return tool.handler(params, extra);
+    },
+  };
+}
+
 // GitHub App tokens without organization Members access cannot resolve Team reviewers. Retry with
 // the entire reviewRequests field skipped: requestedReviewer can require that permission even if
 // the query no longer selects Team fields.
@@ -2690,5 +2716,7 @@ export function createGithubTools(auth: Authenticator): ToolDefinition[] {
     },
   };
 
-  return buildTools(GITHUB_TOOLS_METADATA, handlers);
+  return buildTools(GITHUB_TOOLS_METADATA, handlers).map(
+    requireGithubConnection
+  );
 }

@@ -22,6 +22,14 @@ export const EDIT_INFORMATION_TOOL_NAME = "edit_information" as const;
 export const SET_PINNED_FRAME_TOOL_NAME = "set_pinned_frame" as const;
 export const MOVE_CONVERSATION_TOOL_NAME = "move_conversation" as const;
 
+// The model cannot reliably construct a pod uri: it never sees the workspace
+// sId, and fabricated uris were the dominant live failure of the pod tools
+// (2026-11-04). Every dustPod parameter must carry this guidance.
+export const DUST_POD_URI_HINT =
+  "Prefer omitting dustPod — the conversation's Pod is used automatically. " +
+  "Only pass a uri copied verbatim from a previous list_pods or create_pod " +
+  "result; never construct or guess the uri.";
+
 export const POD_MANAGER_TOOLS_METADATA = [
   {
     name: "add_content_node",
@@ -40,7 +48,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
       ]
         .optional()
         .describe(
-          "Optional Pod to add the content node to, will fallback to the conversation's Pod."
+          "Optional Pod to add the content node to. " + DUST_POD_URI_HINT
         ),
     },
     stake: "never_ask",
@@ -68,7 +76,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
       ]
         .optional()
         .describe(
-          "Optional Pod to remove the content node from, will fallback to the conversation's Pod."
+          "Optional Pod to remove the content node from. " + DUST_POD_URI_HINT
         ),
     },
     stake: "low",
@@ -103,9 +111,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to edit, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to edit. " + DUST_POD_URI_HINT),
     },
     stake: "low",
     displayLabels: {
@@ -131,9 +137,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to update, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to update. " + DUST_POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -162,9 +166,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to update members for, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to update members for. " + DUST_POD_URI_HINT),
     },
     stake: "low",
     displayLabels: {
@@ -188,9 +190,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to get information from, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to get information from. " + DUST_POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -226,9 +226,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to list members of, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to list members of. " + DUST_POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -325,10 +323,11 @@ export const POD_MANAGER_TOOLS_METADATA = [
     schema: {
       timeFrame: IncludeInputSchema.shape.timeFrame,
       nodeIds: SearchWithNodesInputSchema.shape.nodeIds,
-      dustPod:
-        ConfigurableToolInputSchemas[
-          INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
-        ].optional(),
+      dustPod: ConfigurableToolInputSchemas[
+        INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
+      ]
+        .optional()
+        .describe(DUST_POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -369,9 +368,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to search, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to search. " + DUST_POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -408,10 +405,11 @@ export const POD_MANAGER_TOOLS_METADATA = [
             "message is posted as a static result. Use this only to " +
             "deposit a finished artifact you have already fully produced."
         ),
-      dustPod:
-        ConfigurableToolInputSchemas[
-          INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
-        ].optional(),
+      dustPod: ConfigurableToolInputSchemas[
+        INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
+      ]
+        .optional()
+        .describe(DUST_POD_URI_HINT),
     },
     stake: "medium",
     displayLabels: {
@@ -466,10 +464,11 @@ export const POD_MANAGER_TOOLS_METADATA = [
         .describe(
           "If true, fetch each conversation with messages and return formatted transcript text. If false (default), return metadata only (no getLightConversation calls)."
         ),
-      dustPod:
-        ConfigurableToolInputSchemas[
-          INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
-        ].optional(),
+      dustPod: ConfigurableToolInputSchemas[
+        INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
+      ]
+        .optional()
+        .describe(DUST_POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -502,7 +501,8 @@ export const POD_MANAGER_TOOLS_METADATA = [
       ]
         .optional()
         .describe(
-          "Target Pod when destination is 'pod'. Required when moving into a Pod."
+          "Target Pod when destination is 'pod'. Required when moving into a Pod. " +
+            DUST_POD_URI_HINT
         ),
     },
     stake: "never_ask",
@@ -548,10 +548,11 @@ export const POD_MANAGER_TOOLS_METADATA = [
             "message is posted as a static result. Use this only to " +
             "deposit a finished artifact you have already fully produced."
         ),
-      dustPod:
-        ConfigurableToolInputSchemas[
-          INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
-        ].optional(),
+      dustPod: ConfigurableToolInputSchemas[
+        INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
+      ]
+        .optional()
+        .describe(DUST_POD_URI_HINT),
     },
     stake: "medium",
     displayLabels: {
