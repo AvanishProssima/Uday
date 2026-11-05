@@ -72,7 +72,7 @@ const HeroSection = ({
               label={config.ctaButtons.primary.label}
               className="w-full sm:w-auto"
               onClick={withTracking(
-                TRACKING_AREAS.INDUSTRY,
+                TRACKING_AREAS.IndustrY,
                 `${trackingPrefix ?? "default"}_hero_cta_primary`
               )}
             />
@@ -84,7 +84,7 @@ const HeroSection = ({
             href={config.ctaButtons.secondary.href}
             className="w-full sm:w-auto"
             onClick={withTracking(
-              TRACKING_AREAS.INDUSTRY,
+              TRACKING_AREAS.IndustrY,
               `${trackingPrefix ?? "default"}_hero_cta_secondary`
             )}
           />

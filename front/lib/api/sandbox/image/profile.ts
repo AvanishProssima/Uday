@@ -23,6 +23,7 @@ export function providerToProfile(
     case "deepseek":
     case "xai":
     case "fireworks":
+    case "z_ai":
     case "noop":
     case "auto":
     case "auto_fast":

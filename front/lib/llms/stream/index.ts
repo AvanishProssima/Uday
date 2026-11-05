@@ -1,3 +1,4 @@
+import type { UdayStreamEndpointConstructor } from "@app/lib/llms/stream/uday_stream_endpoint";
 import { UdayAnthropicClaudeFableFiveEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_fable_five_eu_agent_platform";
 import { UdayAnthropicClaudeFableFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_fable_five_global_anthropic";
 import { UdayAnthropicClaudeFableFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_fable_five_global_litellm";
@@ -106,8 +107,9 @@ import { UdayOpenAIGptFiveMiniGlobalOpenAIResponsesStream } from "@app/lib/llms/
 import { UdayOpenAIGptFiveNanoEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_nano_eu_openai_responses";
 import { UdayOpenAIGptFiveNanoGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_nano_global_openai_responses";
 import { UdayXaiGrokFourDotFiveGlobalXaiStream } from "@app/lib/llms/stream/endpoints/xai_grok_four_dot_five_global_xai";
+import { UdayZAiGlmFiveDotThreeGlobalZaiStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_5p3_global_z_ai";
+import { UdayZAiGlmFiveDotThreeFlashGlobalZaiStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_5p3flash_global_z_ai";
 import { UdayZAiGlmFiveDotTwoGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_five_dot_two_global_fireworks";
-import type { UdayStreamEndpointConstructor } from "@app/lib/llms/stream/uday_stream_endpoint";
 import { isEndpointAvailable } from "@app/lib/llms/stream/utils/is_endpoint_available";
 import type {
   EndpointConfig,
@@ -186,6 +188,10 @@ export const UDAY_STREAM_ENDPOINTS = {
 
   [UdayZAiGlmFiveDotTwoGlobalFireworksStream.id]:
     UdayZAiGlmFiveDotTwoGlobalFireworksStream,
+  [UdayZAiGlmFiveDotThreeGlobalZaiStream.id]:
+    UdayZAiGlmFiveDotThreeGlobalZaiStream,
+  [UdayZAiGlmFiveDotThreeFlashGlobalZaiStream.id]:
+    UdayZAiGlmFiveDotThreeFlashGlobalZaiStream,
 
   [UdayMoonshotAiKimiK2Dot5GlobalFireworksStream.id]:
     UdayMoonshotAiKimiK2Dot5GlobalFireworksStream,

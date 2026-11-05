@@ -111,6 +111,8 @@ import { OpenAIGptFiveMiniGlobalOpenAIResponsesStream } from "@app/lib/model_con
 import { OpenAIGptFiveNanoEuropeOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_nano_eu_openai_responses";
 import { OpenAIGptFiveNanoGlobalOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_nano_global_openai_responses";
 import { XaiGrokFourDotFiveGlobalXaiStream } from "@app/lib/model_constructors/stream/endpoints/xai_grok_four_dot_five_global_xai";
+import { ZAiGlmFiveDotThreeGlobalZaiStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_5p3_global_z_ai";
+import { ZAiGlmFiveDotThreeFlashGlobalZaiStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_5p3flash_global_z_ai";
 import { ZAiGlmFiveDotTwoGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_five_dot_two_global_fireworks";
 import { AnthropicClaudeFableFiveEuropeAgentPlatformStreamSetup } from "@app/lib/model_constructors/test/endpoints/anthropic_claude_fable_five_eu_agent_platform.test";
 import { AnthropicClaudeFableFiveGlobalAnthropicStreamSetup } from "@app/lib/model_constructors/test/endpoints/anthropic_claude_fable_five_global_anthropic.test";
@@ -220,6 +222,8 @@ import { OpenAIGptFiveMiniGlobalOpenAIResponsesStreamSetup } from "@app/lib/mode
 import { OpenAIGptFiveNanoEuropeOpenAIResponsesStreamSetup } from "@app/lib/model_constructors/test/endpoints/openai_gpt_five_nano_eu_openai_responses.test";
 import { OpenAIGptFiveNanoGlobalOpenAIResponsesStreamSetup } from "@app/lib/model_constructors/test/endpoints/openai_gpt_five_nano_global_openai_responses.test";
 import { XaiGrokFourDotFiveGlobalXaiStreamSetup } from "@app/lib/model_constructors/test/endpoints/xai_grok_four_dot_five_global_xai.test";
+import { ZAiGlmFiveDotThreeGlobalZaiStreamSetup } from "@app/lib/model_constructors/test/endpoints/z_ai_glm_5p3_global_z_ai.test";
+import { ZAiGlmFiveDotThreeFlashGlobalZaiStreamSetup } from "@app/lib/model_constructors/test/endpoints/z_ai_glm_5p3flash_global_z_ai.test";
 import { ZAiGlmFiveDotTwoGlobalFireworksStreamSetup } from "@app/lib/model_constructors/test/endpoints/z_ai_glm_five_dot_two_global_fireworks.test";
 import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 
@@ -290,6 +294,10 @@ export const STREAM_ENDPOINT_SETUPS = {
     DeepSeekDeepSeekV3P2GlobalLiteLLMStreamSetup,
   [ZAiGlmFiveDotTwoGlobalFireworksStream.id]:
     ZAiGlmFiveDotTwoGlobalFireworksStreamSetup,
+  [ZAiGlmFiveDotThreeGlobalZaiStream.id]:
+    ZAiGlmFiveDotThreeGlobalZaiStreamSetup,
+  [ZAiGlmFiveDotThreeFlashGlobalZaiStream.id]:
+    ZAiGlmFiveDotThreeFlashGlobalZaiStreamSetup,
   [MoonshotAiKimiK2Dot5GlobalFireworksStream.id]:
     MoonshotAiKimiK2Dot5GlobalFireworksStreamSetup,
   [MoonshotAiKimiK2Dot6GlobalFireworksStream.id]:

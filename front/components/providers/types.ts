@@ -60,6 +60,9 @@ const MODEL_PROVIDER_LOGOS: ModelProviderLogos = {
   bedrock: {
     light: BedrockLogo,
   },
+  z_ai: {
+    light: ZaiLogo,
+  },
   noop: {
     light: UdayLogo,
   },

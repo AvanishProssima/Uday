@@ -28,14 +28,12 @@ import {
   NOOP_MODEL,
 } from "@app/lib/model_constructors/types/models";
 import { EUROPE, type Region } from "@app/lib/model_constructors/types/regions";
-import { BYOK_MODEL_PROVIDER_IDS } from "@app/types/assistant/models/providers";
 import type {
   ModelIdType,
   ModelProviderIdType,
 } from "@app/types/assistant/models/types";
 import type { LLMCredentialsType } from "@app/types/provider_credential";
 import compact from "lodash/compact";
-import intersection from "lodash/intersection";
 
 // EAP (Early Access Program) models are served through a dedicated Anthropic
 // workspace key (ANTHROPIC_EAP_API_KEY) rather than the workspace's
@@ -73,12 +71,11 @@ function getRegionFilter(auth: Authenticator): ValueFilter<Region> | undefined {
 }
 
 function getWhitelistedProviderIds(auth: Authenticator): ModelProviderIdType[] {
-  const whitelistedProviderIds = [...getWhitelistedProviders(auth)];
-  const byok = auth.getNonNullablePlan().isByok;
-
-  return byok
-    ? intersection(whitelistedProviderIds, BYOK_MODEL_PROVIDER_IDS)
-    : whitelistedProviderIds;
+  // Overlay semantics (Uday BYOK): no BYOK-providers-only intersection —
+  // `getWhitelistedProviders` already excludes providers with neither a
+  // stored customer key nor a staged platform-managed key, so platform
+  // models (bedrock/fireworks/...) stay routable on BYOK workspaces.
+  return [...getWhitelistedProviders(auth)];
 }
 
 const PROVIDER_ID_TO_LAB: Record<ModelProviderIdType, Lab | null> = {
@@ -95,6 +92,11 @@ const PROVIDER_ID_TO_LAB: Record<ModelProviderIdType, Lab | null> = {
   auto_complex: null,
 
   bedrock: "bedrock",
+
+  // The z_ai lab is shared by the direct Z.ai endpoints (this provider) and
+  // the legacy Fireworks-hosted GLM-5.2 endpoint (attributed to "fireworks"
+  // at the model-config level, where whitelisting actually gates it).
+  z_ai: "z_ai",
 };
 
 const PROVIDER_ID_TO_HOST: Record<ModelProviderIdType, Host | null> = {
@@ -111,6 +113,8 @@ const PROVIDER_ID_TO_HOST: Record<ModelProviderIdType, Host | null> = {
   auto_complex: null,
 
   bedrock: "litellm",
+
+  z_ai: "z_ai",
 };
 
 // Whitelisting is keyed on the legacy provider id, which conflates a model's

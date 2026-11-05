@@ -42,7 +42,7 @@ export const HEADQUARTERS_REGION_OPTIONS = [
   { value: "Oceania", label: "Oceania" },
 ] as const;
 
-export const COMPANY_INDUSTRY_OPTIONS = [
+export const COMPANY_IndustrY_OPTIONS = [
   { value: "Option 1", label: "Tech - B2B SaaS" },
   { value: "Option 2", label: "Tech - Marketplace" },
   { value: "Retail & E-Commerce", label: "Retail &amp; E-Commerce" },
@@ -146,7 +146,7 @@ export const PARTNER_FIELD_DEFINITIONS = [
     label: "What industry do you specialize in?",
     type: "dropdown",
     required: false,
-    options: COMPANY_INDUSTRY_OPTIONS,
+    options: COMPANY_IndustrY_OPTIONS,
   },
   {
     name: "partner_customer_sizes",

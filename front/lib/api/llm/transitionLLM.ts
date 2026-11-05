@@ -934,7 +934,7 @@ const LAB_TO_PROVIDER_ID: Record<Lab, ModelProviderIdType> = {
   noop: "noop",
   // Should never happen
   moonshot_ai: "fireworks",
-  z_ai: "fireworks",
+  z_ai: "z_ai",
 
   bedrock: "bedrock",
 };

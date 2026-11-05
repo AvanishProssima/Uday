@@ -241,6 +241,7 @@ const USERFACING_CLIENT_ID: Record<ModelProviderIdType, string> = {
   bedrock: "Bedrock",
   fireworks: "Fireworks",
   xai: "xAI",
+  z_ai: "Z.ai",
   google_ai_studio: "Google AI Studio",
   noop: "Noop",
   auto: "Auto",

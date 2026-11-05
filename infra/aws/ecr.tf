@@ -22,6 +22,20 @@ locals {
     "uday/tika",
     "uday/web-session",
     "uday/datadog-agent",
+    # LEGACY COMPAT (rebrand cutover — remove in UDAY_REBRAND_CUTOVER.md
+    # step 9): live pre-rebrand task defs pull dust/* repos; keep them in TF
+    # so the in-place rename cannot destroy repos running services still
+    # pull from. Retire after every service rolls onto uday/* images.
+    "dust/front-api",
+    "dust/front-workers",
+    "dust/core",
+    "dust/connectors",
+    "dust/oauth",
+    "dust/egress-proxy",
+    "dust/litellm",
+    "dust/tika",
+    "dust/web-session",
+    "dust/datadog-agent",
   ]
 }
 
@@ -76,6 +90,12 @@ resource "aws_ecr_registry_scanning_configuration" "main" {
 
     repository_filter {
       filter      = "uday/*"
+      filter_type = "WILDCARD"
+    }
+
+    # LEGACY COMPAT (rebrand cutover — remove with the dust/* repos above).
+    repository_filter {
+      filter      = "dust/*"
       filter_type = "WILDCARD"
     }
   }

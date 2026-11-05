@@ -1,10 +1,13 @@
 name: Sandbox Bedrock Release
 
+# Dispatch-only. The historical push trigger (paths: the sandbox-bedrock
+# Dockerfile) fired on 2026-07-31, 2026-09-25, and 2026-11-04 and failed
+# EVERY time at the App-token step: the workflow reads
+# SPARKLE_RELEASE_BOT_APP_ID/_PRIVATE_KEY, which do not exist as repo
+# secrets — so every Dockerfile edit surfaced a red X with no release
+# intent behind it. Removed 2026-11-04. Before ever dispatching this,
+# stage those two secrets (or rewire the token source).
 on:
-  push:
-    branches: [main]
-    paths:
-      - "dockerfiles/sandbox-bedrock.Dockerfile"
   workflow_dispatch:
     inputs:
       bump:

@@ -1,7 +1,6 @@
 import { isProviderWhitelisted } from "@app/lib/api/assistant/provider_whitelist";
 import { isUpgraded } from "@app/lib/plans/plan_codes";
 import { SUPPORTED_MODEL_CONFIGS } from "@app/types/assistant/models/models";
-import { isByokProviderId } from "@app/types/assistant/models/providers";
 import type {
   ModelConfigurationType,
   ModelProviderIdType,
@@ -41,9 +40,10 @@ export function isModelAvailable(
     return false;
   }
 
-  if (plan?.isByok && !isByokProviderId(m.providerId)) {
-    return false;
-  }
+  // Overlay semantics (Uday BYOK): BYOK plans no longer hide non-BYOK
+  // providers — platform-managed models stay available, and BYOK-provider
+  // models (z_ai, openai, ...) are gated by provider whitelisting against
+  // configured-or-platform-managed keys instead.
 
   if (regionalModelsOnly && m.regionalAvailability[region] !== true) {
     return false;

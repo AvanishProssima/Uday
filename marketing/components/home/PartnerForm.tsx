@@ -6,7 +6,7 @@ import type {
   PartnerSubmitResponse,
 } from "@marketing/lib/api/hubspot/partnerFormSchema";
 import {
-  COMPANY_INDUSTRY_OPTIONS,
+  COMPANY_IndustrY_OPTIONS,
   HEADQUARTERS_REGION_OPTIONS,
   PARTNER_AI_PROFICIENCY_OPTIONS,
   PARTNER_BUSINESS_MODEL_OPTIONS,
@@ -512,7 +512,7 @@ export function PartnerForm() {
         <DropdownField
           name="company_industry"
           label="What industry do you specialize in?"
-          options={COMPANY_INDUSTRY_OPTIONS}
+          options={COMPANY_IndustrY_OPTIONS}
           placeholder="Select industry"
         />
         <p className="text-sm text-muted-foreground">

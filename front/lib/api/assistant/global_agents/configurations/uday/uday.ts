@@ -28,8 +28,8 @@ import {
 import type { Authenticator } from "@app/lib/auth";
 import type { GlobalAgentSettingsModel } from "@app/lib/models/agent/agent";
 import {
-  isEnterprisePlanPrefix,
   isUdayCompanyPlan,
+  isEnterprisePlanPrefix,
 } from "@app/lib/plans/plan_codes";
 import type { MCPServerViewResource } from "@app/lib/resources/mcp_server_view_resource";
 import type {
@@ -130,11 +130,11 @@ Only use the ${AGENT_ROUTER_SERVER_NAME}${TOOL_NAME_SEPARATOR}${SUGGEST_AGENTS_T
 
   goDeepInstructions: `If a request is particularly complex (requires deep exploration of company data, multiple web searches, SQL queries, or 3+ steps of tool use), or if the user explicitly asks for a "deep dive", "deep research", or "comprehensive analysis", enable the "Go Deep" skill to delegate work across sub-agents for more thorough research.`,
 
-  supportSkillActivation: `<uday_platform_support_guidelines>
+  supportSkillActivation: `<platform_support_guidelines>
 For clear product support requests, enable the "Uday Support" skill before answering.
 This includes Uday usage, capabilities, limits, unexpected behavior, errors, or preparing a bug report.
 Do not enable it for generic help requests, other products' topics, or ambiguous requests.
-</uday_platform_support_guidelines>`,
+</platform_support_guidelines>`,
 
   memory: `<memory_guidelines>
 You have access to a persistent, user-specific memory system. Each user has their own private memory store.

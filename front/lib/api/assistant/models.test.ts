@@ -68,7 +68,7 @@ describe("getWhitelistedProviders", () => {
     expect(providers).toEqual(new Set(["anthropic", "noop"]));
   });
 
-  it("BYOK: only includes providers with configured keys plus noop", async () => {
+  it("BYOK: only includes providers with healthy stored keys plus noop", async () => {
     const workspace = await WorkspaceFactory.byok();
     mockCredentials([
       { providerId: "openai", isHealthy: true },
@@ -77,7 +77,25 @@ describe("getWhitelistedProviders", () => {
     const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
 
     const providers = getWhitelistedProviders(auth);
-    expect(providers).toEqual(new Set(["openai", "anthropic", "noop"]));
+    expect(providers).toEqual(new Set(["openai", "noop"]));
+  });
+
+  it("BYOK: z_ai counts as configured only with a healthy stored key", async () => {
+    const workspace = await WorkspaceFactory.byok();
+    mockCredentials([{ providerId: "z_ai", isHealthy: true }]);
+    const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
+
+    const providers = getWhitelistedProviders(auth);
+    expect(providers).toEqual(new Set(["z_ai", "noop"]));
+  });
+
+  it("BYOK: an invalid (unhealthy) z_ai key does not count as configured", async () => {
+    const workspace = await WorkspaceFactory.byok();
+    mockCredentials([{ providerId: "z_ai", isHealthy: false }]);
+    const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
+
+    const providers = getWhitelistedProviders(auth);
+    expect(providers).toEqual(new Set(["noop"]));
   });
 
   it("BYOK + restricted whitelist: healthy key for non-whitelisted provider is ignored", async () => {
@@ -101,6 +119,23 @@ describe("getWhitelistedProviders", () => {
 
     const providers = getWhitelistedProviders(auth);
     expect(providers).toEqual(new Set(["noop"]));
+  });
+
+  // Staged-env test comes last in this describe:
+  // EnvironmentConfig.getOptionalEnvVariable caches truthy values for the
+  // worker's lifetime, so every later getWhitelistedProviders call would
+  // also see the staged key.
+  it("BYOK + no keys: platform-managed providers stay visible when their serving key is staged", async () => {
+    vi.stubEnv("UDAY_MANAGED_LITELLM_API_KEY", "test-litellm-master-key");
+    const workspace = await WorkspaceFactory.byok();
+    mockCredentials([]);
+    const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
+
+    const providers = getWhitelistedProviders(auth);
+    // bedrock AND deepseek ride the LiteLLM proxy master key in this
+    // deployment (deepseek-chat is served by the litellm-hosted endpoint,
+    // not a direct UDAY_MANAGED_DEEPSEEK_API_KEY).
+    expect(providers).toEqual(new Set(["bedrock", "deepseek", "noop"]));
   });
 });
 

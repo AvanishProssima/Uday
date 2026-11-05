@@ -67,6 +67,10 @@ def excluded(path: str) -> bool:
         # Personal identities that happen to contain the byte sequence —
         # not the brand; renaming would falsify real people's handles.
         or path in {".authors", "marketing/components/home/content/shared/team.ts"}
+        # LEGACY COMPAT: ecr.tf keeps the pre-rebrand dust/* namespace in TF
+        # so live task defs keep their pull source until the cutover completes
+        # (UDAY_REBRAND_CUTOVER.md step 9 removes the repos + this exception).
+        or path == "infra/aws/ecr.tf"
         # HOST-LEVEL paths: start-local.sh navigates this machine's actual
         # home directory (~/dust) and its systemd units — out of rebrand
         # scope until the homedir itself is renamed (UDAY_REBRAND_CUTOVER.md

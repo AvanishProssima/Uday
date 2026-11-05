@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const inMemoryCache = vi.hoisted(() => new Map<string, string>());
 const mockOpenAIModelsList = vi.hoisted(() => vi.fn());
+const mockOpenAIChatCreate = vi.hoisted(() => vi.fn());
+// Hoisted so both the openai mock factory and the tests below can use it.
+const MockAuthenticationError = vi.hoisted(
+  () => class MockAuthenticationError extends Error {}
+);
 
 vi.mock("@app/lib/api/redis", () => ({
   getRedisCacheClient: vi.fn().mockImplementation(() =>
@@ -60,13 +65,17 @@ const mockPostCredentials = vi.fn();
 const mockDeleteCredentials = vi.fn();
 
 vi.mock("openai", () => {
-  class MockAuthenticationError extends Error {}
-
   class MockOpenAI {
     static AuthenticationError = MockAuthenticationError;
 
     models = {
       list: mockOpenAIModelsList,
+    };
+
+    chat = {
+      completions: {
+        create: mockOpenAIChatCreate,
+      },
     };
   }
 
@@ -111,6 +120,7 @@ describe("ProviderCredentialResource", () => {
     mockPostCredentials.mockClear();
     mockDeleteCredentials.mockClear();
     mockOpenAIModelsList.mockClear();
+    mockOpenAIChatCreate.mockClear();
     mockGetCredentials.mockResolvedValue(
       new Ok({ credential: { content: { api_key: "sk-test" } } })
     );
@@ -119,6 +129,7 @@ describe("ProviderCredentialResource", () => {
     );
     mockDeleteCredentials.mockResolvedValue(new Ok(undefined));
     mockOpenAIModelsList.mockResolvedValue([]);
+    mockOpenAIChatCreate.mockResolvedValue({ choices: [] });
     inMemoryCache.clear();
   });
 
@@ -407,6 +418,90 @@ describe("ProviderCredentialResource", () => {
       const result2 =
         await ProviderCredentialResource.listByWorkspace(authenticator);
       expect(result2).toHaveLength(0);
+    });
+  });
+
+  describe("z_ai validation", () => {
+    it("stores a z_ai credential when the coding endpoint answers", async () => {
+      const { authenticator } = await createResourceTest({
+        role: "admin",
+        isByok: true,
+      });
+      const workspace = authenticator.getNonNullableWorkspace();
+      inMemoryCache.clear();
+
+      const credential = await ProviderCredentialResource.makeNew(
+        authenticator,
+        {
+          providerId: "z_ai",
+          apiKey: "zk-coding-plan-test",
+        }
+      );
+
+      expect(credential).not.toBeNull();
+      expect(mockOpenAIChatCreate).toHaveBeenCalledOnce();
+      expect(mockOpenAIChatCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          model: "glm-5.3-flash",
+          max_tokens: 1,
+        })
+      );
+      expect(mockPostCredentials).toHaveBeenCalledWith({
+        provider: "z_ai",
+        workspaceId: workspace.sId,
+        userId: authenticator.getNonNullableUser().sId,
+        credentials: { api_key: "zk-coding-plan-test" },
+      });
+
+      const stored =
+        await ProviderCredentialResource.listByWorkspace(authenticator);
+      expect(stored.map((c) => c.providerId)).toEqual(["z_ai"]);
+    });
+
+    it("rejects a z_ai credential when the probe fails with an auth error (401)", async () => {
+      const { authenticator } = await createResourceTest({
+        role: "admin",
+        isByok: true,
+      });
+      inMemoryCache.clear();
+
+      mockOpenAIChatCreate.mockRejectedValue(
+        new MockAuthenticationError("Invalid API key")
+      );
+
+      const credential = await ProviderCredentialResource.makeNew(
+        authenticator,
+        {
+          providerId: "z_ai",
+          apiKey: "zk-bad",
+        }
+      );
+
+      expect(credential).toBeNull();
+      expect(mockPostCredentials).not.toHaveBeenCalled();
+    });
+
+    it("rejects a z_ai credential on a wrong-product (1113) error — a PaaS key, not coding-plan", async () => {
+      const { authenticator } = await createResourceTest({
+        role: "admin",
+        isByok: true,
+      });
+      inMemoryCache.clear();
+
+      mockOpenAIChatCreate.mockRejectedValue(
+        new Error("1113: Your API key does not support this API.")
+      );
+
+      const credential = await ProviderCredentialResource.makeNew(
+        authenticator,
+        {
+          providerId: "z_ai",
+          apiKey: "zk-paas-key",
+        }
+      );
+
+      expect(credential).toBeNull();
+      expect(mockPostCredentials).not.toHaveBeenCalled();
     });
   });
 });
