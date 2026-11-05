@@ -3,7 +3,6 @@ import type logger from "@connectors/logger/logger";
 import type { Logger } from "@connectors/logger/logger";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
 import { WithRetriesError } from "@connectors/types";
-import type { ConnectorProvider } from "@uday-tt/client";
 import type { Context } from "@temporalio/activity";
 import { ApplicationFailure } from "@temporalio/activity";
 import type {
@@ -11,12 +10,13 @@ import type {
   ActivityInboundCallsInterceptor,
   Next,
 } from "@temporalio/worker";
+import type { ConnectorProvider } from "@uday-tt/client";
 
 import {
-  UdayConnectorWorkflowError,
   ExternalOAuthTokenError,
   ProviderTransientError,
   RemoteDatabaseConnectionNotReadonlyError,
+  UdayConnectorWorkflowError,
   WorkspaceQuotaExceededError,
 } from "./error";
 import { syncFailed } from "./sync_status";

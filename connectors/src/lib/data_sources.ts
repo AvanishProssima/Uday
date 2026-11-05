@@ -1,6 +1,6 @@
 import { apiConfig } from "@connectors/lib/api/config";
 import { getUdayAPI } from "@connectors/lib/api/uday_api";
-import { UdayConnectorWorkflowError, TablesError } from "@connectors/lib/error";
+import { TablesError, UdayConnectorWorkflowError } from "@connectors/lib/error";
 import logger from "@connectors/logger/logger";
 import type { DataSourceConfig, ProviderVisibility } from "@connectors/types";
 import {

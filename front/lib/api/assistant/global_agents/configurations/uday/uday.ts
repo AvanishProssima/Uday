@@ -28,8 +28,8 @@ import {
 import type { Authenticator } from "@app/lib/auth";
 import type { GlobalAgentSettingsModel } from "@app/lib/models/agent/agent";
 import {
-  isUdayCompanyPlan,
   isEnterprisePlanPrefix,
+  isUdayCompanyPlan,
 } from "@app/lib/plans/plan_codes";
 import type { MCPServerViewResource } from "@app/lib/resources/mcp_server_view_resource";
 import type {
