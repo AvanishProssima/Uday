@@ -1,8 +1,8 @@
-import type { INUDAYPROTyPageConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
-import { createLayoutConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
+import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
+import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { Stars02 } from "@uday-tt/sparkle";
 
-export const energyConfig: INUDAYPROTyPageConfig = {
+export const energyConfig: IndustryPageConfig = {
   seo: {
     title: "Uday for Energy & Utilities",
     description:
@@ -40,7 +40,7 @@ export const energyConfig: INUDAYPROTyPageConfig = {
       },
     },
     heroImage: {
-      src: "/static/landing/iNUDAYPROTy/Uday_connectors_microsoft.webp",
+      src: "/static/landing/industry/Uday_connectors_microsoft.webp",
       alt: "Energy & Utilities AI-powered automation illustration",
     },
   },
@@ -49,21 +49,21 @@ export const energyConfig: INUDAYPROTyPageConfig = {
     title: "Transform how you work",
     painPoints: [
       {
-        icon: "/static/landing/iNUDAYPROTy/d-blue.svg",
+        icon: "/static/landing/industry/d-blue.svg",
         title: "Operational excellence: smart knowledge transfer",
         description:
           "Accelerate team performance by capturing and sharing expertise across distributed operations. Preserve institutional knowledge and standardize processes to boost project execution speed.",
         color: "blue",
       },
       {
-        icon: "/static/landing/iNUDAYPROTy/d-red.svg",
+        icon: "/static/landing/industry/d-red.svg",
         title: "Customer success: unified information access",
         description:
           "Empower frontline teams with instant access to integrated systems for faster issue resolution. Enhance infrastructure diagnostics and deliver consistent service excellence.",
         color: "red",
       },
       {
-        icon: "/static/landing/iNUDAYPROTy/d-green.svg",
+        icon: "/static/landing/industry/d-green.svg",
         title: "Revenue growth: automated compliance workflows",
         description:
           "Streamline contract and regulatory document processing to accelerate project launches. Transform compliance monitoring into a competitive advantage for faster time-to-revenue.",
@@ -77,7 +77,7 @@ export const energyConfig: INUDAYPROTyPageConfig = {
     useCases: [
       {
         title: "Commercial operations",
-        image: "/static/landing/iNUDAYPROTy/features/Doc_analysis.webp",
+        image: "/static/landing/industry/features/Doc_analysis.webp",
         bgColor: "bg-blue-100",
         features: [
           {
@@ -108,7 +108,7 @@ export const energyConfig: INUDAYPROTyPageConfig = {
       },
       {
         title: "Customer service operations",
-        image: "/static/landing/iNUDAYPROTy/features/Ticker_deflection.webp",
+        image: "/static/landing/industry/features/Ticker_deflection.webp",
         bgColor: "bg-pink-100",
         features: [
           {
@@ -133,7 +133,7 @@ export const energyConfig: INUDAYPROTyPageConfig = {
       },
       {
         title: "Field operations",
-        image: "/static/landing/iNUDAYPROTy/features/Document_generator.webp",
+        image: "/static/landing/industry/features/Document_generator.webp",
         bgColor: "bg-golden-100",
         features: [
           {
@@ -158,7 +158,7 @@ export const energyConfig: INUDAYPROTyPageConfig = {
       },
       {
         title: "Project management & strategic operations",
-        image: "/static/landing/iNUDAYPROTy/features/Radar_Monitoring.webp",
+        image: "/static/landing/industry/features/Radar_Monitoring.webp",
         bgColor: "bg-gray-100",
         features: [
           {
@@ -175,9 +175,9 @@ export const energyConfig: INUDAYPROTyPageConfig = {
           },
           {
             icon: "bg-green-500 rounded-br-full",
-            title: "INUDAYPROTy research & news",
+            title: "Industry research & news",
             description:
-              "Aggregate insights from iNUDAYPROTy news, reports, and market analyses to identify specific opportunities and monitor trends for strategic planning.",
+              "Aggregate insights from industry news, reports, and market analyses to identify specific opportunities and monitor trends for strategic planning.",
           },
         ],
       },

@@ -183,7 +183,7 @@ export const Stories: CustomerStory[] = [
     title:
       "50,000 Hours Saved: How Qonto Revolutionized Compliance and Risk Assessment with AI",
     content:
-      "Germi, Qonto's AI assistant, analyzes German iNUDAYPROTy codes and screens prohibited activities, automating compliance checks across European markets.",
+      "Germi, Qonto's AI assistant, analyzes German industry codes and screens prohibited activities, automating compliance checks across European markets.",
     href: "/customers/qonto-uday-ai-partnership",
     src: "https://uday.prossimatech.com/content/images/size/w2000/2025/07/Qonto-__-Uday.jpg",
   },

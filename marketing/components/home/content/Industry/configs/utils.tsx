@@ -185,8 +185,8 @@ export interface LayoutConfig {
   sections: SectionConfig[];
 }
 
-// Main INUDAYPROTy Config (Updated)
-export interface INUDAYPROTyPageConfig {
+// Main Industry Config (Updated)
+export interface IndustryPageConfig {
   // SEO configuration
   seo: SeoConfig;
 

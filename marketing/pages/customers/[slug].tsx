@@ -61,7 +61,7 @@ export const getStaticProps: GetStaticProps<CustomerStoryPageProps> = async (
 
   const relatedStoriesResult = await getRelatedCustomerStories(
     slug,
-    story.iNUDAYPROTies,
+    story.industries,
     story.department,
     3,
     resolvedUrl
@@ -221,18 +221,18 @@ export default function CustomerStoryPage({
                     />
                   </div>
                 )}
-                {story.iNUDAYPROTies.length > 0 && (
+                {story.industries.length > 0 && (
                   <div>
                     <dt className="text-sm font-medium text-muted-foreground">
-                      {story.iNUDAYPROTies.length > 1 ? "INUDAYPROTies" : "INUDAYPROTy"}
+                      {story.industries.length > 1 ? "Industries" : "Industry"}
                     </dt>
                     <dd className="mt-2 flex flex-wrap gap-1">
-                      {story.iNUDAYPROTies.map((iNUDAYPROTy) => (
+                      {story.industries.map((industry) => (
                         <Link
-                          key={iNUDAYPROTy}
-                          href={`/customers?iNUDAYPROTy=${encodeURIComponent(iNUDAYPROTy)}`}
+                          key={industry}
+                          href={`/customers?industry=${encodeURIComponent(industry)}`}
                         >
-                          <Chip label={iNUDAYPROTy} size="xs" color="primary" />
+                          <Chip label={industry} size="xs" color="primary" />
                         </Link>
                       ))}
                     </dd>
@@ -437,10 +437,10 @@ export default function CustomerStoryPage({
                       </p>
                     )}
                     <div className="mt-auto flex flex-wrap gap-2">
-                      {relatedStory.iNUDAYPROTies.map((iNUDAYPROTy) => (
+                      {relatedStory.industries.map((industry) => (
                         <Chip
-                          key={iNUDAYPROTy}
-                          label={iNUDAYPROTy}
+                          key={industry}
+                          label={industry}
                           size="xs"
                           color="primary"
                         />

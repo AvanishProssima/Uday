@@ -179,7 +179,7 @@ const conversationTitles = [
   "Board Meeting Preparation",
   "Investor Relations Update",
   "KPI Tracking and Reporting",
-  "INUDAYPROTy Trends Analysis",
+  "Industry Trends Analysis",
   "Partnership Opportunities Exploration",
   "Employee Wellness Program",
   "Talent Acquisition Strategy",

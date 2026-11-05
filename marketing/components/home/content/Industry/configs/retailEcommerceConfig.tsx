@@ -1,8 +1,8 @@
-import type { INUDAYPROTyPageConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
-import { createLayoutConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
+import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
+import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { ActionStore } from "@uday-tt/sparkle";
 
-export const retailEcommerceConfig: INUDAYPROTyPageConfig = {
+export const retailEcommerceConfig: IndustryPageConfig = {
   seo: {
     title: "Uday for Retail & e-Commerce",
     description:
@@ -59,8 +59,8 @@ export const retailEcommerceConfig: INUDAYPROTyPageConfig = {
       textColor: "text-white",
     },
     decorativeShapes: {
-      topRight: "/static/landing/iNUDAYPROTy/shapes/rounded-rectangle.svg",
-      bottomLeft: "/static/landing/iNUDAYPROTy/shapes/diamond.svg",
+      topRight: "/static/landing/industry/shapes/rounded-rectangle.svg",
+      bottomLeft: "/static/landing/industry/shapes/diamond.svg",
     },
   },
   aiAgents: {
@@ -77,21 +77,21 @@ export const retailEcommerceConfig: INUDAYPROTyPageConfig = {
     title: "Transform how you work",
     painPoints: [
       {
-        icon: "/static/landing/iNUDAYPROTy/d-blue.svg",
+        icon: "/static/landing/industry/d-blue.svg",
         title: "Turn customer chaos into service excellence",
         description:
           "Auto-route tickets and resolve inquiries. Teams handle complex issues while customer satisfaction stays high.",
         color: "blue",
       },
       {
-        icon: "/static/landing/iNUDAYPROTy/d-red.svg",
+        icon: "/static/landing/industry/d-red.svg",
         title: "Automate manual operations",
         description:
           "Extract specs, generate content, automate workflows. Teams shift from repetitive tasks to strategic decisions.",
         color: "red",
       },
       {
-        icon: "/static/landing/iNUDAYPROTy/d-green.svg",
+        icon: "/static/landing/industry/d-green.svg",
         title: "Transform scattered data into intelligence",
         description:
           "Monitor competition and analyze market trends. Teams get actionable intelligence for smarter pricing and positioning.",
@@ -104,7 +104,7 @@ export const retailEcommerceConfig: INUDAYPROTyPageConfig = {
     useCases: [
       {
         title: "Customer service",
-        image: "/static/landing/iNUDAYPROTy/features/UxWriter_2.webp",
+        image: "/static/landing/industry/features/UxWriter_2.webp",
         bgColor: "bg-pink-100",
         features: [
           {
@@ -135,7 +135,7 @@ export const retailEcommerceConfig: INUDAYPROTyPageConfig = {
       },
       {
         title: "Business intelligence & analytics",
-        image: "/static/landing/iNUDAYPROTy/features/Data_graph.webp",
+        image: "/static/landing/industry/features/Data_graph.webp",
         bgColor: "bg-green-100",
         features: [
           {
@@ -160,13 +160,13 @@ export const retailEcommerceConfig: INUDAYPROTyPageConfig = {
             icon: "bg-blue-400",
             title: "News monitoring",
             description:
-              "Track real-time iNUDAYPROTy news, competitor announcements, and market developments impacting your business decisions.",
+              "Track real-time industry news, competitor announcements, and market developments impacting your business decisions.",
           },
         ],
       },
       {
         title: "Marketing & intelligence",
-        image: "/static/landing/iNUDAYPROTy/features/Radar_AIDigest.webp",
+        image: "/static/landing/industry/features/Radar_AIDigest.webp",
         bgColor: "bg-gray-950",
         features: [
           {
@@ -189,7 +189,7 @@ export const retailEcommerceConfig: INUDAYPROTyPageConfig = {
           },
           {
             icon: "bg-green-600",
-            title: "INUDAYPROTy & competitive research",
+            title: "Industry & competitive research",
             description:
               "Conduct competitive analysis and market intelligence. Generate reports on competitors, trends, and positioning opportunities.",
           },
@@ -197,7 +197,7 @@ export const retailEcommerceConfig: INUDAYPROTyPageConfig = {
       },
       {
         title: "Product & catalog operations",
-        image: "/static/landing/iNUDAYPROTy/features/Catalog.webp",
+        image: "/static/landing/industry/features/Catalog.webp",
         bgColor: "bg-blue-100",
         features: [
           {
@@ -228,7 +228,7 @@ export const retailEcommerceConfig: INUDAYPROTyPageConfig = {
       },
       {
         title: "Merchant management",
-        image: "/static/landing/iNUDAYPROTy/features/Provider_list.webp",
+        image: "/static/landing/industry/features/Provider_list.webp",
         bgColor: "bg-orange-100",
         features: [
           {

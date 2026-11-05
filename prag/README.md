@@ -1,6 +1,6 @@
 # prag — PO-to-Project agentic system
 
-Standalone app for Prag INUDAYPROTies' RMPU supply operations: a received Indian
+Standalone app for Prag Industries' RMPU supply operations: a received Indian
 Railways PO (or a Modification Advice, MA) becomes a project with lots, master
 data, collected documents, autofilled templates, and a tracked amendment
 history — with a human approving **every single database write**.

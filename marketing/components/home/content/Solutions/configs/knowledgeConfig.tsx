@@ -140,7 +140,7 @@ export const UseCases: UseCaseProps = {
       images: ["/static/landing/knowledge/projectstatus.png"],
     },
     {
-      title: "INUDAYPROTy radar",
+      title: "Industry radar",
       content:
         "Track and structure relevant news and market information into actionable insights and custom reports.",
       images: ["/static/landing/knowledge/aidigest.png"],

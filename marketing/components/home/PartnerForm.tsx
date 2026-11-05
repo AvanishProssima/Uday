@@ -6,7 +6,7 @@ import type {
   PartnerSubmitResponse,
 } from "@marketing/lib/api/hubspot/partnerFormSchema";
 import {
-  COMPANY_INUDAYPROTY_OPTIONS,
+  COMPANY_INDUSTRY_OPTIONS,
   HEADQUARTERS_REGION_OPTIONS,
   PARTNER_AI_PROFICIENCY_OPTIONS,
   PARTNER_BUSINESS_MODEL_OPTIONS,
@@ -41,7 +41,7 @@ const PARTNER_FORM_FIELDS = new Set<string>([
   "hs_linkedin_url",
   "partner_business_model",
   "headquarters_region",
-  "company_iNUDAYPROTy",
+  "company_industry",
   "partner_customer_sizes",
   "partner_project_duration",
   "technical_staff",
@@ -90,7 +90,7 @@ const Step1Schema = z.object({
 
 const BusinessProfileSchema = z.object({
   headquarters_region: z.string().optional(),
-  company_iNUDAYPROTy: z.string().optional(),
+  company_industry: z.string().optional(),
   partner_customer_sizes: z.string().optional(),
   partner_project_duration: z.string().optional(),
   technical_staff: z.string().optional(),
@@ -340,7 +340,7 @@ export function PartnerForm() {
       hs_linkedin_url: "",
       partner_business_model: "",
       headquarters_region: "",
-      company_iNUDAYPROTy: "",
+      company_industry: "",
       partner_customer_sizes: "",
       partner_project_duration: "",
       technical_staff: "",
@@ -507,13 +507,13 @@ export function PartnerForm() {
         placeholder="Select region"
       />
 
-      {/* INUDAYPROTy */}
+      {/* Industry */}
       <div className="flex flex-col gap-1">
         <DropdownField
-          name="company_iNUDAYPROTy"
-          label="What iNUDAYPROTy do you specialize in?"
-          options={COMPANY_INUDAYPROTY_OPTIONS}
-          placeholder="Select iNUDAYPROTy"
+          name="company_industry"
+          label="What industry do you specialize in?"
+          options={COMPANY_INDUSTRY_OPTIONS}
+          placeholder="Select industry"
         />
         <p className="text-sm text-muted-foreground">
           Please choose one. It helps us hand pick leads for you.

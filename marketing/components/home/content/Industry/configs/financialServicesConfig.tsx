@@ -1,8 +1,8 @@
-import type { INUDAYPROTyPageConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
-import { createLayoutConfig } from "@marketing/components/home/content/INUDAYPROTy/configs/utils";
+import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
+import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { Bank } from "@uday-tt/sparkle";
 
-export const financialServicesConfig: INUDAYPROTyPageConfig = {
+export const financialServicesConfig: IndustryPageConfig = {
   seo: {
     title: "Uday for Financial Services",
     description:
@@ -59,8 +59,8 @@ export const financialServicesConfig: INUDAYPROTyPageConfig = {
       textColor: "text-white",
     },
     decorativeShapes: {
-      topRight: "/static/landing/iNUDAYPROTy/shapes/rounded-rectangle.svg",
-      bottomLeft: "/static/landing/iNUDAYPROTy/shapes/diamond.svg",
+      topRight: "/static/landing/industry/shapes/rounded-rectangle.svg",
+      bottomLeft: "/static/landing/industry/shapes/diamond.svg",
     },
   },
   aiAgents: {
@@ -77,21 +77,21 @@ export const financialServicesConfig: INUDAYPROTyPageConfig = {
     title: "Transform how you work",
     painPoints: [
       {
-        icon: "/static/landing/iNUDAYPROTy/d-blue.svg",
+        icon: "/static/landing/industry/d-blue.svg",
         title: "Slash the cost and risk of compliance operations",
         description:
           "Automate KYC/KYB and onboarding. AI agents verify documents, flag risks, and answer compliance questions instantly—cutting manual work to minutes.",
         color: "blue",
       },
       {
-        icon: "/static/landing/iNUDAYPROTy/d-red.svg",
+        icon: "/static/landing/industry/d-red.svg",
         title: "Transform support complexity into fast, confident answers",
         description:
           "Resolve  routine queries, route tough cases, and give support teams instant access to solutions—turning every ticket into searchable knowledge.",
         color: "red",
       },
       {
-        icon: "/static/landing/iNUDAYPROTy/d-green.svg",
+        icon: "/static/landing/industry/d-green.svg",
         title: "Achieve instant, precise, and relevant market engagement",
         description:
           "Equip your teams to deliver fast, accurate, and jargon-perfect answers—always aligned with the latest trends, regulations, and client expectations.",
@@ -104,7 +104,7 @@ export const financialServicesConfig: INUDAYPROTyPageConfig = {
     useCases: [
       {
         title: "Compliance operations",
-        image: "/static/landing/iNUDAYPROTy/features/Compliance_verification.webp",
+        image: "/static/landing/industry/features/Compliance_verification.webp",
         bgColor: "bg-blue-100",
         features: [
           {
@@ -135,7 +135,7 @@ export const financialServicesConfig: INUDAYPROTyPageConfig = {
       },
       {
         title: "Commercial operations",
-        image: "/static/landing/iNUDAYPROTy/features/Sales_agent_2.webp",
+        image: "/static/landing/industry/features/Sales_agent_2.webp",
         bgColor: "bg-purple-100",
         features: [
           {
@@ -166,7 +166,7 @@ export const financialServicesConfig: INUDAYPROTyPageConfig = {
       },
       {
         title: "Support operations",
-        image: "/static/landing/iNUDAYPROTy/features/Incident_copilot_slack.webp",
+        image: "/static/landing/industry/features/Incident_copilot_slack.webp",
         bgColor: "bg-green-100",
         features: [
           {
@@ -197,7 +197,7 @@ export const financialServicesConfig: INUDAYPROTyPageConfig = {
       },
       {
         title: "Marketing & content generation",
-        image: "/static/landing/iNUDAYPROTy/features/Content_localization.webp",
+        image: "/static/landing/industry/features/Content_localization.webp",
         bgColor: "bg-golden-100",
         features: [
           {
