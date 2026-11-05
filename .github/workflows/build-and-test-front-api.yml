@@ -100,7 +100,7 @@ jobs:
           build-sdks: "true"
           build-sparkle: "true"
       - name: Install Postgres
-        uses: uday-tt/postgresql-action@91c1ba371e7f9529945c312bb2883e9e0630063b
+        uses: dust-tt/postgresql-action@91c1ba371e7f9529945c312bb2883e9e0630063b
         with:
           postgresql docker image: mirror.gcr.io/postgres
           postgresql version: "14.13"
