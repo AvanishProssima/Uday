@@ -275,7 +275,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_EDGE:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_EDGE,
-        name: "dust-edge",
+        name: "uday-edge",
         description:
           "Same as Uday but running Claude Opus 5 to experiment internally.",
         pictureUrl: DUST_AVATAR_URL,
@@ -283,7 +283,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_QUICK:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_QUICK,
-        name: "dust-quick",
+        name: "uday-quick",
         description:
           "Same as Uday but running Gemini 3 with minimal reasoning for faster responses.",
         pictureUrl: DUST_AVATAR_URL,
@@ -291,14 +291,14 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_OAI:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI,
-        name: "dust-oai",
+        name: "uday-oai",
         description: "Same as Uday but running GPT-5.6 Sol.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_OAI_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI_MEDIUM,
-        name: "dust-oai-medium",
+        name: "uday-oai-medium",
         description:
           "Same as the Uday OAI variant but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
@@ -306,7 +306,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_OAI_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI_HIGH,
-        name: "dust-oai-high",
+        name: "uday-oai-high",
         description:
           "Same as the Uday OAI variant but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
@@ -314,14 +314,14 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_OAI_LUNA:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI_LUNA,
-        name: "dust-oai-luna",
+        name: "uday-oai-luna",
         description: "Same as Uday but running GPT-5.6 Luna.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_OAI_LUNA_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI_LUNA_MEDIUM,
-        name: "dust-oai-luna-medium",
+        name: "uday-oai-luna-medium",
         description:
           "Same as the Uday OAI Luna variant but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
@@ -329,7 +329,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_OAI_LUNA_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI_LUNA_HIGH,
-        name: "dust-oai-luna-high",
+        name: "uday-oai-luna-high",
         description:
           "Same as the Uday OAI Luna variant but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
@@ -337,7 +337,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_OAI_NANO_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OAI_NANO_HIGH,
-        name: "dust-oai-nano-high",
+        name: "uday-oai-nano-high",
         description:
           "Same as Uday but running GPT-5.4 Nano with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
@@ -345,7 +345,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_NEXT:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_NEXT,
-        name: "dust-next",
+        name: "uday-next",
         description:
           "Same as Uday but running a custom model for internal testing.",
         pictureUrl: DUST_AVATAR_URL,
@@ -353,21 +353,21 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_NEXT_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_NEXT_MEDIUM,
-        name: "dust-next-medium",
-        description: "Same as dust-next but with medium reasoning effort.",
+        name: "uday-next-medium",
+        description: "Same as uday-next but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_NEXT_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_NEXT_HIGH,
-        name: "dust-next-high",
-        description: "Same as dust-next but with high reasoning effort.",
+        name: "uday-next-high",
+        description: "Same as uday-next but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_CHAWI:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_CHAWI,
-        name: "dust-chawi",
+        name: "uday-chawi",
         description:
           "Same as Uday but running a custom model for internal testing.",
         pictureUrl: DUST_AVATAR_URL,
@@ -375,21 +375,21 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_CHAWI_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_CHAWI_MEDIUM,
-        name: "dust-chawi-medium",
-        description: "Same as dust-chawi but with medium reasoning effort.",
+        name: "uday-chawi-medium",
+        description: "Same as uday-chawi but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_CHAWI_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_CHAWI_HIGH,
-        name: "dust-chawi-high",
-        description: "Same as dust-chawi but with high reasoning effort.",
+        name: "uday-chawi-high",
+        description: "Same as uday-chawi but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_SOUPINOU:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_SOUPINOU,
-        name: "dust-soupinou",
+        name: "uday-soupinou",
         description:
           "Same as Uday but running a custom model for internal testing.",
         pictureUrl: DUST_AVATAR_URL,
@@ -397,28 +397,28 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_SOUPINOU_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_SOUPINOU_MEDIUM,
-        name: "dust-soupinou-medium",
-        description: "Same as dust-soupinou but with medium reasoning effort.",
+        name: "uday-soupinou-medium",
+        description: "Same as uday-soupinou but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_SOUPINOU_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_SOUPINOU_HIGH,
-        name: "dust-soupinou-high",
-        description: "Same as dust-soupinou but with high reasoning effort.",
+        name: "uday-soupinou-high",
+        description: "Same as uday-soupinou but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_SOUPINOU_NONE:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_SOUPINOU_NONE,
-        name: "dust-soupinou-none",
-        description: "Same as dust-soupinou but with no reasoning effort.",
+        name: "uday-soupinou-none",
+        description: "Same as uday-soupinou but with no reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_SUNDAE:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_SUNDAE,
-        name: "dust-sundae",
+        name: "uday-sundae",
         description:
           "Same as Uday but running a custom model for internal testing.",
         pictureUrl: DUST_AVATAR_URL,
@@ -426,42 +426,42 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_SUNDAE_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_SUNDAE_MEDIUM,
-        name: "dust-sundae-medium",
-        description: "Same as dust-sundae but with medium reasoning effort.",
+        name: "uday-sundae-medium",
+        description: "Same as uday-sundae but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_SUNDAE_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_SUNDAE_HIGH,
-        name: "dust-sundae-high",
-        description: "Same as dust-sundae but with high reasoning effort.",
+        name: "uday-sundae-high",
+        description: "Same as uday-sundae but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_PISTACHE:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_PISTACHE,
-        name: "dust-pistache",
+        name: "uday-pistache",
         description: "Same as Uday but running GLM-5.2.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_PISTACHE_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_PISTACHE_MEDIUM,
-        name: "dust-pistache-medium",
-        description: "Same as dust-pistache but with medium reasoning effort.",
+        name: "uday-pistache-medium",
+        description: "Same as uday-pistache but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_PISTACHE_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_PISTACHE_HIGH,
-        name: "dust-pistache-high",
-        description: "Same as dust-pistache but with high reasoning effort.",
+        name: "uday-pistache-high",
+        description: "Same as uday-pistache but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_CHALOM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_CHALOM,
-        name: "dust-chalom",
+        name: "uday-chalom",
         description:
           "Same as Uday but running a custom model for internal testing.",
         pictureUrl: DUST_AVATAR_URL,
@@ -469,128 +469,128 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_CHALOM_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_CHALOM_MEDIUM,
-        name: "dust-chalom-medium",
-        description: "Same as dust-chalom but with medium reasoning effort.",
+        name: "uday-chalom-medium",
+        description: "Same as uday-chalom but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_CHALOM_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_CHALOM_HIGH,
-        name: "dust-chalom-high",
-        description: "Same as dust-chalom but with high reasoning effort.",
+        name: "uday-chalom-high",
+        description: "Same as uday-chalom but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_LIONEL:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_LIONEL,
-        name: "dust-lionel",
+        name: "uday-lionel",
         description: "Same as Uday but running Claude Fable 5.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_LIONEL_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_LIONEL_MEDIUM,
-        name: "dust-lionel-medium",
-        description: "Same as dust-lionel but with medium reasoning effort.",
+        name: "uday-lionel-medium",
+        description: "Same as uday-lionel but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_LIONEL_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_LIONEL_HIGH,
-        name: "dust-lionel-high",
-        description: "Same as dust-lionel but with high reasoning effort.",
+        name: "uday-lionel-high",
+        description: "Same as uday-lionel but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GOOG:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GOOG,
-        name: "dust-goog",
+        name: "uday-goog",
         description: "Same as Uday but running Gemini 3.5 Flash.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GOOG_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GOOG_MEDIUM,
-        name: "dust-goog-medium",
-        description: "Same as dust-goog but with medium reasoning effort.",
+        name: "uday-goog-medium",
+        description: "Same as uday-goog but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GOOG_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GOOG_HIGH,
-        name: "dust-goog-high",
-        description: "Same as dust-goog but with high reasoning effort.",
+        name: "uday-goog-high",
+        description: "Same as uday-goog but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GOOG_LITE:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GOOG_LITE,
-        name: "dust-goog-lite",
+        name: "uday-goog-lite",
         description: "Same as Uday but running Gemini 3.1 Flash Lite.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GOOG_PRO:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GOOG_PRO,
-        name: "dust-goog-pro",
+        name: "uday-goog-pro",
         description: "Same as Uday but running Gemini 3.1 Pro.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GOOG_PRO_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GOOG_PRO_MEDIUM,
-        name: "dust-goog-pro-medium",
-        description: "Same as dust-goog-pro but with medium reasoning effort.",
+        name: "uday-goog-pro-medium",
+        description: "Same as uday-goog-pro but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GOOG_PRO_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GOOG_PRO_HIGH,
-        name: "dust-goog-pro-high",
-        description: "Same as dust-goog-pro but with high reasoning effort.",
+        name: "uday-goog-pro-high",
+        description: "Same as uday-goog-pro but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_ANT:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_ANT,
-        name: "dust-ant",
+        name: "uday-ant",
         description: "Same as Uday but running Claude Opus 5.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM,
-        name: "dust-ant-medium",
-        description: "Same as dust-ant but with medium reasoning effort.",
+        name: "uday-ant-medium",
+        description: "Same as uday-ant but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_ANT_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_ANT_HIGH,
-        name: "dust-ant-high",
-        description: "Same as dust-ant but with high reasoning effort.",
+        name: "uday-ant-high",
+        description: "Same as uday-ant but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM_OMITTED:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_ANT_MEDIUM_OMITTED,
-        name: "dust-ant-medium-omitted",
+        name: "uday-ant-medium-omitted",
         description:
-          "Same as dust-ant-medium but with omitted reasoning summaries.",
+          "Same as uday-ant-medium but with omitted reasoning summaries.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_ANT_HIGH_OMITTED:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_ANT_HIGH_OMITTED,
-        name: "dust-ant-high-omitted",
+        name: "uday-ant-high-omitted",
         description:
-          "Same as dust-ant-high but with omitted reasoning summaries.",
+          "Same as uday-ant-high but with omitted reasoning summaries.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_ANT_SONNET_EDGE:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_ANT_SONNET_EDGE,
-        name: "dust-ant-sonnet-edge",
+        name: "uday-ant-sonnet-edge",
         description:
           "Same as Uday but running Claude Sonnet 5 to experiment internally.",
         pictureUrl: DUST_AVATAR_URL,
@@ -598,99 +598,99 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_ANT_SONNET_EDGE_LIGHT:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_ANT_SONNET_EDGE_LIGHT,
-        name: "dust-ant-sonnet-edge-light",
+        name: "uday-ant-sonnet-edge-light",
         description:
-          "Same as dust-ant-sonnet-edge but with light reasoning effort.",
+          "Same as uday-ant-sonnet-edge but with light reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_HAIKU:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_HAIKU,
-        name: "dust-haiku",
+        name: "uday-haiku",
         description: "Same as Uday but running Claude 4.5 Haiku.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_LIGHT:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_LIGHT,
-        name: "dust-light",
+        name: "uday-light",
         description: "Same as Uday but running Claude Sonnet 4.6.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_KIMI:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_KIMI,
-        name: "dust-kimi",
+        name: "uday-kimi",
         description: "Same as Uday but running Kimi K3.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_KIMI_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_KIMI_MEDIUM,
-        name: "dust-kimi-medium",
-        description: "Same as dust-kimi but with medium reasoning effort.",
+        name: "uday-kimi-medium",
+        description: "Same as uday-kimi but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_KIMI_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_KIMI_HIGH,
-        name: "dust-kimi-high",
-        description: "Same as dust-kimi but with high reasoning effort.",
+        name: "uday-kimi-high",
+        description: "Same as uday-kimi but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GLM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GLM,
-        name: "dust-glm",
+        name: "uday-glm",
         description: "Same as Uday but running GLM-5.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GLM_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GLM_MEDIUM,
-        name: "dust-glm-medium",
-        description: "Same as dust-glm but with medium reasoning effort.",
+        name: "uday-glm-medium",
+        description: "Same as uday-glm but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_GLM_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_GLM_HIGH,
-        name: "dust-glm-high",
-        description: "Same as dust-glm but with high reasoning effort.",
+        name: "uday-glm-high",
+        description: "Same as uday-glm but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_MINIMAX:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_MINIMAX,
-        name: "dust-minimax",
+        name: "uday-minimax",
         description: "Same as Uday but running MiniMax M2.5.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_MINIMAX_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_MINIMAX_MEDIUM,
-        name: "dust-minimax-medium",
-        description: "Same as dust-minimax but with medium reasoning effort.",
+        name: "uday-minimax-medium",
+        description: "Same as uday-minimax but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_MINIMAX_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_MINIMAX_HIGH,
-        name: "dust-minimax-high",
-        description: "Same as dust-minimax but with high reasoning effort.",
+        name: "uday-minimax-high",
+        description: "Same as uday-minimax but with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_DEEPSEEK:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_DEEPSEEK,
-        name: "dust-deepseek",
+        name: "uday-deepseek",
         description: "Same as Uday but running DeepSeek V4 Pro.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_NONE:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_NONE,
-        name: "dust-mistral-medium-none",
+        name: "uday-mistral-medium-none",
         description:
           "Same as Uday but running Mistral Medium 3.5 with no reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
@@ -698,7 +698,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_MISTRAL_MEDIUM_HIGH,
-        name: "dust-mistral-medium-high",
+        name: "uday-mistral-medium-high",
         description:
           "Same as Uday but running Mistral Medium 3.5 with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
@@ -706,8 +706,8 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_QUICK_MEDIUM:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_QUICK_MEDIUM,
-        name: "dust-quick-medium",
-        description: "Same as dust-quick but with medium reasoning effort.",
+        name: "uday-quick-medium",
+        description: "Same as uday-quick but with medium reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
       };
     case GLOBAL_AGENTS_SID.DUST:
@@ -720,7 +720,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_HIGH:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_HIGH,
-        name: "dust-high",
+        name: "uday-high",
         description:
           "An agent with context on your company data, with high reasoning effort.",
         pictureUrl: DUST_AVATAR_URL,
@@ -728,7 +728,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_OMITTED:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_OMITTED,
-        name: "dust-omitted",
+        name: "uday-omitted",
         description:
           "An agent with context on your company data, with omitted reasoning summaries.",
         pictureUrl: DUST_AVATAR_URL,
@@ -736,7 +736,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_HIGH_OMITTED:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_HIGH_OMITTED,
-        name: "dust-high-omitted",
+        name: "uday-high-omitted",
         description:
           "An agent with context on your company data, with high reasoning effort and omitted reasoning summaries.",
         pictureUrl: DUST_AVATAR_URL,
@@ -751,7 +751,7 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_TASK:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_TASK,
-        name: "dust-task",
+        name: "uday-task",
         description:
           "Task sub-agent for focused research using company data, web search, browsing, and data warehouses.",
         pictureUrl: "/static/systemavatar/dust-task_avatar_full.png",
@@ -759,14 +759,14 @@ export function getGlobalAgentMetadata(sId: GLOBAL_AGENTS_SID): AgentMetadata {
     case GLOBAL_AGENTS_SID.DUST_BROWSER_SUMMARY:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_BROWSER_SUMMARY,
-        name: "dust-browser-summary",
+        name: "uday-browser-summary",
         description: "A agent that summarizes web page content.",
         pictureUrl: "/static/systemavatar/dust-task_avatar_full.png",
       };
     case GLOBAL_AGENTS_SID.DUST_PLANNING:
       return {
         sId: GLOBAL_AGENTS_SID.DUST_PLANNING,
-        name: "dust-planning",
+        name: "uday-planning",
         description: "A agent that plans research tasks.",
         pictureUrl: "/static/systemavatar/dust-task_avatar_full.png",
       };
