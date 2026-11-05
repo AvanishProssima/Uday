@@ -192,8 +192,14 @@ export async function getLlmCredentials(
   };
 
   if (!skipEmbeddingApiKeyRequirement) {
+    // Overlay semantics (spec #394 decision (a)): the embedding-key
+    // assertion fires only when BOTH the stored and the platform-managed
+    // OpenAI keys are absent — a staged platform OpenAI key is the
+    // guaranteed fallback for embedding-dependent features (the stored-row
+    // mapping sets OPENAI_EMBEDDING_API_KEY together with OPENAI_API_KEY,
+    // so the disjunct only widens the platform-staged case).
     assert(
-      merged.OPENAI_EMBEDDING_API_KEY,
+      merged.OPENAI_EMBEDDING_API_KEY || merged.OPENAI_API_KEY,
       "[BYOK] This action requires OPENAI_EMBEDDING_API_KEY to be configured."
     );
   }

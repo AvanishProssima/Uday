@@ -240,4 +240,25 @@ describe("getLlmCredentials", () => {
       })
     ).rejects.toThrow("Failed to fetch OAuth credentials for provider openai");
   });
+
+  // Staged-env tests come last:
+  // EnvironmentConfig.getOptionalEnvVariable caches truthy values for the
+  // worker's lifetime, so every earlier exact-set expectation above must run
+  // before any DUST_MANAGED_* key is staged here.
+
+  it("embedding requirement is satisfied by a staged platform OpenAI key (overlay)", async () => {
+    vi.stubEnv("DUST_MANAGED_OPENAI_API_KEY", "platform-openai-key");
+    const { authenticator } = await createResourceTest({
+      role: "admin",
+      isByok: true,
+    });
+
+    // No skipEmbeddingApiKeyRequirement: the embedding-key requirement is
+    // active. The platform OpenAI key is the guaranteed fallback (spec #394
+    // decision (a): the assertion fires only when BOTH platform and stored
+    // OpenAI keys are absent).
+    const result = await getLlmCredentials(authenticator);
+
+    expect(result.OPENAI_API_KEY).toBe("platform-openai-key");
+  });
 });
