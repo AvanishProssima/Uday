@@ -25,26 +25,37 @@ const BYOK_TRANSITION_BYOK_KEYS_RATIO = 1; // 100%
 // under. Used for the overlay semantics: a BYOK workspace keeps every
 // platform-managed provider whose key is actually staged in this deployment
 // (bedrock rides the self-hosted LiteLLM proxy master key, not AWS creds).
-const DUST_MANAGED_PROVIDER_KEYS = {
+const DUST_MANAGED_PROVIDER_KEYS: Partial<
+  Record<ModelProviderIdType, readonly string[]>
+> = {
   openai: ["OPENAI_API_KEY"],
   anthropic: ["ANTHROPIC_API_KEY"],
   google_ai_studio: ["GOOGLE_AI_STUDIO_API_KEY"],
-  deepseek: ["DEEPSEEK_API_KEY"],
+  // deepseek-chat is served by the litellm-hosted endpoint in this
+  // deployment (the proxy master key), not a direct DeepSeek key.
+  deepseek: ["DEEPSEEK_API_KEY", "LITELLM_API_KEY"],
   z_ai: ["ZAI_API_KEY"],
   mistral: ["MISTRAL_API_KEY"],
   xai: ["XAI_API_KEY"],
   fireworks: ["FIREWORKS_API_KEY"],
   bedrock: ["LITELLM_API_KEY"],
-} as const satisfies Partial<Record<ModelProviderIdType, string[]>>;
+};
 
 export function getDustManagedProviderIds(): Set<ModelProviderIdType> {
   const env = (key: string) =>
     EnvironmentConfig.getOptionalEnvVariable(key) ?? "";
 
+  // Iterate MODEL_PROVIDER_IDS (the source of ModelProviderIdType) and index
+  // the Partial map — cast-free, unlike Object.entries which widens keys to
+  // string.
   const dustManaged: ModelProviderIdType[] = [];
-  for (const [providerId, keys] of Object.entries(DUST_MANAGED_PROVIDER_KEYS)) {
-    if (keys.some((k) => env(`DUST_MANAGED_${k}`) !== "")) {
-      dustManaged.push(providerId as ModelProviderIdType);
+  for (const providerId of MODEL_PROVIDER_IDS) {
+    if (
+      DUST_MANAGED_PROVIDER_KEYS[providerId]?.some(
+        (k) => env(`DUST_MANAGED_${k}`) !== ""
+      )
+    ) {
+      dustManaged.push(providerId);
     }
   }
 
