@@ -20,9 +20,8 @@ const UDAY_MANAGED_FIRECRAWL_API_KEY =
   EnvironmentConfig.getOptionalEnvVariable("UDAY_MANAGED_FIRECRAWL_API_KEY") ??
   "";
 const UDAY_MANAGED_ELEVENLABS_API_KEY =
-  EnvironmentConfig.getOptionalEnvVariable(
-    "UDAY_MANAGED_ELEVENLABS_API_KEY"
-  ) ?? "";
+  EnvironmentConfig.getOptionalEnvVariable("UDAY_MANAGED_ELEVENLABS_API_KEY") ??
+  "";
 const UDAY_MANAGED_SPIDER_API_KEY =
   EnvironmentConfig.getOptionalEnvVariable("UDAY_MANAGED_SPIDER_API_KEY") ?? "";
 const UDAY_MANAGED_EXA_API_KEY =
