@@ -1,4 +1,7 @@
-import { ConfigurableToolInputSchemas } from "@app/lib/actions/mcp_internal_actions/input_schemas";
+import {
+  ConfigurableToolInputSchemas,
+  POD_URI_HINT,
+} from "@app/lib/actions/mcp_internal_actions/input_schemas";
 import type { ServerMetadata } from "@app/lib/actions/mcp_internal_actions/tool_definition";
 import {
   IncludeInputSchema,
@@ -22,14 +25,6 @@ export const EDIT_INFORMATION_TOOL_NAME = "edit_information" as const;
 export const SET_PINNED_FRAME_TOOL_NAME = "set_pinned_frame" as const;
 export const MOVE_CONVERSATION_TOOL_NAME = "move_conversation" as const;
 
-// The model cannot reliably construct a pod uri: it never sees the workspace
-// sId, and fabricated uris were the dominant live failure of the pod tools
-// (2026-11-04). Every dustPod parameter must carry this guidance.
-export const DUST_POD_URI_HINT =
-  "Prefer omitting dustPod — the conversation's Pod is used automatically. " +
-  "Only pass a uri copied verbatim from a previous list_pods or create_pod " +
-  "result; never construct or guess the uri.";
-
 export const POD_MANAGER_TOOLS_METADATA = [
   {
     name: "add_content_node",
@@ -47,9 +42,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to add the content node to. " + DUST_POD_URI_HINT
-        ),
+        .describe("Optional Pod to add the content node to. " + POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -76,7 +69,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
       ]
         .optional()
         .describe(
-          "Optional Pod to remove the content node from. " + DUST_POD_URI_HINT
+          "Optional Pod to remove the content node from. " + POD_URI_HINT
         ),
     },
     stake: "low",
@@ -111,7 +104,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe("Optional Pod to edit. " + DUST_POD_URI_HINT),
+        .describe("Optional Pod to edit. " + POD_URI_HINT),
     },
     stake: "low",
     displayLabels: {
@@ -137,7 +130,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe("Optional Pod to update. " + DUST_POD_URI_HINT),
+        .describe("Optional Pod to update. " + POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -166,7 +159,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe("Optional Pod to update members for. " + DUST_POD_URI_HINT),
+        .describe("Optional Pod to update members for. " + POD_URI_HINT),
     },
     stake: "low",
     displayLabels: {
@@ -190,7 +183,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe("Optional Pod to get information from. " + DUST_POD_URI_HINT),
+        .describe("Optional Pod to get information from. " + POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -226,7 +219,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe("Optional Pod to list members of. " + DUST_POD_URI_HINT),
+        .describe("Optional Pod to list members of. " + POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -327,7 +320,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe(DUST_POD_URI_HINT),
+        .describe(POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -368,7 +361,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe("Optional Pod to search. " + DUST_POD_URI_HINT),
+        .describe("Optional Pod to search. " + POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -409,7 +402,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe(DUST_POD_URI_HINT),
+        .describe(POD_URI_HINT),
     },
     stake: "medium",
     displayLabels: {
@@ -468,7 +461,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe(DUST_POD_URI_HINT),
+        .describe(POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -502,7 +495,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         .optional()
         .describe(
           "Target Pod when destination is 'pod'. Required when moving into a Pod. " +
-            DUST_POD_URI_HINT
+            POD_URI_HINT
         ),
     },
     stake: "never_ask",
@@ -552,7 +545,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD
       ]
         .optional()
-        .describe(DUST_POD_URI_HINT),
+        .describe(POD_URI_HINT),
     },
     stake: "medium",
     displayLabels: {

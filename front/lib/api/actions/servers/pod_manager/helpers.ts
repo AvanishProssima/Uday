@@ -1,8 +1,9 @@
 import { MCPError } from "@app/lib/actions/mcp_errors";
 import { getDataSourceURI } from "@app/lib/actions/mcp_internal_actions/input_configuration";
-import type {
-  DataSourcesToolConfigurationType,
-  DustPodConfigurationType,
+import {
+  type DataSourcesToolConfigurationType,
+  type DustPodConfigurationType,
+  POD_URI_HINT,
 } from "@app/lib/actions/mcp_internal_actions/input_schemas";
 import { parsePodConfigurationURI } from "@app/lib/actions/mcp_internal_actions/tools/utils";
 import {
@@ -26,18 +27,12 @@ import { isPodConversation } from "@app/types/assistant/conversation";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
+import { truncate } from "@app/types/shared/utils/string_utils";
 import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
 
 interface PodContext {
   pod: SpaceResource;
 }
-
-// Errors that surface from a caller-supplied dustPod must teach the contract:
-// the dominant live failure is a model-fabricated uri, and a self-correctable
-// message is what lets the model recover within the same conversation.
-export const POD_URI_HINT =
-  "Omit dustPod to use the conversation's Pod, or copy dustPod.uri verbatim " +
-  "from a list_pods or create_pod result.";
 
 /**
  * Fetches the pod by sId in the authenticated workspace, reporting unreadable
@@ -153,21 +148,16 @@ export async function getPod(
       // Models fabricate the workspace segment: they only ever see the
       // workspace NAME (never its sId) and sometimes repeat the pod id in both
       // slots. The pod id is the trustworthy half — resolve it in the
-      // authenticated workspace and proceed when readable, so a guessed
-      // segment degrades into the right pod instead of a dead-end error.
-      const fallback = await fetchReadablePod(auth, podId);
-      if (fallback.isErr()) {
-        return fallback;
-      }
+      // authenticated workspace below; a wrong guess degrades into the
+      // actionable not-found error instead of a cross-workspace dead end.
       logger.warn(
         {
           workspaceId: authWorkspaceId,
           podId,
-          uriWorkspaceSegment: workspaceId,
+          uriWorkspaceSegment: truncate(workspaceId, 200),
         },
-        "dustPod.uri workspace segment mismatch: resolved pod in authenticated workspace"
+        "dustPod.uri workspace segment mismatch: resolving pod in authenticated workspace"
       );
-      return new Ok({ pod: fallback.value });
     }
 
     const pod = await fetchReadablePod(auth, podId);

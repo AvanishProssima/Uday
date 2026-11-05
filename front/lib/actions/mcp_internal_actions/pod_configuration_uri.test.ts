@@ -60,7 +60,7 @@ describe("pod configuration URI", () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       const message = result.error.issues[0]?.message;
-      expect(message).toContain("omit dustPod");
+      expect(message).toContain("Omit dustPod");
       expect(message).toContain("list_pods");
     }
   });

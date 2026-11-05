@@ -9,11 +9,10 @@ describe("pod_manager tool metadata", () => {
   it("teaches every dustPod parameter the uri contract", () => {
     let checked = 0;
     for (const tool of POD_MANAGER_TOOLS_METADATA) {
-      const dustPod = (tool.schema as { dustPod?: { description?: string } })
-        .dustPod;
-      if (!dustPod) {
+      if (!("dustPod" in tool.schema)) {
         continue;
       }
+      const dustPod = tool.schema.dustPod;
       checked += 1;
       expect(dustPod.description, `tool ${tool.name}`).toContain(
         "never construct"
