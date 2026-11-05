@@ -2078,6 +2078,16 @@ locals {
     # updates both sides together (WORKOS_CLIENT_ID precedent; the PR-1 TF
     # literal was the divergence hazard this replaces).
     { name = "OAUTH_GOOGLE_DRIVE_CLIENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:OAUTH_GOOGLE_DRIVE_CLIENT_ID::" },
+    # GitHub platform-actions App client ID (2026-11-05): personal/user OAuth
+    # start (GithubOAuthProvider.start) reads it on front-api - without it the
+    # connect flow throws instead of building the authorize URL. Public value,
+    # PAIRED with the oauth family's platform-actions private key: ONE source
+    # file (.env.aws-prod-github-actions.local) feeds both payloads via the
+    # populate script, so recreating the GitHub App updates both sides
+    # together (OAUTH_GOOGLE_DRIVE_CLIENT_ID pairing precedent). The workspace
+    # (platform) install flow needs only the OAUTH_GITHUB_APP_PLATFORM_ACTIONS
+    # slug, already plain env on both containers.
+    { name = "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID::" },
     # Browserless (#182): the webbrowser tool's browser-based browse
     # provider (smart-scrape). Present => browserless becomes the DEFAULT
     # browse provider (a workspace metadata override and the
