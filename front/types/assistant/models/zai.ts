@@ -32,6 +32,11 @@ export const ZAI_GLM_5P3_MODEL_CONFIG: StaticModelConfigurationType = {
   defaultReasoningEffort: "high",
   supportsResponseFormat: true,
   tokenizer: { type: "tiktoken", base: "o200k_base" },
+  // Hidden until rollout (#400): the feature flag is the off-switch for
+  // workspaces that have not connected a Z.ai key (default off everywhere).
+  availableIfOneOf: {
+    featureFlag: "z_ai_byok_feature",
+  },
   regionalAvailability: {
     "us-central1": true,
     "ap-southeast-2": true,
@@ -70,6 +75,11 @@ export const ZAI_GLM_5P3FLASH_MODEL_CONFIG: StaticModelConfigurationType = {
   useNativeLightReasoning: true,
   supportsResponseFormat: true,
   tokenizer: { type: "tiktoken", base: "o200k_base" },
+  // Hidden until rollout (#400): the feature flag is the off-switch for
+  // workspaces that have not connected a Z.ai key (default off everywhere).
+  availableIfOneOf: {
+    featureFlag: "z_ai_byok_feature",
+  },
   regionalAvailability: {
     "us-central1": true,
     "ap-southeast-2": true,
