@@ -7,12 +7,14 @@ import {
   extractDsmlToolCallEvents,
   parseDsmlBlock,
 } from "@app/lib/model_constructors/stream/clients/dsml";
+import { ZAiGlmFiveDotThreeGlobalZaiStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_5p3_global_z_ai";
 import type { EndpointMetadata } from "@app/lib/model_constructors/types/endpoint_metadata";
 import { LITELLM_HOST } from "@app/lib/model_constructors/types/hosts";
 import { BEDROCK_LAB } from "@app/lib/model_constructors/types/labs";
 import { GLM5 } from "@app/lib/model_constructors/types/models";
 import type { ModelResponseEvent } from "@app/lib/model_constructors/types/output/events";
 import { GLOBAL } from "@app/lib/model_constructors/types/regions";
+import type { ChatCompletionChunk } from "openai/resources/chat/completions";
 import { describe, expect, it } from "vitest";
 
 // GLM-5's native tool-call serialization leaks into the text stream when the
@@ -417,5 +419,113 @@ describe("extractDsmlToolCallEvents", () => {
     ]);
     expect(events).toHaveLength(1);
     expect(events[0].type).toBe("error");
+  });
+});
+
+describe("DsmlZAiStream", () => {
+  // The Z.ai endpoint chain composes ZAiStream's chunk→event conversion with
+  // the DSML extractor; these tests drive the composition with the production
+  // byte shapes (no live API) so a wiring regression cannot ship silently.
+  function zaiChunk(content: string): ChatCompletionChunk {
+    return {
+      id: "chatcmpl-zai-test",
+      object: "chat.completion.chunk",
+      created: 0,
+      model: "glm-5.3",
+      choices: [{ index: 0, finish_reason: null, delta: { content } }],
+    };
+  }
+
+  function zaiFinishChunk(): ChatCompletionChunk {
+    return {
+      id: "chatcmpl-zai-test",
+      object: "chat.completion.chunk",
+      created: 0,
+      model: "glm-5.3",
+      choices: [{ index: 0, finish_reason: "stop", delta: {} }],
+    };
+  }
+
+  async function* chunksOf(
+    parts: string[]
+  ): AsyncGenerator<ChatCompletionChunk> {
+    for (const part of parts) {
+      yield zaiChunk(part);
+    }
+    yield zaiFinishChunk();
+  }
+
+  async function collectZaiEvents(
+    endpoint: ZAiGlmFiveDotThreeGlobalZaiStream,
+    parts: string[]
+  ): Promise<ModelResponseEvent[]> {
+    const events: ModelResponseEvent[] = [];
+    for await (const event of endpoint.rawStreamOutputToEvents(
+      chunksOf(parts)
+    )) {
+      events.push(event);
+    }
+    return events;
+  }
+
+  it("lifts a production DSML block out of the Z.ai text stream into tool calls", async () => {
+    const endpoint = new ZAiGlmFiveDotThreeGlobalZaiStream({
+      ZAI_API_KEY: "test",
+    });
+    const narration1 = "I'll run the daily standup drill. ";
+    const narration2 = "Now I have the correct Pod URI.";
+    const block = `${OPEN}\n${invoke(
+      "list_tasks",
+      param("dueWithinHours", "48", "false")
+    )}\n${CLOSE}`;
+
+    const events = await collectZaiEvents(endpoint, [
+      narration1,
+      block,
+      narration2,
+    ]);
+
+    const deltas = events
+      .filter(
+        (e): e is Extract<ModelResponseEvent, { type: "text_delta" }> =>
+          e.type === "text_delta"
+      )
+      .map((e) => e.content.value)
+      .join("");
+    expect(deltas).toBe(narration1 + narration2);
+    expect(deltas).not.toContain("DSML");
+
+    const toolCall = events.find(
+      (e): e is Extract<ModelResponseEvent, { type: "tool_call" }> =>
+        e.type === "tool_call"
+    );
+    expect(toolCall).toBeDefined();
+    expect(toolCall?.content.id).toContain("dsml_");
+    expect(toolCall?.content.name).toBe("list_tasks");
+    expect(toolCall?.content.arguments).toEqual({ dueWithinHours: 48 });
+  });
+
+  it("strips the production dangling-opener false-start from visible text", async () => {
+    const endpoint = new ZAiGlmFiveDotThreeGlobalZaiStream({
+      ZAI_API_KEY: "test",
+    });
+    // Exact production shape (deepseek-chat via litellm, 2026-10-20): the
+    // narration text ends with an unclosed opener right before a native call.
+    const narration =
+      "Now let me list members to get user information:\n\n<｜DSML｜function_calls";
+
+    const events = await collectZaiEvents(endpoint, [narration]);
+
+    const allText = events
+      .filter(
+        (e): e is Extract<ModelResponseEvent, { type: "text_delta" }> =>
+          e.type === "text_delta"
+      )
+      .map((e) => e.content.value)
+      .join("");
+    expect(allText).not.toContain("DSML");
+
+    const toolCalls = events.filter((e) => e.type === "tool_call");
+    expect(toolCalls).toHaveLength(0);
   });
 });

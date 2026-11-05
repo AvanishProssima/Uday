@@ -107,6 +107,8 @@ import { DustOpenAIGptFiveMiniGlobalOpenAIResponsesStream } from "@app/lib/llms/
 import { DustOpenAIGptFiveNanoEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_nano_eu_openai_responses";
 import { DustOpenAIGptFiveNanoGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_nano_global_openai_responses";
 import { DustXaiGrokFourDotFiveGlobalXaiStream } from "@app/lib/llms/stream/endpoints/xai_grok_four_dot_five_global_xai";
+import { DustZAiGlmFiveDotThreeGlobalZaiStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_5p3_global_z_ai";
+import { DustZAiGlmFiveDotThreeFlashGlobalZaiStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_5p3flash_global_z_ai";
 import { DustZAiGlmFiveDotTwoGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_five_dot_two_global_fireworks";
 import { isEndpointAvailable } from "@app/lib/llms/stream/utils/is_endpoint_available";
 import type {
@@ -186,6 +188,10 @@ export const DUST_STREAM_ENDPOINTS = {
 
   [DustZAiGlmFiveDotTwoGlobalFireworksStream.id]:
     DustZAiGlmFiveDotTwoGlobalFireworksStream,
+  [DustZAiGlmFiveDotThreeGlobalZaiStream.id]:
+    DustZAiGlmFiveDotThreeGlobalZaiStream,
+  [DustZAiGlmFiveDotThreeFlashGlobalZaiStream.id]:
+    DustZAiGlmFiveDotThreeFlashGlobalZaiStream,
 
   [DustMoonshotAiKimiK2Dot5GlobalFireworksStream.id]:
     DustMoonshotAiKimiK2Dot5GlobalFireworksStream,

@@ -117,10 +117,7 @@ const PROVIDER_ID_TO_HOST: Record<ModelProviderIdType, Host | null> = {
 
   bedrock: "litellm",
 
-  // Host matching is belt-and-braces for z_ai: every endpoint on this
-  // provider carries the z_ai lab, which the lab filter above already
-  // covers. Becomes the direct host id once the client lands.
-  z_ai: null,
+  z_ai: "z_ai",
 };
 
 // Whitelisting is keyed on the legacy provider id, which conflates a model's

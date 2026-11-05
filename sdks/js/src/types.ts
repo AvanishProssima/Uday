@@ -101,6 +101,8 @@ export type KnownModelLLMId =
   | "glm-4-7"
   | "glm-4-7-flash"
   | "glm-5"
+  | "glm-5p3"
+  | "glm-5p3-flash"
   | "claude-opus-4-5-20251101"
   | "claude-opus-4-6"
   | "claude-opus-4-7"
