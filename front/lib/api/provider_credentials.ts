@@ -159,11 +159,16 @@ export async function getLlmCredentials(
       : { ...BASE_VARIABLES, ...DUST_MANAGED_BYOK_PROVIDERS_API_KEYS };
   }
 
+  // Overlay semantics: only healthy stored keys override the platform floor
+  // (an invalid key cannot serve; the transitioning branch above filters the
+  // same way).
   const credentials = mapOauthCredentialsToLlmCredentials(
-    providerCredentials.map((cred) => ({
-      providerId: cred.providerId,
-      content: cred.credentials,
-    }))
+    providerCredentials
+      .filter(({ isHealthy }) => isHealthy)
+      .map((cred) => ({
+        providerId: cred.providerId,
+        content: cred.credentials,
+      }))
   );
 
   // Overlay semantics (Uday BYOK): platform-managed keys remain the

@@ -17,6 +17,7 @@ import { isModelId } from "@app/types/assistant/models/models";
 import { GPT_5_MINI_MODEL_CONFIG } from "@app/types/assistant/models/openai";
 import {
   BYOK_MODEL_PROVIDER_IDS,
+  isByokProviderId,
   isModelProviderId,
   MODEL_PROVIDER_IDS,
 } from "@app/types/assistant/models/providers";
@@ -60,8 +61,14 @@ export function getWhitelistedProviders(
 
   const providersHealth = auth.providersHealth();
 
+  // Overlay semantics: only healthy stored keys count as configured — an
+  // invalid key cannot serve, so it must not surface the provider (the
+  // platform floor may still do so when the deployment stages a key).
   const configuredProviders = new Set(
-    Object.keys(providersHealth ?? {}) as ModelProviderIdType[]
+    MODEL_PROVIDER_IDS.filter(
+      (providerId) =>
+        isByokProviderId(providerId) && providersHealth?.[providerId] === true
+    )
   );
 
   // noop never needs credentials.
