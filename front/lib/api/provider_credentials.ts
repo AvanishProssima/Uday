@@ -3,6 +3,7 @@ import config from "@app/lib/api/config";
 import { type Authenticator, getFeatureFlags } from "@app/lib/auth";
 import { isByokTransitioningPlan } from "@app/lib/plans/plan_codes";
 import { ProviderCredentialResource } from "@app/lib/resources/provider_credential_resource";
+import { MODEL_PROVIDER_IDS } from "@app/types/assistant/models/providers";
 import type {
   ByokModelProviderIdType,
   ModelProviderIdType,
