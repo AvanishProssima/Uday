@@ -196,9 +196,11 @@ export const POD_MANAGER_TOOLS_METADATA = [
   {
     name: LIST_MEMBERS_TOOL_NAME,
     description:
-      "List all people in the Pod, including members and editors. " +
-      "Each entry includes user ID, name, email, and role or status " +
-      "within the Pod.",
+      "List all people in the Pod with their role — every member and " +
+      "every editor of the Pod, including pending invitations. Each entry " +
+      "includes user ID, name, email, and role (member or editor) or " +
+      "status within the Pod. Read-only roster: to invite, add, remove, " +
+      "promote or demote a member or editor, use update_members instead.",
     schema: {
       limit: z
         .number()
