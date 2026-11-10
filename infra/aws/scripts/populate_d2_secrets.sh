@@ -282,6 +282,14 @@ REQUIRED_FRONT = [
     # (one operator file feeds both families via the gdrive dispatch below,
     # so the pair cannot diverge; WORKOS_CLIENT_ID precedent).
     "OAUTH_GOOGLE_DRIVE_CLIENT_ID",
+    # GitHub platform-actions App client ID (2026-11-05): personal/user OAuth
+    # start on front-api (GithubOAuthProvider.start) - without it the connect
+    # flow throws. Public value, PAIRED with the oauth family's
+    # platform-actions private key (ONE operator file:
+    # .env.aws-prod-github-actions.local feeds both payloads via the
+    # github_actions dispatch - OAUTH_GOOGLE_DRIVE_CLIENT_ID precedent). The
+    # workspace install flow needs only the slug (plain task-def env).
+    "OAUTH_GITHUB_APP_PLATFORM_ACTIONS_CLIENT_ID",
     # Browserless (2026-09-09, #182): the webbrowser tool's browser-based
     # browse provider (smart-scrape) - present => DEFAULT browse provider.
     # REQUIRED because the front task-def secrets blocks reference it
