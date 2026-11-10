@@ -275,4 +275,67 @@ describe("getPod with a caller-supplied udayPod", () => {
       expect(result.value.pod.sId).toBe(globalSpace.sId);
     }
   });
+
+  // Live failure class (2026-11-04, conversation 283): the model only sees
+  // the workspace NAME in its context and fabricates the workspace segment of
+  // the uri from it. The pod id is the trustworthy half — getPod must resolve
+  // it in the authenticated workspace instead of erroring on the mismatch.
+  it("self-heals a name-based workspace segment onto the workspace's pod", async () => {
+    const { auth, workspace, globalSpace } = await createPrivateApiMockRequest({
+      role: "admin",
+    });
+
+    const result = await getPod(auth, {
+      udayPod: {
+        uri: `pod://uday/w/${workspace.name}/pods/${globalSpace.sId}`,
+        mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD,
+      },
+    });
+
+    expect(result.isOk()).toBe(true);
+    if (result.isOk()) {
+      expect(result.value.pod.sId).toBe(globalSpace.sId);
+    }
+  });
+
+  it("self-heals when the pod sId is repeated in the workspace slot", async () => {
+    const { auth, globalSpace } = await createPrivateApiMockRequest({
+      role: "admin",
+    });
+
+    const result = await getPod(auth, {
+      udayPod: {
+        uri: `pod://uday/w/${globalSpace.sId}/pods/${globalSpace.sId}`,
+        mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD,
+      },
+    });
+
+    expect(result.isOk()).toBe(true);
+    if (result.isOk()) {
+      expect(result.value.pod.sId).toBe(globalSpace.sId);
+    }
+  });
+
+  it("returns an actionable error when the guessed pod does not resolve", async () => {
+    const { auth, workspace } = await createPrivateApiMockRequest({
+      role: "admin",
+    });
+
+    // A private project the caller cannot read — the guess resolves to
+    // nothing usable, so the error must teach the contract.
+    const unreadablePod = await SpaceFactory.project(workspace);
+
+    const result = await getPod(auth, {
+      udayPod: {
+        uri: `pod://uday/w/${workspace.name}/pods/${unreadablePod.sId}`,
+        mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD,
+      },
+    });
+
+    expect(result.isErr()).toBe(true);
+    if (result.isErr()) {
+      expect(result.error.message).toContain("Pod not found");
+      expect(result.error.message).toContain("list_pods");
+    }
+  });
 });

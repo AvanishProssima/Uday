@@ -25,8 +25,23 @@ export const AGENT_CONFIGURATION_URI_PATTERN =
   /^agent:\/\/uday\/w\/(\w+)\/agents\/([\w-]+)$/;
 
 // URI pattern for configuring the pod to use within an action.
+// Segments accept anything but slashes because models fabricate the segments
+// from the workspace NAME or the pod id (the sId is never in their context);
+// getPod then resolves the pod id in the authenticated workspace, which is
+// where the real access checks live.
 export const POD_CONFIGURATION_URI_PATTERN =
-  /^pod:\/\/uday\/w\/(\w+)\/pods\/(\w+)$/;
+  /^pod:\/\/uday\/w\/([^/]+)\/pods\/([^/]+)$/;
+
+// The single source of the model-facing pod uri contract: parameter
+// descriptions (pod_manager metadata) and schema rejections (the -32602 the
+// model sees) must stay in sync. The model cannot reliably construct this uri
+// — it never sees the workspace sId, and fabricated uris were the dominant
+// live failure of the pod tools (2026-11-04).
+export const POD_URI_HINT =
+  "Omit udayPod to target the conversation's Pod, or copy the uri verbatim " +
+  "from a list_pods or create_pod result " +
+  "(format pod://uday/w/<workspaceId>/pods/<podId>); never construct or " +
+  "guess the uri.";
 
 // The full, recursive schema for a JSON schema is not yet supported by MCP call
 // tool, and anyway its full validation is not needed. Therefore, we describe 2
@@ -155,7 +170,9 @@ export const ConfigurableToolInputSchemas = {
     mimeType: z.literal(INTERNAL_MIME_TYPES.TOOL_INPUT.SECRET),
   }),
   [INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD]: z.object({
-    uri: z.string().regex(POD_CONFIGURATION_URI_PATTERN),
+    uri: z
+      .string()
+      .regex(POD_CONFIGURATION_URI_PATTERN, `not a Pod URI - ${POD_URI_HINT}`),
     mimeType: z.literal(INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD),
   }),
   // All mime types do not necessarily have a fixed schema,

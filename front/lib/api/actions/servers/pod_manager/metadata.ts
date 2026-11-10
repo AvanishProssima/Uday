@@ -1,4 +1,7 @@
-import { ConfigurableToolInputSchemas } from "@app/lib/actions/mcp_internal_actions/input_schemas";
+import {
+  ConfigurableToolInputSchemas,
+  POD_URI_HINT,
+} from "@app/lib/actions/mcp_internal_actions/input_schemas";
 import type { ServerMetadata } from "@app/lib/actions/mcp_internal_actions/tool_definition";
 import {
   IncludeInputSchema,
@@ -39,9 +42,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to add the content node to, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to add the content node to. " + POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -68,7 +69,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
       ]
         .optional()
         .describe(
-          "Optional Pod to remove the content node from, will fallback to the conversation's Pod."
+          "Optional Pod to remove the content node from. " + POD_URI_HINT
         ),
     },
     stake: "low",
@@ -103,9 +104,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to edit, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to edit. " + POD_URI_HINT),
     },
     stake: "low",
     displayLabels: {
@@ -131,9 +130,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to update, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to update. " + POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -162,9 +159,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to update members for, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to update members for. " + POD_URI_HINT),
     },
     stake: "low",
     displayLabels: {
@@ -188,9 +183,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to get information from, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to get information from. " + POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -226,9 +219,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to list members of, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to list members of. " + POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -325,10 +316,11 @@ export const POD_MANAGER_TOOLS_METADATA = [
     schema: {
       timeFrame: IncludeInputSchema.shape.timeFrame,
       nodeIds: SearchWithNodesInputSchema.shape.nodeIds,
-      udayPod:
-        ConfigurableToolInputSchemas[
-          INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
-        ].optional(),
+      udayPod: ConfigurableToolInputSchemas[
+        INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
+      ]
+        .optional()
+        .describe(POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -369,9 +361,7 @@ export const POD_MANAGER_TOOLS_METADATA = [
         INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
       ]
         .optional()
-        .describe(
-          "Optional Pod to search, will fallback to the conversation's Pod."
-        ),
+        .describe("Optional Pod to search. " + POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -408,10 +398,11 @@ export const POD_MANAGER_TOOLS_METADATA = [
             "message is posted as a static result. Use this only to " +
             "deposit a finished artifact you have already fully produced."
         ),
-      udayPod:
-        ConfigurableToolInputSchemas[
-          INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
-        ].optional(),
+      udayPod: ConfigurableToolInputSchemas[
+        INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
+      ]
+        .optional()
+        .describe(POD_URI_HINT),
     },
     stake: "medium",
     displayLabels: {
@@ -466,10 +457,11 @@ export const POD_MANAGER_TOOLS_METADATA = [
         .describe(
           "If true, fetch each conversation with messages and return formatted transcript text. If false (default), return metadata only (no getLightConversation calls)."
         ),
-      udayPod:
-        ConfigurableToolInputSchemas[
-          INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
-        ].optional(),
+      udayPod: ConfigurableToolInputSchemas[
+        INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
+      ]
+        .optional()
+        .describe(POD_URI_HINT),
     },
     stake: "never_ask",
     displayLabels: {
@@ -502,7 +494,8 @@ export const POD_MANAGER_TOOLS_METADATA = [
       ]
         .optional()
         .describe(
-          "Target Pod when destination is 'pod'. Required when moving into a Pod."
+          "Target Pod when destination is 'pod'. Required when moving into a Pod. " +
+            POD_URI_HINT
         ),
     },
     stake: "never_ask",
@@ -548,10 +541,11 @@ export const POD_MANAGER_TOOLS_METADATA = [
             "message is posted as a static result. Use this only to " +
             "deposit a finished artifact you have already fully produced."
         ),
-      udayPod:
-        ConfigurableToolInputSchemas[
-          INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
-        ].optional(),
+      udayPod: ConfigurableToolInputSchemas[
+        INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD
+      ]
+        .optional()
+        .describe(POD_URI_HINT),
     },
     stake: "medium",
     displayLabels: {

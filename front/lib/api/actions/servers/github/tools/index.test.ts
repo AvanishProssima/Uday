@@ -146,4 +146,71 @@ describe("GitHub pull request tools", () => {
       });
     }
   });
+
+  // Live failure class (2026-11-04, conversation 283): the GitHub toolset was
+  // enabled but never OAuth-connected, so the MCP transport carried no
+  // credentials and every search executed anonymously — public results
+  // "worked" while user-scoped queries (user:@me, org:...) silently returned
+  // nothing. Tools must refuse instead of misleading the agent.
+  it("refuses to execute when the tool runs without a connection token", async () => {
+    const { authenticator } = await createResourceTest({ role: "admin" });
+
+    for (const toolName of ["search_advanced", "get_issue", "create_issue"]) {
+      const tool = createGithubTools(authenticator).find(
+        ({ name }) => name === toolName
+      );
+      if (!tool) {
+        throw new Error(`Tool not found: ${toolName}`);
+      }
+
+      const extra: Omit<ToolHandlerExtra, "runContext"> = {
+        auth: authenticator,
+        authInfo: undefined,
+        requestId: "github-unconnected-test",
+        sendNotification: async () => {},
+        sendRequest: async () => {
+          throw new Error("Unexpected MCP request");
+        },
+        signal: new AbortController().signal,
+      };
+
+      // @ts-expect-error These handlers do not read runContext.
+      const result = await tool.handler({ query: "user:@me" }, extra);
+
+      expect(result.isErr()).toBe(true);
+      if (result.isErr()) {
+        expect(result.error.message).toContain("not connected");
+        expect(result.error.message).toContain("Connect GitHub");
+      }
+    }
+
+    expect(graphqlMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses to execute when the connection token is empty", async () => {
+    const { authenticator } = await createResourceTest({ role: "admin" });
+    const tool = createGithubTools(authenticator).find(
+      ({ name }) => name === "search_advanced"
+    );
+    if (!tool) {
+      throw new Error(`Tool not found: search_advanced`);
+    }
+
+    const extra: Omit<ToolHandlerExtra, "runContext"> = {
+      auth: authenticator,
+      authInfo: { token: "", clientId: "github-client", scopes: [] },
+      requestId: "github-empty-token-test",
+      sendNotification: async () => {},
+      sendRequest: async () => {
+        throw new Error("Unexpected MCP request");
+      },
+      signal: new AbortController().signal,
+    };
+
+    // @ts-expect-error These handlers do not read runContext.
+    const result = await tool.handler({ query: "user:@me" }, extra);
+
+    expect(result.isErr()).toBe(true);
+    expect(graphqlMock).not.toHaveBeenCalled();
+  });
 });

@@ -1,8 +1,9 @@
 import { MCPError } from "@app/lib/actions/mcp_errors";
 import { getDataSourceURI } from "@app/lib/actions/mcp_internal_actions/input_configuration";
-import type {
-  DataSourcesToolConfigurationType,
-  UdayPodConfigurationType,
+import {
+  type DataSourcesToolConfigurationType,
+  POD_URI_HINT,
+  type UdayPodConfigurationType,
 } from "@app/lib/actions/mcp_internal_actions/input_schemas";
 import { parsePodConfigurationURI } from "@app/lib/actions/mcp_internal_actions/tools/utils";
 import {
@@ -21,14 +22,37 @@ import type { Authenticator } from "@app/lib/auth";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
 import { SpaceResource } from "@app/lib/resources/space_resource";
 import { UserResource } from "@app/lib/resources/user_resource";
+import logger from "@app/logger/logger";
 import { isPodConversation } from "@app/types/assistant/conversation";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
+import { truncate } from "@app/types/shared/utils/string_utils";
 import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 
 interface PodContext {
   pod: SpaceResource;
+}
+
+/**
+ * Fetches the pod by sId in the authenticated workspace, reporting unreadable
+ * pods as not-found: `SpaceResource.fetchById` filters by workspace only, not
+ * by the caller's space membership, so a caller passing an arbitrary pod id
+ * could otherwise read its members, conversations, documents and tasks.
+ */
+async function fetchReadablePod(
+  auth: Authenticator,
+  podId: string
+): Promise<Result<SpaceResource, MCPError>> {
+  const pod = await SpaceResource.fetchById(auth, podId);
+  if (!pod || !pod.canRead(auth)) {
+    return new Err(
+      new MCPError(`Pod not found: ${podId}. ${POD_URI_HINT}`, {
+        tracked: false,
+      })
+    );
+  }
+  return new Ok(pod);
 }
 
 export async function buildProjectRetrieveDataSources(
@@ -114,43 +138,34 @@ export async function getPod(
     const parseResult = parsePodConfigurationURI(udayPod.uri);
     if (parseResult.isErr()) {
       return new Err(
-        new MCPError(`Invalid Pod URI: ${parseResult.error.message}`, {
-          tracked: false,
-        })
+        new MCPError(`Invalid Pod URI. ${POD_URI_HINT}`, { tracked: false })
       );
     }
 
     const { workspaceId, podId } = parseResult.value;
 
-    // Validate that the workspace ID matches the authenticated workspace.
     if (workspaceId !== authWorkspaceId) {
-      return new Err(
-        new MCPError(
-          `Workspace mismatch: Pod belongs to workspace ${workspaceId} but authenticated workspace is ${authWorkspaceId}`,
-          { tracked: false }
-        )
+      // Models fabricate the workspace segment: they only ever see the
+      // workspace NAME (never its sId) and sometimes repeat the pod id in both
+      // slots. The pod id is the trustworthy half — resolve it in the
+      // authenticated workspace below; a wrong guess degrades into the
+      // actionable not-found error instead of a cross-workspace dead end.
+      logger.warn(
+        {
+          workspaceId: authWorkspaceId,
+          podId,
+          uriWorkspaceSegment: truncate(workspaceId, 200),
+        },
+        "udayPod.uri workspace segment mismatch: resolving pod in authenticated workspace"
       );
     }
 
-    // Fetch the space by podId.
-    const pod = await SpaceResource.fetchById(auth, podId);
-    if (!pod) {
-      return new Err(
-        new MCPError(`Pod not found: ${podId}`, { tracked: false })
-      );
+    const pod = await fetchReadablePod(auth, podId);
+    if (pod.isErr()) {
+      return pod;
     }
 
-    // `SpaceResource.fetchById` filters by workspace only, not by the caller's space
-    // membership, so a caller passing an arbitrary pod id could otherwise read its members,
-    // conversations, documents and tasks. Report unreadable pods as not-found so this cannot
-    // probe which pod sIds exist.
-    if (!pod.canRead(auth)) {
-      return new Err(
-        new MCPError(`Pod not found: ${podId}`, { tracked: false })
-      );
-    }
-
-    return new Ok({ pod });
+    return new Ok({ pod: pod.value });
   }
 
   // Otherwise, use the existing logic to get space from conversation context.
