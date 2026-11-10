@@ -3,7 +3,7 @@
  *
  * These arrays are intentionally hardcoded as plain strings so that files
  * needing only icon-name validation (e.g. zod schemas used by temporal workers)
- * can import them without pulling in `@dust-tt/sparkle`.
+ * can import them without pulling in `@uday-tt/sparkle`.
  *
  * When a new icon is added to `ActionIcons` or `InternalActionIcons` in sparkle
  * / resources_icons.tsx, it must also be added here. The type assertions in

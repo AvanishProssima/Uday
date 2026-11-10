@@ -123,11 +123,11 @@ export const ensureIsUser = () =>
     await next();
   });
 
-export const ensureIsDustSuperUser = () =>
+export const ensureIsUdaySuperUser = () =>
   createMiddleware<WorkspaceAwareCtx>(async (ctx, next) => {
     const auth = ctx.get("auth");
 
-    if (!auth.isDustSuperUser()) {
+    if (!auth.isUdaySuperUser()) {
       return apiError(ctx, {
         status_code: 403,
         api_error: {

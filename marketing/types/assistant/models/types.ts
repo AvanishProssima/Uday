@@ -14,6 +14,7 @@ export type ModelProviderIdType =
   | "fireworks"
   | "xai"
   | "bedrock"
+  | "z_ai"
   | "noop";
 
 export type EmbeddingProviderIdType = "openai" | "mistral" | "google_ai_studio";

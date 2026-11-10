@@ -1,6 +1,7 @@
 import type { ModelsTierName } from "@app/lib/api/assistant/token_pricing/tiers";
 import type { ModelTierExplainerTier } from "@app/lib/client/model_tiers_explainer";
 import { getModelTierExplainer } from "@app/lib/client/model_tiers_explainer";
+import { InformationCircleIcon } from "@heroicons/react/20/solid";
 import {
   Button,
   ChevronDown,
@@ -14,8 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
   Icon,
-} from "@dust-tt/sparkle";
-import { InformationCircleIcon } from "@heroicons/react/20/solid";
+} from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 const TIER_PRESENTATION: Record<ModelsTierName, { priceClassName: string }> = {

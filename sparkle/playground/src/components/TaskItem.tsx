@@ -1,4 +1,4 @@
-import { Checkbox, Tooltip, cn } from "@dust-tt/sparkle";
+import { Checkbox, Tooltip, cn } from "@uday-tt/sparkle";
 import { cva } from "class-variance-authority";
 import { useEffect, useRef, type ReactNode } from "react";
 

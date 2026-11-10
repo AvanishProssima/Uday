@@ -50,7 +50,7 @@ export function mountFloorScene(
 ): () => void {
   const { avatarPool, scenarios } = options;
   // Inject scene CSS once (scoped to host class).
-  const styleId = "dust-floor-scene-style";
+  const styleId = "uday-floor-scene-style";
   let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
   let injectedStyle = false;
   if (!styleEl) {
@@ -67,7 +67,7 @@ export function mountFloorScene(
   // absolute-positioned HTML (real CSS px) instead of inside a foreignObject
   // (where the SVG viewBox would scale them down ~0.5x).
   const overlayEl = document.createElement("div");
-  overlayEl.className = "dust-floor-cards";
+  overlayEl.className = "uday-floor-cards";
   host.appendChild(overlayEl);
 
   // Cleanup tracking

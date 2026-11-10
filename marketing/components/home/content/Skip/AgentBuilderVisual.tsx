@@ -1,4 +1,4 @@
-import { cn } from "@dust-tt/sparkle";
+import { cn } from "@uday-tt/sparkle";
 
 const AGENTS = [
   {

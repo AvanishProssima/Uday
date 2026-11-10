@@ -1,4 +1,4 @@
-import { Button } from "@dust-tt/sparkle";
+import { Button } from "@uday-tt/sparkle";
 import {
   AmericanExpressFlatIcon,
   DinersClubFlatIcon,

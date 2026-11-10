@@ -2,7 +2,7 @@ import { GovernanceSettingRowLayout } from "@app/components/pages/workspace/gove
 import { usePrivateConversationUrlsToggle } from "@app/hooks/usePrivateConversationUrlsToggle";
 import { useFeatureFlags } from "@app/lib/auth/AuthContext";
 import type { WorkspaceType } from "@app/types/user";
-import { ContextItem, Lock01, SliderToggle } from "@dust-tt/sparkle";
+import { ContextItem, Lock01, SliderToggle } from "@uday-tt/sparkle";
 
 const LABEL = "Private conversation URLs by default";
 const DESCRIPTION =

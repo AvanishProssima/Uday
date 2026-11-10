@@ -52,6 +52,7 @@ import type { RegionInfo } from "@app/types/region";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
 import { isString } from "@app/types/shared/utils/general";
 import type { LightWorkspaceType, WorkspaceType } from "@app/types/user";
+import { InformationCircleIcon } from "@heroicons/react/20/solid";
 import {
   Avatar,
   Button,
@@ -80,8 +81,7 @@ import {
   SheetTitle,
   Spinner,
   Trash01,
-} from "@dust-tt/sparkle";
-import { InformationCircleIcon } from "@heroicons/react/20/solid";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
@@ -391,7 +391,7 @@ function UpdateConnectionOAuthModal({
                 Please follow the instructions of the section{" "}
                 <b>"Setting up the Connection"</b> in our{" "}
                 <Hoverable
-                  href="https://docs.dust.tt/docs/slack-connection#setting-up-the-connection"
+                  href="https://uday.prossimatech.com/docs/slack-connection#setting-up-the-connection"
                   target="_blank"
                   variant="highlight"
                 >
@@ -1233,7 +1233,7 @@ export function ConnectorPermissionsModal({
             return null;
           case "discord_bot":
             return null;
-          case "dust_project":
+          case "uday_project":
             return null;
           default:
             assertNeverAndIgnore(c.type);

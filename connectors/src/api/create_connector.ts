@@ -19,8 +19,8 @@ import {
   WebCrawlerConfigurationTypeSchema,
   zodParsePayload,
 } from "@connectors/types";
-import type { Result } from "@dust-tt/client";
-import { assertNever, isConnectorProvider } from "@dust-tt/client";
+import type { Result } from "@uday-tt/client";
+import { assertNever, isConnectorProvider } from "@uday-tt/client";
 import type { Request, Response } from "express";
 import { z } from "zod";
 
@@ -177,7 +177,7 @@ const _createConnectorAPIHandler = async (
       case "microsoft_bot":
       case "salesforce":
       case "gong":
-      case "dust_project": {
+      case "uday_project": {
         connectorRes = await createConnector({
           connectorProvider: req.params.connector_provider,
           params: {

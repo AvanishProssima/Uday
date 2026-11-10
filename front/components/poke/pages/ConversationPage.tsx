@@ -21,6 +21,7 @@ import { isFileContentFragment } from "@app/types/content_fragment";
 import type { PokeAgentMessageType } from "@app/types/poke";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
 import type { LightWorkspaceType } from "@app/types/user";
+import { CodeBracketIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
 import {
   Button,
   Check,
@@ -45,8 +46,7 @@ import {
   Spinner,
   useCopyToClipboard,
   XClose,
-} from "@dust-tt/sparkle";
-import { CodeBracketIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
+} from "@uday-tt/sparkle";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 type ChipColor = NonNullable<ComponentProps<typeof Chip>["color"]>;
@@ -82,7 +82,7 @@ const COMPACTION_STATUS: Record<
 };
 
 function getLangfuseTraceUrl(langfuseUiBaseUrl: string, runId: string) {
-  return `${langfuseUiBaseUrl}/traces?filter=metadata%3BstringObject%3BdustTraceId%3B%3D%3B${encodeURIComponent(runId)}`;
+  return `${langfuseUiBaseUrl}/traces?filter=metadata%3BstringObject%3BudayTraceId%3B%3D%3B${encodeURIComponent(runId)}`;
 }
 
 function formatDurationMs(durationMs: number) {
@@ -576,8 +576,8 @@ interface UserMessageViewProps {
 }
 
 const UserMessageView = ({ message, useMarkdown }: UserMessageViewProps) => {
-  const hasDustSystemTag = message.content.includes("<dust_system>");
-  const [isExpanded, setIsExpanded] = useState(!hasDustSystemTag);
+  const hasUdaySystemTag = message.content.includes("<uday_system>");
+  const [isExpanded, setIsExpanded] = useState(!hasUdaySystemTag);
 
   return (
     <div className="flex flex-grow flex-col">
@@ -587,7 +587,7 @@ const UserMessageView = ({ message, useMarkdown }: UserMessageViewProps) => {
           name={message.user?.fullName ?? message.user?.username}
           type="user"
         >
-          {hasDustSystemTag && !isExpanded ? (
+          {hasUdaySystemTag && !isExpanded ? (
             <button
               onClick={() => setIsExpanded(true)}
               className="flex cursor-pointer items-center gap-1 text-sm italic text-muted-foreground hover:text-foreground"
@@ -597,7 +597,7 @@ const UserMessageView = ({ message, useMarkdown }: UserMessageViewProps) => {
             </button>
           ) : (
             <>
-              {hasDustSystemTag && (
+              {hasUdaySystemTag && (
                 <button
                   onClick={() => setIsExpanded(false)}
                   className="mb-2 flex cursor-pointer items-center gap-1 text-sm italic text-muted-foreground hover:text-foreground"

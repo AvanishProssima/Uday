@@ -13,6 +13,7 @@ import type { AgentsUsageType } from "@app/types/data_source";
 import { removeNulls } from "@app/types/shared/utils/general";
 import type { SpaceType } from "@app/types/space";
 import type { WorkspaceType } from "@app/types/user";
+import type { CellContext } from "@tanstack/react-table";
 import {
   Button,
   CloudArrowLeftRight,
@@ -28,8 +29,7 @@ import {
   Spinner,
   Terminal,
   Upload01,
-} from "@dust-tt/sparkle";
-import type { CellContext } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 import React from "react";
 
@@ -101,7 +101,7 @@ export const SpaceCategoriesList = ({
   const { user } = useAuth();
   const { hasFeature } = useFeatureFlags();
   const { hasPermission } = useWorkspacePermissions();
-  const canAdministrateApps = hasPermission("admin", "dust_app");
+  const canAdministrateApps = hasPermission("admin", "uday_app");
   const { setIsSearchDisabled } = React.useContext(SpaceSearchContext);
 
   const [assistantId, setAssistantId] = React.useState<string | null>(null);
@@ -177,7 +177,7 @@ export const SpaceCategoriesList = ({
             icon={Globe01}
             label="Scrape a website"
           />
-          {hasFeature("legacy_dust_apps") && (
+          {hasFeature("legacy_uday_apps") && (
             <DropdownMenuItem
               disabled={!canAdministrateApps || !canWriteInSpace}
               href={`/w/${owner.sId}/spaces/${space.sId}/categories/apps?modal=apps`}

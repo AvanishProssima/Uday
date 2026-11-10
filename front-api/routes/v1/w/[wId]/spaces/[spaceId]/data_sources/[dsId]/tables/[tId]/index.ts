@@ -5,12 +5,12 @@ import { DataSourceResource } from "@app/lib/resources/data_source_resource";
 import logger from "@app/logger/logger";
 import { CoreAPI } from "@app/types/core/core_api";
 import { assertNever } from "@app/types/shared/utils/assert_never";
-import type { GetTableResponseType } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import { ensureIsBuilder } from "@front-api/middlewares/ensure_role";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type { GetTableResponseType } from "@uday-tt/client";
 import { z } from "zod";
 
 import parents from "./parents";
@@ -157,8 +157,8 @@ app.get(
 
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const tableRes = await coreAPI.getTable({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       tableId: tId,
     });
     if (tableRes.isErr()) {

@@ -164,7 +164,7 @@ export function SheetCustom() {
               <Avatar
                 size="md"
                 name="Aria Doe"
-                visual="https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"
+                visual="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
               />
               <div className="flex flex-col gap-0">
                 <SheetTitle>@coucou</SheetTitle>
@@ -215,7 +215,7 @@ const QIG: React.FC = () => (
           </span>
         </Page.P>
         <Page.P>
-          Agents can be provided by Dust, by your company (Company agent), by s
+          Agents can be provided by Uday, by your company (Company agent), by s
           your coworkers (Shared agents).
         </Page.P>
       </Page.Vertical>
@@ -265,7 +265,7 @@ const QIG: React.FC = () => (
 
       <Page.P>
         To augment your agents with knowledge, you give them data.
-        <br /> Data can come in different ways in Dust.{" "}
+        <br /> Data can come in different ways in Uday.{" "}
         <span className="font-bold">Here are the three main ways:</span>
       </Page.P>
       <Page.Horizontal>
@@ -275,7 +275,7 @@ const QIG: React.FC = () => (
             <Page.H variant="h6">Connections</Page.H>
           </div>
           <Page.P>
-            Notion, Slack, Google Drive... Dust can connect to multiple
+            Notion, Slack, Google Drive... Uday can connect to multiple
             platforms and synchronize your data.
           </Page.P>
         </Page.Vertical>
@@ -285,7 +285,7 @@ const QIG: React.FC = () => (
               <Icon visual={Folder} /> <Page.H variant="h6">Folders</Page.H>
             </div>
           </Page.Horizontal>
-          <Page.P>Upload files (text, pdf, csv) directly in Dust.</Page.P>
+          <Page.P>Upload files (text, pdf, csv) directly in Uday.</Page.P>
         </Page.Vertical>
         <Page.Vertical sizing="grow">
           <Page.Horizontal>
@@ -294,7 +294,7 @@ const QIG: React.FC = () => (
             </div>
           </Page.Horizontal>
           <Page.P>
-            Any public website can be synced in Dust. Think FAQ, Wikipedia
+            Any public website can be synced in Uday. Think FAQ, Wikipedia
             pages, documentation...
           </Page.P>
         </Page.Vertical>
@@ -306,7 +306,7 @@ const QIG: React.FC = () => (
         Hello <br /> <span className="text-success-500">@mentions</span>
       </Page.H>
       <Page.P>
-        In Dust, you won't find just one AI agent, but multiple ones.
+        In Uday, you won't find just one AI agent, but multiple ones.
       </Page.P>
       <Page.P>
         You can call any agent at any time by typing “@” and the name of the
@@ -336,7 +336,7 @@ const QIG: React.FC = () => (
           </span>
         </Page.P>
         <Page.P>
-          Agents can be provided by Dust, by your company (Company agents), by
+          Agents can be provided by Uday, by your company (Company agents), by
           your coworkers (Shared agent).
         </Page.P>
       </Page.Vertical>
@@ -386,7 +386,7 @@ const QIG: React.FC = () => (
 
       <Page.P>
         To augment your agents with knowledge, you give them data.
-        <br /> Data can come in different ways in Dust.{" "}
+        <br /> Data can come in different ways in Uday.{" "}
         <span className="font-bold">Here are the three main ways:</span>
       </Page.P>
       <Page.Horizontal>
@@ -396,7 +396,7 @@ const QIG: React.FC = () => (
             <Page.H variant="h6">Connections</Page.H>
           </div>
           <Page.P>
-            Notion, Slack, Google Drive... Dust can connect to multiple
+            Notion, Slack, Google Drive... Uday can connect to multiple
             platforms and synchronize your data.
           </Page.P>
         </Page.Vertical>
@@ -406,7 +406,7 @@ const QIG: React.FC = () => (
               <Icon visual={Folder} /> <Page.H variant="h6">Folders</Page.H>
             </div>
           </Page.Horizontal>
-          <Page.P>Upload files (text, pdf, csv) directly in Dust.</Page.P>
+          <Page.P>Upload files (text, pdf, csv) directly in Uday.</Page.P>
         </Page.Vertical>
         <Page.Vertical sizing="grow">
           <Page.Horizontal>
@@ -415,7 +415,7 @@ const QIG: React.FC = () => (
             </div>
           </Page.Horizontal>
           <Page.P>
-            Any public website can be synced in Dust. Think FAQ, Wikipedia
+            Any public website can be synced in Uday. Think FAQ, Wikipedia
             pages, documentation...
           </Page.P>
         </Page.Vertical>

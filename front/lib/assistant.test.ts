@@ -333,6 +333,27 @@ describe("isModelAvailable", () => {
       })
     ).toBe(false);
   });
+
+  it("overlay: BYOK plans no longer hide non-BYOK-provider models", () => {
+    // Ticket #399: the byok-plans-hide-non-BYOK-providers gate is removed —
+    // platform-managed models stay available on BYOK plans (provider
+    // visibility is gated by whitelisting against configured-or-staged keys
+    // instead, covered in api/assistant/models.test.ts).
+    const model = createMockModel({
+      providerId: "fireworks",
+      largeModel: false,
+    });
+    const plan = { ...createMockPlan(PRO_PLAN_SEAT_29_CODE), isByok: true };
+
+    expect(
+      isModelAvailable(model, {
+        featureFlags: [],
+        plan,
+        regionalModelsOnly: owner.regionalModelsOnly,
+        region: TEST_REGION,
+      })
+    ).toBe(true);
+  });
 });
 
 describe("filterEnabledModels", () => {

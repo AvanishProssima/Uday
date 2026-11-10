@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { Fragment } from "react";
 import type { Control, FieldValues, Path } from "react-hook-form";
 

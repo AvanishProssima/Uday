@@ -8,7 +8,7 @@
 
 /* Sparkle's full CSS entry: tailwindcss, tokens, themes, plugins, base/
    components/utilities layers, and the sparkle/src source scan. */
-@import "@dust-tt/sparkle/styles/tailwind.css";
+@import "@uday-tt/sparkle/styles/tailwind.css";
 
 /* Marketing theme extras (border-darker token, animation/keyframe overrides). */
 @import "./theme-extras.css";

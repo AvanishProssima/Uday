@@ -27,7 +27,7 @@ import {
   Separator,
   TextArea,
   useCopyToClipboard,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 import { useController, useFormContext } from "react-hook-form";
 

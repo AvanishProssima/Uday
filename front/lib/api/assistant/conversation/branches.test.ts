@@ -120,7 +120,7 @@ describe("mergeConversationBranch", () => {
     );
 
     const conversation = await ConversationFactory.create(mergerAuth, {
-      agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+      agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
       messagesCreatedAt: [new Date()],
       spaceId: projectSpace.id,
     });
@@ -334,7 +334,7 @@ describe("mergeConversationBranch", () => {
       conversationId: conversation.id,
       workspaceId: workspace.id,
       status: "succeeded",
-      agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+      agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
       agentConfigurationVersion: 0,
       skipToolsValidation: true,
       completedAt: new Date(),
@@ -411,7 +411,7 @@ describe("mergeConversationBranch", () => {
     expect(mergedAgentMessages.length).toBe(1);
     expect(mergedAgentMessages[0].branchId ?? null).toBeNull();
     expect(mergedAgentMessages[0].agentMessage?.agentConfigurationId).toBe(
-      GLOBAL_AGENTS_SID.DUST
+      GLOBAL_AGENTS_SID.UDAY
     );
 
     const mergedStepContents = await AgentStepContentModel.findAll({
@@ -423,7 +423,7 @@ describe("mergeConversationBranch", () => {
     expect(mergedStepContents.length).toBe(1);
     expect(mergedStepContents[0].type).toBe("text_content");
     expect((mergedStepContents[0].value as any).value).toBe(
-      "> From :mention[Uday]{sId=dust}\n\nfirst\nfinal answer"
+      "> From :mention[Uday]{sId=uday}\n\nfirst\nfinal answer"
     );
 
     const updatedBranch = await ConversationBranchModel.findOne({

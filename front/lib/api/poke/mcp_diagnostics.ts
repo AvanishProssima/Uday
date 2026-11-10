@@ -25,7 +25,7 @@ import {
 } from "@app/lib/api/poke/mcp_diagnostics_types";
 import { Authenticator } from "@app/lib/auth";
 import { toGlobalResponse, untrustedFetch } from "@app/lib/egress/server";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import type { MCPServerConnectionConnectionType } from "@app/lib/resources/mcp_server_connection_resource";
 import { MCPServerConnectionResource } from "@app/lib/resources/mcp_server_connection_resource";
 import { MCPServerViewResource } from "@app/lib/resources/mcp_server_view_resource";
@@ -160,9 +160,9 @@ function serializeConnectError(error: unknown): Record<string, unknown> {
     };
   }
 
-  if (error instanceof DustError) {
+  if (error instanceof UdayError) {
     return {
-      layer: "dust",
+      layer: "uday",
       code: error.code,
       message: error.message,
     };
@@ -263,7 +263,7 @@ async function runConnectionInventoryCheck(
       check: "connection_inventory",
       status: "error",
       error: {
-        layer: "dust",
+        layer: "uday",
         code: connectionsRes.error.code,
         message: connectionsRes.error.message,
       },
@@ -442,7 +442,7 @@ async function probeOAuthDiscovery({
       scopes_supported: string[] | null;
       resource_metadata_authorization_servers: string[] | null;
     },
-    DustError<"internal_error">
+    UdayError<"internal_error">
   >
 > {
   const fetchFn = createMCPDiscoveryFetchFn(customHeaders);
@@ -479,7 +479,7 @@ async function probeOAuthDiscovery({
       "Failed to select OAuth protected resource URL"
     );
     return new Err(
-      new DustError(
+      new UdayError(
         "internal_error",
         `Failed to discover OAuth metadata for ${serverUrl}: ${error.message}`
       )
@@ -493,7 +493,7 @@ async function probeOAuthDiscovery({
     });
     if (!metadata) {
       return new Err(
-        new DustError("internal_error", "Failed to discover OAuth metadata")
+        new UdayError("internal_error", "Failed to discover OAuth metadata")
       );
     }
   } catch (e) {
@@ -502,7 +502,7 @@ async function probeOAuthDiscovery({
       "Failed to discover authorization server metadata"
     );
     return new Err(
-      new DustError("internal_error", "Failed to discover OAuth metadata")
+      new UdayError("internal_error", "Failed to discover OAuth metadata")
     );
   }
 
@@ -551,7 +551,7 @@ async function runOAuthDiscoveryCheck(
       status: "error",
       duration_ms: Date.now() - startedAt,
       error: {
-        layer: "dust",
+        layer: "uday",
         message: "Remote MCP server has no URL configured.",
       },
     };
@@ -569,7 +569,7 @@ async function runOAuthDiscoveryCheck(
       status: "error",
       duration_ms,
       error: {
-        layer: "dust",
+        layer: "uday",
         code: discoveryRes.error.code,
         message: discoveryRes.error.message,
       },
@@ -1001,13 +1001,13 @@ export async function runMCPDiagnostics(
             status: "error",
             connection_type: connType,
             error: {
-              layer: "dust",
+              layer: "uday",
               code: connectionRes.error.code,
               message: connectionRes.error.message,
               admin_reason:
                 connType === "workspace"
                   ? getMCPServerAdminAuthenticationReason(
-                      new DustError(
+                      new UdayError(
                         connectionRes.error.code === "connection_not_found"
                           ? "connection_not_found"
                           : "mcp_access_token_error",
@@ -1027,7 +1027,7 @@ export async function runMCPDiagnostics(
             status: "error",
             connection_type: connType,
             error: {
-              layer: "dust",
+              layer: "uday",
               message: "Connection row missing connectionId.",
             },
           });

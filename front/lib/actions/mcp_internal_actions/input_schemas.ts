@@ -1,8 +1,8 @@
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
-import type { InternalToolInputMimeType } from "@dust-tt/client";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import type { InternalToolInputMimeType } from "@uday-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import type { JSONSchema7 as JSONSchema } from "json-schema";
 import { ZodError, z } from "zod";
 import { zodToJsonSchema } from "zod-to-json-schema";
@@ -13,16 +13,16 @@ import { zodToJsonSchema } from "zod-to-json-schema";
  * or a viewId and a filter, representing the configuration directly.
  */
 export const DATA_SOURCE_CONFIGURATION_URI_PATTERN =
-  /^data_source_configuration:\/\/dust\/w\/(\w+)\/(?:data_source_configurations\/(\w+)|data_source_views\/(\w+)\/filter\/(.+))$/;
+  /^data_source_configuration:\/\/uday\/w\/(\w+)\/(?:data_source_configurations\/(\w+)|data_source_views\/(\w+)\/filter\/(.+))$/;
 
 export const TABLE_CONFIGURATION_URI_PATTERN =
-  /^table_configuration:\/\/dust\/w\/(\w+)\/(?:table_configurations\/(\w+)|data_source_views\/(\w+)\/tables\/(.+))$/;
+  /^table_configuration:\/\/uday\/w\/(\w+)\/(?:table_configurations\/(\w+)|data_source_views\/(\w+)\/tables\/(.+))$/;
 
 // URI pattern for configuring the agent to use within an action.
 export const AGENT_CONFIGURATION_URI_PATTERN =
   // We accept dashes in the last part, which is the agent sId,
   // because global agents have dashes in their sId.
-  /^agent:\/\/dust\/w\/(\w+)\/agents\/([\w-]+)$/;
+  /^agent:\/\/uday\/w\/(\w+)\/agents\/([\w-]+)$/;
 
 // URI pattern for configuring the pod to use within an action.
 // Segments accept anything but slashes because models fabricate the segments
@@ -30,7 +30,7 @@ export const AGENT_CONFIGURATION_URI_PATTERN =
 // getPod then resolves the pod id in the authenticated workspace, which is
 // where the real access checks live.
 export const POD_CONFIGURATION_URI_PATTERN =
-  /^pod:\/\/dust\/w\/([^/]+)\/pods\/([^/]+)$/;
+  /^pod:\/\/uday\/w\/([^/]+)\/pods\/([^/]+)$/;
 
 // The single source of the model-facing pod uri contract: parameter
 // descriptions (pod_manager metadata) and schema rejections (the -32602 the
@@ -38,9 +38,9 @@ export const POD_CONFIGURATION_URI_PATTERN =
 // — it never sees the workspace sId, and fabricated uris were the dominant
 // live failure of the pod tools (2026-11-04).
 export const POD_URI_HINT =
-  "Omit dustPod to target the conversation's Pod, or copy the uri verbatim " +
+  "Omit udayPod to target the conversation's Pod, or copy the uri verbatim " +
   "from a list_pods or create_pod result " +
-  "(format pod://dust/w/<workspaceId>/pods/<podId>); never construct or " +
+  "(format pod://uday/w/<workspaceId>/pods/<podId>); never construct or " +
   "guess the uri.";
 
 // The full, recursive schema for a JSON schema is not yet supported by MCP call
@@ -148,9 +148,9 @@ export const ConfigurableToolInputSchemas = {
     value: z.boolean(),
     mimeType: z.literal(INTERNAL_MIME_TYPES.TOOL_INPUT.BOOLEAN),
   }),
-  [INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_APP]: z.object({
+  [INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_APP]: z.object({
     appId: z.string(),
-    mimeType: z.literal(INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_APP),
+    mimeType: z.literal(INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_APP),
   }),
   [INTERNAL_MIME_TYPES.TOOL_INPUT.TIME_FRAME]: z
     .object({
@@ -169,11 +169,11 @@ export const ConfigurableToolInputSchemas = {
     secretName: z.string(),
     mimeType: z.literal(INTERNAL_MIME_TYPES.TOOL_INPUT.SECRET),
   }),
-  [INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD]: z.object({
+  [INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD]: z.object({
     uri: z
       .string()
       .regex(POD_CONFIGURATION_URI_PATTERN, `not a Pod URI - ${POD_URI_HINT}`),
-    mimeType: z.literal(INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD),
+    mimeType: z.literal(INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD),
   }),
   // All mime types do not necessarily have a fixed schema,
   // for instance the ENUM mime type is flexible and the exact content of the enum is dynamic.
@@ -215,12 +215,12 @@ export type TablesConfigurationToolType = z.infer<
   (typeof ConfigurableToolInputSchemas)[typeof INTERNAL_MIME_TYPES.TOOL_INPUT.TABLE]
 >;
 
-export type DustPodConfigurationType = z.infer<
-  (typeof ConfigurableToolInputSchemas)[typeof INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD]
+export type UdayPodConfigurationType = z.infer<
+  (typeof ConfigurableToolInputSchemas)[typeof INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD]
 >;
 
-export const DustPodConfigurationSchema =
-  ConfigurableToolInputSchemas[INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD];
+export const UdayPodConfigurationSchema =
+  ConfigurableToolInputSchemas[INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD];
 
 /**
  * Mapping between the mime types we used to identify a configurable resource

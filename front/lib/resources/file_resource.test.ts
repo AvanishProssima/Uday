@@ -57,7 +57,7 @@ describe("FileResource", () => {
 
       // Create conversation.
       const conversation = await ConversationFactory.create(auth, {
-        agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+        agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
         messagesCreatedAt: [new Date()],
       });
 
@@ -99,7 +99,7 @@ describe("FileResource", () => {
 
       // Create conversation.
       const conversation = await ConversationFactory.create(auth, {
-        agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+        agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
         messagesCreatedAt: [new Date()],
       });
 
@@ -167,7 +167,7 @@ describe("FileResource", () => {
       const conversation = await ConversationFactory.create(
         refreshedAdminAuth,
         {
-          agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+          agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
           requestedSpaceIds: [globalSpace.id, restrictedSpace.id], // Restricted space.
           messagesCreatedAt: [new Date()],
         }
@@ -1263,7 +1263,7 @@ describe("FileResource", () => {
       const { authenticator: auth } = await createResourceTest({});
 
       const conversation = await ConversationFactory.create(auth, {
-        agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+        agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
         messagesCreatedAt: [new Date()],
       });
 
@@ -1325,7 +1325,7 @@ describe("FileResource", () => {
       });
 
       const conversation = await ConversationFactory.create(auth, {
-        agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+        agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
         messagesCreatedAt: [new Date()],
       });
 
@@ -1369,7 +1369,7 @@ describe("FileResource", () => {
       });
 
       const conversation = await ConversationFactory.create(auth, {
-        agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+        agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
         messagesCreatedAt: [new Date()],
       });
 
@@ -1415,7 +1415,7 @@ describe("FileResource", () => {
       const { authenticator: auth } = await createResourceTest({});
 
       const conversation = await ConversationFactory.create(auth, {
-        agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+        agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
         messagesCreatedAt: [new Date()],
       });
 
@@ -1458,7 +1458,7 @@ describe("FileResource", () => {
       });
 
       const conversation = await ConversationFactory.create(auth, {
-        agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+        agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
         messagesCreatedAt: [new Date()],
       });
 
@@ -1493,7 +1493,7 @@ describe("FileResource", () => {
       });
 
       const conversation = await ConversationFactory.create(auth, {
-        agentConfigurationId: GLOBAL_AGENTS_SID.DUST,
+        agentConfigurationId: GLOBAL_AGENTS_SID.UDAY,
         messagesCreatedAt: [new Date()],
       });
 

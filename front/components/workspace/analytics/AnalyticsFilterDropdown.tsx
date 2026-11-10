@@ -14,7 +14,7 @@ import { useAgentConfigurations } from "@app/lib/swr/assistants";
 import { useSearchMembers } from "@app/lib/swr/memberships";
 import { useTags } from "@app/lib/swr/tags";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
-import type { DropdownMenuFilterOption } from "@dust-tt/sparkle";
+import type { DropdownMenuFilterOption } from "@uday-tt/sparkle";
 import {
   Button,
   DropdownMenu,
@@ -26,7 +26,7 @@ import {
   DropdownMenuTrigger,
   FilterFunnel01,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 const DIMENSION_FILTERS: DropdownMenuFilterOption<AnalyticsScopeDimension>[] = (

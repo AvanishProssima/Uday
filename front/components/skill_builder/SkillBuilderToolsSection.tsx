@@ -15,7 +15,7 @@ import {
   ReverseLeft,
   ShapesPlus,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React, { useCallback, useMemo, useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";

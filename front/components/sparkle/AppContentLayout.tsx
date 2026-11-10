@@ -15,7 +15,7 @@ import { PRODUCT_NAME } from "@app/lib/product";
 import { useIsMobile } from "@app/lib/swr/useIsMobile";
 import { FULL_SCREEN_HASH_PARAM } from "@app/types/conversation_side_panel";
 import { isAdmin } from "@app/types/user";
-import { cn } from "@dust-tt/sparkle";
+import { cn } from "@uday-tt/sparkle";
 import type React from "react";
 import { lazy, Suspense } from "react";
 

@@ -1,0 +1,113 @@
+/core/target
+*.sqlite
+.DS_Store
+.idea
+.air
+test.ts
+.env.local
+.env.agent.local
+qdrant_storage
+.*.swp
+.rgignore
+core-api-keys.json
+oauth-api-keys.json
+/extension/build/
+**/.claude/*
+!**/.claude/skills/
+**/.claude/skills/*
+!**/.claude/skills/uday-*/
+**/.claude/skills/uday-hive/
+**/.codex
+**/.yalc
+yalc.lock
+front/public/sitemap.xml
+front/public/robots.txt
+mprocs.log
+process-compose*.log
+**/tsconfig.tsbuildinfo
+**/.npm-cache
+AGENTS.local.md
+CLAUDE.local.md
+node_modules
+thoughts/*
+
+# uday-hive worktrees
+.hives/
+
+# Local env files (secrets — never commit)
+/.env
+/.env.bak
+/.env.infra
+
+# Local runtime logs & pid files
+.logs/
+*.pid
+
+# Direnv
+.direnv/
+.envrc
+.envrc.local
+
+# Storybook static build output
+**/storybook-static/
+
+# Local pptx test decks dropped at the repo root during pptx tooling work
+/*.pptx
+
+# Sandbox provider build scratch dirs
+/front/lib/api/sandbox/providers/sandbox-build-*/
+
+# Python bytecode (infra/aws/lambda sources; py_compile / local runs)
+__pycache__/
+*.pyc
+
+# ZCode session-internal artifacts (plans, transcripts) — not project code
+.zcode/
+
+# LLM session prompts used during plan review — not project artifacts
+Production Grade/GLM5.2-*-Prompt.md
+
+# B2 Bedrock availability gate — raw AWS evidence bundles (operator-run output)
+/.bedrock-gate-evidence/
+.env.aws-prod-rds.local
+.env.aws-prod-redis.local
+.env.aws-prod-opensearch.local
+.env.aws-prod-qdrant.local
+.env.aws-prod-d2.local
+.env.aws-prod-github.local
+.env.aws-prod-github-actions.local
+.env.aws-prod-gdrive.local
+
+# Terraform saved plans can embed sensitive values — never commit them
+# (PR #82 review: plan files are protect-and-delete artifacts)
+*.tfplan
+
+# ===== ↑ 以上同步自 .gitignore（「从 .gitignore 同步」只重写以上部分）=====
+.git/
+.hg/
+.svn/
+bower_components/
+jspm_packages/
+site-packages/
+venv/
+coverage/
+htmlcov/
+lcov-report/
+cmakefiles/
+cmake-build-*/
+bazel-*/
+pods/
+deriveddata/
+storybook-static/
+playwright-report/
+test-results/
+allure-results/
+allure-report/
+cdk.out/
+*.egg-info/
+*.dist-info/
+eggs/
+pip-wheel-metadata/
+wheels/
+# ----- ↑ 以上为 ZCode 默认排除规则（自定义规则请写在本行下方，不会被同步/恢复改动）-----
+# 自定义规则写在下方（本行提示可删除）

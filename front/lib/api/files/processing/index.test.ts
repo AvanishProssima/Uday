@@ -218,7 +218,7 @@ describe("conversation use case", () => {
     it("Slack thread attachment is supported", () => {
       expect(
         isUploadSupportedForContentType({
-          contentType: "text/vnd.dust.attachment.slack.thread",
+          contentType: "text/vnd.uday.attachment.slack.thread",
           useCase: "conversation",
         })
       ).toBe(true);
@@ -441,7 +441,7 @@ describe("other use cases", () => {
     it("section JSON is supported for tool_output", () => {
       expect(
         isUploadSupportedForContentType({
-          contentType: "application/vnd.dust.section.json",
+          contentType: "application/vnd.uday.section.json",
           useCase: "tool_output",
         })
       ).toBe(true);
@@ -653,7 +653,7 @@ describe("audio transcription processing (#181)", () => {
   });
 
   it("skips transcription when the managed ElevenLabs key is unconfigured", async () => {
-    // DUST_MANAGED_ELEVENLABS_API_KEY is unset in the test environment: the
+    // UDAY_MANAGED_ELEVENLABS_API_KEY is unset in the test environment: the
     // upload must succeed (original stored) without ever calling the
     // transcription service — in production the unconfigured provider failed
     // the whole upload (#181).

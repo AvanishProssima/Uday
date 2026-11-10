@@ -7,6 +7,8 @@ export const FIREWORKS_HOST = "fireworks" as const;
 export const XAI_HOST = "xai" as const;
 export const NOOP_HOST = "noop" as const;
 export const DEEPSEEK_HOST = "deepseek" as const;
+// Z.ai coding-plan direct API (OpenAI-compatible).
+export const ZAI_HOST = "z_ai" as const;
 // Self-hosted LiteLLM proxy sidecar that fronts Amazon Bedrock (and other
 // Bedrock-family providers) behind an OpenAI-compatible chat-completions API.
 // Bedrock is an alternate *host* for existing labs (Anthropic/Mistral/DeepSeek),
@@ -24,5 +26,6 @@ const HOSTS = [
   NOOP_HOST,
   DEEPSEEK_HOST,
   LITELLM_HOST,
+  ZAI_HOST,
 ] as const;
 export type Host = (typeof HOSTS)[number];

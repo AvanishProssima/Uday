@@ -1,12 +1,12 @@
 use clap::Parser;
-use dust::{
+use elasticsearch::{http::request::JsonBody, indices::IndicesExistsParts, BulkParts};
+use http::StatusCode;
+use serde_json::json;
+use uday::{
     data_sources::node::{Node, NodeType, ProviderVisibility},
     search_stores::search_store::ElasticsearchSearchStore,
     stores::{db::DbPool, postgres::PostgresStore, store::Store},
 };
-use elasticsearch::{http::request::JsonBody, indices::IndicesExistsParts, BulkParts};
-use http::StatusCode;
-use serde_json::json;
 
 #[derive(Parser, Debug)]
 #[command(author, version, about, long_about = None)]
@@ -118,7 +118,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let password =
         std::env::var("ELASTICSEARCH_PASSWORD").expect("ELASTICSEARCH_PASSWORD must be set");
 
-    let region = std::env::var("DUST_REGION").expect("DUST_REGION must be set");
+    let region = std::env::var("UDAY_REGION").expect("UDAY_REGION must be set");
 
     // create ES client
     let search_store = ElasticsearchSearchStore::new(&url, &username, &password).await?;

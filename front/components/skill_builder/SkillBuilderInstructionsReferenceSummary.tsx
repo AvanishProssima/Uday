@@ -7,7 +7,7 @@ import { getSkillIcon } from "@app/lib/skill";
 import { extractSkillReferenceTags } from "@app/lib/skills/format";
 import { extractToolTags } from "@app/lib/tools/format";
 import { assertNever } from "@app/types/shared/utils/assert_never";
-import { AttachmentChip, Chip, cn, File02 } from "@dust-tt/sparkle";
+import { AttachmentChip, Chip, cn, File02 } from "@uday-tt/sparkle";
 import type { Ref } from "react";
 import { useMemo } from "react";
 

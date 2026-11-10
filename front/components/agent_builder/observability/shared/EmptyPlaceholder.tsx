@@ -1,4 +1,4 @@
-import { Icon } from "@dust-tt/sparkle";
+import { Icon } from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 
 interface EmptyPlaceholderProps {

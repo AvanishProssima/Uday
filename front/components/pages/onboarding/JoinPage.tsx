@@ -11,7 +11,7 @@ import {
   LogIn01,
   Page,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect } from "react";
 
 export function JoinPage() {
@@ -133,7 +133,7 @@ export function JoinPage() {
           <p>
             By signing up, you accept Uday's{" "}
             <Hoverable
-              href="https://dust.tt/terms"
+              href="https://uday.prossimatech.com/terms"
               variant="highlight"
               target="_blank"
             >

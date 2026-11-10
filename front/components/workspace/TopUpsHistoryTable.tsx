@@ -2,13 +2,13 @@ import { formatCredits } from "@app/lib/client/credits";
 import { useAwuTopUpsHistory } from "@app/lib/swr/credits";
 import { formatTimestampToFriendlyDate } from "@app/lib/utils";
 import type { LightWorkspaceType } from "@app/types/user";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
   AlertCircle,
   ContentMessage,
   DataTable,
   Spinner,
-} from "@dust-tt/sparkle";
-import type { ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 interface TopUpsHistoryTableProps {

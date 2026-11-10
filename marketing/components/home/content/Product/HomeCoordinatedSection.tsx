@@ -24,7 +24,7 @@ export function HomeCoordinatedSection() {
               size="sm"
               className="max-w-[480px] leading-[1.6] text-muted-foreground"
             >
-              Any tool can pull from Slack or your CRM. Dust goes further – with
+              Any tool can pull from Slack or your CRM. Uday goes further – with
               a semantic layer that synthesizes your company's knowledge so
               agents don't just retrieve information – they understand it.
             </P>
@@ -38,7 +38,7 @@ export function HomeCoordinatedSection() {
           <div className="flex w-full max-w-[520px] items-center justify-center self-stretch rounded-3xl bg-blue-50 p-8">
             <Image
               src="/static/landing/home/coordinated-flow.png"
-              alt="Dust coordinating a Zendesk ticket through classification, CRM update, and reply"
+              alt="Uday coordinating a Zendesk ticket through classification, CRM update, and reply"
               width={880}
               height={840}
               className="m-auto h-auto w-full max-w-[420px] object-contain"

@@ -104,7 +104,7 @@ import {
   XClose,
   Zap,
   ZapOff,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   memo,
@@ -1399,7 +1399,7 @@ const ConversationListItem = memo(
         e.dataTransfer.setData("text/plain", conversation.sId);
         // Add a custom data type to identify conversation drags
         e.dataTransfer.setData(
-          "application/x-dust-conversation",
+          "application/x-uday-conversation",
           conversation.sId
         );
         // Store the full conversation object as JSON for the drop handler

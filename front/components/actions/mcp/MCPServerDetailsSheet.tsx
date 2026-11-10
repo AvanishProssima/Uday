@@ -28,7 +28,7 @@ import {
   TabsList,
   TabsTrigger,
   Trash01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useFormContext } from "react-hook-form";
 

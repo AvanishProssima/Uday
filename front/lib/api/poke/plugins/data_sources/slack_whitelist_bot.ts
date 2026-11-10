@@ -10,8 +10,8 @@ import { Err, Ok } from "@app/types/shared/result";
 function getMetabaseUrl(connectorId: string | null) {
   const isEU = regionsConfig.getCurrentRegion() === "europe-west1";
   return isEU
-    ? `https://eu.metabase.dust.tt/question/46-whitelisted-bots-given-connector?connectorId=${connectorId}`
-    : `https://metabase.dust.tt/question/637-whitelisted-bots-given-connector?connectorId=${connectorId}`;
+    ? `https://uday.prossimatech.com/question/46-whitelisted-bots-given-connector?connectorId=${connectorId}`
+    : `https://uday.prossimatech.com/question/637-whitelisted-bots-given-connector?connectorId=${connectorId}`;
 }
 
 export const slackIndexBotMessagesPlugin = createPlugin({

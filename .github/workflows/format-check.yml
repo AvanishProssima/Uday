@@ -77,19 +77,35 @@ jobs:
             exit 0
           fi
           echo "biome will check ${#candidates[@]} changed file(s)"
-          # Belt-and-braces: if every candidate happens to be ignored by
-          # biome.json (e.g. a package-lock.json-only diff), biome exits 1
-          # with "No files were processed" — treat that as a vacuous pass
-          # too; any OTHER failure is real and fails the PR.
-          if ! out=$(npx biome ci --error-on-warnings -- "${candidates[@]}" 2>&1); then
-            if grep -q "No files were processed" <<<"$out"; then
-              echo "format-check: all changed candidates ignored by biome config — vacuous pass"
-              exit 0
+          # Candidates are batched: a rename-scale PR puts thousands of paths
+          # on one argv and the single-invocation form dies before biome even
+          # reports (hit live 2026-10-25 with a 3,272-file diff — exit 1 with
+          # no diagnostics). 200/batch stays far under the OS arg limit.
+          # Belt-and-braces: if every candidate in a batch happens to be
+          # ignored by biome.json, biome exits 1 with "No files were
+          # processed" — treat that batch as a vacuous pass; any OTHER
+          # failure is real and fails the PR.
+          fail=0
+          total=0
+          for ((i = 0; i < ${#candidates[@]}; i += 200)); do
+            batch=("${candidates[@]:i:200}")
+            if ! out=$(npx biome ci --error-on-warnings -- "${batch[@]}" 2>&1); then
+              if grep -q "No files were processed" <<<"$out"; then
+                echo "format-check: batch $((i / 200 + 1)) fully ignored by biome config — vacuous pass"
+                continue
+              fi
+              printf '%s\n' "$out"
+              fail=1
+              continue
             fi
             printf '%s\n' "$out"
+            total=$((total + ${#batch[@]}))
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo "format-check: at least one batch failed"
             exit 1
           fi
-          printf '%s\n' "$out"
+          echo "format-check: ${total} file(s) checked across batches"
       - name: Format Check (full repo)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: npm run format:ci

@@ -16,7 +16,7 @@ import {
   Spinner,
   safeLazy,
   ValueCard,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 // Dynamic imports for chart components to exclude recharts from server bundle
 

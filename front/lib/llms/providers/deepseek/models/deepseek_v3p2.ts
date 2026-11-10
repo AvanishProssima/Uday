@@ -1,6 +1,6 @@
 import { FIREWORKS_DEEPSEEK_V3P2_MODEL_CONFIG } from "@app/types/assistant/models/fireworks";
 
-// Dust-side config mixin for DeepSeek V3.2 served via the LiteLLM proxy
+// Uday-side config mixin for DeepSeek V3.2 served via the LiteLLM proxy
 // (Bedrock). There is no standalone Bedrock `ModelConfigurationType` for V3.2:
 // the model surfaces in the dropdown via the Fireworks host config
 // (FIREWORKS_DEEPSEEK_V3P2_MODEL_CONFIG), and this LiteLLM endpoint is an
@@ -12,12 +12,12 @@ import { FIREWORKS_DEEPSEEK_V3P2_MODEL_CONFIG } from "@app/types/assistant/model
 // endpoint is selected, so telemetry/billing attributes V3.2 traffic to
 // Fireworks regardless of host. Acceptable for v1; revisit if Bedrock attribution
 // is needed.
-export function WithDustDeepSeekV3P2Config<
+export function WithUdayDeepSeekV3P2Config<
   TBase extends abstract new (
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class DustDeepSeekV3P2 extends Base {
+  abstract class UdayDeepSeekV3P2 extends Base {
     static readonly displayName = "DeepSeek V3.2 (Bedrock)";
     static readonly description =
       "DeepSeek's V3.2 model served via Amazon Bedrock through the LiteLLM proxy.";
@@ -26,5 +26,5 @@ export function WithDustDeepSeekV3P2Config<
     static readonly modelConfig = FIREWORKS_DEEPSEEK_V3P2_MODEL_CONFIG;
   }
 
-  return DustDeepSeekV3P2;
+  return UdayDeepSeekV3P2;
 }

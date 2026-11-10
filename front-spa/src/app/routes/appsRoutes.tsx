@@ -1,49 +1,49 @@
-import { DustAppRouterLayout } from "@spa/app/layouts/DustAppRouterLayout";
 import { RequireFeatureFlagLayout } from "@spa/app/layouts/RequireFeatureFlagLayout";
+import { UdayAppRouterLayout } from "@spa/app/layouts/UdayAppRouterLayout";
 import { withSuspense } from "@spa/app/routes/withSuspense";
 import type { RouteObject } from "react-router-dom";
 
 const AppSettingsPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/apps/AppSettingsPage"),
+  () => import("@uday-tt/front/components/pages/spaces/apps/AppSettingsPage"),
   "AppSettingsPage"
 );
 const AppSpecificationPage = withSuspense(
   () =>
-    import("@dust-tt/front/components/pages/spaces/apps/AppSpecificationPage"),
+    import("@uday-tt/front/components/pages/spaces/apps/AppSpecificationPage"),
   "AppSpecificationPage"
 );
 const AppViewPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/apps/AppViewPage"),
+  () => import("@uday-tt/front/components/pages/spaces/apps/AppViewPage"),
   "AppViewPage"
 );
 const DatasetPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/apps/DatasetPage"),
+  () => import("@uday-tt/front/components/pages/spaces/apps/DatasetPage"),
   "DatasetPage"
 );
 const DatasetsPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/apps/DatasetsPage"),
+  () => import("@uday-tt/front/components/pages/spaces/apps/DatasetsPage"),
   "DatasetsPage"
 );
 const NewDatasetPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/apps/NewDatasetPage"),
+  () => import("@uday-tt/front/components/pages/spaces/apps/NewDatasetPage"),
   "NewDatasetPage"
 );
 const RunPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/apps/RunPage"),
+  () => import("@uday-tt/front/components/pages/spaces/apps/RunPage"),
   "RunPage"
 );
 const RunsPage = withSuspense(
-  () => import("@dust-tt/front/components/pages/spaces/apps/RunsPage"),
+  () => import("@uday-tt/front/components/pages/spaces/apps/RunsPage"),
   "RunsPage"
 );
 
 export const appsRoutes: RouteObject[] = [
   {
-    element: <RequireFeatureFlagLayout flag="legacy_dust_apps" />,
+    element: <RequireFeatureFlagLayout flag="legacy_uday_apps" />,
     children: [
       {
         path: "spaces/:spaceId/apps/:aId",
-        element: <DustAppRouterLayout />,
+        element: <UdayAppRouterLayout />,
         children: [
           { index: true, element: <AppViewPage /> },
           { path: "settings", element: <AppSettingsPage /> },

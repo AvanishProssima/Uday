@@ -55,7 +55,7 @@ vi.mock("@app/lib/api/regions/config", () => ({
 }));
 
 vi.mock("@app/lib/api/sandbox/egress_secrets", () => ({
-  EGRESS_SECRETS_PATH: "/run/dust/egress-secrets.json",
+  EGRESS_SECRETS_PATH: "/run/uday/egress-secrets.json",
   writeEgressSecretsFile: mockWriteEgressSecretsFile,
 }));
 
@@ -172,8 +172,8 @@ describe("sandbox egress helpers", () => {
     });
     const payload = jwt.verify(token, "egress-secret", {
       algorithms: ["HS256"],
-      audience: "dust-egress-proxy",
-      issuer: "dust-front",
+      audience: "uday-egress-proxy",
+      issuer: "uday-front",
     }) as jwt.JwtPayload;
 
     expect(payload.sbId).toBe("provider-sandbox-id");
@@ -237,9 +237,12 @@ describe("sandbox egress helpers", () => {
     const result = await setup(sandbox);
 
     expect(result).toEqual(new Ok(undefined));
-    expect(mockLookup).toHaveBeenCalledWith("eu.sandbox-egress.dust.tt", {
-      family: 4,
-    });
+    expect(mockLookup).toHaveBeenCalledWith(
+      "eu.sandbox-egress.prossimatech.com",
+      {
+        family: 4,
+      }
+    );
     // Token now lands via a single root `install -m600 /dev/stdin` (was a
     // writeFile + chmod), with the JWT passed through stdin, never argv.
     expect(sandbox.execRoot).toHaveBeenNthCalledWith(
@@ -252,7 +255,7 @@ describe("sandbox egress helpers", () => {
     expect(tokenCall).toContain(
       "/usr/bin/install -o root -g root -m 600 /dev/stdin"
     );
-    expect(tokenCall).toContain("/etc/dust/egress-token");
+    expect(tokenCall).toContain("/etc/uday/egress-token");
     expect(mockWriteEgressSecretsFile).toHaveBeenCalledWith(auth, sandbox);
     expect(mockWriteSandboxEnvManifestFile).toHaveBeenCalledWith(
       auth,
@@ -261,8 +264,10 @@ describe("sandbox egress helpers", () => {
     );
     const spawnCall = getRootCommandCall(sandbox.execRoot, 1);
     expect(spawnCall).toContain("--proxy-addr 203.0.113.10:4443");
-    expect(spawnCall).toContain("--proxy-tls-name eu.sandbox-egress.dust.tt");
-    expect(spawnCall).toContain("--secrets-file /run/dust/egress-secrets.json");
+    expect(spawnCall).toContain(
+      "--proxy-tls-name eu.sandbox-egress.prossimatech.com"
+    );
+    expect(spawnCall).toContain("--secrets-file /run/uday/egress-secrets.json");
     // The dsbx spawn must strip every trust env var that buildSandboxEnvVars
     // exports on the agent process. Pinning the strip list to the canonical
     // SANDBOX_TRUST_ENV_VARS keys here catches drift between the two sites.
@@ -272,7 +277,7 @@ describe("sandbox egress helpers", () => {
       expect(spawnCall).toContain(`-u ${key}`);
     }
     expect(getRootCommandCall(sandbox.execRoot, 4)).toContain(
-      "/run/dust/egress-ca.pem"
+      "/run/uday/egress-ca.pem"
     );
     const healthCall = getRootCommandCall(sandbox.execRoot, 2);
     expect(healthCall).toContain("/opt/bin/dsbx healthcheck");
@@ -288,16 +293,16 @@ describe("sandbox egress helpers", () => {
       { timeoutMs: 1_000 }
     );
     const installCall = getRootCommandCall(sandbox.execRoot, 4);
-    expect(installCall).toContain("/usr/local/bin/dust-install-trust-bundle");
-    expect(installCall).toContain("/etc/dust/.ca-bundle.merged");
+    expect(installCall).toContain("/usr/local/bin/uday-install-trust-bundle");
+    expect(installCall).toContain("/etc/uday/.ca-bundle.merged");
     expect(
-      installCall.indexOf("/usr/local/bin/dust-install-trust-bundle")
-    ).toBeLessThan(installCall.indexOf("/etc/dust/.ca-bundle.merged"));
+      installCall.indexOf("/usr/local/bin/uday-install-trust-bundle")
+    ).toBeLessThan(installCall.indexOf("/etc/uday/.ca-bundle.merged"));
     // Pre-0.8.8 sandbox fallback: when the helper script is missing, the
     // exec must inline the system-store + merged-bundle install so old
     // sandboxes don't fail on wake. Remove with the fallback in egress.ts.
     expect(installCall).toContain(
-      "if [ -x '/usr/local/bin/dust-install-trust-bundle' ]"
+      "if [ -x '/usr/local/bin/uday-install-trust-bundle' ]"
     );
     expect(installCall).toContain(
       "/usr/bin/install -d -o root -g root -m 755 '/usr/local/share/ca-certificates'"
@@ -309,13 +314,13 @@ describe("sandbox egress helpers", () => {
       "/usr/bin/find '/usr/local/share/ca-certificates' -mindepth 1 -maxdepth 1 -exec /bin/rm -rf"
     );
     expect(installCall).toContain(
-      "/bin/rm -f '/usr/local/share/ca-certificates/dust-egress.crt'"
+      "/bin/rm -f '/usr/local/share/ca-certificates/uday-egress.crt'"
     );
     expect(installCall).toContain(
-      "/usr/bin/openssl x509 -in '/run/dust/egress-ca.pem' -out \"$_ca_tmp\" -outform PEM"
+      "/usr/bin/openssl x509 -in '/run/uday/egress-ca.pem' -out \"$_ca_tmp\" -outform PEM"
     );
     expect(installCall).toContain(
-      "/usr/bin/install -o root -g root -m 644 \"$_ca_tmp\" '/usr/local/share/ca-certificates/dust-egress.crt'"
+      "/usr/bin/install -o root -g root -m 644 \"$_ca_tmp\" '/usr/local/share/ca-certificates/uday-egress.crt'"
     );
     expect(installCall).toContain('/bin/cat "$_ca_tmp"');
     expect(installCall).toContain("update-ca-certificates");
@@ -390,7 +395,7 @@ describe("sandbox egress helpers", () => {
       timeoutMs: 2_000,
     });
     expect(getRootCommandCall(sandbox.execRoot, 0)).toContain(
-      "dust-egress-denied.log"
+      "uday-egress-denied.log"
     );
   });
 
@@ -410,7 +415,7 @@ describe("sandbox egress helpers", () => {
       `if [ "$_total" -lt "$_off" ] || [ "$_size" -lt "$_size_off" ]; then _off=0; fi;`
     );
     expect(command).toContain(
-      `echo "$_total $_size" > '/tmp/.dust-egress-deny-offset'`
+      `echo "$_total $_size" > '/tmp/.uday-egress-deny-offset'`
     );
   });
 
@@ -577,8 +582,8 @@ describe("sandbox egress helpers", () => {
     expect(result).toEqual(new Ok(undefined));
     expect(sandbox.execRoot).toHaveBeenCalledTimes(2);
     const installCall = getRootCommandCall(sandbox.execRoot, 1);
-    expect(installCall).toContain("/usr/local/bin/dust-install-trust-bundle");
-    expect(installCall).toContain("/etc/dust/.ca-bundle.merged");
+    expect(installCall).toContain("/usr/local/bin/uday-install-trust-bundle");
+    expect(installCall).toContain("/etc/uday/.ca-bundle.merged");
     expect(installCall).not.toContain("pkill");
     expect(installCall).not.toContain("/opt/bin/dsbx forward");
     expect(mockLoggerWarn).toHaveBeenCalledWith(
@@ -761,8 +766,8 @@ describe("sandbox egress helpers", () => {
       const sandbox = {
         execRoot: vi.fn(async (_auth: unknown, command: RootCommand) => {
           const rewritten = renderRootCommand(command)
-            .replace(/'\/tmp\/dust-egress-denied\.log'/g, `'${logPath}'`)
-            .replace(/'\/tmp\/\.dust-egress-deny-offset'/g, `'${offsetPath}'`);
+            .replace(/'\/tmp\/uday-egress-denied\.log'/g, `'${logPath}'`)
+            .replace(/'\/tmp\/\.uday-egress-deny-offset'/g, `'${offsetPath}'`);
           const result = spawnSync("sh", ["-c", rewritten], {
             encoding: "utf8",
           });
@@ -880,11 +885,11 @@ describe("sandbox egress helpers", () => {
       expect(sandbox.execRoot).toHaveBeenCalledTimes(1);
       const command = getRootCommandCall(sandbox.execRoot, 0);
       expect(command).toContain(
-        "/usr/bin/systemctl disable --now dust-egress-resolver.service dust-egress-nftables.service"
+        "/usr/bin/systemctl disable --now uday-egress-resolver.service uday-egress-nftables.service"
       );
-      expect(command).toContain("/usr/sbin/nft delete table ip dust-egress");
-      expect(command).toContain("/usr/sbin/nft delete table ip6 dust-egress");
-      expect(command).toContain("/usr/local/bin/dust-gcs-token-firewall.sh");
+      expect(command).toContain("/usr/sbin/nft delete table ip uday-egress");
+      expect(command).toContain("/usr/sbin/nft delete table ip6 uday-egress");
+      expect(command).toContain("/usr/local/bin/uday-gcs-token-firewall.sh");
       expect(command).not.toContain("tcp dport 9876 drop");
       expect(sandbox.execRoot).toHaveBeenCalledWith(auth, expect.any(Object));
     });

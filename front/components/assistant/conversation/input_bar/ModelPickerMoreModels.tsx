@@ -31,7 +31,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   Icon,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { Fragment } from "react";
 
 interface ModelPickerMoreModelsProps {

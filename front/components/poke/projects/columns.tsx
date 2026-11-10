@@ -2,8 +2,8 @@ import { PokeColumnSortableHeader } from "@app/components/poke/PokeColumnSortabl
 import type { PokeProjectType } from "@app/lib/api/poke/projects";
 import { formatTimestampToFriendlyDate } from "@app/lib/utils";
 import type { WorkspaceType } from "@app/types/user";
-import { LinkWrapper } from "@dust-tt/sparkle";
 import type { ColumnDef } from "@tanstack/react-table";
+import { LinkWrapper } from "@uday-tt/sparkle";
 
 export function makeColumnsForProjects(
   owner: WorkspaceType

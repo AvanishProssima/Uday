@@ -6,7 +6,7 @@ import {
   useSkillSuggestions,
 } from "@app/hooks/useSkillSuggestions";
 import type { SkillSuggestionType } from "@app/types/suggestions/skill_suggestion";
-import { Lightbulb04, ScrollArea, Spinner } from "@dust-tt/sparkle";
+import { Lightbulb04, ScrollArea, Spinner } from "@uday-tt/sparkle";
 import { useCallback } from "react";
 import { useFormContext } from "react-hook-form";
 

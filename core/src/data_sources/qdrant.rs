@@ -26,7 +26,7 @@ pub enum QdrantCluster {
     Cluster0,
 }
 
-// See: https://www.notion.so/dust-tt/Design-Doc-Qdrant-re-arch-d0ebdd6ae8244ff593cdf10f08988c27
+// See: https://www.notion.so/uday-tt/Design-Doc-Qdrant-re-arch-d0ebdd6ae8244ff593cdf10f08988c27
 pub const SHARD_KEY_COUNT: u64 = 24;
 
 static QDRANT_CLUSTER_VARIANTS: &[QdrantCluster] = &[QdrantCluster::Cluster0];
@@ -71,7 +71,7 @@ pub fn vectors_output_to_vectors(vectors: qdrant::VectorsOutput) -> Result<qdran
 
 #[derive(Clone)]
 pub struct QdrantClients {
-    clients: Arc<Mutex<HashMap<QdrantCluster, DustQdrantClient>>>,
+    clients: Arc<Mutex<HashMap<QdrantCluster, UdayQdrantClient>>>,
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Clone, Debug)]
@@ -113,7 +113,7 @@ impl QdrantClients {
                 let client = Self::qdrant_client(*cluster).await?;
                 Ok::<_, anyhow::Error>((
                     *cluster,
-                    DustQdrantClient {
+                    UdayQdrantClient {
                         client: Arc::new(client),
                         cluster: *cluster,
                         use_sharding,
@@ -130,7 +130,7 @@ impl QdrantClients {
         })
     }
 
-    pub fn client(&self, cluster: QdrantCluster) -> DustQdrantClient {
+    pub fn client(&self, cluster: QdrantCluster) -> UdayQdrantClient {
         let clients = self.clients.lock();
         match clients.get(&cluster) {
             Some(client) => client.clone(),
@@ -173,13 +173,13 @@ pub async fn qdrant_ready(
 }
 
 #[derive(Clone)]
-pub struct DustQdrantClient {
+pub struct UdayQdrantClient {
     client: Arc<Qdrant>,
     pub cluster: QdrantCluster,
     use_sharding: bool,
 }
 
-impl DustQdrantClient {
+impl UdayQdrantClient {
     pub fn collection_prefix(&self) -> String {
         return String::from("c");
     }
@@ -451,7 +451,7 @@ mod tests {
                 let mut hasher = blake3::Hasher::new();
                 hasher.update(format!("{}", i).as_bytes());
                 let internal_id = format!("{}", hasher.finalize().to_hex());
-                DustQdrantClient::shard_key_id_from_internal_id(&internal_id).unwrap()
+                UdayQdrantClient::shard_key_id_from_internal_id(&internal_id).unwrap()
             })
             .collect::<Vec<_>>();
         for i in 0..SHARD_KEY_COUNT {

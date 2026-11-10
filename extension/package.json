@@ -1,5 +1,5 @@
 {
-  "name": "@dust-tt/extension",
+  "name": "@uday-tt/extension",
   "version": "0.1.13",
   "description": "Uday Chrome Extension",
   "scripts": {
@@ -18,7 +18,7 @@
   "engines": {
     "node": ">=24.16.0"
   },
-  "author": "@dust-tt",
+  "author": "@uday-tt",
   "license": "ISC",
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.0",
@@ -55,7 +55,7 @@
   "dependencies": {
     "@datadog/browser-logs": "^6.13.0",
     "@mixmark-io/domino": "^2.2.0",
-    "@dust-tt/sparkle": "^0.7.7",
+    "@uday-tt/sparkle": "^0.7.7",
     "@frontapp/plugin-sdk": "^1.8.1",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@tailwindcss/forms": "^0.5.9",

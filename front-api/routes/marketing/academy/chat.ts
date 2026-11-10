@@ -227,9 +227,9 @@ app.post("/", async (ctx) => {
     userName,
   } = bodyValidation.data;
 
-  const anthropicApiKey = config.getDustManagedAnthropicApiKey();
+  const anthropicApiKey = config.getUdayManagedAnthropicApiKey();
   if (!anthropicApiKey) {
-    logger.error("DUST_MANAGED_ANTHROPIC_API_KEY is not configured");
+    logger.error("UDAY_MANAGED_ANTHROPIC_API_KEY is not configured");
     return apiError(ctx, {
       status_code: 500,
       api_error: {

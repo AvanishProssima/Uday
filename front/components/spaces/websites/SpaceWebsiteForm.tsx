@@ -24,7 +24,7 @@ import {
   RadioGroup,
   RadioGroupItem,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback } from "react";
 
 type SpaceWebsiteFormProps = {

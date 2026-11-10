@@ -153,7 +153,7 @@ export class ProcessMetronomeWebhookError extends Error {
 }
 
 /**
- * Stamp `DUST_CONTRACT_CREDIT_TYPE` on an AWU contract_credit so pool balance
+ * Stamp `UDAY_CONTRACT_CREDIT_TYPE` on an AWU contract_credit so pool balance
  * alerts and queries count it. Idempotent — bails if already stamped. Only AWU
  * credits are stamped; others belong to different pools and are left alone
  * (mirrors `stampCommitCreditType`).
@@ -210,12 +210,12 @@ async function stampContractCreditType({
   }
   logger.info(
     { workspaceId, creditId: credit.id, value, eventType },
-    `[Metronome Webhook] ${eventType}: stamped DUST_CONTRACT_CREDIT_TYPE`
+    `[Metronome Webhook] ${eventType}: stamped UDAY_CONTRACT_CREDIT_TYPE`
   );
   return new Ok(undefined);
 }
 
-// Stamp `DUST_CONTRACT_CREDIT_TYPE=pool` on an AWU commit so the pool balance
+// Stamp `UDAY_CONTRACT_CREDIT_TYPE=pool` on an AWU commit so the pool balance
 // alert's Commit filter counts it alongside pool credits. The key is shared with
 // contract credits — Metronome requires every entity in an alert's
 // custom_field_filters to use the same key/value. Idempotent — bails if already
@@ -260,7 +260,7 @@ async function stampCommitCreditType({
   }
   logger.info(
     { workspaceId, commitId: commit.id, eventType },
-    `[Metronome Webhook] ${eventType}: stamped DUST_CONTRACT_CREDIT_TYPE=pool on commit`
+    `[Metronome Webhook] ${eventType}: stamped UDAY_CONTRACT_CREDIT_TYPE=pool on commit`
   );
   return new Ok(undefined);
 }
@@ -1174,7 +1174,7 @@ export async function processMetronomeWebhook({
     }
 
     // Per-user free-seat credit balance. These alerts are scoped (via the
-    // `DUST_PER_USER_CREDIT_USER` custom field) to a single free user's credit,
+    // `UDAY_PER_USER_CREDIT_USER` custom field) to a single free user's credit,
     // so they drive that user's seat↔capped transitions — the seat-balance
     // alert can't, because the free credit isn't a seat balance. The event
     // carries no `credit_id` for a custom-field-filtered alert, so the user is

@@ -1,7 +1,7 @@
-import { AdminLayout } from "@dust-tt/front/components/layouts/AdminLayout";
-import Custom404 from "@dust-tt/front/components/pages/Custom404";
-import { useAuth } from "@dust-tt/front/lib/auth/AuthContext";
-import { isAdmin, isManager, type RoleType } from "@dust-tt/front/types/user";
+import { AdminLayout } from "@uday-tt/front/components/layouts/AdminLayout";
+import Custom404 from "@uday-tt/front/components/pages/Custom404";
+import { useAuth } from "@uday-tt/front/lib/auth/AuthContext";
+import { isAdmin, isManager, type RoleType } from "@uday-tt/front/types/user";
 import { Outlet } from "react-router-dom";
 
 interface RequireRoleProps {

@@ -28,7 +28,7 @@ export default meta;
 export const SeparatorExample = () => (
   <div>
     <div className="space-y-1">
-      <h4 className="text-sm font-medium leading-none">Dust Separator</h4>
+      <h4 className="text-sm font-medium leading-none">Uday Separator</h4>
       <p className="text-sm text-muted-foreground">
         Lorem Ipsum is simply dummy text of the printing and typesetting
         industry.
@@ -36,7 +36,7 @@ export const SeparatorExample = () => (
     </div>
     <Separator className="my-4" />
     <div className="flex h-5 items-center space-x-4 text-sm">
-      <div>Dust</div>
+      <div>Uday</div>
       <Separator orientation="vertical" />
       <div>Separator</div>
       <Separator orientation="vertical" />

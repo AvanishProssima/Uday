@@ -2,8 +2,8 @@ import type { AppStatus } from "@app/lib/api/status";
 import { useAuth } from "@app/lib/auth/AuthContext";
 import {
   FREE_BYOK_TRANSITIONING_PLAN_CODE,
-  isDustCompanyPlan,
   isEnterprisePlanPrefix,
+  isUdayCompanyPlan,
 } from "@app/lib/plans/plan_codes";
 import { useProgrammaticUsageLimit } from "@app/lib/swr/usage_settings";
 import { useAppStatus } from "@app/lib/swr/useAppStatus";
@@ -15,7 +15,7 @@ import type { SubscriptionType } from "@app/types/plan";
 import { PRETTIFIED_PROVIDER_NAMES } from "@app/types/provider_selection";
 import type { LightWorkspaceType, WorkspaceType } from "@app/types/user";
 import { isAdmin } from "@app/types/user";
-import { cn, LinkWrapper } from "@dust-tt/sparkle";
+import { cn, LinkWrapper } from "@uday-tt/sparkle";
 import { cva, type VariantProps } from "class-variance-authority";
 
 const statusBannerVariants = cva("space-y-2 border-y px-3 py-3 text-xs", {
@@ -58,18 +58,18 @@ interface AppStatusBannerProps {
 }
 
 function AppStatusBanner({ appStatus }: AppStatusBannerProps) {
-  const { providersStatus, dustStatus } = appStatus;
+  const { providersStatus, udayStatus } = appStatus;
 
-  if (dustStatus) {
+  if (udayStatus) {
     return (
       <StatusBanner
-        title={dustStatus.name}
-        description={dustStatus.description}
+        title={udayStatus.name}
+        description={udayStatus.description}
         footer={
           <>
             Check our{" "}
             <LinkWrapper
-              href={dustStatus.link}
+              href={udayStatus.link}
               target="_blank"
               className="underline"
             >
@@ -173,7 +173,7 @@ function SubscriptionPastDueBanner() {
           After 3 attempts, your workspace will be downgraded to the free plan.
           Connections will be deleted and members will be revoked. Details{" "}
           <LinkWrapper
-            href="https://docs.dust.tt/docs/subscriptions#what-happens-when-we-cancel-our-dust-subscription"
+            href="https://uday.prossimatech.com/docs/subscriptions#what-happens-when-we-cancel-our-uday-subscription"
             target="_blank"
             className="underline"
           >
@@ -320,7 +320,7 @@ export function SidebarBanners() {
       {appStatus && <AppStatusBanner appStatus={appStatus} />}
       {subscription.paymentFailingSince &&
         isAdmin(owner) &&
-        !isDustCompanyPlan(subscription.plan.code) &&
+        !isUdayCompanyPlan(subscription.plan.code) &&
         !isEnterprisePlanPrefix(subscription.plan.code) && (
           <SubscriptionPastDueBanner />
         )}

@@ -2,7 +2,7 @@ import {
   ContentMessageAction,
   ContentMessageInline,
   Hoverable,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface MembersSelectionBannerProps {
   selectedCount: number;

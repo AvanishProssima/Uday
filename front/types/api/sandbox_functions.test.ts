@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RUNNER_ERROR_CODES } from "../../../cli/dust-sandbox/functions-runner/protocol";
+import { RUNNER_ERROR_CODES } from "../../../cli/uday-sandbox/functions-runner/protocol";
 import { SANDBOX_FUNCTION_RUNNER_ERROR_CODES } from "./sandbox_functions";
 
 describe("SANDBOX_FUNCTION_RUNNER_ERROR_CODES", () => {

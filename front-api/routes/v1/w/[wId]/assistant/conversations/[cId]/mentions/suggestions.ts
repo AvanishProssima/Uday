@@ -3,14 +3,14 @@ import {
   suggestionsOfMentions,
 } from "@app/lib/api/assistant/conversation/mention_suggestions";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
-import {
-  GetMentionSuggestionsRequestQuerySchema,
-  type GetMentionSuggestionsResponseBodyType,
-} from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import {
+  GetMentionSuggestionsRequestQuerySchema,
+  type GetMentionSuggestionsResponseBodyType,
+} from "@uday-tt/client";
 import { z } from "zod";
 
 const ParamsSchema = z.object({

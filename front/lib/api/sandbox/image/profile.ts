@@ -2,8 +2,8 @@ import type { ToolProfile } from "@app/lib/api/sandbox/image/types";
 import type { ModelProviderIdType } from "@app/types/assistant/models/types";
 import { assertNever } from "@app/types/shared/utils/assert_never";
 
-export const PROFILE_DIR = "/opt/dust/profile";
-const COMMAND_HEREDOC_DELIMITER = "DUST_CMD_EOF";
+export const PROFILE_DIR = "/opt/uday/profile";
+const COMMAND_HEREDOC_DELIMITER = "UDAY_CMD_EOF";
 
 export interface WrapCommandOptions {
   timeoutSec?: number;
@@ -23,6 +23,7 @@ export function providerToProfile(
     case "deepseek":
     case "xai":
     case "fireworks":
+    case "z_ai":
     case "noop":
     case "auto":
     case "auto_fast":
@@ -48,7 +49,7 @@ export function wrapCommand(
   }
 
   return [
-    `DUST_PROFILE=${profile} source ${PROFILE_DIR}/common.sh && shell "$(cat <<'${COMMAND_HEREDOC_DELIMITER}'`,
+    `UDAY_PROFILE=${profile} source ${PROFILE_DIR}/common.sh && shell "$(cat <<'${COMMAND_HEREDOC_DELIMITER}'`,
     cmd,
     COMMAND_HEREDOC_DELIMITER,
     `)" ${timeoutSec}`,
@@ -62,8 +63,8 @@ export function wrapCommandWithCapture(
   opts?: WrapCommandOptions
 ): string {
   const baseCommand = wrapCommand(cmd, providerId, opts);
-  const outFile = `/tmp/dust_exec_${execId}.out`;
-  const exitFile = `/tmp/dust_exec_${execId}.exit`;
+  const outFile = `/tmp/uday_exec_${execId}.out`;
+  const exitFile = `/tmp/uday_exec_${execId}.exit`;
 
   return [
     `exec > >(tee ${outFile}) 2>&1`,
@@ -75,9 +76,9 @@ export function wrapCommandWithCapture(
 }
 
 export function buildWaitAndCollectCommand(execId: string): string {
-  const pidFile = `/tmp/dust_wac_${execId}.pid`;
-  const outFile = `/tmp/dust_exec_${execId}.out`;
-  const exitFile = `/tmp/dust_exec_${execId}.exit`;
+  const pidFile = `/tmp/uday_wac_${execId}.pid`;
+  const outFile = `/tmp/uday_exec_${execId}.out`;
+  const exitFile = `/tmp/uday_exec_${execId}.exit`;
 
   return [
     `if [ -f ${pidFile} ]; then`,

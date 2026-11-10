@@ -1,8 +1,8 @@
 import config from "@app/lib/api/config";
 import { classNames } from "@app/lib/utils";
 import type { PendingInvitationOption } from "@app/types/membership_invitation";
-import { Button, DataTable, Label } from "@dust-tt/sparkle";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Button, DataTable, Label } from "@uday-tt/sparkle";
 import type { MouseEvent } from "react";
 import { useMemo } from "react";
 

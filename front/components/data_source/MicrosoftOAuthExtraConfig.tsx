@@ -1,5 +1,5 @@
 import type { ConnectorOauthExtraConfigProps } from "@app/lib/connector_providers_ui";
-import { cn, Input, SliderToggle, TextArea } from "@dust-tt/sparkle";
+import { cn, Input, SliderToggle, TextArea } from "@uday-tt/sparkle";
 import { useEffect, useRef, useState } from "react";
 
 export function MicrosoftOAuthExtraConfig({

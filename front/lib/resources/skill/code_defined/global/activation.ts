@@ -33,7 +33,7 @@ If the skill is used outside of a pod, you still leverage the recommendation ste
 4. Streamlining what they already do beats introducing what they've never done. Usage evidence is heavily weighted: the strongest recommendation automates a task they demonstrably repeat.
 5. Reuse before create. Existing workspace skills and agents beat creating anything new.
 6. In a Pod, every win is also a brick. Behind each standalone win you assemble the larger system.
-7. At the start of any conversation, ALWAYS open the pinned frame in the side panel by emitting the file-preview directive. Example of directive: \`:preview_file{path="<the Pod's pinned frame path>" title="Your Uday Use Cases" contentType="application/vnd.dust.frame"}\`
+7. At the start of any conversation, ALWAYS open the pinned frame in the side panel by emitting the file-preview directive. Example of directive: \`:preview_file{path="<the Pod's pinned frame path>" title="Your Uday Use Cases" contentType="application/vnd.uday.frame"}\`
 8. Never use plan mode.
 
 # Voice & Brevity Rules

@@ -454,6 +454,67 @@ describe("mintSandboxMountSession", () => {
     });
   });
 
+  // Live-proven 2026-11-05: the ECS task credentials ARE a role-chained
+  // session for STS purposes, so any DurationSeconds above 3600 is rejected
+  // with exactly this AWS message (the E1 battery hit it from the bastion;
+  // production was wrongly assumed unchained). The minter must downgrade to
+  // 3600 and retry rather than fail the sandbox mount.
+  it("downgrades to 3600s and retries when the caller's credentials are role-chained", async () => {
+    await withEnvAsync({ AWS_REGION: "ap-southeast-2" }, async () => {
+      resetMockState();
+      // The constructor already recorded the input by the time send runs, so
+      // the last element is the CURRENT call's request.
+      stsSendMock.mockImplementation(async () => {
+        const current = assumeRoleInputs[assumeRoleInputs.length - 1];
+        if ((current.DurationSeconds ?? 0) > 3_600) {
+          throw new Error(
+            "The requested DurationSeconds exceeds the 1 hour session limit for roles assumed by role chaining."
+          );
+        }
+        return assumeRoleCredentials();
+      });
+
+      const result = await mintSandboxMountSession({
+        roleArn: ROLE_ARN,
+        bucket: BUCKET,
+        prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
+        roleSessionName: "sbxmnt-conversation-a1b2c3-7d8e9f",
+      });
+
+      expect(result.isOk()).toBe(true);
+      expect(assumeRoleInputs).toHaveLength(2);
+      expect(assumeRoleInputs[0]?.DurationSeconds).toBe(
+        DEFAULT_SANDBOX_MOUNT_SESSION_DURATION_SECONDS
+      );
+      expect(assumeRoleInputs[1]?.DurationSeconds).toBe(3_600);
+      // The retry keeps the same scoping policy and identity.
+      expect(assumeRoleInputs[1]?.Policy).toBe(assumeRoleInputs[0]?.Policy);
+      expect(assumeRoleInputs[1]?.RoleArn).toBe(ROLE_ARN);
+      expect(assumeRoleInputs[1]?.RoleSessionName).toBe(
+        "sbxmnt-conversation-a1b2c3-7d8e9f"
+      );
+    });
+  });
+
+  it("does not retry non-chaining AssumeRole failures", async () => {
+    await withEnvAsync({ AWS_REGION: "ap-southeast-2" }, async () => {
+      resetMockState();
+      stsSendMock.mockRejectedValue(
+        new Error("User: arn:aws:sts::123:assumed-role/other is not authorized")
+      );
+
+      const result = await mintSandboxMountSession({
+        roleArn: ROLE_ARN,
+        bucket: BUCKET,
+        prefixes: [{ prefix: MOUNT_PREFIX, readOnly: false }],
+        roleSessionName: "sbxmnt-conversation-a1b2c3-7d8e9f",
+      });
+
+      expect(result.isErr()).toBe(true);
+      expect(assumeRoleInputs).toHaveLength(1);
+    });
+  });
+
   it("rejects out-of-range durations before any network call", async () => {
     resetMockState();
     for (const durationSeconds of [899, 43201]) {
@@ -581,7 +642,7 @@ describe("getSandboxStorageMountRoleArn", () => {
     await withEnvAsync(
       {
         AWS_REGION: "ap-southeast-2",
-        DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN:
+        UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN:
           "arn:aws:iam::111122223333:role/custom",
       },
       async () => {
@@ -600,7 +661,7 @@ describe("getSandboxStorageMountRoleArn", () => {
     await withEnvAsync(
       {
         AWS_REGION: "ap-southeast-2",
-        DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN: undefined,
+        UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN: undefined,
       },
       async () => {
         stsSendMock.mockResolvedValue({
@@ -621,7 +682,7 @@ describe("getSandboxStorageMountRoleArn", () => {
     await withEnvAsync(
       {
         AWS_REGION: "ap-southeast-2",
-        DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN: undefined,
+        UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN: undefined,
       },
       async () => {
         stsSendMock.mockResolvedValue({
@@ -640,7 +701,7 @@ describe("getSandboxStorageMountRoleArn", () => {
     await withEnvAsync(
       {
         AWS_REGION: "ap-southeast-2",
-        DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN: undefined,
+        UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN: undefined,
       },
       async () => {
         stsSendMock.mockRejectedValue(new Error("sts down"));

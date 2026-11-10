@@ -1,8 +1,8 @@
-import type { AgentActionPublicType } from "@dust-tt/client";
+import type { AgentActionPublicType } from "@uday-tt/client";
 import {
   isSearchResultResourceType,
   isWebsearchResultResourceType,
-} from "@dust-tt/client";
+} from "@uday-tt/client";
 
 export interface MessageFootnote {
   index: number;

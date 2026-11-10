@@ -20,7 +20,7 @@ import {
   Icon,
   LinkedinLogo,
   Separator,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import type { ReactElement } from "react";
@@ -105,7 +105,7 @@ const VideoPlayer = () => {
       {/* 16:9 aspect ratio */}
       <iframe
         src="https://fast.wistia.net/embed/iframe/5rngajfoj9?seo=true&videoFoam=true&autoPlay=true"
-        title="Dust product tour"
+        title="Uday product tour"
         allow="autoplay; fullscreen"
         frameBorder="0"
         className="absolute inset-0 h-full w-full overflow-hidden rounded-2xl"
@@ -121,8 +121,8 @@ export default function About() {
   return (
     <>
       <PageMetadata
-        title="About Dust: Our Mission to Transform How Work Gets Done"
-        description="Dust is building the AI operating system for the enterprise. Meet our team, learn our operating principles, and discover our vision for AI-driven companies."
+        title="About Uday: Our Mission to Transform How Work Gets Done"
+        description="Uday is building the AI operating system for the enterprise. Meet our team, learn our operating principles, and discover our vision for AI-driven companies."
         pathname={router.asPath}
       />
       <div className="container flex w-full flex-col gap-16 px-6 pb-24 md:gap-24">
@@ -167,7 +167,7 @@ export default function About() {
             </div>
             <div className="flex w-full flex-col gap-2 xl:max-w-xl">
               <P>
-                We're building Dust to serve as the operating system for
+                We're building Uday to serve as the operating system for
                 AI-driven companies.
               </P>
               <P>

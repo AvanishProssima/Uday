@@ -1,6 +1,6 @@
-import { useAuthContext } from "@dust-tt/front/lib/swr/workspaces";
 import { AuthErrorPage } from "@spa/app/components/AuthErrorPage";
 import { useAppReadyContext } from "@spa/app/contexts/AppReadyContext";
+import { useAuthContext } from "@uday-tt/front/lib/swr/workspaces";
 import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 

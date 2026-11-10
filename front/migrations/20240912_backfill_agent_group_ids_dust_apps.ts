@@ -1,7 +1,7 @@
 // import { groupBy, keyBy, mapValues, uniq } from "lodash";
 // import { Op } from "sequelize";
 
-// import { AgentDustAppRunConfiguration } from "@app/lib/models/assistant/actions/dust_app_run";
+// import { AgentUdayAppRunConfiguration } from "@app/lib/models/assistant/actions/uday_app_run";
 // import { AgentConfiguration } from "@app/lib/models/assistant/agent";
 // import { AppModel } from "@app/lib/resources/storage/models/apps";
 // import { GroupSpaceModel } from "@app/lib/resources/storage/models/group_spaces";
@@ -9,36 +9,36 @@
 // import { makeScript } from "@app/scripts/helpers";
 
 // makeScript({}, async ({ execute }, logger) => {
-//   const allDustAppRunConfigs = await AgentDustAppRunConfiguration.findAll();
-//   const allDustAppModels = await AppModel.findAll({
+//   const allUdayAppRunConfigs = await AgentUdayAppRunConfiguration.findAll();
+//   const allUdayAppModels = await AppModel.findAll({
 //     where: {
-//       sId: allDustAppRunConfigs.map((config) => config.appId),
+//       sId: allUdayAppRunConfigs.map((config) => config.appId),
 //     },
 //   });
-//   const allDustAppVaults = await SpaceModel.findAll({
+//   const allUdayAppVaults = await SpaceModel.findAll({
 //     where: {
-//       id: allDustAppModels.map((app) => app.vaultId),
+//       id: allUdayAppModels.map((app) => app.vaultId),
 //     },
 //   });
 //   const groupSpaces = await GroupSpaceModel.findAll({
 //     where: {
-//       vaultId: allDustAppVaults.map((vault) => vault.id),
+//       vaultId: allUdayAppVaults.map((vault) => vault.id),
 //     },
 //   });
 //   const groupIdsByVaultId = mapValues(
 //     groupBy(groupSpaces, "vaultId"),
 //     (groupSpaces) => groupSpaces.map((groupVault) => groupVault.groupId)
 //   );
-//   const dustAppIdsByAgentConfigId = mapValues(
-//     groupBy(allDustAppRunConfigs, "agentConfigurationId"),
+//   const udayAppIdsByAgentConfigId = mapValues(
+//     groupBy(allUdayAppRunConfigs, "agentConfigurationId"),
 //     (configs) => configs.map((config) => config.appId)
 //   );
-//   const appByDustAppId = keyBy(allDustAppModels, "sId");
+//   const appByUdayAppId = keyBy(allUdayAppModels, "sId");
 
 //   const affectedAgents = await AgentConfiguration.findAll({
 //     where: {
 //       id: uniq(
-//         allDustAppRunConfigs.map((config) => config.agentConfigurationId)
+//         allUdayAppRunConfigs.map((config) => config.agentConfigurationId)
 //       ),
 //       status: {
 //         [Op.not]: "draft",
@@ -47,9 +47,9 @@
 //   });
 
 //   for (const agent of affectedAgents) {
-//     const dustAppIds = dustAppIdsByAgentConfigId[agent.id];
+//     const udayAppIds = udayAppIdsByAgentConfigId[agent.id];
 //     const vaultIds = uniq(
-//       dustAppIds.map((dustAppId) => appByDustAppId[dustAppId].vaultId)
+//       udayAppIds.map((udayAppId) => appByUdayAppId[udayAppId].vaultId)
 //     );
 //     const groupIds = uniq([
 //       ...vaultIds.map((vaultId) => groupIdsByVaultId[vaultId]).flat(),

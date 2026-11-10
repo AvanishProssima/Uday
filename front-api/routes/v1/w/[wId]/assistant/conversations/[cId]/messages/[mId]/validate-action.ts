@@ -1,14 +1,14 @@
 import { validateAction } from "@app/lib/api/assistant/conversation/validate_actions";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
-import {
-  ValidateActionRequestBodySchema,
-  type ValidateActionResponseType,
-} from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import { streamingTag } from "@front-api/middlewares/streaming";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import {
+  ValidateActionRequestBodySchema,
+  type ValidateActionResponseType,
+} from "@uday-tt/client";
 import { z } from "zod";
 
 const ParamsSchema = z.object({

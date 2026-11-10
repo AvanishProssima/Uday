@@ -110,7 +110,7 @@ describe("egress secrets file", () => {
     expect(command).toContain(
       "/usr/bin/install -o root -g root -m 600 /dev/stdin"
     );
-    expect(command).toContain("/run/dust/egress-secrets.json");
+    expect(command).toContain("/run/uday/egress-secrets.json");
     expect(command).not.toContain("api-secret");
     expect(JSON.parse(opts.stdin)).toEqual([
       expect.objectContaining({

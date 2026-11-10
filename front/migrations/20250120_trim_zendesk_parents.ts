@@ -38,15 +38,15 @@ async function migrateDataSource({
        AND data_source_id = :dataSourceId;`,
     {
       replacements: {
-        project: frontDataSource.dustAPIProjectId,
-        dataSourceId: frontDataSource.dustAPIDataSourceId,
+        project: frontDataSource.udayAPIProjectId,
+        dataSourceId: frontDataSource.udayAPIDataSourceId,
       },
     }
   )) as { id: number; data_source_id: string }[][];
 
   if (
     coreDataSourceRows.length !== 1 ||
-    coreDataSourceRows[0].data_source_id !== frontDataSource.dustAPIDataSourceId
+    coreDataSourceRows[0].data_source_id !== frontDataSource.udayAPIDataSourceId
   ) {
     logger.error("Core data source mismatch");
     return;

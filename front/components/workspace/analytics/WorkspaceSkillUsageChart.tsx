@@ -24,7 +24,7 @@ import {
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useMemo, useState } from "react";
 import {
   CartesianGrid,

@@ -15,7 +15,7 @@ import {
   PopoverContent,
   PopoverRoot,
   PopoverTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { CheckCircle, Circle } from "lucide-react";
 import React from "react";
 

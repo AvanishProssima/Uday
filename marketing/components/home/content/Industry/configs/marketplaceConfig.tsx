@@ -1,10 +1,10 @@
 import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
-import { ShoppingBag01 } from "@dust-tt/sparkle";
+import { ShoppingBag01 } from "@uday-tt/sparkle";
 
 export const marketplaceConfig: IndustryPageConfig = {
   seo: {
-    title: "Dust for Marketplaces",
+    title: "Uday for Marketplaces",
     description:
       "The AI solution powering Marketplace success. Streamline supplier acquisition, eliminate content bottlenecks, and scale support effortlessly.",
   },
@@ -13,12 +13,12 @@ export const marketplaceConfig: IndustryPageConfig = {
     "aiAgents",
     "trustedBy",
     "painPoints",
-    "dustInAction",
+    "udayInAction",
     "impactMetrics",
     "demoVideo",
     "testimonial",
     "customerStories",
-    "justUseDust",
+    "justUseUday",
   ]),
   hero: {
     chip: {
@@ -28,7 +28,7 @@ export const marketplaceConfig: IndustryPageConfig = {
     },
     title: (
       <>
-        Dust for
+        Uday for
         <br /> Marketplaces
       </>
     ),
@@ -46,7 +46,7 @@ export const marketplaceConfig: IndustryPageConfig = {
     },
     testimonialCard: {
       quote:
-        "Dust has empowered our employees to work smarter, innovate, and push boundaries.",
+        "Uday has empowered our employees to work smarter, innovate, and push boundaries.",
       author: {
         name: "Matthieu Birach",
         title: "Chief People Officer at Doctolib",
@@ -66,7 +66,7 @@ export const marketplaceConfig: IndustryPageConfig = {
   aiAgents: {
     title: "Empower your marketplace teams to focus on growth, not grunt work",
     description:
-      "Dust connects your teams, automates operational complexity, and unlocks critical insights from your data—across supply acquisition, community engagement, support operations, and market intelligence.",
+      "Uday connects your teams, automates operational complexity, and unlocks critical insights from your data—across supply acquisition, community engagement, support operations, and market intelligence.",
     bgColor: "bg-gray-50",
   },
   trustedBy: {
@@ -99,8 +99,8 @@ export const marketplaceConfig: IndustryPageConfig = {
       },
     ],
   },
-  dustInAction: {
-    title: "Dust in action",
+  udayInAction: {
+    title: "Uday in action",
     useCases: [
       {
         title: "Supply growth & provider acquisition",
@@ -251,12 +251,12 @@ export const marketplaceConfig: IndustryPageConfig = {
     ],
   },
   demoVideo: {
-    sectionTitle: "See Dust in motion",
+    sectionTitle: "See Uday in motion",
     videoUrl: "https://fast.wistia.net/embed/iframe/r0dwaexoez",
   },
   testimonial: {
     quote:
-      "Dust has empowered our employees to work smarter, innovate, and push boundaries.",
+      "Uday has empowered our employees to work smarter, innovate, and push boundaries.",
     author: {
       name: "Matthieu Birach",
       title: "Chief People Officer at Doctolib",
@@ -268,8 +268,8 @@ export const marketplaceConfig: IndustryPageConfig = {
     bgColor: "bg-blue-800",
     textColor: "text-white",
   },
-  justUseDust: {
-    title: "Just use Dust",
+  justUseUday: {
+    title: "Just use Uday",
     titleColor: "text-blue-600",
     ctaButtons: {
       primary: {

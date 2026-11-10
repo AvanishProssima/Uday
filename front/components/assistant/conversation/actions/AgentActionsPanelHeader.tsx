@@ -1,5 +1,5 @@
 import { AppLayoutTitle } from "@app/components/sparkle/AppLayoutTitle";
-import { Button, cn } from "@dust-tt/sparkle";
+import { Button, cn } from "@uday-tt/sparkle";
 import type React from "react";
 
 interface AgentActionsPanelHeaderProps {

@@ -15,7 +15,7 @@ import type { CustomerStoryPageProps } from "@marketing/lib/contentful/types";
 import { classNames } from "@marketing/lib/utils";
 import logger from "@marketing/logger/logger";
 import { isString } from "@marketing/types/shared/utils/general";
-import { Chip } from "@dust-tt/sparkle";
+import { Chip } from "@uday-tt/sparkle";
 import type { GetStaticPaths, GetStaticProps } from "next";
 import Head from "next/head";
 import Image from "next/image";
@@ -98,8 +98,8 @@ export default function CustomerStoryPage({
   const ogImageUrl =
     story.heroImage?.url ??
     story.companyLogo?.url ??
-    "https://dust.tt/static/og_image.png";
-  const canonicalUrl = `https://dust.tt/customers/${story.slug}`;
+    "https://uday.prossimatech.com/static/og_image.png";
+  const canonicalUrl = `https://uday.prossimatech.com/customers/${story.slug}`;
   const tocItems = extractTableOfContents(story.body);
 
   return (
@@ -111,7 +111,7 @@ export default function CustomerStoryPage({
       )}
       <Head>
         <title>
-          {story.companyName}: {story.title} | Dust Customer Story
+          {story.companyName}: {story.title} | Uday Customer Story
         </title>
         {preview && <meta name="robots" content="noindex, nofollow" />}
         {story.description && (
@@ -129,7 +129,7 @@ export default function CustomerStoryPage({
         <meta property="og:type" content="article" />
         <meta property="og:image" content={ogImageUrl} />
         <meta property="og:url" content={canonicalUrl} />
-        <meta property="og:site_name" content="Dust" />
+        <meta property="og:site_name" content="Uday" />
 
         <meta name="twitter:card" content="summary_large_image" />
         <meta
@@ -158,14 +158,14 @@ export default function CustomerStoryPage({
               dateModified: story.updatedAt,
               author: {
                 "@type": "Organization",
-                name: "Dust",
+                name: "Uday",
               },
               publisher: {
                 "@type": "Organization",
-                name: "Dust",
+                name: "Uday",
                 logo: {
                   "@type": "ImageObject",
-                  url: "https://dust.tt/static/og_image.png",
+                  url: "https://uday.prossimatech.com/static/og_image.png",
                 },
               },
               about: {
@@ -346,7 +346,7 @@ export default function CustomerStoryPage({
 
                 <div className="mt-12 rounded-2xl border border-highlight/20 bg-highlight/5 p-6">
                   <p className="font-sans text-foreground">
-                    Interested in learning more about how Dust can help your
+                    Interested in learning more about how Uday can help your
                     team? Visit our{" "}
                     <A
                       rel="noopener noreferrer"

@@ -12,7 +12,7 @@ import {
   Checkbox,
   cn,
   TypingAnimation,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { memo, useState } from "react";
 
 export interface SuggestedTaskItemProps {

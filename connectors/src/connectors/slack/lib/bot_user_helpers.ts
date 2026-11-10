@@ -12,10 +12,10 @@ import logger from "@connectors/logger/logger";
 import type { SlackConfigurationResource } from "@connectors/resources/slack_configuration_resource";
 import type { ModelId } from "@connectors/types";
 import { cacheWithRedis, normalizeError } from "@connectors/types";
-import type { Result } from "@dust-tt/client";
-import { Err, Ok } from "@dust-tt/client";
 import type { WebClient } from "@slack/web-api";
 import type { MessageElement } from "@slack/web-api/dist/types/response/ConversationsHistoryResponse";
+import type { Result } from "@uday-tt/client";
+import { Err, Ok } from "@uday-tt/client";
 
 const BOT_NAME_CACHE_TTL = 60 * 10 * 1000; // 10 minutes.
 

@@ -7,7 +7,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface ModelTierPickerDropdownProps {
   selectedValue: string;

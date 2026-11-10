@@ -7,11 +7,11 @@ import { InMemoryS3 } from "@connectors/lib/testing/in_memory_s3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 // D0 path coverage: the notion accessibility-check file format writes and
-// reads through STORAGE_BACKEND=s3 — the writer's dustInternal marker must
+// reads through STORAGE_BACKEND=s3 — the writer's udayInternal marker must
 // survive the round-trip (the reader VALIDATES it: this is the review's
 // dropped-metadata P1 proven fixed at the format level).
 
-const BUCKET_ENV = "DUST_TMP_SYNC_BUCKET_NAME";
+const BUCKET_ENV = "UDAY_TMP_SYNC_BUCKET_NAME";
 
 describe("notion accessibility-check files on STORAGE_BACKEND=s3 (D0)", () => {
   let previousBucket: string | undefined;
@@ -68,11 +68,11 @@ describe("notion accessibility-check files on STORAGE_BACKEND=s3 (D0)", () => {
     // The marker + chunk metadata persisted as object metadata.
     const stored = fake.objects("tmp-sync-test").get(filePath);
     expect(stored?.contentType).toBe("text/csv");
-    expect(stored?.metadata?.dustInternal).toBe(ACCESSIBILITY_CHECK_MARKER);
+    expect(stored?.metadata?.udayInternal).toBe(ACCESSIBILITY_CHECK_MARKER);
     expect(stored?.metadata?.chunkIndex).toBe("0");
   });
 
-  it("the reader REJECTS files without the Dust marker", async () => {
+  it("the reader REJECTS files without the Uday marker", async () => {
     // A file written through the facade but WITHOUT custom metadata — the
     // exact shape the review flagged as silently accepted pre-fix. The
     // reader's marker validation fires and the failure surfaces as the

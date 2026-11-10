@@ -34,8 +34,8 @@ export const fetchDocumentContentPlugin = createPlugin({
 
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const document = await coreAPI.getDataSourceDocument({
-      projectId: dataSourceView.dataSource.dustAPIProjectId,
-      dataSourceId: dataSourceView.dataSource.dustAPIDataSourceId,
+      projectId: dataSourceView.dataSource.udayAPIProjectId,
+      dataSourceId: dataSourceView.dataSource.udayAPIDataSourceId,
       documentId: args.documentId,
       viewFilter: dataSourceView.toViewFilter(),
     });

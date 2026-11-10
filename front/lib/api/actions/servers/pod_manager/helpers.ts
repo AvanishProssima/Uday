@@ -2,8 +2,8 @@ import { MCPError } from "@app/lib/actions/mcp_errors";
 import { getDataSourceURI } from "@app/lib/actions/mcp_internal_actions/input_configuration";
 import {
   type DataSourcesToolConfigurationType,
-  type DustPodConfigurationType,
   POD_URI_HINT,
+  type UdayPodConfigurationType,
 } from "@app/lib/actions/mcp_internal_actions/input_schemas";
 import { parsePodConfigurationURI } from "@app/lib/actions/mcp_internal_actions/tools/utils";
 import {
@@ -28,7 +28,7 @@ import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { truncate } from "@app/types/shared/utils/string_utils";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 
 interface PodContext {
   pod: SpaceResource;
@@ -122,20 +122,20 @@ export async function buildProjectRetrieveDataSources(
 }
 
 /**
- * Gets the spaces from the agent loop context or from the provided dustPod parameter.
- * If dustPod is provided, uses that to fetch all spaces. Otherwise, gets from conversation.
- * The conversation must be in a project (space) if dustPod is not provided.
+ * Gets the spaces from the agent loop context or from the provided udayPod parameter.
+ * If udayPod is provided, uses that to fetch all spaces. Otherwise, gets from conversation.
+ * The conversation must be in a project (space) if udayPod is not provided.
  */
 export async function getPod(
   auth: Authenticator,
-  from: { toolContext?: ToolContext } | { dustPod?: DustPodConfigurationType }
+  from: { toolContext?: ToolContext } | { udayPod?: UdayPodConfigurationType }
 ): Promise<Result<PodContext, MCPError>> {
-  if ("dustPod" in from && from.dustPod) {
-    const { dustPod } = from;
+  if ("udayPod" in from && from.udayPod) {
+    const { udayPod } = from;
     const authWorkspaceId = auth.getNonNullableWorkspace().sId;
 
     // Parse the project URI to extract workspaceId and projectId.
-    const parseResult = parsePodConfigurationURI(dustPod.uri);
+    const parseResult = parsePodConfigurationURI(udayPod.uri);
     if (parseResult.isErr()) {
       return new Err(
         new MCPError(`Invalid Pod URI. ${POD_URI_HINT}`, { tracked: false })
@@ -156,7 +156,7 @@ export async function getPod(
           podId,
           uriWorkspaceSegment: truncate(workspaceId, 200),
         },
-        "dustPod.uri workspace segment mismatch: resolving pod in authenticated workspace"
+        "udayPod.uri workspace segment mismatch: resolving pod in authenticated workspace"
       );
     }
 
@@ -241,7 +241,7 @@ export function checkWritePermission(
  */
 export async function getWritablePodContext(
   auth: Authenticator,
-  from: { toolContext?: ToolContext } | { dustPod?: DustPodConfigurationType }
+  from: { toolContext?: ToolContext } | { udayPod?: UdayPodConfigurationType }
 ): Promise<Result<PodContext, MCPError>> {
   const contextRes = await getPod(auth, from);
   if (contextRes.isErr()) {

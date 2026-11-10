@@ -34,7 +34,8 @@ import type {
   AgentSuggestionWithRelationsType,
   AgentToolsSuggestionWithRelationsType,
 } from "@app/types/suggestions/agent_suggestion";
-import type { ActionCardState } from "@dust-tt/sparkle";
+import { EditorContent, useEditor } from "@tiptap/react";
+import type { ActionCardState } from "@uday-tt/sparkle";
 import {
   ActionCardBlock,
   Avatar,
@@ -43,8 +44,7 @@ import {
   Eye,
   Folder,
   LoadingBlock,
-} from "@dust-tt/sparkle";
-import { EditorContent, useEditor } from "@tiptap/react";
+} from "@uday-tt/sparkle";
 import { memo, useMemo } from "react";
 import { useController, useFormContext } from "react-hook-form";
 

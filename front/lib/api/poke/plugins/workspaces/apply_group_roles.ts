@@ -41,10 +41,10 @@ export const applyGroupRoles = createPlugin({
     id: "apply-roles-from-groups",
     name: "Apply group roles",
     description:
-      "Force resync roles using dust-admins, dust-managers and dust-builders groups",
+      "Force resync roles using uday-admins, uday-managers and uday-builders groups",
     resourceTypes: ["workspaces"],
     warning:
-      "This action will override the existing membership roles based on the dust-admins, dust-managers and dust-builders groups. " +
+      "This action will override the existing membership roles based on the uday-admins, uday-managers and uday-builders groups. " +
       "Make sure the user is aware of this and does not want to keep the roles assigned manually.",
     args: {},
     requiredRoles: ["engineering"],
@@ -61,7 +61,7 @@ export const applyGroupRoles = createPlugin({
     if (!adminGroup) {
       return new Ok({
         display: "text",
-        value: "dust-admins group not found in workspace.",
+        value: "uday-admins group not found in workspace.",
       });
     }
 
@@ -69,7 +69,7 @@ export const applyGroupRoles = createPlugin({
     if (userCountInAdminGroup === 0) {
       return new Ok({
         display: "text",
-        value: "dust-admins group found but no users in it.",
+        value: "uday-admins group found but no users in it.",
       });
     }
 

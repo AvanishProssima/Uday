@@ -35,7 +35,7 @@ runs:
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
       with:
         # $HOME, not the hosted-runner literal /home/runner: these jobs run
-        # on the WSL2 self-hosted runner (user `dust`); on hosted runners
+        # on the WSL2 self-hosted runner (user `uday`); on hosted runners
         # $HOME IS /home/runner, so behavior there is unchanged.
         path: ~/.sandbox-tools
         key: sandbox-tools-v2-rg${{ inputs.ripgrep-version }}-fd${{ inputs.fd-version }}-sd${{ inputs.sd-version }}

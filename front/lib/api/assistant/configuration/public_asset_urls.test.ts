@@ -6,7 +6,7 @@ describe("extractPublicUploadObjectKey", () => {
   const KEY = "files/w/wsid123/file456/public";
 
   it("resolves GCS-native URLs (whole key as one encoded segment after the bucket)", () => {
-    const url = `https://storage.googleapis.com/dust-prod-uploads/${encodeURIComponent(
+    const url = `https://storage.googleapis.com/uday-prod-uploads/${encodeURIComponent(
       KEY
     )}`;
     expect(extractPublicUploadObjectKey(url)).toBe(KEY);
@@ -14,7 +14,7 @@ describe("extractPublicUploadObjectKey", () => {
 
   it("resolves GCS-native URLs with encoded characters in the key", () => {
     const key = "files/w/wsid123/file 456/public";
-    const url = `https://storage.googleapis.com/dust-prod-uploads/${encodeURIComponent(
+    const url = `https://storage.googleapis.com/uday-prod-uploads/${encodeURIComponent(
       key
     )}`;
     expect(extractPublicUploadObjectKey(url)).toBe(key);
@@ -35,7 +35,7 @@ describe("extractPublicUploadObjectKey", () => {
 
   it("resolves signed GCS URLs (encoded segment + query string)", () => {
     const url =
-      `https://storage.googleapis.com/dust-prod-uploads/${encodeURIComponent(
+      `https://storage.googleapis.com/uday-prod-uploads/${encodeURIComponent(
         KEY
       )}` + "?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Signature=abc123";
     expect(extractPublicUploadObjectKey(url)).toBe(KEY);

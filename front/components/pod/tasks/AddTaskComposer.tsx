@@ -26,7 +26,7 @@ import {
   Flag01,
   Input,
   User01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 export type AddTaskAssigneeChoice =

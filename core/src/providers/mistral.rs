@@ -1318,7 +1318,7 @@ impl Provider for MistralProvider {
         );
         utils::info("Your API key can be found at `https://console.mistral.ai/api-keys/`.");
         utils::info("");
-        utils::info("Once ready you can check your setup with `dust provider test mistral_ai`");
+        utils::info("Once ready you can check your setup with `uday provider test mistral_ai`");
 
         Ok(())
     }

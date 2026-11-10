@@ -2,7 +2,7 @@ import { getSkillIcon } from "@app/lib/skill";
 import { useWorkspacePermissions } from "@app/lib/swr/permissions";
 import { getManageSkillsRoute } from "@app/lib/utils/router";
 import type { WorkspaceType } from "@app/types/user";
-import { AttachmentChip } from "@dust-tt/sparkle";
+import { AttachmentChip } from "@uday-tt/sparkle";
 import { visit } from "unist-util-visit";
 
 export interface SkillDirectiveProps {

@@ -1,8 +1,8 @@
-use dust::utils;
+use uday::utils;
 
-use dust::oauth::tests::utils::{do_api_call, do_failing_api_call, HttpMethod};
 use serde::Deserialize;
 use serde_json::json;
+use uday::oauth::tests::utils::{do_api_call, do_failing_api_call, HttpMethod};
 
 #[derive(Deserialize, Debug)]
 struct ConnectionExpectedResponse {

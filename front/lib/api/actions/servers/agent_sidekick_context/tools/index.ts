@@ -1253,7 +1253,7 @@ const handlers: ToolHandlers<typeof AGENT_SIDEKICK_CONTEXT_TOOLS_METADATA> = {
       const viewJson = view.toJSON();
       const dataSource = viewJson.dataSource;
       return {
-        apiId: dataSource.dustAPIDataSourceId,
+        apiId: dataSource.udayAPIDataSourceId,
         dataSourceView: {
           sId: view.sId,
           name: getDisplayNameForDataSource(dataSource),
@@ -1262,8 +1262,8 @@ const handlers: ToolHandlers<typeof AGENT_SIDEKICK_CONTEXT_TOOLS_METADATA> = {
         },
         spaceId: viewJson.spaceId,
         searchArg: {
-          projectId: dataSource.dustAPIProjectId,
-          dataSourceId: dataSource.dustAPIDataSourceId,
+          projectId: dataSource.udayAPIProjectId,
+          dataSourceId: dataSource.udayAPIDataSourceId,
           view_filter: view.toViewFilter(),
         },
         documentTitles: <string[]>[],
@@ -1288,7 +1288,7 @@ const handlers: ToolHandlers<typeof AGENT_SIDEKICK_CONTEXT_TOOLS_METADATA> = {
     }
 
     // Search mode: semantic search, return matching data source views + individual nodes.
-    const dataSourceByDustAPIId = new Map(
+    const dataSourceByUdayAPIId = new Map(
       dataSourceEntries.map((entry) => [entry.apiId, entry])
     );
 
@@ -1313,7 +1313,7 @@ const handlers: ToolHandlers<typeof AGENT_SIDEKICK_CONTEXT_TOOLS_METADATA> = {
     const nodes: SearchKnowledgeNode[] = [];
 
     for (const document of searchResults.value.documents) {
-      const entry = dataSourceByDustAPIId.get(document.data_source_id);
+      const entry = dataSourceByUdayAPIId.get(document.data_source_id);
       if (entry) {
         entry.documentTitles.push(document.title ?? document.document_id);
         const ancestors = document.parents.filter(

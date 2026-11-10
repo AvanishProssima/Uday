@@ -13,8 +13,8 @@ import { createHono } from "@front-api/lib/hono";
 import type { Context } from "hono";
 
 const WORKOS_AUTHKIT_DOMAIN = getWorkOSAuthKitDomain();
-const DUST_MCP_SERVER_URL = getMcpResourceServerUrl();
-const protectedResourcePath = getMcpProtectedResourcePath(DUST_MCP_SERVER_URL);
+const UDAY_MCP_SERVER_URL = getMcpResourceServerUrl();
+const protectedResourcePath = getMcpProtectedResourcePath(UDAY_MCP_SERVER_URL);
 const authorizationServerMetadataUrl = new URL(
   "/.well-known/oauth-authorization-server",
   WORKOS_AUTHKIT_DOMAIN
@@ -22,7 +22,7 @@ const authorizationServerMetadataUrl = new URL(
 
 function getProtectedResourceMetadata() {
   return {
-    resource: DUST_MCP_SERVER_URL,
+    resource: UDAY_MCP_SERVER_URL,
     authorization_servers: getMcpAuthorizationServers(),
     bearer_methods_supported: ["header"],
   } as const;

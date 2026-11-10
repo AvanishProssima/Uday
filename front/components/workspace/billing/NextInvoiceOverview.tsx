@@ -1,4 +1,4 @@
-import { Spinner } from "@dust-tt/sparkle";
+import { Spinner } from "@uday-tt/sparkle";
 import { SubscriptionActionButtons } from "./SubscriptionActionButtons";
 import { useSubscriptionContext } from "./SubscriptionContext";
 import type { SubscriptionStatus } from "./SubscriptionStatusChip";

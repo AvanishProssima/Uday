@@ -1,8 +1,8 @@
 "use client";
 
 import { appendUTMParams } from "@marketing/lib/utils/utm";
-import type { LegacyRegularButtonProps } from "@dust-tt/sparkle";
-import { LegacyButton as Button } from "@dust-tt/sparkle";
+import type { LegacyRegularButtonProps } from "@uday-tt/sparkle";
+import { LegacyButton as Button } from "@uday-tt/sparkle";
 
 interface UTMButtonProps extends Omit<LegacyRegularButtonProps, "href"> {
   href?: string;

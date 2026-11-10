@@ -167,19 +167,19 @@ export class AgentYAMLConverter {
               .length > 0
               ? action.configuration.additionalConfiguration
               : undefined,
-          dust_app_configuration: action.configuration.dustAppConfiguration
+          uday_app_configuration: action.configuration.udayAppConfiguration
             ? {
-                type: "dust_app_run_configuration",
+                type: "uday_app_run_configuration",
                 app_workspace_id:
-                  action.configuration.dustAppConfiguration.appWorkspaceId,
-                app_id: action.configuration.dustAppConfiguration.appId,
+                  action.configuration.udayAppConfiguration.appWorkspaceId,
+                app_id: action.configuration.udayAppConfiguration.appId,
               }
             : undefined,
           secret_name: action.configuration.secretName ?? undefined,
-          dust_project: action.configuration.dustProject
+          uday_project: action.configuration.udayProject
             ? {
-                workspace_id: action.configuration.dustProject.workspaceId,
-                project_id: action.configuration.dustProject.projectId,
+                workspace_id: action.configuration.udayProject.workspaceId,
+                project_id: action.configuration.udayProject.projectId,
               }
             : undefined,
         },
@@ -382,19 +382,19 @@ export class AgentYAMLConverter {
               configuration.additional_configuration
             )
           : {},
-        dustAppConfiguration: configuration.dust_app_configuration
+        udayAppConfiguration: configuration.uday_app_configuration
           ? {
-              type: "dust_app_run_configuration",
+              type: "uday_app_run_configuration",
               appWorkspaceId:
-                configuration.dust_app_configuration.app_workspace_id,
-              appId: configuration.dust_app_configuration.app_id,
+                configuration.uday_app_configuration.app_workspace_id,
+              appId: configuration.uday_app_configuration.app_id,
             }
           : null,
         secretName: configuration.secret_name ?? null,
-        dustProject: configuration.dust_project
+        udayProject: configuration.uday_project
           ? {
-              workspaceId: configuration.dust_project.workspace_id,
-              projectId: configuration.dust_project.project_id,
+              workspaceId: configuration.uday_project.workspace_id,
+              projectId: configuration.uday_project.project_id,
             }
           : null,
         timeFrame: configuration.time_frame ?? null,

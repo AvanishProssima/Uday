@@ -153,7 +153,7 @@ export async function createSeatCouponCredit({
   if (metronomeContractId) {
     // Seat-subscription discount, denominated in fiat (`creditTypeId` is a
     // currency credit type, never AWU) — not part of the AWU pool balance,
-    // so it must not carry the DUST_CONTRACT_CREDIT_TYPE=pool stamp.
+    // so it must not carry the UDAY_CONTRACT_CREDIT_TYPE=pool stamp.
     const result = await addCreditToContract({
       ...sharedParams,
       metronomeContractId,

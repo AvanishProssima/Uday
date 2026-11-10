@@ -70,7 +70,7 @@ function buildSendgridForm(senderEmail: string): FormData {
   form.set("dkim", `{@${senderDomain} : pass}`);
   form.set(
     "envelope",
-    JSON.stringify({ from: senderEmail, to: ["some-agent@dust.team"] })
+    JSON.stringify({ from: senderEmail, to: ["some-agent@uday.team"] })
   );
   return form;
 }

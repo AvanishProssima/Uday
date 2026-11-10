@@ -26,7 +26,7 @@ import { useReaction } from "@app/hooks/useReaction";
 import { useSubmitFunction } from "@app/lib/client/utils";
 import { isSupportedImageContentType } from "@app/types/files";
 import type { UserType } from "@app/types/user";
-import { cn } from "@dust-tt/sparkle";
+import { cn } from "@uday-tt/sparkle";
 import { useVirtuosoMethods } from "@virtuoso.dev/message-list";
 import React, { useMemo } from "react";
 

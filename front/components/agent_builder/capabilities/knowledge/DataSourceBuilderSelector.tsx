@@ -37,7 +37,7 @@ import {
   cn,
   SearchInput,
   Separator,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React, { useEffect, useMemo, useState } from "react";
 

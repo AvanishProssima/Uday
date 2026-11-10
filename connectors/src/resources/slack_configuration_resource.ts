@@ -16,8 +16,8 @@ import type {
   SlackConfigurationType,
 } from "@connectors/types";
 import { normalizeError } from "@connectors/types";
-import type { ConnectorProvider, Result } from "@dust-tt/client";
-import { Err, Ok } from "@dust-tt/client";
+import type { ConnectorProvider, Result } from "@uday-tt/client";
+import { Err, Ok } from "@uday-tt/client";
 import type { Attributes, ModelStatic, Transaction } from "sequelize";
 
 // Attributes are marked as read-only to reflect the stateless nature of our Resource.
@@ -205,7 +205,7 @@ export class SlackConfigurationResource extends BaseResource<SlackConfigurationM
     return new Ok(undefined);
   }
 
-  // Get the Dust group IDs that the bot is whitelisted for.
+  // Get the Uday group IDs that the bot is whitelisted for.
   async getBotGroupIds(botName: string): Promise<string[]> {
     const bot = await SlackBotWhitelistModel.findOne({
       where: {
@@ -270,11 +270,11 @@ export class SlackConfigurationResource extends BaseResource<SlackConfigurationM
         {
           slackTeamId: this.slackTeamId,
         },
-        "Another Dust workspace has already enabled the slack bot for your Slack workspace."
+        "Another Uday workspace has already enabled the slack bot for your Slack workspace."
       );
       return new Err(
         new Error(
-          "Another Dust workspace has already enabled the slack bot for your Slack workspace."
+          "Another Uday workspace has already enabled the slack bot for your Slack workspace."
         )
       );
     }

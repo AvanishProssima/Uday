@@ -1,4 +1,4 @@
-import "@dust-tt/sparkle/styles/allotment.css";
+import "@uday-tt/sparkle/styles/allotment.css";
 
 import { AgentBuilderView } from "../components/AgentBuilderView";
 

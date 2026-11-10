@@ -30,7 +30,7 @@ import {
   Minus,
   SearchInput,
   Separator,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -337,7 +337,7 @@ function SeatTiersFAQAnswer() {
       <ul>
         <li>
           <strong>Free:</strong> {formatSeatPrice(0)}, 500 credits lifetime.
-          Best for occasional users or people trying Dust.
+          Best for occasional users or people trying Uday.
         </li>
         <li>
           <strong>Pro:</strong> {formatSeatPrice(pro?.priceMonthDollars ?? 30)}
@@ -355,7 +355,7 @@ function SeatTiersFAQAnswer() {
         You can mix and match seat types across your workspace and reassign them
         anytime as usage changes.{" "}
         <a
-          href="https://docs.dust.tt/docs/seat-management"
+          href="https://uday.prossimatech.com/docs/seat-management"
           target="_blank"
           rel="noopener noreferrer"
           className="font-medium text-highlight hover:underline"
@@ -373,12 +373,12 @@ const FAQS: FAQItemData[] = [
     q: "What is a credit?",
     a: (
       <>
-        A credit is Dust's unit for measuring AI usage. Credit consumption
+        A credit is Uday's unit for measuring AI usage. Credit consumption
         depends on the model used, the complexity of the task, and any tools the
         agent uses, such as search, data retrieval, code execution, or actions
         in connected apps.{" "}
         <a
-          href="https://docs.dust.tt/docs/credits"
+          href="https://uday.prossimatech.com/docs/credits"
           target="_blank"
           rel="noopener noreferrer"
           className="font-medium text-highlight hover:underline"
@@ -397,10 +397,10 @@ const FAQS: FAQItemData[] = [
         performed. Basic chat with a token-efficient model like Claude Sonnet
         will consume few credits, while a deep research task that requires
         complex, multi-step orchestration and tool use will consume more. You'll
-        be able to track your credit usage in Dust so that you can understand
+        be able to track your credit usage in Uday so that you can understand
         how different workflows consume credits.{" "}
         <a
-          href="https://docs.dust.tt/docs/credit-management"
+          href="https://uday.prossimatech.com/docs/credit-management"
           target="_blank"
           rel="noopener noreferrer"
           className="font-medium text-highlight hover:underline"
@@ -670,7 +670,7 @@ function Hero({
   return (
     <section className="-mx-6 flex flex-col items-center px-4 pt-6 text-center md:mx-0 md:px-0 md:pt-10 lg:pt-14">
       <Link
-        href="https://dust.tt/blog/economics-of-multiplayer-ai"
+        href="https://uday.prossimatech.com/blog/economics-of-multiplayer-ai"
         target="_blank"
         rel="noopener noreferrer"
         onClick={withTracking(TRACKING_AREAS.PRICING, "hero_blog_pill")}
@@ -1011,8 +1011,8 @@ export default function Pricing() {
   return (
     <MotionConfig reducedMotion="user">
       <PageMetadata
-        title="Dust Pricing: Business and Enterprise Plans for AI Agents"
-        description="Dust scales from a single builder to thousands of seats. Business self-serve with Pro ($24/seat/mo yearly) and Max ($120/seat/mo yearly) seats, Enterprise for organizations at scale."
+        title="Uday Pricing: Business and Enterprise Plans for AI Agents"
+        description="Uday scales from a single builder to thousands of seats. Business self-serve with Pro ($24/seat/mo yearly) and Max ($120/seat/mo yearly) seats, Enterprise for organizations at scale."
         pathname={router.asPath}
       />
       <Hero

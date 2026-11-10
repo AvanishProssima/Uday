@@ -3,14 +3,14 @@ import { batchRenderMessages } from "@app/lib/api/assistant/messages";
 import { addBackwardCompatibleAgentMessageFields } from "@app/lib/api/v1/backward_compatibility";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
 import { isUserMessageType } from "@app/types/assistant/conversation";
-import {
-  type PostMessagesResponseBody,
-  PublicPostEditMessagesRequestBodySchema,
-} from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import {
+  type PostMessagesResponseBody,
+  PublicPostEditMessagesRequestBodySchema,
+} from "@uday-tt/client";
 import { z } from "zod";
 
 const ParamsSchema = z.object({

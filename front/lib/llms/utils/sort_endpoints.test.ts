@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { DUST_STREAM_ENDPOINTS } from "@app/lib/llms/stream";
+import { UDAY_STREAM_ENDPOINTS } from "@app/lib/llms/stream";
 import { REGION_MAPPING } from "@app/lib/llms/types/region_mapping";
 import { sortEndpointsByPreferredRegion } from "@app/lib/llms/utils/sort_endpoints";
 import { STREAM_ENDPOINTS } from "@app/lib/model_constructors/stream";
@@ -388,17 +388,17 @@ describe("sortEndpointsByPreferredRegion", () => {
       expect(litellmEndpointIds).toEqual(EXPECTED_LITELLM_ENDPOINT_IDS);
     });
 
-    it("registers the same 48 ids on the dust side (DUST_STREAM_ENDPOINTS)", () => {
-      // The dust registry's keys are type-constrained to STREAM_ENDPOINTS'
+    it("registers the same 48 ids on the uday side (UDAY_STREAM_ENDPOINTS)", () => {
+      // The uday registry's keys are type-constrained to STREAM_ENDPOINTS'
       // ids (Record<StreamEndpointId, ...> satisfies), but a wrong class
       // under a key — or a future weakening of that constraint — would not
       // move any type. Lock the effective set by the entries' own host.
-      const dustLitellmIds = Object.entries(DUST_STREAM_ENDPOINTS)
+      const udayLitellmIds = Object.entries(UDAY_STREAM_ENDPOINTS)
         .filter(([, endpoint]) => isLitellmHost(endpoint.host))
         .map(([id]) => id)
         .sort();
 
-      expect(dustLitellmIds).toEqual(EXPECTED_LITELLM_ENDPOINT_IDS);
+      expect(udayLitellmIds).toEqual(EXPECTED_LITELLM_ENDPOINT_IDS);
     });
 
     // The yaml alias set has a SECOND consumer besides front stream models:
@@ -416,7 +416,7 @@ describe("sortEndpointsByPreferredRegion", () => {
 
     it("locks the litellm/config.yaml alias set to the registered model ids + core embedding aliases", () => {
       // config.yaml's own header contract: "model_name (the alias) MUST
-      // match the Dust model id exactly" — the proxy rejects unknown model
+      // match the Uday model id exactly" — the proxy rejects unknown model
       // names, and a missing alias means the endpoint 404s at request time
       // while every offline gate stays green. No type system touches YAML,
       // so this is the only enforcement of the coupling the comment above

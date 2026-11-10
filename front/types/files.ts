@@ -1,5 +1,5 @@
 // Types.
-import type { DustError } from "@app/lib/error";
+import type { UdayError } from "@app/lib/error";
 import { z } from "zod";
 
 import { assertNever } from "./shared/utils/assert_never";
@@ -9,7 +9,7 @@ import type { UserType } from "./user";
 const uniq = <T>(arr: T[]): T[] => Array.from(new Set(arr));
 
 export const TABLE_PREFIX = "TABLE:";
-export const DUST_FILE_ID_HEADER = "X-Dust-File-Id";
+export const UDAY_FILE_ID_HEADER = "X-Uday-File-Id";
 
 export type FileStatus = "created" | "failed" | "ready";
 
@@ -31,7 +31,7 @@ export type FileUseCase =
   // context datasource. Accessible to all conversations within the project.
   | "project_context"
   // Skill attachment: file attached to a skill configuration, synced to the
-  // sandbox at /dust/skills/<skill-name>/<filename>.
+  // sandbox at /uday/skills/<skill-name>/<filename>.
   | "skill_attachment"
   // Workspace branding: logo/favicon uploaded by workspace admins.
   | "workspace_branding";
@@ -217,7 +217,7 @@ export function parseAuthorizedFileAccessEntry(
   return authorizedFileAccessEntrySchema.parse(data);
 }
 
-export type AuthorizedFileAccessShareError = Omit<DustError, "code"> & {
+export type AuthorizedFileAccessShareError = Omit<UdayError, "code"> & {
   code: "invalid_request_error" | "internal_error";
   unverifiableRefs?: string[];
 };
@@ -516,7 +516,7 @@ export const FILE_FORMATS = {
   },
 
   // Custom for section json files generated from tables query results.
-  "application/vnd.dust.section.json": {
+  "application/vnd.uday.section.json": {
     cat: "data",
     exts: [".json"],
     isSafeToDisplay: true,
@@ -533,12 +533,12 @@ export const FILE_FORMATS = {
     isSafeToDisplay: true,
   },
   // Internal content type for pasted text attachments in conversations.
-  "text/vnd.dust.attachment.pasted": {
+  "text/vnd.uday.attachment.pasted": {
     cat: "data",
     exts: [".txt"],
     isSafeToDisplay: true,
   },
-  "text/vnd.dust.attachment.slack.thread": {
+  "text/vnd.uday.attachment.slack.thread": {
     cat: "data",
     exts: [".txt"],
     isSafeToDisplay: true,
@@ -715,10 +715,10 @@ export const FILE_FORMATS = {
 // Define a type that is the list of all keys from FILE_FORMATS.
 export type SupportedFileContentType = keyof typeof FILE_FORMATS;
 
-export const frameContentType = "application/vnd.dust.frame";
-export const frameSlideshowContentType = "application/vnd.dust.frame.slideshow";
+export const frameContentType = "application/vnd.uday.frame";
+export const frameSlideshowContentType = "application/vnd.uday.frame.slideshow";
 export const sandboxFunctionContentType =
-  "application/vnd.dust.sandbox.function";
+  "application/vnd.uday.sandbox.function";
 
 // Interactive Content MIME types for specialized use cases (not exposed via APIs).
 export const INTERACTIVE_CONTENT_FILE_FORMATS = {
@@ -763,11 +763,11 @@ export type AllSupportedFileContentType =
   | SandboxFunctionFileContentType
   | SupportedFileContentType;
 
-export type AllSupportedWithDustSpecificFileContentType =
+export type AllSupportedWithUdaySpecificFileContentType =
   | AllSupportedFileContentType
-  | "application/vnd.dust.tool-output.data-source-search-result"
-  | "application/vnd.dust.tool-output.websearch-result"
-  | "application/vnd.dust.tool-output.data-source-node-content";
+  | "application/vnd.uday.tool-output.data-source-search-result"
+  | "application/vnd.uday.tool-output.websearch-result"
+  | "application/vnd.uday.tool-output.data-source-node-content";
 
 export type SupportedImageContentType = {
   [K in keyof typeof FILE_FORMATS]: (typeof FILE_FORMATS)[K] extends {

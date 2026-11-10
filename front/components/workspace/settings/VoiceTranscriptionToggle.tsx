@@ -2,7 +2,7 @@ import { GovernanceSettingRowLayout } from "@app/components/pages/workspace/gove
 import { useVoiceTranscriptionToggle } from "@app/hooks/useVoiceTranscriptionToggle";
 import { useAuth, useFeatureFlags } from "@app/lib/auth/AuthContext";
 import type { WorkspaceType } from "@app/types/user";
-import { ContextItem, Microphone01, SliderToggle } from "@dust-tt/sparkle";
+import { ContextItem, Microphone01, SliderToggle } from "@uday-tt/sparkle";
 
 const LABEL = "Voice transcription";
 const DESCRIPTION =

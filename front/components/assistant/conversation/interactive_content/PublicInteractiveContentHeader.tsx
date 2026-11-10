@@ -10,7 +10,7 @@ import {
   MessageCircle01,
   Rocket02,
   SpaceClosed,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface PublicInteractiveContentHeaderProps {
   title: string;

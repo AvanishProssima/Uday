@@ -1,6 +1,6 @@
 import { ANONYMOUS_USER_IMAGE_URL } from "@app/types/user";
-import { DataTable } from "@dust-tt/sparkle";
 import type { CellContext, ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "@uday-tt/sparkle";
 
 // The minimal row shape the name column needs.
 interface MemberNameRow {

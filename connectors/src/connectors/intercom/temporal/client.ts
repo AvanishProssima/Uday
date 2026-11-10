@@ -22,13 +22,13 @@ import {
   makeIntercomHelpCenterScheduleId,
   normalizeError,
 } from "@connectors/types";
-import type { Result } from "@dust-tt/client";
-import { Err, Ok } from "@dust-tt/client";
 import type { WorkflowHandle } from "@temporalio/client";
 import {
   ScheduleOverlapPolicy,
   WorkflowNotFoundError,
 } from "@temporalio/client";
+import type { Result } from "@uday-tt/client";
+import { Err, Ok } from "@uday-tt/client";
 
 export async function launchIntercomFullSyncWorkflow({
   connectorId,

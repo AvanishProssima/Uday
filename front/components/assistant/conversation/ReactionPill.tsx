@@ -1,4 +1,4 @@
-import { Button, cn, Tooltip } from "@dust-tt/sparkle";
+import { Button, cn, Tooltip } from "@uday-tt/sparkle";
 
 interface ReactionPillProps {
   emoji: string;

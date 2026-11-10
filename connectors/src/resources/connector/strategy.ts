@@ -1,7 +1,6 @@
 import type { BigQueryConfigurationModel } from "@connectors/lib/models/bigquery";
 import type { ConfluenceConfigurationModel } from "@connectors/lib/models/confluence";
 import type { DiscordConfigurationModel } from "@connectors/lib/models/discord";
-import type { DustProjectConfigurationModel } from "@connectors/lib/models/dust_project";
 import type { GithubConnectorStateModel } from "@connectors/lib/models/github";
 import type { GongConfigurationModel } from "@connectors/lib/models/gong";
 import type { GoogleDriveConfigModel } from "@connectors/lib/models/google_drive";
@@ -12,12 +11,12 @@ import type { NotionConnectorStateModel } from "@connectors/lib/models/notion";
 import type { SalesforceConfigurationModel } from "@connectors/lib/models/salesforce";
 import type { SlackConfigurationModel } from "@connectors/lib/models/slack";
 import type { SnowflakeConfigurationModel } from "@connectors/lib/models/snowflake";
+import type { UdayProjectConfigurationModel } from "@connectors/lib/models/uday_project";
 import type { WebCrawlerConfigurationModel } from "@connectors/lib/models/webcrawler";
 import type { ZendeskConfigurationModel } from "@connectors/lib/models/zendesk";
 import { BigQueryConnectorStrategy } from "@connectors/resources/connector/bigquery";
 import { ConfluenceConnectorStrategy } from "@connectors/resources/connector/confluence";
 import { DiscordConnectorStrategy } from "@connectors/resources/connector/discord";
-import { DustProjectConnectorStrategy } from "@connectors/resources/connector/dust_project";
 import { GithubConnectorStrategy } from "@connectors/resources/connector/github";
 import { GongConnectorStrategy } from "@connectors/resources/connector/gong";
 import { GoogleDriveConnectorStrategy } from "@connectors/resources/connector/google_drive";
@@ -28,6 +27,7 @@ import { NotionConnectorStrategy } from "@connectors/resources/connector/notion"
 import { SalesforceConnectorStrategy } from "@connectors/resources/connector/salesforce";
 import { SlackConnectorStrategy } from "@connectors/resources/connector/slack";
 import { SnowflakeConnectorStrategy } from "@connectors/resources/connector/snowflake";
+import { UdayProjectConnectorStrategy } from "@connectors/resources/connector/uday_project";
 // biome-ignore lint/suspicious/noImportCycles: ignored using `--suppress`
 import { WebCrawlerStrategy } from "@connectors/resources/connector/webcrawler";
 import { ZendeskConnectorStrategy } from "@connectors/resources/connector/zendesk";
@@ -37,8 +37,8 @@ import type {
   SlackConfigurationType,
   WebCrawlerConfigurationType,
 } from "@connectors/types";
-import type { ConnectorProvider } from "@dust-tt/client";
-import { assertNever } from "@dust-tt/client";
+import type { ConnectorProvider } from "@uday-tt/client";
+import { assertNever } from "@uday-tt/client";
 import type { CreationAttributes, Model, Transaction } from "sequelize";
 
 import type { BaseResource } from "../base_resource";
@@ -65,7 +65,7 @@ export interface ConnectorProviderModelM {
   bigquery: BigQueryConfigurationModel;
   salesforce: SalesforceConfigurationModel;
   gong: GongConfigurationModel;
-  dust_project: DustProjectConfigurationModel;
+  uday_project: UdayProjectConfigurationModel;
 }
 
 export type ConnectorProviderModelMapping = {
@@ -106,7 +106,7 @@ export interface ConnectorProviderConfigurationTypeM {
   bigquery: null;
   salesforce: null;
   gong: null;
-  dust_project: null;
+  uday_project: null;
 }
 
 export type ConnectorProviderConfigurationTypeMapping = {
@@ -189,8 +189,8 @@ export function getConnectorProviderStrategy(
     case "gong":
       return new GongConnectorStrategy();
 
-    case "dust_project":
-      return new DustProjectConnectorStrategy();
+    case "uday_project":
+      return new UdayProjectConnectorStrategy();
 
     default:
       assertNever(type);

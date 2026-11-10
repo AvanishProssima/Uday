@@ -11,9 +11,9 @@ import type { SandboxResource } from "@app/lib/resources/sandbox_resource";
 import { WorkspaceSandboxEnvVarResource } from "@app/lib/resources/workspace_sandbox_env_var_resource";
 import { Err, Ok, type Result } from "@app/types/shared/result";
 
-export const SANDBOX_ENV_MANIFEST_PATH = "/run/dust/sandbox-env-manifest.json";
+export const SANDBOX_ENV_MANIFEST_PATH = "/run/uday/sandbox-env-manifest.json";
 
-const SANDBOX_ENV_MANIFEST_DIR = "/run/dust";
+const SANDBOX_ENV_MANIFEST_DIR = "/run/uday";
 
 // /!\ This manifest is written mode 644 and is readable by the non-root
 // agent-proxied user inside the sandbox. NEVER add a value, encryptedValue,

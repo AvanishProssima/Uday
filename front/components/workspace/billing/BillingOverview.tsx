@@ -6,7 +6,7 @@ import {
   Icon,
   Spinner,
   Upload01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { SubscriptionActionButtons } from "./SubscriptionActionButtons";
 import { useSubscriptionContext } from "./SubscriptionContext";
 import { SubscriptionStatusChip } from "./SubscriptionStatusChip";

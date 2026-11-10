@@ -14,7 +14,7 @@ import {
   DownloadCloud01,
   Settings01,
   File02,
-  DustLogo,
+  UdayLogo,
   Eye,
   Folder,
   ClockRewind,
@@ -292,13 +292,13 @@ export const TreeExample = () => {
                 }}
               />
               <Tree.Item
-                label="Dust"
+                label="Uday"
                 type="item"
-                visual={DustLogo}
+                visual={UdayLogo}
                 checkbox={{
-                  checked: checked["Dust"],
+                  checked: checked["Uday"],
                   onCheckedChange: () => {
-                    check("Dust");
+                    check("Uday");
                   },
                 }}
               />
@@ -348,7 +348,7 @@ export const TreeExample = () => {
               </Tree.Item>
               <Tree.Item label="Notion" visual={NotionLogo} />
               <Tree.Item label="Slack" visual={SlackLogo} />
-              <Tree.Item label="Dust" visual={DustLogo} />
+              <Tree.Item label="Uday" visual={UdayLogo} />
             </Tree>
           </div>
         </div>
@@ -420,7 +420,7 @@ export const TreeExample = () => {
               </Tree.Item>
               <Tree.Item label="Notion" visual={NotionLogo} />
               <Tree.Item label="Slack" visual={SlackLogo} />
-              <Tree.Item label="Dust" visual={DustLogo} />
+              <Tree.Item label="Uday" visual={UdayLogo} />
             </Tree>
           </div>
         </div>
@@ -710,13 +710,13 @@ export const TreeExample = () => {
                 }}
               />
               <Tree.Item
-                label="Dust"
+                label="Uday"
                 type="item"
-                visual={DustLogo}
+                visual={UdayLogo}
                 checkbox={{
-                  checked: checked["Dust"],
+                  checked: checked["Uday"],
                   onCheckedChange: () => {
-                    check("Dust");
+                    check("Uday");
                   },
                 }}
               />
@@ -759,7 +759,7 @@ export const TreeExample = () => {
               </Tree.Item>
               <Tree.Item label="Notion" visual={NotionLogo} />
               <Tree.Item label="Slack" visual={SlackLogo} />
-              <Tree.Item label="Dust" visual={DustLogo} />
+              <Tree.Item label="Uday" visual={UdayLogo} />
             </Tree>
           </div>
         </div>

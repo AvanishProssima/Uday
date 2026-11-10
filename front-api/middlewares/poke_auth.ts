@@ -21,7 +21,7 @@ export const pokeAuth = createMiddleware<PokeCtx>(async (ctx, next) => {
 
   const auth = await Authenticator.fromSuperUserSession(sessionResult, null);
 
-  if (!auth.isDustSuperUser()) {
+  if (!auth.isUdaySuperUser()) {
     return apiError(ctx, {
       status_code: 401,
       api_error: {

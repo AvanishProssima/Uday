@@ -20,7 +20,7 @@ describe("sandboxSkill", () => {
     expect(systemTools).toContain("git");
     expect(systemTools).toContain("curl");
     expect(systemTools).toContain("xlsx_inspect");
-    expect(instructions).not.toContain("- Dust:");
+    expect(instructions).not.toContain("- Uday:");
     const pythonTools = instructions
       .split("\n")
       .find((line) => line.startsWith("- Python:"));
@@ -34,7 +34,7 @@ describe("sandboxSkill", () => {
     expect(instructions).toContain("`describe_toolset`");
     expect(instructions).toContain("Uday tool details:");
     expect(instructions).toContain("- `apply_patch`:");
-    expect(instructions).toContain("- `dsbx`: Dust CLI");
+    expect(instructions).toContain("- `dsbx`: Uday CLI");
     expect(instructions.indexOf("- `apply_patch`:")).toBeLessThan(
       instructions.indexOf("- `dsbx`:")
     );
@@ -61,7 +61,7 @@ describe("sandboxSkill", () => {
       .find((line) => line.startsWith("- System:"));
     expect(systemTools).toBeDefined();
     expect(systemTools).not.toContain("dsbx");
-    expect(instructions).not.toContain("- `dsbx`: Dust CLI");
+    expect(instructions).not.toContain("- `dsbx`: Uday CLI");
   });
 
   it("instructs the model to analyze mounted tabular files with code", async () => {

@@ -1,6 +1,7 @@
 import { displayRole, ROLES_DATA } from "@app/components/members/Roles";
 import { useMemberDetails } from "@app/lib/swr/assistants";
 import type { RoleType, WorkspaceType } from "@app/types/user";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import {
   Avatar,
   Chip,
@@ -12,8 +13,7 @@ import {
   SheetFooter,
   SheetTitle,
   Spinner,
-} from "@dust-tt/sparkle";
-import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
+} from "@uday-tt/sparkle";
 
 type MemberDetailsProps = {
   owner: WorkspaceType;

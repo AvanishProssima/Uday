@@ -24,7 +24,7 @@
       "@spa/*": [
         "./src/*"
       ],
-      "@dust-tt/front/*": [
+      "@uday-tt/front/*": [
         "../front/*"
       ],
       "@app/*": [

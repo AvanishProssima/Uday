@@ -22,8 +22,8 @@ import {
 import { TRACKING_AREAS, withTracking } from "@app/lib/tracking";
 import type { BillingPeriod } from "@app/types/plan";
 import { isDevelopment } from "@app/types/shared/env";
-import { BarHeader, Button, Lock01, Page, Spinner } from "@dust-tt/sparkle";
 import { CreditCardIcon } from "@heroicons/react/20/solid";
+import { BarHeader, Button, Lock01, Page, Spinner } from "@uday-tt/sparkle";
 import React, { useEffect } from "react";
 
 function CPSubscribePage() {

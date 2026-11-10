@@ -123,7 +123,7 @@ per-service logs. Closing the TUI stops all managed processes.
 | 6333 | qdrant         |                                    |
 | 7233 | temporal       |                                    |
 
-The browser app is served by `front-spa`; its URL is `NEXT_PUBLIC_DUST_APP_URL`
+The browser app is served by `front-spa`; its URL is `NEXT_PUBLIC_UDAY_APP_URL`
 (set in your `.env`).
 
 ## 6. Tests, type-check, lint

@@ -19,7 +19,7 @@ import {
   Label,
   Lock01,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useEffect, useState } from "react";
 
 interface CreatePodModalProps {

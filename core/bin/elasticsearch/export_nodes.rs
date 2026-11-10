@@ -1,10 +1,10 @@
 use anyhow::Result;
 use clap::Parser;
-use dust::search_stores::search_store::ElasticsearchSearchStore;
 use elasticsearch::{ClearScrollParts, ScrollParts, SearchParts};
 use serde_json::{json, Value};
 use std::fs::File;
 use std::io::{BufWriter, Write};
+use uday::search_stores::search_store::ElasticsearchSearchStore;
 
 #[derive(Parser, Debug)]
 #[command(author, version, about, long_about = None)]

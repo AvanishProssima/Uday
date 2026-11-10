@@ -28,7 +28,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import * as React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 

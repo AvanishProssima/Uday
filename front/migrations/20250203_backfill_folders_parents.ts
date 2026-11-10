@@ -67,12 +67,12 @@ async function migrateFolderDataSourceParents(
   parentLogger: typeof Logger
 ) {
   const logger = parentLogger.child({
-    project: frontDataSource.dustAPIProjectId,
-    dataSourceId: frontDataSource.dustAPIDataSourceId,
+    project: frontDataSource.udayAPIProjectId,
+    dataSourceId: frontDataSource.udayAPIDataSourceId,
   });
   logger.info("MIGRATE");
 
-  const { dustAPIProjectId, dustAPIDataSourceId } = frontDataSource;
+  const { udayAPIProjectId, udayAPIDataSourceId } = frontDataSource;
   const coreDataSource: any = (
     await coreSequelize.query(
       `SELECT id
@@ -81,7 +81,7 @@ async function migrateFolderDataSourceParents(
          AND data_source_id = :d
        LIMIT 1`,
       {
-        replacements: { p: dustAPIProjectId, d: dustAPIDataSourceId },
+        replacements: { p: udayAPIProjectId, d: udayAPIDataSourceId },
         type: QueryTypes.SELECT,
       }
     )
@@ -121,8 +121,8 @@ async function migrateFolderDataSourceParents(
           migrateNode(
             node,
             coreAPI,
-            dustAPIProjectId,
-            dustAPIDataSourceId,
+            udayAPIProjectId,
+            udayAPIDataSourceId,
             logger
           ),
         { concurrency: NODE_CONCURRENCY }

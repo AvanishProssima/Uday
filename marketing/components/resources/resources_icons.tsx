@@ -1,4 +1,4 @@
-import type { Avatar, Icon } from "@dust-tt/sparkle";
+import type { Avatar, Icon } from "@uday-tt/sparkle";
 import {
   ActionFrame,
   ActionIcons,
@@ -85,7 +85,7 @@ import {
   VantaLogo,
   VolumeMax,
   ZendeskLogo,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentProps, ComponentType } from "react";
 
 // Re-export icon names, types, and type guards from the sparkle-free module so

@@ -9,6 +9,7 @@ export const MODEL_PROVIDER_IDS = [
   "fireworks",
   "xai",
   "bedrock",
+  "z_ai",
   "noop",
 ] as const;
 
@@ -21,6 +22,7 @@ const PROVIDER_DISPLAY_NAMES: Record<ModelProviderIdType, string> = {
   fireworks: "Fireworks",
   xai: "xAI",
   bedrock: "Bedrock",
+  z_ai: "Z.ai",
   noop: "Noop",
 };
 

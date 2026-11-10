@@ -1,8 +1,8 @@
 import { useCreateConversationWithMessage } from "@app/hooks/useCreateConversationWithMessage";
-import { Spinner } from "@dust-tt/sparkle";
 import { usePlatform } from "@extension/shared/context/PlatformContext";
 import { useExtensionAuth } from "@extension/ui/components/auth/AuthProvider";
 import { useFileUploaderService } from "@extension/ui/hooks/useFileUploaderService";
+import { Spinner } from "@uday-tt/sparkle";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 

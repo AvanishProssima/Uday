@@ -3,7 +3,7 @@ import {
   isCustomResourceIconType,
   isInternalAllowedIcon,
 } from "@app/components/resources/resources_icons";
-import { AlertCircle, Chip, ShapesPlus } from "@dust-tt/sparkle";
+import { AlertCircle, Chip, ShapesPlus } from "@uday-tt/sparkle";
 import type React from "react";
 
 function getToolIcon(toolIcon: string | null) {

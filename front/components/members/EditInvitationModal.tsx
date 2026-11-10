@@ -21,7 +21,7 @@ import {
   SheetHeader,
   SheetTitle,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useContext, useEffect, useState } from "react";
 
 function getInvitationRoleMessage({

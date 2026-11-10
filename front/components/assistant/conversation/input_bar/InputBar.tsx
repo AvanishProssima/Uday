@@ -22,7 +22,7 @@ import {
 import { RUNNING_AGENT_SWITCH_BLOCK_MESSAGE } from "@app/lib/api/assistant/errors";
 import type { MCPServerViewLightType } from "@app/lib/api/mcp";
 import { useFeatureFlags } from "@app/lib/auth/AuthContext";
-import type { DustError } from "@app/lib/error";
+import type { UdayError } from "@app/lib/error";
 import { useUnifiedAgentConfigurations } from "@app/lib/swr/assistants";
 import {
   useAddConversationSelectedSpaces,
@@ -83,7 +83,7 @@ interface InputBarProps {
     selectedMCPServerViewIds?: string[],
     selectedSpaceIds?: string[],
     modelSelection?: ModelSelectionType
-  ) => Promise<Result<undefined, DustError>>;
+  ) => Promise<Result<undefined, UdayError>>;
   draftKey: string;
   conversation?: ConversationWithoutContentType;
   space?: SpaceType;

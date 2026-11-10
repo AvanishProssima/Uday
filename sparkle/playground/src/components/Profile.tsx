@@ -29,7 +29,7 @@ import {
   TabsTrigger,
   Trash01,
   useSendNotification,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 

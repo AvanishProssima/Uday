@@ -5,7 +5,7 @@ import { useUpdateTranscriptsConfiguration } from "@app/lib/swr/labs";
 import type { LightAgentConfigurationType } from "@app/types/assistant/agent";
 import type { LabsTranscriptsConfigurationType } from "@app/types/labs";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Page, SliderToggle } from "@dust-tt/sparkle";
+import { Page, SliderToggle } from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 import type { KeyedMutator } from "swr";
 

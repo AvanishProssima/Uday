@@ -2,7 +2,7 @@ import { parseToolTag, TOOL_TAG_REGEX } from "@app/lib/tools/format";
 import { unescape } from "html-escaper";
 
 const ZWS = "\u200B";
-const TOOL_TAG_PLACEHOLDER_PREFIX = "\uE000DUST_TOOL_TAG_";
+const TOOL_TAG_PLACEHOLDER_PREFIX = "\uE000UDAY_TOOL_TAG_";
 const TOOL_TAG_PLACEHOLDER_SUFFIX = "\uE001";
 
 /**

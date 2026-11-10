@@ -7,7 +7,7 @@ import {
   isInternalMCPServerName,
 } from "@app/lib/actions/mcp_internal_actions/constants";
 import { getToolCallDisplayLabel } from "@app/lib/actions/tool_display_labels";
-import { ShapesPlus } from "@dust-tt/sparkle";
+import { ShapesPlus } from "@uday-tt/sparkle";
 
 function getPendingToolCallVisual(functionCallName: string) {
   const separatorIndex = functionCallName.lastIndexOf(TOOL_NAME_SEPARATOR);

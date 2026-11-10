@@ -9,7 +9,7 @@
 - [ ] Onboarding/auth/join flows read "Uday" end-to-end (join, invite, no-workspace, verify, subscribe, trial, login-error, maintenance)
 - [ ] Billing/limit/trial/credit surfaces say "Subscribe to Uday" / "Check Uday plans" etc.
 - [ ] Settings toggles, builder, spaces, poke, labs, analytics, feedback copy say Uday
-- [ ] All user-visible support@dust.tt strings → ashish@prossimatech.com (UI copy; email From handled in ticket 06)
+- [ ] All user-visible ashish@prossimatech.com strings → ashish@prossimatech.com (UI copy; email From handled in ticket 06)
 - [ ] Model-picker product label reads Uday
 - [ ] Legal/docs link targets unchanged (keep-list) — only surrounding copy changes
 - [ ] Component tests asserting old copy updated and green; `tsgo --noEmit` + `biome ci` green

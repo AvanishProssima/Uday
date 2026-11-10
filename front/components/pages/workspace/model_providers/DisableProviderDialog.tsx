@@ -8,7 +8,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface DisableProviderDialogProps {
   providerId: ModelProviderIdType | null;

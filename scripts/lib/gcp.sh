@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 #
-# Shared helpers for connecting to Dust production GKE clusters.
+# Shared helpers for connecting to Uday production GKE clusters.
 #
 # Source this file from a script; do not execute it directly. All log/status
 # output goes to stderr so that helpers which "return" a value via stdout
@@ -56,7 +56,7 @@ connect_cluster() {
   echo "🌍 ${region} — fetching cluster credentials..." >&2
   if ! KUBECONFIG="$kubeconfig" \
     gcloud --configuration="${region}" \
-    container clusters get-credentials dust-kube \
+    container clusters get-credentials uday-kube \
     --region "${region}" \
     --quiet; then
     echo "❌ Failed to get credentials for ${region}." >&2

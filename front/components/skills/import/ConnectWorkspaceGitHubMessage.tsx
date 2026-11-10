@@ -5,7 +5,7 @@ import {
   CloudArrowLeftRight,
   ContentMessage,
   GithubMonoLogo,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface ConnectWorkspaceGitHubMessageProps {
   owner: LightWorkspaceType;

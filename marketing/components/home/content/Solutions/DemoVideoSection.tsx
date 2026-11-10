@@ -1,5 +1,5 @@
 import { H2 } from "@marketing/components/home/ContentComponents";
-import { cn } from "@dust-tt/sparkle";
+import { cn } from "@uday-tt/sparkle";
 import type { FC } from "react";
 
 export interface DemoVideoProps {
@@ -41,7 +41,7 @@ export const DemoVideoSection: FC<DemoVideoSectionProps> = ({
           {/* 16:9 aspect ratio */}
           <iframe
             src={videoUrl.toString()}
-            title="Dust product tour"
+            title="Uday product tour"
             allow="autoplay; fullscreen"
             frameBorder="0"
             className="absolute inset-0 h-full w-full overflow-hidden rounded-2xl"

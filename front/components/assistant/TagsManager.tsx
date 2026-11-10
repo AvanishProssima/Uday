@@ -5,6 +5,7 @@ import { useSendNotification } from "@app/hooks/useNotification";
 import { useTagsUsage } from "@app/lib/swr/tags";
 import type { TagTypeWithUsage } from "@app/types/tag";
 import type { WorkspaceType } from "@app/types/user";
+import type { CellContext } from "@tanstack/react-table";
 import {
   Button,
   Chip,
@@ -20,8 +21,7 @@ import {
   Spinner,
   Stars02,
   XClose,
-} from "@dust-tt/sparkle";
-import type { CellContext } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 import { DeleteTagDialog } from "./DeleteTagDialog";

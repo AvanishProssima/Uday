@@ -16,7 +16,7 @@ import {
   CollapsibleTrigger,
   Input,
   Label,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 import Block from "./Block";
 

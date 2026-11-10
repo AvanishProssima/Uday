@@ -8,7 +8,7 @@ import { ViewProjectWorkflowTable } from "@app/components/poke/projects/workflow
 import { ViewSpaceViewTable } from "@app/components/poke/spaces/view";
 import type { PokeGetSpaceDetails } from "@app/lib/api/poke/spaces";
 import { useWorkspace } from "@app/lib/auth/AuthContext";
-import { LinkWrapper } from "@dust-tt/sparkle";
+import { LinkWrapper } from "@uday-tt/sparkle";
 
 interface ProjectPageProps {
   details: PokeGetSpaceDetails;

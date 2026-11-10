@@ -3,7 +3,7 @@
 import { makeSendCrossDocumentMessage } from "@viz/app/components/VisualizationWrapper";
 import { describe, expect, it, vi } from "vitest";
 
-const ALLOWED_ORIGIN = "https://app.dust.tt";
+const ALLOWED_ORIGIN = "https://uday.prossimatech.com";
 
 function hasMessageUniqueId(
   value: unknown
@@ -40,7 +40,7 @@ describe("makeSendCrossDocumentMessage", () => {
     await expect(
       sendMessage("callFunction", {
         functionIdOrSlug: "greet",
-        input: { name: "Dust" },
+        input: { name: "Uday" },
       })
     ).resolves.toEqual({ greeting: "Hello" });
   });

@@ -13,6 +13,7 @@ import {
 import type { PlanType } from "@app/types/plan";
 import type { LightWorkspaceType } from "@app/types/user";
 import type { WorkspaceDomain } from "@app/types/workspace";
+import type { CellContext } from "@tanstack/react-table";
 import {
   Button,
   Chip,
@@ -25,8 +26,7 @@ import {
   Plus,
   Separator,
   XClose,
-} from "@dust-tt/sparkle";
-import type { CellContext } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import type { Organization } from "@workos-inc/node";
 import React from "react";
 

@@ -13,7 +13,7 @@ import {
   CitationGrid,
   CitationTitle,
   Icon,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 function getDescriptionForContentType(
   file: LightAgentMessageType["generatedFiles"][number]

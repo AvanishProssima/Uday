@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
   Label,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 
 interface MultiDomainAutoJoinModalProps {

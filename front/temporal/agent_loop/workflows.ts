@@ -337,7 +337,7 @@ export async function agentLoopWorkflow({
       // workflows only process this execution's runs and actions.
       const argsWithRunIds = {
         ...agentLoopArgs,
-        dustRunIds: runIds,
+        udayRunIds: runIds,
         startStep,
       };
 
@@ -374,7 +374,7 @@ export async function agentLoopWorkflow({
     // workflows only process this execution's runs and actions.
     const argsWithRunIds = {
       ...agentLoopArgs,
-      dustRunIds: runIds,
+      udayRunIds: runIds,
       startStep,
     };
 

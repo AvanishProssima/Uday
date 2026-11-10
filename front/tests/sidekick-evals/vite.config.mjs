@@ -21,10 +21,10 @@ export default defineConfig(() => {
         JUDGE_RUNS: process.env.JUDGE_RUNS ?? "3",
         PASS_THRESHOLD: process.env.PASS_THRESHOLD ?? "2",
         // Map API keys from non-VITE env vars to VITE prefixed ones for browser compatibility
-        DUST_MANAGED_ANTHROPIC_API_KEY:
-          process.env.DUST_MANAGED_ANTHROPIC_API_KEY ?? "",
-        DUST_MANAGED_OPENAI_API_KEY:
-          process.env.DUST_MANAGED_OPENAI_API_KEY ?? "",
+        UDAY_MANAGED_ANTHROPIC_API_KEY:
+          process.env.UDAY_MANAGED_ANTHROPIC_API_KEY ?? "",
+        UDAY_MANAGED_OPENAI_API_KEY:
+          process.env.UDAY_MANAGED_OPENAI_API_KEY ?? "",
       },
       testTimeout: 300000,
     },

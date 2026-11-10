@@ -8,7 +8,7 @@ This doc maps the existing Metronome + credit-pricing code paths so the UI work 
 data already in place, lists the gates to enable in dev, and flags the small backend gaps that
 need filling before the design can be shipped end-to-end.
 
-All paths below are relative to the hive worktree `~/code/dust/.hives/<hive-name>/`.
+All paths below are relative to the hive worktree `~/code/uday/.hives/<hive-name>/`.
 
 ---
 
@@ -38,7 +38,7 @@ on legacy plans*; they must continue to see the current page until they're migra
 
 ### Feature flags (separate from the gate, but needed for dev)
 
-Two flags declared in `front/types/shared/feature_flags.ts:267-325`, both `dust_only`. Neither
+Two flags declared in `front/types/shared/feature_flags.ts:267-325`, both `uday_only`. Neither
 flag is the source of truth for the Billing-page gate above; Metronome billing is default-on
 unless the global kill switch is active, and the Usage-page flag is temporary.
 
@@ -166,7 +166,7 @@ Static block. Existing `MetronomeSubscriptionPanel.tsx:44`:
 
 ### 3.4 "Billing information" (address + card)
 
-There is **no first-party Dust endpoint** exposing the Metronome customer's billing address or
+There is **no first-party Uday endpoint** exposing the Metronome customer's billing address or
 payment method today. The status quo for any "change billing" affordance is to bounce the user
 through the Stripe Customer Portal.
 
@@ -302,7 +302,7 @@ keep business logic in `lib/api/*` and HTTP shaping in handlers.
      not necessary for first cut.
 
 4. **Annual price for seat cards**: `front/lib/api/credits/seat_plan.ts:116` carries a TODO for
-   annual seat pricing (https://github.com/dust-tt/tasks/issues/8072). Until that's resolved the
+   annual seat pricing (https://github.com/uday-tt/tasks/issues/8072). Until that's resolved the
    "Switch to yearly" CTA can rely on `useMetronomeInvoice().invoice.billingPeriod` for the
    *current* cadence and a coarse annual estimate, but per-seat annual prices in the cards will
    need the rate-card extension.

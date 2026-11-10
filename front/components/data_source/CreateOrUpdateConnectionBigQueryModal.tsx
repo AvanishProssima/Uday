@@ -18,7 +18,7 @@ import type {
 import { CheckBigQueryCredentialsSchema } from "@app/types/oauth/lib";
 import type { WorkspaceType } from "@app/types/user";
 // biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
-import { isConnectorsAPIError } from "@dust-tt/client";
+import { isConnectorsAPIError } from "@uday-tt/client";
 import {
   BookOpen01,
   Button,
@@ -37,7 +37,7 @@ import {
   SheetTitle,
   TextArea,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useMemo, useState } from "react";
 import { fromError } from "zod-validation-error";
 

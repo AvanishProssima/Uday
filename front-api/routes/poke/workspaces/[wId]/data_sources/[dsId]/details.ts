@@ -47,8 +47,8 @@ app.get(
 
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const coreDataSourceRes = await coreAPI.getDataSource({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
     });
 
     if (coreDataSourceRes.isErr()) {

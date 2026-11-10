@@ -1,12 +1,5 @@
 use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
-use dust::{
-    data_sources::qdrant::{
-        vectors_output_to_vectors, QdrantClients, QdrantCluster, QdrantDataSourceConfig,
-    },
-    stores::{postgres, store::Store},
-    utils,
-};
 use futures::StreamExt;
 use futures::TryStreamExt;
 use qdrant_client::{
@@ -18,6 +11,13 @@ use std::fs::File;
 use std::io::{self, BufRead, BufReader};
 use std::str::FromStr;
 use tokio_stream::{self as stream};
+use uday::{
+    data_sources::qdrant::{
+        vectors_output_to_vectors, QdrantClients, QdrantCluster, QdrantDataSourceConfig,
+    },
+    stores::{postgres, store::Store},
+    utils,
+};
 
 #[derive(Debug, Subcommand)]
 enum Commands {

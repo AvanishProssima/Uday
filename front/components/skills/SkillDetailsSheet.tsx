@@ -5,7 +5,7 @@ import { SkillInfoTab } from "@app/components/skills/SkillInfoTab";
 import {
   getSkillAvatarIcon,
   hasRelations,
-  isDustProvidedSkill,
+  isUdayProvidedSkill,
 } from "@app/lib/skill";
 import { useSkill } from "@app/lib/swr/skill_configurations";
 import type {
@@ -14,6 +14,7 @@ import type {
   SkillWithoutInstructionsAndToolsWithRelationsType,
 } from "@app/types/assistant/skill_configuration";
 import type { UserType, WorkspaceType } from "@app/types/user";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import {
   Button,
   ContentMessage,
@@ -30,8 +31,7 @@ import {
   TabsList,
   TabsTrigger,
   Users01,
-} from "@dust-tt/sparkle";
-import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 type SkillDetailsProps = {
@@ -110,7 +110,7 @@ export function SkillDetailsSheetContent({
   // SkillEditorsTab hides the remove column for them), except for global
   // skills which have no editor group.
   const showEditorsTabs =
-    skill.status !== "suggested" && !isDustProvidedSkill(skill);
+    skill.status !== "suggested" && !isUdayProvidedSkill(skill);
 
   if (showEditorsTabs) {
     return (

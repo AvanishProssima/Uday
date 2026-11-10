@@ -1,4 +1,4 @@
-import { Button, Download01 } from "@dust-tt/sparkle";
+import { Button, Download01 } from "@uday-tt/sparkle";
 
 interface CsvDownloadButtonProps {
   isDownloading: boolean;

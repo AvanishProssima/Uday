@@ -27,8 +27,8 @@ import { POD_DATABASE_NAME_REGEX } from "@app/types/api/sandbox_functions";
  *  - `region` set explicitly skips the driver's GetBucketLocation probe.
  */
 
-/** Dust-state-readable staging root for the litestream S3 session (E2 pattern). */
-export const LITESTREAM_STAGING_ROOT = "/run/dust-litestream-state";
+/** Uday-state-readable staging root for the litestream S3 session (E2 pattern). */
+export const LITESTREAM_STAGING_ROOT = "/run/uday-litestream-state";
 export const LITESTREAM_AWS_CONFIG_PATH = `${LITESTREAM_STAGING_ROOT}/aws-config`;
 export const LITESTREAM_CREDS_PATH = `${LITESTREAM_STAGING_ROOT}/creds.json`;
 /** Profile name inside the staged aws-config. */
@@ -140,9 +140,9 @@ export function buildLitestreamS3ConfigYaml({
   );
 }
 
-/** Stage the S3-replica litestream config at its fixed /etc path, dust-state-readable. */
+/** Stage the S3-replica litestream config at its fixed /etc path, uday-state-readable. */
 export function buildLitestreamConfigStageCommand(): RootCommand {
-  return buildAtomicStageCommand(LITESTREAM_CONFIG_PATH, "/etc", "dust-state");
+  return buildAtomicStageCommand(LITESTREAM_CONFIG_PATH, "/etc", "uday-state");
 }
 
 /** Stage the litestream aws-config at its fixed path. */
@@ -150,7 +150,7 @@ export function buildLitestreamAwsConfigStageCommand(): RootCommand {
   return buildAtomicStageCommand(
     LITESTREAM_AWS_CONFIG_PATH,
     LITESTREAM_STAGING_ROOT,
-    "dust-state"
+    "uday-state"
   );
 }
 
@@ -159,18 +159,18 @@ export function buildLitestreamCredsStageCommand(): RootCommand {
   return buildAtomicStageCommand(
     LITESTREAM_CREDS_PATH,
     LITESTREAM_STAGING_ROOT,
-    "dust-state"
+    "uday-state"
   );
 }
 
-/** Create the dust-state-owned staging root (idempotent; runs before staging). */
+/** Create the uday-state-owned staging root (idempotent; runs before staging). */
 export function buildLitestreamStagingDirCommand(): RootCommand {
   return rootCommand.exec("/usr/bin/install", [
     "-d",
     "-o",
-    "dust-state",
+    "uday-state",
     "-g",
-    "dust-state",
+    "uday-state",
     "-m",
     "700",
     LITESTREAM_STAGING_ROOT,

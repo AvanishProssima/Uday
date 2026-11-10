@@ -1,4 +1,4 @@
-import { Checkbox, Icon, TypingAnimation, cn } from "@dust-tt/sparkle";
+import { Checkbox, Icon, TypingAnimation, cn } from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 
 type SummaryCategory = "needAttention" | "keyDecisions";

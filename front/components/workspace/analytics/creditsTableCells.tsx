@@ -1,5 +1,5 @@
 import { formatCredits, formatCreditsCompact } from "@app/lib/client/credits";
-import { Avatar, Tooltip } from "@dust-tt/sparkle";
+import { Avatar, Tooltip } from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 
 export function EmptyCell() {

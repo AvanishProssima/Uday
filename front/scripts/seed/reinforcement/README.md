@@ -1,6 +1,6 @@
 # Reinforcement Seed
 
-Creates skills with conversations, feedbacks, Dust conversations with JIT skills for testing reinforcement. Enables the `reinforced_agents` and `reinforcement_ui` feature flags.
+Creates skills with conversations, feedbacks, Uday conversations with JIT skills for testing reinforcement. Enables the `reinforced_agents` and `reinforcement_ui` feature flags.
 
 ## Usage
 

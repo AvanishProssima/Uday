@@ -3,8 +3,8 @@ import {
   isZendeskForbiddenError,
 } from "@connectors/connectors/zendesk/lib/errors";
 import {
-  DustConnectorWorkflowError,
   ExternalOAuthTokenError,
+  UdayConnectorWorkflowError,
 } from "@connectors/lib/error";
 import type {
   ActivityExecuteInput,
@@ -25,7 +25,7 @@ export class ZendeskCastKnownErrorsInterceptor
       if (isZendeskForbiddenError(err)) {
         throw new ExternalOAuthTokenError(err);
       } else if (isZendeskExpiredCursorError(err)) {
-        throw new DustConnectorWorkflowError(
+        throw new UdayConnectorWorkflowError(
           "Cursor expired",
           "unhandled_internal_activity_error",
           err

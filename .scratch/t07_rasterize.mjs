@@ -23,12 +23,12 @@ const jobs = [
   // favicon (index.html link updated separately)
   [blueSquare, "front/public/favicon.png", 64],
   // extension icons (filenames referenced by manifests — content replaced)
-  [blueSquare, "extension/ui/images/dust16.png", 16],
-  [blueSquare, "extension/ui/images/dust32.png", 32],
-  [blueSquare, "extension/ui/images/dust48.png", 48],
-  [blueSquare, "extension/ui/images/dust128.png", 128],
-  [blueSquare, "extension/ui/images/dust32green.png", 32],
-  [blueSquare, "extension/ui/images/dust16green.png", 16],
+  [blueSquare, "extension/ui/images/uday16.png", 16],
+  [blueSquare, "extension/ui/images/uday32.png", 32],
+  [blueSquare, "extension/ui/images/uday48.png", 48],
+  [blueSquare, "extension/ui/images/uday128.png", 128],
+  [blueSquare, "extension/ui/images/uday32green.png", 32],
+  [blueSquare, "extension/ui/images/uday16green.png", 16],
   // email logo (new path)
   [emailLogo, "front/public/static/landing/logos/uday/Uday_Logo.png", 512],
   // system avatars: default agent (blue) + helper (black)

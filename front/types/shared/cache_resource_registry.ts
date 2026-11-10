@@ -179,9 +179,9 @@ export const CACHE_RESOURCE_REGISTRY: CacheResourceDefinition[] = [
     resolverKeyPattern: "provider-status-*",
   },
   {
-    id: "dust_status",
+    id: "uday_status",
     label: "Uday status",
-    fnName: "getDustStatus",
+    fnName: "getUdayStatus",
     params: [
       {
         key: "region",
@@ -190,8 +190,8 @@ export const CACHE_RESOURCE_REGISTRY: CacheResourceDefinition[] = [
         placeholder: "e.g. us-east-1",
       },
     ],
-    buildResolverKey: (p) => `dust-status-${p.region}`,
-    resolverKeyPattern: "dust-status-*",
+    buildResolverKey: (p) => `uday-status-${p.region}`,
+    resolverKeyPattern: "uday-status-*",
   },
   {
     id: "key_monthly_cap",

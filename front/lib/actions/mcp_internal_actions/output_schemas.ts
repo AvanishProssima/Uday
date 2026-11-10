@@ -15,11 +15,11 @@ import {
 import { CONNECTOR_PROVIDERS } from "@app/types/data_source";
 import type { AllSupportedFileContentType } from "@app/types/files";
 import { ALL_FILE_FORMATS } from "@app/types/files";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
 import type {
   CallToolResult,
   Notification,
 } from "@modelcontextprotocol/sdk/types.js";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import { z } from "zod";
 
 export type SingleResourceToolOutput<
@@ -117,7 +117,7 @@ export function isToolGeneratedFilePath(
 //   - v1 (legacy): `gcsPath` held a raw GCS object name (e.g. `w/{wId}/conversations/...`).
 //     The rendering layer detects these by checking whether the value starts with `w/`.
 //   - v2 (current): `filePath` holds a canonical scoped path (e.g. `conversation-{cId}/photo.png`).
-//     Resolved via DustFileSystem.fromScopedPath at render time.
+//     Resolved via UdayFileSystem.fromScopedPath at render time.
 //
 // The schema accepts both shapes so old stored records continue to parse.
 
@@ -645,7 +645,7 @@ export const ExtractResultResourceSchema = z.object({
   text: z.string(),
 
   // File metadata
-  path: z.string().optional(), // scoped DustFileSystem path (new records)
+  path: z.string().optional(), // scoped UdayFileSystem path (new records)
   fileId: z.string().optional(), // legacy FileResource sId (old records)
   title: z.string(),
   contentType: z.string(),
@@ -719,7 +719,7 @@ export type RenderedWarehouseNodeType = z.infer<
 >;
 
 export const WAREHOUSES_BROWSE_MIME_TYPE =
-  "application/vnd.dust.tool-output.data-warehouses-browse";
+  "application/vnd.uday.tool-output.data-warehouses-browse";
 
 const WarehousesBrowseSchema = z.object({
   mimeType: z.literal(WAREHOUSES_BROWSE_MIME_TYPE),
@@ -1098,7 +1098,7 @@ export const isAgentPauseOutputResourceType = (
 // Outlook mail folder list tool output.
 
 export const OUTLOOK_MAIL_FOLDER_LIST_MIME_TYPE =
-  "application/vnd.dust.tool-output.outlook-mail-folder-list" as const;
+  "application/vnd.uday.tool-output.outlook-mail-folder-list" as const;
 
 const OutlookFolderItemSchema = z.object({
   name: z.string(),
@@ -1134,7 +1134,7 @@ export const isOutlookMailFolderListResource = (
 // Clari Copilot tool outputs.
 
 export const CLARI_CALL_LIST_MIME_TYPE =
-  "application/vnd.dust.tool-output.clari-call-list" as const;
+  "application/vnd.uday.tool-output.clari-call-list" as const;
 
 export const ClariCallListResourceSchema = z.object({
   mimeType: z.literal(CLARI_CALL_LIST_MIME_TYPE),
@@ -1164,7 +1164,7 @@ export const isClariCallListResource = (
 };
 
 export const CLARI_CALL_DETAILS_MIME_TYPE =
-  "application/vnd.dust.tool-output.clari-call-details" as const;
+  "application/vnd.uday.tool-output.clari-call-details" as const;
 
 export const ClariCallDetailsResourceSchema = z.object({
   mimeType: z.literal(CLARI_CALL_DETAILS_MIME_TYPE),

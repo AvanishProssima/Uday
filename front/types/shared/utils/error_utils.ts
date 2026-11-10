@@ -1,4 +1,4 @@
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 
 export function errorToString(error: unknown): string {
   if (error instanceof Error) {
@@ -17,12 +17,12 @@ export function normalizeError(error: unknown): Error {
   return new Error(errorToString(error));
 }
 
-export function normalizeAsInternalDustError(
+export function normalizeAsInternalUdayError(
   error: unknown
-): DustError<"internal_error"> {
-  if (error instanceof DustError && error.code === "internal_error") {
+): UdayError<"internal_error"> {
+  if (error instanceof UdayError && error.code === "internal_error") {
     return error;
   }
 
-  return new DustError("internal_error", errorToString(error));
+  return new UdayError("internal_error", errorToString(error));
 }

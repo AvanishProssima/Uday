@@ -53,7 +53,7 @@ export type AgentProviderPassthroughContentType = {
     // completed for other lab support.
     provider: Exclude<
       ModelProviderIdType,
-      "xai" | "fireworks" | "auto" | "auto_fast" | "auto_complex"
+      "xai" | "fireworks" | "z_ai" | "auto" | "auto_fast" | "auto_complex"
     >;
     block: unknown;
   };

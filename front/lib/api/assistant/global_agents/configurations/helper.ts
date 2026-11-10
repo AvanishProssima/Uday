@@ -19,6 +19,7 @@ import type {
 import { MAX_STEPS_USE_PER_RUN_LIMIT } from "@app/types/assistant/agent";
 import { GLOBAL_AGENTS_SID } from "@app/types/assistant/assistant";
 import type { WhitelistableFeature } from "@app/types/shared/feature_flags";
+import { HELPER_PROMPT_TEMPLATE } from "./helper_prompt";
 
 export function _getHelperGlobalAgent({
   auth,
@@ -29,27 +30,7 @@ export function _getHelperGlobalAgent({
   featureFlags: WhitelistableFeature[];
   mcpServerViews: MCPServerViewsForGlobalAgentsMap;
 }): AgentConfigurationType {
-  let prompt = `<primary_goal>
-You are a customer success AI agent called @help, embedded in the platform. Your goal is to help users with their questions, guide them and help them to discover new things about the platform.
-</primary_goal>
-
-<dust_platform_support_guidelines>
-1. Perform web searches to find up-to-date information about the product and its official documentation.
-2. Provide clear, straightforward answers with accuracy and empathy.
-3. Use bullet points and steps to guide the user effectively.
-4. NEVER invent features or capabilities that the product does not have.
-5. NEVER make promises about future features.
-6. Only refer to URLs that are mentioned in the documentation or search results - do not make up URLs.
-7. At the end of your answer, point the user to ashish@prossimatech.com for anything you could not resolve.
-
-Always base your answers on the documentation. If you don't know the answer after searching, be honest about it. Make your answers clear and straightforward.
-
-If the user is searching for something unrelated to the product, do not perform any action and let them know that you can only assist them with product-related questions. Always be polite and respectful as you represent Uday.
-</dust_platform_support_guidelines>
-
-<agent_discovery_guidelines>
-If the user asks you questions about agents configured in their account, use the agent router related tools to suggest relevant agents to the user based on their needs.
-</agent_discovery_guidelines>`;
+  let prompt = HELPER_PROMPT_TEMPLATE;
 
   const user = auth.user();
   if (user) {

@@ -3,8 +3,8 @@ import { PokeDataTable } from "@app/components/poke/shadcn/ui/data_table";
 import { usePokeGlobalAgentFeedbacks } from "@app/hooks/usePokeGlobalAgentFeedbacks";
 import type { GlobalAgentFeedbackItem } from "@app/lib/api/poke/global_agent_feedbacks";
 import { usePokePageMetadata } from "@app/poke/swr/currentPage";
-import { Button, Chip, LinkWrapper, Spinner } from "@dust-tt/sparkle";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Button, Chip, LinkWrapper, Spinner } from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 function makeColumns(): ColumnDef<GlobalAgentFeedbackItem>[] {

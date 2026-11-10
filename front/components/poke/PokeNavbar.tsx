@@ -23,7 +23,7 @@ import {
   Chip,
   LinkWrapper,
   Logo,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentProps } from "react";
 import { useCallback, useEffect, useState } from "react";
 

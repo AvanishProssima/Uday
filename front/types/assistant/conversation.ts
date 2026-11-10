@@ -6,7 +6,7 @@ import type { AgentMCPActionWithOutputType } from "@app/types/actions";
 import type { AgentContentItemType } from "@app/types/assistant/agent_message_content";
 import moment from "moment";
 import type { ContentFragmentType } from "../content_fragment";
-import type { AllSupportedWithDustSpecificFileContentType } from "../files";
+import type { AllSupportedWithUdaySpecificFileContentType } from "../files";
 import type { ModelId } from "../shared/model_id";
 import { assertNeverAndIgnore } from "../shared/utils/assert_never";
 import type { SpaceType } from "../space";
@@ -297,7 +297,7 @@ export interface CitationType {
   href?: string;
   title: string;
   provider: string;
-  contentType: AllSupportedWithDustSpecificFileContentType;
+  contentType: AllSupportedWithUdaySpecificFileContentType;
 }
 
 /**

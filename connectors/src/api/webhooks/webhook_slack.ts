@@ -34,8 +34,8 @@ import { apiError, withLogging } from "@connectors/logger/withlogging";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
 import { SlackConfigurationResource } from "@connectors/resources/slack_configuration_resource";
 import { INTERNAL_MIME_TYPES } from "@connectors/types";
-import { DustAPI, removeNulls } from "@dust-tt/client";
 import { JSON } from "@jsonjoy.com/util/lib/json-brand";
+import { removeNulls, UdayAPI } from "@uday-tt/client";
 import type { Request, Response } from "express";
 
 const _webhookSlackAPIHandler = async (
@@ -258,9 +258,9 @@ const _webhookSlackAPIHandler = async (
 
                 const dataSourceConfig =
                   dataSourceConfigFromConnector(connector);
-                const dustAPI = new DustAPI(
+                const udayAPI = new UdayAPI(
                   {
-                    url: apiConfig.getDustFrontAPIUrl(),
+                    url: apiConfig.getUdayFrontAPIUrl(),
                   },
                   {
                     apiKey: dataSourceConfig.workspaceAPIKey,
@@ -270,7 +270,7 @@ const _webhookSlackAPIHandler = async (
                 );
 
                 // Make a simple API call to check if workspace is accessible
-                const spacesRes = await dustAPI.getSpaces();
+                const spacesRes = await udayAPI.getSpaces();
                 if (spacesRes.isErr()) {
                   logger.info(
                     {
@@ -601,7 +601,7 @@ const _webhookSlackAPIHandler = async (
             });
             await slackClient.chat.postMessage({
               channel: event.channel,
-              text: "You can now talk to Dust in this channel. ⚠️ If private channel synchronization has been allowed on your Dust workspace, admins will now be able to synchronize data from this channel.",
+              text: "You can now talk to Uday in this channel. ⚠️ If private channel synchronization has been allowed on your Uday workspace, admins will now be able to synchronize data from this channel.",
             });
           }
 

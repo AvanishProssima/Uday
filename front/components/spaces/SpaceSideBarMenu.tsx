@@ -58,7 +58,7 @@ import {
   Terminal,
   Tree,
   Zap,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import sortBy from "lodash/sortBy";
 import uniqBy from "lodash/uniqBy";
 import type { ComponentType, ReactElement } from "react";

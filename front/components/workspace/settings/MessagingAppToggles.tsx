@@ -8,7 +8,7 @@ import {
   MicrosoftLogo,
   SlackLogo,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface MessagingAppTogglesProps {
   owner: WorkspaceType;
@@ -52,7 +52,7 @@ export function MessagingAppToggles({ owner }: MessagingAppTogglesProps) {
             : "Use Uday Agents in Slack with the Uday Slack app"
         }
         visual={<SlackLogo className="h-6 w-6" />}
-        documentationUrl="https://docs.dust.tt/docs/slack"
+        documentationUrl="https://uday.prossimatech.com/docs/slack"
       />
       <BotToggle
         owner={owner}
@@ -71,7 +71,7 @@ export function MessagingAppToggles({ owner }: MessagingAppTogglesProps) {
             : "Use Uday Agents in Teams with the Uday Microsoft Teams Bot"
         }
         visual={<MicrosoftLogo className="h-6 w-6" />}
-        documentationUrl="https://docs.dust.tt/docs/dust-in-teams"
+        documentationUrl="https://uday.prossimatech.com/docs/uday-in-teams"
       />
       {isDiscordBotAvailable && (
         <BotToggle

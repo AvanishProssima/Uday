@@ -5,7 +5,7 @@ import {
   useMemberDetails,
 } from "@app/lib/swr/assistants";
 import type { LightWorkspaceType, UserType } from "@app/types/user";
-import { Avatar, Chip, cn } from "@dust-tt/sparkle";
+import { Avatar, Chip, cn } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 interface PodMembersUpdateValidationDetailsProps {
@@ -111,7 +111,7 @@ export function PodMembersUpdateValidationDetails({
   const addEntries = Object.entries(membersToAdd);
   const { podLabel, isPodLabelLoading } = usePodLabel({
     owner,
-    dustPodUri: input.dustPod?.uri,
+    udayPodUri: input.udayPod?.uri,
     conversationId,
   });
 

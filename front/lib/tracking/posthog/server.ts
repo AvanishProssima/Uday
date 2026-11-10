@@ -25,7 +25,7 @@ function getClient(): PostHog | null {
 export class PostHogServerSideTracking {
   /**
    * Alias an anonymous device ID to an identified user so that all pre-signup
-   * events captured with `dust_anonymous_id` are merged into the user's
+   * events captured with `uday_anonymous_id` are merged into the user's
    * PostHog person profile.
    */
   static aliasAnonymousId({

@@ -88,7 +88,7 @@ export abstract class ResourceWithSpace<
     }
 
     // Scope on the fetched blobs' workspaces rather than the authenticated one: some lookups
-    // are intentionally cross-workspace (e.g. unsafeFetchByDustAPIProjectId) and a blob always
+    // are intentionally cross-workspace (e.g. unsafeFetchByUdayAPIProjectId) and a blob always
     // lives in the same workspace as its space.
     const blobWorkspaceIds = [...new Set(blobs.map((b) => b.workspaceId))];
 
@@ -113,7 +113,7 @@ export abstract class ResourceWithSpace<
       transaction,
       // WORKSPACE_ISOLATION_BYPASS: The where clause is scoped to the blobs' workspaces, which
       // may span multiple workspaces when the blob query ran with the bypass (e.g.
-      // unsafeFetchByDustAPIProjectId); the static check only accepts a single workspaceId.
+      // unsafeFetchByUdayAPIProjectId); the static check only accepts a single workspaceId.
       // Permissions are enforced by canFetch below.
       // biome-ignore lint/plugin/noUnverifiedWorkspaceBypass: WORKSPACE_ISOLATION_BYPASS verified
       dangerouslyBypassWorkspaceIsolationSecurity: true,
@@ -218,7 +218,7 @@ export abstract class ResourceWithSpace<
   private canFetch(auth: Authenticator) {
     return (
       // Superusers can fetch any resource.
-      auth.isDustSuperUser() ||
+      auth.isUdaySuperUser() ||
       // Others, can only fetch resources from their workspace spaces.
       this.workspaceId === auth.getNonNullableWorkspace().id
     );

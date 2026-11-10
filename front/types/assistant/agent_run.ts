@@ -9,7 +9,7 @@ import { legacyModelIdToModel } from "@app/lib/api/llm";
 import { selectPreferredStreamEndpointForWorkspace } from "@app/lib/api/llm/selectPreferredEndpointForWorkspace";
 import type { AuthenticatorType } from "@app/lib/auth";
 import { Authenticator } from "@app/lib/auth";
-import type { DustStreamEndpointConstructor } from "@app/lib/llms/stream/dust_stream_endpoint";
+import type { UdayStreamEndpointConstructor } from "@app/lib/llms/stream/uday_stream_endpoint";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
 import { cacheWithRedis } from "@app/lib/utils/cache";
 import type {
@@ -124,7 +124,7 @@ export type AgentLoopArgs = {
 
   // RunIds from the specific agent loop execution. Used by tracking workflows
   // to process only this execution's runs (not all accumulated runs on the message).
-  dustRunIds?: string[];
+  udayRunIds?: string[];
 
   // The step at which this agent loop execution started. Used to filter MCP actions
   // to only those from this execution (step >= startStep).
@@ -144,7 +144,7 @@ export type ModelInfo<E> = {
   metaData?: Record<string, unknown>;
 };
 
-export type StreamModelInfo = ModelInfo<DustStreamEndpointConstructor>;
+export type StreamModelInfo = ModelInfo<UdayStreamEndpointConstructor>;
 
 export type AgentLoopExecutionData = {
   // No models on the agent configuration as it might be different at run time (eg: auto mode, override by inputbar picker)

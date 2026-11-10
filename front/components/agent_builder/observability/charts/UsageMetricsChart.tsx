@@ -20,7 +20,7 @@ import {
   useAgentVersionMarkers,
 } from "@app/lib/swr/assistants";
 import { BROWSER_TIMEZONE } from "@app/lib/swr/workspaces";
-import { cn } from "@dust-tt/sparkle";
+import { cn } from "@uday-tt/sparkle";
 import {
   CartesianGrid,
   Line,

@@ -32,7 +32,7 @@ import {
   SheetTitle,
   Spinner,
   TextArea,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 const DEFAULT_ICON: keyof typeof ActionIcons = "ActionListCheckIcon";

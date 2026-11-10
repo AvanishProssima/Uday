@@ -8,11 +8,11 @@ import {
 } from "@app/components/editor/extensions/skill_builder/RawMarkdownBlock";
 import { BlockquoteExtension } from "@app/components/editor/input_bar/BlockquoteExtension";
 import { LinkExtension } from "@app/components/editor/input_bar/LinkExtension";
-import { markdownStyles } from "@dust-tt/sparkle";
 import type { Extensions } from "@tiptap/core";
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
 import { StarterKit } from "@tiptap/starter-kit";
+import { markdownStyles } from "@uday-tt/sparkle";
 
 /** Markdown token types handled natively; the rest fall through to RawMarkdownBlock. */
 const NATIVE_MARKDOWN_TOKEN_TYPES = new Set(["hr", "blockquote"]);

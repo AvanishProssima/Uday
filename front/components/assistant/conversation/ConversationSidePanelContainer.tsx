@@ -7,7 +7,7 @@ import { useIsMobile } from "@app/lib/swr/useIsMobile";
 import type { ConversationWithoutContentType } from "@app/types/assistant/conversation";
 import { FULL_SCREEN_HASH_PARAM } from "@app/types/conversation_side_panel";
 import type { LightWorkspaceType } from "@app/types/user";
-import { cn, ResizableHandle, ResizablePanel } from "@dust-tt/sparkle";
+import { cn, ResizableHandle, ResizablePanel } from "@uday-tt/sparkle";
 import { useEffect, useRef } from "react";
 import type { ImperativePanelHandle } from "react-resizable-panels";
 

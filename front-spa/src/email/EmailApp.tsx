@@ -1,7 +1,7 @@
-import { ErrorBoundary } from "@dust-tt/front/components/error_boundary/ErrorBoundary";
-import { ValidationPage } from "@dust-tt/front/components/pages/email/ValidationPage";
-import { RegionProvider } from "@dust-tt/front/lib/auth/RegionContext";
 import { GlobalErrorFallback } from "@spa/app/components/GlobalErrorFallback";
+import { ErrorBoundary } from "@uday-tt/front/components/error_boundary/ErrorBoundary";
+import { ValidationPage } from "@uday-tt/front/components/pages/email/ValidationPage";
+import { RegionProvider } from "@uday-tt/front/lib/auth/RegionContext";
 
 export default function EmailApp() {
   return (

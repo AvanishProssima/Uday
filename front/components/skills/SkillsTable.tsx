@@ -2,17 +2,23 @@ import { ArchiveSkillDialog } from "@app/components/skills/ArchiveSkillDialog";
 import { UsedByButton } from "@app/components/spaces/UsedByButton";
 import { usePaginationFromUrl } from "@app/hooks/usePaginationFromUrl";
 import { useAppRouter } from "@app/lib/platform";
-import { getSkillAvatarIcon, isDustProvidedSkill } from "@app/lib/skill";
+import { getSkillAvatarIcon, isUdayProvidedSkill } from "@app/lib/skill";
 import { formatTimestampToFriendlyDate } from "@app/lib/utils";
 import { getSkillBuilderRoute } from "@app/lib/utils/router";
-import { DUST_AVATAR_URL } from "@app/types/assistant/avatar";
+import { UDAY_AVATAR_URL } from "@app/types/assistant/avatar";
 import type {
   SkillAvailability,
   SkillUsageType,
   SkillWithoutInstructionsAndToolsWithRelationsType,
 } from "@app/types/assistant/skill_configuration";
 import type { LightWorkspaceType, UserType } from "@app/types/user";
-import type { MenuItem } from "@dust-tt/sparkle";
+import type {
+  CellContext,
+  ColumnDef,
+  Row,
+  RowSelectionState,
+} from "@tanstack/react-table";
+import type { MenuItem } from "@uday-tt/sparkle";
 import {
   Chip,
   createSelectionColumn,
@@ -20,13 +26,7 @@ import {
   Edit04,
   Eye,
   Trash01,
-} from "@dust-tt/sparkle";
-import type {
-  CellContext,
-  ColumnDef,
-  Row,
-  RowSelectionState,
-} from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
 type RowData = {
@@ -110,11 +110,11 @@ const editorsColumn = {
           visual: editor.image,
           isRounded: true,
         }))
-      : // Only Dust-managed skills should have no editors
+      : // Only Uday-managed skills should have no editors
         [
           {
             name: "Uday",
-            visual: DUST_AVATAR_URL,
+            visual: UDAY_AVATAR_URL,
             isRounded: false,
           },
         ];
@@ -338,10 +338,10 @@ export function SkillsTable({
           ? {
               rowSelection,
               setRowSelection,
-              // Dust-provided (code-defined) skills have a fixed availability and
+              // Uday-provided (code-defined) skills have a fixed availability and
               // cannot be batch-edited.
               enableRowSelection: (row: Row<RowData>) =>
-                !isDustProvidedSkill(row.original),
+                !isUdayProvidedSkill(row.original),
               getRowId: (row: RowData) => row.sId,
             }
           : {})}

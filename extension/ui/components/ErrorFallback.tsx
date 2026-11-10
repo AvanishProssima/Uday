@@ -1,4 +1,4 @@
-import { AlertCircle, Button, Icon } from "@dust-tt/sparkle";
+import { AlertCircle, Button, Icon } from "@uday-tt/sparkle";
 
 export function ErrorFallback() {
   return (

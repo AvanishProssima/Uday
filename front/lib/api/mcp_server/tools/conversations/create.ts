@@ -4,7 +4,7 @@ import {
   postUserMessage,
 } from "@app/lib/api/assistant/conversation";
 import config from "@app/lib/api/config";
-import { registerDustMcpTool } from "@app/lib/api/mcp_server/tools/register";
+import { registerUdayMcpTool } from "@app/lib/api/mcp_server/tools/register";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
 import { SpaceResource } from "@app/lib/resources/space_resource";
 import { getConversationRoute } from "@app/lib/utils/router";
@@ -38,7 +38,7 @@ const inputSchema = {
 };
 
 export function registerConversationsCreateTool(server: McpServer) {
-  registerDustMcpTool(
+  registerUdayMcpTool(
     server,
     "create_conversation",
     {

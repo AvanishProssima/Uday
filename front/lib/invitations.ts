@@ -9,7 +9,7 @@ import type {
 import type { MembershipInvitationType } from "@app/types/membership_invitation";
 import type { MembershipSeatType } from "@app/types/memberships";
 import type { ActiveRoleType, RoleType, WorkspaceType } from "@app/types/user";
-import type { NotificationType } from "@dust-tt/sparkle";
+import type { NotificationType } from "@uday-tt/sparkle";
 import { mutate } from "swr";
 
 export const MAX_UNCONSUMED_INVITATIONS_PER_WORKSPACE_PER_DAY = 300;

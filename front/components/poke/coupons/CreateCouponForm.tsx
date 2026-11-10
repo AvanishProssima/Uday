@@ -12,7 +12,7 @@ import {
   RadioGroup,
   RadioGroupItem,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import { useState } from "react";
 

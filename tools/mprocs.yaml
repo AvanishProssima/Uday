@@ -10,7 +10,7 @@
 procs:
   _check-start-script:
     shell: |
-      if [ -z "$DUST_USE_START_MPROCS" ]; then
+      if [ -z "$UDAY_USE_START_MPROCS" ]; then
         echo ""
         echo "ERROR: Run tools/start-mprocs.sh instead of invoking mprocs directly."
         echo "       It sets up nvm, clears stale build artifacts, and installs dependencies."
@@ -48,7 +48,7 @@ procs:
     env:
       CORE_API: "http://localhost:3001"
       IS_LOCAL_DEV: "1"
-      DATABASES_STORE_DATABASE_URI: "postgresql://dev:dev@localhost:5432/dust_databases_store"
+      DATABASES_STORE_DATABASE_URI: "postgresql://dev:dev@localhost:5432/uday_databases_store"
       CORE_API_KEY: "soupinou"
     shell: "bacon sqlite-worker"
 
@@ -173,7 +173,7 @@ procs:
     autostart: false
 
   ngrok:
-    # Doc: https://www.notion.so/dust-tt/Runbook-Local-Setup-Slack-2ad003fc529d4144bb0ee61b7fd797c9?source=copy_link#2a728599d941807fb71dccb4addc0234
+    # Doc: https://www.notion.so/uday-tt/Runbook-Local-Setup-Slack-2ad003fc529d4144bb0ee61b7fd797c9?source=copy_link#2a728599d941807fb71dccb4addc0234
     shell: "ngrok start localhost-via-https"
     autostart: false
 
@@ -207,6 +207,6 @@ procs:
     autostart: false
 
   stripe:
-    # Doc: https://www.notion.so/dust-tt/Runbook-Local-Dev-setup-720bffc7d67a447184cb957e9471380c?source=copy_link#5814f227351d4d258422e21e8de39c82/
+    # Doc: https://www.notion.so/uday-tt/Runbook-Local-Dev-setup-720bffc7d67a447184cb957e9471380c?source=copy_link#5814f227351d4d258422e21e8de39c82/
     shell: "stripe listen --forward-to localhost:3000/api/stripe/webhook"
     autostart: false

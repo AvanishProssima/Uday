@@ -40,7 +40,7 @@ Everything previously listed as "open" is now landed on `main`:
 | **#42** | C5 code half (`TEMPORAL_ADDRESS`) | ✅ merged — issue #11 stays open (IaC half + `TEMPORAL_MTLS` remain) |
 | **#46** | Plan V2 docs (tickets + workflow + V2b HISTORICAL stamp) | ✅ merged |
 | **#47** | This status doc (stacked on #46) | ✅ merged |
-| **#49** | C6 all-8-bucket smoke matrix (`DUST_TEST_STORAGE_BUCKETS`) | ✅ merged |
+| **#49** | C6 all-8-bucket smoke matrix (`UDAY_TEST_STORAGE_BUCKETS`) | ✅ merged |
 | **#51** | C3 enabling code (`*.settings.ap-southeast-2.json` × 3 + dead-entry retire) | ✅ merged |
 | **#52** | Workstream landing merge (Phases A–C onto `main`) | ✅ merged |
 
@@ -116,7 +116,7 @@ Checked live in the deploy account (`372303522230`, via
   (5 DBs + `prossima_app` CREATEDB role, `SHOW ssl=on` ✅) → `migration:apply`
   (front + connectors) + `init_db` (core) through the tunnel → re-plan
   **"No changes"** ✅. **Fresh ledger converged to 130/63/16/2 tables — identical
-  to the old instance** (`dust_front`/`dust_connectors`/`dust_api`/`dust_oauth`).
+  to the old instance** (`uday_front`/`uday_connectors`/`uday_api`/`uday_oauth`).
 - **Replica DEFERRED (AWS limitation):** PG read replicas are unsupported from a
   source with `manage_master_user_password=true` (`InvalidParameterValue`, hit
   live). `db_create_read_replica=false` in tfvars; `*_READ_REPLICA_URI` alias the
@@ -288,7 +288,7 @@ Wave 0 is clear and one engineer works sequentially after the parallel applies.
 | **C3 OpenSearch** | Search returns empty; analytics indices missing. | **front-api** (user_search, agent analytics, observability dashboards) |
 | **C4 Qdrant** (`QDRANT_CLUSTER_0_URL`) | Data-source retrieval (RAG) returns nothing; `core-api` vector search fails. | **core-api** (data source retrieval — the core of the product) |
 | **C5 Temporal** (`TEMPORAL_ADDRESS` → self-hosted) | **ALL background workflows fail to start.** No data-source sync, no agent loops, no upsert queue, no analytics queue. | **front-workers + connectors** (Temporal workers) — chat appears to work then silently drops every async task |
-| **C6 S3 buckets** (`STORAGE_BACKEND=s3` + 8 `DUST_*_BUCKET`) | File uploads 500; data-source documents can't be stored; traces drop. | **front-api** (every object-storage flow) |
+| **C6 S3 buckets** (`STORAGE_BACKEND=s3` + 8 `UDAY_*_BUCKET`) | File uploads 500; data-source documents can't be stored; traces drop. | **front-api** (every object-storage flow) |
 
 ### The runtime wiring that MUST happen during Phase D (not C)
 
@@ -304,7 +304,7 @@ compulsory for the C infra to actually be used — they land in Phase D tickets
 | `QDRANT_CLUSTER_0_URL` **+ `QDRANT_CLUSTER_0_API_KEY`** | Qdrant primary gRPC 6334 (private DNS) **+ the API key as a task secret** — core **fails to boot** without it (`core/src/data_sources/qdrant.rs:83-96`) | **D2** (task def) / **D7** (secret) |
 | `TEMPORAL_ADDRESS` **+ the cert/key/mount contract** | Self-hosted endpoint (Cloud Map, D5) **+**, if mTLS is on: `TEMPORAL_CERT_PATH`/`TEMPORAL_CERT_KEY_PATH` as **mounted files** delivered via Secrets Manager, and `TEMPORAL_MTLS` set **explicitly** (never inferred — env-check warns on prod plaintext) | **D5** (DNS) / **D7** (secrets + mounts) |
 | `STORAGE_BACKEND` | `s3` | **D2** (task env) |
-| The 8 `DUST_*_BUCKET` | The 9 C6 bucket names | **D2 / D7** |
+| The 8 `UDAY_*_BUCKET` | The 9 C6 bucket names | **D2 / D7** |
 | `PREFERRED_LLM_HOST` | `litellm` (LiteLLM → Bedrock) | **D5** (LiteLLM ECS service) |
 | `LITELLM_BASE_URL` | LiteLLM private DNS (D5) | **D5** |
 | `REGION` / region config | `ap-southeast-2` (D6 code change) | **D6** |
@@ -366,7 +366,7 @@ expected — Phase C and the IAM/SG wiring in D2 are designed to converge.
    `TEMPORAL_MTLS=off` explicit opt-out (NOT silent inference — a forgotten
    cert secret must not quietly yield plaintext) + the `env-check.ts`
    prod-plaintext boot warning; **(b) IaC in `infra/aws/` (ADR-001 — the
-   issue body's old `dust-aws-infra` reference is corrected):**
+   issue body's old `uday-aws-infra` reference is corrected):**
    `temporalio/auto-setup` on ECS with its **OWN RDS + OWN OpenSearch**
    (pattern-deps on C1/C3 — NOT shared resources; C3's un-applied state does
    NOT block C5), own cert/secret material (created in C5, not D7),

@@ -13,8 +13,8 @@ WorkOS webhook/action secrets and GITHUB_WEBHOOK_SECRET.
      prod when absent (config.ts:463-467); used at login callback
      ([action].ts:506) and logout (:699). Leading dot = subdomain-wide cookie
      (share frames read it via frame_session.ts:32).
-   - `WORKOS_API_HOSTNAME = "api.workos.com"` — default is Dust's own proxy
-     `auth-api.dust.tt` (wrong host for this deployment; WorkOS API calls
+   - `WORKOS_API_HOSTNAME = "api.workos.com"` — default is Uday's own proxy
+     `uday.prossimatech.com` (wrong host for this deployment; WorkOS API calls
      would fail).
 2. Secrets block + script REQUIRED (deterministic boot contract — every
    referenced key always populated):
@@ -29,9 +29,9 @@ WorkOS webhook/action secrets and GITHUB_WEBHOOK_SECRET.
 
 ### ecs_app.tf — connectors
 
-3. `{ name = "DUST_APP_URL", value = local.public_urls.app }` — bot response
-   paths build conversation links via `getDustAppUrl()`; without it (and
-   without DUST_CLIENT_FACING_URL) every bot reply 500s
+3. `{ name = "UDAY_APP_URL", value = local.public_urls.app }` — bot response
+   paths build conversation links via `getUdayAppUrl()`; without it (and
+   without UDAY_CLIENT_FACING_URL) every bot reply 500s
    (connectors/src/lib/api/config.ts:13-17).
 4. Secrets block + script REQUIRED: `GITHUB_WEBHOOK_SECRET` — absent env =
    500 "Webhook secret is not defined." on every GitHub webhook POST

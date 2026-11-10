@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
   GithubMonoLogo,
   Tooltip,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface GitHubConnectionRowProps {
   owner: LightWorkspaceType;

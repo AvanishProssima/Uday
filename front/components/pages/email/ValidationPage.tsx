@@ -2,7 +2,7 @@ import { UdayLogoSquare } from "@app/components/UdayBrand";
 import config from "@app/lib/api/config";
 import { useSearchParam } from "@app/lib/platform";
 import { PRODUCT_NAME } from "@app/lib/product";
-import { Button, Icon, Page, Spinner } from "@dust-tt/sparkle";
+import { Button, Icon, Page, Spinner } from "@uday-tt/sparkle";
 import { useEffect, useRef, useState } from "react";
 
 const VALIDATION_STATUSES = [

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Open a shell (or run a one-off command) in the prodbox pod of a Dust
+# Open a shell (or run a one-off command) in the prodbox pod of a Uday
 # production cluster (eu or us).
 #
 # Uses an isolated kubeconfig so your local kubectl context is left untouched.

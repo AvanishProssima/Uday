@@ -14,9 +14,9 @@ export function PageMetadata({
   pathname,
   ogImage,
 }: PageMetadataProps) {
-  const fullTitle = title.includes("Dust") ? title : `${title} | Dust`;
-  const canonicalUrl = `https://dust.tt${pathname}`;
-  const defaultOgImage = "https://dust.tt/static/og_image.png";
+  const fullTitle = title.includes("Uday") ? title : `${title} | Uday`;
+  const canonicalUrl = `https://uday.prossimatech.com${pathname}`;
+  const defaultOgImage = "https://uday.prossimatech.com/static/og_image.png";
 
   return (
     <Head>

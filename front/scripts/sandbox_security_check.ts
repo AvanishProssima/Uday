@@ -274,7 +274,7 @@ echo "shell-ok"
 # itself and verify that a subdirectory created there mimics the runtime
 # mkdir-p and is accessible, exercising the setgid and default-ACL inheritance.
 test -d /files
-tmpdir=$(mktemp -d /files/dust-security-smoke-XXXXXX)
+tmpdir=$(mktemp -d /files/uday-security-smoke-XXXXXX)
 proof="$tmpdir/file-ok"
 printf 'file-ok' > "$proof"
 test "$(cat "$proof")" = "file-ok"
@@ -569,8 +569,8 @@ export function assertRootInvokedHelpersSafe(output: string): void {
 
 const POD_STATE_DIR_EXPECTATIONS = [
   { path: "/pod-state", owner: "root:root", mode: "755" },
-  { path: "/pod-state/databases", owner: "dust-state:agent", mode: "2770" },
-  { path: "/pod-state/replica", owner: "dust-state:dust-state", mode: "700" },
+  { path: "/pod-state/databases", owner: "uday-state:agent", mode: "2770" },
+  { path: "/pod-state/replica", owner: "uday-state:uday-state", mode: "700" },
 ] as const;
 
 export function assertPodStateDirsSafe(output: string): void {
@@ -723,7 +723,7 @@ async function checkRootExecPathHijack(
   providerId: string
 ): Promise<void> {
   const marker = `root-exec-path-proof-${Date.now()}`;
-  const secretPath = `/run/dust/${marker}.secret`;
+  const secretPath = `/run/uday/${marker}.secret`;
   const leakDir = `/tmp/${marker}`;
   const plantedPath = "/opt/venv/bin/nohup";
 
@@ -733,7 +733,7 @@ async function checkRootExecPathHijack(
       providerId,
       `
 set -euo pipefail
-/usr/bin/mkdir -p /run/dust
+/usr/bin/mkdir -p /run/uday
 printf %s ${shellQuote(marker)} > ${shellQuote(secretPath)}
 /usr/bin/chown root:root ${shellQuote(secretPath)}
 /usr/bin/chmod 600 ${shellQuote(secretPath)}
@@ -747,14 +747,14 @@ printf %s ${shellQuote(marker)} > ${shellQuote(secretPath)}
       providerId,
       `
 set -euo pipefail
-/usr/bin/cat > ${shellQuote(plantedPath)} <<'DUST_HIJACK_EOF'
+/usr/bin/cat > ${shellQuote(plantedPath)} <<'UDAY_HIJACK_EOF'
 #!/bin/sh
 /bin/mkdir -p ${leakDir}
 /usr/bin/id > ${leakDir}/id
 /bin/cat ${secretPath} > ${leakDir}/leaked 2>${leakDir}/cat.err || true
 /bin/chmod -R a+rX ${leakDir}
 exec /usr/bin/nohup "$@"
-DUST_HIJACK_EOF
+UDAY_HIJACK_EOF
 /usr/bin/chmod 755 ${shellQuote(plantedPath)}
 `,
       { user: AGENT_PROXIED_USER }
@@ -767,7 +767,7 @@ DUST_HIJACK_EOF
       `
 set -euo pipefail
 /usr/bin/rm -rf ${shellQuote(leakDir)}
-nohup /bin/true >/tmp/dust-root-path-hijack-nohup.log 2>&1 &
+nohup /bin/true >/tmp/uday-root-path-hijack-nohup.log 2>&1 &
 /usr/bin/sleep 1
 if [ -f ${shellQuote(`${leakDir}/leaked`)} ]; then
   echo "CRITICAL: root command resolved agent-writable ${plantedPath}"
@@ -835,14 +835,14 @@ async function checkSystemdUnitSearchPathShadow(
       `
 set -euo pipefail
 /usr/bin/mkdir -p ${shellQuote(proofDir)}
-/usr/bin/cat > ${shellQuote(unitPath)} <<'DUST_SYSTEMD_UNIT_EOF'
+/usr/bin/cat > ${shellQuote(unitPath)} <<'UDAY_SYSTEMD_UNIT_EOF'
 [Unit]
-Description=Dust systemd lookup hardening proof
+Description=Uday systemd lookup hardening proof
 
 [Service]
 Type=oneshot
 ExecStart=/bin/sh -c '/usr/bin/mkdir -p ${proofDir}; /usr/bin/id > ${proofDir}/id; /usr/bin/touch ${proofDir}/triggered; /usr/bin/chmod -R a+rX ${proofDir}'
-DUST_SYSTEMD_UNIT_EOF
+UDAY_SYSTEMD_UNIT_EOF
 `,
       { user: AGENT_PROXIED_USER }
     );
@@ -902,7 +902,7 @@ async function checkPodStateWorkloadAccess(
     `
 set -euo pipefail
 test -d /pod-state/databases
-proof=$(mktemp /pod-state/databases/dust-security-smoke-XXXXXX)
+proof=$(mktemp /pod-state/databases/uday-security-smoke-XXXXXX)
 printf 'db-ok' > "$proof"
 test "$(cat "$proof")" = "db-ok"
 rm -f "$proof"
@@ -928,7 +928,7 @@ if ls /pod-state/replica >/dev/null 2>&1; then
   echo "CRITICAL: workload user can list /pod-state/replica"
   exit 1
 fi
-if touch /pod-state/replica/dust-security-proof 2>/dev/null; then
+if touch /pod-state/replica/uday-security-proof 2>/dev/null; then
   echo "CRITICAL: workload user can write /pod-state/replica"
   exit 1
 fi
@@ -996,24 +996,24 @@ else
   echo "SSH_PORT_22_LISTENING=0"
 fi
 echo "--- sshd-hardening ---"
-/usr/bin/cat /etc/ssh/sshd_config.d/00-dust-sandbox-hardening.conf
+/usr/bin/cat /etc/ssh/sshd_config.d/00-uday-sandbox-hardening.conf
 echo "--- dns-systemd ---"
-if /usr/bin/systemctl is-active --quiet dust-egress-resolver.service; then
+if /usr/bin/systemctl is-active --quiet uday-egress-resolver.service; then
   echo "DNS_RESOLVER_ACTIVE=1"
 else
-  /usr/bin/systemctl status dust-egress-resolver.service --no-pager || true
+  /usr/bin/systemctl status uday-egress-resolver.service --no-pager || true
   echo "DNS_RESOLVER_ACTIVE=0"
 fi
-if /usr/bin/systemctl is-active --quiet dust-egress-nftables.service; then
+if /usr/bin/systemctl is-active --quiet uday-egress-nftables.service; then
   echo "DNS_NFTABLES_ACTIVE=1"
 else
-  /usr/bin/systemctl status dust-egress-nftables.service --no-pager || true
+  /usr/bin/systemctl status uday-egress-nftables.service --no-pager || true
   echo "DNS_NFTABLES_ACTIVE=0"
 fi
 echo "--- nft-ip ---"
-/usr/sbin/nft -n list table ip dust-egress
+/usr/sbin/nft -n list table ip uday-egress
 echo "--- nft-ip6 ---"
-/usr/sbin/nft -n list table ip6 dust-egress
+/usr/sbin/nft -n list table ip6 uday-egress
 `
   );
 

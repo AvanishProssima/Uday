@@ -1,30 +1,30 @@
 import config from "@app/lib/api/config";
-import { registerDustMcpTools } from "@app/lib/api/mcp_server/tools";
+import { registerUdayMcpTools } from "@app/lib/api/mcp_server/tools";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Icon } from "@modelcontextprotocol/sdk/types.js";
 
-const DUST_LOGO_SQUARE_SVG_PATH =
+const UDAY_LOGO_SQUARE_SVG_PATH =
   "/static/landing/logos/uday/Uday_LogoSquare.svg";
-const DUST_LOGO_SQUARE_PNG_PATH =
+const UDAY_LOGO_SQUARE_PNG_PATH =
   "/static/landing/logos/uday/Uday_LogoSquare.png";
 
-function getDustMcpServerIcons(): Icon[] {
+function getUdayMcpServerIcons(): Icon[] {
   const appUrl = config.getAppUrl();
   return [
     {
-      src: `${appUrl}${DUST_LOGO_SQUARE_SVG_PATH}`,
+      src: `${appUrl}${UDAY_LOGO_SQUARE_SVG_PATH}`,
       mimeType: "image/svg+xml",
       sizes: ["any"],
     },
     {
-      src: `${appUrl}${DUST_LOGO_SQUARE_PNG_PATH}`,
+      src: `${appUrl}${UDAY_LOGO_SQUARE_PNG_PATH}`,
       mimeType: "image/png",
       sizes: ["48x48"],
     },
   ];
 }
 
-const DUST_MCP_SERVER_INSTRUCTIONS = `Uday MCP server — programmatic access to a Uday workspace for external clients (Cursor, Claude Desktop, etc.).
+const UDAY_MCP_SERVER_INSTRUCTIONS = `Uday MCP server — programmatic access to a Uday workspace for external clients (Cursor, Claude Desktop, etc.).
 
 Every call is scoped to the authenticated Uday user and workspace.
 
@@ -37,20 +37,20 @@ Every call is scoped to the authenticated Uday user and workspace.
 - **File system**: scoped paths such as \`conversation-<id>/...\` or \`pod-<id>/...\`.
 - **Search**: semantic search across all globally accessible Spaces in the workspace.`;
 
-export function createDustMcpServer(): McpServer {
+export function createUdayMcpServer(): McpServer {
   const server = new McpServer(
     {
-      name: "Dust",
+      name: "Uday",
       version: "1.0",
       description:
         "Uday is where people and agents collaborate as co-contributors, so that work doesn't just get done – it gets rewired.",
       websiteUrl: config.getStaticWebsiteUrl(),
-      icons: getDustMcpServerIcons(),
+      icons: getUdayMcpServerIcons(),
     },
-    { instructions: DUST_MCP_SERVER_INSTRUCTIONS }
+    { instructions: UDAY_MCP_SERVER_INSTRUCTIONS }
   );
 
-  registerDustMcpTools(server);
+  registerUdayMcpTools(server);
 
   return server;
 }

@@ -27,7 +27,7 @@ import {
   DropdownMenuTrigger,
   File04,
   SliderToggle,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React, { useCallback, useMemo } from "react";
 import { useController } from "react-hook-form";
 
@@ -190,7 +190,7 @@ export function AdvancedSettings() {
             <DialogDescription>
               Specify a JSON schema to get responses in a consistent structure.{" "}
               <a
-                href="https://docs.dust.tt/docs/structured-output-format"
+                href="https://uday.prossimatech.com/docs/structured-output-format"
                 target="_blank"
                 rel="noreferrer"
                 className="underline"

@@ -10,9 +10,9 @@ import type { JSONSchema7 as JSONSchema, JSONSchema4 } from "json-schema";
 import { compile } from "json-schema-to-typescript";
 import ts from "typescript";
 
-const DUST_REACT_HOOKS_MODULE = "@dust/react-hooks";
-const VIRTUAL_FRAME_ROOT = "/__dust_frame__";
-const VIRTUAL_DUST_REACT_HOOKS_PATH = `${VIRTUAL_FRAME_ROOT}/node_modules/@dust/react-hooks/index.d.ts`;
+const UDAY_REACT_HOOKS_MODULE = "@uday/react-hooks";
+const VIRTUAL_FRAME_ROOT = "/__uday_frame__";
+const VIRTUAL_UDAY_REACT_HOOKS_PATH = `${VIRTUAL_FRAME_ROOT}/node_modules/@uday/react-hooks/index.d.ts`;
 const SOURCE_EXTENSIONS = [".tsx", ".ts", ".jsx", ".js"] as const;
 const RESOLVE_EXTENSIONS = ["", ".tsx", ".ts", ".jsx", ".js"] as const;
 const INPUT_DIAGNOSTIC_CODES = new Set([
@@ -60,7 +60,7 @@ function sourceMayCallPodFunction(relPath: string, code: string): boolean {
     if (
       !ts.isImportDeclaration(statement) ||
       !ts.isStringLiteral(statement.moduleSpecifier) ||
-      statement.moduleSpecifier.text !== DUST_REACT_HOOKS_MODULE
+      statement.moduleSpecifier.text !== UDAY_REACT_HOOKS_MODULE
     ) {
       continue;
     }
@@ -136,7 +136,7 @@ interface PodFunctionContract {
   inputSchema: JSONSchema;
 }
 
-async function buildDustReactHooksDeclaration(
+async function buildUdayReactHooksDeclaration(
   functionContracts: readonly PodFunctionContract[]
 ): Promise<Result<string, FramePodFunctionValidationError>> {
   const declarations: string[] = [];
@@ -350,11 +350,11 @@ async function validateCallFunctionTypes({
       virtualSources.set(path.posix.join(VIRTUAL_FRAME_ROOT, relPath), code);
     }
   }
-  const declaration = await buildDustReactHooksDeclaration(functionContracts);
+  const declaration = await buildUdayReactHooksDeclaration(functionContracts);
   if (declaration.isErr()) {
     return declaration;
   }
-  virtualSources.set(VIRTUAL_DUST_REACT_HOOKS_PATH, declaration.value);
+  virtualSources.set(VIRTUAL_UDAY_REACT_HOOKS_PATH, declaration.value);
 
   const compilerOptions: ts.CompilerOptions = {
     allowJs: true,
@@ -390,9 +390,9 @@ async function validateCallFunctionTypes({
       virtualSources.get(fileName) ?? defaultHost.readFile(fileName),
     resolveModuleNames: (moduleNames, containingFile) =>
       moduleNames.map((moduleName) => {
-        if (moduleName === DUST_REACT_HOOKS_MODULE) {
+        if (moduleName === UDAY_REACT_HOOKS_MODULE) {
           return {
-            resolvedFileName: VIRTUAL_DUST_REACT_HOOKS_PATH,
+            resolvedFileName: VIRTUAL_UDAY_REACT_HOOKS_PATH,
             extension: ts.Extension.Dts,
             isExternalLibraryImport: true,
           };
@@ -405,7 +405,7 @@ async function validateCallFunctionTypes({
     writeFile: () => undefined,
   };
   const rootNames = Array.from(virtualSources.keys()).filter(
-    (fileName) => fileName !== VIRTUAL_DUST_REACT_HOOKS_PATH
+    (fileName) => fileName !== VIRTUAL_UDAY_REACT_HOOKS_PATH
   );
   const program = ts.createProgram({
     rootNames,
@@ -419,7 +419,7 @@ async function validateCallFunctionTypes({
   >();
 
   for (const sourceFile of program.getSourceFiles()) {
-    if (sourceFile.fileName === VIRTUAL_DUST_REACT_HOOKS_PATH) {
+    if (sourceFile.fileName === VIRTUAL_UDAY_REACT_HOOKS_PATH) {
       continue;
     }
 
@@ -432,7 +432,7 @@ async function validateCallFunctionTypes({
           signatures.some(
             (signature) =>
               signature.declaration?.getSourceFile().fileName ===
-              VIRTUAL_DUST_REACT_HOOKS_PATH
+              VIRTUAL_UDAY_REACT_HOOKS_PATH
           )
         ) {
           const calls = callFunctionCallsBySource.get(sourceFile) ?? [];

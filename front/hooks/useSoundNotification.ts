@@ -8,8 +8,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const MANUAL_ACTION_SOUND_DEBOUNCE_MS = 1000;
 const MANUAL_ACTION_SOUND_LAST_CHIME_KEY =
-  "dust:manual-action-sound:last-chime-ms";
-const MANUAL_ACTION_SOUND_LOCK_NAME = "dust:manual-action-sound";
+  "uday:manual-action-sound:last-chime-ms";
+const MANUAL_ACTION_SOUND_LOCK_NAME = "uday:manual-action-sound";
 
 function showNotification(): void {
   if (Notification.permission === "granted") {

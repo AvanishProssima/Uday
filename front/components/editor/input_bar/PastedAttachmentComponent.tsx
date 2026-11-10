@@ -1,5 +1,5 @@
-import { AttachmentChip, DoubleQuotes } from "@dust-tt/sparkle";
 import { NodeViewWrapper } from "@tiptap/react";
+import { AttachmentChip, DoubleQuotes } from "@uday-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React from "react";
 

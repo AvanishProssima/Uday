@@ -80,6 +80,9 @@ import {
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import type { SpaceType } from "@app/types/space";
 import type { UserType, WorkspaceType } from "@app/types/user";
+import type { Editor } from "@tiptap/react";
+import { EditorContent } from "@tiptap/react";
+import { BubbleMenu } from "@tiptap/react/menus";
 import {
   ArrowUp,
   Attachment01,
@@ -102,10 +105,7 @@ import {
   TooltipTrigger,
   Type01,
   VoicePicker,
-} from "@dust-tt/sparkle";
-import type { Editor } from "@tiptap/react";
-import { EditorContent } from "@tiptap/react";
-import { BubbleMenu } from "@tiptap/react/menus";
+} from "@uday-tt/sparkle";
 import React, {
   useCallback,
   useContext,
@@ -780,7 +780,7 @@ const InputBarContainer = ({
         });
 
         const file = new File([text], filename, {
-          type: "text/vnd.dust.attachment.pasted",
+          type: "text/vnd.uday.attachment.pasted",
         });
 
         const uploaded = await fileUploaderService.handleFilesUpload([file]);
@@ -898,7 +898,7 @@ const InputBarContainer = ({
     const currentPastedIds = new Set(
       fileUploaderService.fileBlobs
         .filter(
-          (blob) => blob.contentType === "text/vnd.dust.attachment.pasted"
+          (blob) => blob.contentType === "text/vnd.uday.attachment.pasted"
         )
         .map((blob) => blob.id)
     );
@@ -1294,7 +1294,7 @@ const InputBarContainer = ({
       queueMicrotask(() => editorService.focusEnd());
     };
     const handleMessage = (event: MessageEvent) => {
-      if (event.data?.type === "DUST_SIDEBAR_SHOWN") {
+      if (event.data?.type === "UDAY_SIDEBAR_SHOWN") {
         queueMicrotask(() => editorService.focusEnd());
       }
     };
@@ -1514,7 +1514,7 @@ const InputBarContainer = ({
     !isAgentBuilder &&
     !isDefaultAgentLoading &&
     !!defaultAgentId &&
-    defaultAgentId !== GLOBAL_AGENTS_SID.DUST &&
+    defaultAgentId !== GLOBAL_AGENTS_SID.UDAY &&
     !agentsById.has(defaultAgentId);
 
   const contentEditableClasses = classNames(

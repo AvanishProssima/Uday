@@ -1,10 +1,10 @@
 import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
-import { Bank } from "@dust-tt/sparkle";
+import { Bank } from "@uday-tt/sparkle";
 
 export const financialServicesConfig: IndustryPageConfig = {
   seo: {
-    title: "Dust for Financial Services",
+    title: "Uday for Financial Services",
     description:
       "AI agents for compliance, support, and growth. Transform financial operations with intelligent automation while maintaining the highest security and regulatory standards.",
   },
@@ -13,12 +13,12 @@ export const financialServicesConfig: IndustryPageConfig = {
     "aiAgents",
     "trustedBy",
     "painPoints",
-    "dustInAction",
+    "udayInAction",
     "impactMetrics",
     "demoVideo",
     "testimonial",
     "customerStories",
-    "justUseDust",
+    "justUseUday",
   ]),
   hero: {
     chip: {
@@ -28,7 +28,7 @@ export const financialServicesConfig: IndustryPageConfig = {
     },
     title: (
       <>
-        Dust for
+        Uday for
         <br /> Financial Services
       </>
     ),
@@ -46,7 +46,7 @@ export const financialServicesConfig: IndustryPageConfig = {
     },
     testimonialCard: {
       quote:
-        "Dust helped us transform Kyriba's operations and foster a culture of continuous innovation.",
+        "Uday helped us transform Kyriba's operations and foster a culture of continuous innovation.",
       author: {
         name: "Boris Lipiainen",
         title: "Chief Technology Officer",
@@ -66,7 +66,7 @@ export const financialServicesConfig: IndustryPageConfig = {
   aiAgents: {
     title: "AI agents for compliance, support, and growth",
     description:
-      "Augment your compliance, support, and revenue teams with AI agents built for modern financial institutions. Dust connects your people, automates workflows, and delivers insights—so you can focus on growth, risk management, and exceptional client experience.",
+      "Augment your compliance, support, and revenue teams with AI agents built for modern financial institutions. Uday connects your people, automates workflows, and delivers insights—so you can focus on growth, risk management, and exceptional client experience.",
     bgColor: "bg-gray-50",
   },
   trustedBy: {
@@ -99,8 +99,8 @@ export const financialServicesConfig: IndustryPageConfig = {
       },
     ],
   },
-  dustInAction: {
-    title: "Dust in action",
+  udayInAction: {
+    title: "Uday in action",
     useCases: [
       {
         title: "Compliance operations",
@@ -252,12 +252,12 @@ export const financialServicesConfig: IndustryPageConfig = {
     ],
   },
   demoVideo: {
-    sectionTitle: "See Dust in motion",
+    sectionTitle: "See Uday in motion",
     videoUrl: "https://fast.wistia.net/embed/iframe/zzbhe95pvz",
   },
   testimonial: {
     quote:
-      "Dust helped us transform Kyriba's operations and foster a culture of continuous innovation.",
+      "Uday helped us transform Kyriba's operations and foster a culture of continuous innovation.",
     author: {
       name: "Boris Lipiainen",
       title: "Chief Technology Officer",
@@ -269,8 +269,8 @@ export const financialServicesConfig: IndustryPageConfig = {
     bgColor: "bg-violet-400",
     textColor: "text-white",
   },
-  justUseDust: {
-    title: "Just use Dust",
+  justUseUday: {
+    title: "Just use Uday",
     titleColor: "text-blue-600",
     ctaButtons: {
       primary: {

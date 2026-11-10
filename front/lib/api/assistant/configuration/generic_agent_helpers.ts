@@ -2,7 +2,7 @@ import {
   buildSelectedEmojiType,
   makeUrlForEmojiAndBackground,
 } from "@app/components/agent_builder/settings/avatar_picker/utils";
-import { DUST_AVATAR_URL } from "@app/types/assistant/avatar";
+import { UDAY_AVATAR_URL } from "@app/types/assistant/avatar";
 
 export function assistantHandleIsValid(handle: string): boolean {
   return /^[a-zA-Z0-9_-]{1,30}$/.test(handle);
@@ -26,6 +26,6 @@ export function getAgentPictureUrl(
       backgroundColor
     );
   } else {
-    return DUST_AVATAR_URL;
+    return UDAY_AVATAR_URL;
   }
 }

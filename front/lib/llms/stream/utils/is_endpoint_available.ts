@@ -1,4 +1,4 @@
-import type { DustStreamEndpointConstructor } from "@app/lib/llms/stream/dust_stream_endpoint";
+import type { UdayStreamEndpointConstructor } from "@app/lib/llms/stream/uday_stream_endpoint";
 import type {
   EndpointConfig,
   Where,
@@ -7,7 +7,7 @@ import type {
 import { matchesWhere } from "@app/lib/llms/utils/matches_where";
 
 export function isEndpointAvailable(
-  endpointConstructor: DustStreamEndpointConstructor,
+  endpointConstructor: UdayStreamEndpointConstructor,
   workspaceConfiguration: WorkspaceConfig,
   inputCondition: Where<EndpointConfig>
 ) {

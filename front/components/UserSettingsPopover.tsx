@@ -37,6 +37,7 @@ import type { PendingInvitationOption } from "@app/types/membership_invitation";
 import { isCreditPricedPlan } from "@app/types/plan";
 import type { WorkspaceType } from "@app/types/user";
 import { ANONYMOUS_USER_IMAGE_URL } from "@app/types/user";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Avatar,
   BarChart01,
@@ -74,8 +75,7 @@ import {
   User01,
   XClose,
   Zap,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import { ExternalLinkIcon } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";

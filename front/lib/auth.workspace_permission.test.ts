@@ -141,7 +141,7 @@ describe("Authenticator.getWorkspacePermissions", () => {
       frame: ["invite", "publish"],
       billing: ["admin"],
       security: ["admin"],
-      dust_app: ["admin"],
+      uday_app: ["admin"],
     });
   });
 

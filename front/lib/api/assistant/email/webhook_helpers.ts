@@ -38,11 +38,11 @@ import { readFile } from "fs/promises";
  */
 export type EmailWebhookHeaders = Record<string, string | string[] | undefined>;
 
-export const EMAIL_WEBHOOK_RELAY_HEADER = "x-dust-email-webhook-relayed";
+export const EMAIL_WEBHOOK_RELAY_HEADER = "x-uday-email-webhook-relayed";
 export const EMAIL_WEBHOOK_RELAY_SOURCE_REGION_HEADER =
-  "x-dust-email-webhook-source-region";
+  "x-uday-email-webhook-source-region";
 export const EMAIL_WEBHOOK_RELAY_SOURCE_ERROR_HEADER =
-  "x-dust-email-webhook-source-error";
+  "x-uday-email-webhook-source-error";
 export const EMAIL_WEBHOOK_RELAY_HEADER_VALUE = "1";
 
 export function isRelayedWebhookRequest(headers: EmailWebhookHeaders): boolean {

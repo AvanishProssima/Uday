@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { MODEL_PRICING } from "@app/lib/api/assistant/token_pricing";
-import { DustMoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
+import { UdayMoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
 import { MoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
 import {
   FIREWORKS_KIMI_K3_MODEL_CONFIG,
@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 const NATIVE_CONTEXT_SIZE = 1_040_000;
 const NATIVE_MAX_OUTPUT_TOKENS = 131_072;
 
-// Dust product caps.
+// Uday product caps.
 const EXPECTED_CONTEXT_SIZE = 256_000;
 const EXPECTED_MAX_OUTPUT_TOKENS = 64_000;
 const EXPECTED_MAX_INPUT_TOKENS = 192_000;
@@ -28,11 +28,11 @@ describe("Kimi K3 model configuration", () => {
     );
   });
 
-  it("caps context and output in the dust layer", () => {
-    expect(DustMoonshotAiKimiK3GlobalFireworksStream.contextSize).toBe(
+  it("caps context and output in the uday layer", () => {
+    expect(UdayMoonshotAiKimiK3GlobalFireworksStream.contextSize).toBe(
       EXPECTED_CONTEXT_SIZE
     );
-    expect(DustMoonshotAiKimiK3GlobalFireworksStream.maxOutputTokens).toBe(
+    expect(UdayMoonshotAiKimiK3GlobalFireworksStream.maxOutputTokens).toBe(
       EXPECTED_MAX_OUTPUT_TOKENS
     );
   });

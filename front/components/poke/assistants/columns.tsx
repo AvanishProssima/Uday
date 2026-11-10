@@ -4,6 +4,7 @@ import { clientFetch } from "@app/lib/egress/client";
 import { formatTimestampToFriendlyDate } from "@app/lib/utils";
 import type { PokeAgentConfigurationType } from "@app/types/api/poke/agent_configurations";
 import type { LightWorkspaceType } from "@app/types/user";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
   Download01,
   FaceSmile,
@@ -11,8 +12,7 @@ import {
   LinkWrapper,
   Trash01,
   XClose,
-} from "@dust-tt/sparkle";
-import type { ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 
 export function makeColumnsForAssistants(
   owner: LightWorkspaceType,

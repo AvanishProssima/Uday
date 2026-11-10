@@ -1,5 +1,5 @@
-import { AppContentLayout } from "@dust-tt/front/components/sparkle/AppContentLayout";
-import { AppLayoutProvider } from "@dust-tt/front/components/sparkle/AppLayoutContext";
+import { AppContentLayout } from "@uday-tt/front/components/sparkle/AppContentLayout";
+import { AppLayoutProvider } from "@uday-tt/front/components/sparkle/AppLayoutContext";
 import { Outlet } from "react-router-dom";
 
 /**

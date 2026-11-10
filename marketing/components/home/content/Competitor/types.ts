@@ -15,9 +15,9 @@ interface OptionallyTitledSection {
   title?: string;
 }
 
-// Base for comparison rows (dust vs competitor)
+// Base for comparison rows (uday vs competitor)
 interface ComparisonRow {
-  dust: string;
+  uday: string;
   competitor: string;
 }
 
@@ -29,7 +29,7 @@ export interface CTAConfig {
 
 // ===== Comparison types =====
 
-export type ComparisonWinner = "dust" | "competitor" | "tie";
+export type ComparisonWinner = "uday" | "competitor" | "tie";
 
 export type FeatureStatus = "yes" | "partial" | "no";
 
@@ -39,7 +39,7 @@ export interface CorePositioningRow extends ComparisonRow {
 
 export interface FeatureComparisonRow extends TitledItem {
   feature: string;
-  dust: FeatureStatus;
+  uday: FeatureStatus;
   competitor: FeatureStatus;
 }
 
@@ -95,7 +95,7 @@ export interface FAQItem {
 export interface DiscoveryQuestion {
   number: number;
   question: string;
-  dustAdvantage: string;
+  udayAdvantage: string;
   competitorAdvantage: string;
   whyItMatters: string;
 }
@@ -142,7 +142,7 @@ export type IntegrationComparisonConfig =
   TitledSectionWithRows<IntegrationComparisonRow>;
 
 export type UseCaseFitConfig = TitledSection & {
-  dustUseCases: UseCaseFitItem[];
+  udayUseCases: UseCaseFitItem[];
   competitorUseCases: UseCaseFitItem[];
 };
 

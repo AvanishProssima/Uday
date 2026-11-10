@@ -188,18 +188,18 @@ async function searchPokeFrames(searchTerm: string): Promise<PokeItemBase[]> {
   ];
 }
 
-// `dustAPIProjectId` is a numeric string.
-const DUST_API_PROJECT_ID_REGEX = /^\d+$/;
+// `udayAPIProjectId` is a numeric string.
+const UDAY_API_PROJECT_ID_REGEX = /^\d+$/;
 
-async function searchPokeDataSourcesByDustAPIProjectId(
+async function searchPokeDataSourcesByUdayAPIProjectId(
   auth: Authenticator,
   searchTerm: string
 ): Promise<PokeItemBase[]> {
-  if (!DUST_API_PROJECT_ID_REGEX.test(searchTerm)) {
+  if (!UDAY_API_PROJECT_ID_REGEX.test(searchTerm)) {
     return [];
   }
 
-  const dataSource = await DataSourceResource.unsafeFetchByDustAPIProjectId(
+  const dataSource = await DataSourceResource.unsafeFetchByUdayAPIProjectId(
     auth,
     searchTerm
   );
@@ -267,7 +267,7 @@ export async function searchPokeResources(
       searchPokeFrames(searchTerm),
       searchByStripeSubscriptionId(searchTerm),
       searchByPhoneNumber(searchTerm),
-      searchPokeDataSourcesByDustAPIProjectId(auth, searchTerm),
+      searchPokeDataSourcesByUdayAPIProjectId(auth, searchTerm),
     ])
   ).flat();
 }

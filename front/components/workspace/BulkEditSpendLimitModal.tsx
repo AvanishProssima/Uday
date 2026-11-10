@@ -8,7 +8,7 @@ import {
   Input,
   RadioGroup,
   RadioGroupItem,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 const MIN_AWU_CREDITS = 0;

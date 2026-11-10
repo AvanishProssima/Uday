@@ -1,18 +1,18 @@
 import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
-import { BarChart01 } from "@dust-tt/sparkle";
+import { BarChart01 } from "@uday-tt/sparkle";
 
 export const investmentConfig: IndustryPageConfig = {
   seo: {
-    title: "Dust for Investment Firms",
+    title: "Uday for Investment Firms",
     description:
       "Accelerate research, enhance due diligence, and streamline operations with AI-powered workflows designed for investment professionals.",
   },
   layout: createLayoutConfig([
     "hero",
     "painPoints",
-    "dustInAction",
-    "justUseDust",
+    "udayInAction",
+    "justUseUday",
   ]),
   hero: {
     chip: {
@@ -22,7 +22,7 @@ export const investmentConfig: IndustryPageConfig = {
     },
     title: (
       <>
-        Dust for
+        Uday for
         <br /> Investment
         <br /> Firms
       </>
@@ -40,7 +40,7 @@ export const investmentConfig: IndustryPageConfig = {
       },
     },
     heroImage: {
-      src: "/static/landing/industry/Dust_Connectors.webp",
+      src: "/static/landing/industry/Uday_Connectors.webp",
       alt: "Investment Firms AI-powered workflows illustration",
     },
   },
@@ -70,8 +70,8 @@ export const investmentConfig: IndustryPageConfig = {
       },
     ],
   },
-  dustInAction: {
-    title: "Dust in action",
+  udayInAction: {
+    title: "Uday in action",
     useCases: [
       {
         title: "Target Identification & Research",
@@ -185,8 +185,8 @@ export const investmentConfig: IndustryPageConfig = {
       },
     ],
   },
-  justUseDust: {
-    title: "#JustUseDust",
+  justUseUday: {
+    title: "#JustUseUday",
     titleColor: "text-blue-600",
     ctaButtons: {
       primary: {

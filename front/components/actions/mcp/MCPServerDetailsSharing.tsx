@@ -2,14 +2,14 @@ import type { MCPServerFormValues } from "@app/components/actions/mcp/forms/mcpS
 import type { MCPServerType } from "@app/lib/api/mcp";
 import type { SpaceType } from "@app/types/space";
 import type { WorkspaceType } from "@app/types/user";
+import type { CellContext, ColumnDef } from "@tanstack/react-table";
 import {
   DataTable,
   Page,
   ScrollArea,
   SearchInput,
   SliderToggle,
-} from "@dust-tt/sparkle";
-import type { CellContext, ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 

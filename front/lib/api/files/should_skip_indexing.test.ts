@@ -5,7 +5,7 @@ describe("shouldSkipDataSourceIndexing", () => {
   it("skips pasted text attachments", () => {
     expect(
       shouldSkipDataSourceIndexing({
-        contentType: "text/vnd.dust.attachment.pasted",
+        contentType: "text/vnd.uday.attachment.pasted",
         fileName: "pasted-text-1_2026-04-23_10-00-00.txt",
       })
     ).toBe(true);
@@ -14,7 +14,7 @@ describe("shouldSkipDataSourceIndexing", () => {
   it("skips Slack thread attachments", () => {
     expect(
       shouldSkipDataSourceIndexing({
-        contentType: "text/vnd.dust.attachment.slack.thread",
+        contentType: "text/vnd.uday.attachment.slack.thread",
         fileName: "thread.txt",
       })
     ).toBe(true);

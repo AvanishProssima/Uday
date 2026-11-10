@@ -24,8 +24,8 @@ import { ConnectorResource } from "@connectors/resources/connector_resource";
 import { SalesforceSyncedQueryResource } from "@connectors/resources/salesforce_resources";
 import type { ContentNode, DataSourceConfig } from "@connectors/types";
 import { INTERNAL_MIME_TYPES } from "@connectors/types";
-import type { ConnectorProvider, Result } from "@dust-tt/client";
-import { Err, Ok } from "@dust-tt/client";
+import type { ConnectorProvider, Result } from "@uday-tt/client";
+import { Err, Ok } from "@uday-tt/client";
 
 const logger = mainLogger.child({
   connector: "salesforce",
@@ -274,7 +274,7 @@ export class SalesforceConnectorManager extends BaseConnectorManager<null> {
   }
 
   async setPermissions(): Promise<Result<void, Error>> {
-    return new Err(new Error("Synced Queries are managed by Dust"));
+    return new Err(new Error("Synced Queries are managed by Uday"));
   }
 
   async setConfigurationKey(): Promise<Result<void, Error>> {

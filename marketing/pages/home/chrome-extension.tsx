@@ -19,7 +19,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useRouter } from "next/router";
 import type { ReactElement } from "react";
 
@@ -54,7 +54,7 @@ const EXTENSION_TABS: ExtensionTab[] = [
     heading: "Close faster, from any tab.",
     image: {
       src: "/static/landing/chrome_ext/Ext_Sales.png",
-      alt: "Sales teams using Dust Chrome Extension",
+      alt: "Sales teams using Uday Chrome Extension",
     },
     features: [
       {
@@ -85,7 +85,7 @@ const EXTENSION_TABS: ExtensionTab[] = [
     heading: "Build faster, from any tab.",
     image: {
       src: "/static/landing/chrome_ext/Ext_Engineer.png",
-      alt: "Engineering teams using Dust Chrome Extension",
+      alt: "Engineering teams using Uday Chrome Extension",
     },
     features: [
       {
@@ -116,7 +116,7 @@ const EXTENSION_TABS: ExtensionTab[] = [
     heading: "Resolve faster, from any tab.",
     image: {
       src: "/static/landing/chrome_ext/Ext_CSupport.png",
-      alt: "Support teams using Dust Chrome Extension",
+      alt: "Support teams using Uday Chrome Extension",
     },
     features: [
       {
@@ -158,7 +158,7 @@ const INSTALLATION_STEPS: InstallationStep[] = [
   {
     number: "1.",
     title: "Install",
-    description: "Install the Dust Chrome Extension from the Chrome Web Store.",
+    description: "Install the Uday Chrome Extension from the Chrome Web Store.",
     image: {
       src: "/static/landing/chrome_ext/Step1.png",
       alt: "Chrome Web Store installation",
@@ -167,7 +167,7 @@ const INSTALLATION_STEPS: InstallationStep[] = [
   {
     number: "2.",
     title: "Configure",
-    description: "Pin the Dust extension to keep it at your fingertips.",
+    description: "Pin the Uday extension to keep it at your fingertips.",
     image: {
       src: "/static/landing/chrome_ext/Step2.png",
       alt: "Extension configuration interface",
@@ -177,7 +177,7 @@ const INSTALLATION_STEPS: InstallationStep[] = [
     number: "3.",
     title: "Start using",
     description:
-      "Access Dust AI assistance directly from any web page with a simple click.",
+      "Access Uday AI assistance directly from any web page with a simple click.",
     image: {
       src: "/static/landing/chrome_ext/Step3.png",
       alt: "Chrome extension in action",
@@ -186,7 +186,7 @@ const INSTALLATION_STEPS: InstallationStep[] = [
 ];
 
 const CHROME_EXTENSION_URL =
-  "https://chromewebstore.google.com/detail/dust/fnkfcndbgingjcbdhaofkcnhcjpljhdn";
+  "https://chromewebstore.google.com/detail/uday/fnkfcndbgingjcbdhaofkcnhcjpljhdn";
 
 const CHROME_EXTENSION_VIDEO_URL =
   "https://fast.wistia.net/embed/iframe/ivk2mh7it7";
@@ -208,7 +208,7 @@ function HeroSection() {
             mono
             className="mb-4 text-4xl font-medium leading-tight md:text-5xl lg:text-6xl xl:text-7xl"
           >
-            Bring Dust agents into your browser
+            Bring Uday agents into your browser
           </H1>
           <P
             size="lg"
@@ -245,7 +245,7 @@ function HeroSection() {
               <div className="relative z-10 mx-auto flex w-full items-center justify-center">
                 <img
                   src="/static/landing/chrome_ext/Ext_Hero.png"
-                  alt="Chrome extension preview showing Dust AI assistant in browser"
+                  alt="Chrome extension preview showing Uday AI assistant in browser"
                   className="h-auto w-full max-w-lg rounded-2xl object-contain lg:max-w-xl xl:max-w-2xl"
                 />
               </div>
@@ -387,10 +387,10 @@ export default function ChromeExtension() {
   return (
     <>
       <PageMetadata
-        title="Dust Chrome Extension: AI Agents in Your Browser"
-        description="Bring your Dust agents right into your browser. Access company knowledge and AI assistance without leaving your current tab."
+        title="Uday Chrome Extension: AI Agents in Your Browser"
+        description="Bring your Uday agents right into your browser. Access company knowledge and AI assistance without leaving your current tab."
         pathname={router.asPath}
-        ogImage="https://dust.tt/static/landing/hero_dust.png"
+        ogImage="https://uday.prossimatech.com/static/landing/hero_uday.png"
       />
 
       <div className="container flex w-full flex-col gap-16 px-2 py-2">

@@ -29,8 +29,8 @@ async function migrateDataSource({
        AND data_source_id = :dataSourceId;`,
     {
       replacements: {
-        project: frontDataSource.dustAPIProjectId,
-        dataSourceId: frontDataSource.dustAPIDataSourceId,
+        project: frontDataSource.udayAPIProjectId,
+        dataSourceId: frontDataSource.udayAPIDataSourceId,
       },
     }
   )) as { id: number; data_source_id: string }[][];
@@ -38,7 +38,7 @@ async function migrateDataSource({
   assert(
     coreDataSourceRows.length === 1 &&
       coreDataSourceRows[0].data_source_id ===
-        frontDataSource.dustAPIDataSourceId,
+        frontDataSource.udayAPIDataSourceId,
     "Core data source mismatch"
   );
   const coreDataSourceId = coreDataSourceRows[0].id;

@@ -18,6 +18,7 @@ import {
   type SharingGrantType,
 } from "@app/types/files";
 import type { LightWorkspaceType } from "@app/types/user";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Avatar,
   Button,
@@ -42,8 +43,7 @@ import {
   Upload01,
   useCopyToClipboard,
   XClose,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import { intlFormatDistance } from "date-fns";
 import { useState } from "react";
 import { useForm } from "react-hook-form";

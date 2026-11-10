@@ -13,7 +13,7 @@ import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 export const BedrockNemotronNano12bV2GlobalLiteLLMStreamSetup: StreamSetup = {
   createInstance: () =>
     new BedrockNemotronNano12bV2GlobalLiteLLMStream({
-      LITELLM_API_KEY: process.env.DUST_MANAGED_LITELLM_API_KEY ?? "",
+      LITELLM_API_KEY: process.env.UDAY_MANAGED_LITELLM_API_KEY ?? "",
     }),
   tests: {
     "simple/no-tools/t-default/r-default": null,

@@ -45,10 +45,10 @@ export function getFilesServer(
     timeFrame: null,
     jsonSchema: null,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
     additionalConfiguration: {},
     mcpServerViewId: filesView.sId,
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     internalMCPServerId: filesView.mcpServerId,
   };
 }

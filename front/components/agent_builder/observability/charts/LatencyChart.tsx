@@ -17,7 +17,7 @@ import type { AgentVersionMarker } from "@app/lib/api/assistant/observability/ve
 import { useAgentVersionMarkers } from "@app/lib/swr/assistants";
 import { BROWSER_TIMEZONE } from "@app/lib/swr/workspaces";
 import { formatShortDate } from "@app/lib/utils/timestamps";
-import { cn } from "@dust-tt/sparkle";
+import { cn } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 import {
   CartesianGrid,

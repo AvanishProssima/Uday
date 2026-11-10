@@ -22,7 +22,7 @@ import {
 import { compareAgentsForSort } from "@app/types/assistant/assistant";
 import { isProjectType } from "@app/types/space";
 import type { LightWorkspaceType, UserType } from "@app/types/user";
-import { Dialog, DialogContent } from "@dust-tt/sparkle";
+import { Dialog, DialogContent } from "@uday-tt/sparkle";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 interface CommandPaletteProps {

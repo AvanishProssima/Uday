@@ -12,7 +12,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
   Label,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 interface WorkspacePickerRadioGroupProps {
   user: UserTypeWithWorkspaces;

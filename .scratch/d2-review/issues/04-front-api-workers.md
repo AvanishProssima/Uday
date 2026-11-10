@@ -4,14 +4,14 @@
 the D1 target group `prossima-prod-front-api` so `https://app.prossimatech.com/api/healthz`
 can return 200, and front-workers running the Temporal workers with no ALB at all.
 
-- **front-api task def** (1024/2048, X86_64, image `dust/front-api:latest`):
+- **front-api task def** (1024/2048, X86_64, image `uday/front-api:latest`):
   - `HOSTNAME=0.0.0.0` — MANDATORY: `front-api/server.ts:29` defaults to `localhost` and
     Docker would otherwise inject the container-id hostname; the ALB health check would
     never connect. PORT=3000, NODE_ENV=production.
-  - Plain env from outputs: the 8 `DUST_*_BUCKET` vars via the `app_bucket_names` ×
+  - Plain env from outputs: the 8 `UDAY_*_BUCKET` vars via the `app_bucket_names` ×
     `app_bucket_env_vars` pair (zipmap — same keys), STORAGE_BACKEND=s3, AWS_REGION
     (S3-backend criticals per the env-check S3 branch), ELASTICSEARCH_URL/USERNAME,
-    NEXT_PUBLIC_DUST_API_URL/APP_URL/STATIC_WEBSITE_URL (app.prossimatech.com forms),
+    NEXT_PUBLIC_UDAY_API_URL/APP_URL/STATIC_WEBSITE_URL (app.prossimatech.com forms),
     CORE_API/OAUTH_API/CONNECTORS_API = the 03 Cloud Map URLs,
     TEMPORAL_ADDRESS (tfvars var)/TEMPORAL_MTLS=off + all FOUR namespace vars = `default`
     (missing any throws in prod for that codepath — README C5 wiring handoff).
@@ -28,7 +28,7 @@ can return 200, and front-workers running the Temporal workers with no ALB at al
   front-api boot (the function exists in `front/lib/shutdown_signal.ts`; nothing calls it
   on ECS — the K8s preStop hook has no ECS analog; alb.tf assigns this to D2). This flips
   `/api/healthz/ready` to 503 during drain. `npx tsgo --noEmit` clean for front-api.
-- **front-workers task def + service** (1024/2048, image `dust/front-workers:latest` —
+- **front-workers task def + service** (1024/2048, image `uday/front-workers:latest` —
   the workers target bakes the start_worker CMD; no command override): same env+secret
   set as front-api (shared front secret), TEMPORAL vars required (worker registration),
   NO load balancer, a trivial container `healthCheck` (`kill -0 1` — liveness proof for

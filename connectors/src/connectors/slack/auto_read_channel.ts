@@ -5,9 +5,9 @@ import type { Logger } from "@connectors/logger/logger";
 import { ConnectorResource } from "@connectors/resources/connector_resource";
 import { SlackConfigurationResource } from "@connectors/resources/slack_configuration_resource";
 import type { SlackAutoReadPattern } from "@connectors/types";
-import type { ConnectorProvider, Result } from "@dust-tt/client";
-import { DustAPI, Err, Ok } from "@dust-tt/client";
 import { WorkflowExecutionAlreadyStartedError } from "@temporalio/common";
+import type { ConnectorProvider, Result } from "@uday-tt/client";
+import { Err, Ok, UdayAPI } from "@uday-tt/client";
 
 export function findMatchingChannelPatterns(
   remoteChannelName: string,
@@ -53,9 +53,9 @@ export async function autoReadChannel(
 
   // Check if the workspace is in maintenance mode before launching the workflow
   const dataSourceConfig = dataSourceConfigFromConnector(connector);
-  const dustAPI = new DustAPI(
+  const udayAPI = new UdayAPI(
     {
-      url: apiConfig.getDustFrontAPIUrl(),
+      url: apiConfig.getUdayFrontAPIUrl(),
     },
     {
       apiKey: dataSourceConfig.workspaceAPIKey,
@@ -66,7 +66,7 @@ export async function autoReadChannel(
 
   // Make a simple API call to check if workspace is accessible
   // If workspace is in maintenance, the API will return 503
-  const spacesRes = await dustAPI.getSpaces();
+  const spacesRes = await udayAPI.getSpaces();
   if (spacesRes.isErr()) {
     logger.info(
       {

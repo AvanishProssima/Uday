@@ -1,16 +1,16 @@
 use anyhow::Result;
-use dust::{
+use tokio;
+use uday::{
     oauth::store::PostgresOAuthStore,
     stores::{db::require_database_uri, postgres::PostgresStore},
 };
-use tokio;
 
 #[tokio::main]
 async fn main() -> Result<(), anyhow::Error> {
     // rustls 0.23 panics at first TLS use when two crypto providers are
     // compiled (our ring + aws-sdk's aws-lc-rs): install ours process-wide
     // before the first pool handshake (same call as core_api/sqlite-worker).
-    dust::install_default_tls_provider();
+    uday::install_default_tls_provider();
 
     // Both DSNs are validated BEFORE any connection: a missing/empty one
     // must fail loudly (non-zero exit) so a misconfigured migration task

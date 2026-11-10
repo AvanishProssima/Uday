@@ -117,10 +117,10 @@ export async function getQueryTablesServer(
     timeFrame: null,
     jsonSchema: null,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
     additionalConfiguration: {},
     mcpServerViewId: queryTablesView.sId,
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     internalMCPServerId: queryTablesView.mcpServerId,
   };
 }

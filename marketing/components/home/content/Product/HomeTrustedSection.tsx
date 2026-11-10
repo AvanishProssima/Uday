@@ -16,23 +16,23 @@ const CASE_STUDIES: Record<string, string> = {
   clay: "/customers/clay-scaling-gtme-team",
   doctolib:
     "/customers/why-doctolib-made-company-wide-enterprise-ai-a-national-cause",
-  fleet: "/customers/how-valentine-head-of-marketing-at-fleet-uses-dust",
-  kyriba: "/customers/kyriba-accelerating-innovation-with-dust",
+  fleet: "/customers/how-valentine-head-of-marketing-at-fleet-uses-uday",
+  kyriba: "/customers/kyriba-accelerating-innovation-with-uday",
   malt: "/customers/malt-customer-support",
-  mirakl: "/customers/why-mirakl-chose-dust-as-its-go-to-agentic-solution",
-  payfit: "/customers/dust-ai-payfit-efficiency",
-  pennylane: "/customers/pennylane-dust-customer-support-journey",
-  persona: "/customers/how-persona-hit-80-ai-agent-adoption-with-dust",
+  mirakl: "/customers/why-mirakl-chose-uday-as-its-go-to-agentic-solution",
+  payfit: "/customers/uday-ai-payfit-efficiency",
+  pennylane: "/customers/pennylane-uday-customer-support-journey",
+  persona: "/customers/how-persona-hit-80-ai-agent-adoption-with-uday",
   profound: "/customers/profound-post-sales-team-reclaimed-1800-hours",
-  qonto: "/customers/qonto-dust-ai-partnership",
+  qonto: "/customers/qonto-uday-ai-partnership",
   spendesk:
-    "/customers/how-spendesk-achieved-90-ai-adoption-in-6-months-with-dust",
+    "/customers/how-spendesk-achieved-90-ai-adoption-in-6-months-with-uday",
   wakam:
-    "/customers/how-wakam-cut-legal-contract-analysis-time-by-50-with-dust",
+    "/customers/how-wakam-cut-legal-contract-analysis-time-by-50-with-uday",
   watershed:
-    "/customers/how-watershed-got-90-of-its-team-to-leverage-dust-agents",
+    "/customers/how-watershed-got-90-of-its-team-to-leverage-uday-agents",
   vanta:
-    "/customers/how-vantas-gtm-team-saves-thousands-of-hours-annually-with-dust",
+    "/customers/how-vantas-gtm-team-saves-thousands-of-hours-annually-with-uday",
 };
 
 const LOGO_SETS = {

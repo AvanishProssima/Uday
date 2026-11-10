@@ -34,6 +34,7 @@ import { throttleWithRedis } from "@connectors/lib/throttle";
 import logger from "@connectors/logger/logger";
 import type { ConnectorResource } from "@connectors/resources/connector_resource";
 import { redisClient } from "@connectors/types/shared/redis_client";
+import type { WebClient } from "@slack/web-api";
 import type {
   ActionGeneratedFileType,
   AgentActionPublicType,
@@ -42,16 +43,15 @@ import type {
   LightAgentConfigurationType,
   Result,
   UserMessageType,
-} from "@dust-tt/client";
+} from "@uday-tt/client";
 import {
   assertNever,
-  DustAPI,
   Err,
   normalizeError,
   Ok,
   removeNulls,
-} from "@dust-tt/client";
-import type { WebClient } from "@slack/web-api";
+  UdayAPI,
+} from "@uday-tt/client";
 import * as t from "io-ts";
 
 export const SlackBlockIdStaticAgentConfigSchema = t.type({
@@ -160,7 +160,7 @@ async function runBestEffortSlackCleanup({
 }
 
 export async function streamConversationToSlack(
-  dustAPI: DustAPI,
+  udayAPI: UdayAPI,
   conversationData: StreamConversationToSlackParams
 ): Promise<Result<undefined, Error>> {
   const {
@@ -193,7 +193,7 @@ export async function streamConversationToSlack(
   );
 
   const planHandler = new PlanMessageHandler({
-    dustAPI,
+    udayAPI,
     slackClient,
     slackChannelId,
     slackMessageTs,
@@ -204,7 +204,7 @@ export async function streamConversationToSlack(
 
   try {
     return await streamAgentAnswerToSlack(
-      dustAPI,
+      udayAPI,
       conversationData,
       planHandler
     );
@@ -254,26 +254,26 @@ function getUserActionLabel(actionType: SlackUserActionType): string {
   }
 }
 
-function getContinueOnDustSuffix(conversationUrl: string | null): string {
-  return conversationUrl ? ` <${conversationUrl}|Continue on Dust>.` : "";
+function getContinueOnUdaySuffix(conversationUrl: string | null): string {
+  return conversationUrl ? ` <${conversationUrl}|Continue on Uday>.` : "";
 }
 
 function getUserActionFallbackMessage(
   actionType: SlackUserActionType,
   conversationUrl: string | null
 ): string {
-  return `:hourglass_flowing_sand: _Streaming was interrupted after 5 mins waiting on a ${getUserActionLabel(actionType)}.${getContinueOnDustSuffix(conversationUrl)}_`;
+  return `:hourglass_flowing_sand: _Streaming was interrupted after 5 mins waiting on a ${getUserActionLabel(actionType)}.${getContinueOnUdaySuffix(conversationUrl)}_`;
 }
 
 function getUserActionPostFailureFallbackMessage(
   actionType: SlackUserActionType,
   conversationUrl: string | null
 ): string {
-  return `:warning: _Dust could not display the Slack controls for a ${getUserActionLabel(actionType)}.${getContinueOnDustSuffix(conversationUrl)}_`;
+  return `:warning: _Uday could not display the Slack controls for a ${getUserActionLabel(actionType)}.${getContinueOnUdaySuffix(conversationUrl)}_`;
 }
 
 async function streamAgentAnswerToSlack(
-  dustAPI: DustAPI,
+  udayAPI: UdayAPI,
   conversationData: StreamConversationToSlackParams,
   planHandler: PlanMessageHandler
 ) {
@@ -298,7 +298,7 @@ async function streamAgentAnswerToSlack(
 
   const abortController = new AbortController();
 
-  const streamRes = await dustAPI.streamAgentAnswerEvents({
+  const streamRes = await udayAPI.streamAgentAnswerEvents({
     conversation,
     userMessageId: userMessage.sId,
     signal: abortController.signal,
@@ -776,7 +776,7 @@ async function streamAgentAnswerToSlack(
               ): file is Extract<ActionGeneratedFileType, { fileId: string }> =>
                 file.fileId !== null
             );
-          filesUploaded = await getFilesFromDust(files, dustAPI);
+          filesUploaded = await getFilesFromUday(files, udayAPI);
         }
 
         await streamHandler.stop();
@@ -1000,7 +1000,7 @@ async function streamAgentAnswerToSlack(
   await streamHandler.stop();
 
   return new Err(
-    new SlackAnswerRetryableError("Failed to get the final answer from Dust")
+    new SlackAnswerRetryableError("Failed to get the final answer from Uday")
   );
 }
 
@@ -1241,9 +1241,9 @@ async function getMessageSplittingFromFeatureFlag(
 ): Promise<boolean> {
   try {
     const dataSourceConfig = dataSourceConfigFromConnector(connector);
-    const dustAPI = new DustAPI(
+    const udayAPI = new UdayAPI(
       {
-        url: apiConfig.getDustFrontAPIUrl(),
+        url: apiConfig.getUdayFrontAPIUrl(),
       },
       {
         apiKey: dataSourceConfig.workspaceAPIKey,
@@ -1252,7 +1252,7 @@ async function getMessageSplittingFromFeatureFlag(
       logger
     );
 
-    const featureFlagsRes = await dustAPI.getWorkspaceFeatureFlags();
+    const featureFlagsRes = await udayAPI.getWorkspaceFeatureFlags();
     if (featureFlagsRes.isOk()) {
       return featureFlagsRes.value.includes("slack_message_splitting");
     } else {
@@ -1279,7 +1279,7 @@ async function getMessageSplittingFromFeatureFlag(
   }
 }
 
-async function getFilesFromDust(
+async function getFilesFromUday(
   files: Array<{
     fileId: string;
     title: string;
@@ -1287,14 +1287,14 @@ async function getFilesFromDust(
     snippet: string | null;
     hidden?: boolean;
   }>,
-  dustAPI: DustAPI
+  udayAPI: UdayAPI
 ): Promise<{ file: Buffer; filename: string }[]> {
   const visibleFiles = files.filter((file) => !file.hidden); // Skip hidden files
   const uploadResults = await concurrentExecutor(
     visibleFiles,
     async (file) => {
       try {
-        const fileBuffer = await dustAPI.downloadFile({ fileID: file.fileId });
+        const fileBuffer = await udayAPI.downloadFile({ fileID: file.fileId });
         if (!fileBuffer || fileBuffer.isErr()) {
           return null;
         }
@@ -1309,7 +1309,7 @@ async function getFilesFromDust(
             title: file.title,
             error: error instanceof Error ? error.message : String(error),
           },
-          "Error downloading file from Dust"
+          "Error downloading file from Uday"
         );
         return null;
       }

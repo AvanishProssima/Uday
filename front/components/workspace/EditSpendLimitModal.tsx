@@ -19,7 +19,7 @@ import {
   RadioGroup,
   RadioGroupItem,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useRef, useState } from "react";
 
 const MIN_AWU_CREDITS = 0;

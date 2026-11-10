@@ -14,7 +14,7 @@ import {
   CodeBlock,
   Icon,
   Scan,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { JSONSchema7 as JSONSchema } from "json-schema";
 import { useState } from "react";
 

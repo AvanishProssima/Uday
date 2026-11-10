@@ -8,10 +8,24 @@
 # ---------------------------------------------------------------------------
 
 locals {
-  # The Dust repo convention groups all images under a `dust/` namespace.
+  # The Uday repo convention groups all images under a `uday/` namespace.
   # Names are stable so the GHA workflow (B4) and ECS task defs (D2) can
   # reference them by string without drift.
   ecr_repositories = [
+    "uday/front-api",
+    "uday/front-workers",
+    "uday/core",
+    "uday/connectors",
+    "uday/oauth",
+    "uday/egress-proxy",
+    "uday/litellm",
+    "uday/tika",
+    "uday/web-session",
+    "uday/datadog-agent",
+    # LEGACY COMPAT (rebrand cutover — remove in UDAY_REBRAND_CUTOVER.md
+    # step 9): live pre-rebrand task defs pull dust/* repos; keep them in TF
+    # so the in-place rename cannot destroy repos running services still
+    # pull from. Retire after every service rolls onto uday/* images.
     "dust/front-api",
     "dust/front-workers",
     "dust/core",
@@ -59,7 +73,7 @@ resource "aws_ecr_repository" "main" {
 
 # Account-level scan-on-push (AWS provider v6 idiom — replaces the removed
 # per-repo `image_scanning` block). The v6 resource only accepts
-# filter_type="WILDCARD", so we match every repo under the `dust/*` namespace
+# filter_type="WILDCARD", so we match every repo under the `uday/*` namespace
 # (all 10 service repos + sbx-bedrock live there) with one rule. Cheap
 # security signal surfaced in Phase F.
 #
@@ -74,6 +88,12 @@ resource "aws_ecr_registry_scanning_configuration" "main" {
   rule {
     scan_frequency = "SCAN_ON_PUSH"
 
+    repository_filter {
+      filter      = "uday/*"
+      filter_type = "WILDCARD"
+    }
+
+    # LEGACY COMPAT (rebrand cutover — remove with the dust/* repos above).
     repository_filter {
       filter      = "dust/*"
       filter_type = "WILDCARD"
@@ -381,11 +401,11 @@ resource "aws_iam_role_policy" "gha_model_config_read" {
 # sandbox-bedrock-release.yml at this repo via its own WIF role is a
 # recorded fast-follow. Conventions mirror the service repos above:
 # immutable tags except the rolling `latest`, SSE-KMS under the foundation
-# key, shared lifecycle policy. The account-level dust/* scan filter covers
+# key, shared lifecycle policy. The account-level uday/* scan filter covers
 # it automatically.
 # ---------------------------------------------------------------------------
 resource "aws_ecr_repository" "sbx_bedrock" {
-  name                 = "dust/sbx-bedrock"
+  name                 = "uday/sbx-bedrock"
   image_tag_mutability = "IMMUTABLE_WITH_EXCLUSION"
   force_delete         = false # never silently drop prod images; operator deletes explicitly.
 
@@ -400,7 +420,7 @@ resource "aws_ecr_repository" "sbx_bedrock" {
   }
 
   tags = merge(local.common_tags, {
-    Name  = "dust/sbx-bedrock"
+    Name  = "uday/sbx-bedrock"
     Phase = "E"
   })
 }

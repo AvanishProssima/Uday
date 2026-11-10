@@ -2,7 +2,7 @@ import { connectorsConfig } from "@connectors/connectors/shared/config";
 import { apiConfig } from "@connectors/lib/api/config";
 import logger from "@connectors/logger/logger";
 import { isDevelopment, normalizeError } from "@connectors/types";
-import { assertNever } from "@dust-tt/client";
+import { assertNever } from "@uday-tt/client";
 import type { Readable } from "stream";
 import { PassThrough, Readable as ReadableFrom, Writable } from "stream";
 import { pipeline } from "stream/promises";

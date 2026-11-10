@@ -30,7 +30,7 @@ import {
   IconButton,
   Spinner,
   Trash01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { Fragment, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 

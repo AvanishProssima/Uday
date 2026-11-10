@@ -1,10 +1,10 @@
 import { checkAppsDeployment } from "@app/lib/api/apps";
-import type { AppsCheckResponseType } from "@dust-tt/client";
-import { AppsCheckRequestSchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
 import { withSpace } from "@front-api/middlewares/with_space";
+import type { AppsCheckResponseType } from "@uday-tt/client";
+import { AppsCheckRequestSchema } from "@uday-tt/client";
 
 /**
  * @ignoreswagger

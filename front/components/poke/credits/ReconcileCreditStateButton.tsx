@@ -2,7 +2,7 @@ import { useSendNotification } from "@app/hooks/useNotification";
 import type { ReconcileCreditStateTarget } from "@app/lib/api/metronome/reconcile_credit_state";
 import { useRunPokePlugin } from "@app/poke/swr/plugins";
 import type { WorkspaceType } from "@app/types/user";
-import { Button } from "@dust-tt/sparkle";
+import { Button } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 const RECONCILE_CREDIT_STATE_PLUGIN_ID = "reconcile-credit-state";

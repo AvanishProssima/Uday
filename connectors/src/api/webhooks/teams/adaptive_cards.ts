@@ -1,12 +1,12 @@
 import type { MessageFootnotes } from "@connectors/lib/bot/citations";
 import { convertUrlsToMarkdown } from "@connectors/lib/bot/citations";
-import { makeDustAppUrl } from "@connectors/lib/bot/conversation_utils";
+import { makeUdayAppUrl } from "@connectors/lib/bot/conversation_utils";
 import type { MentionMatch } from "@connectors/lib/bot/mentions";
-import type { LightAgentConfigurationType } from "@dust-tt/client";
 import type { AdaptiveCard } from "@microsoft/teams-ai";
+import type { LightAgentConfigurationType } from "@uday-tt/client";
 import type { Activity } from "botbuilder";
 
-const DUST_URL = "https://dust.tt/home";
+const UDAY_URL = "https://uday.prossimatech.com/home";
 
 /**
  * Creates an Adaptive Card for Teams with the AI response, conversation link, and agent selector
@@ -501,7 +501,7 @@ export function createWelcomeAdaptiveCard(): Partial<Activity> {
         items: [
           {
             type: "TextBlock",
-            text: "🎉 Welcome to Dust!",
+            text: "🎉 Welcome to Uday!",
             weight: "Bolder",
             size: "Large",
             spacing: "Medium",
@@ -509,7 +509,7 @@ export function createWelcomeAdaptiveCard(): Partial<Activity> {
           },
           {
             type: "TextBlock",
-            text: "Thank you for installing Dust in Microsoft Teams!",
+            text: "Thank you for installing Uday in Microsoft Teams!",
             wrap: true,
             spacing: "Medium",
             horizontalAlignment: "Center",
@@ -529,7 +529,7 @@ export function createWelcomeAdaptiveCard(): Partial<Activity> {
           },
           {
             type: "TextBlock",
-            text: "To start using Dust in Teams, make sure to:",
+            text: "To start using Uday in Teams, make sure to:",
             wrap: true,
             spacing: "Small",
           },
@@ -560,14 +560,14 @@ export function createWelcomeAdaptiveCard(): Partial<Activity> {
         items: [
           {
             type: "TextBlock",
-            text: "📚 [Read the full documentation](https://docs.dust.tt/docs/dust-in-teams) to learn more about using Dust in Teams.",
+            text: "📚 [Read the full documentation](https://uday.prossimatech.com/docs/uday-in-teams) to learn more about using Uday in Teams.",
             wrap: true,
             size: "Small",
             spacing: "Small",
           },
           {
             type: "TextBlock",
-            text: "Need help? Visit [dust.tt](https://dust.tt) for support.",
+            text: "Need help? Visit [uday.prossimatech.com](https://uday.prossimatech.com) for support.",
             wrap: true,
             size: "Small",
             spacing: "Small",
@@ -600,7 +600,7 @@ function createFooterText({
   workspaceId: string;
   isError?: boolean;
 }): string {
-  const agentsUrl = makeDustAppUrl(`/w/${workspaceId}/agent/new`);
+  const agentsUrl = makeUdayAppUrl(`/w/${workspaceId}/agent/new`);
 
   let attribution = "";
   if (agentName) {
@@ -611,7 +611,7 @@ function createFooterText({
     }
   }
 
-  const baseLinks = `[Browse agents](${agentsUrl}) | [Learn more](${DUST_URL})`;
+  const baseLinks = `[Browse agents](${agentsUrl}) | [Learn more](${UDAY_URL})`;
 
   return conversationUrl
     ? `${attribution}[Go to full conversation](${conversationUrl}) | ${baseLinks}`

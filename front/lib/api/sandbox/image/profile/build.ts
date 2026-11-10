@@ -3,12 +3,12 @@ import path from "path";
 
 const PROFILE_SRC_DIR = path.join(__dirname, "src");
 const FRONT_ROOT_DIR = path.resolve(__dirname, "../../../../..");
-const DUST_TOOLS_ENTRYPOINT = path.join(PROFILE_SRC_DIR, "index.ts");
+const UDAY_TOOLS_ENTRYPOINT = path.join(PROFILE_SRC_DIR, "index.ts");
 
-export function buildDustToolsBinary(): Buffer {
+export function buildUdayToolsBinary(): Buffer {
   return runCachedBunBuild({
-    name: "the sandbox dust-tools binary",
-    entrypoint: DUST_TOOLS_ENTRYPOINT,
+    name: "the sandbox uday-tools binary",
+    entrypoint: UDAY_TOOLS_ENTRYPOINT,
     srcDir: PROFILE_SRC_DIR,
     // Dependency bumps in front change the compiled binary.
     extraHashFiles: [path.join(FRONT_ROOT_DIR, "package.json")],

@@ -1,11 +1,11 @@
 import { useFileUploaderService as useFrontFileUploaderService } from "@app/hooks/useFileUploaderService";
 import { useAuth } from "@app/lib/auth/AuthContext";
-// biome-ignore lint/plugin/noDirectSparkleNotification: existing usage
-import { useSendNotification } from "@dust-tt/sparkle";
 import type {
   CaptureOptions,
   CaptureService,
 } from "@extension/shared/services/capture";
+// biome-ignore lint/plugin/noDirectSparkleNotification: existing usage
+import { useSendNotification } from "@uday-tt/sparkle";
 import { useCallback, useMemo, useState } from "react";
 
 export const MAX_FILE_SIZES: Record<"plainText" | "image", number> = {

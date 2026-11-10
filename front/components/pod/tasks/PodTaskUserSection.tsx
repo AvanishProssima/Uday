@@ -6,7 +6,7 @@ import {
   type PodTaskAssigneeType,
   type PodTaskType,
 } from "@app/types/project_task";
-import { Avatar, Button, Card, Icon, Stars02 } from "@dust-tt/sparkle";
+import { Avatar, Button, Card, Icon, Stars02 } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface PodTaskUserSectionProps {

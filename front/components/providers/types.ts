@@ -13,7 +13,6 @@ import type { ModelMakerIdType } from "@app/types/assistant/models/types";
 import {
   AnthropicLogo,
   DeepseekLogo,
-  DustLogo,
   FireworksLogo,
   GeminiLogo,
   GrokLogo,
@@ -21,8 +20,9 @@ import {
   MistralLogo,
   MoonshotLogo,
   OpenaiLogo,
+  UdayLogo,
   ZaiLogo,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 
 type ModelProvider = (typeof SUPPORTED_MODEL_CONFIGS)[number]["providerId"];
@@ -60,17 +60,20 @@ const MODEL_PROVIDER_LOGOS: ModelProviderLogos = {
   bedrock: {
     light: BedrockLogo,
   },
+  z_ai: {
+    light: ZaiLogo,
+  },
   noop: {
-    light: DustLogo,
+    light: UdayLogo,
   },
   auto: {
-    light: DustLogo,
+    light: UdayLogo,
   },
   auto_fast: {
-    light: DustLogo,
+    light: UdayLogo,
   },
   auto_complex: {
-    light: DustLogo,
+    light: UdayLogo,
   },
 };
 

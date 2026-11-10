@@ -27,8 +27,8 @@ export function Landing() {
   return (
     <>
       <PageMetadata
-        title="Dust Product: AI Agents That Know Your Company"
-        description="Discover how Dust AI agents access your company knowledge, integrate with your tools, and help teams work smarter. Secure, customizable, and enterprise-ready."
+        title="Uday Product: AI Agents That Know Your Company"
+        description="Discover how Uday AI agents access your company knowledge, integrate with your tools, and help teams work smarter. Secure, customizable, and enterprise-ready."
         pathname={router.asPath}
       />
       <ProductIntroSection />
@@ -48,7 +48,7 @@ export function Landing() {
           </H2>
         </div>
         <TestimonialSection
-          quote="Dust is the most impactful software we've adopted since building Clay. It delivers immediate value while continuously getting smarter and more valuable over time"
+          quote="Uday is the most impactful software we've adopted since building Clay. It delivers immediate value while continuously getting smarter and more valuable over time"
           author={{
             name: "Everett Berry",
             title: "Head of GTM Engineering at Clay",

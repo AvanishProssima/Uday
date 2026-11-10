@@ -44,6 +44,6 @@ jobs:
         # pass placeholders here — the real values are injected by the Docker
         # build via .github/configs/<region>/.env.{prod,edge}.
         env:
-          NEXT_PUBLIC_DUST_APP_URL: https://app.dust.tt
-          NEXT_PUBLIC_DUST_API_URL: https://dust.tt
+          NEXT_PUBLIC_UDAY_APP_URL: https://uday.prossimatech.com
+          NEXT_PUBLIC_UDAY_API_URL: https://uday.prossimatech.com
         run: npm run build

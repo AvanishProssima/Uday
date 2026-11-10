@@ -1,5 +1,5 @@
 import { LinkWrapper } from "@marketing/lib/platform";
-import { AlertCircle, LegacyButton as Button, Icon } from "@dust-tt/sparkle";
+import { AlertCircle, LegacyButton as Button, Icon } from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 
 interface CustomErrorPageProps {

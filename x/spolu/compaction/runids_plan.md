@@ -3,7 +3,7 @@
 ## Context
 
 `AgentMessageModel` stores `runIds` as backend-only metadata that links a message to one or more
-Dust runs / LLM traces. These ids are then used to resolve run usage, analytics, and debugging
+Uday runs / LLM traces. These ids are then used to resolve run usage, analytics, and debugging
 information.
 
 `CompactionMessageModel` currently does not store any run ids, even though compaction is produced by
@@ -52,7 +52,7 @@ await AgentMessageModel.update(
 
 The array order is not trusted to be chronological.
 
-When callers need the latest run, they resolve all runs by `dustRunId` and pick the newest one by
+When callers need the latest run, they resolve all runs by `udayRunId` and pick the newest one by
 `createdAt`.
 
 So if we mirror this design for compaction, we should preserve the same invariant: `runIds` are a
@@ -111,7 +111,7 @@ Migration:
 
 Notes:
 - No index is needed on `runIds`, matching `AgentMessageModel`.
-- Lookup pattern remains: load message row, read `runIds`, resolve runs from `runs.dustRunId`.
+- Lookup pattern remains: load message row, read `runIds`, resolve runs from `runs.udayRunId`.
 
 ### - [x] 2. Initialize compaction rows with `runIds: null`
 
@@ -270,7 +270,7 @@ If we later need to query compaction usage directly, add a helper similar to:
 
 It should follow the same rule as agent messages:
 - do not trust array ordering,
-- resolve all runs by `dustRunId`,
+- resolve all runs by `udayRunId`,
 - pick the latest by `createdAt`.
 
 ## Summary

@@ -19,7 +19,7 @@ import {
   Icon,
   Markdown,
   MarkerPin01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 export function DataSourceNodeContentDetails({
   toolOutput,

@@ -23,7 +23,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo } from "react";
 import {
   AGENTS_TABS,

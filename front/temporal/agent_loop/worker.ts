@@ -49,7 +49,7 @@ export async function runAgentLoopWorker() {
 
   // Initialize LLMs instrumentation for the worker.
   await initializeOpenTelemetryInstrumentation({
-    serviceName: "dust-agent-loop",
+    serviceName: "uday-agent-loop",
   });
 
   const spanExporter = new NoopSpanExporter();

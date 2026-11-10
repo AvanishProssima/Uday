@@ -1,7 +1,7 @@
 import { checkProgrammaticUsageLimits } from "@app/lib/api/programmatic_usage/tracking";
 import { FathomClient } from "@app/lib/api/triggers/built-in-webhooks/fathom/fathom_client";
 import type { Authenticator } from "@app/lib/auth";
-import type { DustError } from "@app/lib/error";
+import type { UdayError } from "@app/lib/error";
 import { getWebhookRequestsBucket } from "@app/lib/file_storage";
 import { isGCSPreconditionFailedError } from "@app/lib/file_storage/types";
 import { matchPayload, parseMatcherExpression } from "@app/lib/matcher";
@@ -83,7 +83,7 @@ export function checkSignature({
   provider: WebhookProvider | null;
 }): Result<
   void,
-  Omit<DustError, "code"> & { code: "invalid_signature_error" }
+  Omit<UdayError, "code"> & { code: "invalid_signature_error" }
 > {
   if (provider === "fathom") {
     const verifyRes = FathomClient.verifyWebhook({
@@ -94,7 +94,7 @@ export function checkSignature({
 
     if (verifyRes.isErr()) {
       return new Err({
-        name: "dust_error",
+        name: "uday_error",
         code: "invalid_signature_error",
         message: `Invalid Fathom webhook signature: ${verifyRes.error.message}`,
       });
@@ -105,7 +105,7 @@ export function checkSignature({
 
   if (!headerName || !algorithm) {
     return new Err({
-      name: "dust_error",
+      name: "uday_error",
       code: "invalid_signature_error",
       message:
         "Missing headerName or algorithm for custom webhook verification",
@@ -116,7 +116,7 @@ export function checkSignature({
 
   if (!signature) {
     return new Err({
-      name: "dust_error",
+      name: "uday_error",
       code: "invalid_signature_error",
       message: `Missing signature header: ${headerName}`,
     });
@@ -131,7 +131,7 @@ export function checkSignature({
 
   if (!isValid) {
     return new Err({
-      name: "dust_error",
+      name: "uday_error",
       code: "invalid_signature_error",
       message: "Invalid webhook signature.",
     });

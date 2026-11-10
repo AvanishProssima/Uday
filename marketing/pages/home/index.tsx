@@ -32,8 +32,8 @@ export function Landing({ news }: HomeProps) {
   return (
     <>
       <PageMetadata
-        title="Dust - Multiplayer AI for human-agent collaboration"
-        description="Dust is where people and agents collaborate as co-contributors, so that work doesn't just get done – it gets rewired."
+        title="Uday - Multiplayer AI for human-agent collaboration"
+        description="Uday is where people and agents collaborate as co-contributors, so that work doesn't just get done – it gets rewired."
         pathname={router.asPath}
       />
       <IntroSection news={news} />

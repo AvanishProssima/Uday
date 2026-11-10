@@ -20,6 +20,8 @@ import {
   type ApiKeyCredentialsType,
   type ProviderCredentialType,
   type ProvidersHealth,
+  ZAI_CODING_PLAN_BASE_URL,
+  ZAI_VALIDATION_MODEL,
 } from "@app/types/provider_credential";
 import type { ModelId } from "@app/types/shared/model_id";
 import type { Result } from "@app/types/shared/result";
@@ -631,6 +633,32 @@ async function isCredentialHealthy({
 
       return true;
     }
+    case "z_ai": {
+      // Z.ai coding-plan keys are only served by the coding endpoint, which
+      // exposes no /models list — validation fires a minimal one-token
+      // completion instead (burns ~1 coding credit per validation).
+      // https://docs.z.ai/devpack/quick-start
+      const client = new OpenAI({
+        apiKey: credentials.api_key,
+        baseURL: ZAI_CODING_PLAN_BASE_URL,
+      });
+
+      try {
+        await client.chat.completions.create({
+          model: ZAI_VALIDATION_MODEL,
+          messages: [{ role: "user", content: "ping" }],
+          max_tokens: 1,
+        });
+      } catch (error) {
+        logger.warn(
+          { error, workspaceId },
+          "Error while validating Z.ai credentials"
+        );
+        return false;
+      }
+
+      return true;
+    }
     default:
       assertNever(provider);
   }
@@ -694,6 +722,25 @@ async function hasCredentialAuthError({
       });
       try {
         await client.models.list();
+        return false;
+      } catch (error) {
+        return error instanceof OpenAI.AuthenticationError;
+      }
+    }
+    case "z_ai": {
+      // Z.ai exposes an OpenAI-compatible API, so a 401 surfaces as an OpenAI
+      // AuthenticationError. Wrong-product (PaaS) keys answer 1113 with a
+      // non-401 status — validation rejects those before they can be stored.
+      const client = new OpenAI({
+        apiKey: credentials.api_key,
+        baseURL: ZAI_CODING_PLAN_BASE_URL,
+      });
+      try {
+        await client.chat.completions.create({
+          model: ZAI_VALIDATION_MODEL,
+          messages: [{ role: "user", content: "ping" }],
+          max_tokens: 1,
+        });
         return false;
       } catch (error) {
         return error instanceof OpenAI.AuthenticationError;

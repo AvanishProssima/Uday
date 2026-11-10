@@ -4,7 +4,7 @@ import type {
 } from "@app/lib/metronome/alerts/types";
 import { getMetronomeAlertUrl } from "@app/lib/metronome/urls";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
-import { Chip, LinkExternal01 } from "@dust-tt/sparkle";
+import { Chip, LinkExternal01 } from "@uday-tt/sparkle";
 
 // Maps a Metronome alert's evaluation status to a Chip color and readable
 // label. `in_alarm` (breached) reads red; `ok` (resolved) green; `evaluating`

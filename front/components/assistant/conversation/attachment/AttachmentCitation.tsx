@@ -5,7 +5,7 @@ import type { AttachmentCitation } from "@app/components/assistant/conversation/
 import { isAudioContentType } from "@app/components/assistant/conversation/attachment/utils";
 import { ConversationSidePanelContext } from "@app/components/assistant/conversation/ConversationSidePanelContext";
 import { isInteractiveContentType, opensInSidePanel } from "@app/types/files";
-import { Icon, useTranscribingProgress } from "@dust-tt/sparkle";
+import { Icon, useTranscribingProgress } from "@uday-tt/sparkle";
 import { useContext } from "react";
 
 interface AttachmentCitationProps {

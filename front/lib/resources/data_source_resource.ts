@@ -140,7 +140,7 @@ export class DataSourceResource extends ResourceWithSpace<DataSourceModel> {
     const { includeDeleted } = fetchDataSourceOptions ?? {};
 
     // Scope to the authenticated workspace unless the caller performs an intentionally
-    // cross-workspace lookup (e.g. unsafeFetchByDustAPIProjectId).
+    // cross-workspace lookup (e.g. unsafeFetchByUdayAPIProjectId).
     const where: WhereOptions<DataSourceModel> =
       options?.dangerouslyBypassWorkspaceIsolationSecurity
         ? (options?.where ?? {})
@@ -257,14 +257,14 @@ export class DataSourceResource extends ResourceWithSpace<DataSourceModel> {
     }
   }
 
-  static async fetchByDustAPIDataSourceId(
+  static async fetchByUdayAPIDataSourceId(
     auth: Authenticator,
-    dustAPIDataSourceId: string,
+    udayAPIDataSourceId: string,
     options?: FetchDataSourceOptions
   ): Promise<DataSourceResource | null> {
-    const [dataSource] = await this.fetchByDustAPIDataSourceIds(
+    const [dataSource] = await this.fetchByUdayAPIDataSourceIds(
       auth,
-      [dustAPIDataSourceId],
+      [udayAPIDataSourceId],
       options
     );
 
@@ -346,28 +346,28 @@ export class DataSourceResource extends ResourceWithSpace<DataSourceModel> {
     );
   }
 
-  static async fetchByDustAPIDataSourceIds(
+  static async fetchByUdayAPIDataSourceIds(
     auth: Authenticator,
-    dustAPIDataSourceIds: string[],
+    udayAPIDataSourceIds: string[],
     options?: FetchDataSourceOptions
   ) {
     return this.baseFetch(auth, options, {
       where: {
-        dustAPIDataSourceId: dustAPIDataSourceIds,
+        udayAPIDataSourceId: udayAPIDataSourceIds,
       },
     });
   }
 
-  static async unsafeFetchByDustAPIProjectId(
+  static async unsafeFetchByUdayAPIProjectId(
     auth: Authenticator,
-    dustAPIProjectId: string,
+    udayAPIProjectId: string,
     options?: FetchDataSourceOptions
   ): Promise<DataSourceResource | null> {
     const [dataSource] = await this.baseFetch(auth, options, {
       where: {
-        dustAPIProjectId,
+        udayAPIProjectId,
       },
-      // WORKSPACE_ISOLATION_BYPASS: `dustAPIProjectId` is globally unique, so this lookup is
+      // WORKSPACE_ISOLATION_BYPASS: `udayAPIProjectId` is globally unique, so this lookup is
       // intentionally cross-workspace. Permissions are still enforced by `canFetch` after fetch.
       // biome-ignore lint/plugin/noUnverifiedWorkspaceBypass: WORKSPACE_ISOLATION_BYPASS verified
       dangerouslyBypassWorkspaceIsolationSecurity: true,
@@ -490,8 +490,8 @@ export class DataSourceResource extends ResourceWithSpace<DataSourceModel> {
   ): Promise<Result<number, Error>> {
     const workspaceId = auth.getNonNullableWorkspace().id;
 
-    // If this is a project datasource, delete the auto-created dust_project connector first
-    if (this.connectorProvider === "dust_project" && this.connectorId) {
+    // If this is a project datasource, delete the auto-created uday_project connector first
+    if (this.connectorProvider === "uday_project" && this.connectorId) {
       // Delete the connector
       const connectorsAPI = new ConnectorsAPI(
         config.getConnectorsAPIConfig(),
@@ -520,7 +520,7 @@ export class DataSourceResource extends ResourceWithSpace<DataSourceModel> {
           connectorId: this.connectorId,
           dataSourceId: this.sId,
         },
-        "Successfully deleted dust_project connector for datasource"
+        "Successfully deleted uday_project connector for datasource"
       );
     }
 
@@ -659,8 +659,8 @@ export class DataSourceResource extends ResourceWithSpace<DataSourceModel> {
       createdAt: this.createdAt.getTime(),
       name: this.name,
       description: this.description,
-      dustAPIProjectId: this.dustAPIProjectId,
-      dustAPIDataSourceId: this.dustAPIDataSourceId,
+      udayAPIProjectId: this.udayAPIProjectId,
+      udayAPIDataSourceId: this.udayAPIDataSourceId,
       connectorId: this.connectorId,
       connectorProvider: this.connectorProvider,
       assistantDefaultSelected: this.assistantDefaultSelected,

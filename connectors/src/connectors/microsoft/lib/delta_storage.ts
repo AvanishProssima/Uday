@@ -33,7 +33,7 @@ export interface DeltaDataInGCS {
 // direct GCS bucket singleton.
 export function deltaSyncFile(gcsFilePath: string): StorageFileHandle {
   return getConnectorsStorage().file(
-    connectorsConfig.getDustTmpSyncBucketName(),
+    connectorsConfig.getUdayTmpSyncBucketName(),
     gcsFilePath
   );
 }

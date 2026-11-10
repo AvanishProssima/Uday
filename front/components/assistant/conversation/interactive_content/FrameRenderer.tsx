@@ -21,7 +21,7 @@ import { getErrorFromResponse } from "@app/lib/swr/swr";
 import { useIsMobile } from "@app/lib/swr/useIsMobile";
 import type { ConversationWithoutContentType } from "@app/types/assistant/conversation";
 import { FULL_SCREEN_HASH_PARAM } from "@app/types/conversation_side_panel";
-import { normalizeAsInternalDustError } from "@app/types/shared/utils/error_utils";
+import { normalizeAsInternalUdayError } from "@app/types/shared/utils/error_utils";
 import type { LightWorkspaceType } from "@app/types/user";
 import {
   Button,
@@ -36,7 +36,7 @@ import {
   Terminal,
   Tooltip,
   UploadCloud02,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React, {
   useCallback,
   useContext,
@@ -188,7 +188,7 @@ export function FrameRenderer({
       } catch (e) {
         return {
           success: false,
-          error: normalizeAsInternalDustError(e).message,
+          error: normalizeAsInternalUdayError(e).message,
         };
       }
     },

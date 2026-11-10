@@ -14,7 +14,7 @@ import {
   SheetTitle,
   Spinner,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useRef } from "react";
 
 interface PodFrameSheetProps {

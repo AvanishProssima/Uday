@@ -1,7 +1,7 @@
 // biome-ignore-all lint/plugin/noNextImports: Next.js-specific file
 import { EnterpriseChoiceModal } from "@marketing/components/home/content/Landing/EnterpriseChoiceModal";
 import { useEnrichmentSubmit } from "@marketing/components/home/content/Landing/useEnrichmentSubmit";
-import { DUST_HAS_SESSION, hasSessionIndicator } from "@marketing/lib/cookies";
+import { UDAY_HAS_SESSION, hasSessionIndicator } from "@marketing/lib/cookies";
 import type { TrackingArea } from "@marketing/lib/tracking";
 import { TRACKING_AREAS, withTracking } from "@marketing/lib/tracking";
 import {
@@ -10,7 +10,7 @@ import {
   cn,
   Icon,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useRouter } from "next/router";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -50,16 +50,16 @@ export function LandingEmailSignup({
     trackingObject: trackingLocation,
   });
 
-  const [cookies] = useCookies([DUST_HAS_SESSION], { doNotParse: true });
+  const [cookies] = useCookies([UDAY_HAS_SESSION], { doNotParse: true });
   const [hasSession, setHasSession] = useState(false);
 
   useEffect(() => {
-    setHasSession(hasSessionIndicator(cookies[DUST_HAS_SESSION]));
+    setHasSession(hasSessionIndicator(cookies[UDAY_HAS_SESSION]));
   }, [cookies]);
 
-  const handleOpenDust = withTracking(
+  const handleOpenUday = withTracking(
     trackingArea,
-    `${trackingLocation}_open_dust`,
+    `${trackingLocation}_open_uday`,
     () => {
       void router.push("/api/login");
     }
@@ -71,9 +71,9 @@ export function LandingEmailSignup({
         <Button
           variant="highlight"
           size="md"
-          label="Open Dust"
+          label="Open Uday"
           icon={ArrowRight}
-          onClick={handleOpenDust}
+          onClick={handleOpenUday}
         />
         <p
           className={cn(

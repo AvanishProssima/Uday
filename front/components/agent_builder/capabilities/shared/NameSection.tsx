@@ -1,5 +1,5 @@
 import { BaseFormFieldSection } from "@app/components/shared/BaseFormFieldSection";
-import { Input } from "@dust-tt/sparkle";
+import { Input } from "@uday-tt/sparkle";
 
 interface NameSectionProps {
   title?: string;

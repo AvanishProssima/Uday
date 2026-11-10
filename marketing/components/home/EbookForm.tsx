@@ -15,7 +15,7 @@ import {
   Input,
   Label,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useController, useForm } from "react-hook-form";
@@ -112,7 +112,7 @@ function MarketingConsentCheckbox() {
         htmlFor="ebook_consent_marketing"
         className="cursor-pointer text-sm font-normal leading-tight"
       >
-        I consent to receive marketing communications from Dust about products,
+        I consent to receive marketing communications from Uday about products,
         services, and events.
       </Label>
     </div>
@@ -249,10 +249,10 @@ export function EbookForm({
 
         {/* Disclaimer */}
         <div className="text-xs text-muted-foreground">
-          By submitting this form, you consent to Dust processing your personal
+          By submitting this form, you consent to Uday processing your personal
           data to respond to your request. Please review our{" "}
           <a
-            href="https://dust.tt/home/platform-privacy"
+            href="https://uday.prossimatech.com/home/platform-privacy"
             target="_blank"
             rel="noopener noreferrer"
             className="underline hover:text-foreground"

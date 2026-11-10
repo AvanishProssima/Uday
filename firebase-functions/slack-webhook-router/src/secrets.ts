@@ -33,16 +33,16 @@ export class SecretManager {
 
   private async loadSecrets(): Promise<Secrets> {
     // Try local development environment variables first.
-    if (CONFIG.DUST_CONNECTORS_WEBHOOKS_SECRET) {
+    if (CONFIG.UDAY_CONNECTORS_WEBHOOKS_SECRET) {
       console.log("Using secrets from environment variables", {
         component: "secrets",
         source: "environment",
       });
       return {
-        euSecret: CONFIG.DUST_CONNECTORS_WEBHOOKS_SECRET,
+        euSecret: CONFIG.UDAY_CONNECTORS_WEBHOOKS_SECRET,
         slackSigningSecret: CONFIG.SLACK_SIGNING_SECRET ?? "",
-        usSecret: CONFIG.DUST_CONNECTORS_WEBHOOKS_SECRET,
-        webhookSecret: CONFIG.DUST_CONNECTORS_WEBHOOKS_SECRET,
+        usSecret: CONFIG.UDAY_CONNECTORS_WEBHOOKS_SECRET,
+        webhookSecret: CONFIG.UDAY_CONNECTORS_WEBHOOKS_SECRET,
       };
     }
 

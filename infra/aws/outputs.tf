@@ -107,7 +107,7 @@ output "redis_cache_endpoint" {
 
 # Phase C6 — app bucket names (D2 wires the env values) + the task policy.
 output "app_bucket_names" {
-  description = "purpose → bucket name. Pair with app_bucket_env_vars (same keys) to build the DUST_*/EGRESS env wiring."
+  description = "purpose → bucket name. Pair with app_bucket_env_vars (same keys) to build the UDAY_*/EGRESS env wiring."
   value       = { for k, b in aws_s3_bucket.app : k => b.id }
 }
 
@@ -120,7 +120,7 @@ output "front_task_s3_policy_arn" {
 # bucket feeds. zipmap with app_bucket_names gives D2 its authoritative
 # env-var → bucket-name wiring in one output.
 output "app_bucket_env_vars" {
-  description = "purpose → env var name (DUST_UPLOAD_BUCKET, ..., EGRESS_PROXY_POLICY_BUCKET). Same keys as app_bucket_names."
+  description = "purpose → env var name (UDAY_UPLOAD_BUCKET, ..., EGRESS_PROXY_POLICY_BUCKET). Same keys as app_bucket_names."
   value       = local.app_buckets
 }
 
@@ -138,7 +138,7 @@ output "connectors_task_s3_policy_arn" {
 }
 
 output "connectors_bucket_env_vars" {
-  description = "purpose → env var name (DUST_TMP_SYNC_BUCKET_NAME, GCP_WEBHOOK_ROUTER_CONFIG_BUCKET — names kept as the connectors config reads them today). Same keys as connectors_bucket_names."
+  description = "purpose → env var name (UDAY_TMP_SYNC_BUCKET_NAME, GCP_WEBHOOK_ROUTER_CONFIG_BUCKET — names kept as the connectors config reads them today). Same keys as connectors_bucket_names."
   value       = local.connectors_buckets
 }
 

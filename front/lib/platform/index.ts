@@ -5,7 +5,7 @@
  * The runtime stubs below throw if invoked unaliased — that path should
  * not exist now that front/ no longer runs as a Next.js app.
  */
-import type { SparkleLinkProps } from "@dust-tt/sparkle";
+import type { SparkleLinkProps } from "@uday-tt/sparkle";
 import type { ComponentType, ReactNode } from "react";
 
 import type { AppRouter } from "./types";

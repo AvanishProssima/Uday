@@ -4,7 +4,7 @@ import {
   Settings01,
   File02,
   Folder,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 
 import type { FreeButtonSwitchContextMenuItem } from "../components/FreeButtonSwitch";

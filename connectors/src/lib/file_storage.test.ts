@@ -48,7 +48,7 @@ async function importFacade() {
 const ENV_KEYS = [
   "STORAGE_BACKEND",
   "AWS_REGION",
-  "DUST_TMP_SYNC_BUCKET_NAME",
+  "UDAY_TMP_SYNC_BUCKET_NAME",
   "GCP_WEBHOOK_ROUTER_CONFIG_BUCKET",
 ] as const;
 
@@ -87,17 +87,17 @@ describe("connectors storage facade (S3 semantics — D0)", () => {
 
     await storage.file("b", "k").save("body-1", {
       contentType: "text/csv",
-      metadata: { dustInternal: "marker", n: "3" },
+      metadata: { udayInternal: "marker", n: "3" },
     });
 
     const stored = fake.objects("b").get("k");
     expect(stored?.body.toString()).toBe("body-1");
     expect(stored?.contentType).toBe("text/csv");
     // The metadata contract: both backends persist and return it.
-    expect(stored?.metadata).toEqual({ dustInternal: "marker", n: "3" });
+    expect(stored?.metadata).toEqual({ udayInternal: "marker", n: "3" });
 
     const meta = await storage.file("b", "k").getMetadata();
-    expect(meta.metadata).toEqual({ dustInternal: "marker", n: "3" });
+    expect(meta.metadata).toEqual({ udayInternal: "marker", n: "3" });
     expect(meta.generation).toBe(stored?.etag);
 
     expect((await storage.file("b", "k").download()).toString()).toBe("body-1");

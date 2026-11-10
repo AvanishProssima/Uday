@@ -17,7 +17,7 @@ import {
   Table,
   Tooltip,
   TypingAnimation,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useMemo, useRef, useState } from "react";
 
 // We want exactly 12 connections in the tour guide to have a clean grid layout.

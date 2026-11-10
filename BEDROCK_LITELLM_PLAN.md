@@ -1,7 +1,7 @@
 # Plan: Route existing model families through Amazon Bedrock via a LiteLLM proxy sidecar
 
 ## Goal (final)
-Serve Dust's **existing** model families that also exist on Bedrock — **Anthropic
+Serve Uday's **existing** model families that also exist on Bedrock — **Anthropic
 Claude, Mistral, DeepSeek** — through **Amazon Bedrock**, via a self-hosted
 **LiteLLM proxy sidecar**. Bedrock becomes the **default host** (env-gated, off by
 default); native endpoints stay as **automatic fallback**. No new model dropdown
@@ -15,14 +15,14 @@ is Claude-only). For multiple families, each Bedrock family has an **incompatibl
 `InvokeModel` body shape and streaming chunk schema, and tool-calling is native
 **only on Claude** (Llama/Mistral/etc. need Bedrock's separate `Converse` API).
 LiteLLM collapses all of that into one OpenAI-compatible `/v1/chat/completions` and
-normalizes tool-calling via Converse under the hood. Dust already has 4
+normalizes tool-calling via Converse under the hood. Uday already has 4
 OpenAI-compatible clients (openai/deepseek/fireworks/xai) that are ~50 lines each —
 a LiteLLM client is the same pattern.
 
 ## Decisions locked with the user
 - **Deployment:** LiteLLM proxy sidecar (self-hosted), holding AWS creds +
   `config.yaml` of Bedrock model aliases, exposing an OpenAI-compatible API on
-  port 4000. Dust adds ONE new OpenAI-shaped client pointed at it.
+  port 4000. Uday adds ONE new OpenAI-shaped client pointed at it.
 - **Model catalog:** Bedrock for existing families only (Claude, Mistral,
   DeepSeek). No new dropdown entries — Bedrock is an alternate HOST for existing
   models.
@@ -41,10 +41,10 @@ not a lab. Same pattern as Fireworks hosting DeepSeek-lab models.)
 ### 1.2 Add `LITELLM_API_KEY` to the `Credentials` type
 `front/lib/model_constructors/types/credentials.ts`: add `LITELLM_API_KEY?: string;`.
 
-### 1.3 Wire `LITELLM_API_KEY` into Dust-managed credentials
+### 1.3 Wire `LITELLM_API_KEY` into Uday-managed credentials
 `front/lib/api/provider_credentials.ts`: add
-`LITELLM_API_KEY: env("DUST_MANAGED_LITELLM_API_KEY")` to
-`DUST_MANAGED_OTHER_PROVIDERS_API_KEYS` (the non-BYOK map, line ~61). LiteLLM auth
+`LITELLM_API_KEY: env("UDAY_MANAGED_LITELLM_API_KEY")` to
+`UDAY_MANAGED_OTHER_PROVIDERS_API_KEYS` (the non-BYOK map, line ~61). LiteLLM auth
 is a single proxy master key (not per-workspace), so BYOK stays untouched.
 
 ### 1.4 Add env config getters
@@ -80,8 +80,8 @@ export abstract class LiteLLMStream extends WithOpenAICompletionsInputConverter(
     this.client = new OpenAI({ apiKey: LITELLM_API_KEY, baseURL: LITELLM_BASE_URL });
   }
 
-  // Map Dust model id → LiteLLM model alias (defined in the proxy's config.yaml).
-  // Default to identity: the alias matches the Dust model id (e.g. "claude-sonnet-5").
+  // Map Uday model id → LiteLLM model alias (defined in the proxy's config.yaml).
+  // Default to identity: the alias matches the Uday model id (e.g. "claude-sonnet-5").
   // Endpoints may override to use a different alias.
   modelToHostModel = (modelId: Model): string => modelId;
 
@@ -175,8 +175,8 @@ which is what enables the fallback.
 
 For each new endpoint:
 1. `front/lib/model_constructors/stream/index.ts` — import + add to `STREAM_ENDPOINTS`.
-2. `front/lib/llms/stream/index.ts` — add matching `Dust*` wrapper to
-   `DUST_STREAM_ENDPOINTS` (the `satisfies Record<StreamEndpointId, …>` guard
+2. `front/lib/llms/stream/index.ts` — add matching `Uday*` wrapper to
+   `UDAY_STREAM_ENDPOINTS` (the `satisfies Record<StreamEndpointId, …>` guard
    enforces this).
 3. `front/lib/model_constructors/test/endpoints/setups.ts` — register a
    `…GlobalLiteLLMStreamSetup`.
@@ -222,7 +222,7 @@ operator opts in.
 ## Phase 6 — LiteLLM proxy sidecar
 
 ### 6.1 Proxy config file: `litellm/config.yaml` (new, repo-root level)
-Maps Dust model aliases → Bedrock inference profile ids + region. Example:
+Maps Uday model aliases → Bedrock inference profile ids + region. Example:
 
 ```yaml
 # Region is LOCKED to ap-southeast-2 — see Production Grade/ADR-002-aws-region-ap-southeast-2.md.
@@ -245,7 +245,7 @@ general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
 ```
 
-The alias (`model_name`) matches the Dust model id exactly, so `modelToHostModel`
+The alias (`model_name`) matches the Uday model id exactly, so `modelToHostModel`
 can stay identity. AWS creds come from env
 (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`) — **not** in this file. **Exact
 Bedrock inference-profile ids must be verified against the target AWS account at
@@ -272,7 +272,7 @@ infra-litellm:
 ```
 
 And add `LITELLM_BASE_URL=http://localhost:4000/v1` to the `front-api` environment
-block so the Dust client finds the proxy.
+block so the Uday client finds the proxy.
 
 ### 6.3 Production
 For prod, the LiteLLM sidecar deploys alongside front-api (ECS task sidecar / k8s
@@ -311,7 +311,7 @@ end-to-end. Documented in the work-history note.
 Append an `AGENTS.md` work-history section (mirroring the DeepSeek/RDS notes):
 what was added, the LiteLLM-proxy architecture, env vars (`AWS_*`,
 `LITELLM_BASE_URL`, `LITELLM_MASTER_KEY`, `PREFERRED_LLM_HOST`,
-`DUST_MANAGED_LITELLM_API_KEY`), how to run the sidecar locally, the
+`UDAY_MANAGED_LITELLM_API_KEY`), how to run the sidecar locally, the
 host-preference fallback behavior, and the Bedrock model-id verification TODOs.
 
 ---
@@ -376,7 +376,7 @@ host-preference fallback behavior, and the Bedrock model-id verification TODOs.
   — the input-converter mixin the LiteLLM client composes unchanged.
 - `front/lib/model_constructors/types/credentials.ts` — add `LITELLM_API_KEY`.
 - `front/lib/model_constructors/types/hosts.ts` — add `LITELLM_HOST`.
-- `front/lib/api/provider_credentials.ts` — wire `DUST_MANAGED_LITELLM_API_KEY`.
+- `front/lib/api/provider_credentials.ts` — wire `UDAY_MANAGED_LITELLM_API_KEY`.
 - `front/lib/llms/utils/sort_endpoints.ts` — add host-preference tiebreaker.
 - `front/lib/api/llm/selectPreferredEndpointForWorkspace.ts` — thread
   `preferredHost` through.

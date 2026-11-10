@@ -28,7 +28,7 @@ function isPokePath(pathname: string): boolean {
 
 /**
  * Browser paths served by the separate SPA apps (front-spa, poke) sometimes
- * reach this origin (e.g. front-edge.dust.tt) — 302-redirect them to the
+ * reach this origin (e.g. uday.prossimatech.com) — 302-redirect them to the
  * appropriate SPA origin so the user lands on the right app.
  */
 export const spaRedirect: MiddlewareHandler = async (ctx, next) => {

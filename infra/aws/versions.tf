@@ -56,7 +56,7 @@ provider "aws" {
       Project     = var.project
       Environment = var.environment
       ManagedBy   = "terraform"
-      Repo        = "dust"
+      Repo        = "uday"
     }
   }
 }
@@ -74,7 +74,7 @@ provider "aws" {
       Project     = var.project
       Environment = var.environment
       ManagedBy   = "terraform"
-      Repo        = "dust"
+      Repo        = "uday"
     }
   }
 }

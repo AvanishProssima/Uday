@@ -52,7 +52,7 @@ import type {
 import {
   connectToMCPServer,
   extractMetadataFromTools,
-  getDustToolMeta,
+  getUdayToolMeta,
   isConnectViaClientSideMCPServer,
   isConnectViaMCPServerId,
 } from "@app/lib/actions/mcp_metadata";
@@ -104,8 +104,6 @@ import { Err, Ok } from "@app/types/shared/result";
 import { assertNever } from "@app/types/shared/utils/assert_never";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { slugify } from "@app/types/shared/utils/string_utils";
-// biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import {
@@ -113,6 +111,8 @@ import {
   ProgressNotificationSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { Context, heartbeat } from "@temporalio/activity";
+// biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import assert from "assert";
 import EventEmitter from "events";
 import type { JSONSchema7 as JSONSchema } from "json-schema";
@@ -238,9 +238,9 @@ export function makeServerSideMCPToolConfigurations(
     toolServerId: tool.toolServerId,
     originalName: tool.name,
     mcpServerName: config.name,
-    dustAppConfiguration: config.dustAppConfiguration,
+    udayAppConfiguration: config.udayAppConfiguration,
     secretName: config.secretName,
-    dustProject: config.dustProject,
+    udayProject: config.udayProject,
     ...(tool.timeoutMs && { timeoutMs: tool.timeoutMs }),
     ...(tool.displayLabels && { displayLabels: tool.displayLabels }),
     ...(tool.eager && { eager: true }),
@@ -1252,20 +1252,20 @@ async function listToolsForClientSideMCPServer(
     const { tools, nextCursor } = await mcpClient.listTools();
 
     nextPageCursor = nextCursor;
-    const dustMetaByTool = new Map(
-      tools.map((t) => [t.name, getDustToolMeta(t._meta)])
+    const udayMetaByTool = new Map(
+      tools.map((t) => [t.name, getUdayToolMeta(t._meta)])
     );
     allTools = [
       ...allTools,
       ...extractMetadataFromTools(tools).map((tool) => {
-        const dustMeta = dustMetaByTool.get(tool.name);
+        const udayMeta = udayMetaByTool.get(tool.name);
         return {
           ...tool,
           availability: "manual" as const,
           stakeLevel:
-            dustMeta?.stake ?? DEFAULT_CLIENT_SIDE_MCP_TOOL_STAKE_LEVEL,
-          argumentsRequiringApproval: dustMeta?.argumentsRequiringApproval,
-          ...(dustMeta?.timeoutMs && { timeoutMs: dustMeta.timeoutMs }),
+            udayMeta?.stake ?? DEFAULT_CLIENT_SIDE_MCP_TOOL_STAKE_LEVEL,
+          argumentsRequiringApproval: udayMeta?.argumentsRequiringApproval,
+          ...(udayMeta?.timeoutMs && { timeoutMs: udayMeta.timeoutMs }),
         };
       }),
     ];

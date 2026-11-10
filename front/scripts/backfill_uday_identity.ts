@@ -5,8 +5,8 @@
  * and avatar rebrand instantly with no data change. However, agent
  * configuration ROWS persist pictureUrl at creation time: user-created agents
  * that were seeded from a global agent template (or created while the product
- * still pointed at the upstream CDN) carry `https://dust.tt/static/systemavatar/...`
- * URLs. Those rows keep rendering the old Dust artwork (and depend on the
+ * still pointed at the upstream CDN) carry `https://uday.prossimatech.com/static/systemavatar/...`
+ * URLs. Those rows keep rendering the old Uday artwork (and depend on the
  * upstream CDN) until rewritten here.
  *
  * The rewrite maps every upstream systemavatar URL to the equivalent local
@@ -23,13 +23,13 @@ import { makeScript } from "@app/scripts/helpers";
 import { runOnAllWorkspaces } from "@app/scripts/workspace_helpers";
 import { Op } from "sequelize";
 
-const OLD_PREFIX = "https://dust.tt/static/systemavatar/";
+const OLD_PREFIX = "https://uday.prossimatech.com/static/systemavatar/";
 const NEW_PREFIX = "/static/systemavatar/";
 
 // The default agent's avatar file was renamed with the rebrand: the local
-// Uday asset is uday_avatar_full.png (there is no local dust_avatar_full.png).
+// Uday asset is uday_avatar_full.png (there is no local uday_avatar_full.png).
 const FILE_RENAMES: Record<string, string> = {
-  "dust_avatar_full.png": "uday_avatar_full.png",
+  "uday_avatar_full.png": "uday_avatar_full.png",
 };
 
 function mapPictureUrl(pictureUrl: string): string | null {

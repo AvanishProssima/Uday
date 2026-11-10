@@ -18,7 +18,7 @@ import {
   PopoverContent,
   PopoverRoot,
   PopoverTrigger,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { Check, Loader2 } from "lucide-react";
 import React from "react";
 

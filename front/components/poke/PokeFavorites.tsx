@@ -16,7 +16,7 @@ import {
   LinkWrapper,
   Star01,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentProps } from "react";
 import { useCallback, useEffect, useState } from "react";
 

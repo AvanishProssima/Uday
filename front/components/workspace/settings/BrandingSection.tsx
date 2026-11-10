@@ -13,7 +13,7 @@ import {
   Spinner,
   Upload01,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useRef, useState } from "react";
 
 interface BrandingAssetUploaderProps {

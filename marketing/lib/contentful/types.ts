@@ -409,9 +409,9 @@ export interface AcademySettings {
 }
 
 export const DEFAULT_ACADEMY_SETTINGS: AcademySettings = {
-  academyTitle: "Dust Academy",
+  academyTitle: "Uday Academy",
   academySubtitle:
-    "Check out our courses, tutorials, and videos to learn everything about Dust",
+    "Check out our courses, tutorials, and videos to learn everything about Uday",
   searchPlaceholder: "Search...",
   continueLearning: "Continue Learning",
   backToAcademy: "Back to Academy",

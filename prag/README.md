@@ -17,7 +17,7 @@ architectural property, not a prompt.
 
 ## Setup
 
-The app needs its own Postgres (kept separate from the dust dev stack):
+The app needs its own Postgres (kept separate from the uday dev stack):
 
 ```bash
 docker run -d --name prag-db \
@@ -37,7 +37,7 @@ npm run dev            # serves http://127.0.0.1:3300
 
 ## Conventions
 
-- Code follows the monorepo's `CODING_RULES.md`; the dust shared idioms
+- Code follows the monorepo's `CODING_RULES.md`; the uday shared idioms
   (`Result`, `assertNever`, `normalizeError`) are mirrored locally in
   `src/shared/` (mirrored as of 2026-10-27 — the app is a standalone package
   and cannot import `@app/...`).
@@ -63,5 +63,5 @@ content-addressed by sha256.
 
 Ticket-by-ticket delivery is tracked on the monorepo tracker (#342–#356, label
 `ready-for-agent`). This repo's shared rules (`CODING_RULES.md`) apply; the app
-mirrors the dust idioms (`Result`, `assertNever`, zod validation, pino logger)
+mirrors the uday idioms (`Result`, `assertNever`, zod validation, pino logger)
 in `src/shared/` and `src/config.ts`.

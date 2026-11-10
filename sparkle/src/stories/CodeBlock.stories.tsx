@@ -76,7 +76,7 @@ export const InlineCode: Story = {
 
 export const InlineCodeWithVariant: Story = {
   args: {
-    children: "npm install @dust-tt/sparkle",
+    children: "npm install @uday-tt/sparkle",
     inline: true,
     variant: "surface",
   },
@@ -109,7 +109,7 @@ const newUser = createUser({ name: "John Doe", email: "john@example.com" });`,
 export const ReactTSXBlock: Story = {
   args: {
     children: `import React, { useState, useEffect } from 'react';
-import { Button } from '@dust-tt/sparkle';
+import { Button } from '@uday-tt/sparkle';
 
 interface CounterProps {
   initialValue?: number;
@@ -195,7 +195,7 @@ export const CSSBlock: Story = {
 export const JSONBlock: Story = {
   args: {
     children: `{
-  "name": "@dust-tt/sparkle",
+  "name": "@uday-tt/sparkle",
   "version": "1.0.0",
   "description": "A beautiful component library for React applications",
   "main": "dist/index.js",
@@ -217,7 +217,7 @@ export const JSONBlock: Story = {
     "typescript": "^5.0.0"
   },
   "keywords": ["react", "components", "ui", "typescript"],
-  "author": "Dust Team",
+  "author": "Uday Team",
   "license": "MIT"
 }`,
     className: "language-json",

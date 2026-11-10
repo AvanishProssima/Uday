@@ -16,7 +16,7 @@ import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 export const DeepSeekDeepSeekChatGlobalDeepseekStreamSetup: StreamSetup = {
   createInstance: () =>
     new DeepSeekDeepSeekChatGlobalDeepseekStream({
-      DEEPSEEK_API_KEY: process.env.DUST_MANAGED_DEEPSEEK_API_KEY ?? "",
+      DEEPSEEK_API_KEY: process.env.UDAY_MANAGED_DEEPSEEK_API_KEY ?? "",
     }),
   tests: {
     "simple/no-tools/t-default/r-default": null,

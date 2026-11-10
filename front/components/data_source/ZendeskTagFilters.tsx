@@ -9,7 +9,7 @@ import {
   XClose,
   ZendeskLogo,
   ZendeskWhiteLogo,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface TagFilters {

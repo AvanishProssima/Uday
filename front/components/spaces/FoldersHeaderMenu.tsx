@@ -16,7 +16,7 @@ import {
   Table,
   Tooltip,
   UploadCloud02,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { RefObject } from "react";
 import { useState } from "react";
 

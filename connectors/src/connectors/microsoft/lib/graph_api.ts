@@ -17,8 +17,6 @@ import {
 } from "@connectors/connectors/microsoft/lib/utils";
 import { ExternalOAuthTokenError } from "@connectors/lib/error";
 import { normalizeError } from "@connectors/types";
-import type { LoggerInterface, Result } from "@dust-tt/client";
-import { assertNever, Err, Ok, removeNulls } from "@dust-tt/client";
 import type { Client } from "@microsoft/microsoft-graph-client";
 import { GraphError } from "@microsoft/microsoft-graph-client";
 import type {
@@ -32,6 +30,8 @@ import type {
   WorkbookRange,
   WorkbookWorksheet,
 } from "@microsoft/microsoft-graph-types";
+import type { LoggerInterface, Result } from "@uday-tt/client";
+import { assertNever, Err, Ok, removeNulls } from "@uday-tt/client";
 
 export async function clientApiGet(
   logger: LoggerInterface,

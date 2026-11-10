@@ -17,7 +17,7 @@ import {
   RadioGroup,
   RadioGroupCustomItem,
   Separator,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React, { useState } from "react";
 
 interface SpaceSelectorProps {

@@ -1,4 +1,4 @@
-import { Icon, LinkExternal01, LinkWrapper } from "@dust-tt/sparkle";
+import { Icon, LinkExternal01, LinkWrapper } from "@uday-tt/sparkle";
 
 type CreditStateMachine = "pool" | "programmatic" | "user";
 

@@ -154,14 +154,14 @@ export class AppResource extends ResourceWithSpace<AppModel> {
     targetWorkspace: LightWorkspaceType,
     targetSpace: SpaceResource,
     {
-      dustAPIProjectId,
+      udayAPIProjectId,
     }: {
-      dustAPIProjectId: string;
+      udayAPIProjectId: string;
     }
   ): Promise<Result<AppResource, Error>> {
     // Only super users can clone apps. Authenticator has no write permissions
     // on the target workspace.
-    if (!auth.isDustSuperUser()) {
+    if (!auth.isUdaySuperUser()) {
       throw new Error("Only Uday super users can clone apps");
     }
 
@@ -173,7 +173,7 @@ export class AppResource extends ResourceWithSpace<AppModel> {
     const newApp = await AppResource.makeNew(
       {
         description: this.description,
-        dustAPIProjectId,
+        udayAPIProjectId,
         name: this.name,
         savedConfig: this.savedConfig,
         savedSpecification: this.savedSpecification,
@@ -308,7 +308,7 @@ export class AppResource extends ResourceWithSpace<AppModel> {
       savedSpecification: this.savedSpecification,
       savedConfig: this.savedConfig,
       savedRun: this.savedRun,
-      dustAPIProjectId: this.dustAPIProjectId,
+      udayAPIProjectId: this.udayAPIProjectId,
       space: this.space.toJSON(),
     };
   }

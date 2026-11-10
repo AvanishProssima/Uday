@@ -3,7 +3,7 @@
 //
 // Fills a Qdrant collection with random points spread over fake data sources, for local testing
 // of shard-key operations (e.g. qdrant_reshard). Data sources are assigned to shard keys the same
-// way production does (blake3(internal_id) % SHARD_KEY_COUNT via DustQdrantClient), so points
+// way production does (blake3(internal_id) % SHARD_KEY_COUNT via UdayQdrantClient), so points
 // spread over all shard keys:
 //
 //   fill_random_points --provider openai --model text-embedding-3-large-1536 \
@@ -14,7 +14,9 @@
 
 use anyhow::Result;
 use clap::Parser;
-use dust::{
+use qdrant_client::{qdrant, Payload};
+use rand::Rng;
+use uday::{
     data_sources::{
         data_source::EmbedderConfig,
         qdrant::{env_var_prefix_for_cluster, QdrantClients, QdrantCluster},
@@ -26,8 +28,6 @@ use dust::{
     },
     utils,
 };
-use qdrant_client::{qdrant, Payload};
-use rand::Rng;
 use uuid::Uuid;
 
 #[derive(Parser, Debug)]

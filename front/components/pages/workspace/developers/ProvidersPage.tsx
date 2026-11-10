@@ -12,7 +12,7 @@ import {
 import { useProviders } from "@app/lib/swr/apps";
 import { redactString } from "@app/types/shared/utils/string_utils";
 import type { WorkspaceType } from "@app/types/user";
-import { Button, Chip, Container, cn, Page, Shapes } from "@dust-tt/sparkle";
+import { Button, Chip, Container, cn, Page, Shapes } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface ProvidersProps {

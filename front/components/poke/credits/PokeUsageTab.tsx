@@ -19,7 +19,7 @@ import type {
 import type { SubscriptionType } from "@app/types/plan";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
 import type { WorkspaceType } from "@app/types/user";
-import { AlertCircle, Chip, ContentMessage, Spinner } from "@dust-tt/sparkle";
+import { AlertCircle, Chip, ContentMessage, Spinner } from "@uday-tt/sparkle";
 
 interface PokeUsageTabProps {
   owner: WorkspaceType;

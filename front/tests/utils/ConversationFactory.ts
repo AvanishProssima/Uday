@@ -664,8 +664,9 @@ const createUserMessage = async ({
             userContextUsername: "soupinou",
             userContextTimezone: "Europe/Paris",
             userContextFullName: "Soupinou",
-            userContextEmail: "soupinou@dust.tt",
-            userContextProfilePictureUrl: "https://dust.tt/soupinou",
+            userContextEmail: "soupinou@prossimatech.com",
+            userContextProfilePictureUrl:
+              "https://uday.prossimatech.com/soupinou",
             userContextOrigin: "web",
             clientSideMCPServerIds: [], // TODO(MCP Clean-up): Rename field in DB.
           },

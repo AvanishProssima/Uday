@@ -18,7 +18,7 @@ import {
   ListItem,
   SearchInput,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 type RefreshPodFiles = () => Promise<void>;

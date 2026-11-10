@@ -111,7 +111,7 @@ function makeLightAgentMessage(
     costCredits: null,
     configuration: {
       sId: "agent_123",
-      name: "dust",
+      name: "uday",
       pictureUrl: "",
       status: "active",
       canRead: true,

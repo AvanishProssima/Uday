@@ -15,6 +15,7 @@ import { EnterpriseUpgradeFormSchema } from "@app/types/plan";
 import type { ProgrammaticUsageConfigurationType } from "@app/types/programmatic_usage";
 import { removeNulls } from "@app/types/shared/utils/general";
 import type { WorkspaceType } from "@app/types/user";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Button,
   Dialog,
@@ -28,8 +29,7 @@ import {
   Label,
   SliderToggle,
   Spinner,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 

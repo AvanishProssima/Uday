@@ -4,7 +4,7 @@ import { timeAgoFrom } from "@app/lib/utils";
 import type { ConnectorType } from "@app/types/data_source";
 import { fileSizeToHumanReadable } from "@app/types/files";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
-import { Chip, Tooltip } from "@dust-tt/sparkle";
+import { Chip, Tooltip } from "@uday-tt/sparkle";
 
 interface ConnectorSyncingChipProps {
   activeSeats: number;

@@ -1,7 +1,7 @@
 import { retryAgentMessage } from "@app/lib/api/assistant/conversation";
 import { retryBlockedActions } from "@app/lib/api/assistant/conversation/retry_blocked_actions";
 import { batchRenderMessages } from "@app/lib/api/assistant/messages";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
 import { isAgentMessageType } from "@app/types/assistant/conversation";
 import { workspaceApp } from "@front-api/middlewares/ctx";
@@ -149,7 +149,7 @@ app.post("/", validate("param", ParamsSchema), async (ctx) => {
       const { error } = retryBlockedActionsRes;
 
       if (
-        error instanceof DustError &&
+        error instanceof UdayError &&
         error.code === "agent_loop_already_running"
       ) {
         return apiError(ctx, {

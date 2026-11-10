@@ -65,7 +65,7 @@ const handlers: ToolHandlers<typeof POKE_TOOLS_METADATA> = {
         metronome: workspaceResource?.metronomeCustomerId
           ? getMetronomeCustomerUrl(workspaceResource.metronomeCustomerId)
           : null,
-        health: `https://metabase.dust.tt/dashboard/34-snowflake-workspace-health?end_date=2030-12-31&start_date=2024-01-01&tab=30-executive-summary&workspace_size_difference_margin=0.2&workspacesid=${targetWorkspace.sId}`,
+        health: `https://uday.prossimatech.com/dashboard/34-snowflake-workspace-health?end_date=2030-12-31&start_date=2024-01-01&tab=30-executive-summary&workspace_size_difference_margin=0.2&workspacesid=${targetWorkspace.sId}`,
       },
     });
   },

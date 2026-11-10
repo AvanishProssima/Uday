@@ -1,6 +1,6 @@
 import datadogLogger from "@app/logger/datadogLogger";
-import type { NotificationType } from "@dust-tt/sparkle";
-import { useSendNotification as useSendNotificationWithoutLogging } from "@dust-tt/sparkle";
+import type { NotificationType } from "@uday-tt/sparkle";
+import { useSendNotification as useSendNotificationWithoutLogging } from "@uday-tt/sparkle";
 import { useCallback } from "react";
 
 export const useSendNotification = (disableLogging: boolean = false) => {

@@ -1,4 +1,4 @@
-import { DustFileSystem } from "@app/lib/api/file_system/dust_file_system";
+import { UdayFileSystem } from "@app/lib/api/file_system/uday_file_system";
 import type { Authenticator } from "@app/lib/auth";
 import type { SkillResource } from "@app/lib/resources/skill/skill_resource";
 import type { ConversationWithoutContentType } from "@app/types/assistant/conversation";
@@ -23,7 +23,7 @@ type WritableSkillFile = {
  * From the model's, the `files__*` tools', and the sandbox's point of view they
  * are indistinguishable once written.
  *
- * Writing through DustFileSystem (rather than the sandbox filesystem) makes the files visible
+ * Writing through UdayFileSystem (rather than the sandbox filesystem) makes the files visible
  * everywhere the conversation files are: the `files__*` tools, the sandbox gcsfuse mount
  * (`/files/conversation-{cId}/skills/...`), the conversation files panel, and conversation
  * branching copies. The write is idempotent: re-enabling a skill overwrites the same paths.
@@ -58,7 +58,7 @@ export async function loadSkillFilesToConversation(
     return new Ok({ loadedPaths: [] });
   }
 
-  const fsResult = await DustFileSystem.forConversation(auth, conversation);
+  const fsResult = await UdayFileSystem.forConversation(auth, conversation);
   if (fsResult.isErr()) {
     return fsResult;
   }

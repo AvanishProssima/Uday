@@ -17,6 +17,7 @@ import { useSpaces } from "@app/lib/swr/spaces";
 import { useDeleteToolApproval, useUserApprovals } from "@app/lib/swr/user";
 import { classNames } from "@app/lib/utils";
 import type { LightWorkspaceType } from "@app/types/user";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
   Button,
   Chip,
@@ -31,8 +32,7 @@ import {
   DropdownMenuTrigger,
   SearchInput,
   Spinner,
-} from "@dust-tt/sparkle";
-import type { ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import keyBy from "lodash/keyBy";
 import { useCallback, useMemo, useState } from "react";
 

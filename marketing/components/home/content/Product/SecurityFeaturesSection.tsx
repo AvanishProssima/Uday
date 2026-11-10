@@ -1,5 +1,5 @@
 import { H2, P } from "@marketing/components/home/ContentComponents";
-import { ChevronUp, Separator } from "@dust-tt/sparkle";
+import { ChevronUp, Separator } from "@uday-tt/sparkle";
 import { useState } from "react";
 
 interface SecurityFeature {

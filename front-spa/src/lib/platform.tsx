@@ -3,14 +3,14 @@
  * Used when running in Vite SPA environment (React Router)
  */
 
+import { ReactRouterLinkWrapper } from "@spa/lib/ReactRouterLinkWrapper";
 import type {
   AppRouter,
   RouterEvents,
   RouterEventType,
   TransitionOptions,
   UrlObject,
-} from "@dust-tt/front/lib/platform/types";
-import { ReactRouterLinkWrapper } from "@spa/lib/ReactRouterLinkWrapper";
+} from "@uday-tt/front/lib/platform/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   useBlocker,

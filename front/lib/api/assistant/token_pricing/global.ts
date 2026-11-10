@@ -408,6 +408,16 @@ const CURRENT_MODEL_PRICING: Record<StaticModelIdType, PricingEntry> = {
     output: 4.4,
     cache_read_input_tokens: 0.26,
   },
+  // Z.ai PaaS list rates (coding plan bills credits, not tokens) —
+  // display/cost-tracking only. https://models.dev/providers/zai
+  "glm-5p3": {
+    input: 1.4,
+    output: 4.4,
+  },
+  "glm-5p3-flash": {
+    input: 0.15,
+    output: 0.5,
+  },
   "grok-3-latest": {
     input: 2.0,
     output: 10.0,

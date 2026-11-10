@@ -21,14 +21,14 @@ const SENTINEL = "SENTINEL_PASSWORD_MUST_NOT_LEAK";
 describe("libpqEnvironmentFromUri", () => {
   it("maps user/password/host/port/database to PG* variables", () => {
     const env = libpqEnvironmentFromUri(
-      `postgresql://proxima_user:${encodeURIComponent("p@ss w0rd%25")}@db.example.com:5432/dust_front`
+      `postgresql://proxima_user:${encodeURIComponent("p@ss w0rd%25")}@db.example.com:5432/uday_front`
     );
     expect(env).toEqual({
       PGUSER: "proxima_user",
       PGPASSWORD: "p@ss w0rd%25",
       PGHOST: "db.example.com",
       PGPORT: "5432",
-      PGDATABASE: "dust_front",
+      PGDATABASE: "uday_front",
     });
   });
 
@@ -57,7 +57,7 @@ describe("libpqEnvironmentFromUri", () => {
   });
 
   it("exposes the password only as the PGPASSWORD value, never as the URI", () => {
-    const uri = `postgres://user:${SENTINEL}@db.example.com:5432/dust_front`;
+    const uri = `postgres://user:${SENTINEL}@db.example.com:5432/uday_front`;
     const env = libpqEnvironmentFromUri(uri);
     for (const [key, value] of Object.entries(env)) {
       expect(key).toMatch(/^PG[A-Z]+$/);
@@ -104,7 +104,7 @@ describe("execPsqlFile against a fake psql", () => {
         "env | grep -E '^PG(HOST|PORT|USER|PASSWORD|DATABASE)=' | sort > \"${FAKE_PSQL_ENV:?}\""
     );
 
-    const uri = `postgres://user:${SENTINEL}@db.example.com:5432/dust_front`;
+    const uri = `postgres://user:${SENTINEL}@db.example.com:5432/uday_front`;
     execPsqlFile("migrations/pre-deploy/0001_fake.sql", () => uri);
 
     const argv = readFileSync(argvFile, "utf8");
@@ -119,7 +119,7 @@ describe("execPsqlFile against a fake psql", () => {
     expect(pgEnv).toContain("PGHOST=db.example.com\n");
     expect(pgEnv).toContain("PGPORT=5432\n");
     expect(pgEnv).toContain("PGUSER=user\n");
-    expect(pgEnv).toContain("PGDATABASE=dust_front\n");
+    expect(pgEnv).toContain("PGDATABASE=uday_front\n");
 
     delete process.env.FAKE_PSQL_ARGV;
     delete process.env.FAKE_PSQL_ENV;
@@ -128,7 +128,7 @@ describe("execPsqlFile against a fake psql", () => {
   it("rethrows a sanitized error when psql fails (sentinel never in message or stack)", () => {
     writeFakePsql('echo "fake psql: deliberate failure" >&2\nexit 7');
 
-    const uri = `postgres://user:${SENTINEL}@db.example.com:5432/dust_front`;
+    const uri = `postgres://user:${SENTINEL}@db.example.com:5432/uday_front`;
     let caught: unknown;
     try {
       execPsqlFile("migrations/pre-deploy/0001_fake.sql", () => uri);
@@ -150,7 +150,7 @@ describe("execPsqlFile against a fake psql", () => {
 
 describe("redactConnectionUris (belt and braces)", () => {
   it("scrubs leak-shaped execFileSync messages", () => {
-    const uri = `postgres://user:${SENTINEL}@db.example.com:5432/dust_front`;
+    const uri = `postgres://user:${SENTINEL}@db.example.com:5432/uday_front`;
     const leakShapedMessage = `Command failed: psql ${uri} -v ON_ERROR_STOP=1 -f migrations/pre-deploy/x.sql`;
     const redacted = redactConnectionUris(leakShapedMessage, [uri]);
     expect(redacted).not.toContain(SENTINEL);

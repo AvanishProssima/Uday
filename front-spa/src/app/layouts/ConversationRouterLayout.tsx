@@ -1,5 +1,5 @@
-import { ConversationLayout } from "@dust-tt/front/components/assistant/conversation/ConversationLayout";
-import { useAuth, useWorkspace } from "@dust-tt/front/lib/auth/AuthContext";
+import { ConversationLayout } from "@uday-tt/front/components/assistant/conversation/ConversationLayout";
+import { useAuth, useWorkspace } from "@uday-tt/front/lib/auth/AuthContext";
 import { Outlet } from "react-router-dom";
 
 /**

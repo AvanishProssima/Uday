@@ -11,7 +11,7 @@ import {
 import type { MCPToolType, RemoteMCPServerType } from "@app/lib/api/mcp";
 import type { Authenticator } from "@app/lib/auth";
 import { toGlobalResponse, untrustedFetch } from "@app/lib/egress/server";
-import { DustError } from "@app/lib/error";
+import { UdayError } from "@app/lib/error";
 import { MCPServerConnectionModel } from "@app/lib/models/agent/actions/mcp_server_connection";
 import { MCPServerViewModel } from "@app/lib/models/agent/actions/mcp_server_view";
 import { destroyMCPServerViewDependencies } from "@app/lib/models/agent/actions/mcp_server_view_helper";
@@ -446,13 +446,13 @@ export class RemoteMCPServerResource extends BaseResource<RemoteMCPServerModel> 
 
   async delete(
     auth: Authenticator
-  ): Promise<Result<undefined | number, DustError<"unauthorized">>> {
+  ): Promise<Result<undefined | number, UdayError<"unauthorized">>> {
     const canAdministrate =
       await SpaceResource.canAdministrateSystemSpace(auth);
 
     if (!canAdministrate) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "The user is not authorized to delete a remote MCP server"
         )
@@ -530,13 +530,13 @@ export class RemoteMCPServerResource extends BaseResource<RemoteMCPServerModel> 
       lastSyncAt: Date;
       clearError?: boolean;
     }
-  ): Promise<Result<undefined, DustError<"unauthorized">>> {
+  ): Promise<Result<undefined, UdayError<"unauthorized">>> {
     const canAdministrate =
       await SpaceResource.canAdministrateSystemSpace(auth);
 
     if (!canAdministrate) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "The user is not authorized to update the metadata of a remote MCP server"
         )
@@ -586,13 +586,13 @@ export class RemoteMCPServerResource extends BaseResource<RemoteMCPServerModel> 
   async updateUrl(
     auth: Authenticator,
     newUrl: string
-  ): Promise<Result<undefined, DustError<"unauthorized">>> {
+  ): Promise<Result<undefined, UdayError<"unauthorized">>> {
     const canAdministrate =
       await SpaceResource.canAdministrateSystemSpace(auth);
 
     if (!canAdministrate) {
       return new Err(
-        new DustError(
+        new UdayError(
           "unauthorized",
           "The user is not authorized to update the URL of a remote MCP server"
         )
@@ -617,7 +617,7 @@ export class RemoteMCPServerResource extends BaseResource<RemoteMCPServerModel> 
     const canAdministrate =
       await SpaceResource.canAdministrateSystemSpace(auth);
     if (!canAdministrate) {
-      throw new DustError(
+      throw new UdayError(
         "unauthorized",
         "The user is not authorized to mark a remote MCP server as errored"
       );
@@ -642,7 +642,7 @@ export class RemoteMCPServerResource extends BaseResource<RemoteMCPServerModel> 
     extraScopes?: string;
     customHeaders?: Record<string, string>;
   }): Promise<
-    Result<MCPOAuthConnectionMetadataType, DustError<"internal_error">>
+    Result<MCPOAuthConnectionMetadataType, UdayError<"internal_error">>
   > {
     // More or less copied from the official "MCP Inspector" code, but adapted to our needs.
     // Basically, we do the 2 first steps of the Guided Tour.
@@ -695,7 +695,7 @@ export class RemoteMCPServerResource extends BaseResource<RemoteMCPServerModel> 
         "Failed to select OAuth protected resource URL"
       );
       return new Err(
-        new DustError(
+        new UdayError(
           "internal_error",
           `Failed to discover OAuth metadata for ${serverUrl}: ${error.message}`
         )
@@ -709,7 +709,7 @@ export class RemoteMCPServerResource extends BaseResource<RemoteMCPServerModel> 
       });
       if (!metadata) {
         return new Err(
-          new DustError("internal_error", "Failed to discover OAuth metadata")
+          new UdayError("internal_error", "Failed to discover OAuth metadata")
         );
       }
     } catch (e) {
@@ -718,7 +718,7 @@ export class RemoteMCPServerResource extends BaseResource<RemoteMCPServerModel> 
         "Failed to discover authorization server metadata"
       );
       return new Err(
-        new DustError("internal_error", "Failed to discover OAuth metadata")
+        new UdayError("internal_error", "Failed to discover OAuth metadata")
       );
     }
     //const parsedMetadata = await OAuthMetadataSchema.parseAsync(metadata);
@@ -778,7 +778,7 @@ export class RemoteMCPServerResource extends BaseResource<RemoteMCPServerModel> 
           "endpoint). Please use Static OAuth with the client ID/secret provided by the " +
           "server's OAuth application.";
       logger.error({ error: e }, message);
-      return new Err(new DustError("internal_error", message));
+      return new Err(new UdayError("internal_error", message));
     }
   }
 

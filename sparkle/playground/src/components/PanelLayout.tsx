@@ -5,8 +5,8 @@ import {
   LayoutLeft,
   LayoutRight,
   XClose,
-} from "@dust-tt/sparkle";
-import { customColors } from "@dust-tt/sparkle/lib/colors";
+} from "@uday-tt/sparkle";
+import { customColors } from "@uday-tt/sparkle/lib/colors";
 import {
   useCallback,
   useLayoutEffect,

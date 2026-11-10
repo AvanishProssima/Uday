@@ -9,7 +9,7 @@ import {
   LegendDot,
 } from "@app/components/charts/ChartTooltip";
 import { asDisplayToolName } from "@app/types/shared/utils/string_utils";
-import { Label } from "@dust-tt/sparkle";
+import { Label } from "@uday-tt/sparkle";
 import type { TooltipContentProps } from "recharts/types/component/Tooltip";
 
 export interface ToolUsageTooltipProps

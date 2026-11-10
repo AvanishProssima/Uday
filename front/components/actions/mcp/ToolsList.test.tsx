@@ -13,7 +13,7 @@ import { FormProvider, type UseFormReturn, useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 
 // Stub Sparkle UI primitives so they render plain DOM and let us click the checkbox.
-vi.mock("@dust-tt/sparkle", () => ({
+vi.mock("@uday-tt/sparkle", () => ({
   Button: ({ label, isSelect: _isSelect, ...rest }: any) => (
     <button {...rest}>{label}</button>
   ),

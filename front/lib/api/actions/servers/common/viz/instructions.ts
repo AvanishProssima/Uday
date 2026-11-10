@@ -59,7 +59,7 @@ export const VIZ_STYLING_GUIDELINES = `
 export const VIZ_FILE_HANDLING_GUIDELINES = `
 - Using any file from the conversation when available:
   - Files attached to the conversation can be accessed using the \`useFile()\` React hook (all files can be accessed by the hook irrespective of their status).
-  - \`useFile\` has to be imported from \`"@dust/react-hooks"\`.
+  - \`useFile\` has to be imported from \`"@uday/react-hooks"\`.
   - Like any React hook, \`useFile\` must be called inside a React component at the top level (not in event handlers, loops, or conditions).
   - \`useFile()\` accepts either a file ID (e.g. \`"fil_abc123"\`, as found in \`<attachment id="fil_..." ...>\` tags) or a scoped file path. Supported scoped path formats:
     - \`"conversation-{conversationId}/report.csv"\` — a file in a specific conversation (portable)
@@ -71,11 +71,11 @@ export const VIZ_FILE_HANDLING_GUIDELINES = `
   - Always use \`papaparse\` to parse CSV files.
 - User data download from the visualization:
   - To let users download data from the visualization, use the \`triggerUserFileDownload()\` function.
-  - \`triggerUserFileDownload\` has to be imported from \`"@dust/react-hooks"\`.
+  - \`triggerUserFileDownload\` has to be imported from \`"@uday/react-hooks"\`.
   - Downloading must not be automatically triggered and must be exposed to the user as a button or other navigation element.
 - Taking screenshots of the visualization:
   - To capture a screenshot of the current visualization, use the \`captureScreenshot()\` function.
-  - \`captureScreenshot\` has to be imported from \`"@dust/react-hooks"\`.
+  - \`captureScreenshot\` has to be imported from \`"@uday/react-hooks"\`.
   - The function takes an optional filename parameter and automatically downloads the screenshot as PNG.
   - Example: \`await captureScreenshot("my-chart.png")\` or simply \`await captureScreenshot()\` for default naming.
 - Using image files from the conversation:
@@ -88,7 +88,7 @@ export const VIZ_FILE_HANDLING_GUIDELINES = `
   - The default export of the imported frame is available as a fully functional React component that can be rendered like any other component.
   - This enables frame composition: a parent frame can assemble multiple child frames into a single layout without duplicating code.
   - Transitive imports are supported — an imported frame may itself import other frames.
-  - The same \`@dust/react-hooks\` utilities (\`useFile\`, \`triggerUserFileDownload\`, \`captureScreenshot\`) and all standard libraries (recharts, shadcn, lucide-react, etc.) are available inside imported frames.
+  - The same \`@uday/react-hooks\` utilities (\`useFile\`, \`triggerUserFileDownload\`, \`captureScreenshot\`) and all standard libraries (recharts, shadcn, lucide-react, etc.) are available inside imported frames.
 `;
 
 export const VIZ_LIBRARY_USAGE = `
@@ -139,7 +139,7 @@ Example using the \`useFile\` hook:
 \`\`\`
 // Reading files from conversation - ASYNC HANDLING REQUIRED
 import React, { useState, useEffect } from "react";
-import { useFile } from "@dust/react-hooks";
+import { useFile } from "@uday/react-hooks";
 import Papa from "papaparse";
 
 function DataChartComponent() {
@@ -186,7 +186,7 @@ Example using the \`triggerUserFileDownload\` hook:
 
 \`\`\`
 // Adding download capability
-import { triggerUserFileDownload } from "@dust/react-hooks";
+import { triggerUserFileDownload } from "@uday/react-hooks";
 
 <button onClick={() => triggerUserFileDownload({
   content: csvContent,  // string or Blob

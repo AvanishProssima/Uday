@@ -6,7 +6,7 @@ import { useAuth, useWorkspace } from "@app/lib/auth/AuthContext";
 import { useRequiredPathParam } from "@app/lib/platform";
 import { PRODUCT_NAME } from "@app/lib/product";
 import { useSkill } from "@app/lib/swr/skill_configurations";
-import { Spinner } from "@dust-tt/sparkle";
+import { Spinner } from "@uday-tt/sparkle";
 
 export function EditSkillPage() {
   const owner = useWorkspace();

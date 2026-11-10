@@ -7,7 +7,7 @@ import type {
   DataSourceConfig,
   ModelId,
 } from "@connectors/types";
-import type { ConnectorProvider, Result } from "@dust-tt/client";
+import type { ConnectorProvider, Result } from "@uday-tt/client";
 
 export type CreateConnectorErrorCode = "INVALID_CONFIGURATION";
 

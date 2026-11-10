@@ -21,13 +21,13 @@
  * 4. Fall back to the main index.html for all other paths (SPA routing).
  */
 
-import type { GetShareFrameMetadataResponseBody } from "@dust-tt/front/lib/api/files/share";
-import { PRODUCT_NAME } from "@dust-tt/front/lib/product";
+import type { GetShareFrameMetadataResponseBody } from "@uday-tt/front/lib/api/files/share";
+import { PRODUCT_NAME } from "@uday-tt/front/lib/product";
 import { z } from "zod";
 
 interface Env {
   ASSETS: Fetcher;
-  DUST_API_URL: string;
+  UDAY_API_URL: string;
 }
 
 // z.ZodType<Pick<...>> makes TS flag any drift with GetShareFrameMetadataResponseBody.
@@ -125,7 +125,7 @@ export default {
         await htmlResponse,
         token,
         url.href,
-        env.DUST_API_URL
+        env.UDAY_API_URL
       );
     }
 

@@ -69,9 +69,9 @@ async function resolveSandboxFunctionTool(
       jsonSchema: null,
       additionalConfiguration: {},
       mcpServerViewId: viewJSON.sId,
-      dustAppConfiguration: null,
+      udayAppConfiguration: null,
       secretName: null,
-      dustProject: null,
+      udayProject: null,
       // Null for remote servers, matching the agent path (see `configuration/actions.ts`).
       internalMCPServerId: view.internalMCPServerId,
     },

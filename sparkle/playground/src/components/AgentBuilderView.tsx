@@ -1,4 +1,4 @@
-import "@dust-tt/sparkle/styles/allotment.css";
+import "@uday-tt/sparkle/styles/allotment.css";
 
 import {
   ClockRewind,
@@ -63,7 +63,7 @@ import {
   Users01,
   XClose,
   Stars02,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { Allotment } from "allotment";
 import {
   type MouseEvent,
@@ -75,9 +75,9 @@ import {
 } from "react";
 import type { Components } from "react-markdown";
 
-import { customColors } from "@dust-tt/sparkle/lib/colors";
+import { customColors } from "@uday-tt/sparkle/lib/colors";
 
-import { DiffChange } from "@dust-tt/sparkle";
+import { DiffChange } from "@uday-tt/sparkle";
 
 import { InputBar } from "./InputBar";
 import { InviteUsersScreen } from "./InviteUsersScreen";
@@ -96,7 +96,7 @@ import {
   mockSuggestionChanges,
   mockUsers,
 } from "../data";
-import { ActionCardBlock } from "@dust-tt/sparkle";
+import { ActionCardBlock } from "@uday-tt/sparkle";
 import { actionCardDirective } from "./actionCardDirective";
 
 const getRandomSubset = <T,>(items: T[], count: number) => {

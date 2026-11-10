@@ -18,7 +18,7 @@ import {
   getWorkOSSessionWithSetCookies,
 } from "@app/lib/api/workos/user";
 import { Authenticator } from "@app/lib/auth";
-import { DUST_HAS_SESSION } from "@app/lib/cookies";
+import { UDAY_HAS_SESSION } from "@app/lib/cookies";
 import type { SessionWithUser } from "@app/lib/iam/provider";
 import { fetchUserFromSession } from "@app/lib/iam/users";
 import { MembershipInvitationResource } from "@app/lib/resources/membership_invitation_resource";
@@ -437,9 +437,9 @@ async function handleCallback(ctx: Context) {
       authenticationMethod,
       region:
         // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-        decodedPayload["https://dust.tt/region"] ||
+        decodedPayload["https://uday.prossimatech.com/region"] ||
         multiRegionsConfig.getCurrentRegion(),
-      workspaceId: decodedPayload["https://dust.tt/workspaceId"],
+      workspaceId: decodedPayload["https://uday.prossimatech.com/workspaceId"],
     };
 
     callbackWorkspaceId = sessionCookie.workspaceId;
@@ -531,8 +531,8 @@ async function handleCallback(ctx: Context) {
     const secureFlag = isDevelopment() ? "" : "; Secure";
 
     const indicatorCookie = domain
-      ? `${DUST_HAS_SESSION}=1; Domain=${domain}; Path=/${secureFlag}; SameSite=Lax; Max-Age=2592000`
-      : `${DUST_HAS_SESSION}=1; Path=/${secureFlag}; SameSite=Lax; Max-Age=2592000`;
+      ? `${UDAY_HAS_SESSION}=1; Domain=${domain}; Path=/${secureFlag}; SameSite=Lax; Max-Age=2592000`
+      : `${UDAY_HAS_SESSION}=1; Path=/${secureFlag}; SameSite=Lax; Max-Age=2592000`;
 
     if (domain) {
       ctx.header(
@@ -735,12 +735,12 @@ async function handleLogout(ctx: Context) {
     );
     ctx.header(
       "Set-Cookie",
-      `${DUST_HAS_SESSION}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secureFlag}; SameSite=Lax`,
+      `${UDAY_HAS_SESSION}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secureFlag}; SameSite=Lax`,
       { append: true }
     );
     ctx.header(
       "Set-Cookie",
-      `${DUST_HAS_SESSION}=; Domain=${domain}; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secureFlag}; SameSite=Lax`,
+      `${UDAY_HAS_SESSION}=; Domain=${domain}; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secureFlag}; SameSite=Lax`,
       { append: true }
     );
   } else {
@@ -751,7 +751,7 @@ async function handleLogout(ctx: Context) {
     );
     ctx.header(
       "Set-Cookie",
-      `${DUST_HAS_SESSION}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secureFlag}; SameSite=Lax`,
+      `${UDAY_HAS_SESSION}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secureFlag}; SameSite=Lax`,
       { append: true }
     );
   }

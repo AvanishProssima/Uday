@@ -15,8 +15,8 @@ oauth-api-keys.json
 **/.claude/*
 !**/.claude/skills/
 **/.claude/skills/*
-!**/.claude/skills/dust-*/
-**/.claude/skills/dust-hive/
+!**/.claude/skills/uday-*/
+**/.claude/skills/uday-hive/
 **/.codex
 **/.yalc
 yalc.lock
@@ -31,7 +31,7 @@ CLAUDE.local.md
 node_modules
 thoughts/*
 
-# dust-hive worktrees
+# uday-hive worktrees
 .hives/
 
 # Local env files (secrets — never commit)
@@ -77,6 +77,11 @@ Production Grade/GLM5.2-*-Prompt.md
 .env.aws-prod-github.local
 .env.aws-prod-github-actions.local
 .env.aws-prod-gdrive.local
+# Env/lockfile BACKUPS must never ride a commit — four env backups with
+# live credentials were pushed (and removed) on the rebrand branch (#330).
+.env*.bak*
+.env.aws-prod-backup*
+package-lock.json.backup
 
 # Terraform saved plans can embed sensitive values — never commit them
 # (PR #82 review: plan files are protect-and-delete artifacts)

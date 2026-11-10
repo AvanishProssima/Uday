@@ -22,7 +22,7 @@ import {
   NotionLogo,
   Page,
   SlackLogo,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 
 const PLATFORM_ICONS: Record<FavoritePlatform, ComponentType> = {

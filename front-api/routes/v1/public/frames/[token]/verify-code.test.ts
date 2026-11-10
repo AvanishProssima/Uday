@@ -63,7 +63,7 @@ describe("POST /api/v1/public/frames/[token]/verify-code", () => {
       body: JSON.stringify(body),
     });
 
-  it("returns 200 and sets dust_frame_session cookie on valid code", async () => {
+  it("returns 200 and sets uday_frame_session cookie on valid code", async () => {
     const otpResult = await generateFrameOtpChallenge({
       shareToken,
       email: VIEWER_EMAIL,
@@ -80,7 +80,7 @@ describe("POST /api/v1/public/frames/[token]/verify-code", () => {
 
     const cookie = response.headers.get("Set-Cookie");
     expect(cookie).toBeDefined();
-    expect(String(cookie)).toContain("dust_frame_session=");
+    expect(String(cookie)).toContain("uday_frame_session=");
 
     const sessions = await ExternalViewerSessionModel.findAll({
       where: { workspaceId: workspace.id, email: VIEWER_EMAIL },

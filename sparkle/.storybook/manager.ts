@@ -2,11 +2,11 @@ import { addons } from "storybook/manager-api";
 import { create } from "storybook/theming/create";
 
 // Served from `.storybook/assets` via the `/brand` staticDir in main.ts.
-const dustTheme = create({
+const udayTheme = create({
   base: "light",
-  brandTitle: "Dust Sparkle",
-  brandUrl: "https://dust.tt",
-  brandImage: "/brand/dust.svg",
+  brandTitle: "Uday Sparkle",
+  brandUrl: "https://uday.prossimatech.com",
+  brandImage: "/brand/uday.svg",
   brandTarget: "_self",
   // Geist is loaded in the manager via manager-head.html (the manager does
   // not load the preview's fonts.css).
@@ -14,4 +14,4 @@ const dustTheme = create({
   fontCode: "'Geist Mono', monospace",
 });
 
-addons.setConfig({ theme: dustTheme });
+addons.setConfig({ theme: udayTheme });

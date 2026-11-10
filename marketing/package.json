@@ -1,5 +1,5 @@
 {
-  "name": "@dust-tt/marketing",
+  "name": "@uday-tt/marketing",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -16,7 +16,7 @@
     "@contentful/rich-text-react-renderer": "^16.1.6",
     "@contentful/rich-text-types": "^17.2.5",
     "@datadog/browser-logs": "^6.13.0",
-    "@dust-tt/sparkle": "^0.7.7",
+    "@uday-tt/sparkle": "^0.7.7",
     "@hookform/resolvers": "^3.3.4",
     "@marsidev/react-turnstile": "^1.5.2",
     "@radix-ui/react-dialog": "^1.0.5",

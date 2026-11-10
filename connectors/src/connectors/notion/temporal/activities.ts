@@ -82,7 +82,6 @@ import {
 } from "@connectors/types";
 import { redisClient } from "@connectors/types/shared/redis_client";
 import { sha256 } from "@connectors/types/shared/utils/hashing";
-import { assertNever } from "@dust-tt/client";
 import {
   APIResponseError,
   isFullBlock,
@@ -92,6 +91,7 @@ import {
 } from "@notionhq/client";
 import type { PageObjectResponse } from "@notionhq/client/build/src/api-endpoints";
 import { Context } from "@temporalio/activity";
+import { assertNever } from "@uday-tt/client";
 import chunk from "lodash/chunk";
 import type { Logger } from "pino";
 import { Op } from "sequelize";
@@ -2544,7 +2544,7 @@ export async function renderAndUpsertPageFromCache({
               pageCacheEntry.pagePropertiesText
             ) as PageObjectProperties,
           ],
-          dustIdColumn: [pageId],
+          udayIdColumn: [pageId],
           cellSeparator: ",",
           rowBoundary: "",
         });
@@ -3076,7 +3076,7 @@ export async function upsertDatabaseStructuredDataFromCache({
   }
 
   let pagesProperties: PageObjectProperties[] = [];
-  let dustIdColumn: string[] = [];
+  let udayIdColumn: string[] = [];
 
   // Loop by chunks of 250 and use raw data to avoid memory issues
   const chunkSize = 250;
@@ -3113,7 +3113,7 @@ export async function upsertDatabaseStructuredDataFromCache({
       pageCacheEntries.map((p) => JSON.parse(p.pagePropertiesText))
     );
 
-    dustIdColumn = dustIdColumn.concat(
+    udayIdColumn = udayIdColumn.concat(
       pageCacheEntries.map((p) => p.notionPageId)
     );
   }
@@ -3121,7 +3121,7 @@ export async function upsertDatabaseStructuredDataFromCache({
   const { csv } = await renderDatabaseFromPages({
     databaseTitle: null,
     pagesProperties,
-    dustIdColumn,
+    udayIdColumn,
     cellSeparator: ",",
     rowBoundary: "",
   });
@@ -3168,7 +3168,7 @@ export async function upsertDatabaseStructuredDataFromCache({
     })
   );
 
-  // Same as above, but without the `dustId` column
+  // Same as above, but without the `udayId` column
   const { csv: csvForDocument, originalHeader: headerForDocument } =
     await renderDatabaseFromPages({
       databaseTitle: null,

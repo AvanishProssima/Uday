@@ -65,14 +65,14 @@ import type { TemplateInfo } from "@app/types/assistant/templates";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { isString, removeNulls } from "@app/types/shared/utils/general";
 import { pluralize } from "@app/types/shared/utils/string_utils";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ContentMessage,
   ContentMessageAction,
   InfoCircle,
   RefreshCw02,
   Spinner,
-} from "@dust-tt/sparkle";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@uday-tt/sparkle";
 import set from "lodash/set";
 import {
   useCallback,

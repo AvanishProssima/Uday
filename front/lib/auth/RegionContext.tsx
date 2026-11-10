@@ -13,18 +13,18 @@ import {
 import { useSWRConfig } from "swr";
 
 const STORAGE_KEY =
-  import.meta.env?.VITE_DUST_REGION_STORAGE_KEY ?? "dust-region-api";
+  import.meta.env?.VITE_UDAY_REGION_STORAGE_KEY ?? "uday-region-api";
 
-const DEFAULT_URL = import.meta.env?.VITE_DUST_API_URL ?? "";
+const DEFAULT_URL = import.meta.env?.VITE_UDAY_API_URL ?? "";
 
 const DEFAULT_REGION: RegionType =
-  (import.meta.env?.VITE_DUST_REGION as RegionType) ?? "us-central1";
+  (import.meta.env?.VITE_UDAY_REGION as RegionType) ?? "us-central1";
 
 export function getRegionUrl(region: RegionType): string {
   return (
     (region === "europe-west1"
-      ? import.meta.env?.VITE_DUST_API_URL_EU
-      : import.meta.env?.VITE_DUST_API_URL_US) ?? DEFAULT_URL
+      ? import.meta.env?.VITE_UDAY_API_URL_EU
+      : import.meta.env?.VITE_UDAY_API_URL_US) ?? DEFAULT_URL
   );
 }
 

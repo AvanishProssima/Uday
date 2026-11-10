@@ -14,7 +14,7 @@ const SAMPLE_TEMPLATE = {
   helpActions: null,
   helpInstructions: null,
   pictureUrl:
-    "https://dust.tt/static/emojis/bg-blue-400/writing_hand/270d-fe0f",
+    "https://uday.prossimatech.com/static/emojis/bg-blue-400/writing_hand/270d-fe0f",
   presetActions: [],
   timeFrameDuration: null,
   timeFrameUnit: null,
@@ -35,10 +35,10 @@ vi.mock("@app/lib/api/regions/config", async (importActual) => {
     ...mod,
     config: {
       ...mod.config,
-      getDustRegionSyncEnabled: vi.fn(),
-      getDustRegionSyncMasterUrl: vi
+      getUdayRegionSyncEnabled: vi.fn(),
+      getUdayRegionSyncMasterUrl: vi
         .fn()
-        .mockReturnValue("https://main.dust.tt"),
+        .mockReturnValue("https://uday.prossimatech.com"),
     },
   };
 });
@@ -71,7 +71,7 @@ describe("POST /api/poke/templates/pull", { sequential: true }, () => {
   });
 
   it("returns 400 when called with the sync disabled", async () => {
-    vi.mocked(config.getDustRegionSyncEnabled).mockReturnValue(false);
+    vi.mocked(config.getUdayRegionSyncEnabled).mockReturnValue(false);
     await createPrivateApiMockRequest({ isSuperUser: true });
 
     const response = await pullTemplates();
@@ -86,7 +86,7 @@ describe("POST /api/poke/templates/pull", { sequential: true }, () => {
   });
 
   it("handles failed templates list fetch", async () => {
-    vi.mocked(config.getDustRegionSyncEnabled).mockReturnValue(true);
+    vi.mocked(config.getUdayRegionSyncEnabled).mockReturnValue(true);
 
     mockFetch.mockImplementationOnce(function () {
       return Promise.resolve({
@@ -110,7 +110,7 @@ describe("POST /api/poke/templates/pull", { sequential: true }, () => {
   });
 
   it("successfully pulls templates from main region", async () => {
-    vi.mocked(config.getDustRegionSyncEnabled).mockReturnValue(true);
+    vi.mocked(config.getUdayRegionSyncEnabled).mockReturnValue(true);
 
     // Mock the templates list response
     mockFetch
@@ -167,7 +167,7 @@ describe("POST /api/poke/templates/pull", { sequential: true }, () => {
   });
 
   it("handles failed template fetches gracefully", async () => {
-    vi.mocked(config.getDustRegionSyncEnabled).mockReturnValue(true);
+    vi.mocked(config.getUdayRegionSyncEnabled).mockReturnValue(true);
 
     // Mock the templates list response
     mockFetch

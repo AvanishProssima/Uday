@@ -13,7 +13,7 @@ import type { LightAgentConfigurationType } from "@app/types/assistant/agent";
 import type { TriggerType } from "@app/types/assistant/triggers";
 import { DEFAULT_SINGLE_TRIGGER_EXECUTION_PER_DAY_LIMIT } from "@app/types/assistant/triggers";
 import type { LightWorkspaceType, UserType } from "@app/types/user";
-import { Chip } from "@dust-tt/sparkle";
+import { Chip } from "@uday-tt/sparkle";
 
 interface ViewTriggerTableProps {
   trigger: TriggerType;

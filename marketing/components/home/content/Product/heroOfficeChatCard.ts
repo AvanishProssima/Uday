@@ -292,7 +292,7 @@ export function createChatCard(deps: ChatCardDeps): ChatCardModule {
       // card inside it. The anchor's transform is updated per rAF to follow
       // the speaker's screen position; the inner card animates independently.
       const anchor = document.createElement("div");
-      anchor.className = "dust-floor-card-anchor";
+      anchor.className = "uday-floor-card-anchor";
 
       const card = document.createElement("div");
       card.className = "chat-card" + (isAgent ? " agent-card" : "");
@@ -642,7 +642,7 @@ export function createChatCard(deps: ChatCardDeps): ChatCardModule {
     const fy = from.top + from.height / 2;
 
     const fly = document.createElement("div");
-    fly.className = "dust-floor-fly-emoji";
+    fly.className = "uday-floor-fly-emoji";
     fly.textContent = emoji;
     // Anchor the static position; the animation drives motion via transform
     // (kept on the GPU compositor).

@@ -1135,9 +1135,9 @@ export async function getContentFragmentFromAttachmentFile(
     const { dataSource } = dataSourceView;
 
     const documentRes = await coreAPI.getDataSourceDocument({
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       documentId: nodeId,
-      projectId: dataSource.dustAPIProjectId,
+      projectId: dataSource.udayAPIProjectId,
     });
 
     if (documentRes.isErr()) {

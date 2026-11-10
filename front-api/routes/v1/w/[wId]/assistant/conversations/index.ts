@@ -47,17 +47,17 @@ import {
 } from "@app/types/files";
 import { isCreditPricedPlan } from "@app/types/plan";
 import { isEmptyString } from "@app/types/shared/utils/general";
-import {
-  type GetConversationsResponseType,
-  type PostConversationsResponseType,
-  PublicPostConversationsRequestBodySchema,
-} from "@dust-tt/client";
 import { apiErrorForConversation } from "@front-api/lib/api/assistant/conversation/helper";
 import { validatePublicModelSelection } from "@front-api/lib/api/assistant/conversation/model_selection";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import {
+  type GetConversationsResponseType,
+  type PostConversationsResponseType,
+  PublicPostConversationsRequestBodySchema,
+} from "@uday-tt/client";
 import conversation from "./[cId]";
 
 // Mounted at /api/v1/w/:wId/assistant/conversations.

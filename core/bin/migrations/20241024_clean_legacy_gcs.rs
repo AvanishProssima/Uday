@@ -1,14 +1,14 @@
 use std::{collections::HashSet, time::Duration};
 
 use anyhow::{anyhow, Context, Result};
-use dust::{
+use tokio_postgres::Row;
+use uday::{
     data_sources::{
         data_source::make_document_id_hash, file_storage_document::FileStorageDocument,
     },
     providers::provider::{with_retryable_back_off, ModelError, ModelErrorRetryOptions},
     stores::{db::DbPool, postgres, store},
 };
-use tokio_postgres::Row;
 
 use futures::{StreamExt, TryStreamExt};
 use tokio_stream::{self as stream};
@@ -117,7 +117,7 @@ async fn clean_stored_versions_for_data_source(
 
                     // 2024-07-26:00:00.000Z
                     // IF we are after this date we just skip version deletion as no legacy version was
-                    // created after this date. https://github.com/dust-tt/dust/pull/6405
+                    // created after this date. https://github.com/prossima-ai/Beta-App-ProssimaAI/pull/6405
                     if version_created > 1721952000000 {
                         return false;
                     }

@@ -68,11 +68,28 @@ export interface SandboxMountSessionNameTarget {
  * remount-on-wake contract), so expiry only threatens a sandbox that stays
  * ACTIVE past 12h without a single pause — E2 may schedule a proactive
  * remount near expiry for that residual case.
+ *
+ * When the CALLER's credentials are themselves a role-chained session (live-
+ * proven 2026-11-05: the ECS task credentials are), STS caps any AssumeRole
+ * at CHAINED_ROLE_SESSION_LIMIT_SECONDS regardless of this default; the
+ * minter downgrades and retries in that case (see mintSandboxMountSession).
  */
 export const DEFAULT_SANDBOX_MOUNT_SESSION_DURATION_SECONDS = 43_200;
 
 const ASSUME_ROLE_MIN_DURATION_SECONDS = 900;
 const ASSUME_ROLE_MAX_DURATION_SECONDS = 43_200;
+
+/** AWS caps chained-role AssumeRole sessions at 1h, ignoring max_session_duration. */
+export const CHAINED_ROLE_SESSION_LIMIT_SECONDS = 3_600;
+
+function isRoleChainingDurationError(err: unknown): boolean {
+  return (
+    err instanceof Error &&
+    err.message.includes(
+      "exceeds the 1 hour session limit for roles assumed by role chaining"
+    )
+  );
+}
 
 /** Inline session policies are capped at 2048 characters of serialized JSON. */
 const INLINE_SESSION_POLICY_MAX_JSON_LENGTH = 2_048;
@@ -90,7 +107,7 @@ const ROLE_SESSION_NAME_INVALID_CHARS_GLOBAL = /[^a-zA-Z0-9_=,.@-]/g;
 /**
  * Must match aws_iam_role.sandbox_storage_mount in infra/aws/ecs_app.tf
  * (`${local.name_prefix}-sandbox-storage-mount-role`, prod name below). The
- * DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN env (optional) overrides this for
+ * UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN env (optional) overrides this for
  * non-prod accounts or a renamed role; keep the two literals in lockstep.
  */
 const SANDBOX_STORAGE_MOUNT_ROLE_NAME =
@@ -295,11 +312,14 @@ function isValidRoleSessionName(name: string): boolean {
  * front task role on ECS — the same default-chain pattern as the file_storage
  * S3 client); no static keys anywhere.
  *
- * ROLE-CHAINING CAP (live-learned 2026-09-21, E1 battery): when the caller's
- * ambient credentials are themselves an assumed-role session, AWS caps
- * DurationSeconds at 3600 regardless of the role's max_session_duration —
- * pass durationSeconds explicitly in such contexts (the battery does; the
- * ECS task role in production is not chained and keeps the default).
+ * ROLE-CHAINING CAP (live-learned 2026-09-21 E1 battery; live-proven IN
+ * PRODUCTION 2026-11-05): when the caller's ambient credentials are
+ * themselves an assumed-role session, AWS caps DurationSeconds at 3600
+ * regardless of the role's max_session_duration. The ECS task credentials
+ * ARE such a session (every sandbox mount minted from Fargate hit the cap
+ * until 2026-11-05), so the minter now detects the chaining rejection and
+ * retries once at CHAINED_ROLE_SESSION_LIMIT_SECONDS — callers need not know
+ * which kind of principal they run under.
  */
 export async function mintSandboxMountSession({
   roleArn,
@@ -353,14 +373,33 @@ export async function mintSandboxMountSession({
     // Client per call: minting happens once per mount (sandbox create + wake),
     // so caching buys nothing. AWS_REGION is injected on the front task defs.
     const client = new STSClient({ region: fileStorageConfig.getAwsRegion() });
-    const response = await client.send(
-      new AssumeRoleCommand({
-        RoleArn: roleArn,
-        RoleSessionName: roleSessionName,
-        DurationSeconds: durationSeconds,
-        Policy: policyResult.value.policyJson,
-      })
-    );
+    const sendAssumeRole = (duration: number) =>
+      client.send(
+        new AssumeRoleCommand({
+          RoleArn: roleArn,
+          RoleSessionName: roleSessionName,
+          DurationSeconds: duration,
+          Policy: policyResult.value.policyJson,
+        })
+      );
+    // Live-proven 2026-11-05: the ECS task credentials are a role-chained
+    // session, so STS rejects any DurationSeconds above 1h with exactly this
+    // error. Downgrade once and retry — the mount then carries a 1h session
+    // and the E0-locked remount-on-wake contract re-stages fresh credentials.
+    const sendAssumeRoleWithChainingFallback = async () => {
+      try {
+        return await sendAssumeRole(durationSeconds);
+      } catch (err) {
+        if (
+          durationSeconds > CHAINED_ROLE_SESSION_LIMIT_SECONDS &&
+          isRoleChainingDurationError(err)
+        ) {
+          return await sendAssumeRole(CHAINED_ROLE_SESSION_LIMIT_SECONDS);
+        }
+        throw err;
+      }
+    };
+    const response = await sendAssumeRoleWithChainingFallback();
 
     const credentials = response.Credentials;
     if (
@@ -428,7 +467,7 @@ function getCallerIdentity(): Promise<
 
 /**
  * Resolve the sandbox storage mount role ARN for minting: the optional
- * DUST_SANDBOX_STORAGE_MOUNT_ROLE_ARN env override when set, else the ARN
+ * UDAY_SANDBOX_STORAGE_MOUNT_ROLE_ARN env override when set, else the ARN
  * constructed from one lazily-cached GetCallerIdentity and the TF-managed role
  * name. Lazy on purpose — until E2 wires remount-on-wake, this module is
  * dormant and must add zero boot-time network calls.

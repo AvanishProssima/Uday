@@ -17,7 +17,7 @@ export const mistralConfigSchema = inputConfigSchema.extend({
 export type MistralInputConfig = z.infer<typeof mistralConfigSchema>;
 
 // Schema for non-reasoning Mistral models (Large, Small, Codestral): the API
-// rejects `reasoning_effort`, so reasoning must be undefined. The Dust layer
+// rejects `reasoning_effort`, so reasoning must be undefined. The Uday layer
 // drops it via `dropReasoning` before validation. Temperature passes through
 // unchanged.
 export const mistralNonReasoningConfigSchema = inputConfigSchema.extend({

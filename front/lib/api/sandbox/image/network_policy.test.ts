@@ -20,9 +20,9 @@ const REQUIRED_EXISTING_ENTRIES = [
   "http-intake.logs.datadoghq.eu",
   "api.datadoghq.eu",
   // GCP-hosted egress proxies (serving production until the post-soak cut)
-  "*.sandbox-egress.dust.tt",
-  "104.199.4.80/32", // eu.sandbox-egress.dust.tt
-  "104.154.146.142/32", // us.sandbox-egress.dust.tt
+  "*.uday.prossimatech.com",
+  "104.199.4.80/32", // uday.prossimatech.com
+  "104.154.146.142/32", // uday.prossimatech.com
   // AWS-hosted egress proxy (E6) — the LIVE NLB node EIPs, pinned 2026-09-30
   // at the E6 deploy (egress.tf outputs → the deploy-time pin).
   "13.211.13.108/32",
@@ -72,8 +72,8 @@ describe("PROXY_ONLY_NETWORK_POLICY", () => {
     // is a deliberate edit here, as any allowlist change should be.
     expect([...ipEntries].sort()).toEqual(
       [
-        "104.154.146.142/32", // us.sandbox-egress.dust.tt (GCP)
-        "104.199.4.80/32", // eu.sandbox-egress.dust.tt (GCP)
+        "104.154.146.142/32", // uday.prossimatech.com (GCP)
+        "104.199.4.80/32", // uday.prossimatech.com (GCP)
         "13.211.13.108/32", // AWS NLB node (E6)
         "16.176.213.201/32", // AWS NLB node (E6)
       ].sort()

@@ -32,7 +32,7 @@ import {
 import { parseSkillTag, SKILL_TAG_REGEX } from "@app/lib/skills/format";
 import type { UserMessageType } from "@app/types/assistant/conversation";
 import type { WorkspaceType } from "@app/types/user";
-import { Markdown } from "@dust-tt/sparkle";
+import { Markdown } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 import type { Components } from "react-markdown";
 import type { PluggableList } from "react-markdown/lib/react-markdown";

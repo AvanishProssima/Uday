@@ -39,12 +39,12 @@ describe("support code-defined skill", () => {
     expect(support?.instructions).toContain(
       "Do not file reports on the user's behalf"
     );
-    // The skill must not ground on any upstream-Dust-specific surface.
-    expect(support?.instructions).not.toContain("docs.dust.tt");
-    expect(support?.instructions).not.toContain("github.com/dust-tt");
-    expect(support?.instructions).not.toContain("community.dust.tt");
+    // The skill must not ground on any upstream-Uday-specific surface.
+    expect(support?.instructions).not.toContain("uday.prossimatech.com");
+    expect(support?.instructions).not.toContain("github.com/uday-tt");
+    expect(support?.instructions).not.toContain("uday.prossimatech.com");
     expect(support?.instructions).not.toContain(
-      "dust-community.tightknit.community"
+      "uday-community.tightknit.community"
     );
 
     const discoverableSkills =

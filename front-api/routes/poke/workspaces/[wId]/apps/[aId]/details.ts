@@ -45,7 +45,7 @@ app.get(
 
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const specificationHashes = await coreAPI.getSpecificationHashes({
-      projectId: appResource.dustAPIProjectId,
+      projectId: appResource.udayAPIProjectId,
     });
 
     let specification = JSON.parse(appResource.savedSpecification ?? "{}");

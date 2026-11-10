@@ -3,7 +3,7 @@ import {
   makePodConfigurationURI,
   parsePodConfigurationURI,
 } from "@app/lib/actions/mcp_internal_actions/pod_configuration_uri";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import { describe, expect, it } from "vitest";
 
 describe("pod configuration URI", () => {
@@ -24,7 +24,7 @@ describe("pod configuration URI", () => {
   // validation with a bare -32602.
   it("parses workspace segments containing dots and dashes", () => {
     const parsed = parsePodConfigurationURI(
-      "pod://dust/w/avanish.upadhyay/pods/vlt_q03Y149aTx"
+      "pod://uday/w/avanish.upadhyay/pods/vlt_q03Y149aTx"
     );
     expect(parsed.isOk()).toBe(true);
     if (parsed.isOk()) {
@@ -33,18 +33,18 @@ describe("pod configuration URI", () => {
     }
 
     const dashed = parsePodConfigurationURI(
-      "pod://dust/w/prossima-eng/pods/vlt_q03Y149aTx"
+      "pod://uday/w/prossima-eng/pods/vlt_q03Y149aTx"
     );
     expect(dashed.isOk()).toBe(true);
   });
 
   it("still rejects uris outside the pod scheme", () => {
     expect(parsePodConfigurationURI("not-a-pod-uri").isErr()).toBe(true);
-    expect(parsePodConfigurationURI("pod://dust/w/a/agents/b").isErr()).toBe(
+    expect(parsePodConfigurationURI("pod://uday/w/a/agents/b").isErr()).toBe(
       true
     );
     expect(
-      parsePodConfigurationURI("pod://dust/w/a/pods/b/extra").isErr()
+      parsePodConfigurationURI("pod://uday/w/a/pods/b/extra").isErr()
     ).toBe(true);
   });
 
@@ -52,15 +52,15 @@ describe("pod configuration URI", () => {
   // MCP -32602 — its message must teach the way out, not read "Invalid".
   it("schema validation errors carry the actionable hint", () => {
     const schema =
-      ConfigurableToolInputSchemas[INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD];
+      ConfigurableToolInputSchemas[INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD];
     const result = schema.safeParse({
-      uri: "pod://dust/w/a/agents/b",
-      mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.DUST_POD,
+      uri: "pod://uday/w/a/agents/b",
+      mimeType: INTERNAL_MIME_TYPES.TOOL_INPUT.UDAY_POD,
     });
     expect(result.success).toBe(false);
     if (!result.success) {
       const message = result.error.issues[0]?.message;
-      expect(message).toContain("Omit dustPod");
+      expect(message).toContain("Omit udayPod");
       expect(message).toContain("list_pods");
     }
   });

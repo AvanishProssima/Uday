@@ -1,113 +1,115 @@
-import type { DustStreamEndpointConstructor } from "@app/lib/llms/stream/dust_stream_endpoint";
-import { DustAnthropicClaudeFableFiveEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_fable_five_eu_agent_platform";
-import { DustAnthropicClaudeFableFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_fable_five_global_anthropic";
-import { DustAnthropicClaudeFableFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_fable_five_global_litellm";
-import { DustAnthropicClaudeHaikuFourDotFiveEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_haiku_four_dot_five_eu_agent_platform";
-import { DustAnthropicClaudeHaikuFourDotFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_haiku_four_dot_five_global_anthropic";
-import { DustAnthropicClaudeHaikuFourDotFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_haiku_four_dot_five_global_litellm";
-import { DustAnthropicClaudeOpusFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_five_global_anthropic";
-import { DustAnthropicClaudeOpusFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_five_global_litellm";
-import { DustAnthropicClaudeOpusFourDotEightEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_eight_eu_agent_platform";
-import { DustAnthropicClaudeOpusFourDotEightGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_eight_global_anthropic";
-import { DustAnthropicClaudeOpusFourDotEightGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_eight_global_litellm";
-import { DustAnthropicClaudeOpusFourDotSevenEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_seven_eu_agent_platform";
-import { DustAnthropicClaudeOpusFourDotSevenGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_seven_global_anthropic";
-import { DustAnthropicClaudeOpusFourDotSevenGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_seven_global_litellm";
-import { DustAnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_six_eu_agent_platform";
-import { DustAnthropicClaudeOpusFourDotSixGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_six_global_anthropic";
-import { DustAnthropicClaudeOpusFourDotSixGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_six_global_litellm";
-import { DustAnthropicClaudeSonnetFiveEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_eu_agent_platform";
-import { DustAnthropicClaudeSonnetFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_global_anthropic";
-import { DustAnthropicClaudeSonnetFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_global_litellm";
-import { DustAnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_five_global_litellm";
-import { DustAnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_eu_agent_platform";
-import { DustAnthropicClaudeSonnetFourDotSixGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_anthropic";
-import { DustAnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_litellm";
-import { DustBedrockDevstral2123bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_devstral_2_123b_global_litellm";
-import { DustBedrockGemma34bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gemma_3_4b_global_litellm";
-import { DustBedrockGemma312bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gemma_3_12b_global_litellm";
-import { DustBedrockGemma327bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gemma_3_27b_global_litellm";
-import { DustBedrockGlm47FlashGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_glm_4_7_flash_global_litellm";
-import { DustBedrockGlm47GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_glm_4_7_global_litellm";
-import { DustBedrockGlm5GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_glm_5_global_litellm";
-import { DustBedrockGptOss20bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gpt_oss_20b_global_litellm";
-import { DustBedrockGptOss120bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gpt_oss_120b_global_litellm";
-import { DustBedrockKimiK2ThinkingGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_kimi_k2_thinking_global_litellm";
-import { DustBedrockKimiK2p5GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_kimi_k2p5_global_litellm";
-import { DustBedrockMagistralSmall2509GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_magistral_small_2509_global_litellm";
-import { DustBedrockMinimaxM2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_minimax_m2_global_litellm";
-import { DustBedrockMinimaxM2p1GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_minimax_m2p1_global_litellm";
-import { DustBedrockMinimaxM2p5GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_minimax_m2p5_global_litellm";
-import { DustBedrockMinistral33bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_ministral_3_3b_global_litellm";
-import { DustBedrockMinistral38bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_ministral_3_8b_global_litellm";
-import { DustBedrockMinistral314bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_ministral_3_14b_global_litellm";
-import { DustBedrockMistral7bInstructGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_mistral_7b_instruct_global_litellm";
-import { DustBedrockMistralLarge2402GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_mistral_large_2402_global_litellm";
-import { DustBedrockMixtral8x7bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_mixtral_8x7b_global_litellm";
-import { DustBedrockNemotronNano330bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_nano_3_30b_global_litellm";
-import { DustBedrockNemotronNano9bV2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_nano_9b_v2_global_litellm";
-import { DustBedrockNemotronNano12bV2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_nano_12b_v2_global_litellm";
-import { DustBedrockNemotronSuper3120bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_super_3_120b_global_litellm";
-import { DustBedrockNova2LiteGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nova_2_lite_global_litellm";
-import { DustBedrockNovaLiteGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nova_lite_global_litellm";
-import { DustBedrockNovaMicroGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nova_micro_global_litellm";
-import { DustBedrockNovaProGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nova_pro_global_litellm";
-import { DustBedrockQwen332bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_32b_global_litellm";
-import { DustBedrockQwen3235bA22bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_235b_a22b_global_litellm";
-import { DustBedrockQwen3Coder30bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_coder_30b_global_litellm";
-import { DustBedrockQwen3Coder480bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_coder_480b_global_litellm";
-import { DustBedrockQwen3CoderNextGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_coder_next_global_litellm";
-import { DustBedrockQwen3Next80bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_next_80b_global_litellm";
-import { DustBedrockQwen3Vl235bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_vl_235b_global_litellm";
-import { DustDeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_deepseek";
-import { DustDeepSeekDeepSeekChatGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_litellm";
-import { DustDeepSeekDeepSeekV3P2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v3p2_global_litellm";
-import { DustDeepSeekDeepSeekV4ProGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v4_pro_global_fireworks";
-import { DustGoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_flash_lite_global_agent_platform";
-import { DustGoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_flash_lite_global_google_ai_studio";
-import { DustGoogleGeminiThreeDotOneProGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_pro_global_agent_platform";
-import { DustGoogleGeminiThreeDotOneProGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_pro_global_google_ai_studio";
-import { DustGoogleGeminiThreeDotFiveFlashGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_5_flash_global_agent_platform";
-import { DustGoogleGeminiThreeDotFiveFlashGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_5_flash_global_google_ai_studio";
-import { DustGoogleGeminiThreeDotFiveFlashLiteGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_5_flash_lite_global_agent_platform";
-import { DustGoogleGeminiThreeDotFiveFlashLiteGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_5_flash_lite_global_google_ai_studio";
-import { DustGoogleGeminiThreeDotSixFlashGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_6_flash_global_agent_platform";
-import { DustGoogleGeminiThreeDotSixFlashGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_6_flash_global_google_ai_studio";
-import { DustMistralCodestralEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_codestral_eu_mistral";
-import { DustMistralMistralLargeEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_large_eu_mistral";
-import { DustMistralMistralLargeGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_large_global_litellm";
-import { DustMistralMistralMedium35EuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_medium_3_5_eu_mistral";
-import { DustMistralMistralSmallEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_small_eu_mistral";
-import { DustMoonshotAiKimiK2Dot5GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k2_dot_five_global_fireworks";
-import { DustMoonshotAiKimiK2Dot6GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k2_dot_six_global_fireworks";
-import { DustMoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
-import { DustNoopNoopGlobalNoopStream } from "@app/lib/llms/stream/endpoints/noop_noop_global_noop";
-import { DustOpenAIGptFiveDotFiveEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_five_eu_openai_responses";
-import { DustOpenAIGptFiveDotFiveGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_five_global_openai_responses";
-import { DustOpenAIGptFiveDotFourEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_four_eu_openai_responses";
-import { DustOpenAIGptFiveDotFourGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_four_global_openai_responses";
-import { DustOpenAIGptFiveDotFourMiniEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_four_mini_eu_openai_responses";
-import { DustOpenAIGptFiveDotFourMiniGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_four_mini_global_openai_responses";
-import { DustOpenAIGptFiveDotFourNanoEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_four_nano_eu_openai_responses";
-import { DustOpenAIGptFiveDotFourNanoGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_four_nano_global_openai_responses";
-import { DustOpenAIGptFiveDotOneEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_one_eu_openai_responses";
-import { DustOpenAIGptFiveDotOneGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_one_global_openai_responses";
-import { DustOpenAIGptFiveDotSixLunaEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_six_luna_eu_openai_responses";
-import { DustOpenAIGptFiveDotSixLunaGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_six_luna_global_openai_responses";
-import { DustOpenAIGptFiveDotSixSolEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_six_sol_eu_openai_responses";
-import { DustOpenAIGptFiveDotSixSolGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_six_sol_global_openai_responses";
-import { DustOpenAIGptFiveDotSixTerraEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_six_terra_eu_openai_responses";
-import { DustOpenAIGptFiveDotSixTerraGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_six_terra_global_openai_responses";
-import { DustOpenAIGptFiveDotTwoEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_two_eu_openai_responses";
-import { DustOpenAIGptFiveDotTwoGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_two_global_openai_responses";
-import { DustOpenAIGptFiveEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_eu_openai_responses";
-import { DustOpenAIGptFiveGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_global_openai_responses";
-import { DustOpenAIGptFiveMiniEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_mini_eu_openai_responses";
-import { DustOpenAIGptFiveMiniGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_mini_global_openai_responses";
-import { DustOpenAIGptFiveNanoEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_nano_eu_openai_responses";
-import { DustOpenAIGptFiveNanoGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_nano_global_openai_responses";
-import { DustXaiGrokFourDotFiveGlobalXaiStream } from "@app/lib/llms/stream/endpoints/xai_grok_four_dot_five_global_xai";
-import { DustZAiGlmFiveDotTwoGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_five_dot_two_global_fireworks";
+import { UdayAnthropicClaudeFableFiveEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_fable_five_eu_agent_platform";
+import { UdayAnthropicClaudeFableFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_fable_five_global_anthropic";
+import { UdayAnthropicClaudeFableFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_fable_five_global_litellm";
+import { UdayAnthropicClaudeHaikuFourDotFiveEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_haiku_four_dot_five_eu_agent_platform";
+import { UdayAnthropicClaudeHaikuFourDotFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_haiku_four_dot_five_global_anthropic";
+import { UdayAnthropicClaudeHaikuFourDotFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_haiku_four_dot_five_global_litellm";
+import { UdayAnthropicClaudeOpusFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_five_global_anthropic";
+import { UdayAnthropicClaudeOpusFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_five_global_litellm";
+import { UdayAnthropicClaudeOpusFourDotEightEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_eight_eu_agent_platform";
+import { UdayAnthropicClaudeOpusFourDotEightGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_eight_global_anthropic";
+import { UdayAnthropicClaudeOpusFourDotEightGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_eight_global_litellm";
+import { UdayAnthropicClaudeOpusFourDotSevenEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_seven_eu_agent_platform";
+import { UdayAnthropicClaudeOpusFourDotSevenGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_seven_global_anthropic";
+import { UdayAnthropicClaudeOpusFourDotSevenGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_seven_global_litellm";
+import { UdayAnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_six_eu_agent_platform";
+import { UdayAnthropicClaudeOpusFourDotSixGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_six_global_anthropic";
+import { UdayAnthropicClaudeOpusFourDotSixGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_opus_four_dot_six_global_litellm";
+import { UdayAnthropicClaudeSonnetFiveEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_eu_agent_platform";
+import { UdayAnthropicClaudeSonnetFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_global_anthropic";
+import { UdayAnthropicClaudeSonnetFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_global_litellm";
+import { UdayAnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_five_global_litellm";
+import { UdayAnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_eu_agent_platform";
+import { UdayAnthropicClaudeSonnetFourDotSixGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_anthropic";
+import { UdayAnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_litellm";
+import { UdayBedrockDevstral2123bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_devstral_2_123b_global_litellm";
+import { UdayBedrockGemma34bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gemma_3_4b_global_litellm";
+import { UdayBedrockGemma312bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gemma_3_12b_global_litellm";
+import { UdayBedrockGemma327bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gemma_3_27b_global_litellm";
+import { UdayBedrockGlm47FlashGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_glm_4_7_flash_global_litellm";
+import { UdayBedrockGlm47GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_glm_4_7_global_litellm";
+import { UdayBedrockGlm5GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_glm_5_global_litellm";
+import { UdayBedrockGptOss20bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gpt_oss_20b_global_litellm";
+import { UdayBedrockGptOss120bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_gpt_oss_120b_global_litellm";
+import { UdayBedrockKimiK2ThinkingGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_kimi_k2_thinking_global_litellm";
+import { UdayBedrockKimiK2p5GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_kimi_k2p5_global_litellm";
+import { UdayBedrockMagistralSmall2509GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_magistral_small_2509_global_litellm";
+import { UdayBedrockMinimaxM2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_minimax_m2_global_litellm";
+import { UdayBedrockMinimaxM2p1GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_minimax_m2p1_global_litellm";
+import { UdayBedrockMinimaxM2p5GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_minimax_m2p5_global_litellm";
+import { UdayBedrockMinistral33bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_ministral_3_3b_global_litellm";
+import { UdayBedrockMinistral38bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_ministral_3_8b_global_litellm";
+import { UdayBedrockMinistral314bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_ministral_3_14b_global_litellm";
+import { UdayBedrockMistral7bInstructGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_mistral_7b_instruct_global_litellm";
+import { UdayBedrockMistralLarge2402GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_mistral_large_2402_global_litellm";
+import { UdayBedrockMixtral8x7bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_mixtral_8x7b_global_litellm";
+import { UdayBedrockNemotronNano330bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_nano_3_30b_global_litellm";
+import { UdayBedrockNemotronNano9bV2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_nano_9b_v2_global_litellm";
+import { UdayBedrockNemotronNano12bV2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_nano_12b_v2_global_litellm";
+import { UdayBedrockNemotronSuper3120bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_super_3_120b_global_litellm";
+import { UdayBedrockNova2LiteGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nova_2_lite_global_litellm";
+import { UdayBedrockNovaLiteGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nova_lite_global_litellm";
+import { UdayBedrockNovaMicroGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nova_micro_global_litellm";
+import { UdayBedrockNovaProGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nova_pro_global_litellm";
+import { UdayBedrockQwen332bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_32b_global_litellm";
+import { UdayBedrockQwen3235bA22bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_235b_a22b_global_litellm";
+import { UdayBedrockQwen3Coder30bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_coder_30b_global_litellm";
+import { UdayBedrockQwen3Coder480bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_coder_480b_global_litellm";
+import { UdayBedrockQwen3CoderNextGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_coder_next_global_litellm";
+import { UdayBedrockQwen3Next80bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_next_80b_global_litellm";
+import { UdayBedrockQwen3Vl235bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_vl_235b_global_litellm";
+import { UdayDeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_deepseek";
+import { UdayDeepSeekDeepSeekChatGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_litellm";
+import { UdayDeepSeekDeepSeekV3P2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v3p2_global_litellm";
+import { UdayDeepSeekDeepSeekV4ProGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v4_pro_global_fireworks";
+import { UdayGoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_flash_lite_global_agent_platform";
+import { UdayGoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_flash_lite_global_google_ai_studio";
+import { UdayGoogleGeminiThreeDotOneProGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_pro_global_agent_platform";
+import { UdayGoogleGeminiThreeDotOneProGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_pro_global_google_ai_studio";
+import { UdayGoogleGeminiThreeDotFiveFlashGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_5_flash_global_agent_platform";
+import { UdayGoogleGeminiThreeDotFiveFlashGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_5_flash_global_google_ai_studio";
+import { UdayGoogleGeminiThreeDotFiveFlashLiteGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_5_flash_lite_global_agent_platform";
+import { UdayGoogleGeminiThreeDotFiveFlashLiteGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_5_flash_lite_global_google_ai_studio";
+import { UdayGoogleGeminiThreeDotSixFlashGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_6_flash_global_agent_platform";
+import { UdayGoogleGeminiThreeDotSixFlashGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_6_flash_global_google_ai_studio";
+import { UdayMistralCodestralEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_codestral_eu_mistral";
+import { UdayMistralMistralLargeEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_large_eu_mistral";
+import { UdayMistralMistralLargeGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_large_global_litellm";
+import { UdayMistralMistralMedium35EuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_medium_3_5_eu_mistral";
+import { UdayMistralMistralSmallEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_small_eu_mistral";
+import { UdayMoonshotAiKimiK2Dot5GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k2_dot_five_global_fireworks";
+import { UdayMoonshotAiKimiK2Dot6GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k2_dot_six_global_fireworks";
+import { UdayMoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
+import { UdayNoopNoopGlobalNoopStream } from "@app/lib/llms/stream/endpoints/noop_noop_global_noop";
+import { UdayOpenAIGptFiveDotFiveEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_five_eu_openai_responses";
+import { UdayOpenAIGptFiveDotFiveGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_five_global_openai_responses";
+import { UdayOpenAIGptFiveDotFourEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_four_eu_openai_responses";
+import { UdayOpenAIGptFiveDotFourGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_four_global_openai_responses";
+import { UdayOpenAIGptFiveDotFourMiniEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_four_mini_eu_openai_responses";
+import { UdayOpenAIGptFiveDotFourMiniGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_four_mini_global_openai_responses";
+import { UdayOpenAIGptFiveDotFourNanoEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_four_nano_eu_openai_responses";
+import { UdayOpenAIGptFiveDotFourNanoGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_four_nano_global_openai_responses";
+import { UdayOpenAIGptFiveDotOneEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_one_eu_openai_responses";
+import { UdayOpenAIGptFiveDotOneGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_one_global_openai_responses";
+import { UdayOpenAIGptFiveDotSixLunaEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_six_luna_eu_openai_responses";
+import { UdayOpenAIGptFiveDotSixLunaGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_six_luna_global_openai_responses";
+import { UdayOpenAIGptFiveDotSixSolEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_six_sol_eu_openai_responses";
+import { UdayOpenAIGptFiveDotSixSolGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_six_sol_global_openai_responses";
+import { UdayOpenAIGptFiveDotSixTerraEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_six_terra_eu_openai_responses";
+import { UdayOpenAIGptFiveDotSixTerraGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_six_terra_global_openai_responses";
+import { UdayOpenAIGptFiveDotTwoEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_two_eu_openai_responses";
+import { UdayOpenAIGptFiveDotTwoGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_two_global_openai_responses";
+import { UdayOpenAIGptFiveEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_eu_openai_responses";
+import { UdayOpenAIGptFiveGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_global_openai_responses";
+import { UdayOpenAIGptFiveMiniEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_mini_eu_openai_responses";
+import { UdayOpenAIGptFiveMiniGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_mini_global_openai_responses";
+import { UdayOpenAIGptFiveNanoEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_nano_eu_openai_responses";
+import { UdayOpenAIGptFiveNanoGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_nano_global_openai_responses";
+import { UdayXaiGrokFourDotFiveGlobalXaiStream } from "@app/lib/llms/stream/endpoints/xai_grok_four_dot_five_global_xai";
+import { UdayZAiGlmFiveDotThreeGlobalZaiStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_5p3_global_z_ai";
+import { UdayZAiGlmFiveDotThreeFlashGlobalZaiStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_5p3flash_global_z_ai";
+import { UdayZAiGlmFiveDotTwoGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_five_dot_two_global_fireworks";
+import type { UdayStreamEndpointConstructor } from "@app/lib/llms/stream/uday_stream_endpoint";
 import { isEndpointAvailable } from "@app/lib/llms/stream/utils/is_endpoint_available";
 import type {
   EndpointConfig,
@@ -116,237 +118,241 @@ import type {
 } from "@app/lib/llms/types/filter";
 import type { StreamEndpointId } from "@app/lib/model_constructors/stream";
 
-export const DUST_STREAM_ENDPOINTS = {
-  [DustAnthropicClaudeFableFiveEuropeAgentPlatformStream.id]:
-    DustAnthropicClaudeFableFiveEuropeAgentPlatformStream,
-  [DustAnthropicClaudeHaikuFourDotFiveEuropeAgentPlatformStream.id]:
-    DustAnthropicClaudeHaikuFourDotFiveEuropeAgentPlatformStream,
-  [DustAnthropicClaudeOpusFourDotEightEuropeAgentPlatformStream.id]:
-    DustAnthropicClaudeOpusFourDotEightEuropeAgentPlatformStream,
-  [DustAnthropicClaudeOpusFourDotSevenEuropeAgentPlatformStream.id]:
-    DustAnthropicClaudeOpusFourDotSevenEuropeAgentPlatformStream,
-  [DustAnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream.id]:
-    DustAnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream,
-  [DustAnthropicClaudeSonnetFiveEuropeAgentPlatformStream.id]:
-    DustAnthropicClaudeSonnetFiveEuropeAgentPlatformStream,
-  [DustAnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream.id]:
-    DustAnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream,
-  [DustGoogleGeminiThreeDotFiveFlashGlobalAgentPlatformStream.id]:
-    DustGoogleGeminiThreeDotFiveFlashGlobalAgentPlatformStream,
-  [DustGoogleGeminiThreeDotSixFlashGlobalAgentPlatformStream.id]:
-    DustGoogleGeminiThreeDotSixFlashGlobalAgentPlatformStream,
-  [DustGoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream.id]:
-    DustGoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream,
-  [DustGoogleGeminiThreeDotFiveFlashLiteGlobalAgentPlatformStream.id]:
-    DustGoogleGeminiThreeDotFiveFlashLiteGlobalAgentPlatformStream,
-  [DustGoogleGeminiThreeDotOneProGlobalAgentPlatformStream.id]:
-    DustGoogleGeminiThreeDotOneProGlobalAgentPlatformStream,
-  [DustAnthropicClaudeFableFiveGlobalAnthropicStream.id]:
-    DustAnthropicClaudeFableFiveGlobalAnthropicStream,
-  [DustAnthropicClaudeFableFiveGlobalLiteLLMStream.id]:
-    DustAnthropicClaudeFableFiveGlobalLiteLLMStream,
-  [DustAnthropicClaudeHaikuFourDotFiveGlobalAnthropicStream.id]:
-    DustAnthropicClaudeHaikuFourDotFiveGlobalAnthropicStream,
-  [DustAnthropicClaudeHaikuFourDotFiveGlobalLiteLLMStream.id]:
-    DustAnthropicClaudeHaikuFourDotFiveGlobalLiteLLMStream,
-  [DustAnthropicClaudeOpusFiveGlobalAnthropicStream.id]:
-    DustAnthropicClaudeOpusFiveGlobalAnthropicStream,
-  [DustAnthropicClaudeOpusFiveGlobalLiteLLMStream.id]:
-    DustAnthropicClaudeOpusFiveGlobalLiteLLMStream,
-  [DustAnthropicClaudeOpusFourDotEightGlobalAnthropicStream.id]:
-    DustAnthropicClaudeOpusFourDotEightGlobalAnthropicStream,
-  [DustAnthropicClaudeOpusFourDotEightGlobalLiteLLMStream.id]:
-    DustAnthropicClaudeOpusFourDotEightGlobalLiteLLMStream,
-  [DustAnthropicClaudeOpusFourDotSevenGlobalAnthropicStream.id]:
-    DustAnthropicClaudeOpusFourDotSevenGlobalAnthropicStream,
-  [DustAnthropicClaudeOpusFourDotSevenGlobalLiteLLMStream.id]:
-    DustAnthropicClaudeOpusFourDotSevenGlobalLiteLLMStream,
-  [DustAnthropicClaudeOpusFourDotSixGlobalAnthropicStream.id]:
-    DustAnthropicClaudeOpusFourDotSixGlobalAnthropicStream,
-  [DustAnthropicClaudeOpusFourDotSixGlobalLiteLLMStream.id]:
-    DustAnthropicClaudeOpusFourDotSixGlobalLiteLLMStream,
-  [DustAnthropicClaudeSonnetFiveGlobalAnthropicStream.id]:
-    DustAnthropicClaudeSonnetFiveGlobalAnthropicStream,
-  [DustAnthropicClaudeSonnetFiveGlobalLiteLLMStream.id]:
-    DustAnthropicClaudeSonnetFiveGlobalLiteLLMStream,
-  [DustAnthropicClaudeSonnetFourDotSixGlobalAnthropicStream.id]:
-    DustAnthropicClaudeSonnetFourDotSixGlobalAnthropicStream,
-  [DustAnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream.id]:
-    DustAnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream,
+export const UDAY_STREAM_ENDPOINTS = {
+  [UdayAnthropicClaudeFableFiveEuropeAgentPlatformStream.id]:
+    UdayAnthropicClaudeFableFiveEuropeAgentPlatformStream,
+  [UdayAnthropicClaudeHaikuFourDotFiveEuropeAgentPlatformStream.id]:
+    UdayAnthropicClaudeHaikuFourDotFiveEuropeAgentPlatformStream,
+  [UdayAnthropicClaudeOpusFourDotEightEuropeAgentPlatformStream.id]:
+    UdayAnthropicClaudeOpusFourDotEightEuropeAgentPlatformStream,
+  [UdayAnthropicClaudeOpusFourDotSevenEuropeAgentPlatformStream.id]:
+    UdayAnthropicClaudeOpusFourDotSevenEuropeAgentPlatformStream,
+  [UdayAnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream.id]:
+    UdayAnthropicClaudeOpusFourDotSixEuropeAgentPlatformStream,
+  [UdayAnthropicClaudeSonnetFiveEuropeAgentPlatformStream.id]:
+    UdayAnthropicClaudeSonnetFiveEuropeAgentPlatformStream,
+  [UdayAnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream.id]:
+    UdayAnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream,
+  [UdayGoogleGeminiThreeDotFiveFlashGlobalAgentPlatformStream.id]:
+    UdayGoogleGeminiThreeDotFiveFlashGlobalAgentPlatformStream,
+  [UdayGoogleGeminiThreeDotSixFlashGlobalAgentPlatformStream.id]:
+    UdayGoogleGeminiThreeDotSixFlashGlobalAgentPlatformStream,
+  [UdayGoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream.id]:
+    UdayGoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream,
+  [UdayGoogleGeminiThreeDotFiveFlashLiteGlobalAgentPlatformStream.id]:
+    UdayGoogleGeminiThreeDotFiveFlashLiteGlobalAgentPlatformStream,
+  [UdayGoogleGeminiThreeDotOneProGlobalAgentPlatformStream.id]:
+    UdayGoogleGeminiThreeDotOneProGlobalAgentPlatformStream,
+  [UdayAnthropicClaudeFableFiveGlobalAnthropicStream.id]:
+    UdayAnthropicClaudeFableFiveGlobalAnthropicStream,
+  [UdayAnthropicClaudeFableFiveGlobalLiteLLMStream.id]:
+    UdayAnthropicClaudeFableFiveGlobalLiteLLMStream,
+  [UdayAnthropicClaudeHaikuFourDotFiveGlobalAnthropicStream.id]:
+    UdayAnthropicClaudeHaikuFourDotFiveGlobalAnthropicStream,
+  [UdayAnthropicClaudeHaikuFourDotFiveGlobalLiteLLMStream.id]:
+    UdayAnthropicClaudeHaikuFourDotFiveGlobalLiteLLMStream,
+  [UdayAnthropicClaudeOpusFiveGlobalAnthropicStream.id]:
+    UdayAnthropicClaudeOpusFiveGlobalAnthropicStream,
+  [UdayAnthropicClaudeOpusFiveGlobalLiteLLMStream.id]:
+    UdayAnthropicClaudeOpusFiveGlobalLiteLLMStream,
+  [UdayAnthropicClaudeOpusFourDotEightGlobalAnthropicStream.id]:
+    UdayAnthropicClaudeOpusFourDotEightGlobalAnthropicStream,
+  [UdayAnthropicClaudeOpusFourDotEightGlobalLiteLLMStream.id]:
+    UdayAnthropicClaudeOpusFourDotEightGlobalLiteLLMStream,
+  [UdayAnthropicClaudeOpusFourDotSevenGlobalAnthropicStream.id]:
+    UdayAnthropicClaudeOpusFourDotSevenGlobalAnthropicStream,
+  [UdayAnthropicClaudeOpusFourDotSevenGlobalLiteLLMStream.id]:
+    UdayAnthropicClaudeOpusFourDotSevenGlobalLiteLLMStream,
+  [UdayAnthropicClaudeOpusFourDotSixGlobalAnthropicStream.id]:
+    UdayAnthropicClaudeOpusFourDotSixGlobalAnthropicStream,
+  [UdayAnthropicClaudeOpusFourDotSixGlobalLiteLLMStream.id]:
+    UdayAnthropicClaudeOpusFourDotSixGlobalLiteLLMStream,
+  [UdayAnthropicClaudeSonnetFiveGlobalAnthropicStream.id]:
+    UdayAnthropicClaudeSonnetFiveGlobalAnthropicStream,
+  [UdayAnthropicClaudeSonnetFiveGlobalLiteLLMStream.id]:
+    UdayAnthropicClaudeSonnetFiveGlobalLiteLLMStream,
+  [UdayAnthropicClaudeSonnetFourDotSixGlobalAnthropicStream.id]:
+    UdayAnthropicClaudeSonnetFourDotSixGlobalAnthropicStream,
+  [UdayAnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream.id]:
+    UdayAnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream,
 
-  [DustDeepSeekDeepSeekV4ProGlobalFireworksStream.id]:
-    DustDeepSeekDeepSeekV4ProGlobalFireworksStream,
+  [UdayDeepSeekDeepSeekV4ProGlobalFireworksStream.id]:
+    UdayDeepSeekDeepSeekV4ProGlobalFireworksStream,
 
-  [DustDeepSeekDeepSeekChatGlobalDeepseekStream.id]:
-    DustDeepSeekDeepSeekChatGlobalDeepseekStream,
-  [DustDeepSeekDeepSeekChatGlobalLiteLLMStream.id]:
-    DustDeepSeekDeepSeekChatGlobalLiteLLMStream,
-  [DustDeepSeekDeepSeekV3P2GlobalLiteLLMStream.id]:
-    DustDeepSeekDeepSeekV3P2GlobalLiteLLMStream,
+  [UdayDeepSeekDeepSeekChatGlobalDeepseekStream.id]:
+    UdayDeepSeekDeepSeekChatGlobalDeepseekStream,
+  [UdayDeepSeekDeepSeekChatGlobalLiteLLMStream.id]:
+    UdayDeepSeekDeepSeekChatGlobalLiteLLMStream,
+  [UdayDeepSeekDeepSeekV3P2GlobalLiteLLMStream.id]:
+    UdayDeepSeekDeepSeekV3P2GlobalLiteLLMStream,
 
-  [DustZAiGlmFiveDotTwoGlobalFireworksStream.id]:
-    DustZAiGlmFiveDotTwoGlobalFireworksStream,
+  [UdayZAiGlmFiveDotTwoGlobalFireworksStream.id]:
+    UdayZAiGlmFiveDotTwoGlobalFireworksStream,
+  [UdayZAiGlmFiveDotThreeGlobalZaiStream.id]:
+    UdayZAiGlmFiveDotThreeGlobalZaiStream,
+  [UdayZAiGlmFiveDotThreeFlashGlobalZaiStream.id]:
+    UdayZAiGlmFiveDotThreeFlashGlobalZaiStream,
 
-  [DustMoonshotAiKimiK2Dot5GlobalFireworksStream.id]:
-    DustMoonshotAiKimiK2Dot5GlobalFireworksStream,
-  [DustMoonshotAiKimiK2Dot6GlobalFireworksStream.id]:
-    DustMoonshotAiKimiK2Dot6GlobalFireworksStream,
-  [DustMoonshotAiKimiK3GlobalFireworksStream.id]:
-    DustMoonshotAiKimiK3GlobalFireworksStream,
+  [UdayMoonshotAiKimiK2Dot5GlobalFireworksStream.id]:
+    UdayMoonshotAiKimiK2Dot5GlobalFireworksStream,
+  [UdayMoonshotAiKimiK2Dot6GlobalFireworksStream.id]:
+    UdayMoonshotAiKimiK2Dot6GlobalFireworksStream,
+  [UdayMoonshotAiKimiK3GlobalFireworksStream.id]:
+    UdayMoonshotAiKimiK3GlobalFireworksStream,
 
-  [DustGoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream.id]:
-    DustGoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream,
-  [DustGoogleGeminiThreeDotFiveFlashLiteGlobalGoogleAiStudioStream.id]:
-    DustGoogleGeminiThreeDotFiveFlashLiteGlobalGoogleAiStudioStream,
-  [DustGoogleGeminiThreeDotOneProGlobalGoogleAiStudioStream.id]:
-    DustGoogleGeminiThreeDotOneProGlobalGoogleAiStudioStream,
-  [DustGoogleGeminiThreeDotFiveFlashGlobalGoogleAiStudioStream.id]:
-    DustGoogleGeminiThreeDotFiveFlashGlobalGoogleAiStudioStream,
-  [DustGoogleGeminiThreeDotSixFlashGlobalGoogleAiStudioStream.id]:
-    DustGoogleGeminiThreeDotSixFlashGlobalGoogleAiStudioStream,
+  [UdayGoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream.id]:
+    UdayGoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream,
+  [UdayGoogleGeminiThreeDotFiveFlashLiteGlobalGoogleAiStudioStream.id]:
+    UdayGoogleGeminiThreeDotFiveFlashLiteGlobalGoogleAiStudioStream,
+  [UdayGoogleGeminiThreeDotOneProGlobalGoogleAiStudioStream.id]:
+    UdayGoogleGeminiThreeDotOneProGlobalGoogleAiStudioStream,
+  [UdayGoogleGeminiThreeDotFiveFlashGlobalGoogleAiStudioStream.id]:
+    UdayGoogleGeminiThreeDotFiveFlashGlobalGoogleAiStudioStream,
+  [UdayGoogleGeminiThreeDotSixFlashGlobalGoogleAiStudioStream.id]:
+    UdayGoogleGeminiThreeDotSixFlashGlobalGoogleAiStudioStream,
 
-  [DustMistralCodestralEuropeMistralStream.id]:
-    DustMistralCodestralEuropeMistralStream,
-  [DustMistralMistralLargeEuropeMistralStream.id]:
-    DustMistralMistralLargeEuropeMistralStream,
-  [DustMistralMistralLargeGlobalLiteLLMStream.id]:
-    DustMistralMistralLargeGlobalLiteLLMStream,
-  [DustMistralMistralMedium35EuropeMistralStream.id]:
-    DustMistralMistralMedium35EuropeMistralStream,
-  [DustMistralMistralSmallEuropeMistralStream.id]:
-    DustMistralMistralSmallEuropeMistralStream,
+  [UdayMistralCodestralEuropeMistralStream.id]:
+    UdayMistralCodestralEuropeMistralStream,
+  [UdayMistralMistralLargeEuropeMistralStream.id]:
+    UdayMistralMistralLargeEuropeMistralStream,
+  [UdayMistralMistralLargeGlobalLiteLLMStream.id]:
+    UdayMistralMistralLargeGlobalLiteLLMStream,
+  [UdayMistralMistralMedium35EuropeMistralStream.id]:
+    UdayMistralMistralMedium35EuropeMistralStream,
+  [UdayMistralMistralSmallEuropeMistralStream.id]:
+    UdayMistralMistralSmallEuropeMistralStream,
 
-  [DustNoopNoopGlobalNoopStream.id]: DustNoopNoopGlobalNoopStream,
+  [UdayNoopNoopGlobalNoopStream.id]: UdayNoopNoopGlobalNoopStream,
 
-  [DustOpenAIGptFiveDotFiveEuropeOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotFiveEuropeOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotFourMiniEuropeOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotFourMiniEuropeOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotFourNanoEuropeOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotFourNanoEuropeOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotFourEuropeOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotFourEuropeOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotOneEuropeOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotOneEuropeOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotSixLunaEuropeOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotSixLunaEuropeOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotSixSolEuropeOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotSixSolEuropeOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotSixTerraEuropeOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotSixTerraEuropeOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotTwoEuropeOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotTwoEuropeOpenAIResponsesStream,
-  [DustOpenAIGptFiveMiniEuropeOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveMiniEuropeOpenAIResponsesStream,
-  [DustOpenAIGptFiveNanoEuropeOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveNanoEuropeOpenAIResponsesStream,
-  [DustOpenAIGptFiveEuropeOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveEuropeOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotFiveGlobalOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotFiveGlobalOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotFourMiniGlobalOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotFourMiniGlobalOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotFourNanoGlobalOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotFourNanoGlobalOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotFourGlobalOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotFourGlobalOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotOneGlobalOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotOneGlobalOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotSixLunaGlobalOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotSixLunaGlobalOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotSixSolGlobalOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotSixSolGlobalOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotSixTerraGlobalOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotSixTerraGlobalOpenAIResponsesStream,
-  [DustOpenAIGptFiveDotTwoGlobalOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveDotTwoGlobalOpenAIResponsesStream,
-  [DustOpenAIGptFiveMiniGlobalOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveMiniGlobalOpenAIResponsesStream,
-  [DustOpenAIGptFiveNanoGlobalOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveNanoGlobalOpenAIResponsesStream,
-  [DustOpenAIGptFiveGlobalOpenAIResponsesStream.id]:
-    DustOpenAIGptFiveGlobalOpenAIResponsesStream,
-  [DustXaiGrokFourDotFiveGlobalXaiStream.id]:
-    DustXaiGrokFourDotFiveGlobalXaiStream,
-  [DustBedrockNovaProGlobalLiteLLMStream.id]:
-    DustBedrockNovaProGlobalLiteLLMStream,
-  [DustBedrockNovaLiteGlobalLiteLLMStream.id]:
-    DustBedrockNovaLiteGlobalLiteLLMStream,
-  [DustBedrockNovaMicroGlobalLiteLLMStream.id]:
-    DustBedrockNovaMicroGlobalLiteLLMStream,
-  [DustBedrockNova2LiteGlobalLiteLLMStream.id]:
-    DustBedrockNova2LiteGlobalLiteLLMStream,
-  [DustBedrockGemma34bGlobalLiteLLMStream.id]:
-    DustBedrockGemma34bGlobalLiteLLMStream,
-  [DustBedrockGemma312bGlobalLiteLLMStream.id]:
-    DustBedrockGemma312bGlobalLiteLLMStream,
-  [DustBedrockGemma327bGlobalLiteLLMStream.id]:
-    DustBedrockGemma327bGlobalLiteLLMStream,
-  [DustBedrockMinimaxM2GlobalLiteLLMStream.id]:
-    DustBedrockMinimaxM2GlobalLiteLLMStream,
-  [DustBedrockMinimaxM2p1GlobalLiteLLMStream.id]:
-    DustBedrockMinimaxM2p1GlobalLiteLLMStream,
-  [DustBedrockMinimaxM2p5GlobalLiteLLMStream.id]:
-    DustBedrockMinimaxM2p5GlobalLiteLLMStream,
-  [DustBedrockDevstral2123bGlobalLiteLLMStream.id]:
-    DustBedrockDevstral2123bGlobalLiteLLMStream,
-  [DustBedrockMagistralSmall2509GlobalLiteLLMStream.id]:
-    DustBedrockMagistralSmall2509GlobalLiteLLMStream,
-  [DustBedrockMinistral33bGlobalLiteLLMStream.id]:
-    DustBedrockMinistral33bGlobalLiteLLMStream,
-  [DustBedrockMinistral38bGlobalLiteLLMStream.id]:
-    DustBedrockMinistral38bGlobalLiteLLMStream,
-  [DustBedrockMinistral314bGlobalLiteLLMStream.id]:
-    DustBedrockMinistral314bGlobalLiteLLMStream,
-  [DustBedrockMistral7bInstructGlobalLiteLLMStream.id]:
-    DustBedrockMistral7bInstructGlobalLiteLLMStream,
-  [DustBedrockMistralLarge2402GlobalLiteLLMStream.id]:
-    DustBedrockMistralLarge2402GlobalLiteLLMStream,
-  [DustBedrockMixtral8x7bGlobalLiteLLMStream.id]:
-    DustBedrockMixtral8x7bGlobalLiteLLMStream,
-  [DustBedrockKimiK2ThinkingGlobalLiteLLMStream.id]:
-    DustBedrockKimiK2ThinkingGlobalLiteLLMStream,
-  [DustBedrockKimiK2p5GlobalLiteLLMStream.id]:
-    DustBedrockKimiK2p5GlobalLiteLLMStream,
-  [DustBedrockNemotronNano12bV2GlobalLiteLLMStream.id]:
-    DustBedrockNemotronNano12bV2GlobalLiteLLMStream,
-  [DustBedrockNemotronNano330bGlobalLiteLLMStream.id]:
-    DustBedrockNemotronNano330bGlobalLiteLLMStream,
-  [DustBedrockNemotronNano9bV2GlobalLiteLLMStream.id]:
-    DustBedrockNemotronNano9bV2GlobalLiteLLMStream,
-  [DustBedrockNemotronSuper3120bGlobalLiteLLMStream.id]:
-    DustBedrockNemotronSuper3120bGlobalLiteLLMStream,
-  [DustBedrockGptOss120bGlobalLiteLLMStream.id]:
-    DustBedrockGptOss120bGlobalLiteLLMStream,
-  [DustBedrockGptOss20bGlobalLiteLLMStream.id]:
-    DustBedrockGptOss20bGlobalLiteLLMStream,
-  [DustBedrockQwen3235bA22bGlobalLiteLLMStream.id]:
-    DustBedrockQwen3235bA22bGlobalLiteLLMStream,
-  [DustBedrockQwen332bGlobalLiteLLMStream.id]:
-    DustBedrockQwen332bGlobalLiteLLMStream,
-  [DustBedrockQwen3Coder30bGlobalLiteLLMStream.id]:
-    DustBedrockQwen3Coder30bGlobalLiteLLMStream,
-  [DustBedrockQwen3Coder480bGlobalLiteLLMStream.id]:
-    DustBedrockQwen3Coder480bGlobalLiteLLMStream,
-  [DustBedrockQwen3CoderNextGlobalLiteLLMStream.id]:
-    DustBedrockQwen3CoderNextGlobalLiteLLMStream,
-  [DustBedrockQwen3Next80bGlobalLiteLLMStream.id]:
-    DustBedrockQwen3Next80bGlobalLiteLLMStream,
-  [DustBedrockQwen3Vl235bGlobalLiteLLMStream.id]:
-    DustBedrockQwen3Vl235bGlobalLiteLLMStream,
-  [DustBedrockGlm47GlobalLiteLLMStream.id]: DustBedrockGlm47GlobalLiteLLMStream,
-  [DustBedrockGlm47FlashGlobalLiteLLMStream.id]:
-    DustBedrockGlm47FlashGlobalLiteLLMStream,
-  [DustBedrockGlm5GlobalLiteLLMStream.id]: DustBedrockGlm5GlobalLiteLLMStream,
-  [DustAnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream.id]:
-    DustAnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream,
-} as const satisfies Record<StreamEndpointId, DustStreamEndpointConstructor>;
+  [UdayOpenAIGptFiveDotFiveEuropeOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotFiveEuropeOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotFourMiniEuropeOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotFourMiniEuropeOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotFourNanoEuropeOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotFourNanoEuropeOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotFourEuropeOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotFourEuropeOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotOneEuropeOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotOneEuropeOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotSixLunaEuropeOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotSixLunaEuropeOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotSixSolEuropeOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotSixSolEuropeOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotSixTerraEuropeOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotSixTerraEuropeOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotTwoEuropeOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotTwoEuropeOpenAIResponsesStream,
+  [UdayOpenAIGptFiveMiniEuropeOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveMiniEuropeOpenAIResponsesStream,
+  [UdayOpenAIGptFiveNanoEuropeOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveNanoEuropeOpenAIResponsesStream,
+  [UdayOpenAIGptFiveEuropeOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveEuropeOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotFiveGlobalOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotFiveGlobalOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotFourMiniGlobalOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotFourMiniGlobalOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotFourNanoGlobalOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotFourNanoGlobalOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotFourGlobalOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotFourGlobalOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotOneGlobalOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotOneGlobalOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotSixLunaGlobalOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotSixLunaGlobalOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotSixSolGlobalOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotSixSolGlobalOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotSixTerraGlobalOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotSixTerraGlobalOpenAIResponsesStream,
+  [UdayOpenAIGptFiveDotTwoGlobalOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveDotTwoGlobalOpenAIResponsesStream,
+  [UdayOpenAIGptFiveMiniGlobalOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveMiniGlobalOpenAIResponsesStream,
+  [UdayOpenAIGptFiveNanoGlobalOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveNanoGlobalOpenAIResponsesStream,
+  [UdayOpenAIGptFiveGlobalOpenAIResponsesStream.id]:
+    UdayOpenAIGptFiveGlobalOpenAIResponsesStream,
+  [UdayXaiGrokFourDotFiveGlobalXaiStream.id]:
+    UdayXaiGrokFourDotFiveGlobalXaiStream,
+  [UdayBedrockNovaProGlobalLiteLLMStream.id]:
+    UdayBedrockNovaProGlobalLiteLLMStream,
+  [UdayBedrockNovaLiteGlobalLiteLLMStream.id]:
+    UdayBedrockNovaLiteGlobalLiteLLMStream,
+  [UdayBedrockNovaMicroGlobalLiteLLMStream.id]:
+    UdayBedrockNovaMicroGlobalLiteLLMStream,
+  [UdayBedrockNova2LiteGlobalLiteLLMStream.id]:
+    UdayBedrockNova2LiteGlobalLiteLLMStream,
+  [UdayBedrockGemma34bGlobalLiteLLMStream.id]:
+    UdayBedrockGemma34bGlobalLiteLLMStream,
+  [UdayBedrockGemma312bGlobalLiteLLMStream.id]:
+    UdayBedrockGemma312bGlobalLiteLLMStream,
+  [UdayBedrockGemma327bGlobalLiteLLMStream.id]:
+    UdayBedrockGemma327bGlobalLiteLLMStream,
+  [UdayBedrockMinimaxM2GlobalLiteLLMStream.id]:
+    UdayBedrockMinimaxM2GlobalLiteLLMStream,
+  [UdayBedrockMinimaxM2p1GlobalLiteLLMStream.id]:
+    UdayBedrockMinimaxM2p1GlobalLiteLLMStream,
+  [UdayBedrockMinimaxM2p5GlobalLiteLLMStream.id]:
+    UdayBedrockMinimaxM2p5GlobalLiteLLMStream,
+  [UdayBedrockDevstral2123bGlobalLiteLLMStream.id]:
+    UdayBedrockDevstral2123bGlobalLiteLLMStream,
+  [UdayBedrockMagistralSmall2509GlobalLiteLLMStream.id]:
+    UdayBedrockMagistralSmall2509GlobalLiteLLMStream,
+  [UdayBedrockMinistral33bGlobalLiteLLMStream.id]:
+    UdayBedrockMinistral33bGlobalLiteLLMStream,
+  [UdayBedrockMinistral38bGlobalLiteLLMStream.id]:
+    UdayBedrockMinistral38bGlobalLiteLLMStream,
+  [UdayBedrockMinistral314bGlobalLiteLLMStream.id]:
+    UdayBedrockMinistral314bGlobalLiteLLMStream,
+  [UdayBedrockMistral7bInstructGlobalLiteLLMStream.id]:
+    UdayBedrockMistral7bInstructGlobalLiteLLMStream,
+  [UdayBedrockMistralLarge2402GlobalLiteLLMStream.id]:
+    UdayBedrockMistralLarge2402GlobalLiteLLMStream,
+  [UdayBedrockMixtral8x7bGlobalLiteLLMStream.id]:
+    UdayBedrockMixtral8x7bGlobalLiteLLMStream,
+  [UdayBedrockKimiK2ThinkingGlobalLiteLLMStream.id]:
+    UdayBedrockKimiK2ThinkingGlobalLiteLLMStream,
+  [UdayBedrockKimiK2p5GlobalLiteLLMStream.id]:
+    UdayBedrockKimiK2p5GlobalLiteLLMStream,
+  [UdayBedrockNemotronNano12bV2GlobalLiteLLMStream.id]:
+    UdayBedrockNemotronNano12bV2GlobalLiteLLMStream,
+  [UdayBedrockNemotronNano330bGlobalLiteLLMStream.id]:
+    UdayBedrockNemotronNano330bGlobalLiteLLMStream,
+  [UdayBedrockNemotronNano9bV2GlobalLiteLLMStream.id]:
+    UdayBedrockNemotronNano9bV2GlobalLiteLLMStream,
+  [UdayBedrockNemotronSuper3120bGlobalLiteLLMStream.id]:
+    UdayBedrockNemotronSuper3120bGlobalLiteLLMStream,
+  [UdayBedrockGptOss120bGlobalLiteLLMStream.id]:
+    UdayBedrockGptOss120bGlobalLiteLLMStream,
+  [UdayBedrockGptOss20bGlobalLiteLLMStream.id]:
+    UdayBedrockGptOss20bGlobalLiteLLMStream,
+  [UdayBedrockQwen3235bA22bGlobalLiteLLMStream.id]:
+    UdayBedrockQwen3235bA22bGlobalLiteLLMStream,
+  [UdayBedrockQwen332bGlobalLiteLLMStream.id]:
+    UdayBedrockQwen332bGlobalLiteLLMStream,
+  [UdayBedrockQwen3Coder30bGlobalLiteLLMStream.id]:
+    UdayBedrockQwen3Coder30bGlobalLiteLLMStream,
+  [UdayBedrockQwen3Coder480bGlobalLiteLLMStream.id]:
+    UdayBedrockQwen3Coder480bGlobalLiteLLMStream,
+  [UdayBedrockQwen3CoderNextGlobalLiteLLMStream.id]:
+    UdayBedrockQwen3CoderNextGlobalLiteLLMStream,
+  [UdayBedrockQwen3Next80bGlobalLiteLLMStream.id]:
+    UdayBedrockQwen3Next80bGlobalLiteLLMStream,
+  [UdayBedrockQwen3Vl235bGlobalLiteLLMStream.id]:
+    UdayBedrockQwen3Vl235bGlobalLiteLLMStream,
+  [UdayBedrockGlm47GlobalLiteLLMStream.id]: UdayBedrockGlm47GlobalLiteLLMStream,
+  [UdayBedrockGlm47FlashGlobalLiteLLMStream.id]:
+    UdayBedrockGlm47FlashGlobalLiteLLMStream,
+  [UdayBedrockGlm5GlobalLiteLLMStream.id]: UdayBedrockGlm5GlobalLiteLLMStream,
+  [UdayAnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream.id]:
+    UdayAnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream,
+} as const satisfies Record<StreamEndpointId, UdayStreamEndpointConstructor>;
 
 export function getStreamEndpoints(
   workspaceConfiguration: WorkspaceConfig,
   inputCondition: Where<EndpointConfig>
 ) {
-  return Object.values(DUST_STREAM_ENDPOINTS).filter((constructor) =>
+  return Object.values(UDAY_STREAM_ENDPOINTS).filter((constructor) =>
     isEndpointAvailable(constructor, workspaceConfiguration, inputCondition)
   );
 }

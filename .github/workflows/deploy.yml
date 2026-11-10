@@ -233,9 +233,9 @@ jobs:
           client-id: ${{ secrets.INFRA_DISPATCH_APP_ID }}
           private-key: ${{ secrets.INFRA_DISPATCH_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: dust-infra
+          repositories: uday-infra
 
-      - name: Trigger dust-infra workflow
+      - name: Trigger uday-infra workflow
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           OWNER: ${{ github.repository_owner }}
@@ -267,7 +267,7 @@ jobs:
               playwright_sha: process.env.PLAYWRIGHT_SHA,
             };
 
-            // When deploying front (production) with SPA enabled, tell dust-infra to dispatch back
+            // When deploying front (production) with SPA enabled, tell uday-infra to dispatch back
             // after a successful rollout so the SPA is deployed to production only once the API
             // is live.
             if (isFront && (deploySpaApp || deploySpaAppPoke)) {
@@ -276,7 +276,7 @@ jobs:
 
               payload.on_success_dispatch = JSON.stringify({
                 owner: process.env.OWNER,
-                repo: 'dust',
+                repo: 'uday',
                 event_type: 'deploy-spa-production',
                 payload: {
                   app,
@@ -292,7 +292,7 @@ jobs:
 
             await github.rest.repos.createDispatchEvent({
               owner: process.env.OWNER,
-              repo: 'dust-infra',
+              repo: 'uday-infra',
               event_type: 'trigger-component-deploy',
               client_payload: payload,
             });

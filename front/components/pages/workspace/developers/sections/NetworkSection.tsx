@@ -22,7 +22,7 @@ import {
   Page,
   SliderToggle,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 export function NetworkSection() {

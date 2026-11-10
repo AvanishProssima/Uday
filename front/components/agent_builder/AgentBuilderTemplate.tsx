@@ -17,7 +17,7 @@ import {
   Markdown,
   Page,
   Separator,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React, { useContext } from "react";
 import { useFormContext } from "react-hook-form";

@@ -104,22 +104,22 @@ run_in_region() {
   echo "   Pod: ${pod_name}"
 
   local pod_branch
-  pod_branch=$(KUBECONFIG="$tmpkubeconfig" kubectl exec "${pod_name}" -- git -C /dust branch --show-current) || {
-    echo "❌ Failed to check /dust branch in ${region}." >&2
+  pod_branch=$(KUBECONFIG="$tmpkubeconfig" kubectl exec "${pod_name}" -- git -C /uday branch --show-current) || {
+    echo "❌ Failed to check /uday branch in ${region}." >&2
     return 1
   }
   if [[ -n "$pod_branch" && "$pod_branch" != "main" ]]; then
-    echo "❌ /dust is on branch '${pod_branch}', expected 'main' or detached HEAD. Aborting." >&2
+    echo "❌ /uday is on branch '${pod_branch}', expected 'main' or detached HEAD. Aborting." >&2
     return 1
   fi
 
-  echo "   → npm run ${NPM_SCRIPT} in /dust/${COMPONENT}"
+  echo "   → npm run ${NPM_SCRIPT} in /uday/${COMPONENT}"
 
   if ! KUBECONFIG="$tmpkubeconfig" kubectl exec "${pod_name}" -- bash -c "
     set -euo pipefail
-    git -C /dust fetch origin main --quiet
-    git -C /dust checkout origin/main --quiet
-    cd /dust/${COMPONENT}
+    git -C /uday fetch origin main --quiet
+    git -C /uday checkout origin/main --quiet
+    cd /uday/${COMPONENT}
     npm --no-update-notifier run ${NPM_SCRIPT}
   "; then
     echo "❌ Migration command failed in ${region}." >&2

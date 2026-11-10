@@ -6,7 +6,7 @@ import {
   AgentUserRelationModel,
 } from "@app/lib/models/agent/agent";
 import { UserMessageModel } from "@app/lib/models/agent/conversation";
-import { DustAppSecretModel } from "@app/lib/models/dust_app_secret";
+import { UdayAppSecretModel } from "@app/lib/models/uday_app_secret";
 import { ConversationResource } from "@app/lib/resources/conversation_resource";
 import { GroupResource } from "@app/lib/resources/group_resource";
 import { MembershipResource } from "@app/lib/resources/membership_resource";
@@ -324,7 +324,7 @@ export async function mergeUserIdentities({
   await ContentFragmentModel.update(userIdValues, userIdOptions);
   // Migrate authorship of files from the secondary user to the primary user.
   await FileModel.update(userIdValues, userIdOptions);
-  await DustAppSecretModel.update(userIdValues, userIdOptions);
+  await UdayAppSecretModel.update(userIdValues, userIdOptions);
   // Migrate authorship of agent memories from the secondary user to the primary user.
   await AgentMemoryModel.update(userIdValues, userIdOptions);
 

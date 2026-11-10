@@ -2,7 +2,6 @@ import { useRunBlock } from "@app/lib/swr/apps";
 import type { AppType, SpecificationBlockType } from "@app/types/app";
 import type { TraceType } from "@app/types/run";
 import type { WorkspaceType } from "@app/types/user";
-import { Button, Clipboard, Hoverable } from "@dust-tt/sparkle";
 import {
   CheckCircleIcon,
   ChevronDownIcon,
@@ -10,6 +9,7 @@ import {
   ExclamationCircleIcon,
   InformationCircleIcon,
 } from "@heroicons/react/20/solid";
+import { Button, Clipboard, Hoverable } from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 
 const ENABLE_TOP_LEVEL_AUTO_EXPAND = false;

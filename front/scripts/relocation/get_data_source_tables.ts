@@ -11,12 +11,12 @@ makeScript(
     },
     dataSourceId: {
       type: "string",
-      description: "The data source ID (dustAPIDataSourceId)",
+      description: "The data source ID (udayAPIDataSourceId)",
       required: true,
     },
     projectId: {
       type: "string",
-      description: "The project ID (dustAPIProjectId)",
+      description: "The project ID (udayAPIProjectId)",
       required: true,
     },
     workspaceId: {
@@ -62,8 +62,8 @@ makeScript(
     const result = await getDataSourceTables({
       dataSourceCoreIds: {
         id,
-        dustAPIDataSourceId: dataSourceId,
-        dustAPIProjectId: projectId,
+        udayAPIDataSourceId: dataSourceId,
+        udayAPIProjectId: projectId,
       },
       pageCursor,
       sourceRegion,

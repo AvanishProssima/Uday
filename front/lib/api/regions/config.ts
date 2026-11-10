@@ -18,19 +18,19 @@ export const config = {
   getRegionUrl(region: RegionType): string {
     if (
       isDevelopment() &&
-      !EnvironmentConfig.getOptionalEnvVariable("DUST_EU_URL")
+      !EnvironmentConfig.getOptionalEnvVariable("UDAY_EU_URL")
     ) {
       return "http://localhost:3000";
     }
 
-    // D6: this 2-way ternary buckets ap-southeast-2 into the DUST_US_URL
+    // D6: this 2-way ternary buckets ap-southeast-2 into the UDAY_US_URL
     // branch (the legacy-stamp sibling of us-central1). Unreachable on the
     // AWS deployment — the isSameLogicalRegion guard keeps both stamps local
-    // and DUST_US_URL is unset — but a future second region needs its own
+    // and UDAY_US_URL is unset — but a future second region needs its own
     // URL source here before anything may redirect to it.
     return region === "europe-west1"
-      ? EnvironmentConfig.getEnvVariable("DUST_EU_URL")
-      : EnvironmentConfig.getEnvVariable("DUST_US_URL");
+      ? EnvironmentConfig.getEnvVariable("UDAY_EU_URL")
+      : EnvironmentConfig.getEnvVariable("UDAY_US_URL");
   },
   // The AWS single-region deployment is by definition the main region (the
   // canonical-data region the GCP dual-region machinery syncs from). The
@@ -40,7 +40,7 @@ export const config = {
     return this.getCurrentRegion() === "ap-southeast-2";
   },
   // No second region exists on the AWS single-region deployment and the
-  // cross-region URL getters it feeds (DUST_EU_URL / DUST_US_URL) are unset
+  // cross-region URL getters it feeds (UDAY_EU_URL / UDAY_US_URL) are unset
   // there — only the GCP dual-region deployment (or dev with the URLs set)
   // can complete a call. ONE live AWS caller exists and throws: the
   // front-api email webhook's relay-failure log context
@@ -60,12 +60,12 @@ export const config = {
   // The templates-sync-from-main-region mechanism is meaningful only in the
   // EU (non-main GCP) deployment. ap-southeast-2 returns false — byte-
   // identical to the us-central1 behavior this replaces — so the AWS flip
-  // cannot accidentally enable sync against an unset DUST_US_URL.
-  getDustRegionSyncEnabled(): boolean {
+  // cannot accidentally enable sync against an unset UDAY_US_URL.
+  getUdayRegionSyncEnabled(): boolean {
     return this.getCurrentRegion() === "europe-west1" || isDevelopment();
   },
-  getDustRegionSyncMasterUrl: (): string => {
-    return EnvironmentConfig.getEnvVariable("DUST_US_URL");
+  getUdayRegionSyncMasterUrl: (): string => {
+    return EnvironmentConfig.getEnvVariable("UDAY_US_URL");
   },
 };
 

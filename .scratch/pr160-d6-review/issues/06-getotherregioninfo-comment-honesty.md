@@ -8,7 +8,7 @@ AWS caller — the front-api email webhook's relay-to-other-region path
 (`front-api/routes/email/webhook.ts:197`): on an unknown-sender lookup
 error where `shouldRelayToOtherRegion` fires and the relay itself fails,
 the failure-log context evaluates `regionsConfig.getOtherRegionInfo().name`
-at argument-construction time. On AWS that throws (unset `DUST_EU_URL`) —
+at argument-construction time. On AWS that throws (unset `UDAY_EU_URL`) —
 **identically to the pre-D6 `us-central1` behavior** (both take the same
 `"europe-west1"` "other" branch), so behavior is unchanged and pre-existing,
 but the comment's reachability claim is false as written.

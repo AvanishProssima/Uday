@@ -7,15 +7,15 @@ import { A } from "@marketing/components/home/ContentComponents";
 import { FooterNavigation } from "@marketing/components/home/menu/FooterNavigation";
 import { MainNavigation } from "@marketing/components/home/menu/MainNavigation";
 import { MobileNavigation } from "@marketing/components/home/menu/MobileNavigation";
-import { OpenDustButton } from "@marketing/components/home/OpenDustButton";
+import { OpenUdayButton } from "@marketing/components/home/OpenUdayButton";
 import { PromoBanner } from "@marketing/components/home/PromoBanner";
 import { PublicWebsiteLogo } from "@marketing/components/home/PublicWebsiteLogo";
 import ScrollingHeader from "@marketing/components/home/ScrollingHeader";
 import UTMButton from "@marketing/components/UTMButton";
 import { useStripUtmParams } from "@marketing/hooks/useStripUtmParams";
 import {
-  DUST_COOKIES_ACCEPTED,
-  DUST_HAS_SESSION,
+  UDAY_COOKIES_ACCEPTED,
+  UDAY_HAS_SESSION,
   hasCookiesAccepted,
   hasSessionIndicator,
   shouldCheckGeolocation,
@@ -26,7 +26,7 @@ import { TRACKING_AREAS, withTracking } from "@marketing/lib/tracking";
 import { classNames, getFaviconPath } from "@marketing/lib/utils";
 import { getOrCreateAnonymousId } from "@marketing/lib/utils/anonymous_id";
 import { appendUTMParams } from "@marketing/lib/utils/utm";
-import { LegacyButton as Button, cn } from "@dust-tt/sparkle";
+import { LegacyButton as Button, cn } from "@uday-tt/sparkle";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import Script from "next/script";
@@ -73,13 +73,13 @@ export default function LandingLayout({
   useStripUtmParams();
 
   const [cookies, setCookie] = useCookies(
-    [DUST_COOKIES_ACCEPTED, DUST_HAS_SESSION],
+    [UDAY_COOKIES_ACCEPTED, UDAY_HAS_SESSION],
     {
       doNotParse: true,
     }
   );
   const [showCookieBanner, setShowCookieBanner] = useState<boolean>(false);
-  const cookieValue = cookies[DUST_COOKIES_ACCEPTED];
+  const cookieValue = cookies[UDAY_COOKIES_ACCEPTED];
   const [hasAcceptedCookies, setHasAcceptedCookies] = useState<boolean>(
     hasCookiesAccepted(cookieValue, null)
   );
@@ -87,11 +87,11 @@ export default function LandingLayout({
   // Check session cookie only on client to avoid hydration mismatch.
   const [hasSession, setHasSession] = useState(false);
   useEffect(() => {
-    setHasSession(hasSessionIndicator(cookies[DUST_HAS_SESSION]));
+    setHasSession(hasSessionIndicator(cookies[UDAY_HAS_SESSION]));
   }, [cookies]);
 
   // Verify actual auth state when session cookie is present. SWR deduplicates
-  // this call with the one in OpenDustButton, so there's no extra request.
+  // this call with the one in OpenUdayButton, so there's no extra request.
   const { isAuthenticated, isLoading: isAuthLoading } = useLandingAuthContext({
     hasSessionCookie: hasSession,
   });
@@ -110,7 +110,7 @@ export default function LandingLayout({
         setHasAcceptedCookies(true);
       }
       setShowCookieBanner(false);
-      setCookie(DUST_COOKIES_ACCEPTED, type, {
+      setCookie(UDAY_COOKIES_ACCEPTED, type, {
         path: "/",
         maxAge: 183 * 24 * 60 * 60, // 6 months
         sameSite: "lax",
@@ -170,7 +170,7 @@ export default function LandingLayout({
               <MainNavigation />
               <div className="flex flex-grow items-center justify-end gap-1 xs:gap-4">
                 {hasSession && (isAuthLoading || isAuthenticated) ? (
-                  <OpenDustButton
+                  <OpenUdayButton
                     variant="highlight"
                     size="sm"
                     trackingArea={TRACKING_AREAS.NAVIGATION}
@@ -351,7 +351,7 @@ const Header = () => {
         type="font/woff2"
         crossOrigin="anonymous"
       />
-      <meta name="apple-mobile-web-app-title" content="Dust" />
+      <meta name="apple-mobile-web-app-title" content="Uday" />
       <link rel="apple-touch-icon" href="/static/AppIcon.png" />
       <link
         rel="apple-touch-icon"

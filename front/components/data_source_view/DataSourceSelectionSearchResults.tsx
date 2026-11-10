@@ -34,7 +34,7 @@ import {
   Separator,
   Spinner,
   useSheetViewport,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 

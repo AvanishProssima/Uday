@@ -19,7 +19,7 @@ describe("ContentNodeTree", () => {
       expandable: false,
       internalId: "selectable",
       lastUpdatedAt: null,
-      mimeType: "application/vnd.dust.folder",
+      mimeType: "application/vnd.uday.folder",
       parentInternalId: null,
       permission: "none",
       providerVisibility: null,

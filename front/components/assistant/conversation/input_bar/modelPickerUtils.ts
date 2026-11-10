@@ -40,7 +40,7 @@ export const MODEL_TIER_LOCKED_TOOLTIP =
 // The three primary picks of the model picker. Each tier is backed by a
 // meta-model that is resolved to a concrete model at message-send time:
 //   - Fast     -> auto_fast (curated pool of small, cheap models)
-//   - Standard -> auto       (Dust picks any available model — the old "Auto")
+//   - Standard -> auto       (Uday picks any available model — the old "Auto")
 //   - Complex  -> auto_complex  (curated pool of powerful models)
 export type ModelTierId = "fast" | "standard" | "complex";
 

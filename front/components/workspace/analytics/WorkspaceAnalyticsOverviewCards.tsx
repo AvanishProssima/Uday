@@ -1,6 +1,6 @@
 import type { ObservabilityTimeRangeType } from "@app/components/agent_builder/observability/constants";
 import { useWorkspaceAnalyticsOverview } from "@app/lib/swr/workspaces";
-import { Spinner, ValueCard } from "@dust-tt/sparkle";
+import { Spinner, ValueCard } from "@uday-tt/sparkle";
 
 interface WorkspaceAnalyticsOverviewCardsProps {
   workspaceId: string;

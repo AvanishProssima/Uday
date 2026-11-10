@@ -349,7 +349,7 @@ export const CodeBlockWithExtendedSupport = memo(
       (language === "csv" || language === "json")
         ? async () => ({
             content: validChildrenContent,
-            filename: `dust_output_${Date.now()}`,
+            filename: `uday_output_${Date.now()}`,
             type: language === "csv" ? "text/csv" : "application/json",
           })
         : undefined;

@@ -1,5 +1,6 @@
 import { PREFERRED_LARGE_MODEL_CONFIGS } from "@app/lib/api/assistant/model_preferences";
 import { isProviderWhitelisted } from "@app/lib/api/assistant/provider_whitelist";
+import { getUdayManagedProviderIds } from "@app/lib/api/provider_credentials";
 import { config as regionConfig } from "@app/lib/api/regions/config";
 import { isModelEnabled } from "@app/lib/assistant";
 import type { Authenticator } from "@app/lib/auth";
@@ -16,6 +17,7 @@ import { isModelId } from "@app/types/assistant/models/models";
 import { GPT_5_MINI_MODEL_CONFIG } from "@app/types/assistant/models/openai";
 import {
   BYOK_MODEL_PROVIDER_IDS,
+  isByokProviderId,
   isModelProviderId,
   MODEL_PROVIDER_IDS,
 } from "@app/types/assistant/models/providers";
@@ -45,7 +47,7 @@ export function getWhitelistedProviders(
     return whiteListedProviders;
   }
 
-  // For BYOK_TRANSITIONING workspaces, we fall back on Dust-managed keys for BYOK providers when
+  // For BYOK_TRANSITIONING workspaces, we fall back on Uday-managed keys for BYOK providers when
   // the customer hasn't configured their own. Whitelist all BYOK providers so they remain available
   // even if not yet configured.
   if (isByokTransitioningPlan(plan)) {
@@ -59,14 +61,30 @@ export function getWhitelistedProviders(
 
   const providersHealth = auth.providersHealth();
 
+  // Overlay semantics: only healthy stored keys count as configured — an
+  // invalid key cannot serve, so it must not surface the provider (the
+  // platform floor may still do so when the deployment stages a key).
   const configuredProviders = new Set(
-    Object.keys(providersHealth ?? {}) as ModelProviderIdType[]
+    MODEL_PROVIDER_IDS.filter(
+      (providerId) =>
+        isByokProviderId(providerId) && providersHealth?.[providerId] === true
+    )
   );
 
   // noop never needs credentials.
   configuredProviders.add("noop");
 
-  return whiteListedProviders.intersection(configuredProviders);
+  // Overlay semantics (Uday BYOK): platform-managed providers stay available
+  // alongside customer-configured ones — enabling BYOK takes nothing away.
+  // A platform provider counts as managed only when its serving key is
+  // actually staged in this deployment's env (e.g. bedrock rides the LiteLLM
+  // proxy master key).
+  const udayConfiguredProviders = getUdayManagedProviderIds();
+  udayConfiguredProviders.add("noop");
+
+  return whiteListedProviders.intersection(
+    configuredProviders.union(udayConfiguredProviders)
+  );
 }
 
 export { isProviderWhitelisted } from "@app/lib/api/assistant/provider_whitelist";

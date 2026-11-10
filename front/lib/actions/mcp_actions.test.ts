@@ -48,8 +48,8 @@ import type {
 } from "@app/types/assistant/conversation";
 import { Ok } from "@app/types/shared/result";
 import type { WorkspaceType } from "@app/types/user";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import { assert, describe, expect, it, vi } from "vitest";
 
 // Mock Temporal activity context and heartbeat
@@ -226,10 +226,10 @@ async function setupTest(
     jsonSchema: null,
     additionalConfiguration: {},
     mcpServerViewId: "mcpServerId",
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     internalMCPServerId: internalMCPServer.id,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
   };
 
   return {
@@ -675,10 +675,10 @@ describe("tryCallMCPTool", () => {
       jsonSchema: null,
       additionalConfiguration: {},
       mcpServerViewId: mcpServerView.sId,
-      dustAppConfiguration: null,
+      udayAppConfiguration: null,
       internalMCPServerId: internalMCPServer.id,
       secretName: null,
-      dustProject: null,
+      udayProject: null,
       originalName: "semantic_search",
       mcpServerName: "search",
       availability: "auto",
@@ -1020,10 +1020,10 @@ describe("makeServerSideMCPToolConfigurations eager flag", () => {
     jsonSchema: null,
     additionalConfiguration: {},
     mcpServerViewId: "mcpServerId",
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     internalMCPServerId: "internalMCPServerId",
     secretName: null,
-    dustProject: null,
+    udayProject: null,
   };
 
   function makeTool(

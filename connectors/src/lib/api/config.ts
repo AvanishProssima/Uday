@@ -7,13 +7,13 @@ export const apiConfig = {
       apiKey: EnvironmentConfig.getOptionalEnvVariable("OAUTH_API_KEY") ?? null,
     };
   },
-  getDustFrontAPIUrl: (): string => {
-    return EnvironmentConfig.getEnvVariable("DUST_FRONT_API");
+  getUdayFrontAPIUrl: (): string => {
+    return EnvironmentConfig.getEnvVariable("UDAY_FRONT_API");
   },
-  getDustAppUrl: (): string => {
+  getUdayAppUrl: (): string => {
     return (
-      EnvironmentConfig.getOptionalEnvVariable("DUST_APP_URL") ??
-      EnvironmentConfig.getEnvVariable("DUST_CLIENT_FACING_URL")
+      EnvironmentConfig.getOptionalEnvVariable("UDAY_APP_URL") ??
+      EnvironmentConfig.getEnvVariable("UDAY_CLIENT_FACING_URL")
     );
   },
   getTextExtractionUrl: (): string => {
@@ -34,8 +34,8 @@ export const apiConfig = {
       "UNTRUSTED_EGRESS_PROXY_PORT"
     );
   },
-  getDustConnectorsWebhooksSecret: (): string => {
-    return EnvironmentConfig.getEnvVariable("DUST_CONNECTORS_WEBHOOKS_SECRET");
+  getUdayConnectorsWebhooksSecret: (): string => {
+    return EnvironmentConfig.getEnvVariable("UDAY_CONNECTORS_WEBHOOKS_SECRET");
   },
   getConnectorsPublicURL: (): string => {
     return EnvironmentConfig.getEnvVariable("CONNECTORS_PUBLIC_URL");

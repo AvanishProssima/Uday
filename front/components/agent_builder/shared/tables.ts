@@ -30,7 +30,7 @@ export function getTableIdForContentNode(
     case "salesforce":
     case "snowflake":
     case "google_drive":
-    case "dust_project":
+    case "uday_project":
       return contentNode.internalId;
 
     case "confluence":

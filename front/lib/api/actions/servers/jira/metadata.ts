@@ -451,7 +451,7 @@ export const JIRA_SERVER = {
       supported_use_cases: ["platform_actions", "personal_actions"] as const,
     },
     icon: "JiraLogo",
-    documentationUrl: "https://docs.dust.tt/docs/jira",
+    documentationUrl: "https://uday.prossimatech.com/docs/jira",
   },
   tools: JIRA_TOOLS_METADATA,
 } as const satisfies ServerMetadata;

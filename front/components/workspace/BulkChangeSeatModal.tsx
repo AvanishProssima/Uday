@@ -32,7 +32,7 @@ import {
   DialogHeader,
   DialogTitle,
   Icon,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { Fragment, useState } from "react";
 
 const MAX_HEADER_AVATARS = 3;

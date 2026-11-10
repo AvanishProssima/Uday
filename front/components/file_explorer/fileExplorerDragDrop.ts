@@ -19,7 +19,7 @@ export function getFileExplorerDropSurfaceClassName(
 }
 
 /** Drag payload MIME type for file explorer file moves. */
-export const FILE_EXPLORER_DRAG_MIME = "application/x-dust-file-explorer-file";
+export const FILE_EXPLORER_DRAG_MIME = "application/x-uday-file-explorer-file";
 
 export function setFileExplorerDragData(
   dataTransfer: DataTransfer,

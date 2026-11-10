@@ -9,7 +9,7 @@ import { useAppRouter } from "@app/lib/platform";
 import { useUserMetadata } from "@app/lib/swr/user";
 import { getConversationRoute } from "@app/lib/utils/router";
 import { ONBOARDING_PROFILE_PENDING_METADATA_KEY } from "@app/types/onboarding";
-import { Dialog, DialogContent, DialogTitle, Spinner } from "@dust-tt/sparkle";
+import { Dialog, DialogContent, DialogTitle, Spinner } from "@uday-tt/sparkle";
 
 /**
  * Unskippable dialog shown on top of the application until the user has

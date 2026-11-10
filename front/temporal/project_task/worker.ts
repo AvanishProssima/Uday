@@ -19,7 +19,7 @@ export async function runProjectTaskWorker() {
   const { connection, namespace } = await getTemporalWorkerConnection();
 
   await initializeOpenTelemetryInstrumentation({
-    serviceName: "dust-project-todo",
+    serviceName: "uday-project-todo",
   });
 
   const worker = await Worker.create({

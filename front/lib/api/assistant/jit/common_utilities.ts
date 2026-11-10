@@ -48,10 +48,10 @@ export async function getCommonUtilitiesServer(
     timeFrame: null,
     jsonSchema: null,
     secretName: null,
-    dustProject: null,
+    udayProject: null,
     additionalConfiguration: {},
     mcpServerViewId: commonUtilitiesViewJSON.sId,
-    dustAppConfiguration: null,
+    udayAppConfiguration: null,
     internalMCPServerId: commonUtilitiesView.mcpServerId,
   };
 }

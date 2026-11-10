@@ -208,7 +208,7 @@ backend, and it cannot know your GitHub org/repo IDs.
   no custom models.
 - **Verify:** trigger one dispatched build
   (`Actions → Build & Push to ECR (AWS) → Run workflow → core`) and confirm the
-  image lands in `dust/core` with both the short and long SHA tags.
+  image lands in `uday/core` with both the short and long SHA tags.
 
 ---
 
@@ -291,10 +291,10 @@ the bucket/IAM provisioning.
   generations), and be writable by the runtime role.
 - **Do:** create the buckets the getters reference (see `MANUAL_STEPS.md` P1-6
   for the GCS list; the S3 names are yours to choose — set them in `.env`):
-  the 6 content buckets (`DUST_DATA_SOURCES_BUCKET`, `DUST_UPSERT_QUEUE_BUCKET`,
-  `DUST_WEBHOOK_REQUESTS_BUCKET`, `DUST_LLM_TRACES_BUCKET`,
-  `DUST_POKE_USER_CONFIG_BUCKET`, `DUST_TABLES_BUCKET`) plus
-  `DUST_PRIVATE_UPLOADS_BUCKET`. Enable versioning on each:
+  the 6 content buckets (`UDAY_DATA_SOURCES_BUCKET`, `UDAY_UPSERT_QUEUE_BUCKET`,
+  `UDAY_WEBHOOK_REQUESTS_BUCKET`, `UDAY_LLM_TRACES_BUCKET`,
+  `UDAY_POKE_USER_CONFIG_BUCKET`, `UDAY_TABLES_BUCKET`) plus
+  `UDAY_PRIVATE_UPLOADS_BUCKET`. Enable versioning on each:
   ```bash
   for b in <bucket-1> <bucket-2> ...; do
     aws s3api create-bucket --bucket "$b" \
@@ -315,7 +315,7 @@ the bucket/IAM provisioning.
 - **Do** (against a real versioned bucket + real creds):
   ```bash
   STORAGE_BACKEND=s3 \
-  DUST_TEST_STORAGE_BACKEND=s3 DUST_TEST_STORAGE_BUCKET=<bucket> \
+  UDAY_TEST_STORAGE_BACKEND=s3 UDAY_TEST_STORAGE_BUCKET=<bucket> \
   AWS_REGION=ap-southeast-2 AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=… \
   npx vitest --run lib/file_storage/backend.test.ts
   ```
@@ -350,13 +350,13 @@ the bucket/IAM provisioning.
 
 ## Phase L — LiteLLM proxy (Bedrock sidecar)
 
-The Dust-side client + 15 endpoints are wired; the proxy itself is an operator
+The Uday-side client + 15 endpoints are wired; the proxy itself is an operator
 dependency.
 
 ### L1. Set the LiteLLM + AWS credentials in `.env`
 - **Why:** the proxy needs a master key, and real AWS creds to call Bedrock.
   Today these are **placeholder-shaped** (`AWS_ACCESS_KEY_ID=TODO_…`,
-  `LITELLM_MASTER_KEY=TODO_…`, `DUST_MANAGED_LITELLM_API_KEY=TODO_…`) — the
+  `LITELLM_MASTER_KEY=TODO_…`, `UDAY_MANAGED_LITELLM_API_KEY=TODO_…`) — the
   env-check placeholder guard will flag them.
 - **Do:** replace the placeholders with real values:
   ```bash
@@ -364,10 +364,10 @@ dependency.
   AWS_SECRET_ACCESS_KEY=<real>
   AWS_REGION=ap-southeast-2           # or us-west-2 if you serve cross-region
   LITELLM_MASTER_KEY=<real>           # what the sidecar reads
-  DUST_MANAGED_LITELLM_API_KEY=<same as LITELLM_MASTER_KEY>   # what Dust injects
+  UDAY_MANAGED_LITELLM_API_KEY=<same as LITELLM_MASTER_KEY>   # what Uday injects
   LITELLM_BASE_URL=http://localhost:4000/v1   # already set for local dev
   ```
-  The two keys must **match** — Dust sends `DUST_MANAGED_LITELLM_API_KEY` as
+  The two keys must **match** — Uday sends `UDAY_MANAGED_LITELLM_API_KEY` as
   the bearer; the proxy validates against `LITELLM_MASTER_KEY`.
 - **⚠️ IAM least-privilege:** create a dedicated Bedrock caller IAM user/role
   scoped to `bedrock:InvokeModel` + `bedrock:InvokeModelWithResponseStream` on
@@ -375,7 +375,7 @@ dependency.
 
 ### L2. Start the proxy locally and verify
 - **Why:** confirms the sidecar boots, loads `litellm/config.yaml`, and accepts
-  an authenticated request before you point Dust at it.
+  an authenticated request before you point Uday at it.
 - **Do:** the `infra-litellm` process in `tools/process-compose.yaml` runs
   `ghcr.io/berriai/litellm:main-latest` on port 4000 (off unless `AWS_*` +
   `LITELLM_MASTER_KEY` are set). Start it, then:
@@ -424,8 +424,8 @@ RDS PostgreSQL 16.x, `db.t4g.small`, 20 GB gp3, **Multi-AZ for production**
 (single-AZ is only the throwaway/dev shape — production shape is defined by
 `infra/aws/rds.tf`, merged #45), **private subnets
 only**, Publicly accessible = No. SG inbound TCP 5432 only from app VPC
-subnets. Create the 5 logical DBs (`dust_front`, `dust_connectors`, `dust_api`,
-`dust_oauth`, `dust_databases_store`) and an app user with full DDL+data **and
+subnets. Create the 5 logical DBs (`uday_front`, `uday_connectors`, `uday_api`,
+`uday_oauth`, `uday_databases_store`) and an app user with full DDL+data **and
 `CREATEDB`** (migration `:generate` builds a shadow DB).
 
 ### R2. Point `.env` at RDS
@@ -436,9 +436,9 @@ throws at runtime if a replica code-path runs). Back up current values as
 
 ### R3. Apply schema to RDS (fresh empty DBs only)
 ```bash
-npm -w front run migration:apply        # ~57 pre + ~20 post on dust_front
-npm -w connectors run migration:apply   # 3 pre-deploy on dust_connectors
-( cd core && cargo run --bin init_db )   # idempotent CREATE TABLE on dust_api + dust_oauth
+npm -w front run migration:apply        # ~57 pre + ~20 post on uday_front
+npm -w connectors run migration:apply   # 3 pre-deploy on uday_connectors
+( cd core && cargo run --bin init_db )   # idempotent CREATE TABLE on uday_api + uday_oauth
 ```
 > front migrations are mostly **not** idempotent — only run against empty RDS.
 > The `init_db` binary is now built into the core image (the B5/ws-1 fix,
@@ -449,7 +449,7 @@ npm -w connectors run migration:apply   # 3 pre-deploy on dust_connectors
 - `psql "<FRONT_DATABASE_URI>" -c 'show ssl'` → `on`.
 - `npm -w front run migration:status` → 0 pending; `npm -w connectors run migration:status` → 0 pending.
 - `process-compose process restart front-api` → `[env-check]` clean → `GET :3000/api/healthz` 200.
-- `process-compose process restart core-api` → `GET :3001/` → `dust_api server ready`.
+- `process-compose process restart core-api` → `GET :3001/` → `uday_api server ready`.
 - `[MODELS_DEBUG]` returns 27 models incl. `deepseek-chat`.
 
 ### R5. Rollback

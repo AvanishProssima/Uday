@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
   Plus,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { KeyboardEvent } from "react";
 import { useMemo, useState } from "react";
 

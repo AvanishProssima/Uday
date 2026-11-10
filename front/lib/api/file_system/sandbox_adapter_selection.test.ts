@@ -1,7 +1,7 @@
-import { selectSandboxAdapter } from "@app/lib/api/file_system/dust_file_system";
 import { GCSSandboxMountAdapter } from "@app/lib/api/file_system/sandbox/gcs_sandbox_mount_adapter";
 import { S3SandboxMountAdapter } from "@app/lib/api/file_system/sandbox/s3_sandbox_mount_adapter";
 import type { FileSystemMount } from "@app/lib/api/file_system/types";
+import { selectSandboxAdapter } from "@app/lib/api/file_system/uday_file_system";
 import { describe, expect, it } from "vitest";
 
 function conversationMount(): FileSystemMount {

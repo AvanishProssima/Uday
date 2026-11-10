@@ -7,7 +7,7 @@ import type { MCPServerViewType } from "@app/lib/api/mcp";
 import { getSkillAvatarIcon, getSkillIcon } from "@app/lib/skill";
 import { getSpaceName } from "@app/lib/spaces";
 import type { SpaceType } from "@app/types/space";
-import { Chip, File02, Icon, ShapesPlus } from "@dust-tt/sparkle";
+import { Chip, File02, Icon, ShapesPlus } from "@uday-tt/sparkle";
 import React, { useContext } from "react";
 
 function getActionDisplayName(

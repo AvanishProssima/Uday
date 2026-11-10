@@ -18,9 +18,9 @@ import { clientFetch } from "@app/lib/egress/client";
 import { getMetronomeContractUrl } from "@app/lib/metronome/urls";
 import {
   FREE_NO_PLAN_CODE,
-  isDustCompanyPlan,
   isEnterprisePlanPrefix,
   isProPlanPrefix,
+  isUdayCompanyPlan,
 } from "@app/lib/plans/plan_codes";
 import { useAppRouter } from "@app/lib/platform";
 import { usePokeCancelPendingContract, usePokePlans } from "@app/lib/swr/poke";
@@ -29,6 +29,7 @@ import { isSubscriptionMetronomeBilled } from "@app/types/plan";
 import type { ProgrammaticUsageConfigurationType } from "@app/types/programmatic_usage";
 import { isDevelopment } from "@app/types/shared/env";
 import type { WorkspaceType } from "@app/types/user";
+import { Separator } from "@radix-ui/react-select";
 import {
   Button,
   Chip,
@@ -49,8 +50,7 @@ import {
   SheetTitle,
   SheetTrigger,
   SlackLogo,
-} from "@dust-tt/sparkle";
-import { Separator } from "@radix-ui/react-select";
+} from "@uday-tt/sparkle";
 import { format } from "date-fns/format";
 
 type SubscriptionStatus =
@@ -548,7 +548,7 @@ export function PlanLimitationsTable({
               <PokeTableRow>
                 <PokeTableCell>Is Opus enabled?</PokeTableCell>
                 <PokeTableCell>
-                  {isDustCompanyPlan(activePlan.code) ||
+                  {isUdayCompanyPlan(activePlan.code) ||
                   isEnterprisePlanPrefix(activePlan.code)
                     ? "✅"
                     : "❌"}

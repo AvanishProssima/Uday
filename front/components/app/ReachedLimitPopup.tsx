@@ -19,7 +19,7 @@ import {
   DialogTitle,
   Hoverable,
   Page,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useRef, useState } from "react";
 
 export type WorkspaceLimit =

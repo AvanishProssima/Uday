@@ -7,8 +7,8 @@ RUN apt-get update && apt-get install -y vim redis-tools postgresql-client htop 
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ENV PATH="/root/.cargo/bin:${PATH}"
 
-# Set the working directory to /dust
-WORKDIR /dust
+# Set the working directory to /uday
+WORKDIR /uday
 
 RUN npm install -g npm@11.11.0
 
@@ -29,8 +29,8 @@ RUN cd front \
   NODE_OPTIONS="--max-old-space-size=8192" \
   npm run build -- --no-lint
 
-# Set the default start directory to /dust when SSH into the container
-WORKDIR /dust
+# Set the default start directory to /uday when SSH into the container
+WORKDIR /uday
 
 # Wraning and prompt
 RUN echo "echo -e \"\033[0;31mWARNING: This is a PRODUCTION system!\033[0m\"" >> /root/.bashrc
@@ -38,4 +38,4 @@ RUN echo "echo -e \"\033[0;31mWARNING: This is a PRODUCTION system!\033[0m\"" >>
 ENV GIT_SSH_COMMAND="ssh -i ~/.ssh/github-deploykey-deploybox"
 
 # Set a default command
-CMD ["/dust/prodbox/init.sh"]
+CMD ["/uday/prodbox/init.sh"]

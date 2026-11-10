@@ -94,8 +94,8 @@ NODE_ENV=test \
 | `FILTER_CATEGORY` | _(all)_ | Run only tests in the given category (suite name). |
 | `FILTER_SCENARIO` | _(all)_ | Run only the test with the given scenario ID. |
 | `VERBOSE` | `false` | Set to `true` to log match maps and response text. |
-| `DUST_MANAGED_ANTHROPIC_API_KEY` | — | Anthropic API key (required for Claude models). |
-| `DUST_MANAGED_OPENAI_API_KEY` | — | OpenAI API key (required for GPT judge model). |
+| `UDAY_MANAGED_ANTHROPIC_API_KEY` | — | Anthropic API key (required for Claude models). |
+| `UDAY_MANAGED_OPENAI_API_KEY` | — | OpenAI API key (required for GPT judge model). |
 
 ## Adding a new scenario
 

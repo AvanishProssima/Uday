@@ -74,7 +74,7 @@ const EXCLUDED_MCP_SERVERS = new Set([
   "file_generation",
   "image_generation",
   "run_agent",
-  "run_dust_app",
+  "run_uday_app",
   "agent_memory",
   "deep_dive",
   "interactive_content",
@@ -95,7 +95,7 @@ const EXCLUDED_CONNECTORS = new Set<ConnectorProvider>([
   "slack_bot",
   "discord_bot",
   "microsoft_bot",
-  "dust_project", // Internal connector for Dust projects
+  "uday_project", // Internal connector for Uday projects
 ]);
 
 // Category mapping for MCP servers
@@ -186,7 +186,7 @@ const CONNECTOR_CATEGORY_MAP: Record<ConnectorProvider, IntegrationCategory> = {
   bigquery: "data",
   salesforce: "crm",
   gong: "transcripts",
-  dust_project: "development", // Internal connector
+  uday_project: "development", // Internal connector
 };
 
 // Display names for MCP servers (snake_case to Title Case)

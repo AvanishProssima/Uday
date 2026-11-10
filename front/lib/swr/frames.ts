@@ -9,7 +9,7 @@ import {
 } from "@app/lib/swr/swr";
 import type { LightWorkspaceType } from "@app/types/user";
 // biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
-import type { PublicFrameResponseBodyType } from "@dust-tt/client";
+import type { PublicFrameResponseBodyType } from "@uday-tt/client";
 import type { Fetcher } from "swr";
 
 export function usePublicFrame({ shareToken }: { shareToken: string | null }) {

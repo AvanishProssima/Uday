@@ -5,7 +5,7 @@ import {
   PRETTIFIED_PROVIDER_NAMES,
   type ProvidersSelection,
 } from "@app/types/provider_selection";
-import { ContextItem, Icon, SliderToggle } from "@dust-tt/sparkle";
+import { ContextItem, Icon, SliderToggle } from "@uday-tt/sparkle";
 
 interface ProviderToggleContextItemProps {
   providerId: ModelProviderIdType;

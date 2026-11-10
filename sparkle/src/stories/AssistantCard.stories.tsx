@@ -57,7 +57,9 @@ export const AssistantCardExample = () => (
         description={
           "Self-service analytics agent for SQL queries, spreadsheets, data warehouses, and visualizations."
         }
-        pictureUrl={"https://dust.tt/static/droidavatar/Droid_Lime_3.jpg"}
+        pictureUrl={
+          "https://uday.prossimatech.com/static/droidavatar/Droid_Lime_3.jpg"
+        }
         onClick={() => console.log("clicked")}
       />
       <CompactAssistantCard
@@ -65,7 +67,9 @@ export const AssistantCardExample = () => (
         description={
           "Assistant for code beginners. Get help writing code and getting started."
         }
-        pictureUrl={"https://dust.tt/static/droidavatar/Droid_Yellow_3.jpg"}
+        pictureUrl={
+          "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_3.jpg"
+        }
         onClick={() => console.log("clicked")}
       />
       <CompactAssistantCard
@@ -73,7 +77,9 @@ export const AssistantCardExample = () => (
         description={
           "Find solutions from best-in-class tickets and internal procedures."
         }
-        pictureUrl={"https://dust.tt/static/droidavatar/Droid_Pink_4.jpg"}
+        pictureUrl={
+          "https://uday.prossimatech.com/static/droidavatar/Droid_Pink_4.jpg"
+        }
         onClick={() => console.log("clicked")}
       />
     </CardGrid>
@@ -83,7 +89,9 @@ export const AssistantCardExample = () => (
         title={"@gpt4"}
         description={"OpenAI's most powerful and recent model (128k context)."}
         onClick={() => console.log("clicked")}
-        pictureUrl={"https://dust.tt/static/systemavatar/gpt4_avatar_full.png"}
+        pictureUrl={
+          "https://uday.prossimatech.com/static/systemavatar/gpt4_avatar_full.png"
+        }
         subtitle={
           "Stanislas Polu, Pauline Pham, Henry Fontanier, Edouard Wautier"
         }
@@ -93,7 +101,9 @@ export const AssistantCardExample = () => (
         description={
           "OpenAI's most powerful and recent model (128k context). With a very long description that starts to repeat itself here here here here here here here here here here here OpenAI's most powerful and recent model (128k context). With a very long description that starts to repeat itself here here here here here here here here here here here"
         }
-        pictureUrl={"https://dust.tt/static/droidavatar/Droid_Yellow_2.jpg"}
+        pictureUrl={
+          "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_2.jpg"
+        }
         subtitle={"Stanislas Polu"}
         onClick={() => console.log("clicked")}
       />
@@ -102,7 +112,9 @@ export const AssistantCardExample = () => (
     <CardGrid>
       <AssistantCard
         title={"gpt4-turbo"}
-        pictureUrl={"https://dust.tt/static/systemavatar/gpt4_avatar_full.png"}
+        pictureUrl={
+          "https://uday.prossimatech.com/static/systemavatar/gpt4_avatar_full.png"
+        }
         subtitle={"By: OpenAI"}
         description="OpenAI's GPT 4o model (128k context)."
         onClick={() => console.log("AssistantCard clicked")}
@@ -110,7 +122,9 @@ export const AssistantCardExample = () => (
       />
       <AssistantCard
         title={"SQLGod"}
-        pictureUrl={"https://dust.tt/static/droidavatar/Droid_Green_2.jpg"}
+        pictureUrl={
+          "https://uday.prossimatech.com/static/droidavatar/Droid_Green_2.jpg"
+        }
         subtitle={"By: Edouard Wautier, Pierrette Louant, Fabienne Lescure"}
         description={
           "OpenAI's most powerful and recent model (128k context). With a very long description that starts to repeat itself here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here here"
@@ -120,7 +134,9 @@ export const AssistantCardExample = () => (
       />
       <AssistantCard
         title={"SalesAgentFranceExpatTralala"}
-        pictureUrl={"https://dust.tt/static/droidavatar/Droid_Yellow_2.jpg"}
+        pictureUrl={
+          "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_2.jpg"
+        }
         subtitle={"By: OpenAI"}
         description="Tech journalist providing insights on Accel's VC team expertise and notable deals."
         onClick={() => console.log("AssistantCard clicked")}
@@ -128,8 +144,10 @@ export const AssistantCardExample = () => (
       />
       <AssistantCard
         title={"customActionElement"}
-        pictureUrl={"https://dust.tt/static/droidavatar/Droid_Yellow_4.jpg"}
-        subtitle={"Dust"}
+        pictureUrl={
+          "https://uday.prossimatech.com/static/droidavatar/Droid_Yellow_4.jpg"
+        }
+        subtitle={"Uday"}
         description="Showing a custom action element"
         onClick={() => console.log("AssistantCard clicked")}
         action={<AssistantCardMore onClick={() => console.log("hello")} />}

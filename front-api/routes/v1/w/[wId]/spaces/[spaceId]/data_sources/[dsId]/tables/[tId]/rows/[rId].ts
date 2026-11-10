@@ -3,11 +3,11 @@ import { resolveLegacyDataSourceSpaceId } from "@app/lib/api/data_sources";
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
 import logger from "@app/logger/logger";
 import { CoreAPI } from "@app/types/core/core_api";
-import type { GetTableRowsResponseType } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
+import type { GetTableRowsResponseType } from "@uday-tt/client";
 import { z } from "zod";
 
 const ParamsSchema = z.object({
@@ -163,8 +163,8 @@ app.get(
 
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const rowRes = await coreAPI.getTableRow({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       tableId: tId,
       rowId: rId,
     });
@@ -254,8 +254,8 @@ app.delete(
 
     const coreAPI = new CoreAPI(config.getCoreAPIConfig(), logger);
     const deleteRes = await coreAPI.deleteTableRow({
-      projectId: dataSource.dustAPIProjectId,
-      dataSourceId: dataSource.dustAPIDataSourceId,
+      projectId: dataSource.udayAPIProjectId,
+      dataSourceId: dataSource.udayAPIDataSourceId,
       tableId: tId,
       rowId: rId,
       caller: "public-api",

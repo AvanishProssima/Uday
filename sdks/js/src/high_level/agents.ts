@@ -1,22 +1,22 @@
-import type { DustAPI } from "../index";
+import type { UdayAPI } from "../index";
 import type { RetryOptions } from "./retry";
 import { DEFAULT_RETRY_OPTIONS, withRetry } from "./retry";
 import { MessageStreamImpl } from "./stream";
 import type {
   AgentResponse,
-  DustAPIOptions,
   MessageStream,
   SendMessageOptions,
   SendMessageParams,
   StreamMessageParams,
+  UdayAPIOptions,
 } from "./types";
 
 export class AgentsAPI {
-  private _client: DustAPI;
+  private _client: UdayAPI;
   private _retryOptions: RetryOptions;
   private _autoApproveTools: boolean;
 
-  constructor(client: DustAPI, options?: Partial<DustAPIOptions>) {
+  constructor(client: UdayAPI, options?: Partial<UdayAPIOptions>) {
     this._client = client;
     this._retryOptions = { ...DEFAULT_RETRY_OPTIONS, ...options?.retry };
     this._autoApproveTools = options?.autoApproveTools ?? false;

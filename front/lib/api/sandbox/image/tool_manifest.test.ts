@@ -126,7 +126,7 @@ describe("toolManifestToCompactText()", () => {
         name: "read_file",
         description: "File reader",
         runtime: "system",
-        isDustTool: true,
+        isUdayTool: true,
       },
       { name: "curl", description: "HTTP client", runtime: "system" },
       {

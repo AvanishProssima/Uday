@@ -1,8 +1,8 @@
 import { GongAPIError } from "@connectors/connectors/gong/lib/errors";
 import { clampRetryAfterSeconds } from "@connectors/connectors/gong/lib/gong_api";
 import {
-  DustConnectorWorkflowError,
   ProviderRateLimitError,
+  UdayConnectorWorkflowError,
 } from "@connectors/lib/error";
 import { ApplicationFailure } from "@temporalio/common";
 import type {
@@ -52,7 +52,7 @@ export class GongCastKnownErrorsInterceptor
 
             if (isExpiredCursorError) {
               // Classify for monitoring parity with other connectors (e.g., Zendesk).
-              throw new DustConnectorWorkflowError(
+              throw new UdayConnectorWorkflowError(
                 "Cursor expired",
                 "unhandled_internal_activity_error",
                 err

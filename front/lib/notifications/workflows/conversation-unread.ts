@@ -1,6 +1,6 @@
 import config from "@app/lib/api/config";
 import { Authenticator } from "@app/lib/auth";
-import type { DustError } from "@app/lib/error";
+import type { UdayError } from "@app/lib/error";
 import {
   ensureSlackNotificationsReady,
   getNovuClient,
@@ -683,7 +683,7 @@ export const triggerConversationUnreadNotifications = async (
 ): Promise<
   Result<
     void,
-    Omit<DustError, "code"> & {
+    Omit<UdayError, "code"> & {
       code: "internal_server_error";
     }
   >
@@ -780,7 +780,7 @@ export const triggerConversationUnreadNotifications = async (
         .map(({ error }) => error?.join("; "))
         .join("; ");
       return new Err({
-        name: "dust_error",
+        name: "uday_error",
         code: "internal_server_error",
         message: `Failed to trigger conversation unread notification due to network errors: ${eventErrors}`,
       });
@@ -788,7 +788,7 @@ export const triggerConversationUnreadNotifications = async (
     return new Ok(undefined);
   } catch (error) {
     return new Err({
-      name: "dust_error",
+      name: "uday_error",
       code: "internal_server_error",
       message: `Failed to trigger conversation unread notification: ${normalizeError(error).message}`,
     });

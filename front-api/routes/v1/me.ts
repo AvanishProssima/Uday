@@ -1,10 +1,10 @@
 import { getUserWithWorkspaces } from "@app/lib/api/user";
 import { UserResource } from "@app/lib/resources/user_resource";
-import type { MeResponseType } from "@dust-tt/client";
 import { sessionApp } from "@front-api/middlewares/ctx";
 import { tokenAuth } from "@front-api/middlewares/token_auth";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
+import type { MeResponseType } from "@uday-tt/client";
 
 /**
  * @ignoreswagger

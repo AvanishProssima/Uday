@@ -45,7 +45,7 @@ export const ConversationExample = () => {
           <ConversationMessage
             type="user"
             name="Edouard"
-            pictureUrl="https://dust.tt/static/droidavatar/Droid_Lime_1.jpg"
+            pictureUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_1.jpg"
             timestamp="14:30"
             citations={[
               <Citation href="https://www.google.com">
@@ -68,7 +68,7 @@ export const ConversationExample = () => {
           <ConversationMessage
             type="agent"
             name="@agent"
-            pictureUrl="https://dust.tt/static/droidavatar/Droid_Pink_3.jpg"
+            pictureUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg"
             buttons={[
               <Button
                 icon={ThumbsUp}
@@ -106,11 +106,11 @@ export const ConversationExample = () => {
           <ConversationMessage
             type="user"
             name="Edouard"
-            pictureUrl="https://dust.tt/static/droidavatar/Droid_Lime_1.jpg"
+            pictureUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_1.jpg"
           >
             In the invitation email to members sent by their companies, I'm
-            trying to write a description of dust. I want it convey that: Dust
-            is the place where they can use AI for productivity Dust is where
+            trying to write a description of uday. I want it convey that: Uday
+            is the place where they can use AI for productivity Uday is where
             they can find answers on the knwledge of the company Make 10
             proposals of short text
           </ConversationMessage>
@@ -118,7 +118,7 @@ export const ConversationExample = () => {
           <ConversationMessage
             type="user"
             name="Edouard"
-            pictureUrl="https://dust.tt/static/droidavatar/Droid_Lime_1.jpg"
+            pictureUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_1.jpg"
             isDisabled={true}
             renderName={(name) => (
               <span className="text-gray-600/25">{name}</span>
@@ -300,7 +300,7 @@ export const ConversationWithActions = () => {
         <ConversationMessage
           type="user"
           name="Edouard"
-          pictureUrl="https://dust.tt/static/droidavatar/Droid_Lime_1.jpg"
+          pictureUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Lime_1.jpg"
           timestamp="14:30"
           actions={[
             {
@@ -326,7 +326,7 @@ export const ConversationWithActions = () => {
         <ConversationMessage
           type="agent"
           name="@agent"
-          pictureUrl="https://dust.tt/static/droidavatar/Droid_Pink_3.jpg"
+          pictureUrl="https://uday.prossimatech.com/static/droidavatar/Droid_Pink_3.jpg"
           timestamp="14:31"
         >
           <Markdown content="Got it. I can update the instructions and avatar, and keep the tone friendly." />

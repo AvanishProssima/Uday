@@ -18,7 +18,7 @@ function podMount(): FileSystemMount {
 
 describe("S3FileSystemBackend.createSandboxAdapter wiring", () => {
   beforeAll(() => {
-    process.env.DUST_PRIVATE_UPLOADS_BUCKET ??= "test-private-uploads";
+    process.env.UDAY_PRIVATE_UPLOADS_BUCKET ??= "test-private-uploads";
   });
 
   test("the real pod mount set maps to per-target prefixes and session names, state replica filtered (E5)", () => {

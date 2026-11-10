@@ -1,7 +1,7 @@
 use anyhow::{anyhow, Result};
-use dust::oauth::connection::{Connection, ConnectionProvider, ConnectionStatus};
-use dust::stores::db::{tls_mode_from_env, DbPool, DbTlsMode};
 use std::env;
+use uday::oauth::connection::{Connection, ConnectionProvider, ConnectionStatus};
+use uday::stores::db::{tls_mode_from_env, DbPool, DbTlsMode};
 
 /// Migration to move slack connections with platform_actions use_case to the new slack_tools
 /// provider, based on the token type.

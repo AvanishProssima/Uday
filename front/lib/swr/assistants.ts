@@ -1399,7 +1399,7 @@ export function useMemberDetails({
       | { kind: "batch"; membersBySId: Record<string, MemberDisplayInfo> }
     > => {
       if (key.includes("/members/batch?")) {
-        const url = new URL(key, "https://dust.local");
+        const url = new URL(key, "https://uday.local");
         const sIdsParam = url.searchParams.get("sIds");
         if (!sIdsParam) {
           return { kind: "batch", membersBySId: {} };

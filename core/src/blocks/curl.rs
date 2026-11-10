@@ -131,7 +131,9 @@ impl Block for Curl {
 
         let url = replace_variables_in_string(&self.url, "url", &e)?;
 
-        if url.contains("https://dust.tt") || url.contains("https://www.dust.tt") {
+        if url.contains("https://uday.prossimatech.com")
+            || url.contains("https://uday.prossimatech.com")
+        {
             Err(anyhow!(
                 "Curl block cannot be used for reentrant calls to Uday"
             ))?;

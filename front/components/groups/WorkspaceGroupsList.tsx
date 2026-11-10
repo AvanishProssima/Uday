@@ -12,6 +12,7 @@ import {
 } from "@app/types/groups";
 import { pluralize } from "@app/types/shared/utils/string_utils";
 import type { WorkspaceType } from "@app/types/user";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
   Button,
   Chip,
@@ -28,8 +29,7 @@ import {
   Spinner,
   Trash01,
   Users01,
-} from "@dust-tt/sparkle";
-import type { ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useCallback, useContext, useMemo, useState } from "react";
 
 type ChipColor = NonNullable<React.ComponentProps<typeof Chip>["color"]>;

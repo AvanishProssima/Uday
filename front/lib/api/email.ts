@@ -57,13 +57,13 @@ export async function sendCancelSubscriptionEmail(
     body: `
       <p>You just canceled your subscription. It will be terminated at the end of your current billing period (${formattedDate}). You can reactivate your subscription at any time before then. If you do not reactivate your subscription, you will then be switched back to our free plan:</p>
       <ul>
-      <li>all users will be removed from the workspace except for the most tenured admin (more about this <a href="https://docs.dust.tt/docs/subscriptions#what-happens-when-we-cancel-our-dust-subscription">here</a>);</li>
+      <li>all users will be removed from the workspace except for the most tenured admin (more about this <a href="https://uday.prossimatech.com/docs/subscriptions#what-happens-when-we-cancel-our-uday-subscription">here</a>);</li>
       <li>connections will be removed and data safety deleted from Uday;</li>
       <li>conversations, custom agents, and data sources will still be accessible with limitations;</li>
       <li>your usage of Uday will have the <a href="${config.getAppUrl()}/w/${workspaceId}/subscription">restrictions of the free plan</a>.</li>
       </ul>
       <p>Also note that if you have a data source (folder) with more than 50 MB of data, it will be deleted after the end of your billing period. </p>
-      <p>More details are available on <a href="https://docs.dust.tt/docs/subscriptions#what-happens-when-we-cancel-our-dust-subscription">our subscription cancelling FAQ</a>.</p>
+      <p>More details are available on <a href="https://uday.prossimatech.com/docs/subscriptions#what-happens-when-we-cancel-our-uday-subscription">our subscription cancelling FAQ</a>.</p>
       <p>Please reply to this email if you have any questions.`,
   });
 }
@@ -142,7 +142,7 @@ export async function sendProactiveTrialCancelledEmail(
     to: email,
     from: {
       name: "Gabriel Hubert",
-      email: "gabriel@dust.tt",
+      email: "ashish@prossimatech.com",
     },
     subject: "[Uday] Your Pro plan trial has been cancelled early",
     body: `
@@ -188,8 +188,8 @@ export async function sendCreditUsageAlertEmail({
       </ul>
       <p>To avoid service interruption:</p>
       <ul>
-        <li><strong><a href="https://dust.tt/w/${workspace.sId}/developers/credits-usage">Purchase additional credits</a></strong> in the Developers > Credits section</li>
-        <li>Learn more about <a href="https://dust-tt.notion.site/Programmatic-usage-at-Dust-2b728599d94181ceb124d8585f794e2e">programmatic usage at Uday</a></li>
+        <li><strong><a href="https://uday.prossimatech.com/w/${workspace.sId}/developers/credits-usage">Purchase additional credits</a></strong> in the Developers > Credits section</li>
+        <li>Learn more about <a href="https://uday-tt.notion.site/Programmatic-usage-at-Uday-2b728599d94181ceb124d8585f794e2e">programmatic usage at Uday</a></li>
       </ul>
       <p>Please reply to this email if you have any questions.</p>`,
   });
@@ -236,7 +236,7 @@ export async function sendEmailToRecipients({
   let filteredTo = to;
   let filteredCc = cc;
   if (isDevelopment()) {
-    const isInternal = (r: string) => r.endsWith("@dust.tt");
+    const isInternal = (r: string) => r.endsWith("@uday.prossimatech.com");
     filteredTo = to.filter(isInternal);
     filteredCc = cc?.filter(isInternal);
     const externalRecipients = [...to, ...(cc ?? [])].filter(

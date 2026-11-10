@@ -11,7 +11,7 @@ import {
   ActionIcons,
   BookOpen01,
   Hoverable,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React, { useMemo } from "react";
 
 export interface MCPServerCardProps {

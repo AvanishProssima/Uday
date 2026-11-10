@@ -1,12 +1,12 @@
 import { handleDataSourceSearch } from "@app/lib/api/data_sources";
 import { assertNever } from "@app/types/shared/utils/assert_never";
-import type { DataSourceSearchResponseType } from "@dust-tt/client";
-import { DataSourceSearchQuerySchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { withDataSourceView } from "@front-api/middlewares/with_data_source_view";
 import { withSpace } from "@front-api/middlewares/with_space";
+import type { DataSourceSearchResponseType } from "@uday-tt/client";
+import { DataSourceSearchQuerySchema } from "@uday-tt/client";
 import { fromError } from "zod-validation-error";
 
 /**

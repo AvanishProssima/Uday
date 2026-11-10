@@ -12,7 +12,7 @@ import type {
 } from "@marketing/components/home/content/Solutions/configs/utils";
 import type { DemoVideoProps } from "@marketing/components/home/content/Solutions/DemoVideoSection";
 import type { UseCaseProps } from "@marketing/components/home/content/Solutions/UseCasesSection";
-import { CheckCircle, MagicWand02, Rocket02, Users01 } from "@dust-tt/sparkle";
+import { CheckCircle, MagicWand02, Rocket02, Users01 } from "@uday-tt/sparkle";
 
 // Config exports
 export const pageSettings: pageSettingsProps = {
@@ -150,14 +150,14 @@ export const UseCases: UseCaseProps = {
 
 export const Quote: QuoteProps = {
   quote:
-    "Dust has revolutionized our partner insights, condensing days of manual research into minutes of AI-powered conversation. It's not just about efficiency and time savings—it's about making smarter decisions and doing things we could not do before.",
+    "Uday has revolutionized our partner insights, condensing days of manual research into minutes of AI-powered conversation. It's not just about efficiency and time savings—it's about making smarter decisions and doing things we could not do before.",
   name: "Alexandre Morillon",
   title: "CEO at Wakam",
   logo: "/static/landing/logos/color/wakam.svg",
 };
 
 export const DemoVideo: DemoVideoProps = {
-  sectionTitle: "Watch Dust in motion",
+  sectionTitle: "Watch Uday in motion",
   videoUrl: "https://fast.wistia.net/embed/iframe/9u1uft5pg7",
   showCaptions: true,
 };
@@ -168,20 +168,20 @@ export const Stories: CustomerStory[] = [
     content:
       "Wakam breaks down data silos with specialized AI agents, reducing partner intelligence processing by 90% and democratizing data access company-wide.",
     href: "/customers/wakam-empowers-teams-with-self-service-data-intelligence-while-reducing-processing-time",
-    src: "https://blog.dust.tt/content/images/size/w2000/2025/07/Wakam.jpg",
+    src: "https://uday.prossimatech.com/content/images/size/w2000/2025/07/Wakam.jpg",
   },
   {
-    title: "Alan eliminates data queues and expands data insights with Dust",
+    title: "Alan eliminates data queues and expands data insights with Uday",
     content:
       "Alan's @Metabase agent reduces query development time from hours to minutes, achieving a growing 60% weekly usage in their Operations team.",
-    href: "/customers/the-end-of-data-queues-how-alan-scaled-analytics-with-dust-2",
-    src: "https://blog.dust.tt/content/images/size/w2000/2025/07/Alan-__-Dust-1.jpg",
+    href: "/customers/the-end-of-data-queues-how-alan-scaled-analytics-with-uday-2",
+    src: "https://uday.prossimatech.com/content/images/size/w2000/2025/07/Alan-__-Uday-1.jpg",
   },
   // {
-  //   title: "Lifen uses Dust AI agents to boost team productivity", // Soon to be replaced with Clay for RFP?
+  //   title: "Lifen uses Uday AI agents to boost team productivity", // Soon to be replaced with Clay for RFP?
   //   content:
-  //     "Lifen uses Dust AI agents to boost team productivity and save hours of work each week.",
+  //     "Lifen uses Uday AI agents to boost team productivity and save hours of work each week.",
   //   href: "/customers/customer-story-lifen",
-  //   src: "https://blog.dust.tt/content/images/size/w2000/2024/11/lifen_dust_customer_story.jpg",
+  //   src: "https://uday.prossimatech.com/content/images/size/w2000/2024/11/lifen_uday_customer_story.jpg",
   // },
 ];

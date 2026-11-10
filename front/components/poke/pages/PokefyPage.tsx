@@ -21,12 +21,15 @@ export function PokefyPage() {
 
     // Add protocol if missing
     if (!fullUrl.startsWith("http://") && !fullUrl.startsWith("https://")) {
-      if (fullUrl.startsWith("dust.tt/") || fullUrl.startsWith("eu.dust.tt/")) {
+      if (
+        fullUrl.startsWith("uday.prossimatech.com/") ||
+        fullUrl.startsWith("uday.prossimatech.com/")
+      ) {
         fullUrl = "https://" + fullUrl;
       } else if (fullUrl.startsWith("w/")) {
         // Use current protocol and host
         // - In dev: http://localhost:3000
-        // - In prod: https://dust.tt (or https://eu.dust.tt)
+        // - In prod: https://uday.prossimatech.com (or https://uday.prossimatech.com)
         fullUrl = `${window.location.protocol}//${window.location.host}/${fullUrl}`;
       } else {
         fullUrl = "https://" + fullUrl;
@@ -53,7 +56,7 @@ export function PokefyPage() {
     <div className="mx-auto max-w-4xl">
       <h1 className="mb-4 text-2xl font-bold">Convert webapp URLs to Poke</h1>
       <p className="mb-4 text-sm text-gray-600">
-        Enter a Dust URL below and you'll be redirected to the poke equivalent
+        Enter a Uday URL below and you'll be redirected to the poke equivalent
         page.
       </p>
 
@@ -67,7 +70,7 @@ export function PokefyPage() {
             type="text"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://dust.tt/w/workspace/assistant/conversation"
+            placeholder="https://uday.prossimatech.com/w/workspace/assistant/conversation"
             className="w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
           />
         </div>
@@ -92,19 +95,19 @@ export function PokefyPage() {
           <li>
             Enter full URL:{" "}
             <code className="rounded bg-gray-200 px-1">
-              https://dust.tt/w/workspace/assistant/conv123
+              https://uday.prossimatech.com/w/workspace/assistant/conv123
             </code>
           </li>
           <li>
             Protocol optional:{" "}
             <code className="rounded bg-gray-200 px-1">
-              dust.tt/w/workspace/assistant/conv123
+              uday.prossimatech.com/w/workspace/assistant/conv123
             </code>
           </li>
           <li>
             EU subdomain:{" "}
             <code className="rounded bg-gray-200 px-1">
-              eu.dust.tt/w/workspace/assistant/conv123
+              uday.prossimatech.com/w/workspace/assistant/conv123
             </code>
           </li>
           <li>

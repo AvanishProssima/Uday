@@ -29,8 +29,8 @@ export default function GleanLandingPage() {
   return (
     <>
       <PageMetadata
-        title="The Best Glean Alternatives for Enterprise Teams in 2026 | Dust"
-        description="Compare Glean pricing, competitors, and alternatives for enterprise AI. See why teams like G2, Vanta, and WhatNot picked Dust over Glean to scale AI agents at their company."
+        title="The Best Glean Alternatives for Enterprise Teams in 2026 | Uday"
+        description="Compare Glean pricing, competitors, and alternatives for enterprise AI. See why teams like G2, Vanta, and WhatNot picked Uday over Glean to scale AI agents at their company."
         pathname="/landing/glean"
       />
 
@@ -47,10 +47,10 @@ export default function GleanLandingPage() {
       {/* Logo Bar */}
       <GleanLogoBar title={gleanLandingConfig.logoBarTitle} />
 
-      {/* Dust Deep Dive */}
+      {/* Uday Deep Dive */}
       <GleanDeepDive
-        pros={gleanLandingConfig.dustDeepDive.pros}
-        testimonials={gleanLandingConfig.dustDeepDive.testimonials}
+        pros={gleanLandingConfig.udayDeepDive.pros}
+        testimonials={gleanLandingConfig.udayDeepDive.testimonials}
       />
 
       {/* What is Glean? */}

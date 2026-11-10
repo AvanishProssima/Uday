@@ -3,7 +3,7 @@ import {
   emitActivationEvent,
   getOrCreateActivationWebhookSourceView,
 } from "@app/lib/api/activation/trigger";
-import { DustFileSystem } from "@app/lib/api/file_system";
+import { UdayFileSystem } from "@app/lib/api/file_system";
 import { writeCanonicalFileContent } from "@app/lib/api/files/file_system_ops";
 import { createPlugin } from "@app/lib/api/poke/types";
 import {
@@ -102,7 +102,7 @@ async function setPodAgentsMd(
   );
 
   const scopedPath = getPodAgentsMdScopedPath(pod.sId);
-  const fsResult = await DustFileSystem.fromScopedPath(editorAuth, scopedPath);
+  const fsResult = await UdayFileSystem.fromScopedPath(editorAuth, scopedPath);
   if (fsResult.isErr()) {
     return new Err(
       new Error(`Failed to open the Pod file system: ${fsResult.error.message}`)

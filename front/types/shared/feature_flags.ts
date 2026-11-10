@@ -14,7 +14,7 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   live_speech_to_text: {
     description:
       "Enable real-time speech-to-text in the input bar via ElevenLabs WebSocket streaming",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   advanced_notion_management: {
     description:
@@ -23,40 +23,40 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   },
   anthropic_vertex_fallback: {
     description: "Fallback to Vertex Anthropic for some Anthropic models",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   anthropic_cache_diagnostics: {
     description:
       "Opt into Anthropic prompt-cache diagnostics to report cache-miss reasons on agent-loop steps",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   use_vertex_for_supported_models: {
     description:
       "Route LLM calls through Vertex AI when supported instead of the direct provider's API",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   audit_logs: {
     description: "Enable audit log emission via WorkOS",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   custom_model_feature: {
     description: "Access to custom models loaded from external config",
-    stage: "dust_only",
+    stage: "uday_only",
   },
-  dust_internal_global_agents: {
+  uday_internal_global_agents: {
     description:
-      "Access to internal global agents (dust-edge, dust-quick, dust-oai, dust-goog, custom model agents and their variants)",
-    stage: "dust_only",
+      "Access to internal global agents (uday-edge, uday-quick, uday-oai, uday-goog, custom model agents and their variants)",
+    stage: "uday_only",
   },
-  dust_agent_gpt_5_6_luna_default: {
+  uday_agent_gpt_5_6_luna_default: {
     description:
       "Use GPT 5.6 Luna (high reasoning) as the default model for the default agent",
     stage: "on_demand",
   },
-  dust_agent_sonnet_5_default: {
+  uday_agent_sonnet_5_default: {
     description:
       "Use Claude Sonnet 5 as the default model for the default agent",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   notion_private_integration: {
     description: "Setup Notion private integration tokens",
@@ -73,7 +73,7 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   claude_fable_5_feature: {
     description:
       "Access to Claude Fable 5 model (served through the EAP Anthropic key)",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   deepseek_feature: {
     description:
@@ -84,17 +84,22 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
     description: "Access to Fireworks new model",
     stage: "on_demand",
   },
+  z_ai_byok_feature: {
+    description:
+      "Access to Z.ai coding-plan models (GLM-5.3 / GLM-5.3 Flash, BYOK). Enable on workspaces that have connected a Z.ai coding-plan API key and are on a BYOK plan.",
+    stage: "on_demand",
+  },
   dev_mcp_actions: {
     description: "MCP tools currently in development",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   exa_people_and_company: {
     description: "Access to Exa MCP server (search_people, search_companies)",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   disable_run_logs: {
     description: "Disable logging of agent runs",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   disable_computer_feature: {
     description: "Disable all Computer sandbox features for this workspace",
@@ -158,7 +163,7 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   },
   show_debug_tools: {
     description: "Display debug tools in the interface",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   usage_data_api: {
     description:
@@ -176,7 +181,7 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   },
   noop_model_feature: {
     description: "Access to noop model in the agent builder",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   slack_enhanced_default_agent: {
     description:
@@ -186,9 +191,9 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   slack_message_splitting: {
     description:
       "Enable splitting agent responses into multiple Slack messages for Slack (instead of truncation)",
-    stage: "dust_only",
+    stage: "uday_only",
   },
-  legacy_dust_apps: {
+  legacy_uday_apps: {
     description: "Access to legacy Uday Apps (editor and associated tools)",
     stage: "on_demand",
   },
@@ -204,7 +209,7 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   discord_bot: {
     description:
       "Discord bot integration for workspace-level Discord integration",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   databricks_tool: {
     description: "Databricks MCP tool",
@@ -220,60 +225,60 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   },
   sandbox_functions: {
     description: "Enable Pod Function invocation endpoints",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   run_tools_from_prompt: {
     description: "Enable /run command to directly call tools without LLM",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   conversations_slack_notifications: {
     description: "Enable slack notifications",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   reinforced_agents: {
     description:
       "Enable self-improvement (background analysis of conversations to suggest improvements to skills).",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   self_improvement_beta_tester: {
     description:
       "Self-improvement runs for free: consumption is not reported to billing (Metronome or programmatic usage).",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   collapsible_messages: {
     description: "Enable collapsible messages in conversations",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   poke_mcp: {
     description: "Enable the Poke MCP server for cross-workspace data access.",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   legacy_billing: {
     description:
       "Force this workspace to use legacy Stripe billing, bypassing Metronome credit-priced plans regardless of the global kill switch.",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   chat_credit_enforcement: {
     description:
       "Block chat messages when the workspace prepaid credit wallet is exhausted (spec #251/#257). Default OFF: chat usage is debited and surfaces low-balance alerts, but a paying workspace is never more restricted than the free plan.",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   prepaid_packs_razorpay: {
     description:
       "Enable Razorpay prepaid-pack purchases for this workspace (spec #333): the pack section shows, purchases create an INR payment link. Default OFF until Razorpay keys are live; doubles as the kill-switch.",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   plan_mode: {
     description:
       "Enable the Plan Mode skill: agents maintain a live plan.md for genuinely multi-step tasks, with an optional human-approval checkpoint.",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   allow_old_notion_mcp: {
     description:
       "Allow individual workspaces to keep using the old internal Notion MCP server alongside the official one",
-    stage: "dust_only",
+    stage: "uday_only",
   },
-  use_dust_keys: {
+  use_uday_keys: {
     description:
       "Force BYOK workspaces to use system-managed keys instead of customer-provided keys",
     // Not really on_demand but we want to be able to enable it for customers
@@ -281,12 +286,12 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   },
   dummy_feature_for_flag_testing: {
     description: "Dummy feature flag used for testing feature flag behavior",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   browser_extension_mcp_tools: {
     description:
       "Show the browser extension MCP tools toggle in workspace access settings",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   sensitivity_labels: {
     description:
@@ -296,32 +301,32 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   restricted_spaces_in_input_bar: {
     description:
       "Allow users to explicitly select Spaces from the conversation input bar.",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   disable_formatting_prompt: {
     description:
       "Skip injecting the OpenAI formatting meta prompt entirely (no markdown/paragraph style guidance)",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   admin_governance: {
     description:
       "Access to admin governance features, including assigning the manager role from the UI",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   admin_governance_skill_publication: {
     description:
       "Admin Governance: govern skill publication. Shows the skill state (availability) dropdown in the UI, defaults new skills to unpublished (editors-only), and allows unpublishing a skill.",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   pod_default_agent: {
     description:
       "Per-pod default agent: pre-select an agent for new conversations started in a project (pod).",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   pod_default_skills: {
     description:
       "Per-pod default skills: pre-insert skills into new conversations started in a pod.",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   workspace_default_agent: {
     description:
@@ -336,27 +341,27 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
   models_picker: {
     description:
       "Model picker in the conversation input bar: keep Auto (the agent's configured model) or pick a specific model and reasoning effort.",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   activation_skill: {
     description: "Enable the Activation skill for agentic user activation pods",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   activation_scheduler: {
     description: "Enable the per-workspace Activation scheduler workflow",
-    stage: "dust_only",
+    stage: "uday_only",
   },
   group_permissions_shadow: {
     description:
       "Admin Governance: evaluate the new group_permissions checks alongside the legacy ones and log mismatches (shadow mode). Serves the legacy result; safe to toggle.",
-    stage: "dust_only",
+    stage: "uday_only",
   },
 } as const satisfies Record<string, FeatureFlag>;
 
-export type FeatureFlagStage = "dust_only" | "rolling_out" | "on_demand";
+export type FeatureFlagStage = "uday_only" | "rolling_out" | "on_demand";
 
 export const FEATURE_FLAG_STAGE_LABELS: Record<FeatureFlagStage, string> = {
-  dust_only: "Uday-only",
+  uday_only: "Uday-only",
   rolling_out: "Rolling out",
   on_demand: "On demand",
 };

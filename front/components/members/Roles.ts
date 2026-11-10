@@ -72,6 +72,6 @@ export function getRoleProvisioningGroupsLabel(
   isAdminGovernanceEnabled: boolean
 ): string {
   return isAdminGovernanceEnabled
-    ? "dust-admins and dust-managers groups"
-    : "dust-admins and dust-builders groups";
+    ? "uday-admins and uday-managers groups"
+    : "uday-admins and uday-builders groups";
 }

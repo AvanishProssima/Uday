@@ -1,7 +1,7 @@
 import { usePinPodBanner } from "@app/hooks/usePinPodBanner";
 import { useIsMobile } from "@app/lib/swr/useIsMobile";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Button, Pin02 } from "@dust-tt/sparkle";
+import { Button, Pin02 } from "@uday-tt/sparkle";
 
 interface PinPodBannerButtonProps {
   owner: LightWorkspaceType;

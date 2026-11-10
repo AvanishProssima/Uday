@@ -55,9 +55,9 @@ export function createGCPRegistryFactory(
  * is the dedicated pull-only IAM user's key, never the ambient AWS chain.
  *
  * `registryRepository` is the FULL registry + repository path, e.g.
- * `<account>.dkr.ecr.<region>.amazonaws.com/dust/sbx-bedrock`: the
+ * `<account>.dkr.ecr.<region>.amazonaws.com/uday/sbx-bedrock`: the
  * docker-based sandbox image name is fixed by the registry constants
- * (dust-sbx-bedrock), so the image reference contributes only its tag.
+ * (uday-sbx-bedrock), so the image reference contributes only its tag.
  */
 export function createAWSRegistryFactory(
   registryRepository: string,

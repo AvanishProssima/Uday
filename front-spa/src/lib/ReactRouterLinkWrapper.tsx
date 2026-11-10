@@ -1,4 +1,4 @@
-import type { SparkleLinkProps } from "@dust-tt/sparkle";
+import type { SparkleLinkProps } from "@uday-tt/sparkle";
 import { forwardRef } from "react";
 import { Link } from "react-router-dom";
 import url from "url";

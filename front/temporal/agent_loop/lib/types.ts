@@ -86,7 +86,7 @@ export type GetOutputRequestParams = {
 export type GetOutputResponse = Result<
   {
     output: Output;
-    dustRunId: string;
+    udayRunId: string;
     nativeChainOfThought: string;
     timeToFirstEvent?: number;
   },

@@ -9,7 +9,7 @@ on:
   # paths filters skip irrelevant merges, and cancel-in-progress collapses
   # merge bursts — a superseded main run is cancelled (partial billing) and
   # only the LAST run tests main's final tip, which is the tree that ships.
-  # (marketing/dust-sandbox/format-check stay PR-only: nothing they cover is
+  # (marketing/uday-sandbox/format-check stay PR-only: nothing they cover is
   # published from main; format-check keeps its weekly full-repo schedule.)
   pull_request:
     paths:

@@ -66,7 +66,7 @@ import {
   TABLE_QUERY_V2_SERVER_NAME,
 } from "@app/lib/api/actions/servers/query_tables_v2/metadata";
 import { RUN_AGENT_SERVER } from "@app/lib/api/actions/servers/run_agent/metadata";
-import { RUN_DUST_APP_SERVER } from "@app/lib/api/actions/servers/run_dust_app/metadata";
+import { RUN_UDAY_APP_SERVER } from "@app/lib/api/actions/servers/run_uday_app/metadata";
 import { SALESFORCE_SERVER } from "@app/lib/api/actions/servers/salesforce/metadata";
 import { SALESLOFT_SERVER } from "@app/lib/api/actions/servers/salesloft/metadata";
 import {
@@ -206,7 +206,7 @@ export const AVAILABLE_INTERNAL_MCP_SERVER_NAMES = [
   "common_utilities",
   "jit_testing",
   "run_agent",
-  "run_dust_app",
+  "run_uday_app",
   "salesforce",
   "salesloft",
   "servicenow",
@@ -372,18 +372,18 @@ export const INTERNAL_MCP_SERVERS = ensureUniqueToolNames({
     timeoutMs: undefined,
     metadata: INCLUDE_DATA_SERVER,
   },
-  run_dust_app: {
+  run_uday_app: {
     id: 10,
     availability: "auto",
     allowMultipleInstances: true,
     isRestricted: ({ featureFlags }) => {
-      return !featureFlags.includes("legacy_dust_apps");
+      return !featureFlags.includes("legacy_uday_apps");
     },
     isPreview: false,
     tools_arguments_requiring_approval: undefined,
     tools_retry_policies: undefined,
     timeoutMs: undefined,
-    metadata: RUN_DUST_APP_SERVER,
+    metadata: RUN_UDAY_APP_SERVER,
   },
   notion: {
     id: 11,
@@ -1042,8 +1042,8 @@ export const INTERNAL_MCP_SERVERS = ensureUniqueToolNames({
     isPreview: false,
     isRestricted: undefined,
     tools_arguments_requiring_approval: {
-      create_conversation: ["dustPod"],
-      add_message_to_conversation: ["dustPod"],
+      create_conversation: ["udayPod"],
+      add_message_to_conversation: ["udayPod"],
     },
     tools_retry_policies: undefined,
     timeoutMs: undefined,
@@ -1357,7 +1357,7 @@ type DynamicInternalMCPToolNameOverrides = {
   include_data: "find_tags";
   missing_action_catcher: string;
   run_agent: string;
-  run_dust_app: string;
+  run_uday_app: string;
   search: "find_tags";
 };
 

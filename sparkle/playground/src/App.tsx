@@ -8,7 +8,7 @@ import {
   ListItem,
   Moon01,
   Sun,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useState } from "react";
 
 // Automatically discover all story files

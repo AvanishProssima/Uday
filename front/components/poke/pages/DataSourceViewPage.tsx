@@ -3,7 +3,7 @@ import { useRequiredPathParam, useSearchParam } from "@app/lib/platform";
 import { classNames } from "@app/lib/utils";
 import { usePokePageMetadata } from "@app/poke/swr/currentPage";
 import { usePokeDocument } from "@app/poke/swr/document";
-import { Input, Page, Spinner, TextArea } from "@dust-tt/sparkle";
+import { Input, Page, Spinner, TextArea } from "@uday-tt/sparkle";
 
 export function DataSourceViewPage() {
   const owner = useWorkspace();

@@ -8,10 +8,10 @@
 
 /* Sparkle's full CSS entry: tailwindcss, tokens, themes, plugins, base/
    components/utilities layers, and the sparkle/src source scan. */
-@import "@dust-tt/sparkle/styles/tailwind.css";
+@import "@uday-tt/sparkle/styles/tailwind.css";
 
 /* Front theme extras (shared with front). Relative path: the extension has no
-   `@dust-tt/front` dependency (it aliases `@app/*` -> `../front/*`). */
+   `@uday-tt/front` dependency (it aliases `@app/*` -> `../front/*`). */
 @import "../../../front/styles/theme-extras.css";
 
 /* Container query variants must be inlined — @tailwindcss/postcss does not

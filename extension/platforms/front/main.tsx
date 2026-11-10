@@ -1,7 +1,7 @@
 // Tailwind base globals (preflight/theme/tokens/scrollbar; emits no utilities).
 import "../../ui/css/global.css";
 // Single unified Tailwind build: scans extension + front + sparkle/src in one
-// pass. Replaces the old precompiled `@dust-tt/sparkle/dist/sparkle.css` concat.
+// pass. Replaces the old precompiled `@uday-tt/sparkle/dist/sparkle.css` concat.
 import "../../ui/css/components.css";
 // Local custom styles (plain CSS; emits no utilities).
 import "../../ui/css/custom.css";
@@ -16,13 +16,13 @@ import ReactDOM from "react-dom/client";
 if (process.env.DATADOG_CLIENT_TOKEN) {
   initDatadogLogs({
     clientToken: process.env.DATADOG_CLIENT_TOKEN,
-    service: "dust-front-extension",
+    service: "uday-front-extension",
     env: process.env.DATADOG_ENV,
-    version: process.env.DUST_EXTENSION_VERSION,
+    version: process.env.UDAY_EXTENSION_VERSION,
     forwardConsoleLogs: ["error"],
   });
   datadogLogs.setGlobalContext({
-    extensionVersion: process.env.DUST_EXTENSION_VERSION,
+    extensionVersion: process.env.UDAY_EXTENSION_VERSION,
     commitHash: process.env.COMMIT_HASH,
   });
 }

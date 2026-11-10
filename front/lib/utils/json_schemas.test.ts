@@ -7,11 +7,11 @@ import {
   ensurePathExists,
   followInternalRef,
   hasNoRequiredProperties,
-  jsonSchemaHasRequiredDustToolInput,
+  jsonSchemaHasRequiredUdayToolInput,
   setValueAtPath,
   validateJsonSchema,
 } from "@app/lib/utils/json_schemas";
-import { INTERNAL_MIME_TYPES } from "@dust-tt/client";
+import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import type { JSONSchema7 as JSONSchema } from "json-schema";
 import { describe, expect, it } from "vitest";
 
@@ -79,7 +79,7 @@ describe("JSON Schema Utilities", () => {
       ensurePathExists(obj, ["filter", "items", "items", "field"]);
       setValueAtPath(obj, ["filter", "items", "items", "field"], {
         value: "indicator-id",
-        mimeType: "application/vnd.dust.tool-input.string",
+        mimeType: "application/vnd.uday.tool-input.string",
       });
 
       expect(obj).toEqual({
@@ -88,7 +88,7 @@ describe("JSON Schema Utilities", () => {
             items: {
               field: {
                 value: "indicator-id",
-                mimeType: "application/vnd.dust.tool-input.string",
+                mimeType: "application/vnd.uday.tool-input.string",
               },
             },
           },
@@ -198,7 +198,7 @@ describe("JSON Schema Utilities", () => {
                       },
                       mimeType: {
                         type: "string",
-                        const: "application/vnd.dust.tool-input.string",
+                        const: "application/vnd.uday.tool-input.string",
                       },
                     },
                     required: ["value", "mimeType"],
@@ -213,7 +213,7 @@ describe("JSON Schema Utilities", () => {
                       },
                       mimeType: {
                         type: "string",
-                        const: "application/vnd.dust.tool-input.boolean",
+                        const: "application/vnd.uday.tool-input.boolean",
                       },
                     },
                     required: ["value", "mimeType"],
@@ -233,7 +233,7 @@ describe("JSON Schema Utilities", () => {
                       },
                       mimeType: {
                         type: "string",
-                        const: "application/vnd.dust.tool-input.number",
+                        const: "application/vnd.uday.tool-input.number",
                       },
                     },
                     required: ["value", "mimeType"],
@@ -248,7 +248,7 @@ describe("JSON Schema Utilities", () => {
                       },
                       mimeType: {
                         type: "string",
-                        const: "application/vnd.dust.tool-input.boolean",
+                        const: "application/vnd.uday.tool-input.boolean",
                       },
                     },
                     required: ["value", "mimeType"],
@@ -288,11 +288,11 @@ describe("JSON Schema Utilities", () => {
                       uri: {
                         type: "string",
                         pattern:
-                          "^data_source_configuration:\\/\\/dust\\/w\\/(\\w+)\\/data_source_configurations\\/(\\w+)$",
+                          "^data_source_configuration:\\/\\/uday\\/w\\/(\\w+)\\/data_source_configurations\\/(\\w+)$",
                       },
                       mimeType: {
                         type: "string",
-                        const: "application/vnd.dust.tool-input.data-source",
+                        const: "application/vnd.uday.tool-input.data-source",
                       },
                     },
                     required: ["uri", "mimeType"],
@@ -311,11 +311,11 @@ describe("JSON Schema Utilities", () => {
                           uri: {
                             type: "string",
                             pattern:
-                              "^table_configuration:\\/\\/dust\\/w\\/(\\w+)\\/(?:table_configurations\\/(\\w+)|data_source_views\\/(\\w+)\\/tables\\/(.+))$",
+                              "^table_configuration:\\/\\/uday\\/w\\/(\\w+)\\/(?:table_configurations\\/(\\w+)|data_source_views\\/(\\w+)\\/tables\\/(.+))$",
                           },
                           mimeType: {
                             type: "string",
-                            const: "application/vnd.dust.tool-input.table",
+                            const: "application/vnd.uday.tool-input.table",
                           },
                         },
                         required: ["uri", "mimeType"],
@@ -363,11 +363,11 @@ describe("JSON Schema Utilities", () => {
                             uri: {
                               type: "string",
                               pattern:
-                                "^agent:\\/\\/dust\\/w\\/(\\w+)\\/agents\\/([\\w-]+)$",
+                                "^agent:\\/\\/uday\\/w\\/(\\w+)\\/agents\\/([\\w-]+)$",
                             },
                             mimeType: {
                               type: "string",
-                              const: "application/vnd.dust.tool-input.agent",
+                              const: "application/vnd.uday.tool-input.agent",
                             },
                           },
                           required: ["uri", "mimeType"],
@@ -406,7 +406,7 @@ describe("JSON Schema Utilities", () => {
               },
               mimeType: {
                 type: "string",
-                const: "application/vnd.dust.tool-input.string",
+                const: "application/vnd.uday.tool-input.string",
               },
             },
             required: ["value", "mimeType"],
@@ -569,14 +569,14 @@ describe("validateJsonSchema", () => {
   });
 });
 
-const DUST_DS_MIME = "application/vnd.dust.tool-input.data-source";
+const UDAY_DS_MIME = "application/vnd.uday.tool-input.data-source";
 
-function dustDataSourceItemSchema(): JSONSchema {
+function udayDataSourceItemSchema(): JSONSchema {
   return {
     type: "object",
     properties: {
       uri: { type: "string" },
-      mimeType: { const: DUST_DS_MIME },
+      mimeType: { const: UDAY_DS_MIME },
     },
     required: ["uri", "mimeType"],
     additionalProperties: false,
@@ -597,134 +597,134 @@ function minimalView(
   } as MCPServerViewType;
 }
 
-describe("jsonSchemaHasRequiredDustToolInput", () => {
+describe("jsonSchemaHasRequiredUdayToolInput", () => {
   const fromRoot = true;
 
   it("returns false for null, undefined, and non-objects", () => {
-    expect(jsonSchemaHasRequiredDustToolInput(null, fromRoot)).toBe(false);
-    expect(jsonSchemaHasRequiredDustToolInput(undefined, fromRoot)).toBe(false);
-    expect(jsonSchemaHasRequiredDustToolInput(1, fromRoot)).toBe(false);
-    expect(jsonSchemaHasRequiredDustToolInput("x", fromRoot)).toBe(false);
+    expect(jsonSchemaHasRequiredUdayToolInput(null, fromRoot)).toBe(false);
+    expect(jsonSchemaHasRequiredUdayToolInput(undefined, fromRoot)).toBe(false);
+    expect(jsonSchemaHasRequiredUdayToolInput(1, fromRoot)).toBe(false);
+    expect(jsonSchemaHasRequiredUdayToolInput("x", fromRoot)).toBe(false);
   });
 
-  it("returns false when path is not all-required even if schema is a Dust object", () => {
-    const dustObject: JSONSchema = {
+  it("returns false when path is not all-required even if schema is a Uday object", () => {
+    const udayObject: JSONSchema = {
       type: "object",
       properties: {
         uri: { type: "string" },
-        mimeType: { const: DUST_DS_MIME },
+        mimeType: { const: UDAY_DS_MIME },
       },
       required: ["uri", "mimeType"],
     };
-    expect(jsonSchemaHasRequiredDustToolInput(dustObject, false)).toBe(false);
+    expect(jsonSchemaHasRequiredUdayToolInput(udayObject, false)).toBe(false);
   });
 
-  it("returns true when the root schema is a Dust object and path is all-required", () => {
-    const dustObject: JSONSchema = {
+  it("returns true when the root schema is a Uday object and path is all-required", () => {
+    const udayObject: JSONSchema = {
       type: "object",
       properties: {
         uri: { type: "string" },
-        mimeType: { const: DUST_DS_MIME },
+        mimeType: { const: UDAY_DS_MIME },
       },
       required: ["uri", "mimeType"],
     };
-    expect(jsonSchemaHasRequiredDustToolInput(dustObject, true)).toBe(true);
+    expect(jsonSchemaHasRequiredUdayToolInput(udayObject, true)).toBe(true);
   });
 
-  it("detects required array property whose items are Dust objects (dataSources pattern)", () => {
+  it("detects required array property whose items are Uday objects (dataSources pattern)", () => {
     const schema: JSONSchema = {
       type: "object",
       properties: {
         dataSources: {
           type: "array",
-          items: dustDataSourceItemSchema(),
+          items: udayDataSourceItemSchema(),
         },
         objective: { type: "string" },
       },
       required: ["dataSources", "objective"],
       additionalProperties: false,
     };
-    expect(jsonSchemaHasRequiredDustToolInput(schema, true)).toBe(true);
+    expect(jsonSchemaHasRequiredUdayToolInput(schema, true)).toBe(true);
   });
 
-  it("returns false when Dust-like items sit under an optional array property", () => {
+  it("returns false when Uday-like items sit under an optional array property", () => {
     const schema: JSONSchema = {
       type: "object",
       properties: {
         dataSources: {
           type: "array",
-          items: dustDataSourceItemSchema(),
+          items: udayDataSourceItemSchema(),
         },
       },
       required: [],
     };
-    expect(jsonSchemaHasRequiredDustToolInput(schema, true)).toBe(false);
+    expect(jsonSchemaHasRequiredUdayToolInput(schema, true)).toBe(false);
   });
 
-  it("returns false when Dust project field is optional at root", () => {
+  it("returns false when Uday project field is optional at root", () => {
     const schema: JSONSchema = {
       type: "object",
       properties: {
         message: { type: "string" },
-        dustPod: {
+        udayPod: {
           type: "object",
           properties: {
             uri: { type: "string" },
-            mimeType: { const: "application/vnd.dust.tool-input.dust-project" },
+            mimeType: { const: "application/vnd.uday.tool-input.uday-project" },
           },
           required: ["uri", "mimeType"],
         },
       },
       required: ["message"],
     };
-    expect(jsonSchemaHasRequiredDustToolInput(schema, true)).toBe(false);
+    expect(jsonSchemaHasRequiredUdayToolInput(schema, true)).toBe(false);
   });
 
-  it("returns true when Dust project field is required at root", () => {
+  it("returns true when Uday project field is required at root", () => {
     const schema: JSONSchema = {
       type: "object",
       properties: {
-        dustPod: {
+        udayPod: {
           type: "object",
           properties: {
             uri: { type: "string" },
-            mimeType: { const: "application/vnd.dust.tool-input.dust-project" },
+            mimeType: { const: "application/vnd.uday.tool-input.uday-project" },
           },
           required: ["uri", "mimeType"],
         },
       },
-      required: ["dustPod"],
+      required: ["udayPod"],
     };
-    expect(jsonSchemaHasRequiredDustToolInput(schema, true)).toBe(true);
+    expect(jsonSchemaHasRequiredUdayToolInput(schema, true)).toBe(true);
   });
 
-  it("returns false when optional wrapper contains required Dust child", () => {
+  it("returns false when optional wrapper contains required Uday child", () => {
     const schema: JSONSchema = {
       type: "object",
       properties: {
         wrapper: {
           type: "object",
           properties: {
-            dustPod: {
+            udayPod: {
               type: "object",
               properties: {
                 uri: { type: "string" },
                 mimeType: {
-                  const: "application/vnd.dust.tool-input.dust-project",
+                  const: "application/vnd.uday.tool-input.uday-project",
                 },
               },
               required: ["uri", "mimeType"],
             },
           },
-          required: ["dustPod"],
+          required: ["udayPod"],
         },
       },
       required: [],
     };
-    expect(jsonSchemaHasRequiredDustToolInput(schema, true)).toBe(false);
+    expect(jsonSchemaHasRequiredUdayToolInput(schema, true)).toBe(false);
   });
 
-  it("detects mimeType via enum strings under the Dust prefix", () => {
+  it("detects mimeType via enum strings under the Uday prefix", () => {
     const schema: JSONSchema = {
       type: "object",
       properties: {
@@ -735,8 +735,8 @@ describe("jsonSchemaHasRequiredDustToolInput", () => {
             mimeType: {
               type: "string",
               enum: [
-                "application/vnd.dust.tool-input.data-source",
-                "application/vnd.dust.tool-input.folder",
+                "application/vnd.uday.tool-input.data-source",
+                "application/vnd.uday.tool-input.folder",
               ],
             },
           },
@@ -744,10 +744,10 @@ describe("jsonSchemaHasRequiredDustToolInput", () => {
       },
       required: ["cfg"],
     };
-    expect(jsonSchemaHasRequiredDustToolInput(schema, true)).toBe(true);
+    expect(jsonSchemaHasRequiredUdayToolInput(schema, true)).toBe(true);
   });
 
-  it("returns false when mimeType const is not a Dust tool-input type", () => {
+  it("returns false when mimeType const is not a Uday tool-input type", () => {
     const schema: JSONSchema = {
       type: "object",
       properties: {
@@ -760,27 +760,27 @@ describe("jsonSchemaHasRequiredDustToolInput", () => {
       },
       required: ["x"],
     };
-    expect(jsonSchemaHasRequiredDustToolInput(schema, true)).toBe(false);
+    expect(jsonSchemaHasRequiredUdayToolInput(schema, true)).toBe(false);
   });
 
-  it("treats top-level schema array like oneOf: bad only if every branch requires Dust", () => {
+  it("treats top-level schema array like oneOf: bad only if every branch requires Uday", () => {
     const onlyStrings: JSONSchema = {
       type: "object",
       properties: { a: { type: "string" } },
       required: ["a"],
     };
     expect(
-      jsonSchemaHasRequiredDustToolInput([onlyStrings, onlyStrings], true)
+      jsonSchemaHasRequiredUdayToolInput([onlyStrings, onlyStrings], true)
     ).toBe(false);
 
-    const withDust: JSONSchema = {
+    const withUday: JSONSchema = {
       type: "object",
       properties: {
         p: {
           type: "object",
           properties: {
             uri: { type: "string" },
-            mimeType: { const: DUST_DS_MIME },
+            mimeType: { const: UDAY_DS_MIME },
           },
           required: ["uri", "mimeType"],
         },
@@ -788,27 +788,27 @@ describe("jsonSchemaHasRequiredDustToolInput", () => {
       required: ["p"],
     };
     expect(
-      jsonSchemaHasRequiredDustToolInput([onlyStrings, withDust], true)
+      jsonSchemaHasRequiredUdayToolInput([onlyStrings, withUday], true)
     ).toBe(false);
-    expect(jsonSchemaHasRequiredDustToolInput([withDust, withDust], true)).toBe(
+    expect(jsonSchemaHasRequiredUdayToolInput([withUday, withUday], true)).toBe(
       true
     );
   });
 
-  it("oneOf: false when at least one branch has no required Dust path", () => {
+  it("oneOf: false when at least one branch has no required Uday path", () => {
     const clean: JSONSchema = {
       type: "object",
       properties: { x: { type: "string" } },
       required: ["x"],
     };
-    const dustRequired: JSONSchema = {
+    const udayRequired: JSONSchema = {
       type: "object",
       properties: {
         p: {
           type: "object",
           properties: {
             uri: { type: "string" },
-            mimeType: { const: DUST_DS_MIME },
+            mimeType: { const: UDAY_DS_MIME },
           },
           required: ["uri", "mimeType"],
         },
@@ -816,24 +816,24 @@ describe("jsonSchemaHasRequiredDustToolInput", () => {
       required: ["p"],
     };
     expect(
-      jsonSchemaHasRequiredDustToolInput({ oneOf: [clean, dustRequired] }, true)
+      jsonSchemaHasRequiredUdayToolInput({ oneOf: [clean, udayRequired] }, true)
     ).toBe(false);
   });
 
-  it("anyOf: behaves like oneOf for required Dust (any clean branch is enough)", () => {
+  it("anyOf: behaves like oneOf for required Uday (any clean branch is enough)", () => {
     const clean: JSONSchema = {
       type: "object",
       properties: { x: { type: "string" } },
       required: ["x"],
     };
-    const dustRequired: JSONSchema = {
+    const udayRequired: JSONSchema = {
       type: "object",
       properties: {
         p: {
           type: "object",
           properties: {
             uri: { type: "string" },
-            mimeType: { const: DUST_DS_MIME },
+            mimeType: { const: UDAY_DS_MIME },
           },
           required: ["uri", "mimeType"],
         },
@@ -841,17 +841,17 @@ describe("jsonSchemaHasRequiredDustToolInput", () => {
       required: ["p"],
     };
     expect(
-      jsonSchemaHasRequiredDustToolInput({ anyOf: [clean, dustRequired] }, true)
+      jsonSchemaHasRequiredUdayToolInput({ anyOf: [clean, udayRequired] }, true)
     ).toBe(false);
     expect(
-      jsonSchemaHasRequiredDustToolInput(
-        { anyOf: [dustRequired, dustRequired] },
+      jsonSchemaHasRequiredUdayToolInput(
+        { anyOf: [udayRequired, udayRequired] },
         true
       )
     ).toBe(true);
   });
 
-  it("oneOf: true when every branch forces required Dust", () => {
+  it("oneOf: true when every branch forces required Uday", () => {
     const a: JSONSchema = {
       type: "object",
       properties: {
@@ -859,19 +859,19 @@ describe("jsonSchemaHasRequiredDustToolInput", () => {
           type: "object",
           properties: {
             uri: { type: "string" },
-            mimeType: { const: DUST_DS_MIME },
+            mimeType: { const: UDAY_DS_MIME },
           },
           required: ["uri", "mimeType"],
         },
       },
       required: ["p"],
     };
-    expect(jsonSchemaHasRequiredDustToolInput({ oneOf: [a, a] }, true)).toBe(
+    expect(jsonSchemaHasRequiredUdayToolInput({ oneOf: [a, a] }, true)).toBe(
       true
     );
   });
 
-  it("allOf: true when any combined branch introduces required Dust", () => {
+  it("allOf: true when any combined branch introduces required Uday", () => {
     const base: JSONSchema = {
       type: "object",
       properties: { x: { type: "string" } },
@@ -883,7 +883,7 @@ describe("jsonSchemaHasRequiredDustToolInput", () => {
           type: "object",
           properties: {
             uri: { type: "string" },
-            mimeType: { const: DUST_DS_MIME },
+            mimeType: { const: UDAY_DS_MIME },
           },
           required: ["uri", "mimeType"],
         },
@@ -891,31 +891,31 @@ describe("jsonSchemaHasRequiredDustToolInput", () => {
       required: ["p"],
     };
     expect(
-      jsonSchemaHasRequiredDustToolInput({ allOf: [base, extra] }, true)
+      jsonSchemaHasRequiredUdayToolInput({ allOf: [base, extra] }, true)
     ).toBe(true);
     expect(
-      jsonSchemaHasRequiredDustToolInput({ allOf: [base, base] }, true)
+      jsonSchemaHasRequiredUdayToolInput({ allOf: [base, base] }, true)
     ).toBe(false);
   });
 
-  it("accepts object-like schema without explicit type: object when properties carry Dust", () => {
+  it("accepts object-like schema without explicit type: object when properties carry Uday", () => {
     const schema = {
       properties: {
-        dustPod: {
+        udayPod: {
           type: "object",
           properties: {
             uri: { type: "string" },
-            mimeType: { const: "application/vnd.dust.tool-input.dust-project" },
+            mimeType: { const: "application/vnd.uday.tool-input.uday-project" },
           },
           required: ["uri", "mimeType"],
         },
       },
-      required: ["dustPod"],
+      required: ["udayPod"],
     };
-    expect(jsonSchemaHasRequiredDustToolInput(schema, true)).toBe(true);
+    expect(jsonSchemaHasRequiredUdayToolInput(schema, true)).toBe(true);
   });
 
-  it("detects Dust object when type is a tuple including object", () => {
+  it("detects Uday object when type is a tuple including object", () => {
     const schema: JSONSchema = {
       type: "object",
       properties: {
@@ -923,26 +923,26 @@ describe("jsonSchemaHasRequiredDustToolInput", () => {
           type: ["object", "null"] as unknown as JSONSchema["type"],
           properties: {
             uri: { type: "string" },
-            mimeType: { const: DUST_DS_MIME },
+            mimeType: { const: UDAY_DS_MIME },
           },
           required: ["uri", "mimeType"],
         },
       },
       required: ["v"],
     };
-    expect(jsonSchemaHasRequiredDustToolInput(schema, true)).toBe(true);
+    expect(jsonSchemaHasRequiredUdayToolInput(schema, true)).toBe(true);
   });
 
   it("root-level array schema passes path flag to items", () => {
     const schema: JSONSchema = {
       type: "array",
-      items: dustDataSourceItemSchema(),
+      items: udayDataSourceItemSchema(),
     };
-    expect(jsonSchemaHasRequiredDustToolInput(schema, true)).toBe(true);
-    expect(jsonSchemaHasRequiredDustToolInput(schema, false)).toBe(false);
+    expect(jsonSchemaHasRequiredUdayToolInput(schema, true)).toBe(true);
+    expect(jsonSchemaHasRequiredUdayToolInput(schema, false)).toBe(false);
   });
 
-  it("tuple items array on property: any item schema with required Dust triggers", () => {
+  it("tuple items array on property: any item schema with required Uday triggers", () => {
     const schema: JSONSchema = {
       type: "object",
       properties: {
@@ -954,7 +954,7 @@ describe("jsonSchemaHasRequiredDustToolInput", () => {
               type: "object",
               properties: {
                 uri: { type: "string" },
-                mimeType: { const: DUST_DS_MIME },
+                mimeType: { const: UDAY_DS_MIME },
               },
               required: ["uri", "mimeType"],
             },
@@ -963,7 +963,7 @@ describe("jsonSchemaHasRequiredDustToolInput", () => {
       },
       required: ["pair"],
     };
-    expect(jsonSchemaHasRequiredDustToolInput(schema, true)).toBe(true);
+    expect(jsonSchemaHasRequiredUdayToolInput(schema, true)).toBe(true);
   });
 });
 
@@ -978,7 +978,7 @@ describe("hasNoRequiredProperties (MCP view)", () => {
     );
   });
 
-  it("returns true when no tool requires Dust on a mandatory path", () => {
+  it("returns true when no tool requires Uday on a mandatory path", () => {
     const clean: JSONSchema = {
       type: "object",
       properties: { q: { type: "string" } },
@@ -987,7 +987,7 @@ describe("hasNoRequiredProperties (MCP view)", () => {
     expect(hasNoRequiredProperties(minimalView([clean]))).toBe(true);
   });
 
-  it("returns false when any tool has required Dust path", () => {
+  it("returns false when any tool has required Uday path", () => {
     const clean: JSONSchema = {
       type: "object",
       properties: { q: { type: "string" } },
@@ -998,7 +998,7 @@ describe("hasNoRequiredProperties (MCP view)", () => {
       properties: {
         dataSources: {
           type: "array",
-          items: dustDataSourceItemSchema(),
+          items: udayDataSourceItemSchema(),
         },
       },
       required: ["dataSources"],

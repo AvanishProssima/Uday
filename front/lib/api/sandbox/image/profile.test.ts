@@ -8,9 +8,9 @@ import { getSandboxImageFromRegistry } from "./registry";
 
 function expectedWrappedCommand(cmd: string, timeoutSec = 60): string {
   return [
-    `DUST_PROFILE=anthropic source /opt/dust/profile/common.sh && shell "$(cat <<'DUST_CMD_EOF'`,
+    `UDAY_PROFILE=anthropic source /opt/uday/profile/common.sh && shell "$(cat <<'UDAY_CMD_EOF'`,
     cmd,
-    "DUST_CMD_EOF",
+    "UDAY_CMD_EOF",
     `)" ${timeoutSec}`,
   ].join("\n");
 }
@@ -18,12 +18,12 @@ function expectedWrappedCommand(cmd: string, timeoutSec = 60): string {
 describe("wrapCommandWithCapture", () => {
   it("includes tee redirect to output file", () => {
     const result = wrapCommandWithCapture("ls -la", "abc123", "anthropic");
-    expect(result).toContain("tee /tmp/dust_exec_abc123.out");
+    expect(result).toContain("tee /tmp/uday_exec_abc123.out");
   });
 
   it("includes exit sentinel", () => {
     const result = wrapCommandWithCapture("ls -la", "abc123", "anthropic");
-    expect(result).toContain("echo $_EXIT > /tmp/dust_exec_abc123.exit");
+    expect(result).toContain("echo $_EXIT > /tmp/uday_exec_abc123.exit");
   });
 
   it("sources the profile and wraps the command", () => {
@@ -51,29 +51,29 @@ describe("wrapCommandWithCapture", () => {
 describe("buildWaitAndCollectCommand", () => {
   it("includes PID-based orphan cleanup", () => {
     const result = buildWaitAndCollectCommand("abc123");
-    expect(result).toContain("kill $(cat /tmp/dust_wac_abc123.pid)");
+    expect(result).toContain("kill $(cat /tmp/uday_wac_abc123.pid)");
   });
 
   it("writes its own PID", () => {
     const result = buildWaitAndCollectCommand("abc123");
-    expect(result).toContain("echo $$ > /tmp/dust_wac_abc123.pid");
+    expect(result).toContain("echo $$ > /tmp/uday_wac_abc123.pid");
   });
 
   it("waits for exit sentinel", () => {
     const result = buildWaitAndCollectCommand("abc123");
     expect(result).toContain(
-      "while [ ! -f /tmp/dust_exec_abc123.exit ]; do sleep 0.5; done"
+      "while [ ! -f /tmp/uday_exec_abc123.exit ]; do sleep 0.5; done"
     );
   });
 
   it("reads the output file", () => {
     const result = buildWaitAndCollectCommand("abc123");
-    expect(result).toContain("cat /tmp/dust_exec_abc123.out");
+    expect(result).toContain("cat /tmp/uday_exec_abc123.out");
   });
 
   it("exits with the captured exit code", () => {
     const result = buildWaitAndCollectCommand("abc123");
-    expect(result).toContain("exit $(cat /tmp/dust_exec_abc123.exit)");
+    expect(result).toContain("exit $(cat /tmp/uday_exec_abc123.exit)");
   });
 });
 
@@ -84,7 +84,7 @@ describe("wrapCommand", () => {
   });
 
   it("does not advertise edit_file for openai", () => {
-    const imageResult = getSandboxImageFromRegistry({ name: "dust-base" });
+    const imageResult = getSandboxImageFromRegistry({ name: "uday-base" });
     expect(imageResult.isOk()).toBe(true);
 
     if (imageResult.isErr()) {

@@ -1,5 +1,5 @@
 import { useAppRouter, usePathParam } from "@app/lib/platform";
-import { Spinner } from "@dust-tt/sparkle";
+import { Spinner } from "@uday-tt/sparkle";
 import { useEffect } from "react";
 
 /**

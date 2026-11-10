@@ -8,7 +8,7 @@ RUN npm install -g npm@11.11.0
 
 WORKDIR /app
 
-# Workspace dep graph: marketing depends only on @dust-tt/sparkle.
+# Workspace dep graph: marketing depends only on @uday-tt/sparkle.
 COPY package.json package-lock.json ./
 COPY sparkle/package.json ./sparkle/
 COPY marketing/package.json ./marketing/
@@ -16,7 +16,7 @@ COPY marketing/package.json ./marketing/
 RUN --mount=type=cache,id=npm-cache,target=/root/.npm npm ci -w sparkle -w marketing
 
 # Build Sparkle (its package entries point at dist/, so it must be built before
-# marketing's next build can resolve @dust-tt/sparkle).
+# marketing's next build can resolve @uday-tt/sparkle).
 WORKDIR /app/sparkle
 COPY /sparkle/ .
 RUN npm run build
@@ -36,8 +36,8 @@ FROM base-deps AS marketing-build
 
 ARG COMMIT_HASH
 ARG NEXT_PUBLIC_BUILD_DATE
-ARG NEXT_PUBLIC_DUST_API_URL
-ARG NEXT_PUBLIC_DUST_APP_URL
+ARG NEXT_PUBLIC_UDAY_API_URL
+ARG NEXT_PUBLIC_UDAY_APP_URL
 ARG NEXT_PUBLIC_ENABLE_BOT_CRAWLING
 ARG NEXT_PUBLIC_GTM_TRACKING_ID
 ARG NEXT_PUBLIC_POSTHOG_KEY
@@ -48,8 +48,8 @@ ARG CONTENTFUL_ACCESS_TOKEN
 
 ENV NEXT_PUBLIC_COMMIT_HASH=$COMMIT_HASH
 ENV NEXT_PUBLIC_BUILD_DATE=$NEXT_PUBLIC_BUILD_DATE
-ENV NEXT_PUBLIC_DUST_API_URL=$NEXT_PUBLIC_DUST_API_URL
-ENV NEXT_PUBLIC_DUST_APP_URL=$NEXT_PUBLIC_DUST_APP_URL
+ENV NEXT_PUBLIC_UDAY_API_URL=$NEXT_PUBLIC_UDAY_API_URL
+ENV NEXT_PUBLIC_UDAY_APP_URL=$NEXT_PUBLIC_UDAY_APP_URL
 ENV NEXT_PUBLIC_ENABLE_BOT_CRAWLING=$NEXT_PUBLIC_ENABLE_BOT_CRAWLING
 ENV NEXT_PUBLIC_GTM_TRACKING_ID=$NEXT_PUBLIC_GTM_TRACKING_ID
 ENV NEXT_PUBLIC_POSTHOG_KEY=$NEXT_PUBLIC_POSTHOG_KEY
@@ -86,7 +86,7 @@ COPY --from=marketing-build /app/marketing/public ./public
 ENV LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2
 
 ARG COMMIT_HASH_LONG
-ARG DD_GIT_REPOSITORY_URL=https://github.com/dust-tt/dust
+ARG DD_GIT_REPOSITORY_URL=https://github.com/prossima-ai/Beta-App-ProssimaAI
 ARG DD_GIT_COMMIT_SHA=${COMMIT_HASH_LONG}
 ENV DD_GIT_REPOSITORY_URL=${DD_GIT_REPOSITORY_URL}
 ENV DD_GIT_COMMIT_SHA=${DD_GIT_COMMIT_SHA}

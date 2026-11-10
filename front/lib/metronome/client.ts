@@ -601,7 +601,7 @@ function seatConfigsFromPackageOverrides(
 
 /**
  * Build a `productId → { seatType, name }` map from all Metronome products
- * tagged with the `DUST_SEAT_TYPE` custom field. Returns an empty map (and
+ * tagged with the `UDAY_SEAT_TYPE` custom field. Returns an empty map (and
  * logs) on error so package listing degrades gracefully rather than failing
  * entirely.
  *
@@ -835,7 +835,7 @@ export async function createMetronomeContract({
   planCode: string;
   // Additional custom fields merged with PLAN_CODE_CUSTOM_FIELD_KEY when
   // stamping the contract. Used to signal payment-gated activation flows
-  // (DUST_PAYMENT_GATE_TYPE) so the contract.start webhook can skip the
+  // (UDAY_PAYMENT_GATE_TYPE) so the contract.start webhook can skip the
   // automatic subscription swap.
   additionalCustomFields?: Record<string, string>;
   // When set, the contract is created as a RENEWAL transition from this prior
@@ -2303,7 +2303,7 @@ export async function listMetronomeBalances(
       ...(includeArchived ? { include_archived: true } : {}),
     })) {
       // Mirror the pool balance alert filter for credits: include only
-      // credits explicitly tagged DUST_CONTRACT_CREDIT_TYPE=pool. Excess
+      // credits explicitly tagged UDAY_CONTRACT_CREDIT_TYPE=pool. Excess
       // credits (tagged "excess") and per-seat / unstamped credits are
       // excluded — they're not part of the workspace pool balance the
       // alert tracks. Commits always pass through here (the alert counts
@@ -2335,7 +2335,7 @@ export async function listMetronomeBalances(
  * returns a single number, so it can't surface per-schedule details.
  *
  * By default it restricts to pool credits/commits via the
- * `DUST_CONTRACT_CREDIT_TYPE=pool` custom field — mirroring the
+ * `UDAY_CONTRACT_CREDIT_TYPE=pool` custom field — mirroring the
  * `onlyPoolCredits` filter of `listMetronomeBalances`.
  */
 export async function getNetBalance(
@@ -2632,7 +2632,7 @@ export async function addPerUserCreditToCustomer({
 
 /**
  * Shared core for listing a customer's per-user credits of a given
- * `contractCreditType`, keyed by user sId (from the `DUST_PER_USER_CREDIT_USER`
+ * `contractCreditType`, keyed by user sId (from the `UDAY_PER_USER_CREDIT_USER`
  * custom field — old plain-sId and new free-prefixed formats collapse to the
  * same key). Includes archived/expired credits so a past grant is never
  * mistaken for missing, and a fully-consumed credit still appears (balance 0)
@@ -2767,7 +2767,7 @@ export async function listCustomerPerUserCreditUserIds({
 
 /**
  * Return the live AWU balance of each free-seat per-user customer credit, keyed
- * by user sId (from the `DUST_PER_USER_CREDIT_USER` custom field). Only active
+ * by user sId (from the `UDAY_PER_USER_CREDIT_USER` custom field). Only active
  * (not yet expired or archived) credits are included.
  */
 export async function listCustomerPerUserCreditBalances({

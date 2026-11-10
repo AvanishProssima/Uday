@@ -7,11 +7,6 @@ import {
 } from "@connectors/lib/models/confluence";
 import { DiscordConfigurationModel } from "@connectors/lib/models/discord";
 import {
-  DustProjectConfigurationModel,
-  DustProjectConversationModel,
-  DustProjectMountFileModel,
-} from "@connectors/lib/models/dust_project";
-import {
   GithubCodeDirectoryModel,
   GithubCodeFileModel,
   GithubCodeRepositoryModel,
@@ -73,6 +68,11 @@ import {
   SlackMessagesModel,
 } from "@connectors/lib/models/slack";
 import { SnowflakeConfigurationModel } from "@connectors/lib/models/snowflake";
+import {
+  UdayProjectConfigurationModel,
+  UdayProjectConversationModel,
+  UdayProjectMountFileModel,
+} from "@connectors/lib/models/uday_project";
 import {
   WebCrawlerConfigurationHeaderModel,
   WebCrawlerConfigurationModel,
@@ -159,9 +159,9 @@ async function main(): Promise<void> {
   await GongConfigurationModel.sync({ alter: true });
   await GongTranscriptModel.sync({ alter: true });
   await GongUserModel.sync({ alter: true });
-  await DustProjectConfigurationModel.sync({ alter: true });
-  await DustProjectConversationModel.sync({ alter: true });
-  await DustProjectMountFileModel.sync({ alter: true });
+  await UdayProjectConfigurationModel.sync({ alter: true });
+  await UdayProjectConversationModel.sync({ alter: true });
+  await UdayProjectMountFileModel.sync({ alter: true });
 
   // enable the `unaccent` extension
   // biome-ignore lint/plugin/noRawSql: DB setup requires raw SQL for extensions

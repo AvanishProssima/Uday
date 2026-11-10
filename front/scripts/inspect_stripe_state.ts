@@ -48,9 +48,9 @@ async function inspectFromEvent(eventId: string, logger: any) {
   const workspaceId = stripeSubscription.metadata?.workspaceId;
   logger.info(`Workspace ID from Stripe metadata: ${workspaceId}`);
 
-  const dustSubscription =
+  const udaySubscription =
     await SubscriptionResource.fetchByStripeId(stripeSubscriptionId);
-  if (!dustSubscription) {
+  if (!udaySubscription) {
     logger.warn("Uday Subscription not found");
     return;
   }
@@ -62,7 +62,7 @@ async function inspectFromEvent(eventId: string, logger: any) {
   }
 
   logger.info(`Workspace sId: ${workspace.sId}, name: ${workspace.name}`);
-  logger.info(`Uday Subscription status: ${dustSubscription.status}`);
+  logger.info(`Uday Subscription status: ${udaySubscription.status}`);
   logger.info(
     `Customer status: ${await getCustomerPaymentStatus(stripeSubscription)}`
   );

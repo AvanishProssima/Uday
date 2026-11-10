@@ -84,17 +84,17 @@ export async function getAgentConfigurationRequirementsFromCapabilities(
         .map((action) => action.mcpServerViewId)
     );
 
-  // Collect Dust App permissions by space.
-  const dustAppIds = removeNulls(
+  // Collect Uday App permissions by space.
+  const udayAppIds = removeNulls(
     actions
       .filter(isServerSideMCPServerConfiguration)
-      .map((action) => action.dustAppConfiguration?.appId)
+      .map((action) => action.udayAppConfiguration?.appId)
   );
-  let dustAppRequirements: ModelId[] = [];
+  let udayAppRequirements: ModelId[] = [];
 
-  if (dustAppIds.length > 0) {
-    const dustApps = await AppResource.fetchByIds(auth, dustAppIds);
-    dustAppRequirements = dustApps.map((app) => app.space.id);
+  if (udayAppIds.length > 0) {
+    const udayApps = await AppResource.fetchByIds(auth, udayAppIds);
+    udayAppRequirements = udayApps.map((app) => app.space.id);
   }
 
   // Collect Skill permissions by space.
@@ -103,7 +103,7 @@ export async function getAgentConfigurationRequirementsFromCapabilities(
   const requestedSpaceIds = uniq([
     ...dsViewRequirements,
     ...mcpServerViewRequirements,
-    ...dustAppRequirements,
+    ...udayAppRequirements,
     ...skillRequirements,
   ]).filter((id) => !ignoreSpaceModelIds.has(id));
 

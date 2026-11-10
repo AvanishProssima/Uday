@@ -2,7 +2,7 @@ import { ModelProvidersPageContent } from "@app/components/pages/workspace/model
 import { useProvidersSelection } from "@app/hooks/useProvidersSelection";
 import { useWorkspace } from "@app/lib/auth/AuthContext";
 import { useWorkspace as useWorkspaceDetails } from "@app/lib/swr/workspaces";
-import { Brain, Page, Spinner } from "@dust-tt/sparkle";
+import { Brain, Page, Spinner } from "@uday-tt/sparkle";
 
 export function ModelProvidersPage() {
   const owner = useWorkspace();

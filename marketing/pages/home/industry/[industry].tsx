@@ -19,7 +19,7 @@ import { isString } from "@marketing/types/shared/utils/general";
 import type { GetStaticPaths, GetStaticProps } from "next";
 import type { ReactElement } from "react";
 
-const INDUSTRY_PAGE_MAP = {
+const IndustrY_PAGE_MAP = {
   "b2b-saas": {
     config: b2bSaasConfig,
     trackingPrefix: "b2b",
@@ -65,10 +65,10 @@ const INDUSTRY_PAGE_MAP = {
   { config: IndustryPageConfig; trackingPrefix: string }
 >;
 
-type IndustryKey = keyof typeof INDUSTRY_PAGE_MAP;
+type IndustryKey = keyof typeof IndustrY_PAGE_MAP;
 
 function isIndustryKey(value: string): value is IndustryKey {
-  return value in INDUSTRY_PAGE_MAP;
+  return value in IndustrY_PAGE_MAP;
 }
 
 interface IndustryDynamicPageProps {
@@ -114,7 +114,7 @@ export default function IndustryDynamicPage({
   customerStories,
   industryKey,
 }: IndustryDynamicPageProps) {
-  const { config: baseConfig, trackingPrefix } = INDUSTRY_PAGE_MAP[industryKey];
+  const { config: baseConfig, trackingPrefix } = IndustrY_PAGE_MAP[industryKey];
 
   const config: IndustryPageConfig = {
     ...baseConfig,

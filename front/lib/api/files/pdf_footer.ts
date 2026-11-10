@@ -1,4 +1,4 @@
-// 16x16 inline version of public/static/landing/logos/dust/Dust_LogoSquare.svg.
+// 16x16 inline version of public/static/landing/logos/uday/Uday_LogoSquare.svg.
 // Inlined to avoid bundler-dependent __dirname / cwd path resolution across
 // front (Next.js standalone) and front-api (esbuild bundle).
 // 16x16 inline version of public/static/landing/logos/uday/Uday_LogoSquare.svg.

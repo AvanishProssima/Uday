@@ -5,7 +5,7 @@ import type {
 } from "@app/lib/actions/mcp_internal_actions/tool_definition";
 import { Authenticator, getFeatureFlags } from "@app/lib/auth";
 import logger from "@app/logger/logger";
-import { isDustWorkspace } from "@app/types/shared/env";
+import { isUdayWorkspace } from "@app/types/shared/env";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
@@ -23,8 +23,8 @@ export function jsonResponse(data: unknown): ToolHandlerResult {
  * Runs the three security gates required by every poke tool, then emits the
  * structured audit log entry.
  *
- * Gate 1: caller must be a Dust super user.
- * Gate 2: caller workspace must be the Dust-internal workspace.
+ * Gate 1: caller must be a Uday super user.
+ * Gate 2: caller workspace must be the Uday-internal workspace.
  * Gate 3: poke_mcp feature flag must be enabled at execution time.
  *
  * Returns Ok(void) when all gates pass, or Err(MCPError) on the first failure.
@@ -37,7 +37,7 @@ export async function enforcePokeSecurityGates(
   const callerWorkspace = auth.getNonNullableWorkspace();
   const callerUser = auth.user();
 
-  if (!auth.isDustSuperUser()) {
+  if (!auth.isUdaySuperUser()) {
     return new Err(
       new MCPError(
         "Access denied: poke tools require Uday super user privileges."
@@ -45,7 +45,7 @@ export async function enforcePokeSecurityGates(
     );
   }
 
-  if (!isDustWorkspace(callerWorkspace)) {
+  if (!isUdayWorkspace(callerWorkspace)) {
     return new Err(
       new MCPError(
         "Access denied: poke tools can only be used from a Uday-internal workspace."

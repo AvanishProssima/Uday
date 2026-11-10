@@ -6,7 +6,7 @@ import {
   usePurchaseCreditPack,
   workspaceAuthContextUrl,
 } from "@app/lib/swr/workspaces";
-import { Button, Page } from "@dust-tt/sparkle";
+import { Button, Page } from "@uday-tt/sparkle";
 import { useCallback, useState } from "react";
 import { useSWRConfig } from "swr";
 

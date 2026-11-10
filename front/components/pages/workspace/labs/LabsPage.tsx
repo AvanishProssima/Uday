@@ -13,7 +13,7 @@ import {
 import { PRODUCT_NAME } from "@app/lib/product";
 import type { LabsFeatureItemType } from "@app/types/labs";
 import type { WhitelistableFeature } from "@app/types/shared/feature_flags";
-import { Beaker02, ContextItem, Eye, Icon, Page } from "@dust-tt/sparkle";
+import { Beaker02, ContextItem, Eye, Icon, Page } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
 const LABS_FEATURES: LabsFeatureItemType[] = [

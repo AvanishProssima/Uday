@@ -39,13 +39,13 @@ export class UserFactory {
 
       username: faker.internet.displayName(),
       email: faker.internet.email({
-        provider: superUser ? "dust.tt" : undefined,
+        provider: superUser ? "prossimatech.com" : undefined,
       }),
       name: faker.person.fullName(),
       firstName: faker.person.firstName(),
       lastName: faker.person.lastName(),
 
-      isDustSuperUser: superUser,
+      isUdaySuperUser: superUser,
       createdAt,
       lastLoginAt,
     };

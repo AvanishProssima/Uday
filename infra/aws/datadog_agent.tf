@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
 # DBM monitoring service (spec #283, ticket T6) — the dedicated datadog-agent
-# ECS Fargate family running the dust/datadog-agent image (the T5 thin build
+# ECS Fargate family running the uday/datadog-agent image (the T5 thin build
 # with the baked DBM check configs).
 #
 # Deliberately STANDALONE (not woven into the ecs_app.tf d2_services
@@ -116,7 +116,7 @@ resource "aws_ecs_task_definition" "datadog_agent" {
   container_definitions = jsonencode([
     {
       name      = "datadog-agent"
-      image     = "${local.ecr_registry}/dust/datadog-agent:latest"
+      image     = "${local.ecr_registry}/uday/datadog-agent:latest"
       essential = true
 
       # No inbound listeners: the agent only dials out (DBs + DD intake).

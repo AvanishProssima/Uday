@@ -30,13 +30,13 @@ async function backfillCoreDataSourceName(
     async (dataSource) => {
       if (execute) {
         await coreAPI.updateDataSource({
-          projectId: dataSource.dustAPIProjectId,
-          dataSourceId: dataSource.dustAPIDataSourceId,
+          projectId: dataSource.udayAPIProjectId,
+          dataSourceId: dataSource.udayAPIDataSourceId,
           name: dataSource.name,
         });
       } else {
         logger.info(
-          { dataSourceId: dataSource.dustAPIDataSourceId },
+          { dataSourceId: dataSource.udayAPIDataSourceId },
           "Would update data source name"
         );
       }

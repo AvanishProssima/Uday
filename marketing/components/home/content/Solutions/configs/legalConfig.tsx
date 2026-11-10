@@ -12,7 +12,7 @@ import type {
 } from "@marketing/components/home/content/Solutions/configs/utils";
 import type { DemoVideoProps } from "@marketing/components/home/content/Solutions/DemoVideoSection";
 import type { UseCaseProps } from "@marketing/components/home/content/Solutions/UseCasesSection";
-import { CheckCircle, MagicWand02, Rocket02, Users01 } from "@dust-tt/sparkle";
+import { CheckCircle, MagicWand02, Rocket02, Users01 } from "@uday-tt/sparkle";
 
 // Config exports
 export const pageSettings: pageSettingsProps = {
@@ -151,40 +151,40 @@ export const UseCases: UseCaseProps = {
 
 export const Quote: QuoteProps = {
   quote:
-    "Dust transformed our privacy reviews. It handles compliance checks, suggests improvements, and drafts communications. It both cuts our review time and helps pressure-test our legal interpretations.",
+    "Uday transformed our privacy reviews. It handles compliance checks, suggests improvements, and drafts communications. It both cuts our review time and helps pressure-test our legal interpretations.",
   name: "Thomas Adhumeau",
   title: "Chief Privacy Officer at Didomi",
   logo: "/static/landing/logos/color/didomi.png",
 };
 
 export const DemoVideo: DemoVideoProps = {
-  sectionTitle: "Watch Dust in motion",
+  sectionTitle: "Watch Uday in motion",
   videoUrl: "https://fast.wistia.net/embed/iframe/zzbhe95pvz",
   showCaptions: true,
 };
 
 export const Stories: CustomerStory[] = [
   {
-    title: "Wakam cuts legal contract analysis time by 50% with Dust",
+    title: "Wakam cuts legal contract analysis time by 50% with Uday",
     content:
       "How Wakam developed specialized AI agents to automate contract analysis, data extraction, and regulatory monitoring.",
-    href: "/customers/how-wakam-cut-legal-contract-analysis-time-by-50-with-dust",
-    src: "https://blog.dust.tt/content/images/size/w2000/2025/07/Wakam_Dust.png",
+    href: "/customers/how-wakam-cut-legal-contract-analysis-time-by-50-with-uday",
+    src: "https://uday.prossimatech.com/content/images/size/w2000/2025/07/Wakam_Uday.png",
   },
   {
     title:
       "50% Time Savings in Legal: How Didomi's CPO Transformed Privacy Compliance",
     content:
-      "Dust AI agents cut their legal team's workload in half, enabling them to scale operations across multiple countries without additional headcount.",
+      "Uday AI agents cut their legal team's workload in half, enabling them to scale operations across multiple countries without additional headcount.",
     href: "/customers/how-thomas-uses-ai-assistants-to-manage-legal-and-data-privacy-at-didomi",
-    src: "https://blog.dust.tt/content/images/size/w2000/2025/07/Didomi-__-Dust.jpg",
+    src: "https://uday.prossimatech.com/content/images/size/w2000/2025/07/Didomi-__-Uday.jpg",
   },
   {
     title:
       "50,000 Hours Saved: How Qonto Revolutionized Compliance and Risk Assessment with AI",
     content:
       "Germi, Qonto's AI assistant, analyzes German industry codes and screens prohibited activities, automating compliance checks across European markets.",
-    href: "/customers/qonto-dust-ai-partnership",
-    src: "https://blog.dust.tt/content/images/size/w2000/2025/07/Qonto-__-Dust.jpg",
+    href: "/customers/qonto-uday-ai-partnership",
+    src: "https://uday.prossimatech.com/content/images/size/w2000/2025/07/Qonto-__-Uday.jpg",
   },
 ];

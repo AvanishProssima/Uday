@@ -28,10 +28,10 @@ export async function initializeOpenTelemetryInstrumentation({
   serviceName,
 }: {
   serviceName:
-    | "dust-agent-loop"
-    | "dust-front"
-    | "dust-reinforcement"
-    | "dust-project-todo";
+    | "uday-agent-loop"
+    | "uday-front"
+    | "uday-reinforcement"
+    | "uday-project-todo";
 }): Promise<void> {
   if (!config.isLangfuseEnabled() || sdk) {
     return;

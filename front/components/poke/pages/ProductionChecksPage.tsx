@@ -24,7 +24,7 @@ import {
   LinkWrapper,
   Play,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import type { ComponentProps } from "react";
 import { useCallback, useMemo, useState } from "react";

@@ -43,7 +43,12 @@ import type { FileUseCase } from "@app/types/files";
 import type { PlanType } from "@app/types/plan";
 import type { SpaceType } from "@app/types/space";
 import type { LightWorkspaceType, WorkspaceType } from "@app/types/user";
-import type { MenuItem } from "@dust-tt/sparkle";
+import type {
+  CellContext,
+  ColumnDef,
+  SortingState,
+} from "@tanstack/react-table";
+import type { MenuItem } from "@uday-tt/sparkle";
 import {
   Button,
   cn,
@@ -55,12 +60,7 @@ import {
   Settings01,
   Spinner,
   Tooltip,
-} from "@dust-tt/sparkle";
-import type {
-  CellContext,
-  ColumnDef,
-  SortingState,
-} from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import type * as React from "react";
 import {
   useCallback,

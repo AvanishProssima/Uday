@@ -1,12 +1,12 @@
 import { GREP_MATCHES_MAX } from "@app/lib/api/actions/servers/files/metadata";
 import { isReadableAsText } from "@app/lib/api/actions/servers/files/tools/utils";
-import { registerDustMcpTool } from "@app/lib/api/mcp_server/tools/register";
+import { registerUdayMcpTool } from "@app/lib/api/mcp_server/tools/register";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as readline from "readline";
 import { z } from "zod";
 import { mcpError, mcpJsonResponse } from "../response";
-import { getDustFileSystemForScope, validatePathMatchesScope } from "./context";
+import { getUdayFileSystemForScope, validatePathMatchesScope } from "./context";
 import { FILES_SCOPE_SCHEMA } from "./schemas";
 
 const inputSchema = {
@@ -26,7 +26,7 @@ const inputSchema = {
 };
 
 export function registerFilesGrepTool(server: McpServer) {
-  registerDustMcpTool(
+  registerUdayMcpTool(
     server,
     "files_grep",
     {
@@ -42,13 +42,13 @@ export function registerFilesGrepTool(server: McpServer) {
         return mcpError(pathError);
       }
 
-      const fsResult = await getDustFileSystemForScope(auth, scope);
+      const fsResult = await getUdayFileSystemForScope(auth, scope);
       if (fsResult.isErr()) {
         return mcpError(fsResult.error);
       }
-      const dustFs = fsResult.value;
+      const udayFs = fsResult.value;
 
-      const statResult = await dustFs.stat(path);
+      const statResult = await udayFs.stat(path);
       if (statResult.isErr()) {
         return mcpError(statResult.error.message);
       }
@@ -75,7 +75,7 @@ export function registerFilesGrepTool(server: McpServer) {
         );
       }
 
-      const readResult = await dustFs.read(path);
+      const readResult = await udayFs.read(path);
       if (readResult.isErr()) {
         return mcpError(readResult.error.message);
       }

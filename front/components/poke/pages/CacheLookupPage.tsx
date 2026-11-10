@@ -15,6 +15,7 @@ import {
   buildCacheKeyPattern,
   CACHE_RESOURCE_REGISTRY,
 } from "@app/types/shared/cache_resource_registry";
+import { JsonViewer } from "@textea/json-viewer";
 import {
   Button,
   ContentMessage,
@@ -35,8 +36,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@dust-tt/sparkle";
-import { JsonViewer } from "@textea/json-viewer";
+} from "@uday-tt/sparkle";
 import { useCallback, useState } from "react";
 
 function formatTtl(ttlSeconds: number): string {

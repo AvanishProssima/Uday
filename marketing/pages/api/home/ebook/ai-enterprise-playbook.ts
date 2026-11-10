@@ -9,7 +9,7 @@ import path from "path";
 // in assets/gated), streamed inline so it renders in the on-page reader.
 // `?download=1` switches the disposition to attachment for an explicit
 // download.
-const EBOOK_FILENAME = "Dust_AI_Enterprise_Playbook.pdf";
+const EBOOK_FILENAME = "Uday_AI_Enterprise_Playbook.pdf";
 
 // The playbook PDF is ~16MB, above Next's default 4MB API response cap. Disable
 // the limit so the file streams in full rather than tripping the warning.

@@ -20,7 +20,7 @@ import {
   TabsList,
   TabsTrigger,
   Users01,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 
 export function MembersPage() {
   const { featureFlags, hasFeature } = useFeatureFlags();

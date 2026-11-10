@@ -19,4 +19,4 @@ binding = "ASSETS"
 
 [vars]
 # Server-side use only (share-frame OG-tag injection calls the API origin).
-DUST_API_URL = "https://api.prossimatech.com"
+UDAY_API_URL = "https://api.prossimatech.com"

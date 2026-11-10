@@ -1,13 +1,13 @@
 import { handlePatchDataSourceView } from "@app/lib/api/data_source_view";
 import { assertNever } from "@app/types/shared/utils/assert_never";
-import type { DataSourceViewResponseType } from "@dust-tt/client";
-import { PatchDataSourceViewRequestSchema } from "@dust-tt/client";
 import { publicApiApp } from "@front-api/middlewares/ctx";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 import { apiError } from "@front-api/middlewares/utils";
 import { validate } from "@front-api/middlewares/validator";
 import { withDataSourceView } from "@front-api/middlewares/with_data_source_view";
 import { withSpace } from "@front-api/middlewares/with_space";
+import type { DataSourceViewResponseType } from "@uday-tt/client";
+import { PatchDataSourceViewRequestSchema } from "@uday-tt/client";
 
 import search from "./search";
 

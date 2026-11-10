@@ -1,5 +1,5 @@
 import { LinkWrapper } from "@app/lib/platform";
-import { AlertCircle, Button, Icon } from "@dust-tt/sparkle";
+import { AlertCircle, Button, Icon } from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 
 interface CustomErrorPageProps {

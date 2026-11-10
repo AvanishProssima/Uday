@@ -6,7 +6,7 @@ import {
   Tooltip,
   XClose,
   cn,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import React from "react";
 
 type NewCitationSize = "sm" | "md" | "lg";

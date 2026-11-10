@@ -127,7 +127,7 @@ export async function seedConversations(
           userContextUsername: conversationUser.username ?? "dev-user",
           userContextTimezone: "UTC",
           userContextFullName: conversationUser.fullName() ?? "Dev User",
-          userContextEmail: conversationUser.email ?? "dev@dust.tt",
+          userContextEmail: conversationUser.email ?? "dev@prossimatech.com",
           userContextProfilePictureUrl: null,
           userContextOrigin: "web",
           clientSideMCPServerIds: [],

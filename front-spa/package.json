@@ -1,13 +1,13 @@
 {
-  "name": "@dust-tt/front-spa",
+  "name": "@uday-tt/front-spa",
   "version": "0.1.0",
   "engines": {
     "node": ">=24.16.0"
   },
   "type": "module",
   "scripts": {
-    "dev:poke": "VITE_APP_NAME=poke VITE_DUST_API_URL=$DUST_INTERNAL_API_URL vite",
-    "dev:app": "VITE_APP_NAME=app VITE_DUST_API_URL=$DUST_INTERNAL_API_URL vite",
+    "dev:poke": "VITE_APP_NAME=poke VITE_UDAY_API_URL=$UDAY_INTERNAL_API_URL vite",
+    "dev:app": "VITE_APP_NAME=app VITE_UDAY_API_URL=$UDAY_INTERNAL_API_URL vite",
     "build:poke": "VITE_APP_NAME=poke vite build && cp _headers dist/poke/_headers",
     "build:app": "VITE_APP_NAME=app vite build && cp _headers dist/app/_headers && cp hostinger.htaccess dist/app/.htaccess",
     "build": "npm run build:poke && npm run build:app",
@@ -18,8 +18,8 @@
     "tsgo": "tsgo"
   },
   "dependencies": {
-    "@dust-tt/front": "*",
-    "@dust-tt/sparkle": "*",
+    "@uday-tt/front": "*",
+    "@uday-tt/sparkle": "*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.0.0",

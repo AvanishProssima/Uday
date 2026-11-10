@@ -1,10 +1,10 @@
 import type { IndustryPageConfig } from "@marketing/components/home/content/Industry/configs/utils";
 import { createLayoutConfig } from "@marketing/components/home/content/Industry/configs/utils";
-import { MedicalCross } from "@dust-tt/sparkle";
+import { MedicalCross } from "@uday-tt/sparkle";
 
 export const insuranceConfig: IndustryPageConfig = {
   seo: {
-    title: "Dust for Insurance",
+    title: "Uday for Insurance",
     description:
       "The AI Solution to streamline operations & enhance member experience. Transform insurance workflows with intelligent automation while ensuring compliance and improving customer satisfaction.",
   },
@@ -13,12 +13,12 @@ export const insuranceConfig: IndustryPageConfig = {
     "aiAgents",
     "trustedBy",
     "painPoints",
-    "dustInAction",
+    "udayInAction",
     "impactMetrics",
     "demoVideo",
     "testimonial",
     "customerStories",
-    "justUseDust",
+    "justUseUday",
   ]),
   hero: {
     chip: {
@@ -28,7 +28,7 @@ export const insuranceConfig: IndustryPageConfig = {
     },
     title: (
       <>
-        Dust for
+        Uday for
         <br /> Insurance
       </>
     ),
@@ -46,7 +46,7 @@ export const insuranceConfig: IndustryPageConfig = {
     },
     testimonialCard: {
       quote:
-        "Dust isn't just about saving time—it's about making better, more informed decisions.",
+        "Uday isn't just about saving time—it's about making better, more informed decisions.",
       author: {
         name: "Etienne Debost",
         title: "Head of Architecture",
@@ -100,8 +100,8 @@ export const insuranceConfig: IndustryPageConfig = {
       },
     ],
   },
-  dustInAction: {
-    title: "Dust in action",
+  udayInAction: {
+    title: "Uday in action",
     useCases: [
       {
         title: "Customer service",
@@ -247,12 +247,12 @@ export const insuranceConfig: IndustryPageConfig = {
     ],
   },
   demoVideo: {
-    sectionTitle: "See Dust in motion",
+    sectionTitle: "See Uday in motion",
     videoUrl: "https://fast.wistia.net/embed/iframe/zzbhe95pvz",
   },
   testimonial: {
     quote:
-      "Dust isn't just about saving time—it's about making better, more informed decisions.",
+      "Uday isn't just about saving time—it's about making better, more informed decisions.",
     author: {
       name: "Etienne Debost",
       title: "Head of Architecture",
@@ -264,8 +264,8 @@ export const insuranceConfig: IndustryPageConfig = {
     bgColor: "bg-blue-600",
     textColor: "text-white",
   },
-  justUseDust: {
-    title: "Just use Dust",
+  justUseUday: {
+    title: "Just use Uday",
     titleColor: "text-blue-600",
     ctaButtons: {
       primary: {

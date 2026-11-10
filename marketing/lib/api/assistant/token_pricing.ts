@@ -20,14 +20,14 @@ type PricingEntry = TokenPricingRates & {
   };
 };
 
-export const DUST_MARKUP_PERCENT = 30;
+export const UDAY_MARKUP_PERCENT = 30;
 
 // Maximum discount percent that can be applied to credit purchases.
 // A discount above this threshold would result in selling below cost.
 // Formula: (1 - 1 / (1 + MARKUP/100)) * 100
 // With 30% markup: (1 - 1/1.30) * 100 ≈ 23.08%
 export const MAX_DISCOUNT_PERCENT = Math.ceil(
-  (1 - 1 / (1 + DUST_MARKUP_PERCENT / 100)) * 100
+  (1 - 1 / (1 + UDAY_MARKUP_PERCENT / 100)) * 100
 );
 
 // Pricing for current models (USD per million tokens - equivalent to micro-USD per token)
@@ -419,6 +419,16 @@ const CURRENT_MODEL_PRICING: Record<StaticModelIdType, PricingEntry> = {
     input: 1.4,
     output: 4.4,
     cache_read_input_tokens: 0.26,
+  },
+  // Z.ai PaaS list rates (coding plan bills credits, not tokens) —
+  // display only. https://models.dev/providers/zai
+  "glm-5p3": {
+    input: 1.4,
+    output: 4.4,
+  },
+  "glm-5p3-flash": {
+    input: 0.15,
+    output: 0.5,
   },
   "grok-3-latest": {
     input: 2.0,

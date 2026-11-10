@@ -12,7 +12,7 @@ import {
   SearchInput,
   SearchInputWithPopover,
   UniversalSearchItem,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { cn } from "@sparkle/lib/utils";
 import { useEffect, useMemo, useState } from "react";
 

@@ -3,6 +3,8 @@ import type { MCPFormData } from "@app/components/agent_builder/AgentBuilderForm
 import { ConfigurationSectionContainer } from "@app/components/agent_builder/capabilities/shared/ConfigurationSectionContainer";
 import { useAgentConfigurations } from "@app/lib/swr/assistants";
 import type { LightAgentConfigurationType } from "@app/types/assistant/agent";
+import { PencilIcon } from "@heroicons/react/20/solid";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
   Avatar,
   Button,
@@ -12,9 +14,7 @@ import {
   InfoCircle,
   SearchInput,
   Spinner,
-} from "@dust-tt/sparkle";
-import { PencilIcon } from "@heroicons/react/20/solid";
-import type { ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React, { useMemo, useState } from "react";
 import { useController } from "react-hook-form";

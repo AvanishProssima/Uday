@@ -8,8 +8,8 @@ import type { AgentConfigurationType } from "@app/types/assistant/agent";
 import { GLOBAL_AGENTS_SID } from "@app/types/assistant/assistant";
 import { SUPPORTED_MODEL_CONFIGS } from "@app/types/assistant/models/models";
 import type { WorkspaceType } from "@app/types/user";
-import { Avatar, Chip, cn, Markdown, Page } from "@dust-tt/sparkle";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { Avatar, Chip, cn, Markdown, Page } from "@uday-tt/sparkle";
 import { useEffect, useMemo, useRef } from "react";
 
 export function AgentInfoTab({
@@ -20,13 +20,13 @@ export function AgentInfoTab({
   owner: WorkspaceType;
 }) {
   const { isDark } = useTheme();
-  const isDustAgent =
-    agentConfiguration.sId === GLOBAL_AGENTS_SID.DUST ||
+  const isUdayAgent =
+    agentConfiguration.sId === GLOBAL_AGENTS_SID.UDAY ||
     agentConfiguration.sId === GLOBAL_AGENTS_SID.DEEP_DIVE ||
-    agentConfiguration.sId === GLOBAL_AGENTS_SID.DUST_EDGE;
+    agentConfiguration.sId === GLOBAL_AGENTS_SID.UDAY_EDGE;
 
   const isGlobalAgent = agentConfiguration.scope === "global";
-  const displayKnowledge = !isGlobalAgent || isDustAgent;
+  const displayKnowledge = !isGlobalAgent || isUdayAgent;
 
   const instructions = agentConfiguration.instructions ?? "";
   const instructionsHtml = agentConfiguration.instructionsHtml ?? null;
@@ -77,7 +77,7 @@ export function AgentInfoTab({
       <AssistantSkillsToolsSection
         agentConfiguration={agentConfiguration}
         owner={owner}
-        isDustAgent={isDustAgent}
+        isUdayAgent={isUdayAgent}
       />
 
       {displayKnowledge && (

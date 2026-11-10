@@ -1,8 +1,8 @@
 import { PokeColumnSortableHeader } from "@app/components/poke/PokeColumnSortableHeader";
 import type { PokeMCPServerViewListItemType } from "@app/lib/api/poke/mcp_server_views";
 import { formatTimestampToFriendlyDate } from "@app/lib/utils";
-import { LinkWrapper } from "@dust-tt/sparkle";
 import type { ColumnDef } from "@tanstack/react-table";
+import { LinkWrapper } from "@uday-tt/sparkle";
 
 interface MCPServerView extends PokeMCPServerViewListItemType {
   editedAt?: number;

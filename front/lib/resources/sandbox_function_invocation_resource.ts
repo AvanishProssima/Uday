@@ -154,14 +154,14 @@ function safeParseStoredInvocationData(
   return new Ok(parseResult.data);
 }
 
-function dustAPIBaseUrlForSandbox(): string {
+function udayAPIBaseUrlForSandbox(): string {
   return isDevelopment() && config.getSandboxDevFrontHostName()
     ? `https://${config.getSandboxDevFrontHostName()}`
     : config.getApiBaseUrl();
 }
 
 function buildSandboxFunctionRunCommand(slug: string): string {
-  // dsbx resolves `function run <slug>` as `${DUST_FUNCTIONS_DIR}/<slug>.ts`, which is the
+  // dsbx resolves `function run <slug>` as `${UDAY_FUNCTIONS_DIR}/<slug>.ts`, which is the
   // read-only mount of the pod's published bundles.
   return `${DSBX_BIN_PATH} function run ${shellEscape(slug)}`;
 }
@@ -297,11 +297,11 @@ export class SandboxFunctionInvocationResource extends BaseResource<SandboxFunct
       const command = buildSandboxFunctionRunCommand(sandboxFunction.slug);
       const inputEnvelope = {
         method: "POST",
-        url: `https://dust.local/sandbox-functions/${sandboxFunction.sId}/invocations/${this.sId}`,
+        url: `https://uday.local/sandbox-functions/${sandboxFunction.sId}/invocations/${this.sId}`,
         headers: {
           "content-type": "application/json",
-          "x-dust-sandbox-function-id": sandboxFunction.sId,
-          "x-dust-sandbox-function-invocation-id": this.sId,
+          "x-uday-sandbox-function-id": sandboxFunction.sId,
+          "x-uday-sandbox-function-invocation-id": this.sId,
         },
         ...(this.input === undefined
           ? {}
@@ -312,12 +312,12 @@ export class SandboxFunctionInvocationResource extends BaseResource<SandboxFunct
       const execResult = await ensureResult.value.sandbox.exec(auth, command, {
         workingDirectory: SANDBOX_FUNCTION_WORKING_DIRECTORY,
         envVars: {
-          DUST_API_URL: `${dustAPIBaseUrlForSandbox()}/api/v1/w/${auth.getNonNullableWorkspace().sId}`,
-          DUST_FUNCTIONS_DIR: getPodSandboxFunctionsMountPoint(
+          UDAY_API_URL: `${udayAPIBaseUrlForSandbox()}/api/v1/w/${auth.getNonNullableWorkspace().sId}`,
+          UDAY_FUNCTIONS_DIR: getPodSandboxFunctionsMountPoint(
             sandboxFunction.space.sId
           ),
           ...podDatabaseExecEnvVars(),
-          DUST_SANDBOX_TOKEN: token,
+          UDAY_SANDBOX_TOKEN: token,
         },
         stdin: JSON.stringify(inputEnvelope),
         timeoutMs: SANDBOX_FUNCTION_EXEC_TIMEOUT_MS,

@@ -28,8 +28,8 @@ import {
   type SupportedMessage,
   validateMessage,
 } from "@viz/app/types/messages";
-import * as dustSlideshowV1 from "@viz/components/dust/slideshow/v1";
-import * as dustSlideshowV2 from "@viz/components/dust/slideshow/v2";
+import * as udaySlideshowV1 from "@viz/components/uday/slideshow/v1";
+import * as udaySlideshowV2 from "@viz/components/uday/slideshow/v2";
 import * as shadcnAll from "@viz/components/ui";
 import * as utilsAll from "@viz/lib/utils";
 import { toBlob, toSvg } from "html-to-image";
@@ -46,8 +46,8 @@ import * as rechartsAll from "recharts";
 const PDF_MODE_READY_DELAY_MS = 5000;
 
 const FRAME_MIME_TYPES = new Set([
-  "application/vnd.dust.frame",
-  "application/vnd.dust.frame.slideshow",
+  "application/vnd.uday.frame",
+  "application/vnd.uday.frame.slideshow",
 ]);
 
 /**
@@ -464,9 +464,9 @@ export function VisualizationWrapper({
           "@viz/lib/utils": utilsAll,
           "lucide-react": lucideAll,
           "motion/react": motionAll,
-          "@dust/slideshow/v1": dustSlideshowV1,
-          "@dust/slideshow/v2": dustSlideshowV2,
-          "@dust/react-hooks": {
+          "@uday/slideshow/v1": udaySlideshowV1,
+          "@uday/slideshow/v2": udaySlideshowV2,
+          "@uday/react-hooks": {
             SandboxFunctionCallError,
             callFunction: (functionId: string, input?: unknown) =>
               api.data.callFunction(functionId, input),
@@ -498,7 +498,7 @@ export function VisualizationWrapper({
         const fileImportScope = Object.fromEntries(fileEntries);
 
         setRunnerParams({
-          code: "() => {import Comp from '@dust/generated-code'; return (<Comp />);}",
+          code: "() => {import Comp from '@uday/generated-code'; return (<Comp />);}",
           scope: {
             import: {
               react: reactAll,
@@ -506,9 +506,9 @@ export function VisualizationWrapper({
               shadcn: shadcnAll,
               utils: utilsAll,
               "lucide-react": lucideAll,
-              "@dust/slideshow/v1": dustSlideshowV1,
-              "@dust/slideshow/v2": dustSlideshowV2,
-              "@dust/generated-code": importCode(codeToUse, {
+              "@uday/slideshow/v1": udaySlideshowV1,
+              "@uday/slideshow/v2": udaySlideshowV2,
+              "@uday/generated-code": importCode(codeToUse, {
                 import: {
                   ...fileImportScope,
                   ...baseImports,
@@ -660,12 +660,12 @@ export function VisualizationWrapper({
 
 /**
  * Check if an origin matches any of the allowed origins.
- * Supports wildcard patterns like "*.preview.dust.tt" which match any subdomain.
+ * Supports wildcard patterns like "*.uday.prossimatech.com" which match any subdomain.
  */
 function isOriginAllowed(origin: string, allowedOrigins: string[]): boolean {
   return allowedOrigins.some((allowed) => {
     if (allowed.startsWith("https://*.")) {
-      const suffix = allowed.slice("https://*".length); // e.g. ".preview.dust.tt"
+      const suffix = allowed.slice("https://*".length); // e.g. ".uday.prossimatech.com"
       return origin.startsWith("https://") && origin.endsWith(suffix);
     }
     // Firefox Internal UUID is not stable, so we allow all moz-extension:// origins.

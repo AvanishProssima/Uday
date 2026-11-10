@@ -221,7 +221,7 @@ yargs(hideBin(process.argv))
   .option("image", {
     type: "string",
     demandOption: true,
-    describe: "Image name (e.g., dust-base)",
+    describe: "Image name (e.g., uday-base)",
   })
   .option("tag", {
     type: "string",

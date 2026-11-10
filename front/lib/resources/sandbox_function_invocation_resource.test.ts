@@ -87,7 +87,7 @@ async function setupExecutionTest() {
   const sandbox = await SandboxResource.makeNew(authenticator, {
     providerId: "test-provider-id",
     status: "running",
-    baseImage: "dust-base",
+    baseImage: "uday-base",
     version: "0.0.0-test",
   });
   vi.mocked(ensurePodSandboxReady).mockResolvedValue(
@@ -495,10 +495,10 @@ describe("SandboxFunctionInvocationResource", () => {
     // The bundle is read from the read-only mount, so the command is just the run, no staging write.
     expect(command).toBe("/opt/bin/dsbx function run 'add-comment'");
     expect(opts?.envVars).toMatchObject({
-      DUST_FUNCTIONS_DIR: `/sandbox-functions/pods/${space.sId}`,
-      DUST_POD_DATABASES_DIR: "/pod-state/databases",
-      DUST_POD_DATABASE_MAX_SIZE_BYTES: "1073741824",
-      DUST_SANDBOX_TOKEN: "sbt-function-token",
+      UDAY_FUNCTIONS_DIR: `/sandbox-functions/pods/${space.sId}`,
+      UDAY_POD_DATABASES_DIR: "/pod-state/databases",
+      UDAY_POD_DATABASE_MAX_SIZE_BYTES: "1073741824",
+      UDAY_SANDBOX_TOKEN: "sbt-function-token",
     });
     expect(opts?.user).toBe("agent-proxied");
     expect(opts?.workingDirectory).toBe("/home/agent");
@@ -509,11 +509,11 @@ describe("SandboxFunctionInvocationResource", () => {
     const inputEnvelope = JSON.parse(opts.stdin);
     expect(inputEnvelope).toMatchObject({
       method: "POST",
-      url: `https://dust.local/sandbox-functions/${sandboxFunction.sId}/invocations/${invocation.sId}`,
+      url: `https://uday.local/sandbox-functions/${sandboxFunction.sId}/invocations/${invocation.sId}`,
       headers: {
         "content-type": "application/json",
-        "x-dust-sandbox-function-id": sandboxFunction.sId,
-        "x-dust-sandbox-function-invocation-id": invocation.sId,
+        "x-uday-sandbox-function-id": sandboxFunction.sId,
+        "x-uday-sandbox-function-invocation-id": invocation.sId,
       },
       body: JSON.stringify({ message: "hello" }),
       encoding: "utf8",

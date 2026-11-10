@@ -39,7 +39,7 @@ const outputSchema: JSONSchema = {
   required: ["greeting"],
 };
 
-// The publisher must be a pod member so DustFileSystem.forPod grants read access, matching the
+// The publisher must be a pod member so UdayFileSystem.forPod grants read access, matching the
 // write gate the MCP tool enforces in production.
 async function setupPod(): Promise<{
   workspace: LightWorkspaceType;

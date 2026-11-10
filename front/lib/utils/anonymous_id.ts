@@ -1,12 +1,12 @@
 import { v4 as uuidv4 } from "uuid";
 
-export const DUST_ANONYMOUS_ID_COOKIE = "_dust_aid";
+export const UDAY_ANONYMOUS_ID_COOKIE = "_uday_aid";
 
 const ANONYMOUS_ID_MAX_AGE_SECONDS = 31536000; // 1 year
 
 /**
  * Returns the cookie domain for cross-subdomain sharing.
- * On production (any *.dust.tt host) returns `.dust.tt`;
+ * On production (any *.uday.prossimatech.com host) returns `.uday.prossimatech.com`;
  * on localhost/dev returns null (no domain attribute needed).
  */
 export function getRootCookieDomain(): string | null {
@@ -18,12 +18,12 @@ export function getRootCookieDomain(): string | null {
     return null;
   }
 
-  return ".dust.tt";
+  return ".uday.prossimatech.com";
 }
 
 /**
  * Returns the root cookie domain for PostHog cross-subdomain tracking.
- * On production returns `.dust.tt`; on localhost/dev returns `undefined`.
+ * On production returns `.uday.prossimatech.com`; on localhost/dev returns `undefined`.
  */
 export function getPostHogCookieDomain(): string | undefined {
   const domain = getRootCookieDomain();
@@ -31,21 +31,21 @@ export function getPostHogCookieDomain(): string | undefined {
 }
 
 /**
- * Builds the cookie string for `_dust_aid` including the domain attribute
+ * Builds the cookie string for `_uday_aid` including the domain attribute
  * when applicable (production multi-subdomain setup).
  */
-export function buildDustAidCookieString(value: string): string {
+export function buildUdayAidCookieString(value: string): string {
   const domain = getRootCookieDomain();
   const domainPart = domain ? `; domain=${domain}` : "";
-  return `${DUST_ANONYMOUS_ID_COOKIE}=${value}; path=/${domainPart}; SameSite=Lax; Secure; max-age=${ANONYMOUS_ID_MAX_AGE_SECONDS}`;
+  return `${UDAY_ANONYMOUS_ID_COOKIE}=${value}; path=/${domainPart}; SameSite=Lax; Secure; max-age=${ANONYMOUS_ID_MAX_AGE_SECONDS}`;
 }
 
 /**
- * Reads the `_dust_aid` cookie from `document.cookie`; if absent, generates a
+ * Reads the `_uday_aid` cookie from `document.cookie`; if absent, generates a
  * UUIDv4, sets it as a first-party cookie, and returns it.
  *
- * The cookie is set with `domain=.dust.tt` (derived at runtime) so it is
- * shared between `dust.tt` (marketing site) and `app.dust.tt` (app).
+ * The cookie is set with `domain=.uday.prossimatech.com` (derived at runtime) so it is
+ * shared between `uday.prossimatech.com` (marketing site) and `uday.prossimatech.com` (app).
  *
  * Client-side only. Returns `null` when called outside a browser context.
  */
@@ -60,23 +60,23 @@ export function getOrCreateAnonymousId(): string | null {
   }
 
   const id = uuidv4();
-  document.cookie = buildDustAidCookieString(id);
+  document.cookie = buildUdayAidCookieString(id);
   return id;
 }
 
 /**
- * Reads the `_dust_aid` value from `document.cookie`.
+ * Reads the `_uday_aid` value from `document.cookie`.
  * Returns `null` if the cookie is not present or we're not in a browser.
  */
 function readAnonymousIdFromDocumentCookie(): string | null {
   if (typeof document === "undefined") {
     return null;
   }
-  return parseDustAidFromCookieString(document.cookie);
+  return parseUdayAidFromCookieString(document.cookie);
 }
 
 /**
- * Server-side helper: parses the `_dust_aid` value from a raw `Cookie` header.
+ * Server-side helper: parses the `_uday_aid` value from a raw `Cookie` header.
  * Returns `null` if not found.
  */
 export function readAnonymousIdFromCookies(
@@ -85,11 +85,11 @@ export function readAnonymousIdFromCookies(
   if (!cookieHeader) {
     return null;
   }
-  return parseDustAidFromCookieString(cookieHeader);
+  return parseUdayAidFromCookieString(cookieHeader);
 }
 
-function parseDustAidFromCookieString(cookies: string): string | null {
-  const prefix = `${DUST_ANONYMOUS_ID_COOKIE}=`;
+function parseUdayAidFromCookieString(cookies: string): string | null {
+  const prefix = `${UDAY_ANONYMOUS_ID_COOKIE}=`;
   const match = cookies.split("; ").find((c) => c.startsWith(prefix));
   return match ? match.slice(prefix.length) : null;
 }

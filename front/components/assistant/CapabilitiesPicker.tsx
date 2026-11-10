@@ -33,7 +33,7 @@ import {
 } from "@app/types/shared/utils/assert_never";
 import { asDisplayName } from "@app/types/shared/utils/string_utils";
 import type { UserType, WorkspaceType } from "@app/types/user";
-import type { DropdownMenuItemProps } from "@dust-tt/sparkle";
+import type { DropdownMenuItemProps } from "@uday-tt/sparkle";
 import {
   Button,
   Chip,
@@ -46,7 +46,7 @@ import {
   DropdownMenuTrigger,
   LoadingBlock,
   ShapesPlus,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useEffect, useMemo, useState } from "react";
 
 interface CapabilityPickerItemBase extends CapabilitySearchIndexItem {

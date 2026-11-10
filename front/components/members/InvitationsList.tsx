@@ -10,6 +10,7 @@ import { sendInvitations } from "@app/lib/invitations";
 import { useWorkspaceInvitations } from "@app/lib/swr/memberships";
 import type { MembershipInvitationType } from "@app/types/membership_invitation";
 import type { WorkspaceType } from "@app/types/user";
+import type { CellContext } from "@tanstack/react-table";
 import {
   Avatar,
   Button,
@@ -19,8 +20,7 @@ import {
   DataTable,
   Mail01,
   Page,
-} from "@dust-tt/sparkle";
-import type { CellContext } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import type React from "react";
 import { useMemo, useState } from "react";
 

@@ -2,9 +2,9 @@
 // import path from "path";
 // import { Op } from "sequelize";
 
-// import { ASSISTANT_BUILDER_DUST_APP_RUN_ACTION_CONFIGURATION_DEFAULT_NAME } from "@app/components/assistant_builder/types";
+// import { ASSISTANT_BUILDER_UDAY_APP_RUN_ACTION_CONFIGURATION_DEFAULT_NAME } from "@app/components/assistant_builder/types";
 // import { Authenticator } from "@app/lib/auth";
-// import { AgentDustAppRunConfiguration } from "@app/lib/models/assistant/actions/dust_app_run";
+// import { AgentUdayAppRunConfiguration } from "@app/lib/models/assistant/actions/uday_app_run";
 // import { AgentMCPServerConfiguration } from "@app/lib/models/assistant/actions/mcp";
 // import { AgentConfiguration } from "@app/lib/models/assistant/agent";
 // import { MCPServerViewResource } from "@app/lib/resources/mcp_server_view_resource";
@@ -17,12 +17,12 @@
 // import { makeScript } from "@app/scripts/helpers";
 // import type { AgentStatus, ModelId } from "@app/types";
 
-// async function findWorkspacesWithDustAppRunConfigurations({
+// async function findWorkspacesWithUdayAppRunConfigurations({
 //   agentStatus,
 // }: {
 //   agentStatus: AgentStatus;
 // }): Promise<ModelId[]> {
-//   const dustAppRunConfigurations = await AgentDustAppRunConfiguration.findAll({
+//   const udayAppRunConfigurations = await AgentUdayAppRunConfiguration.findAll({
 //     attributes: ["workspaceId"],
 //     include: [
 //       {
@@ -37,10 +37,10 @@
 //     order: [["id", "ASC"]],
 //   });
 
-//   return dustAppRunConfigurations.map((config) => config.workspaceId);
+//   return udayAppRunConfigurations.map((config) => config.workspaceId);
 // }
 
-// async function migrateWorkspaceDustAppRunActions(
+// async function migrateWorkspaceUdayAppRunActions(
 //   auth: Authenticator,
 //   {
 //     execute,
@@ -56,9 +56,9 @@
 //     workspaceId: auth.getNonNullableWorkspace().sId,
 //   });
 
-//   logger.info("Starting migration of dust app run actions to MCP.");
+//   logger.info("Starting migration of uday app run actions to MCP.");
 
-//   const dustAppConfigs = await AgentDustAppRunConfiguration.findAll({
+//   const udayAppConfigs = await AgentUdayAppRunConfiguration.findAll({
 //     where: {
 //       workspaceId: auth.getNonNullableWorkspace().id,
 //     },
@@ -75,15 +75,15 @@
 //     order: [["id", "ASC"]],
 //   });
 
-//   if (dustAppConfigs.length === 0) {
+//   if (udayAppConfigs.length === 0) {
 //     return "";
 //   }
 
 //   logger.info(
-//     `Found ${dustAppConfigs.length} dust app run configurations to migrate.`
+//     `Found ${udayAppConfigs.length} uday app run configurations to migrate.`
 //   );
 
-//   const appIds = new Set(dustAppConfigs.map((config) => config.appId));
+//   const appIds = new Set(udayAppConfigs.map((config) => config.appId));
 
 //   const apps = await AppModel.findAll({
 //     where: {
@@ -115,21 +115,21 @@
 //   const mcpServerView =
 //     await MCPServerViewResource.getMCPServerViewForAutoInternalTool(
 //       auth,
-//       ASSISTANT_BUILDER_DUST_APP_RUN_ACTION_CONFIGURATION_DEFAULT_NAME
+//       ASSISTANT_BUILDER_UDAY_APP_RUN_ACTION_CONFIGURATION_DEFAULT_NAME
 //     );
 //   if (!mcpServerView) {
-//     throw new Error("Run Dust App MCP server view not found.");
+//     throw new Error("Run Uday App MCP server view not found.");
 //   }
 
 //   let revertSql = "";
 
 //   await concurrentExecutor(
-//     dustAppConfigs,
-//     async (dustAppConfig) => {
-//       if (!dustAppConfig.agentConfigurationId) {
+//     udayAppConfigs,
+//     async (udayAppConfig) => {
+//       if (!udayAppConfig.agentConfigurationId) {
 //         logger.info(
-//           { dustAppConfigurationId: dustAppConfig.id },
-//           `Already an MCP dust app config, skipping.`
+//           { udayAppConfigurationId: udayAppConfig.id },
+//           `Already an MCP uday app config, skipping.`
 //         );
 //         return;
 //       }
@@ -137,41 +137,41 @@
 //       if (execute) {
 //         const mcpConfig = await AgentMCPServerConfiguration.create({
 //           sId: generateRandomModelSId(),
-//           agentConfigurationId: dustAppConfig.agentConfigurationId,
+//           agentConfigurationId: udayAppConfig.agentConfigurationId,
 //           workspaceId: auth.getNonNullableWorkspace().id,
 //           mcpServerViewId: mcpServerView.id,
 //           internalMCPServerId: mcpServerView.mcpServerId,
 //           additionalConfiguration: {},
 //           timeFrame: null,
-//           name: appsName[dustAppConfig.appId],
-//           appId: dustAppConfig.appId,
+//           name: appsName[udayAppConfig.appId],
+//           appId: udayAppConfig.appId,
 //           singleToolDescriptionOverride: null,
 //           jsonSchema: null,
 //         });
 
 //         revertSql +=
 //           getInsertSQL(
-//             AgentDustAppRunConfiguration,
-//             dustAppConfig.get({ plain: true })
+//             AgentUdayAppRunConfiguration,
+//             udayAppConfig.get({ plain: true })
 //           ) + "\n";
-//         revertSql += `UPDATE "agent_dust_app_run_configurations" SET "agentConfigurationId" = '${dustAppConfig.agentConfigurationId}', "mcpServerConfigurationId" = NULL WHERE "id" = '${dustAppConfig.id}';\n`;
+//         revertSql += `UPDATE "agent_uday_app_run_configurations" SET "agentConfigurationId" = '${udayAppConfig.agentConfigurationId}', "mcpServerConfigurationId" = NULL WHERE "id" = '${udayAppConfig.id}';\n`;
 //         revertSql += `DELETE FROM "agent_mcp_server_configurations" WHERE "id" = '${mcpConfig.id}';\n`;
 
-//         await dustAppConfig.destroy();
+//         await udayAppConfig.destroy();
 
 //         logger.info(
 //           {
-//             dustAppConfigurationId: dustAppConfig.id,
+//             udayAppConfigurationId: udayAppConfig.id,
 //             mcpServerConfigurationId: mcpConfig.id,
 //           },
-//           `Migrated dust app config to MCP server config.`
+//           `Migrated uday app config to MCP server config.`
 //         );
 //       } else {
 //         logger.info(
 //           {
-//             dustAppConfigurationId: dustAppConfig.id,
+//             udayAppConfigurationId: udayAppConfig.id,
 //           },
-//           `Would create MCP server config and migrate dust app config to it.`
+//           `Would create MCP server config and migrate uday app config to it.`
 //         );
 //       }
 //     },
@@ -180,11 +180,11 @@
 
 //   if (execute) {
 //     logger.info(
-//       `Successfully migrated ${dustAppConfigs.length} dust app configurations to MCP.`
+//       `Successfully migrated ${udayAppConfigs.length} uday app configurations to MCP.`
 //     );
 //   } else {
 //     logger.info(
-//       `Would have migrated ${dustAppConfigs.length} dust app configurations to MCP.`
+//       `Would have migrated ${udayAppConfigs.length} uday app configurations to MCP.`
 //     );
 //   }
 
@@ -200,7 +200,7 @@
 //     },
 //     allWorkspaces: {
 //       type: "boolean",
-//       description: "Migrate all workspaces with dust app run configurations",
+//       description: "Migrate all workspaces with uday app run configurations",
 //       required: false,
 //     },
 //     agentStatus: {
@@ -233,7 +233,7 @@
 //       }
 //       workspaces = [workspace];
 //     } else if (allWorkspaces) {
-//       const workspaceIds = await findWorkspacesWithDustAppRunConfigurations({
+//       const workspaceIds = await findWorkspacesWithUdayAppRunConfigurations({
 //         agentStatus: agentStatus as AgentStatus,
 //       });
 //       workspaces = await WorkspaceModel.findAll({
@@ -248,7 +248,7 @@
 //       );
 //     }
 
-//     const migrationDir = "migration_dust_app_run";
+//     const migrationDir = "migration_uday_app_run";
 //     if (execute) {
 //       fs.mkdirSync(migrationDir, { recursive: true });
 //     }
@@ -257,7 +257,7 @@
 //     for (const workspace of workspaces) {
 //       const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
 
-//       const workspaceRevertSql = await migrateWorkspaceDustAppRunActions(auth, {
+//       const workspaceRevertSql = await migrateWorkspaceUdayAppRunActions(auth, {
 //         execute,
 //         parentLogger,
 //         agentStatus: agentStatus as AgentStatus,
@@ -267,7 +267,7 @@
 //         fs.writeFileSync(
 //           path.join(
 //             migrationDir,
-//             `${now}_dust_app_run_to_mcp_revert_${workspace.sId}.sql`
+//             `${now}_uday_app_run_to_mcp_revert_${workspace.sId}.sql`
 //           ),
 //           workspaceRevertSql
 //         );
@@ -277,7 +277,7 @@
 
 //     if (execute) {
 //       fs.writeFileSync(
-//         path.join(migrationDir, `${now}_dust_app_run_to_mcp_revert_all.sql`),
+//         path.join(migrationDir, `${now}_uday_app_run_to_mcp_revert_all.sql`),
 //         revertSql
 //       );
 //     }

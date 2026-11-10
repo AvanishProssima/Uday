@@ -14,7 +14,7 @@ vi.mock("@app/lib/auth/AuthContext", () => ({
 }));
 
 // Mock Sparkle primitives used by MentionDisplay to simplify tooltip behavior.
-vi.mock("@dust-tt/sparkle", () => {
+vi.mock("@uday-tt/sparkle", () => {
   const Provider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div data-testid="tooltip-provider">{children}</div>
   );

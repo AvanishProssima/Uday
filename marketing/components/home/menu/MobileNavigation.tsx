@@ -4,7 +4,7 @@ import { classNames } from "@marketing/lib/utils";
 import {
   Button,
   ChevronRight,
-  DustLogo,
+  UdayLogo,
   IconButton,
   Menu01,
   ScrollArea,
@@ -14,7 +14,7 @@ import {
   SheetTitle,
   SheetTrigger,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { LinkProps } from "next/link";
 import Link from "next/link";
 import * as React from "react";
@@ -37,7 +37,7 @@ export function MobileNavigation() {
             hideButton
           >
             <SheetTitle className="flex w-full items-center justify-between">
-              <DustLogo className="h-6 w-24" />
+              <UdayLogo className="h-6 w-24" />
               <Button
                 size="sm"
                 variant="outline"

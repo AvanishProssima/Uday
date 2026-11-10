@@ -6,7 +6,7 @@ import { useSearchParam } from "@app/lib/platform";
 import { useUser } from "@app/lib/swr/user";
 import { useWorkspaceLookup } from "@app/lib/swr/workspaces";
 import { isDevelopment } from "@app/types/shared/env";
-import { BarHeader, Icon, Page, Spinner } from "@dust-tt/sparkle";
+import { BarHeader, Icon, Page, Spinner } from "@uday-tt/sparkle";
 
 export function NoWorkspacePage() {
   const flow = useSearchParam("flow");

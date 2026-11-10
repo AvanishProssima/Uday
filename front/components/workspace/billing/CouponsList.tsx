@@ -7,6 +7,7 @@ import type {
   SeatCouponData,
 } from "@app/types/api/coupons";
 import type { SupportedCurrency } from "@app/types/currency";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
   ChevronDown,
   ChevronRight,
@@ -14,8 +15,7 @@ import {
   cn,
   DataTable,
   Spinner,
-} from "@dust-tt/sparkle";
-import type { ColumnDef } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 import { useSubscriptionContext } from "./SubscriptionContext";
 

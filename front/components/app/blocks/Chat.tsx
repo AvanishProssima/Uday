@@ -20,7 +20,7 @@ import {
   Input,
   Label,
   XClose,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import { useState } from "react";
 
 import Block from "./Block";

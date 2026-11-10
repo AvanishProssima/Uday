@@ -1,11 +1,11 @@
-import { ProfileOnboardingDialog } from "@dust-tt/front/components/onboarding/ProfileOnboardingDialog";
-import { AppAuthContextLayout } from "@dust-tt/front/components/sparkle/AppAuthContextLayout";
-import { computeIsMetronomeCheckout } from "@dust-tt/front/lib/client/subscription";
-import { useKillSwitches } from "@dust-tt/front/lib/swr/kill";
-import { useAuthContext } from "@dust-tt/front/lib/swr/workspaces";
 import { AuthErrorPage } from "@spa/app/components/AuthErrorPage";
 import { useAppReadyContext } from "@spa/app/contexts/AppReadyContext";
 import { useRequiredPathParam } from "@spa/lib/platform";
+import { ProfileOnboardingDialog } from "@uday-tt/front/components/onboarding/ProfileOnboardingDialog";
+import { AppAuthContextLayout } from "@uday-tt/front/components/sparkle/AppAuthContextLayout";
+import { computeIsMetronomeCheckout } from "@uday-tt/front/lib/client/subscription";
+import { useKillSwitches } from "@uday-tt/front/lib/swr/kill";
+import { useAuthContext } from "@uday-tt/front/lib/swr/workspaces";
 import { type ReactNode, useEffect } from "react";
 import { Navigate, Outlet, useMatches } from "react-router-dom";
 

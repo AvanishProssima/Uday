@@ -96,6 +96,7 @@ import {
   isSubscriptionCancellationScheduled,
 } from "@app/types/plan";
 import { isAdmin } from "@app/types/user";
+import type { PaginationState, SortingState } from "@tanstack/react-table";
 import {
   AlertCircle,
   ArrowUp,
@@ -116,8 +117,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@dust-tt/sparkle";
-import type { PaginationState, SortingState } from "@tanstack/react-table";
+} from "@uday-tt/sparkle";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 // Build a minimal member from an upgrade request to feed the reused seat / spend

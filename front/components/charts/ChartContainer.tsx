@@ -10,7 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
   Spinner,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ReactElement, ReactNode } from "react";
 import { useState } from "react";
 import { ResponsiveContainer } from "recharts";

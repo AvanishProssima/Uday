@@ -38,7 +38,7 @@ import {
   Image01,
   Table,
   VolumeMax,
-} from "@dust-tt/sparkle";
+} from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
 // biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
 import React from "react";
@@ -54,7 +54,7 @@ export const isTextualContentType = (
     ct.startsWith("text/") ||
     ct === "application/json" ||
     ct === "application/xml" ||
-    ct === "application/vnd.dust.section.json"
+    ct === "application/vnd.uday.section.json"
   );
 };
 
