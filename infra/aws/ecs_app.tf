@@ -575,7 +575,18 @@ resource "aws_iam_role_policy" "d2_execution" {
             "ecr:BatchGetImage",
             "ecr:GetDownloadUrlForLayer",
           ]
-          Resource = [for repo in each.value.images : aws_ecr_repository.main[repo].arn]
+          # LEGACY COMPAT (rebrand cutover window): pre-rebrand task defs
+          # still pull dust/* images — keep their ARNs until every service
+          # has rolled onto uday/* (remove with the dust/* repos,
+          # UDAY_REBRAND_CUTOVER.md step 9; mirrors the ecr_repositories
+          # legacy list).
+          Resource = concat(
+            [for repo in each.value.images : aws_ecr_repository.main[repo].arn],
+            [
+              for repo in each.value.images :
+              aws_ecr_repository.main["dust/${basename(repo)}"].arn
+            ],
+          )
         },
         {
           # Global API - no resource ARN exists for the authorization exchange.
