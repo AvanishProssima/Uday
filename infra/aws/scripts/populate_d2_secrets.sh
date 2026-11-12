@@ -269,6 +269,10 @@ REQUIRED_FRONT = [
     "WORKOS_ACTION_SECRET", "WORKOS_ACTION_SIGNING_SECRET",
     "UDAY_CONNECTORS_SECRET", "UDAY_CONNECTORS_WEBHOOKS_SECRET",
     "E2B_API_KEY", "UDAY_MANAGED_DEEPSEEK_API_KEY", "NOVU_SECRET_KEY",
+    # Platform-managed Z.ai key (2026-11-12): present => z_ai is a
+    # Uday-managed provider (GLM models for every workspace, BYOK rows
+    # untouched and still take precedence for BYOK workspaces).
+    "UDAY_MANAGED_ZAI_API_KEY",
     # KEEP-elected 2026-08-26 (#108): self-generatable pure secrets now
     # referenced by the front task-def secrets blocks (audit F7 fix).
     "UDAY_DEVELOPERS_SECRETS_SECRET", "UDAY_MCP_SERVER_CREDENTIALS_SECRET",

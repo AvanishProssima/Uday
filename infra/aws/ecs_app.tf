@@ -2058,6 +2058,11 @@ locals {
     { name = "UDAY_CONNECTORS_WEBHOOKS_SECRET", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_CONNECTORS_WEBHOOKS_SECRET::" },
     { name = "E2B_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:E2B_API_KEY::" },
     { name = "UDAY_MANAGED_DEEPSEEK_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_MANAGED_DEEPSEEK_API_KEY::" },
+    # Platform-managed Z.ai key (2026-11-12): makes z_ai a Uday-managed
+    # provider (getUdayManagedProviderIds) — GLM models become available to
+    # every workspace (overlay semantics; BYOK rows are untouched and take
+    # precedence for BYOK workspaces). Absent => z_ai stays BYOK-only.
+    { name = "UDAY_MANAGED_ZAI_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_MANAGED_ZAI_API_KEY::" },
     # D5 (#17): the Uday-side LiteLLM proxy master key (same value as the
     # litellm family's LITELLM_MASTER_KEY). The LiteLLMStream client sends
     # it as the proxy's bearer key (LITELLM_API_KEY credential).
