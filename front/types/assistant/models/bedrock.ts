@@ -1150,8 +1150,7 @@ export const GLM5_MODEL_CONFIG: StaticModelConfigurationType = {
   recommendedTopK: 32,
   recommendedExhaustiveTopK: 64,
   largeModel: true,
-  description:
-    "GLM 5 flagship model for multi-step reasoning (200k context).",
+  description: "GLM 5 flagship model for multi-step reasoning (200k context).",
   shortDescription: "GLM 5 flagship model.",
   isLegacy: false,
   isLatest: true,
