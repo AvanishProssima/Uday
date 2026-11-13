@@ -27,7 +27,6 @@ import type {
 // https://docs.z.ai/devpack/quick-start
 const ZAI_MODEL_TO_WIRE_MODEL: Partial<Record<Model, string>> = {
   "glm-5p3": "glm-5.3",
-  "glm-5p3-flash": "glm-5.3-flash",
 };
 
 export abstract class ZAiStream extends WithOpenAICompletionsInputConverter(
