@@ -1,8 +1,8 @@
 import type { EnabledModelConfigurationType } from "@app/types/api/assistant/models";
 import {
-  GLM47FLASH_MODEL_CONFIG,
-  GLM47_MODEL_CONFIG,
   GLM5_MODEL_CONFIG,
+  GLM47_MODEL_CONFIG,
+  GLM47FLASH_MODEL_CONFIG,
 } from "@app/types/assistant/models/bedrock";
 import {
   FIREWORKS_GLM_5_MODEL_CONFIG,
@@ -39,9 +39,7 @@ vi.mock("@uday-tt/sparkle", () => {
     label?: string;
     children?: React.ReactNode;
   }> = ({ label, children }) => (
-    <div data-testid="submenu-trigger">
-      {label ?? children}
-    </div>
+    <div data-testid="submenu-trigger">{label ?? children}</div>
   );
   const DropdownMenuRadioItem: React.FC<{
     value?: string;
@@ -81,9 +79,7 @@ vi.mock("@uday-tt/sparkle", () => {
 // marker so tests can assert the Anant row carries NO logo.
 vi.mock("@app/components/providers/types", () => ({
   getModelMakerLogo: (makerId: string) => {
-    const Logo: React.FC = () => (
-      <div data-testid={`maker-logo-${makerId}`} />
-    );
+    const Logo: React.FC = () => <div data-testid={`maker-logo-${makerId}`} />;
     return Logo;
   },
 }));

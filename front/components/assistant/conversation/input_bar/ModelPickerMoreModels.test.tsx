@@ -1,5 +1,5 @@
-import type { ModelConfigurationType } from "@app/types/assistant/models/types";
 import { GLM5_MODEL_CONFIG } from "@app/types/assistant/models/bedrock";
+import type { ModelConfigurationType } from "@app/types/assistant/models/types";
 import { ZAI_GLM_5P3_MODEL_CONFIG } from "@app/types/assistant/models/zai";
 import { render, screen } from "@testing-library/react";
 import type React from "react";
@@ -34,9 +34,7 @@ vi.mock(
 // Per-maker logo markers so group logos are identifiable.
 vi.mock("@app/components/providers/types", () => ({
   getModelMakerLogo: (makerId: string) => {
-    const Logo: React.FC = () => (
-      <div data-testid={`maker-logo-${makerId}`} />
-    );
+    const Logo: React.FC = () => <div data-testid={`maker-logo-${makerId}`} />;
     return Logo;
   },
 }));
@@ -124,9 +122,9 @@ describe("ModelPickerMoreModels — UDAY Anant (Free) surface", () => {
     expect(screen.getByTestId("row-glm-5p3")).toBeInTheDocument();
 
     // 2. No zcode icon on the Anant row, and no zai group logo anywhere.
-    expect(screen.getByTestId("row-glm-5p3").getAttribute("data-has-icon")).toBe(
-      "no"
-    );
+    expect(
+      screen.getByTestId("row-glm-5p3").getAttribute("data-has-icon")
+    ).toBe("no");
     expect(screen.queryByTestId("maker-logo-zai")).toBeNull();
 
     // 3. No brand-group header for Anant (it is a model, not a provider):
@@ -150,8 +148,8 @@ describe("ModelPickerMoreModels — UDAY Anant (Free) surface", () => {
         isWidthConstrained={false}
       />
     );
-    expect(screen.getByTestId("row-glm-5p3").getAttribute("data-has-icon")).toBe(
-      "no"
-    );
+    expect(
+      screen.getByTestId("row-glm-5p3").getAttribute("data-has-icon")
+    ).toBe("no");
   });
 });

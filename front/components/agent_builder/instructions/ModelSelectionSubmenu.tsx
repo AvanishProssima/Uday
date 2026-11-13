@@ -248,36 +248,39 @@ export function ModelSelectionSubmenu({ models }: ModelSelectionSubmenuProps) {
                   )}
                 </DropdownMenuRadioGroup>
               ) : (
-              <Fragment key={makerId}>
-                <DropdownMenuItem
-                  label={`From ${getModelMakerDisplayName(makerId)}`}
-                  endComponent={
-                    <div className="flex items-center gap-1">
-                      {selectedModelMaker === makerId && (
+                <Fragment key={makerId}>
+                  <DropdownMenuItem
+                    label={`From ${getModelMakerDisplayName(makerId)}`}
+                    endComponent={
+                      <div className="flex items-center gap-1">
+                        {selectedModelMaker === makerId && (
+                          <Icon
+                            visual={Check}
+                            size="sm"
+                            className="text-muted-foreground"
+                          />
+                        )}
                         <Icon
-                          visual={Check}
-                          size="sm"
-                          className="text-muted-foreground"
+                          visual={
+                            expandedMaker === makerId
+                              ? ChevronDown
+                              : ChevronRight
+                          }
+                          size="xs"
                         />
-                      )}
-                      <Icon
-                        visual={
-                          expandedMaker === makerId ? ChevronDown : ChevronRight
-                        }
-                        size="xs"
-                      />
-                    </div>
-                  }
-                  onClick={() =>
-                    setExpandedMaker((current) =>
-                      current === makerId ? null : makerId
-                    )
-                  }
-                  onSelect={(e) => e.preventDefault()}
-                />
-                {expandedMaker === makerId && renderMakerModels(models)}
-              </Fragment>
-            ))}
+                      </div>
+                    }
+                    onClick={() =>
+                      setExpandedMaker((current) =>
+                        current === makerId ? null : makerId
+                      )
+                    }
+                    onSelect={(e) => e.preventDefault()}
+                  />
+                  {expandedMaker === makerId && renderMakerModels(models)}
+                </Fragment>
+              )
+            )}
           </>
         )}
       </>
