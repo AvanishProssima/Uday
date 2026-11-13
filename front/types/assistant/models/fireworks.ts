@@ -275,7 +275,7 @@ export const FIREWORKS_GLM_5P2_MODEL_CONFIG: StaticModelConfigurationType = {
   recommendedExhaustiveTopK: 64,
   largeModel: true,
   description:
-    "Z.ai's GLM-5.2 Mixture-of-Experts model with advanced coding and long-horizon agentic capabilities (1M context, served via Fireworks).",
+    "GLM-5.2 Mixture-of-Experts model with advanced coding and long-horizon agentic capabilities (1M context, served via Fireworks).",
   shortDescription: "GLM-5.2 for coding and agentic tasks.",
   isLegacy: false,
   isLatest: true,

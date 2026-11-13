@@ -8,7 +8,7 @@ export function WithUdayGlm47Config<
   abstract class UdayGlm47 extends Base {
     static readonly displayName = "GLM 4.7";
     static readonly description =
-      "Z.ai's GLM 4.7 model (203k context). Served on AWS Bedrock.";
+      "GLM 4.7 model (203k context). Served on AWS Bedrock.";
     static readonly byok = false;
 
     // Nest the legacy model config under a single `modelConfig` static (see
