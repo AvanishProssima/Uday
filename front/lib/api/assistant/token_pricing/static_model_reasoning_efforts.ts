@@ -418,12 +418,6 @@ export const STATIC_MODEL_SUPPORTED_REASONING_EFFORTS = {
     medium: false,
     high: true,
   },
-  "glm-5p3-flash": {
-    none: true,
-    light: true,
-    medium: true,
-    high: false,
-  },
   "grok-3-latest": {
     none: true,
     light: false,

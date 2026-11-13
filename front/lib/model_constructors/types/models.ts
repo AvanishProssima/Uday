@@ -42,7 +42,6 @@ export const MINIMAX_M2P5 = "minimax-m2p5" as const;
 export const GLM_5 = "glm-5" as const;
 export const GLM_5P2 = "glm-5p2" as const;
 export const GLM_5P3 = "glm-5p3" as const;
-export const GLM_5P3FLASH = "glm-5p3-flash" as const;
 
 export const GROK_4_5 = "grok-4.5" as const;
 
@@ -130,7 +129,6 @@ export const MODELS = [
   GLM_5,
   GLM_5P2,
   GLM_5P3,
-  GLM_5P3FLASH,
   GROK_4_5,
   NOVAPRO,
   NOVALITE,

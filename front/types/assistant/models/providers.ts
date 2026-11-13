@@ -59,7 +59,7 @@ export function getProviderDisplayName(
     case "bedrock":
       return "Bedrock";
     case "z_ai":
-      return "Uday Anant";
+      return "UDAY Anant (Free)";
     case "noop":
       return "noop";
     case "auto":
@@ -98,7 +98,7 @@ export function getModelMaker(model: ModelConfigurationType): ModelMakerIdType {
 export function getModelMakerDisplayName(makerId: ModelMakerIdType): string {
   switch (makerId) {
     case "zai":
-      return "Uday Anant";
+      return "UDAY Anant (Free)";
     case "moonshot":
       return "Moonshot AI";
     case "minimax":

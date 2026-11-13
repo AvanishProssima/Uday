@@ -1080,7 +1080,6 @@ export const GLM47_MODEL_ID = "glm-4-7" as const;
 export const GLM47_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: GLM47_MODEL_ID,
-  modelMaker: "zai",
   displayName: "GLM 4.7",
   contextSize: 203_000,
   recommendedTopK: 32,
@@ -1112,7 +1111,6 @@ export const GLM47FLASH_MODEL_ID = "glm-4-7-flash" as const;
 export const GLM47FLASH_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: GLM47FLASH_MODEL_ID,
-  modelMaker: "zai",
   displayName: "GLM 4.7 Flash",
   contextSize: 203_000,
   recommendedTopK: 32,
@@ -1144,7 +1142,6 @@ export const GLM5_MODEL_ID = "glm-5" as const;
 export const GLM5_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: GLM5_MODEL_ID,
-  modelMaker: "zai",
   displayName: "GLM 5",
   contextSize: 200_000,
   recommendedTopK: 32,

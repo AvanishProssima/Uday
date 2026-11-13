@@ -108,7 +108,6 @@ import { OpenAIGptFiveNanoEuropeOpenAIResponsesStream } from "@app/lib/model_con
 import { OpenAIGptFiveNanoGlobalOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_nano_global_openai_responses";
 import { XaiGrokFourDotFiveGlobalXaiStream } from "@app/lib/model_constructors/stream/endpoints/xai_grok_four_dot_five_global_xai";
 import { ZAiGlmFiveDotThreeGlobalZaiStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_5p3_global_z_ai";
-import { ZAiGlmFiveDotThreeFlashGlobalZaiStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_5p3flash_global_z_ai";
 import { ZAiGlmFiveDotTwoGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_five_dot_two_global_fireworks";
 
 export const STREAM_ENDPOINTS = {
@@ -179,8 +178,6 @@ export const STREAM_ENDPOINTS = {
   [ZAiGlmFiveDotTwoGlobalFireworksStream.id]:
     ZAiGlmFiveDotTwoGlobalFireworksStream,
   [ZAiGlmFiveDotThreeGlobalZaiStream.id]: ZAiGlmFiveDotThreeGlobalZaiStream,
-  [ZAiGlmFiveDotThreeFlashGlobalZaiStream.id]:
-    ZAiGlmFiveDotThreeFlashGlobalZaiStream,
   [MoonshotAiKimiK2Dot5GlobalFireworksStream.id]:
     MoonshotAiKimiK2Dot5GlobalFireworksStream,
   [MoonshotAiKimiK2Dot6GlobalFireworksStream.id]:

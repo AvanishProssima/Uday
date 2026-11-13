@@ -426,10 +426,6 @@ const CURRENT_MODEL_PRICING: Record<StaticModelIdType, PricingEntry> = {
     input: 1.4,
     output: 4.4,
   },
-  "glm-5p3-flash": {
-    input: 0.15,
-    output: 0.5,
-  },
   "grok-3-latest": {
     input: 2.0,
     output: 10.0,

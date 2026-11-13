@@ -22,7 +22,7 @@ const PROVIDER_DISPLAY_NAMES: Record<ModelProviderIdType, string> = {
   fireworks: "Fireworks",
   xai: "xAI",
   bedrock: "Bedrock",
-  z_ai: "Uday Anant",
+  z_ai: "UDAY Anant (Free)",
   noop: "Noop",
 };
 

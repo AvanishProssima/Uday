@@ -194,11 +194,6 @@ export const SUPPORTED_MODEL_CONFIGS: ReadonlyArray<ModelConfig> = [
     providerId: "z_ai",
   },
   {
-    modelId: "glm-5p3-flash",
-    displayName: "UDAY Anant Flash (Free)",
-    providerId: "z_ai",
-  },
-  {
     modelId: "grok-4.5",
     displayName: "Grok 4.5",
     providerId: "xai",

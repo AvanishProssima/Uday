@@ -1,26 +1,17 @@
-import {
-  ZAI_GLM_5P3_MODEL_CONFIG,
-  ZAI_GLM_5P3FLASH_MODEL_CONFIG,
-} from "@app/types/assistant/models/zai";
+import { ZAI_GLM_5P3_MODEL_CONFIG } from "@app/types/assistant/models/zai";
 import { describe, expect, it } from "vitest";
 
-describe("Z.ai model configs", () => {
-  it("GLM-5.3-flash maps `light` to native `low` reasoning (useNativeLightReasoning)", () => {
-    // The flash tier has a native low thinking level (its constructor schema
-    // accepts none/low/medium), so uday `light` must map to the native `low`
-    // (kimi_k3 precedent). Without the flag, mapReasoningEffort sends `none`
-    // and generation.ts injects the chain-of-thought meta prompt instead —
-    // contradicting the advertised default effort.
-    expect(ZAI_GLM_5P3FLASH_MODEL_CONFIG.useNativeLightReasoning).toBe(true);
-    expect(ZAI_GLM_5P3FLASH_MODEL_CONFIG.defaultReasoningEffort).toBe("light");
-    expect(ZAI_GLM_5P3FLASH_MODEL_CONFIG.supportedReasoningEfforts.light).toBe(
-      true
-    );
-  });
-
-  it("GLM-5.3 does not advertise light reasoning, so the native-light flag is moot", () => {
+describe("UDAY Anant (Free) model config", () => {
+  it("advertises high reasoning only (the GLM-5.3 schema has no low tier)", () => {
+    expect(ZAI_GLM_5P3_MODEL_CONFIG.supportedReasoningEfforts.high).toBe(true);
     expect(ZAI_GLM_5P3_MODEL_CONFIG.supportedReasoningEfforts.light).toBe(
       false
     );
+    expect(ZAI_GLM_5P3_MODEL_CONFIG.defaultReasoningEffort).toBe("high");
+  });
+
+  it("is available to every plan tier (no flag gate, not largeModel)", () => {
+    expect(ZAI_GLM_5P3_MODEL_CONFIG.availableIfOneOf).toBeUndefined();
+    expect(ZAI_GLM_5P3_MODEL_CONFIG.largeModel).toBe(false);
   });
 });
