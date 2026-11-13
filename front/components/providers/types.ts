@@ -21,7 +21,6 @@ import {
   MoonshotLogo,
   OpenaiLogo,
   UdayLogo,
-  ZaiLogo,
 } from "@uday-tt/sparkle";
 import type { ComponentType } from "react";
 
@@ -61,7 +60,9 @@ const MODEL_PROVIDER_LOGOS: ModelProviderLogos = {
     light: BedrockLogo,
   },
   z_ai: {
-    light: ZaiLogo,
+    // UDAY Anant (Free) is platform-served — it wears the Uday mark, not the
+    // upstream's Z (operator directive, 2026-11-13).
+    light: UdayLogo,
   },
   noop: {
     light: UdayLogo,
@@ -93,7 +94,8 @@ export const getModelMakerLogo = (
 ): ComponentType => {
   switch (makerId) {
     case "zai":
-      return ZaiLogo;
+      // UDAY Anant (Free): platform brand, not the upstream Z.
+      return UdayLogo;
     case "moonshot":
       return MoonshotLogo;
     case "minimax":
