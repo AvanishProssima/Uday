@@ -11,8 +11,11 @@ import type {
   ModelIdType,
   ModelMakerIdType,
 } from "@app/types/assistant/models/types";
+import { ZAI_GLM_5P3_MODEL_ID } from "@app/types/assistant/models/zai";
 
 export const BEST_PERFORMING_MODELS_ID: ModelIdType[] = [
+  // UDAY Anant (Free) leads the list (operator directive, 2026-11-13).
+  ZAI_GLM_5P3_MODEL_ID,
   GPT_5_6_TERRA_MODEL_ID,
   CLAUDE_SONNET_4_6_MODEL_ID,
   CLAUDE_4_5_HAIKU_20251001_MODEL_ID,
@@ -93,6 +96,14 @@ export function getModelsCategorization<T extends ModelConfigurationType>(
       group.older.push(model);
     }
   }
+
+  // Render order follows the BEST_PERFORMING_MODELS_ID array, not the API's
+  // model order — the array position is the operator-controlled ranking.
+  bestPerformingModelConfigs.sort(
+    (a, b) =>
+      BEST_PERFORMING_MODELS_ID.indexOf(a.modelId) -
+      BEST_PERFORMING_MODELS_ID.indexOf(b.modelId)
+  );
 
   return {
     bestGeneralModels: bestPerformingModelConfigs,

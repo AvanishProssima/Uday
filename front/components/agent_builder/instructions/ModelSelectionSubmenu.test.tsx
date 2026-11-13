@@ -137,18 +137,35 @@ describe("ModelSelectionSubmenu — UDAY Anant (Free) surface", () => {
     // 2. Anant is a MODEL, not a brand group: no "From …" flyout trigger.
     expect(screen.queryByText("From UDAY Anant (Free)")).toBeNull();
 
-    // 3. The model row itself is present, directly selectable.
+    // 3. The model row itself is present, directly selectable, and LEADS the
+    // Best performing list (operator directive: top of the list).
     expect(screen.getByText("UDAY Anant (Free)")).toBeInTheDocument();
     const anantRow = screen.getByTestId("radio-glm-5p3");
     expect(anantRow).toBeInTheDocument();
+    const terraRow = screen.getByTestId("radio-gpt-5.6-terra");
+    expect(
+      anantRow.compareDocumentPosition(terraRow) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
 
     // 4. No zcode icon on the Anant row (nor anywhere for the zai maker).
     expect(anantRow.getAttribute("data-has-icon")).toBe("no");
     expect(screen.queryByTestId("maker-logo-zai")).toBeNull();
 
-    // 5. Legacy GLM models are re-grouped to their serving providers.
+    // 5. Legacy GLM models are re-grouped to their serving providers; Anant
+    // left the maker groups entirely (it lives in the best list now).
     expect(screen.getByText("From Bedrock")).toBeInTheDocument();
     expect(screen.getByText("From Fireworks")).toBeInTheDocument();
+    // The only submenu triggers are the outer "Custom model" plus the real
+    // provider groups — no Anant brand group.
+    const groupTriggers = screen
+      .getAllByTestId("submenu-trigger")
+      .map((t) => t.textContent);
+    expect(groupTriggers).toEqual([
+      "Custom model",
+      "From Bedrock",
+      "From Fireworks",
+    ]);
 
     // 6. Positive control: non-Anant makers keep their logos (bedrock rows
     // render inline through the mocked submenu), and the best-performing
