@@ -8,7 +8,7 @@ export function WithUdayGlm47FlashConfig<
   abstract class UdayGlm47Flash extends Base {
     static readonly displayName = "GLM 4.7 Flash";
     static readonly description =
-      "Z.ai's fast, low-cost GLM 4.7 Flash model (203k context). Served on AWS Bedrock.";
+      "Fast, low-cost GLM 4.7 Flash model (203k context). Served on AWS Bedrock.";
     static readonly byok = false;
 
     // Nest the legacy model config under a single `modelConfig` static (see

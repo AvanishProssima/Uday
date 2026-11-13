@@ -190,12 +190,12 @@ export const SUPPORTED_MODEL_CONFIGS: ReadonlyArray<ModelConfig> = [
   },
   {
     modelId: "glm-5p3",
-    displayName: "GLM-5.3",
+    displayName: "UDAY Anant (Free)",
     providerId: "z_ai",
   },
   {
     modelId: "glm-5p3-flash",
-    displayName: "GLM-5.3 Flash",
+    displayName: "UDAY Anant Flash (Free)",
     providerId: "z_ai",
   },
   {

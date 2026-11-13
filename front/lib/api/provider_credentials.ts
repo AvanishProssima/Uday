@@ -101,8 +101,9 @@ export async function getLlmCredentials(
     OPENAI_API_KEY: env("UDAY_MANAGED_OPENAI_API_KEY"),
     GOOGLE_AI_STUDIO_API_KEY: env("UDAY_MANAGED_GOOGLE_AI_STUDIO_API_KEY"),
     DEEPSEEK_API_KEY: env("UDAY_MANAGED_DEEPSEEK_API_KEY"),
-    // No platform-managed Z.ai key exists: z_ai is BYOK-only by design (the
-    // customer's coding-plan key arrives via the provider-credential row).
+    // Platform-managed Z.ai key (staged 2026-11-12): serves every workspace
+    // under the UDAY Anant (Free) brand; BYOK z_ai rows still take
+    // precedence for BYOK-plan workspaces.
     ZAI_API_KEY: env("UDAY_MANAGED_ZAI_API_KEY"),
   };
 

@@ -8,7 +8,7 @@ export function WithUdayGlm5Config<
   abstract class UdayGlm5 extends Base {
     static readonly displayName = "GLM 5";
     static readonly description =
-      "Z.ai's GLM 5 flagship model for multi-step reasoning (200k context). Served on AWS Bedrock.";
+      "GLM 5 flagship model for multi-step reasoning (200k context). Served on AWS Bedrock.";
     static readonly byok = false;
 
     // Nest the legacy model config under a single `modelConfig` static (see

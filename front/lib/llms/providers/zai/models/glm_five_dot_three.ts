@@ -6,9 +6,9 @@ export function WithUdayZAiGlm53Config<
   ) => object,
 >(Base: TBase) {
   abstract class UdayZAiGlm53 extends Base {
-    static readonly displayName = "GLM-5.3";
+    static readonly displayName = "UDAY Anant (Free)";
     static readonly description =
-      "Z.ai's GLM-5.3 flagship with advanced coding and long-horizon agentic capabilities (1M context, via your Z.ai coding plan).";
+      "Uday Anant (Free): advanced coding and long-horizon agentic model with a 1M-token context, free on every plan.";
     static readonly byok = true;
 
     // Nest the legacy model config under a single `modelConfig` static (see

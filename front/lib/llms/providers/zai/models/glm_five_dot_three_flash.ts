@@ -6,9 +6,9 @@ export function WithUdayZAiGlm53FlashConfig<
   ) => object,
 >(Base: TBase) {
   abstract class UdayZAiGlm53Flash extends Base {
-    static readonly displayName = "GLM-5.3 Flash";
+    static readonly displayName = "UDAY Anant Flash (Free)";
     static readonly description =
-      "Z.ai's GLM-5.3-flash fast tier for high-throughput coding and agentic tasks (1M context, via your Z.ai coding plan).";
+      "Uday Anant Flash (Free): the fast tier for high-throughput coding and agentic tasks (1M context), free on every plan.";
     static readonly byok = true;
 
     // Nest the legacy model config under a single `modelConfig` static (see
