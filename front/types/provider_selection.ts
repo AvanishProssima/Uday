@@ -43,7 +43,7 @@ export const PRETTIFIED_PROVIDER_NAMES: Record<ModelProviderIdType, string> = {
   fireworks: "Fireworks",
   xai: "xAI",
   bedrock: "Bedrock",
-  z_ai: "Z.ai",
+  z_ai: "UDAY Anant (Free)",
   noop: "noop",
   auto: "Auto",
   auto_fast: "Fast",

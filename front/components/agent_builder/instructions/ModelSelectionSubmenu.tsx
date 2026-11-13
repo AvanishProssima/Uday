@@ -58,7 +58,11 @@ function ModelRadioItem({
   return (
     <DropdownMenuRadioItem
       value={modelConfig.modelId}
-      icon={getModelMakerLogo(getModelMaker(modelConfig), isDark)}
+      icon={
+        getModelMaker(modelConfig) === "zai"
+          ? undefined
+          : getModelMakerLogo(getModelMaker(modelConfig), isDark)
+      }
       description={
         !modelConfig.isSelectable && isSelected
           ? NOT_SELECTABLE_MODEL_DESCRIPTION
@@ -236,37 +240,47 @@ export function ModelSelectionSubmenu({ models }: ModelSelectionSubmenuProps) {
             {selectedModelSection}
             {bestModelsSection}
             <DropdownMenuLabel label="Other models" />
-            {Array.from(makerGroups.entries()).map(([makerId, models]) => (
-              <Fragment key={makerId}>
-                <DropdownMenuItem
-                  label={`From ${getModelMakerDisplayName(makerId)}`}
-                  endComponent={
-                    <div className="flex items-center gap-1">
-                      {selectedModelMaker === makerId && (
+            {Array.from(makerGroups.entries()).map(([makerId, models]) =>
+              makerId === "zai" ? (
+                <DropdownMenuRadioGroup key={makerId} value={currentModelKey}>
+                  {[...models.recent, ...models.older].map((modelConfig) =>
+                    renderRadioItem(modelConfig, isModelSelected(modelConfig))
+                  )}
+                </DropdownMenuRadioGroup>
+              ) : (
+                <Fragment key={makerId}>
+                  <DropdownMenuItem
+                    label={`From ${getModelMakerDisplayName(makerId)}`}
+                    endComponent={
+                      <div className="flex items-center gap-1">
+                        {selectedModelMaker === makerId && (
+                          <Icon
+                            visual={Check}
+                            size="sm"
+                            className="text-muted-foreground"
+                          />
+                        )}
                         <Icon
-                          visual={Check}
-                          size="sm"
-                          className="text-muted-foreground"
+                          visual={
+                            expandedMaker === makerId
+                              ? ChevronDown
+                              : ChevronRight
+                          }
+                          size="xs"
                         />
-                      )}
-                      <Icon
-                        visual={
-                          expandedMaker === makerId ? ChevronDown : ChevronRight
-                        }
-                        size="xs"
-                      />
-                    </div>
-                  }
-                  onClick={() =>
-                    setExpandedMaker((current) =>
-                      current === makerId ? null : makerId
-                    )
-                  }
-                  onSelect={(e) => e.preventDefault()}
-                />
-                {expandedMaker === makerId && renderMakerModels(models)}
-              </Fragment>
-            ))}
+                      </div>
+                    }
+                    onClick={() =>
+                      setExpandedMaker((current) =>
+                        current === makerId ? null : makerId
+                      )
+                    }
+                    onSelect={(e) => e.preventDefault()}
+                  />
+                  {expandedMaker === makerId && renderMakerModels(models)}
+                </Fragment>
+              )
+            )}
           </>
         )}
       </>
@@ -281,18 +295,28 @@ export function ModelSelectionSubmenu({ models }: ModelSelectionSubmenuProps) {
           {selectedModelSection}
           {bestModelsSection}
           <DropdownMenuLabel label="Other models" />
-          {Array.from(makerGroups.entries()).map(([makerId, models]) => (
-            <DropdownMenuSub key={makerId}>
-              <DropdownMenuSubTrigger
-                label={`From ${getModelMakerDisplayName(makerId)}`}
-              />
-              <DropdownMenuPortal>
-                <DropdownMenuSubContent className="w-80">
-                  {renderMakerModels(models)}
-                </DropdownMenuSubContent>
-              </DropdownMenuPortal>
-            </DropdownMenuSub>
-          ))}
+          {Array.from(makerGroups.entries()).map(([makerId, models]) =>
+            makerId === "zai" ? (
+              // UDAY Anant (Free): a single model, not a brand group — render
+              // the row directly instead of a hover flyout.
+              <DropdownMenuRadioGroup key={makerId} value={currentModelKey}>
+                {[...models.recent, ...models.older].map((modelConfig) =>
+                  renderRadioItem(modelConfig, isModelSelected(modelConfig))
+                )}
+              </DropdownMenuRadioGroup>
+            ) : (
+              <DropdownMenuSub key={makerId}>
+                <DropdownMenuSubTrigger
+                  label={`From ${getModelMakerDisplayName(makerId)}`}
+                />
+                <DropdownMenuPortal>
+                  <DropdownMenuSubContent className="w-80">
+                    {renderMakerModels(models)}
+                  </DropdownMenuSubContent>
+                </DropdownMenuPortal>
+              </DropdownMenuSub>
+            )
+          )}
         </DropdownMenuSubContent>
       </DropdownMenuPortal>
     </DropdownMenuSub>

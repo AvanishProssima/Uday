@@ -119,7 +119,7 @@ export function ModelPickerMoreModels({
         effort={effort}
         effortStops={getEffortStops(model, { lockPremiumEfforts })}
         icon={
-          showMakerIcon
+          showMakerIcon && getModelMaker(model) !== "zai"
             ? getModelMakerLogo(getModelMaker(model), isDark)
             : undefined
         }
@@ -154,7 +154,13 @@ export function ModelPickerMoreModels({
     )
   ) : (
     makerGroups.map((maker) =>
-      isWidthConstrained ? (
+      maker.makerId === "zai" ? (
+        // UDAY Anant (Free): a single model, not a brand group — render the
+        // row directly instead of a hover submenu.
+        <Fragment key={maker.makerId}>
+          {maker.models.map((model) => renderModelRow(model, false))}
+        </Fragment>
+      ) : isWidthConstrained ? (
         <Fragment key={maker.makerId}>
           <DropdownMenuItem
             label={getModelMakerDisplayName(maker.makerId)}
