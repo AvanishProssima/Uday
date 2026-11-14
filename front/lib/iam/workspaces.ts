@@ -11,6 +11,7 @@ import {
   isFreePlan,
   isUpgraded,
 } from "@app/lib/plans/plan_codes";
+import { FeatureFlagResource } from "@app/lib/resources/feature_flag_resource";
 import { GroupResource } from "@app/lib/resources/group_resource";
 import { MCPServerViewResource } from "@app/lib/resources/mcp_server_view_resource";
 import { SpaceResource } from "@app/lib/resources/space_resource";
@@ -115,6 +116,14 @@ export async function createWorkspaceInternal({
 
   // Ensure all auto MCP server views are created for the workspace
   await MCPServerViewResource.ensureAllAutoToolsAreCreated(auth);
+
+  // Self-serve signups land on the plan-selection screen right after first
+  // login: its Pro/Max cards purchase through the Razorpay pack rail, which
+  // the global flag default keeps OFF (kill-switch). New workspaces get the
+  // flag explicitly so the rail is live for them — purchases still fail
+  // honestly server-side (`payments_disabled`) until the Razorpay keys are
+  // staged.
+  await FeatureFlagResource.enable(workspace, "prepaid_packs_razorpay");
 
   if (await hasFeatureFlag(auth, "activation_scheduler")) {
     const scheduleRes = await startActivationWorkspaceSchedule({

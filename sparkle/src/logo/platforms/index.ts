@@ -100,3 +100,4 @@ export { default as ZaiLogo } from "./Zai";
 export { default as ZapierLogo } from "./Zapier";
 export { default as ZendeskLogo } from "./Zendesk";
 export { default as ZendeskWhiteLogo } from "./ZendeskWhite";
+export { default as ZohoLogo } from "./Zoho";

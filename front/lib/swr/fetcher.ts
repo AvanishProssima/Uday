@@ -62,11 +62,15 @@ const makeResHandler =
             parseRes.value.error.type === "not_authenticated" &&
             redirectOnUnauthenticated
           ) {
+            // Land on the in-app sign-in screen (social buttons + email
+            // fallback) instead of bouncing straight to WorkOS. The screen
+            // forwards `returnTo` to /api/workos/login when a provider is
+            // picked, so deep links still restore after the callback.
             const returnTo =
               window.location.pathname !== "/"
                 ? `?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`
                 : "";
-            window.location.href = `${config.getApiBaseUrl()}/api/workos/login${returnTo}`;
+            window.location.href = `${config.getAppUrl()}/signin${returnTo}`;
             // Return a never-resolving promise to prevent SWR from processing.
             return new Promise(() => {});
           }

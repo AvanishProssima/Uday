@@ -29,6 +29,7 @@ import awuPurchase from "./awu-purchase";
 import awuPurchaseStatus from "./awu-purchase-status";
 import checkout from "./checkout";
 import checkoutStatus from "./checkout-status";
+import chooseFree from "./choose-free";
 import pricing from "./pricing";
 import status from "./status";
 import trialInfo from "./trial-info";
@@ -241,6 +242,7 @@ app.patch(
 );
 
 app.route("/awu-purchase", awuPurchase);
+app.route("/choose-free", chooseFree);
 app.route("/awu-purchase-status", awuPurchaseStatus);
 app.route("/checkout", checkout);
 app.route("/checkout-status", checkoutStatus);

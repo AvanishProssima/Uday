@@ -186,7 +186,7 @@ export async function handleRegularSignupFlow(
 ): Promise<
   Result<
     {
-      flow: "no-auto-join" | "revoked" | "joined" | null;
+      flow: "no-auto-join" | "revoked" | "joined" | "created" | null;
       workspace: LightWorkspaceType | null;
     },
     AuthFlowError | SSOEnforcedError
@@ -291,7 +291,11 @@ export async function handleRegularSignupFlow(
       origin: "auto-joined",
     });
 
-    return new Ok({ flow: "joined", workspace: lightWorkspace });
+    // "created" (vs "joined"): the signup minted a brand-new workspace with
+    // this user as admin — performLogin routes first logins of this flow to
+    // the plan-selection screen. Invite/domain joins never see it (the
+    // invitee doesn't own the workspace's billing).
+    return new Ok({ flow: "created", workspace: lightWorkspace });
   } else {
     // Redirect the user to their existing workspace if they are not allowed to join the target
     // workspace.
