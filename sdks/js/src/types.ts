@@ -851,6 +851,7 @@ const WhitelistableFeaturesSchema = FlexibleEnumSchema<
   | "whitelabel_frames"
   | "workday_mcp"
   | "web_session_tools"
+  | "whatsapp_integration"
 >();
 
 export type WhitelistableFeature = z.infer<typeof WhitelistableFeaturesSchema>;

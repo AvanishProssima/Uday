@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  STANDARD_TEMPLATE_CATALOG,
+  WHATSAPP_CATALOG_LANGUAGES,
+  WHATSAPP_CATALOG_TEMPLATE_NAMES,
+} from "./templates";
+
+// Expected values are INDEPENDENT literals from the spec (#456, decision
+// #428: the 4-pair standard catalog `task_assigned`, `task_due_soon`,
+// `task_reminder`, `document_request`, each in `en` + `hi`, utility
+// category) — never derived from the catalog module itself, so a corrupt
+// definition cannot pass its own shadow.
+const EXPECTED_NAMES = [
+  "task_assigned",
+  "task_due_soon",
+  "task_reminder",
+  "document_request",
+] as const;
+
+const EXPECTED_LANGUAGES = ["en", "hi"] as const;
+
+// Variable counts from the copy deck (independent of any {{n}} extraction).
+const EXPECTED_VARIABLE_COUNTS: Record<string, number> = {
+  task_assigned: 2,
+  task_due_soon: 2,
+  task_reminder: 2,
+  document_request: 3,
+};
+
+describe("STANDARD_TEMPLATE_CATALOG", () => {
+  it("declares exactly the four catalog names", () => {
+    expect([...WHATSAPP_CATALOG_TEMPLATE_NAMES]).toEqual([...EXPECTED_NAMES]);
+  });
+
+  it("declares exactly en and hi (hi, never hi_IN — research §4.3)", () => {
+    expect([...WHATSAPP_CATALOG_LANGUAGES]).toEqual([...EXPECTED_LANGUAGES]);
+  });
+
+  it("covers every name x language pair exactly once (8 entries)", () => {
+    expect(STANDARD_TEMPLATE_CATALOG).toHaveLength(8);
+    const seen = new Set(
+      STANDARD_TEMPLATE_CATALOG.map((d) => `${d.name}:${d.language}`)
+    );
+    expect(seen.size).toBe(8);
+    for (const name of EXPECTED_NAMES) {
+      for (const language of EXPECTED_LANGUAGES) {
+        expect(seen.has(`${name}:${language}`)).toBe(true);
+      }
+    }
+  });
+
+  it("declares every template as utility category", () => {
+    for (const definition of STANDARD_TEMPLATE_CATALOG) {
+      expect(definition.category).toBe("utility");
+    }
+  });
+
+  it("uses Meta-legal names (lowercase alphanumeric + underscores)", () => {
+    for (const definition of STANDARD_TEMPLATE_CATALOG) {
+      expect(definition.name).toMatch(/^[a-z0-9_]+$/);
+    }
+  });
+
+  it("declares sequential variables {{1}}..{{n}} per the copy deck", () => {
+    for (const definition of STANDARD_TEMPLATE_CATALOG) {
+      const count = EXPECTED_VARIABLE_COUNTS[definition.name];
+      for (let i = 1; i <= count; i++) {
+        expect(definition.bodyText).toContain(`{{${i}}}`);
+      }
+      // No variables beyond the copy deck's count.
+      expect(definition.bodyText).not.toContain(`{{${count + 1}}}`);
+    }
+  });
+
+  it("provides exactly one example value per variable (creation requirement)", () => {
+    for (const definition of STANDARD_TEMPLATE_CATALOG) {
+      expect(definition.bodyExample).toHaveLength(
+        EXPECTED_VARIABLE_COUNTS[definition.name]
+      );
+    }
+  });
+
+  it("keeps every body within the 1,024-character template body limit", () => {
+    for (const definition of STANDARD_TEMPLATE_CATALOG) {
+      expect(definition.bodyText.length).toBeLessThanOrEqual(1024);
+    }
+  });
+});
