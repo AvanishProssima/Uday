@@ -258,3 +258,26 @@ Run in worktree `/home/dust/dust-login` (node_modules symlinked from the main ch
 - biome: `check --error-on-warnings` on all 17 changed TS files → clean (2 auto-fixed during `--write`).
 - Pre-commit hooks (lefthook): all green on the final commit `c66742e228`; the swagger-annotation tripwire **caught** the un-annotated `choose-free.ts` on the first attempt (fixed with `@ignoreswagger`, commit re-run).
 - **Not run:** full CI suite (self-hosted runner), live e2e login (needs WorkOS dashboard social enablement + deploy), TF plan for the ecs_app.tf change, SPA production build.
+
+## Continued — 2026-11-14: push, PR #442, and the signup → WorkOS-account cross-check
+
+Branch pushed; **PR #442** opened (verification + operator steps in the PR body and a follow-up comment). The operator asked to specifically verify that **signing up creates the account in the WorkOS dashboard**. Four checks, all run:
+
+**1. Code trace (the mechanism).** Every auth path funnels through WorkOS User Management: button → `/api/workos/login?provider=X` → WorkOS authorize → `/api/workos/callback` → `authenticateWithWorkOSCode` (`front/lib/api/workos/authenticate.ts:16`, `userManagement.authenticateWithCode`) → **WorkOS itself provisions the user on first authentication** — the returned user object (with `workOSUserId`) is the input to `performLogin` → `createOrUpdateUser` (`front/lib/iam/users.ts:102`), which only upserts the local row keyed by `workOSUserId`. There is no code path that creates an identity outside WorkOS; the local account cannot exist without the WorkOS one.
+
+**2. Live directory proof (read-only API, credentials from the operator env file, values never printed).** `GET api.workos.com/user_management/users` → **12 users in the production WorkOS directory** — every signup since 2026-09 (the team + invited users; e.g. `av***@gmail.com` 2026-11-02, `ag***@gmail.com` 2026-11-04) is there. The "signup lands in the WorkOS dashboard" behavior is already live-proven by the platform's own history; the new buttons ride the identical chain — only the front door changes.
+
+**3. Denial surface.** The AuthKit Actions webhook (`front-api/routes/workos/actions/[actionSecret].ts:113-132`) is the only code that can refuse a signup, and it denies `user_registration` **only for blacklisted email domains**; authentication actions are always allowed. No blanket-deny risk for social signups.
+
+**4. Provider values + enablement (live probes against `api.workos.com/user_management/authorize` with the prod client id).**
+
+| provider | result |
+|---|---|
+| `authkit` | 302 → `miraculous-radiance-68.authkit.app/bootstrap` ✅ |
+| `Google` | 302 → callback with `error=connection_strategy_invalid` ("The provider 'Google' is not valid") |
+| `GitHub` | 302 → callback with `error=connection_strategy_invalid` |
+| `GoogleOAuth` / `GitHubOAuth` / `MicrosoftOAuth` | 404 — not valid values at all |
+
+Conclusion: `Google`/`GitHub` are the correct enum strings (the `…OAuth` spellings don't exist on this endpoint), and `connection_strategy_invalid` means **social auth is not enabled in the WorkOS dashboard for this environment** — confirmed against workos.com/docs/authkit/social-login ("providers must first be configured and enabled"). Until the operator enables them, a Google/GitHub click lands on WorkOS's error redirect → our callback's no-code branch (`[action].ts:457-462`) → the honest `/login-error` page; email login is unaffected. The re-run probe one-liner is in the PR comment (expect 302 → accounts.google.com / github.com once enabled).
+
+**Findings → operator queue (updated):** (1) WorkOS Dashboard → Authentication → **enable Google + GitHub** (now confirmed REQUIRED, not precautionary); (2) Zoho OIDC connection + stage `WORKOS_ZOHO_CONNECTION_ID`; (3) Razorpay keys (#339) before Pro/Max charge; (4) stage the (empty-string) Zoho key before the next front def re-registration; (5) merge → build-aws → roll front-api/front-workers → SPA upload.
