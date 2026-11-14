@@ -65,6 +65,17 @@ export const apiConfig = {
   getDiscordApplicationId: (): string => {
     return EnvironmentConfig.getEnvVariable("DISCORD_APP_ID");
   },
+  // WhatsApp Cloud API webhook credentials (ticket #458): the app secret keys
+  // the X-Hub-Signature-256 HMAC over every inbound POST, the verify token
+  // gates the GET subscription handshake. Optional so environments without
+  // WhatsApp stay bootable — the handler answers 503 when a request actually
+  // arrives and either is unset (the infra leg, #463, stages both).
+  getWhatsAppAppSecret: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("WHATSAPP_APP_SECRET");
+  },
+  getWhatsAppVerifyToken: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable("WHATSAPP_VERIFY_TOKEN");
+  },
   // Self-hosted Temporal (e.g. on ECS, TICKET-C5) overrides the server address;
   // unset → getConnectionOptions derives it from the namespace (Temporal Cloud,
   // `.tmprl.cloud`). Honored only in production/staging — the non-deployed path

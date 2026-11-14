@@ -15,7 +15,8 @@ type RedisUsageTagsType =
   | "throttle"
   | "lock"
   | "rate_limiter"
-  | "slack_auth";
+  | "slack_auth"
+  | "whatsapp_webhook";
 
 const REDIS_CACHE_USAGE_TAG = "cache_with_redis";
 
