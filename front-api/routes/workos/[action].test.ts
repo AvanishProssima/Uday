@@ -17,14 +17,25 @@ describe("resolveLoginProviderParams", () => {
     });
   });
 
-  it("passes native social providers through", () => {
+  it("passes native social providers through (canonical WorkOS values)", () => {
+    expect(resolveLoginProviderParams("GoogleOAuth")).toEqual({
+      ok: true,
+      provider: "GoogleOAuth",
+    });
+    expect(resolveLoginProviderParams("GitHubOAuth")).toEqual({
+      ok: true,
+      provider: "GitHubOAuth",
+    });
+  });
+
+  it("short spellings are aliases of the canonical values", () => {
     expect(resolveLoginProviderParams("Google")).toEqual({
       ok: true,
-      provider: "Google",
+      provider: "GoogleOAuth",
     });
     expect(resolveLoginProviderParams("GitHub")).toEqual({
       ok: true,
-      provider: "GitHub",
+      provider: "GitHubOAuth",
     });
   });
 
@@ -44,7 +55,7 @@ describe("resolveLoginProviderParams", () => {
       ok: true,
       provider: "authkit",
     });
-    expect(resolveLoginProviderParams("MicrosoftOAuth")).toEqual({
+    expect(resolveLoginProviderParams("AppleOAuth")).toEqual({
       ok: true,
       provider: "authkit",
     });

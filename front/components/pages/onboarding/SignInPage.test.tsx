@@ -54,8 +54,8 @@ vi.mock("@uday-tt/sparkle", () => ({
 
 describe("buildSignInUrl", () => {
   it("provider only, by default", () => {
-    expect(buildSignInUrl({ provider: "Google" })).toBe(
-      "https://api.test/api/workos/login?provider=Google"
+    expect(buildSignInUrl({ provider: "GoogleOAuth" })).toBe(
+      "https://api.test/api/workos/login?provider=GoogleOAuth"
     );
   });
 
@@ -74,11 +74,11 @@ describe("buildSignInUrl", () => {
   it("carries utm attribution through to the login route", () => {
     expect(
       buildSignInUrl({
-        provider: "GitHub",
+        provider: "GitHubOAuth",
         utmParams: { utm_source: "newsletter", utm_campaign: "launch" },
       })
     ).toBe(
-      "https://api.test/api/workos/login?provider=GitHub&utm_source=newsletter&utm_campaign=launch"
+      "https://api.test/api/workos/login?provider=GitHubOAuth&utm_source=newsletter&utm_campaign=launch"
     );
   });
 });

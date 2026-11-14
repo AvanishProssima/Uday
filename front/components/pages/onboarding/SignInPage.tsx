@@ -31,8 +31,11 @@ const SvgZoho = (props: SVGProps<SVGSVGElement>) => (
 );
 
 // Providers the sign-in screen offers. Must stay in sync with the API's
-// `resolveLoginProviderParams` allowlist (front-api/routes/workos/[action].ts).
-export type SignInProvider = "Google" | "GitHub" | "Zoho" | "authkit";
+// `resolveLoginProviderParams` allowlist (front-api/routes/workos/[action].ts)
+// — "GoogleOAuth"/"GitHubOAuth" are the WorkOS API's canonical values
+// (live-verified to 302 straight to Google/GitHub once social auth is
+// enabled in the WorkOS dashboard).
+export type SignInProvider = "GoogleOAuth" | "GitHubOAuth" | "Zoho" | "authkit";
 
 export function buildSignInUrl({
   provider,
@@ -116,14 +119,14 @@ export function SignInPage() {
             size="md"
             label="Continue with Google"
             icon={GoogleLogo}
-            onClick={() => goToProvider("Google")}
+            onClick={() => goToProvider("GoogleOAuth")}
           />
           <Button
             variant="outline"
             size="md"
             label="Continue with GitHub"
             icon={GithubLogo}
-            onClick={() => goToProvider("GitHub")}
+            onClick={() => goToProvider("GitHubOAuth")}
           />
           {config.isZohoLoginEnabled() && (
             <Button

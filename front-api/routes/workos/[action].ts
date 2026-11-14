@@ -86,12 +86,13 @@ const app = createHono();
  *         required: false
  *         description: >
  *           Login provider. "authkit" (default) sends to the WorkOS-hosted
- *           page (email fallback); "Google" and "GitHub" go straight to the
- *           native WorkOS social provider; "Zoho" routes through the custom
- *           OIDC connection configured via WORKOS_ZOHO_CONNECTION_ID.
+ *           page (email fallback); "GoogleOAuth" and "GitHubOAuth" (aliases
+ *           "Google"/"GitHub") go straight to the native WorkOS social
+ *           provider; "Zoho" routes through the custom OIDC connection
+ *           configured via WORKOS_ZOHO_CONNECTION_ID.
  *         schema:
  *           type: string
- *           enum: [authkit, Google, GitHub, Zoho]
+ *           enum: [authkit, GoogleOAuth, GitHubOAuth, Google, GitHub, Zoho]
  *       - in: query
  *         name: redirect_uri
  *         required: false
@@ -238,23 +239,30 @@ const getActiveConnectionIdForOrg = cacheWithRedis(
 );
 
 // Login providers the sign-in screen offers. Google and GitHub are native
-// WorkOS social providers; "Zoho" is not — it rides a custom OIDC connection
-// resolved from config into a connectionId (the same provider+connectionId
-// shape enterprise SSO orgs already use). "authkit" stays the default: the
-// WorkOS-hosted page and the email fallback. Unknown values are ignored and
-// fall back to "authkit", the same posture as `screenHint`.
+// WorkOS social providers — the API's canonical provider values are
+// "GoogleOAuth"/"GitHubOAuth" (live-verified: those 302 straight to
+// accounts.google.com / github.com once social auth is enabled in the
+// WorkOS dashboard); the short spellings are accepted as aliases. "Zoho"
+// is not a native provider — it rides a custom OIDC connection resolved
+// from config into a connectionId (the same provider+connectionId shape
+// enterprise SSO orgs already use). "authkit" stays the default: the
+// WorkOS-hosted page and the email fallback. Unknown values are ignored
+// and fall back to "authkit", the same posture as `screenHint`.
 export function resolveLoginProviderParams(provider: unknown):
   | {
       ok: true;
-      provider: "authkit" | "Google" | "GitHub";
+      provider: "authkit" | "GoogleOAuth" | "GitHubOAuth";
       connectionId?: string;
     }
   | { ok: false; reason: "zoho_not_configured" } {
   if (!isString(provider) || provider === "authkit") {
     return { ok: true, provider: "authkit" };
   }
-  if (provider === "Google" || provider === "GitHub") {
-    return { ok: true, provider };
+  if (provider === "GoogleOAuth" || provider === "Google") {
+    return { ok: true, provider: "GoogleOAuth" };
+  }
+  if (provider === "GitHubOAuth" || provider === "GitHub") {
+    return { ok: true, provider: "GitHubOAuth" };
   }
   if (provider === "Zoho") {
     const connectionId = config.getWorkOSZohoConnectionId();
