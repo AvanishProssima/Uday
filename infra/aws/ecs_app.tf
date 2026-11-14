@@ -2044,6 +2044,13 @@ locals {
     { name = "WORKOS_ISSUER_URL", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_ISSUER_URL::" },
     { name = "WORKOS_AUTHKIT_DOMAIN", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_AUTHKIT_DOMAIN::" },
     { name = "WORKOS_ENVIRONMENT_ID", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_ENVIRONMENT_ID::" },
+    # Zoho login (2026-11-14): connection id of the WorkOS custom OIDC
+    # connection fronting the sign-in screen's Zoho button. Not a
+    # credential - opaque id - but kept with the WorkOS family so it stages
+    # through the same operator file. Empty-string stand-in until the
+    # operator creates the connection; the login route refuses provider=Zoho
+    # honestly while empty (zoho_not_configured).
+    { name = "WORKOS_ZOHO_CONNECTION_ID", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_ZOHO_CONNECTION_ID::" },
     { name = "WORKOS_COOKIE_PASSWORD", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:WORKOS_COOKIE_PASSWORD::" },
     # WorkOS webhook/action secrets - lazily required (their routes 500 when
     # absent), so they ride the REQUIRED population contract like the rest:

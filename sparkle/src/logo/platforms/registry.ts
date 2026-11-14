@@ -98,6 +98,7 @@ import ZaiLogo from "./Zai";
 import ZapierLogo from "./Zapier";
 import ZendeskLogo from "./Zendesk";
 import ZendeskWhiteLogo from "./ZendeskWhite";
+import ZohoLogo from "./Zoho";
 
 type LogoComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -205,6 +206,7 @@ export const PLATFORM_LOGOS = {
   ZapierLogo,
   ZendeskLogo,
   ZendeskWhiteLogo,
+  ZohoLogo,
 } as const satisfies Record<string, LogoComponent>;
 
 export type PlatformLogoName = keyof typeof PLATFORM_LOGOS;

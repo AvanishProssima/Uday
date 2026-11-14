@@ -123,6 +123,19 @@ function getErrorMessage(domain: string | null, reason: string | null) {
         </>
       );
 
+    case "zoho_not_configured":
+      return (
+        <>
+          {headerNode}
+          <p className={defaultErrorMessageClassName}>
+            Sign in with Zoho isn't set up yet.
+            <br />
+            Please use another sign-in method for now, or contact us at
+            ashish@prossimatech.com.
+          </p>
+        </>
+      );
+
     case "revoked":
       return (
         <>

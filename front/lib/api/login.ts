@@ -87,7 +87,7 @@ export async function performLogin(
   const targetWorkspaceId = wId ?? workspaceId;
 
   let targetWorkspace: LightWorkspaceType | null = null;
-  let targetFlow: "joined" | null = null;
+  let targetFlow: "joined" | "created" | null = null;
   let activeMemberships: MembershipResource[] = [];
 
   // `membershipInvite` is set to a `MembeshipInvitation` if the caller provided an `inviteToken`,
@@ -329,6 +329,14 @@ export async function performLogin(
     utmParams: Object.keys(utmParams).length > 0 ? utmParams : undefined,
   };
 
+  // Fresh workspace creators stop at the plan-selection screen (Free /
+  // Pro / Max) before entering the workspace — only this flow: invite and
+  // domain joins don't own the new workspace's billing. A `returnTo`
+  // deep-link, when present, still wins below (the user came for content).
+  if (isFirstLogin && targetFlow === "created") {
+    redirectOptions.planSelection = true;
+  }
+
   if (isFirstLogin) {
     // Mark the profile onboarding (name, job type, favorite platforms) as
     // pending. Cleared when the user submits the profile form, either on the
@@ -434,20 +442,30 @@ export function pickPostLoginWorkspaceId({
   return workspaces[0].sId;
 }
 
-const buildPostLoginUrl = (
+// Exported for tests: the URL contract of the post-login redirect
+// (workspace / welcome / plan-selection paths).
+export const buildPostLoginUrl = (
   workspaceId: string,
   options?: {
     welcome?: boolean;
     conversationId?: string;
     utmParams?: UTMParams;
+    planSelection?: boolean;
   }
 ) => {
   let path = `${config.getAppUrl()}/w/${workspaceId}`;
-  if (options?.welcome) {
+  if (options?.planSelection) {
+    path += "/choose-plan";
+  } else if (options?.welcome) {
     path += "/welcome";
   }
 
   const searchParams = new URLSearchParams();
+  // The plan screen routes first-login arrivals on to the profile wizard
+  // once a plan is chosen (Free or an activated pack).
+  if (options?.planSelection && options?.welcome) {
+    searchParams.set("welcome", "1");
+  }
   if (options?.conversationId) {
     searchParams.set("cId", options.conversationId);
   }

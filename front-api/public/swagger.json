@@ -9892,6 +9892,23 @@
         "parameters": [
           {
             "in": "query",
+            "name": "provider",
+            "required": false,
+            "description": "Login provider. \"authkit\" (default) sends to the WorkOS-hosted page (email fallback); \"GoogleOAuth\" and \"GitHubOAuth\" (aliases \"Google\"/\"GitHub\") go straight to the native WorkOS social provider; \"Zoho\" routes through the custom OIDC connection configured via WORKOS_ZOHO_CONNECTION_ID.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "authkit",
+                "GoogleOAuth",
+                "GitHubOAuth",
+                "Google",
+                "GitHub",
+                "Zoho"
+              ]
+            }
+          },
+          {
+            "in": "query",
             "name": "redirect_uri",
             "required": false,
             "description": "Custom redirect URI (used by extensions for PKCE flow)",

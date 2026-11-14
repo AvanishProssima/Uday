@@ -24,6 +24,10 @@ const SsoEnforcedPage = withSuspense(
   () => import("@uday-tt/front/components/pages/SsoEnforcedPage"),
   "SsoEnforcedPage"
 );
+const SignInPage = withSuspense(
+  () => import("@uday-tt/front/components/pages/onboarding/SignInPage"),
+  "SignInPage"
+);
 
 // Redirect /logout to the API server's WorkOS logout endpoint
 function LogoutRedirect() {
@@ -51,6 +55,8 @@ export const loginUnauthenticatedRoutes: RouteObject[] = [
     children: [
       { path: "/w/:wId/join", element: <JoinPage /> },
       { path: "/login-error", element: <LoginErrorPage /> },
+      { path: "/signin", element: <SignInPage /> },
+      { path: "/signup", element: <SignInPage /> },
     ],
   },
 ];

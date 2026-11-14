@@ -31,12 +31,21 @@ const PaymentProcessingPage = withSuspense(
     import("@uday-tt/front/components/pages/onboarding/PaymentProcessingPage"),
   "PaymentProcessingPage"
 );
+const ChoosePlanPage = withSuspense(
+  () => import("@uday-tt/front/components/pages/onboarding/ChoosePlanPage"),
+  "ChoosePlanPage"
+);
 
 // Onboarding routes inside workspace (paywall-whitelisted)
 export const onboardingRoutes: RouteObject[] = [
   {
     path: "welcome",
     element: <WelcomePage />,
+    handle: { requireCanUseProduct: false },
+  },
+  {
+    path: "choose-plan",
+    element: <ChoosePlanPage />,
     handle: { requireCanUseProduct: false },
   },
   {

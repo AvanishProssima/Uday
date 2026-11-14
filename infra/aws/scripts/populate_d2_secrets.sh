@@ -265,6 +265,12 @@ REQUIRED_FRONT = [
     "REDIS_URI", "REDIS_CACHE_URI", "ELASTICSEARCH_PASSWORD",
     "WORKOS_API_KEY", "WORKOS_CLIENT_ID", "WORKOS_ISSUER_URL", "WORKOS_AUTHKIT_DOMAIN",
     "WORKOS_ENVIRONMENT_ID", "WORKOS_COOKIE_PASSWORD",
+    # Zoho login (2026-11-14): WorkOS custom OIDC connection id for the
+    # sign-in screen's Zoho button. Referenced by the front task-def secrets
+    # blocks - stage an empty string until the operator creates the
+    # connection (the login route refuses provider=Zoho honestly while
+    # empty; NOVU/stand-in precedent).
+    "WORKOS_ZOHO_CONNECTION_ID",
     "WORKOS_WEBHOOK_SECRET", "WORKOS_WEBHOOK_SIGNING_SECRET",
     "WORKOS_ACTION_SECRET", "WORKOS_ACTION_SIGNING_SECRET",
     "UDAY_CONNECTORS_SECRET", "UDAY_CONNECTORS_WEBHOOKS_SECRET",

@@ -13,6 +13,7 @@ import { PublicWebsiteLogo } from "@marketing/components/home/PublicWebsiteLogo"
 import ScrollingHeader from "@marketing/components/home/ScrollingHeader";
 import UTMButton from "@marketing/components/UTMButton";
 import { useStripUtmParams } from "@marketing/hooks/useStripUtmParams";
+import config from "@marketing/lib/api/config";
 import {
   UDAY_COOKIES_ACCEPTED,
   UDAY_HAS_SESSION,
@@ -49,12 +50,7 @@ export default function LandingLayout({
   children: React.ReactNode;
   pageProps: LandingLayoutProps;
 }) {
-  const {
-    postLoginReturnToUrl = "/api/login",
-    gtmTrackingId,
-    hideNavigation,
-    fullWidth,
-  } = pageProps;
+  const { gtmTrackingId, hideNavigation, fullWidth } = pageProps;
 
   const { openSignUpModal } = useSignUpModal();
 
@@ -182,9 +178,7 @@ export default function LandingLayout({
                       variant="ghost"
                       size="sm"
                       label="Sign in"
-                      href={appendUTMParams(
-                        `/api/workos/login?returnTo=${encodeURIComponent(postLoginReturnToUrl)}`
-                      )}
+                      href={appendUTMParams(`${config.getAppUrl()}/signin`)}
                       onClick={withTracking(
                         TRACKING_AREAS.NAVIGATION,
                         "sign_in"

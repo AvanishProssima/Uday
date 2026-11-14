@@ -81,6 +81,14 @@ const config = {
   getPokeAppUrl: (): string => {
     return EnvironmentConfig.getEnvVariable("POKE_APP_URL");
   },
+  // Client-safe flag baked into the SPA build: render the "Continue with
+  // Zoho" button on the sign-in screen only when this environment has the
+  // Zoho OIDC connection configured ("1"). Server-side, /api/workos/login
+  // independently refuses provider=Zoho without WORKOS_ZOHO_CONNECTION_ID,
+  // so a stale bake can't strand the user.
+  isZohoLoginEnabled: (): boolean => {
+    return process.env.NEXT_PUBLIC_UDAY_ZOHO_LOGIN === "1";
+  },
   // For OAuth/WorkOS redirects. Allows overriding the redirect base URL separately
   // from NEXT_PUBLIC_UDAY_API_URL. Falls back to getClientFacingUrl() when not set.
   getAuthRedirectBaseUrl: (): string => {
@@ -513,6 +521,16 @@ const config = {
     return (
       EnvironmentConfig.getOptionalEnvVariable("WORKOS_API_HOSTNAME") ??
       "uday.prossimatech.com"
+    );
+  },
+  // Connection id of the WorkOS custom OIDC connection that fronts Zoho
+  // login. Zoho is not a native WorkOS social provider: it rides an
+  // organization-scoped custom connection and the login route passes the
+  // connectionId. Optional — the Zoho button only renders (SPA) and only
+  // works (API) when configured.
+  getWorkOSZohoConnectionId: (): string | undefined => {
+    return EnvironmentConfig.getOptionalEnvVariable(
+      "WORKOS_ZOHO_CONNECTION_ID"
     );
   },
   // Profiler.

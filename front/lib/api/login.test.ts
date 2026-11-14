@@ -1,6 +1,9 @@
-import { pickPostLoginWorkspaceId } from "@app/lib/api/login";
+import {
+  buildPostLoginUrl,
+  pickPostLoginWorkspaceId,
+} from "@app/lib/api/login";
 import type { LightWorkspaceType } from "@app/types/user";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 function ws(
   sId: string,
@@ -67,5 +70,52 @@ describe("pickPostLoginWorkspaceId", () => {
         workspaces,
       })
     ).toBe("ws-first");
+  });
+});
+
+describe("buildPostLoginUrl", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_UDAY_APP_URL", "https://app.test");
+    vi.stubEnv("REGION", "europe-west1");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("plain workspace URL for returning users", () => {
+    expect(buildPostLoginUrl("ws-1")).toBe(
+      "https://app.test/w/ws-1?region=europe-west1"
+    );
+  });
+
+  it("first login lands on the profile wizard", () => {
+    expect(buildPostLoginUrl("ws-1", { welcome: true })).toBe(
+      "https://app.test/w/ws-1/welcome?region=europe-west1"
+    );
+  });
+
+  it("plan selection precedes the wizard for fresh workspace creators", () => {
+    expect(
+      buildPostLoginUrl("ws-1", { welcome: true, planSelection: true })
+    ).toBe("https://app.test/w/ws-1/choose-plan?welcome=1&region=europe-west1");
+  });
+
+  it("plan selection without the welcome flag targets the product directly", () => {
+    expect(buildPostLoginUrl("ws-1", { planSelection: true })).toBe(
+      "https://app.test/w/ws-1/choose-plan?region=europe-west1"
+    );
+  });
+
+  it("carries conversation deep-link and utm params through", () => {
+    expect(
+      buildPostLoginUrl("ws-1", {
+        welcome: true,
+        conversationId: "conv-9",
+        utmParams: { utm_source: "newsletter" },
+      })
+    ).toBe(
+      "https://app.test/w/ws-1/welcome?cId=conv-9&utm_source=newsletter&region=europe-west1"
+    );
   });
 });

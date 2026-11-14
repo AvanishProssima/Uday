@@ -1,15 +1,13 @@
+import config from "@marketing/lib/api/config";
 import { appendUTMParams } from "@marketing/lib/utils/utm";
 import { useEffect } from "react";
 
-const DEFAULT_RETURN_TO = "/api/login";
-
+// Redirect to the in-app sign-up screen (social connectors + email) instead
+// of deep-linking the WorkOS hosted page. The screen carries utm_* params
+// through to /api/workos/login, so attribution survives the extra hop.
 export default function SignUpNextJS() {
   useEffect(() => {
-    window.location.replace(
-      appendUTMParams(
-        `/api/workos/login?returnTo=${encodeURIComponent(DEFAULT_RETURN_TO)}&screenHint=sign-up`
-      )
-    );
+    window.location.replace(appendUTMParams(`${config.getAppUrl()}/signup`));
   }, []);
 
   return null;
