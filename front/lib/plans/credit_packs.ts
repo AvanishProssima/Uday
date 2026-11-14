@@ -37,9 +37,7 @@ export const CREDIT_PACKS: readonly CreditPackDefinition[] = [
     name: "Pro Pack",
     description: "Pro tier for 30 days + $30 of credits",
     priceMicroUsd: 30_000_000,
-    // DRILL-TEMPORARY (2026-11-14): ₹9 for the live Razorpay drill — revert
-    // to 249_900 (₹2,499) before any customer workspace gets the flag.
-    amountInrPaise: 900,
+    amountInrPaise: 249_900,
     creditMicroUsd: 30_000_000,
     planCode: PRO_PLAN_30_CODE,
     durationDays: 30,
