@@ -89,6 +89,20 @@ const config = {
   isZohoLoginEnabled: (): boolean => {
     return process.env.NEXT_PUBLIC_UDAY_ZOHO_LOGIN === "1";
   },
+  // Kill switch for the in-app sign-in screen + first-login plan selection
+  // (PR #442). Default OFF ("absent = off"): the product behaves exactly as
+  // before the feature — logout returns to the marketing site, fresh
+  // workspace creators go straight to /welcome, and new workspaces don't
+  // get the prepaid-packs flag at creation. Flip to "true" (front-api +
+  // front-workers task-def env + roll) and upload the matching SPA bundle
+  // to activate. The provider passthrough and the choose-free endpoint
+  // stay reachable in either state (inert until the SPA calls them).
+  isLoginScreenEnabled: (): boolean => {
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("LOGIN_SCREEN_ENABLED") ===
+      "true"
+    );
+  },
   // For OAuth/WorkOS redirects. Allows overriding the redirect base URL separately
   // from NEXT_PUBLIC_UDAY_API_URL. Falls back to getClientFacingUrl() when not set.
   getAuthRedirectBaseUrl: (): string => {

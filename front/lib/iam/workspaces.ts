@@ -1,3 +1,4 @@
+import config from "@app/lib/api/config";
 import { seedWorkspaceCapabilities } from "@app/lib/api/permissions/governance_seeding";
 import { activateCreditPricedFreePlanForWorkspace } from "@app/lib/api/subscription";
 import { getOrCreateWorkOSOrganization } from "@app/lib/api/workos/organization";
@@ -122,8 +123,12 @@ export async function createWorkspaceInternal({
   // the global flag default keeps OFF (kill-switch). New workspaces get the
   // flag explicitly so the rail is live for them — purchases still fail
   // honestly server-side (`payments_disabled`) until the Razorpay keys are
-  // staged.
-  await FeatureFlagResource.enable(workspace, "prepaid_packs_razorpay");
+  // staged. Gated by LOGIN_SCREEN_ENABLED: with the login-screen kill
+  // switch off (default), new workspaces keep their pre-feature shape (no
+  // pack flag at creation).
+  if (config.isLoginScreenEnabled()) {
+    await FeatureFlagResource.enable(workspace, "prepaid_packs_razorpay");
+  }
 
   if (await hasFeatureFlag(auth, "activation_scheduler")) {
     const scheduleRes = await startActivationWorkspaceSchedule({

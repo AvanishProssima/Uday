@@ -825,10 +825,14 @@ async function handleLogout(ctx: Context) {
   const returnTo = ctx.req.query("returnTo");
   const validatedReturnTo = validateRelativePath(returnTo);
   // Default back to the in-app sign-in screen — the user just left, the
-  // natural next step is signing back in.
+  // natural next step is signing back in. Kill switch off (default):
+  // previous behavior, the marketing site (the screen's route only exists
+  // in the matching SPA bundle).
   const sanitizedReturnTo = validatedReturnTo.valid
     ? validatedReturnTo.sanitizedPath
-    : "/signin";
+    : config.isLoginScreenEnabled()
+      ? "/signin"
+      : config.getStaticWebsiteUrl();
 
   return redirectTo(ctx, sanitizedReturnTo);
 }

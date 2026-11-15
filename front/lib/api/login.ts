@@ -333,7 +333,14 @@ export async function performLogin(
   // Pro / Max) before entering the workspace — only this flow: invite and
   // domain joins don't own the new workspace's billing. A `returnTo`
   // deep-link, when present, still wins below (the user came for content).
-  if (isFirstLogin && targetFlow === "created") {
+  // Gated by LOGIN_SCREEN_ENABLED: with the kill switch off (default), the
+  // redirect keeps its pre-feature shape (/welcome) — the plan screen's
+  // route only exists in the matching SPA bundle anyway.
+  if (
+    isFirstLogin &&
+    targetFlow === "created" &&
+    config.isLoginScreenEnabled()
+  ) {
     redirectOptions.planSelection = true;
   }
 
