@@ -1,6 +1,7 @@
 import { UdayLogoSquare } from "@app/components/UdayBrand";
 import { useDocumentTitle } from "@app/hooks/useDocumentTitle";
 import config from "@app/lib/api/config";
+import { clientFetch } from "@app/lib/egress/client";
 import { useAppRouter, useSearchParam } from "@app/lib/platform";
 import { PRODUCT_NAME } from "@app/lib/product";
 import {
@@ -10,8 +11,10 @@ import {
   Hoverable,
   Icon,
   Page,
+  Spinner,
 } from "@uday-tt/sparkle";
 import type { SVGProps } from "react";
+import { useEffect, useState } from "react";
 
 // Local Zoho glyph: sparkle's platform registry also gained a ZohoLogo, but
 // keeping the sign-in page self-contained avoids coupling the screen to a
@@ -83,12 +86,51 @@ export function SignInPage() {
   const router = useAppRouter();
   const returnTo = useSearchParam("returnTo");
   const isSignUp = router.asPath.startsWith("/signup");
+  // null = still asking the server whether the screen should exist. The
+  // flag is runtime (GET /api/login-screen ← LOGIN_SCREEN_ENABLED), so
+  // toggling the feature never needs an SPA re-upload.
+  const [screenEnabled, setScreenEnabled] = useState<boolean | null>(null);
 
   useDocumentTitle(
     isSignUp
       ? `${PRODUCT_NAME} - Create your account`
       : `${PRODUCT_NAME} - Sign in`
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    clientFetch("/api/login-screen")
+      .then(async (r) => {
+        const body = (await r.json().catch(() => null)) as {
+          enabled?: boolean;
+        } | null;
+        if (cancelled) {
+          return;
+        }
+        if (body?.enabled === false) {
+          // Kill switch off: previous UX — straight to the WorkOS-hosted
+          // login (email path), preserving the deep link and sign-up hint.
+          window.location.replace(
+            buildSignInUrl({
+              provider: "authkit",
+              ...(isSignUp ? { screenHint: "sign-up" as const } : {}),
+              ...(returnTo ? { returnTo } : {}),
+            })
+          );
+        } else {
+          setScreenEnabled(true);
+        }
+      })
+      .catch(() => {
+        // Availability-first: an unreachable check must not lock users out.
+        if (!cancelled) {
+          setScreenEnabled(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isSignUp, returnTo]);
 
   const goToProvider = (provider: SignInProvider) => {
     window.location.href = buildSignInUrl({
@@ -98,6 +140,16 @@ export function SignInPage() {
       utmParams: collectUtmParams(router.query),
     });
   };
+
+  if (screenEnabled === null) {
+    return (
+      <Page>
+        <div className="flex h-dvh items-center justify-center">
+          <Spinner />
+        </div>
+      </Page>
+    );
+  }
 
   return (
     <Page>
