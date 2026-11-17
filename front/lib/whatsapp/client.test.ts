@@ -716,3 +716,54 @@ describe("isWhatsAppIntegrationEnabled — workspace flag (default OFF)", () => 
     ).toBe(true);
   });
 });
+
+describe("WhatsAppGraphClient — request timeout (pr-review gap 1)", () => {
+  it("classifies an aborted Graph call as network_error", async () => {
+    // A fetch that rejects the way AbortSignal.timeout does on expiry. The
+    // catch path must normalize the AbortError into network_error — a hung
+    // request can never silently stall the caller.
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          setTimeout(
+            () =>
+              reject(
+                new DOMException("The operation was aborted", "AbortError")
+              ),
+            10
+          );
+        }) as Promise<Response>
+    );
+
+    const client = makeClient(makeGates().gates);
+    const result = await client.sendTextMessage({
+      to: STORED_PHONE,
+      body: "hello",
+    });
+
+    expect(result.isErr()).toBe(true);
+    if (result.isErr() && result.error.kind === "graph_api_error") {
+      expect(result.error.graphError.kind).toBe("network_error");
+    } else {
+      throw new Error("expected a graph_api_error carrying network_error");
+    }
+  });
+
+  it("attaches an AbortSignal timeout to every Graph request", async () => {
+    fetchMock.mockResolvedValueOnce(okFetch(SEND_SUCCESS_BODY));
+
+    const client = makeClient(makeGates().gates);
+    const result = await client.sendTextMessage({
+      to: STORED_PHONE,
+      body: "hello",
+    });
+    expect(result.isOk()).toBe(true);
+
+    const [, init] = fetchMock.mock.calls[0] as [
+      string,
+      { signal?: AbortSignal },
+    ];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.signal?.aborted).toBe(false);
+  });
+});

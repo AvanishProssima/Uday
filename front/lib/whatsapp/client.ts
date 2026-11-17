@@ -45,6 +45,11 @@ export const WHATSAPP_GRAPH_API_BASE_URL = "https://graph.facebook.com";
 // fetched 2026-11-12); bump deliberately — versions are retired ~2 years
 // after release.
 export const WHATSAPP_GRAPH_API_VERSION = "v23.0";
+// One request-budget for every Graph call: sends answer in ~1-2 s; template
+// creation/review can take longer. A stalled connection must surface as
+// network_error (AbortError → normalizeError), never hang the caller — this
+// boundary rides inside webhook/queue handlers from WA-2/#458 on.
+export const WHATSAPP_GRAPH_REQUEST_TIMEOUT_MS = 30_000;
 
 export const WHATSAPP_INTEGRATION_FEATURE_FLAG =
   "whatsapp_integration" as const satisfies WhitelistableFeature;
@@ -583,6 +588,7 @@ export class WhatsAppGraphClient {
         method: init.method,
         headers: init.headers,
         body: init.body,
+        signal: AbortSignal.timeout(WHATSAPP_GRAPH_REQUEST_TIMEOUT_MS),
       });
     } catch (err) {
       return new Err({
