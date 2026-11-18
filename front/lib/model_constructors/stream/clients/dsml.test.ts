@@ -7,11 +7,12 @@ import {
   extractDsmlToolCallEvents,
   parseDsmlBlock,
 } from "@app/lib/model_constructors/stream/clients/dsml";
+import { BedrockGlm47FlashGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_glm_4_7_flash_global_litellm";
 import { ZAiGlmFiveDotThreeGlobalZaiStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_5p3_global_z_ai";
 import type { EndpointMetadata } from "@app/lib/model_constructors/types/endpoint_metadata";
 import { LITELLM_HOST } from "@app/lib/model_constructors/types/hosts";
 import { BEDROCK_LAB } from "@app/lib/model_constructors/types/labs";
-import { GLM5 } from "@app/lib/model_constructors/types/models";
+import { GLM5, GLM47FLASH } from "@app/lib/model_constructors/types/models";
 import type { ModelResponseEvent } from "@app/lib/model_constructors/types/output/events";
 import { GLOBAL } from "@app/lib/model_constructors/types/regions";
 import type { ChatCompletionChunk } from "openai/resources/chat/completions";
@@ -527,5 +528,87 @@ describe("DsmlZAiStream", () => {
 
     const toolCalls = events.filter((e) => e.type === "tool_call");
     expect(toolCalls).toHaveLength(0);
+  });
+});
+
+describe("DsmlLiteLLMStream", () => {
+  // The LiteLLM endpoint chain composes the OpenAI-completions chunk→event
+  // conversion with the DSML extractor. This drives the production glm-4.7-flash
+  // endpoint with the byte-captured FORCED tool-call shape (schedule generator,
+  // 2026-11-18): native tool_calls deltas terminated by finish_reason "stop".
+  // It locks two layers at once — the converter must materialize the call on
+  // "stop", and the extractor must pass the native call through untouched
+  // instead of re-swallowing it.
+  function litellmChunk(
+    delta: ChatCompletionChunk["choices"][number]["delta"],
+    finishReason: ChatCompletionChunk["choices"][number]["finish_reason"] = null
+  ): ChatCompletionChunk {
+    return {
+      id: "chatcmpl-190715aa-804d-4c50-a73d-7797cc595b5e",
+      object: "chat.completion.chunk",
+      created: 0,
+      model: GLM47FLASH,
+      choices: [{ index: 0, finish_reason: finishReason, delta }],
+    };
+  }
+
+  it("emits the forced set_schedule call ending with finish_reason stop (production bytes)", async () => {
+    const endpoint = new BedrockGlm47FlashGlobalLiteLLMStream({
+      LITELLM_API_KEY: "test",
+    });
+    async function* chunks(): AsyncGenerator<ChatCompletionChunk> {
+      yield litellmChunk({});
+      yield litellmChunk({
+        tool_calls: [
+          {
+            id: "tooluse_K8uEDUjNaawYKSW4od92QG",
+            type: "function",
+            index: 0,
+            function: { name: "set_schedule", arguments: "" },
+          },
+        ],
+      });
+      yield litellmChunk({
+        tool_calls: [
+          {
+            type: "function",
+            index: 0,
+            function: {
+              arguments:
+                '{"cron":"0 9 * * *","timezone":"Asia/Calcutta","type":"cron"}',
+            },
+          },
+        ],
+      });
+      yield litellmChunk({}, "stop");
+    }
+
+    const events: ModelResponseEvent[] = [];
+    for await (const event of endpoint.rawStreamOutputToEvents(chunks())) {
+      events.push(event);
+    }
+
+    const toolCall = events.find(
+      (e): e is Extract<ModelResponseEvent, { type: "tool_call" }> =>
+        e.type === "tool_call"
+    );
+    expect(toolCall).toBeDefined();
+    expect(toolCall?.content).toEqual({
+      id: "tooluse_K8uEDUjNaawYKSW4od92QG",
+      name: "set_schedule",
+      arguments: {
+        cron: "0 9 * * *",
+        timezone: "Asia/Calcutta",
+        type: "cron",
+      },
+    });
+    // The native id must survive (not be rewritten to a dsml_N id): the
+    // extractor only synthesizes ids for calls IT lifted out of text.
+    expect(toolCall?.content.id).toBe("tooluse_K8uEDUjNaawYKSW4od92QG");
+    const success = events.find(
+      (e): e is Extract<ModelResponseEvent, { type: "success" }> =>
+        e.type === "success"
+    );
+    expect(success?.content.aggregated).toContainEqual(toolCall);
   });
 });
