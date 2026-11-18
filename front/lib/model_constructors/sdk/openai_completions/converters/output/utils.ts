@@ -268,14 +268,16 @@ export async function* rawOutputToEvents(
     }
     switch (finishReason) {
       case "stop":
-        for (const e of flushAccumulated(acc, metadata, aggregated)) {
-          yield e;
-        }
-        break;
       case "tool_calls": {
         for (const e of flushAccumulated(acc, metadata, aggregated)) {
           yield e;
         }
+        // Both finish reasons must materialize accumulated tool calls: some
+        // providers end a FORCED tool call stream with "stop" instead of
+        // "tool_calls" (observed live on LiteLLM/Bedrock GLM 2026-11-18 —
+        // the schedule generator's forced set_schedule call was silently
+        // dropped, failing every "Create Schedule" attempt). Calls missing an
+        // id or name (truncated stream) stay dropped.
         for (const entry of toolCalls.values()) {
           if (!entry.id || !entry.name) {
             continue;
