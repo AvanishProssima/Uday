@@ -413,7 +413,21 @@ export class WhatsAppGraphClient {
     });
   }
 
-  /** Create one template definition on the connected WhatsApp account. */
+  /**
+   * Create one template definition on the connected WhatsApp account.
+   *
+   * Catalog ops here are CREATE-ONLY (#457 scope). Two live constraints any
+   * re-run hits (probe finding F8 / spec amendment 3):
+   * - creating a name that already exists on the account fails (surfaced
+   *   typed as `template_issue`) — retrying the catalog is safe only for
+   *   entries that were never created;
+   * - re-creating a name under a DIFFERENT category is blocked for minutes
+   *   while the old instance's deletion propagates (subcode 2388025), so a
+   *   category fix means delete → wait for propagation → create, or
+   *   name-versioning. That mechanics belongs to the catalog-ops owner
+   *   (#460+), not this client. `listMessageTemplates` /
+   *   `getStandardCatalogDrift` are how callers learn current state.
+   */
   async createMessageTemplate(
     definition: WhatsAppCatalogTemplateDefinition
   ): Promise<WhatsAppTemplateOperationResult> {
@@ -449,7 +463,12 @@ export class WhatsAppGraphClient {
    * Create the full standard catalog (8 entries). Sequential on purpose —
    * Meta caps template creation at 100/hour/messaging account and reviews
    * each on create; a failed entry is reported as Err and the run continues,
-   * so the connection flow (#460+) can retry just the gaps.
+   * so the connection flow (#460+) can retry just the gaps. "Retry the
+   * gaps" means entries that were NEVER created: an entry that already
+   * exists fails on re-create (see {@link WhatsAppGraphClient.createMessageTemplate}
+   * for the create-only constraints incl. the F8 deletion-propagation
+   * lock), and existing entries are inspected via
+   * `getStandardCatalogDrift` instead.
    */
   async createStandardTemplateCatalog(): Promise<
     WhatsAppTemplateOperationResult[]
