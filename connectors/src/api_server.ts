@@ -25,6 +25,7 @@ import { webhookSlackBotAPIHandler } from "@connectors/api/webhooks/webhook_slac
 import { webhookSlackBotInteractionsAPIHandler } from "@connectors/api/webhooks/webhook_slack_bot_interaction";
 import { webhookSlackInteractionsAPIHandler } from "@connectors/api/webhooks/webhook_slack_interaction";
 import { webhookTeamsAPIHandler } from "@connectors/api/webhooks/webhook_teams";
+import { webhookWhatsAppBotAPIHandler } from "@connectors/api/webhooks/webhook_whatsapp_bot";
 import { raceProbe } from "@connectors/lib/readiness";
 import {
   isInShutdown,
@@ -211,6 +212,19 @@ export function startServer(port: number) {
   app.post(
     "/webhooks/:webhook_secret/microsoft_teams_bot",
     webhookTeamsAPIHandler
+  );
+
+  // WhatsApp Cloud API inbound webhook (ticket #458): GET is Meta's
+  // subscription verification handshake (verify token), POST is signed event
+  // ingestion (X-Hub-Signature-256 over the raw body, fast-200, deduped by
+  // event id). Ingestion only — later tickets consume the normalized events.
+  app.get(
+    "/webhooks/:webhook_secret/whatsapp_bot",
+    webhookWhatsAppBotAPIHandler
+  );
+  app.post(
+    "/webhooks/:webhook_secret/whatsapp_bot",
+    webhookWhatsAppBotAPIHandler
   );
 
   app.post(

@@ -2,6 +2,67 @@
 
 # Work history
 
+## WHATSAPP WA-2 WEBHOOK INGESTION SHIPPED — ticket #458 → PR #465 (open, CI green, awaiting operator merge): secret-scoped GET handshake + timing-safe X-Hub-Signature-256 POST ingestion + 8-day Redis event-id dedupe + the normalized event contract, connectors-only, ingestion ONLY (added 2026-11-14)
+
+**What exists now:** `GET|POST /webhooks/:webhook_secret/whatsapp_bot`
+mounted in `connectors/src/api_server.ts` behind the EXISTING generic
+webhook-secret authMiddleware branch + `/webhooks` rate limiter +
+raw-body bodyParser (same seams as Slack/GitHub — zero new middleware).
+Handler factory `makeWebhookWhatsAppBotAPIHandler(deps)` in
+`api/webhooks/webhook_whatsapp_bot.ts` (deps inject secrets/dedupe/emit =
+the test seam); pure modules: `whatsapp_bot/signature.ts` (timing-safe
+HMAC, length-guarded timingSafeEqual, computed digest NEVER logged —
+unlike the github branch), `whatsapp_bot/events.ts` (total normalizer,
+type-guarded, no `as`; message events {phoneNumberId, waId, fromUserId?,
+wamid, type, text | media{id,mime}}, status events + recipientUserId? /
+pricing?{billable,pricingModel,category} / errorCode/errorTitle — the
+BSUID + delivery-pricing fields the live probe captured, spec #456
+probe-amendments 5–6, added in the 2026-11-22 pr-review round; statuses
+dedupe on `wamid:status:timestamp` because one wamid legitimately walks
+sent→delivered→read), `whatsapp_bot/dedupe.ts` (Redis SET NX EX 8d >
+Meta's 7-day retry, FAIL-OPEN: post-200-ack loss is permanent, a
+duplicate is not). Secrets via apiConfig getters `WHATSAPP_APP_SECRET` /
+`WHATSAPP_VERIFY_TOKEN` (OPTIONAL so unconfigured envs boot; handler 503s
+if traffic arrives unconfigured — **#463 must stage these two keys**,
+contract now recorded ON #463).
+Observable surface = structured log records (connectorType:
+whatsapp_bot); WA-6 swaps the sink and must move slow work (media fetch
+5-min URL expiry, agent runs) off the request path.
+
+**Tests:** 14 signed-fixture handler tests, red-first in TWO tranches
+(tranche 2's 4 normalization tests failed `4 failed | 10 passed` against
+the intermediate — real red, not pass-by-construction; 2 edge tests were
+behavior locks, disclosed). DB-free lane `vitest.whatsapp.config.mjs`
+(storage-config pattern); file ALSO runs under the main DB-backed config
+in CI. Full connectors suite 37 files / 272 tests, tsgo 0, biome clean,
+lefthook green, PR checks green (tests job skipped = the ci:full PR gate;
+merged-tree backstop covers it).
+
+**Gotchas:** express 4 + qs does NOT nest query keys on dots — Meta's
+`hub.mode` is the LITERAL bracket key `req.query["hub.mode"]` (test
+locks it); CI tsgo hits TEST files too with noUncheckedIndexedAccess —
+hoist nested fixture consts instead of `PAYLOAD.entry[0].changes[0]`
+deep-indexing, and avoid `this` in response doubles (closure state
+instead); `gh pr create --input` does NOT take JSON (that's
+`gh api`) — write body md + POST via `gh api .../pulls -F body=@file`;
+connectors has NO shared isRecord guard (each module rolls local ones —
+that IS the pattern); local connectors test DB: create `connectors_test`
+on 5433 then `NODE_ENV=test DB_SSL=disable npx tsx src/admin/db.ts`.
+
+**Next:** operator merges PR #465; #463 stages the secret pair + pilot
+enablement; WA-1 (#457, sibling worktree dust-wa1, front/ Graph client)
+has zero overlap with this diff. Change report:
+change-reports/2026-11-14-whatsapp-wa2-webhook-ingestion.md.
+
+**pr-review round (2026-11-22):** independent two-axis pass found 4 gaps,
+all closed — Gap 1 lane glob (prior run), Gap 2 the F6 BSUID + pricing
+fields INTO the event contract (fromUserId / recipientUserId /
+pricing{billable,pricingModel,category}; red-first `2 failed | 12 passed`
+→ 14/14), Gap 3 false teams-503-precedent citation dropped from the
+report, Gap 4 the secrets contract commented ON #463 (key names + 503
+semantics; was only on this branch). Ledger + walkthroughs in the change
+report's Continued section.
+
 ## AGENT TOOL LAYER UNBLOCKED LIVE + FIXED IN CODE — three prod-root-caused issues: toolsets self-API hardcoded to dust.tt (every toolset 401 for every agent), websearch dead since day one (no Firecrawl key), enable_skill("Computer") "not found" on system skills; config fixes DEPLOYED out-of-band (defs :30/:54), code fixes on PR (worktree dust-toolfix) (added 2026-11-02)
 
 **The diagnosis (all live-pinned, bastion + DB + live-API probes)**: the
