@@ -123,6 +123,15 @@ export interface WhatsAppGraphApiError {
   kind: WhatsAppGraphErrorKind;
   /** The raw Graph `error.code`, preserved for unmapped codes. */
   code: number | null;
+  /**
+   * The raw Graph `error.error_subcode`. Some live error classes are keyed
+   * on the subcode, not the code — the template parameter-to-word-ratio
+   * creation rejection (2388293, probe finding F2) and the name+category
+   * deletion-propagation lock (2388025, finding F8) both arrive as code
+   * 132xxx; only the subcode tells a caller whether to fix copy or wait
+   * for propagation.
+   */
+  subcode: number | null;
   message: string;
   httpStatus: number | null;
   fbtraceId: string | null;
@@ -207,6 +216,7 @@ function unknownGraphApiError(message: string): WhatsAppGraphApiError {
   return {
     kind: "unknown_graph_error",
     code: null,
+    subcode: null,
     message,
     httpStatus: null,
     fbtraceId: null,
@@ -215,6 +225,7 @@ function unknownGraphApiError(message: string): WhatsAppGraphApiError {
 
 interface ParsedGraphErrorPayload {
   code: number | null;
+  subcode: number | null;
   message: string;
   fbtraceId: string | null;
 }
@@ -229,6 +240,8 @@ function parseGraphErrorBody(body: unknown): ParsedGraphErrorPayload | null {
   }
   return {
     code: typeof error.code === "number" ? error.code : null,
+    subcode:
+      typeof error.error_subcode === "number" ? error.error_subcode : null,
     message:
       typeof error.message === "string"
         ? error.message
@@ -248,6 +261,7 @@ export function classifyWhatsAppGraphHttpError(
     return {
       kind: "unknown_graph_error",
       code: null,
+      subcode: parsed?.subcode ?? null,
       message:
         parsed?.message ??
         "Graph API returned a non-2xx status without a parseable error payload",
@@ -277,6 +291,7 @@ export function classifyWhatsAppGraphHttpError(
   return {
     kind,
     code,
+    subcode: parsed?.subcode ?? null,
     message: parsed?.message ?? "Graph API error",
     httpStatus,
     fbtraceId: parsed?.fbtraceId ?? null,
@@ -671,6 +686,7 @@ export class WhatsAppGraphClient {
       return new Err({
         kind: "network_error",
         code: null,
+        subcode: null,
         message: normalizeError(err).message,
         httpStatus: null,
         fbtraceId: null,

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WhatsAppSendGateContext } from "./client";
 import {
+  classifyWhatsAppGraphHttpError,
   isWhatsAppIntegrationEnabled,
   WHATSAPP_GRAPH_API_BASE_URL,
   WHATSAPP_GRAPH_API_VERSION,
@@ -467,10 +468,49 @@ describe("WhatsAppGraphClient — Meta error codes surface typed (#457)", () => 
     expect(result.error.graphError).toEqual({
       kind: "unknown_graph_error",
       code: 131048,
+      subcode: 2494065,
       message: "mock graph error 131048",
       httpStatus: 400,
       fbtraceId: "AbCdEf131048",
     });
+  });
+
+  it("preserves error_subcode so the subcode-keyed classes stay distinguishable (F2 ratio 2388293 / F8 deletion lock 2388025)", () => {
+    const f2Ratio = classifyWhatsAppGraphHttpError(400, {
+      error: {
+        message: "(#132001) Invalid parameter",
+        type: "OAuthException",
+        code: 132001,
+        error_subcode: 2388293,
+        fbtrace_id: "AbCdEf2388293",
+      },
+    });
+    expect(f2Ratio.kind).toBe("template_issue");
+    expect(f2Ratio.code).toBe(132001);
+    expect(f2Ratio.subcode).toBe(2388293);
+
+    const f8DeletionLock = classifyWhatsAppGraphHttpError(400, {
+      error: {
+        message: "(#132001) Template name already exists",
+        type: "OAuthException",
+        code: 132001,
+        error_subcode: 2388025,
+        fbtrace_id: "AbCdEf2388025",
+      },
+    });
+    expect(f8DeletionLock.kind).toBe("template_issue");
+    expect(f8DeletionLock.subcode).toBe(2388025);
+
+    const noSubcode = classifyWhatsAppGraphHttpError(400, {
+      error: {
+        message: "plain failure",
+        type: "OAuthException",
+        code: 131047,
+        fbtrace_id: "AbCdEfnosub",
+      },
+    });
+    expect(noSubcode.kind).toBe("window_expired");
+    expect(noSubcode.subcode).toBeNull();
   });
 
   it("surfaces a network failure as a network_error without throwing", async () => {
