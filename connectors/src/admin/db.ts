@@ -79,6 +79,7 @@ import {
   WebCrawlerFolderModel,
   WebCrawlerPageModel,
 } from "@connectors/lib/models/webcrawler";
+import { WhatsAppBotEventModel } from "@connectors/lib/models/whatsapp_bot";
 import {
   ZendeskArticleModel,
   ZendeskBrandModel,
@@ -101,6 +102,7 @@ async function main(): Promise<void> {
   }
 
   await ConnectorModel.sync({ alter: true });
+  await WhatsAppBotEventModel.sync({ alter: true });
   await ConfluenceConfigurationModel.sync({ alter: true });
   await ConfluenceFolderModel.sync({ alter: true });
   await ConfluencePageModel.sync({ alter: true });

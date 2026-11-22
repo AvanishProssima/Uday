@@ -117,6 +117,9 @@ export const RESOURCES_PREFIX = {
 
   // The WhatsApp Connection (ticket #459).
   whatsapp_connection: "whc",
+
+  // The Phone Binding (ticket #460).
+  whatsapp_phone_binding: "whpb",
 } as const;
 
 export const CROSS_WORKSPACE_RESOURCES_WORKSPACE_ID: ModelId = 0;

@@ -2,15 +2,19 @@ import { apiConfig } from "@connectors/lib/api/config";
 import mainLogger from "@connectors/logger/logger";
 import { withLogging } from "@connectors/logger/withlogging";
 import type { Request, Response } from "express";
-
 import {
   makeRedisWhatsAppEventDedupeStore,
   type WhatsAppEventDedupeStore,
 } from "./whatsapp_bot/dedupe";
 import {
+  drainPendingWhatsAppEvents,
+  type WhatsAppEventDurableStore,
+} from "./whatsapp_bot/durable_sink";
+import {
   normalizeWhatsAppWebhookPayload,
   type WhatsAppNormalizedEvent,
 } from "./whatsapp_bot/events";
+import { makeWhatsAppEventForwarderConfig } from "./whatsapp_bot/forwarder";
 import { isHubSignatureValid } from "./whatsapp_bot/signature";
 
 const logger = mainLogger.child({ connectorType: "whatsapp_bot" });
@@ -30,6 +34,13 @@ export type WhatsAppWebhookDeps = {
   verifyToken?: string;
   dedupeStore?: WhatsAppEventDedupeStore;
   emit?: WhatsAppEventSink;
+  /**
+   * The durable capture (ticket #460): the default production sink records
+   * every normalized event into whatsapp_bot_events (one local INSERT on
+   * the fast path) and the post-response drain forwards pending rows to
+   * front OFF the request path. Injectable for the DB-free tests.
+   */
+  durableStore?: WhatsAppEventDurableStore;
 };
 
 function firstQueryParam(value: unknown): string | undefined {
@@ -108,18 +119,40 @@ export function makeWebhookWhatsAppBotAPIHandler(
       return;
     }
 
-    // Signed call. Normalize + dedupe + emit stay on the fast path (single
-    // Redis SET + a log line): Meta requires a quick 200, and later tickets
-    // (WA-6) must move any slow work (media fetch, agent runs) off it.
+    // Signed call. Normalize + dedupe + durable capture stay on the fast
+    // path (one Redis SET + one local INSERT + a log line): Meta requires a
+    // quick 200, and later tickets (WA-6) must move any slow work (media
+    // fetch, agent runs) off it. The durable capture (#460) is the request
+    // path's ONLY persistence, awaited so the post-response drain sees the
+    // rows; the forward to front happens after the response.
     const events = normalizeWhatsAppWebhookPayload(req.body);
     const dedupeStore = deps.dedupeStore ?? makeRedisWhatsAppEventDedupeStore();
-    const emit = deps.emit ?? defaultEmit;
+    const durableStore =
+      deps.durableStore ?? (await getDbDurableStoreOrDefault());
 
     let emittedCount = 0;
     let duplicateCount = 0;
     for (const event of events) {
       if (await markSeenFailingOpen(dedupeStore, event.eventId)) {
-        emit(event);
+        if (deps.emit) {
+          deps.emit(event);
+        } else {
+          // The production sink (ticket #460): durably record the event
+          // (one local INSERT — the durable surface the drain forwards
+          // from) + the structured log line (the WA-2 observable surface,
+          // retained). A record failure must not fail the webhook (Meta
+          // already got its events; the log line remains the fallback
+          // observation) — logged loudly instead.
+          try {
+            await durableStore.record(event);
+          } catch (err) {
+            logger.error(
+              { err, eventId: event.eventId },
+              "WhatsApp event durable capture failed (log line is the only record)"
+            );
+          }
+          logger.info({ event }, "WhatsApp webhook event");
+        }
         emittedCount++;
       } else {
         duplicateCount++;
@@ -134,13 +167,30 @@ export function makeWebhookWhatsAppBotAPIHandler(
       "WhatsApp webhook ingested"
     );
     res.status(200).send("EVENT_RECEIVED");
-  };
-}
 
-function defaultEmit(event: WhatsAppNormalizedEvent): void {
-  // The WA-2 observable surface: structured, greppable event records. Later
-  // tickets replace this sink with routing/queueing (ticket #458 scope fence).
-  logger.info({ event }, "WhatsApp webhook event");
+    // OFF the request path (the 200 is flushed): drain pending events to
+    // front (STOP consent revocation + Verified Number verification ride
+    // this). Fire-and-forget — failures keep rows pending for the next
+    // drain; Meta's retries keep drains flowing while messaging is live.
+    // Only the production wiring drains (injected emit/store are test
+    // fakes with no forwarder to talk to).
+    if (emittedCount > 0 && !deps.emit && !deps.durableStore) {
+      const forwarderConfig = makeWhatsAppEventForwarderConfig();
+      if (forwarderConfig) {
+        setImmediate(() => {
+          void drainPendingWhatsAppEvents({
+            store: durableStore,
+            forwarderConfig,
+          }).catch((err) => {
+            logger.error(
+              { err },
+              "WhatsApp event drain failed (rows stay pending)"
+            );
+          });
+        });
+      }
+    }
+  };
 }
 
 // Dedupe is an at-least-once guard, not a delivery gate: if Redis is down we
@@ -159,6 +209,20 @@ async function markSeenFailingOpen(
     );
     return true;
   }
+}
+
+/**
+ * The production durable store, resolved lazily: a static import of the
+ * Sequelize-backed adapter would put the whatsapp_bot_events model (which
+ * requires CONNECTORS_DATABASE_URI at module load) into this handler's
+ * import graph, and the webhook handler suite runs in the DB-free lane
+ * (GEN10: literal specifier, necessity documented).
+ */
+async function getDbDurableStoreOrDefault(): Promise<WhatsAppEventDurableStore> {
+  const { makeDbWhatsAppEventDurableStore } = await import(
+    "./whatsapp_bot/durable_sink_db"
+  );
+  return makeDbWhatsAppEventDurableStore();
 }
 
 export const webhookWhatsAppBotAPIHandler = withLogging(

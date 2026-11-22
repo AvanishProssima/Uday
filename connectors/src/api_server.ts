@@ -26,6 +26,9 @@ import { webhookSlackBotInteractionsAPIHandler } from "@connectors/api/webhooks/
 import { webhookSlackInteractionsAPIHandler } from "@connectors/api/webhooks/webhook_slack_interaction";
 import { webhookTeamsAPIHandler } from "@connectors/api/webhooks/webhook_teams";
 import { webhookWhatsAppBotAPIHandler } from "@connectors/api/webhooks/webhook_whatsapp_bot";
+import { drainPendingWhatsAppEvents } from "@connectors/api/webhooks/whatsapp_bot/durable_sink";
+import { makeDbWhatsAppEventDurableStore } from "@connectors/api/webhooks/whatsapp_bot/durable_sink_db";
+import { makeWhatsAppEventForwarderConfig } from "@connectors/api/webhooks/whatsapp_bot/forwarder";
 import { raceProbe } from "@connectors/lib/readiness";
 import {
   isInShutdown,
@@ -225,6 +228,23 @@ export function startServer(port: number) {
   app.post(
     "/webhooks/:webhook_secret/whatsapp_bot",
     webhookWhatsAppBotAPIHandler
+  );
+
+  // Boot drain (ticket #460): events durable-captured but not yet forwarded
+  // (a crash between the ingest INSERT and the post-response drain) are
+  // forwarded on boot. Fire-and-forget — failures keep the rows pending for
+  // the next drain.
+  void drainPendingWhatsAppEvents({
+    store: makeDbWhatsAppEventDurableStore(),
+    forwarderConfig: makeWhatsAppEventForwarderConfig() ?? {
+      frontApiUrl: "",
+      secret: "",
+    },
+  }).catch((err) =>
+    logger.error(
+      { err },
+      "WhatsApp boot drain failed (rows stay pending for the next drain)"
+    )
   );
 
   app.post(

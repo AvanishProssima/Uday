@@ -41,6 +41,7 @@ import publicWorkspaceApp from "./routes/v1/w/[wId]";
 import publicWorkspaceTriggersApp from "./routes/v1/w/[wId]/triggers";
 import workspaceApp from "./routes/w/[wId]";
 import workspaceJoinApp from "./routes/w/[wId]/join";
+import whatsappEventsApp from "./routes/whatsapp/events";
 import workosApp from "./routes/workos";
 import { workspaceLookupApp } from "./routes/workspace-lookup";
 
@@ -56,6 +57,7 @@ apiApp.route("/email", emailApp);
 apiApp.route("/enrichment", enrichmentApp);
 apiApp.route("/geo", geo);
 apiApp.route("/invitations", invitationsApp);
+apiApp.route("/whatsapp/events", whatsappEventsApp);
 apiApp.route("/kill", killApp);
 apiApp.route("/login", privateLoginApp);
 apiApp.route("/login-screen", loginScreenApp);

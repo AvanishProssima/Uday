@@ -1,0 +1,13 @@
+{
+  "action": "whatsapp_phone_binding.consent_revoked",
+  "targets": [
+    {
+      "type": "workspace"
+    }
+  ],
+  "metadata": {
+    "phone": "string",
+    "consent_source": "string",
+    "actor_type": "string"
+  }
+}

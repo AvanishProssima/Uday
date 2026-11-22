@@ -93,6 +93,8 @@ import verify from "./verify";
 import webhookSources from "./webhook_sources";
 import welcome from "./welcome";
 import whatsappConnection from "./whatsapp/connection";
+import whatsappPhoneBindings from "./whatsapp/phone_bindings";
+import whatsappPhoneBinding from "./whatsapp/phone_bindings/[bindingId]";
 import workspaceAnalytics from "./workspace-analytics";
 
 const WorkspaceNameUpdateBodySchema = z.object({
@@ -1005,6 +1007,8 @@ app.route(
   whatsappEmbeddedSignupConfig
 );
 app.route("/whatsapp/connection", whatsappConnection);
+app.route("/whatsapp/phone_bindings/:bindingId", whatsappPhoneBinding);
+app.route("/whatsapp/phone_bindings", whatsappPhoneBindings);
 app.route("/pods", pods);
 app.route("/usage-status", usageStatus);
 app.route("/permissions", permissions);

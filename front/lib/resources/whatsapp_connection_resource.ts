@@ -117,6 +117,28 @@ export class WhatsAppConnectionResource extends BaseResource<WhatsAppConnectionM
     return row ? new this(this.model, row.get()) : null;
   }
 
+  /**
+   * The live connection owning a Meta phone_number_id — the webhook event
+   * routing lookup (phone_number_id -> workspace, the WA-2 normalized
+   * events carry it on every event).
+   */
+  static async fetchByPhoneNumberId(
+    phoneNumberId: string
+  ): Promise<WhatsAppConnectionResource | null> {
+    const row = await this.model.findOne({
+      where: { phoneNumberId, deletedAt: null },
+      // The webhook routing seam resolves the workspace FROM the
+      // phone_number_id (the Meta webhook carries no workspace identity, and
+      // connection rows are one-live-per-workspace, indexed on
+      // phoneNumberId). Every downstream mutation re-scopes by the resolved
+      // workspace.
+      // WORKSPACE_ISOLATION_BYPASS: this IS the workspace-resolving lookup.
+      // biome-ignore lint/plugin/noUnverifiedWorkspaceBypass: WORKSPACE_ISOLATION_BYPASS verified
+      dangerouslyBypassWorkspaceIsolationSecurity: true,
+    });
+    return row ? new this(this.model, row.get()) : null;
+  }
+
   /** Disconnect: soft-delete the live row. Idempotent (no live row -> no-op). */
   static async disconnectForWorkspace(
     auth: Authenticator,
