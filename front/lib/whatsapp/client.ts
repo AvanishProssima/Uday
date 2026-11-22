@@ -345,7 +345,6 @@ export class WhatsAppGraphClient {
     }
     return this.sendMessagesRequest({
       messaging_product: "whatsapp",
-      recipient_type: "individual",
       to: gate.value.toField,
       type: "text",
       text: {
@@ -394,7 +393,6 @@ export class WhatsAppGraphClient {
     }
     return this.sendMessagesRequest({
       messaging_product: "whatsapp",
-      recipient_type: "individual",
       to: gate.value.toField,
       type: "template",
       template: {
@@ -442,7 +440,11 @@ export class WhatsAppGraphClient {
           category: definition.category,
           components: [
             {
-              type: "body",
+              // Creation component types are UPPERCASE ("BODY") per the
+              // Graph API docs and the probe's live-validated
+              // templates-create leg; SEND payload components stay
+              // lowercase ("body") — the casing split is real.
+              type: "BODY",
               text: definition.bodyText,
               example: { body_text: [definition.bodyExample] },
             },

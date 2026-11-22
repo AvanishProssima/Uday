@@ -118,7 +118,6 @@ describe("WhatsAppGraphClient.sendTextMessage — request shape", () => {
     });
     expect(JSON.parse(init.body)).toEqual({
       messaging_product: "whatsapp",
-      recipient_type: "individual",
       to: TO_FIELD,
       type: "text",
       text: {
@@ -185,7 +184,6 @@ describe("WhatsAppGraphClient.sendTemplateMessage — request shape", () => {
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body)).toEqual({
       messaging_product: "whatsapp",
-      recipient_type: "individual",
       to: TO_FIELD,
       type: "template",
       template: {
@@ -531,7 +529,9 @@ describe("WhatsAppGraphClient — template catalog management", () => {
       category: "utility",
       components: [
         {
-          type: "body",
+          // Creation component casing is UPPERCASE ("BODY") — the probe's
+          // live-validated templates-create shape; sends stay lowercase.
+          type: "BODY",
           text: definition.bodyText,
           example: { body_text: [definition.bodyExample] },
         },
