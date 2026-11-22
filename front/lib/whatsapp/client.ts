@@ -191,6 +191,14 @@ const RATE_LIMITED_ERROR_CODES = new Set([130_429, 131_056, 80_007, 4]);
 const TEMPLATE_ERROR_CODE_MIN = 132_000;
 const TEMPLATE_ERROR_CODE_MAX = 132_999;
 
+// Template-list paging (the probe's templates-status shape): Graph pages
+// message_templates (default ~25), and the drift detector must see every
+// catalog instance — an off-page entry would read as "no drift". Page size
+// matches the probe's live-validated request; the page cap only turns a
+// pathological cursor loop into a bounded read.
+const TEMPLATE_LIST_PAGE_SIZE = 50;
+const TEMPLATE_LIST_MAX_PAGES = 20;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -284,6 +292,19 @@ function extractWamid(body: unknown): string | null {
     return null;
   }
   return first.id;
+}
+
+/** The `after` cursor to keep listing with, or null when this is the last page. */
+function extractNextPageCursor(body: unknown): string | null {
+  if (!isRecord(body) || !isRecord(body.paging)) {
+    return null;
+  }
+  const paging = body.paging;
+  if (typeof paging.next !== "string" || !isRecord(paging.cursors)) {
+    return null;
+  }
+  const cursors = paging.cursors;
+  return typeof cursors.after === "string" ? cursors.after : null;
 }
 
 function parseRemoteTemplate(
@@ -482,40 +503,51 @@ export class WhatsAppGraphClient {
     return results;
   }
 
-  /** List the account's templates incl. the category-drift fields. */
+  /**
+   * List the account's templates incl. the category-drift fields, following
+   * the Graph paging cursor until exhausted (page size 50, the probe's
+   * live-validated shape) — a single-page read would silently drop
+   * off-page catalog instances and understate drift.
+   */
   async listMessageTemplates(): Promise<
     Result<WhatsAppRemoteTemplateInfo[], WhatsAppGraphApiError>
   > {
-    const result = await this.graphRequest(
-      `/${this.credentials.wabaId}/message_templates?fields=id,name,language,status,category,correct_category`,
-      {
+    const listPath = `/${this.credentials.wabaId}/message_templates?fields=id,name,language,status,category,correct_category&limit=${TEMPLATE_LIST_PAGE_SIZE}`;
+    const templates: WhatsAppRemoteTemplateInfo[] = [];
+    let path = listPath;
+    for (let page = 0; page < TEMPLATE_LIST_MAX_PAGES; page++) {
+      const result = await this.graphRequest(path, {
         method: "GET",
         headers: {
           Authorization: `Bearer ${this.credentials.accessToken}`,
         },
-      }
-    );
-    if (result.isErr()) {
-      return new Err(result.error);
-    }
-    const body = result.value;
-    if (!isRecord(body) || !Array.isArray(body.data)) {
-      return new Err(
-        unknownGraphApiError(
-          "Graph API template list response carried no data array"
-        )
-      );
-    }
-    const templates: WhatsAppRemoteTemplateInfo[] = [];
-    for (const item of body.data) {
-      const parsed = parseRemoteTemplate(item, {
-        name: "unknown",
-        language: "unknown",
       });
-      if (parsed.isErr()) {
-        return new Err(parsed.error);
+      if (result.isErr()) {
+        return new Err(result.error);
       }
-      templates.push(parsed.value);
+      const body = result.value;
+      if (!isRecord(body) || !Array.isArray(body.data)) {
+        return new Err(
+          unknownGraphApiError(
+            "Graph API template list response carried no data array"
+          )
+        );
+      }
+      for (const item of body.data) {
+        const parsed = parseRemoteTemplate(item, {
+          name: "unknown",
+          language: "unknown",
+        });
+        if (parsed.isErr()) {
+          return new Err(parsed.error);
+        }
+        templates.push(parsed.value);
+      }
+      const nextCursor = extractNextPageCursor(body);
+      if (!nextCursor) {
+        break;
+      }
+      path = `${listPath}&after=${encodeURIComponent(nextCursor)}`;
     }
     return new Ok(templates);
   }

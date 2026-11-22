@@ -618,12 +618,130 @@ describe("WhatsAppGraphClient — template catalog management", () => {
     ]);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(
-      `${WHATSAPP_GRAPH_API_BASE_URL}/${WHATSAPP_GRAPH_API_VERSION}/${CONNECTION.wabaId}/message_templates?fields=id,name,language,status,category,correct_category`
+      `${WHATSAPP_GRAPH_API_BASE_URL}/${WHATSAPP_GRAPH_API_VERSION}/${CONNECTION.wabaId}/message_templates?fields=id,name,language,status,category,correct_category&limit=50`
     );
     expect(init.method).toBe("GET");
     expect(init.headers).toEqual({
       Authorization: `Bearer ${CONNECTION.accessToken}`,
     });
+  });
+
+  it("follows the paging cursor so off-page templates are listed (the drift detector must see every page)", async () => {
+    // Page 1: two catalog instances + a paging cursor; page 2: the rest.
+    // Graph pages message_templates (default ~25) — a single-page read
+    // silently misses entries, and drift for an off-page entry is never
+    // computed (the exact ~7.5x repricing this function exists to catch).
+    fetchMock
+      .mockResolvedValueOnce(
+        okFetch({
+          data: [
+            {
+              id: "111",
+              name: "task_assigned",
+              language: "en",
+              status: "ACTIVE",
+              category: "UTILITY",
+            },
+            {
+              id: "222",
+              name: "task_due_soon",
+              language: "en",
+              status: "ACTIVE",
+              category: "UTILITY",
+            },
+          ],
+          paging: {
+            cursors: {
+              after: "MAZDZDZD-page2-cursor",
+              before: "MAZDZDZD-page1-cursor",
+            },
+            next: "https://graph.facebook.com/v23.0/…/message_templates?after=MAZDZDZD-page2-cursor",
+          },
+        })
+      )
+      .mockResolvedValueOnce(
+        okFetch({
+          data: [
+            {
+              id: "333",
+              name: "task_reminder",
+              language: "en",
+              status: "ACTIVE",
+              category: "UTILITY",
+            },
+          ],
+        })
+      );
+    const { gates } = makeGates();
+    const client = makeClient(gates);
+
+    const result = await client.listMessageTemplates();
+
+    expect(result.isOk()).toBe(true);
+    if (result.isErr()) {
+      return;
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const firstUrl = fetchMock.mock.calls[0][0] as string;
+    expect(firstUrl).toBe(
+      `${WHATSAPP_GRAPH_API_BASE_URL}/${WHATSAPP_GRAPH_API_VERSION}/${CONNECTION.wabaId}/message_templates?fields=id,name,language,status,category,correct_category&limit=50`
+    );
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      `${firstUrl}&after=MAZDZDZD-page2-cursor`
+    );
+    expect(result.value.map((template) => template.id)).toEqual([
+      "111",
+      "222",
+      "333",
+    ]);
+  });
+
+  it("surfaces category drift for a catalog entry living on the second page", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        okFetch({
+          data: [
+            {
+              id: "111",
+              name: "task_assigned",
+              language: "en",
+              status: "ACTIVE",
+              category: "UTILITY",
+            },
+          ],
+          paging: {
+            cursors: { after: "CUR-2" },
+            next: "https://graph.facebook.com/v23.0/…",
+          },
+        })
+      )
+      .mockResolvedValueOnce(
+        okFetch({
+          data: [
+            {
+              id: "999",
+              name: "document_request",
+              language: "en",
+              status: "ACTIVE",
+              category: "UTILITY",
+              correct_category: "MARKETING",
+            },
+          ],
+        })
+      );
+    const { gates } = makeGates();
+    const client = makeClient(gates);
+
+    const result = await client.getStandardCatalogDrift();
+
+    expect(result.isOk()).toBe(true);
+    if (result.isErr()) {
+      return;
+    }
+    const drifted = result.value.find(
+      (drift) => drift.name === "document_request"
+    );
+    expect(drifted?.drifted).toBe(true);
   });
 
   it("reports category drift: declared utility vs Meta's corrected category", async () => {
