@@ -86,4 +86,33 @@ describe("STANDARD_TEMPLATE_CATALOG", () => {
       expect(definition.bodyText.length).toBeLessThanOrEqual(1024);
     }
   });
+
+  // Live-probed rule (ticket #432, finding F2 — subcode 2388293): Meta
+  // rejects template creation when a body has too many variables relative
+  // to its word count; 2-3 variables empirically need >= 15 words. Without
+  // this gate a copy edit silently re-breaks every catalog creation.
+  it("carries >=15 words in every body with 2-3 variables (parameter-to-word-ratio, subcode 2388293)", () => {
+    for (const definition of STANDARD_TEMPLATE_CATALOG) {
+      const variableCount = definition.bodyExample.length;
+      const wordCount = definition.bodyText
+        .split(/\s+/)
+        .filter((token) => token.length > 0).length;
+      if (variableCount >= 2 && variableCount <= 3) {
+        expect(wordCount).toBeGreaterThanOrEqual(15);
+      }
+    }
+  });
+
+  // Live-probed rule (ticket #432, finding F3): Meta auto-reclassified the
+  // probe's "friendly reminder" copy to MARKETING at submission (a silent
+  // ~7.5x price shift in India). Transactional framing — task, assigner and
+  // due date named explicitly — was accepted as UTILITY. These phrases are
+  // the promotional register that triggers it.
+  it("keeps the copy strictly transactional (no promotional phrasing — the F3 reclassification trigger)", () => {
+    const promotionalPhrases =
+      /friendly|check out|buy now|limited time|exclusive|sign up|subscribe|discount|free trial/i;
+    for (const definition of STANDARD_TEMPLATE_CATALOG) {
+      expect(promotionalPhrases.test(definition.bodyText)).toBe(false);
+    }
+  });
 });
