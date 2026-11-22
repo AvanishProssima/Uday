@@ -1,5 +1,6 @@
 import type { WhatsAppConnectionServiceError } from "@app/lib/whatsapp/connection_service";
 import { completeWhatsAppEmbeddedSignup } from "@app/lib/whatsapp/connection_service";
+import { formatWhatsAppSignupStepError } from "@app/lib/whatsapp/embedded_signup";
 import type { OAuthConnectionType } from "@app/types/oauth/lib";
 import { assertNever } from "@app/types/shared/utils/assert_never";
 import type { WhatsAppConnectionType } from "@app/types/whatsapp";
@@ -41,7 +42,7 @@ function signupErrorToApiError(error: WhatsAppConnectionServiceError): {
     case "signup_failed":
       return {
         status_code: 400,
-        message: `WhatsApp connect failed at ${error.stepError.step}: ${error.stepError.message}`,
+        message: `WhatsApp connect failed at ${error.stepError.step}: ${formatWhatsAppSignupStepError(error.stepError)}`,
       };
     case "connection_creation_failed":
       return { status_code: 500, message: error.message };

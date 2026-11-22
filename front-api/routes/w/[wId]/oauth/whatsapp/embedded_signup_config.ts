@@ -1,10 +1,13 @@
 import { getWhatsAppEmbeddedSignupRuntimeConfig } from "@app/lib/whatsapp/connection_service";
 import { workspaceApp } from "@front-api/middlewares/ctx";
+import { ensureIsAdmin } from "@front-api/middlewares/ensure_role";
 import type { HandlerResult } from "@front-api/middlewares/utils";
 
 // Mounted at /api/w/:wId/oauth/whatsapp/embedded_signup_config — what the
 // in-product Embedded Signup launcher page needs to run FB.login (ticket
-// #459). `enabled` is the single honesty gate: the workspace flag AND the
+// #459). Admin-gated like the other WhatsApp Connection routes: the launcher
+// is opened only by the admin connect flow (the popup rides the admin's
+// session). `enabled` is the single honesty gate: the workspace flag AND the
 // deployment's Meta app identity (runway #431). The app secret is NEVER
 // returned (SEC1) — it stays server-side for the code exchange.
 
@@ -22,6 +25,7 @@ const app = workspaceApp();
 /** @ignoreswagger */
 app.get(
   "/",
+  ensureIsAdmin(),
   async (ctx): HandlerResult<GetWhatsAppEmbeddedSignupConfigResponseBody> => {
     const auth = ctx.get("auth");
 

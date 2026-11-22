@@ -128,7 +128,7 @@ export function WhatsAppConnectionCard({ owner }: WhatsAppConnectionCardProps) {
               WhatsApp Account: {connection.wabaId}
             </span>
             <span>
-              Template catalog (8):{" "}
+              Template catalog ({connection.catalogState.length}):{" "}
               {connection.catalogState
                 .map(
                   (entry) =>

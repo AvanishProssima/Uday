@@ -4,6 +4,7 @@ import {
   WHATSAPP_GRAPH_API_VERSION,
 } from "./client";
 import {
+  formatWhatsAppSignupStepError,
   unsubscribeAppFromWaba,
   WHATSAPP_REGISTER_DEFAULT_PIN,
   type WhatsAppCatalogEntryState,
@@ -311,6 +312,30 @@ describe("unsubscribeAppFromWaba — the disconnect's Meta-side half", () => {
     });
 
     expect(result.isOk()).toBe(true);
+  });
+});
+
+describe("Graph timeout boundary (WA-1's WHATSAPP_GRAPH_REQUEST_TIMEOUT_MS)", () => {
+  it("carries an abort signal on the exchange call — a stalled Meta call surfaces as network_error, never hangs the connect", async () => {
+    queue(EXCHANGE_OK);
+    const flow = makeFlow();
+
+    await flow.exchangeCodeForBusinessToken({ code: CODE });
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("carries an abort signal on the disconnect's unsubscribe call", async () => {
+    queue({ success: true });
+
+    await unsubscribeAppFromWaba({
+      wabaId: WABA_ID,
+      accessToken: BUSINESS_TOKEN,
+    });
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 });
 
@@ -711,5 +736,73 @@ describe("completeEmbeddedSignup — orchestration", () => {
     expect(result.value.catalog.every((e) => e.outcome === "failed")).toBe(
       true
     );
+  });
+});
+
+describe("formatWhatsAppSignupStepError — the admin-facing diagnostic (typed Graph detail survives)", () => {
+  it("appends the Graph code, subcode and Meta's message for an HTTP-layer rejection", () => {
+    expect(
+      formatWhatsAppSignupStepError({
+        step: "number_registration",
+        message: "Number registration failed",
+        graphError: {
+          kind: "template_issue",
+          code: 132001,
+          subcode: 2388025,
+          message: "Template name is locked while a prior deletion propagates",
+          httpStatus: 400,
+          fbtraceId: "Az123",
+        },
+      })
+    ).toBe(
+      "Number registration failed (Meta: error 132001, subcode 2388025, Template name is locked while a prior deletion propagates)"
+    );
+  });
+
+  it("keeps a network error's raw message without duplicating the diagnostic", () => {
+    expect(
+      formatWhatsAppSignupStepError({
+        step: "code_exchange",
+        message: "connection reset",
+        graphError: {
+          kind: "network_error",
+          code: null,
+          subcode: null,
+          message: "connection reset",
+          httpStatus: null,
+          fbtraceId: null,
+        },
+      })
+    ).toBe("connection reset");
+  });
+
+  it("returns the static message unchanged when no Graph diagnostic exists", () => {
+    expect(
+      formatWhatsAppSignupStepError({
+        step: "subscription_verification",
+        message:
+          "Webhook subscription could not be verified on the WhatsApp account",
+        graphError: null,
+      })
+    ).toBe(
+      "Webhook subscription could not be verified on the WhatsApp account"
+    );
+  });
+
+  it("carries Meta's message even when no code is parseable", () => {
+    expect(
+      formatWhatsAppSignupStepError({
+        step: "webhook_subscription",
+        message: "Webhook subscription failed",
+        graphError: {
+          kind: "unknown_graph_error",
+          code: null,
+          subcode: null,
+          message: "Some odd payload",
+          httpStatus: 500,
+          fbtraceId: null,
+        },
+      })
+    ).toBe("Webhook subscription failed (Meta: Some odd payload)");
   });
 });

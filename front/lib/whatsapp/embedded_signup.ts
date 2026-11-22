@@ -6,6 +6,7 @@ import {
   classifyWhatsAppGraphHttpError,
   WHATSAPP_GRAPH_API_BASE_URL,
   WHATSAPP_GRAPH_API_VERSION,
+  WHATSAPP_GRAPH_REQUEST_TIMEOUT_MS,
   type WhatsAppGraphApiError,
   WhatsAppGraphClient,
 } from "./client";
@@ -71,6 +72,37 @@ export interface WhatsAppSignupStepError {
   message: string;
   /** The typed Graph error when the step failed on an HTTP layer. */
   graphError: WhatsAppGraphApiError | null;
+}
+
+/**
+ * Human-facing one-liner for a failed signup step: the step's message plus
+ * the typed Graph diagnostic (code / subcode / Meta's own message) when the
+ * failure came from the HTTP layer. The admin's 400 response and the ops
+ * log carry the same string, so a live-runway failure (pin conflict,
+ * permission denial, subscription missing our app) is diagnosable from
+ * either side. Network errors already carry their raw message on
+ * `message` — no duplicated detail is appended.
+ */
+export function formatWhatsAppSignupStepError(
+  error: WhatsAppSignupStepError
+): string {
+  const graph = error.graphError;
+  if (!graph) {
+    return error.message;
+  }
+  const segments: string[] = [];
+  if (graph.code !== null) {
+    segments.push(`error ${graph.code}`);
+  }
+  if (graph.subcode !== null) {
+    segments.push(`subcode ${graph.subcode}`);
+  }
+  if (graph.message && graph.message !== error.message) {
+    segments.push(graph.message);
+  }
+  return segments.length > 0
+    ? `${error.message} (Meta: ${segments.join(", ")})`
+    : error.message;
 }
 
 /**
@@ -562,6 +594,10 @@ export class WhatsAppEmbeddedSignupFlow {
         method: init?.method ?? "GET",
         headers: init?.headers,
         body: init?.body,
+        // The same one-request-budget as WA-1's client: a stalled Meta
+        // connection must surface as network_error, never hang the caller
+        // (the connect route awaits this whole flow).
+        signal: AbortSignal.timeout(WHATSAPP_GRAPH_REQUEST_TIMEOUT_MS),
       });
     } catch (err) {
       return {
@@ -613,6 +649,9 @@ export async function unsubscribeAppFromWaba({
       {
         method: "DELETE",
         headers: { Authorization: `Bearer ${accessToken}` },
+        // Same one-request-budget as the flow above — the disconnect must
+        // never hang on a stalled Meta connection either.
+        signal: AbortSignal.timeout(WHATSAPP_GRAPH_REQUEST_TIMEOUT_MS),
       }
     );
   } catch (err) {

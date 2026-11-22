@@ -148,6 +148,18 @@ export async function completeWhatsAppEmbeddedSignup(
     phoneNumberId,
   });
   if (outcome.isErr()) {
+    // The step failure's typed diagnostic (code/subcode/Meta message) is in
+    // the 400 the admin sees — log it too, so the live-runway debugging does
+    // not depend on catching the response.
+    logger.error(
+      {
+        workspaceId: auth.getNonNullableWorkspace().sId,
+        step: outcome.error.step,
+        message: outcome.error.message,
+        graphError: outcome.error.graphError,
+      },
+      "WhatsApp connect: signup step failed"
+    );
     return new Err({ code: "signup_failed", stepError: outcome.error });
   }
 
@@ -181,6 +193,21 @@ export async function completeWhatsAppEmbeddedSignup(
     });
   }
   const connection = cRes.value.connection;
+
+  // The oauth audit family's authorization moment: every other provider
+  // emits `oauth.authorized` from the finalize path; this flow stores the
+  // finalized connection directly (migrated credentials), so it emits the
+  // same event here — a whatsapp connection's trail stays initiated ->
+  // authorized like every other provider's.
+  void emitAuditLogEvent({
+    auth,
+    action: "oauth.authorized",
+    targets: [buildAuditLogTarget("workspace", workspace)],
+    metadata: {
+      provider: "whatsapp",
+      connection_id: connection.connection_id,
+    },
+  });
 
   const transaction = await frontSequelize.transaction();
   let whatsappConnection: WhatsAppConnectionResource;
