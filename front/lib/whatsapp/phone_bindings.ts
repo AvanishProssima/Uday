@@ -66,6 +66,22 @@ export type WhatsAppPhoneBindingError =
 const INVALID_PHONE_GUIDANCE =
   'Invalid phone number: enter it in E.164 form (8-15 digits, optionally "+"-prefixed, e.g. +919876543210).';
 
+/**
+ * PII minimization for the WorkOS audit trail (ticket #460 review gap 8):
+ * the audit metadata carries a MASKED phone — first 2 + last 4 digits, the
+ * middle bulleted ("91••••••3210"). The raw number stays in the store (the
+ * admin surface and the send boundary read it there); the external audit
+ * trail keeps attribution (which binding changed, enough to correlate with
+ * the binding row) without a third-party copy of the identity key. Applied
+ * to every `whatsapp_phone_binding.*` metadata payload.
+ */
+function maskWhatsAppPhoneForAudit(phone: string): string {
+  if (phone.length <= 6) {
+    return "•".repeat(phone.length);
+  }
+  return `${phone.slice(0, 2)}${"•".repeat(phone.length - 6)}${phone.slice(-4)}`;
+}
+
 // ─── Admin surface (enter / edit / remove) ───────────────────────────────────
 
 /**
@@ -216,7 +232,7 @@ export async function addWhatsAppPhoneBinding(
     action: "whatsapp_phone_binding.created",
     targets: [buildAuditLogTarget("workspace", workspace)],
     metadata: {
-      phone: stored,
+      phone: maskWhatsAppPhoneForAudit(stored),
       consent_state: consentState,
       consent_source: consentSource ?? "none",
     },
@@ -315,8 +331,8 @@ export async function updateWhatsAppPhoneBindingNumber(
         buildAuditLogTarget("workspace", auth.getNonNullableWorkspace()),
       ],
       metadata: {
-        old_phone: oldPhone,
-        new_phone: stored,
+        old_phone: maskWhatsAppPhoneForAudit(oldPhone),
+        new_phone: maskWhatsAppPhoneForAudit(stored),
       },
     });
     return new Ok(serializeBinding(binding, holder));
@@ -377,7 +393,7 @@ export async function removeWhatsAppPhoneBinding(
         buildAuditLogTarget("workspace", auth.getNonNullableWorkspace()),
       ],
       metadata: {
-        phone: binding.phone,
+        phone: maskWhatsAppPhoneForAudit(binding.phone),
         consent_state: binding.consentState,
         stopped: binding.stoppedAt ? "true" : "false",
       },
@@ -473,7 +489,7 @@ export async function setWhatsAppToggleForCurrentUser(
         buildAuditLogTarget("workspace", auth.getNonNullableWorkspace()),
       ],
       metadata: {
-        phone: binding.phone,
+        phone: maskWhatsAppPhoneForAudit(binding.phone),
         consent_source: nextConsentSource,
       },
     });
@@ -559,7 +575,7 @@ export async function applyWhatsAppStop({
         targets: [buildAuditLogTarget("workspace", fullWorkspace)],
         context: { location: "internal" },
         metadata: {
-          phone: binding.phone,
+          phone: maskWhatsAppPhoneForAudit(binding.phone),
           consent_source: source,
         },
       });

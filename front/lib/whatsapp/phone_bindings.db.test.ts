@@ -12,7 +12,19 @@ import { MembershipFactory } from "@app/tests/utils/MembershipFactory";
 import { UserFactory } from "@app/tests/utils/UserFactory";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
 import type { WorkspaceType } from "@app/types/user";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The audit emits are spied (not fired) in this suite: the gap-8 assertions
+// inspect the PAYLOADS (PII minimization) and every other test here treats
+// the emit as a side effect.
+vi.mock(import("@app/lib/api/audit/workos_audit"), async (importOriginal) => {
+  const mod = await importOriginal();
+  return {
+    ...mod,
+    emitAuditLogEvent: vi.fn().mockResolvedValue(undefined),
+    emitAuditLogEventDirect: vi.fn().mockResolvedValue(undefined),
+  };
+});
 
 /**
  * Phone Binding lifecycle (ticket #460, decision #427, CONTEXT.md
@@ -179,6 +191,86 @@ describe("addWhatsAppPhoneBinding", () => {
 });
 
 // ─── the STOP lock (a stopped number stays locked — gap 1) ───────────────────
+
+// ─── audit payloads are PII-minimized (gap 8) ────────────────────────────────
+
+describe("audit metadata carries masked phones (the raw number stays in the store)", () => {
+  it("masks the phone in the created + updated_number payloads", async () => {
+    const { emitAuditLogEvent } = await import(
+      "@app/lib/api/audit/workos_audit"
+    );
+    const { adminAuth, member } = await makeWorkspaceWithUsers();
+
+    const added = await addWhatsAppPhoneBinding(adminAuth, {
+      userId: member.sId,
+      phoneNumber: "919876543210",
+      consentSource: "admin_attestation",
+    });
+    expect(added.isOk()).toBe(true);
+
+    const createdCall = vi
+      .mocked(emitAuditLogEvent)
+      .mock.calls.find(
+        (call) => call[0].action === "whatsapp_phone_binding.created"
+      );
+    expect(createdCall).toBeDefined();
+    const createdMeta = createdCall?.[0].metadata as { phone: string };
+    expect(createdMeta.phone).toMatch(/^\d{2}•+\d{4}$/);
+    expect(createdMeta.phone).not.toContain("9876543210");
+
+    if (!added.isOk()) {
+      throw new Error("fixture failed");
+    }
+    const edited = await updateWhatsAppPhoneBindingNumber(adminAuth, {
+      bindingId: added.value.sId,
+      phoneNumber: "918123456789",
+    });
+    expect(edited.isOk()).toBe(true);
+
+    const updatedCall = vi
+      .mocked(emitAuditLogEvent)
+      .mock.calls.find(
+        (call) => call[0].action === "whatsapp_phone_binding.updated_number"
+      );
+    expect(updatedCall).toBeDefined();
+    const updatedMeta = updatedCall?.[0].metadata as {
+      old_phone: string;
+      new_phone: string;
+    };
+    expect(updatedMeta.old_phone).toMatch(/^\d{2}•+\d{4}$/);
+    expect(updatedMeta.new_phone).toMatch(/^\d{2}•+\d{4}$/);
+    expect(updatedMeta.old_phone).not.toBe("919876543210");
+    expect(updatedMeta.new_phone).not.toBe("918123456789");
+  });
+
+  it("masks the phone in the STOP's system-actor payload (the direct emit)", async () => {
+    const { emitAuditLogEventDirect } = await import(
+      "@app/lib/api/audit/workos_audit"
+    );
+    const { adminAuth, member, workspace } = await makeWorkspaceWithUsers();
+    await addWhatsAppPhoneBinding(adminAuth, {
+      userId: member.sId,
+      phoneNumber: "919876543210",
+      consentSource: null,
+    });
+
+    await applyWhatsAppStop({
+      workspace: { sId: workspace.sId, id: workspace.id },
+      waId: "919876543210",
+      source: "stop_inbound",
+    });
+
+    const stopCall = vi
+      .mocked(emitAuditLogEventDirect)
+      .mock.calls.find(
+        (call) => call[0].action === "whatsapp_phone_binding.consent_revoked"
+      );
+    expect(stopCall).toBeDefined();
+    const meta = stopCall?.[0].metadata as { phone: string };
+    expect(meta.phone).toMatch(/^\d{2}•+\d{4}$/);
+    expect(meta.phone).not.toBe("919876543210");
+  });
+});
 
 describe("the STOP lock across remove/re-add", () => {
   it("refuses re-adding a number whose prior binding sent STOP, even after removal", async () => {
