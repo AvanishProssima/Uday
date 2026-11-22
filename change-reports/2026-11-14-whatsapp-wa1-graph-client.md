@@ -216,3 +216,125 @@ The `whatsapp_integration` flag (description citing spec #456 and the gates; `st
 1. Review/merge PR #466 (ticket #457 stays open — evidence: this report + the PR).
 2. WA-2+ proceed on this boundary: #458 agent tool, #459 sweeps, #460 gate/ledger backing.
 3. Before any live send: the flag is per-workspace OFF by default; the pilot workspace needs it enabled AND a real WhatsApp Connection (later tickets).
+
+## Continued — 2026-11-22 pr-review
+
+- **Task:** independent pr-review pass on PR #466 (WA-1, #457) against the fixed point `origin/main`; second review round (the first had landed one gap: the fetch timeout, 0865974).
+- **Date:** 2026-11-22 · **Branch:** `ws-4/whatsapp-wa1` (worktree `/home/dust/dust-wa1`) · **PR:** #466
+- **Range:** `086597466e` (prior round's head) → `3f704256a9` (fixes) + the change-report commit
+- **Files:** 4 changed · **+347 / −52** (`client.ts`, `client.test.ts`, `templates.ts`, `templates.test.ts`)
+- **Spec sources:** ticket #457; spec #456 + its probe-amendments comment (2026-11-22); ticket #432 findings F1/F2/F3/F8; `CONTEXT.md`; the probe harness `.scratch/whatsapp/probe/probe.ts` as the live-validated request-shape reference.
+
+### The ledger (gaps 2–8; gap 1 was the prior round's timeout fix)
+
+| # | Axis | Gap | Verdict |
+|---|---|---|---|
+| 2 | Spec (F2) | All 8 catalog bodies violate the parameter-to-word-ratio rule (subcode 2388293; 2–3 vars need ≥15 words) — measured 10/12/5/7/4/6/7/9 words | **fixed** c9f24a3 |
+| 3 | Spec (F1) | Typed-error model presented 131047 as a synchronous send error; the probe proved the common path is async (200 + wamid, failure via `failed` status webhook; spec amendment 1) | **fixed** 4a8695b (docs) |
+| 4 | Spec (F8) | Create-only catalog ops with the name+category deletion-propagation lock (subcode 2388025) and existing-name re-create failure undocumented; "retry just the gaps" over-promised | **fixed** c23f38d (docs) |
+| 5 | Standards | `recipient_type: "individual"` in both send payloads — diverges from the live-validated probe shape, information-free (Graph default) | **fixed** fdfc8f1 |
+| 6 | Standards | Template CREATION components used lowercase `type: "body"`; probe validated `"BODY"` (creation uppercase, send lowercase — the split is real and now commented at both ends) | **fixed** fdfc8f1 |
+| 7 | Spec/correctness | `listMessageTemplates` sent one unpaginated GET (Graph pages ~25 default); the drift detector silently missed off-page catalog entries — the monitor green-lit the ~7.5× repricing it exists to catch | **fixed** 386189a |
+| 8 | Standards | `error.error_subcode` dropped from the typed error surface; the F2 (2388293) and F8 (2388025) classes are subcode-keyed and were indistinguishable for callers | **fixed** 3f70425 |
+
+Dropped candidates (defensible): `quality_score` field absent from the list request (probe carries it; no WA-1 model consumes it — fields divergence without consequence); drift's `language.startsWith("en_")` could in principle match two region variants (catalog creates bare `en`, unreachable through this module's own create path); `recordAcceptedSend` await-throw semantics (non-atomicity already documented; #460 owns the ledger).
+
+### Walkthrough
+
+**`front/lib/whatsapp/templates.ts` — the copy rewrite (gap 2)**
+
+```ts
+bodyText: `You have been assigned the task "{{1}}" in Uday, and it is due by {{2}}. Please review the task details in the app, and reply here if you want to discuss it with your agent.`,
+```
+
+- **Code:** same `WhatsAppCatalogTemplateDefinition` shape; only `bodyText` strings and the module doc changed — variable slots (task→`{{1}}`, due→`{{2}}`; reminder requester→`{{1}}`, content→`{{2}}`; document doc→`{{1}}`, context→`{{2}}`, deadline→`{{3}}`) and all `bodyExample` values are byte-identical to before.
+- **Logic:** F2's empirically-fixed ratio (2–3 vars ⇒ ≥15 words) is now met by every entry (35/34/27/29/33/33/38/39); the phrasing stays strictly transactional per F3 (the probe's "friendly reminder" copy is what Meta reclassified MARKETING live), so the rewrite heals creation rejection and reclassification risk with one edit.
+- **Technical:** per-entry comments record the current word counts and which finding justifies the rule, so the next copy editor knows the constraint is load-bearing, not stylistic.
+
+**`front/lib/whatsapp/templates.test.ts` — the two tripwires (gap 2)**
+
+- **Code:** two new `it` blocks: whitespace-token count ≥15 whenever `bodyExample.length` is 2–3; a `promotionalPhrases` regex (`friendly|check out|buy now|limited time|exclusive|sign up|subscribe|discount|free trial`) must not match any body.
+- **Logic:** both rules came from live rejections (F2 creation 400 with subcode 2388293; F3 silent MARKETING flip) — without gates, the next copy edit re-introduces them with green tests.
+- **Technical:** red-first honored: the word-count tripwire failed on the pre-rewrite catalog (`AssertionError: expected 10 to be greater than or equal to 15`); the phrasing gate passed on the old copy (it was sparse, not promotional).
+
+**`front/lib/whatsapp/client.ts` — async-131047 contract + create-only constraints (gaps 3–4, docs)**
+
+- **Code:** four doc hunks: module header "ACCEPTED IS NOT DELIVERED" clause; `window_expired` kind JSDoc (HTTP-layer-only variant, common path async); `sendTextMessage` JSDoc; `wamid` field doc. `createMessageTemplate`/`createStandardTemplateCatalog` JSDoc: create-only, existing-name re-create fails, category change blocked minutes by the 2388025 deletion-propagation lock, mechanics belong to #460+.
+- **Logic:** amendment 1 ("WA-1's typed errors must include the async variant") is implementable only as contract documentation inside a client-only module — the webhook is not visible here; what the boundary CAN do is stop promising that `Err(window_expired)` is how window expiry normally presents, and stop implying `Ok` = delivered.
+- **Technical:** `createStandardTemplateCatalog`'s "retry just the gaps" claim qualified — true only for entries never created; state inspection points at `getStandardCatalogDrift`.
+
+**`front/lib/whatsapp/client.ts` — probe-parity request shapes (gaps 5–6)**
+
+- **Code:** `recipient_type: "individual"` removed from both send payloads; creation component type `"body"` → `"BODY"` with a two-line casing comment; send components deliberately stay lowercase.
+- **Logic:** the probe is the only live-validated reference for this surface; every unvalidated delta is risk with no benefit (`recipient_type` defaults to `individual`; the field carried zero information). The creation/send casing split mirrors Meta's docs and the probe's two legs exactly.
+- **Technical:** the exact-payload `toEqual` tests are the enforcement — both updated, so any future field drift fails a named assertion rather than passing silently.
+
+**`front/lib/whatsapp/client.ts` — list pagination (gap 7)**
+
+```ts
+const nextCursor = extractNextPageCursor(body);
+if (!nextCursor) { break; }
+path = `${listPath}&after=${encodeURIComponent(nextCursor)}`;
+```
+
+- **Code:** `listMessageTemplates` now sends `?fields=…&limit=50` and loops (≤ `TEMPLATE_LIST_MAX_PAGES` = 20) appending `&after=<cursor>`; `extractNextPageCursor` requires BOTH `paging.next` (string) and `paging.cursors.after` (string) so a last page (cursor-only, no `next`) terminates the loop; accumulated `data` arrays parse through the existing `parseRemoteTemplate`.
+- **Logic:** the drift detector must observe every catalog instance — a single-page read made `drifted` silently false for off-page entries, i.e. the monitor lied in the safe direction for exactly the failure (silent utility→marketing repricing) it was built to catch. Page size 50 is the probe's own live-validated value; the page cap bounds a pathological cursor loop.
+- **Technical:** URL construction stays string-based (the existing test style pins full URL literals); the `after` value is `encodeURIComponent`-ed even though Graph cursors are URL-safe.
+
+**`front/lib/whatsapp/client.ts` + `client.test.ts` — subcode passthrough (gap 8)**
+
+- **Code:** `WhatsAppGraphApiError` gains `subcode: number | null`; `parseGraphErrorBody` reads `error.error_subcode` (non-numeric → null); both `classifyWhatsAppGraphHttpError` return paths carry it; `network_error`/`unknownGraphApiError` literals carry null.
+- **Logic:** F2 (2388293) and F8 (2388025) are subcode-keyed classes arriving under generic 132xxx codes — without the passthrough, #460's catalog-ops retry logic cannot distinguish "fix the copy" from "wait minutes for deletion propagation".
+- **Technical:** the existing test mock already carried `error_subcode: 2494065` unused — the exact-shape test now pins it, plus a dedicated classifier test for both live subcodes and the missing-subcode → null case.
+
+### Architecture impact
+
+No new modules or seams; the surface's consumers (WA-2 tool #458, sweeps #459, gates/ledger #460, WA-6 webhook) inherit: an honest accepted≠delivered contract, catalog copy that actually creates, a drift monitor that reads all pages, and error payloads that distinguish the two live subcode classes. Note for the stacked PR: WA-2 (#465) branches off the pre-fix head — rebasing it picks up the dropped `recipient_type` (no code change needed there unless it pinned the field) and the new `subcode` field (additive, non-breaking).
+
+```mermaid
+flowchart LR
+  subgraph fixes["pr-review round 2 (this section)"]
+    Copy["templates.ts<br/>F2/F3-compliant copy + tripwires"]
+    Async["131047 async contract<br/>(docs)"]
+    F8["create-only constraints<br/>(docs)"]
+    Shape["probe-parity payloads<br/>(recipient_type out, BODY in)"]
+    Pages["list pagination<br/>limit=50 + after cursor"]
+    Sub["subcode passthrough"]
+  end
+  Copy -->|"creation accepted<br/>(no 2388293)"| Meta["Meta Cloud API"]
+  Shape --> Meta
+  Pages -->|"all pages"| Drift["getStandardCatalogDrift<br/>(honest drift)"]
+  Sub --> Callers["later tickets distinguish<br/>fix-copy vs wait-propagation"]
+  Async --> Callers
+  F8 --> Callers
+```
+
+### Pros and cons
+
+- **Pros:** the PR's primary deliverable (auto-created catalog) now survives contact with Meta (F2); the re-opener/retry logic of three later tickets inherits a truthful contract instead of the probe-disproven sync story (F1); the drift monitor can no longer silently under-report (gap 7); request shapes are byte-comparable to the one live-validated reference; the two subcode classes are caller-visible (gap 8); all five behavioral hunks are pinned by red-first tests plus two copy tripwires.
+- **Cons:** the pagination loop adds a sequential-read path (worst case 20 round trips ≈ 20×timeout budget on a pathological account — bounded, and only on list/drift, never on the send path); the copy tripwire hard-codes the empirical 15-word threshold — if Meta changes the ratio rule, the test (correctly) forces a conscious edit; the async-131047 documentation is contract-by-prose — TypeScript cannot enforce "Ok ≠ delivered", so WA-6's implementation must be reviewed against it; dropping `recipient_type` and switching `BODY` casing re-diverges any downstream consumer that copied the old payloads (the stacked WA-2 rebase).
+
+### Risks & follow-ups
+
+- The 15-word threshold and the promotional-phrase list are empirical (one probe session, one account). The pilot leg should re-validate creation on a registered number (amendment 7 already says dev-mode ≠ production).
+- `TEMPLATE_LIST_MAX_PAGES = 20` caps listing at ~1000 templates; beyond that the function returns truncated data silently again — acceptable now (a WABA holds tens), worth a log line when #460 wires real accounts.
+- The F8 deletion-propagation lock remains undocumented-at-runtime (no typed subcode classification of 2388025 into its own kind) — deliberate: catalog-ops mechanics belong to #460+, and `subcode` now carries the discriminator.
+- WA-2 (#465) is stacked on the pre-fix head and needs a rebase; the diffs are additive/test-local, so conflicts should be limited to `client.test.ts` context lines.
+
+### Verification
+
+| Check | Command | Result |
+|---|---|---|
+| Lane baseline (pre-fix) | `npx vitest --config vitest.whatsapp.config.mjs --run` | 54/54 passed |
+| Gap 2 red | same, `templates.test.ts` only | **1 failed** — `expected 10 to be greater than or equal to 15` |
+| Gap 2 green | full lane | 56/56 |
+| Gap 5 red | `client.test.ts` | **2 failed \| 30 passed** (recipient_type literals) |
+| Gap 6 red | `client.test.ts` | **1 failed \| 31 passed** (BODY casing) |
+| Gap 7 red | `client.test.ts` | **3 failed \| 31 passed** (no `limit=50`; `called 2 times, but got 1 times`; page-2 drift `expected undefined to be true`) |
+| Gap 8 red | `client.test.ts` | **2 failed** (exact-shape `subcode: 2494065`; classifier F2 `expected undefined to be 2388293`) |
+| Final lane | full lane at 3f70425 | **59/59 passed** (templates 10 · phone 14 · client 35) |
+| front typecheck | `npx tsgo --noEmit` in `front/` (after each fix commit; explicit exit code) | **exit 0** |
+| Lint/format | `biome check front/lib/whatsapp/ front/vitest.whatsapp.config.mjs` | clean (one `--write` formatting pass on client.ts after gap 8's ternary wrap) |
+| Tool hygiene | `tsgo --version` = 7.0.0-dev.20260609.1, `biome --version` = 2.5.1, vitest 4.0.18; root node_modules symlink version-matched vs main lockfile | verified before trusting gates |
+| Word-count recheck | node one-liner over templates.ts | all 8 entries ≥15 words (35/34/27/29/33/33/38/39) |
+| PR CI | `gh pr checks 466` on the pushed head | see final summary comment |
