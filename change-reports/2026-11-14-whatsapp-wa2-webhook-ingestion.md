@@ -148,7 +148,7 @@ flowchart LR
 
 **Cons**
 - Per-request `makeRedisWhatsAppEventDedupeStore()` closure construction (trivial garbage, but a cached singleton would be marginally cleaner) — kept for simplicity since `redisClient()` itself is the lazy singleton.
-- The 503-unconfigured behavior is beyond the ticket's letter (mirrors the teams-handler precedent) — a small deliberate extension, disclosed.
+- The 503-unconfigured behavior is beyond the ticket's letter — a small deliberate extension, disclosed. (No other webhook handler in `connectors/src/api/webhooks/` answers 503-unconfigured; the handler resolves its secrets per-request instead of at module load like `webhook_teams.ts`, which is what makes the loud 503 possible.)
 - Two of the 14 tests (non-messages field, 503) were behavior locks, not red-first — disclosed in the PR; the other 12 were genuinely red before their implementations.
 - Log-only sink means duplicates are possible downstream if WA-6's future queue replays — the dedupe key design (composite for statuses) is documented for that ticket rather than solved here.
 - `markSeenFailingOpen` returns true on store errors, so a Redis outage mid-burst can double-emit — accepted trade-off (duplicate > loss), loud error log either way.
