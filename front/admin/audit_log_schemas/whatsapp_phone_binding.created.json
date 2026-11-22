@@ -1,0 +1,14 @@
+{
+  "action": "whatsapp_phone_binding.created",
+  "targets": [
+    {
+      "type": "workspace"
+    }
+  ],
+  "metadata": {
+    "phone": "string",
+    "consent_state": "string",
+    "consent_source": "string",
+    "actor_type": "string"
+  }
+}

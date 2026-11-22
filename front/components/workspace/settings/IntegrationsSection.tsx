@@ -1,4 +1,5 @@
 import { MessagingAppToggles } from "@app/components/workspace/settings/MessagingAppToggles";
+import { WhatsAppBindingsCard } from "@app/components/workspace/settings/WhatsAppBindingsCard";
 import { WhatsAppConnectionCard } from "@app/components/workspace/settings/WhatsAppConnectionCard";
 import type { WorkspaceType } from "@app/types/user";
 import { ContextItem, Page } from "@uday-tt/sparkle";
@@ -17,6 +18,9 @@ export function IntegrationsSection({ owner }: IntegrationsSectionProps) {
         {/* The WhatsApp Connection (ticket #459) — flag-gated inside the
             card, so it renders only when the workspace opted in. */}
         <WhatsAppConnectionCard owner={owner} />
+        {/* The Phone Bindings admin surface (ticket #460) — flag-gated
+            inside the card as well. */}
+        <WhatsAppBindingsCard owner={owner} />
       </ContextItem.List>
     </Page.Vertical>
   );

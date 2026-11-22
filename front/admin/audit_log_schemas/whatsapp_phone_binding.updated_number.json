@@ -1,0 +1,13 @@
+{
+  "action": "whatsapp_phone_binding.updated_number",
+  "targets": [
+    {
+      "type": "workspace"
+    }
+  ],
+  "metadata": {
+    "old_phone": "string",
+    "new_phone": "string",
+    "actor_type": "string"
+  }
+}

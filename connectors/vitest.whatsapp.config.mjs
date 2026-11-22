@@ -15,9 +15,13 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    // Glob, not a literal: any future whatsapp test file under webhooks/
-    // joins the lane automatically (a literal include silently skips it).
-    include: ["src/api/webhooks/**/*whatsapp*.test.ts"],
+    // Globs, not literals: the whatsapp_bot directory (any test file joins
+    // the lane automatically) + the webhook handler's own suite (a literal
+    // include silently skips files — the #465 lesson).
+    include: [
+      "src/api/webhooks/whatsapp_bot/**/*.test.ts",
+      "src/api/webhooks/webhook_whatsapp_bot.test.ts",
+    ],
     passWithNoTests: false,
   },
 });

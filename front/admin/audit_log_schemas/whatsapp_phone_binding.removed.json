@@ -1,0 +1,14 @@
+{
+  "action": "whatsapp_phone_binding.removed",
+  "targets": [
+    {
+      "type": "workspace"
+    }
+  ],
+  "metadata": {
+    "phone": "string",
+    "consent_state": "string",
+    "stopped": "string",
+    "actor_type": "string"
+  }
+}

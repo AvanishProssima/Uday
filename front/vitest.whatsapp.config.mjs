@@ -16,6 +16,9 @@ export default defineConfig({
       // The WhatsApp OAuth-provider seam suite (ticket #459).
       "lib/api/oauth/providers/whatsapp.test.ts",
     ],
+    // The DB-backed binding/consent/boundary/processor suites (ticket #460)
+    // run under the MAIN lane (live test DB); the DB-free lane skips them.
+    exclude: ["**/node_modules/**", "**/*.db.test.ts"],
     passWithNoTests: false,
   },
   resolve: {

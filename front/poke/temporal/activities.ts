@@ -71,6 +71,7 @@ import {
   UserToolApprovalModel,
 } from "@app/lib/resources/storage/models/user";
 import { WhatsAppConnectionModel } from "@app/lib/resources/storage/models/whatsapp_connection";
+import { WhatsAppPhoneBindingModel } from "@app/lib/resources/storage/models/whatsapp_phone_binding";
 import { WorkspaceHasDomainModel } from "@app/lib/resources/storage/models/workspace_has_domain";
 import { SubscriptionResource } from "@app/lib/resources/subscription_resource";
 import { TagResource } from "@app/lib/resources/tags_resource";
@@ -839,6 +840,13 @@ export async function deleteWorkspaceActivity({
   // deleted — a disconnect only sets `deletedAt`) must be removed before the
   // workspace can be hard-deleted.
   await WhatsAppConnectionModel.destroy({
+    where: { workspaceId: workspace.id },
+  });
+
+  // Delete the Phone Binding rows for this workspace (ticket #460). Same
+  // RESTRICT FK situation as the connection above: every row (live AND
+  // soft-deleted) must go before the workspace can be hard-deleted.
+  await WhatsAppPhoneBindingModel.destroy({
     where: { workspaceId: workspace.id },
   });
 

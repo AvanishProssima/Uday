@@ -176,20 +176,47 @@ function makeInMemoryDedupeStore(): WhatsAppEventDedupeStore {
   };
 }
 
+// The durable-capture double (ticket #460): the handler's production path
+// records every emitted event durably; the lane's tests inject this memory
+// store so the handler never resolves the DB-backed adapter.
+function makeInMemoryDurableStore() {
+  const recorded: WhatsAppNormalizedEvent[] = [];
+  return {
+    recorded,
+    async record(event: WhatsAppNormalizedEvent) {
+      recorded.push(event);
+    },
+    async claimPending() {
+      return [];
+    },
+    async markForwarded() {},
+    async recordForwardError() {},
+    async sweepForwarded() {
+      return 0;
+    },
+  };
+}
+
 function makeHandler(
-  overrides: { appSecret?: string; verifyToken?: string } = {}
+  overrides: {
+    appSecret?: string;
+    verifyToken?: string;
+    emit?: (event: WhatsAppNormalizedEvent) => void;
+  } = {}
 ) {
   const emitted: WhatsAppNormalizedEvent[] = [];
+  const durable = makeInMemoryDurableStore();
   const handler = makeWebhookWhatsAppBotAPIHandler({
     appSecret: APP_SECRET,
     verifyToken: VERIFY_TOKEN,
     dedupeStore: makeInMemoryDedupeStore(),
+    durableStore: durable,
     emit: (event: WhatsAppNormalizedEvent) => {
       emitted.push(event);
     },
     ...overrides,
   });
-  return { handler, emitted };
+  return { handler, emitted, durable };
 }
 
 // Minimal Express doubles: the handler only reads method/query/headers/body/
@@ -365,6 +392,26 @@ describe("webhookWhatsAppBotAPIHandler — POST signed ingestion", () => {
     await handler(makePostRequest(raw, headers), retry);
     expect(retry.statusCode).toBe(200);
     expect(emitted).toHaveLength(1);
+  });
+
+  it("without an injected emit, the production path durably records every emitted event (ticket #460)", async () => {
+    // No emit injected — the handler runs its production sink: durable
+    // capture + log. The 200 must still answer, and the store must hold
+    // exactly one record for the single event.
+    const { handler, emitted, durable } = makeHandler({ emit: undefined });
+    const raw = JSON.stringify(TEXT_MESSAGE_PAYLOAD);
+    const res = makeResponse();
+    await handler(
+      makePostRequest(raw, { "x-hub-signature-256": sign(APP_SECRET, raw) }),
+      res
+    );
+    expect(res.statusCode).toBe(200);
+    expect(emitted).toEqual([]);
+    expect(durable.recorded).toHaveLength(1);
+    const first = durable.recorded[0];
+    if (first) {
+      expect(first.eventId).toBe(TEXT_MESSAGE_WAMID);
+    }
   });
 });
 

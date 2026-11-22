@@ -4,7 +4,10 @@ import type { APIError, WithAPIErrorResponse } from "@app/types/error";
 import { isAPIErrorResponse } from "@app/types/error";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { WhatsAppConnectionType } from "@app/types/whatsapp";
+import type {
+  WhatsAppConnectionType,
+  WhatsAppPhoneBindingType,
+} from "@app/types/whatsapp";
 import type { Fetcher } from "swr";
 
 // The WhatsApp Connection's client seam (ticket #459) — every network
@@ -138,6 +141,191 @@ export async function disconnectWhatsAppConnection({
     return new Err({
       type: "invalid_request_error",
       message: `Failed to disconnect WhatsApp: ${res.statusText}`,
+    });
+  }
+  return new Ok(result);
+}
+
+// ─── Phone Bindings (ticket #460) ────────────────────────────────────────────
+
+export interface GetWhatsAppPhoneBindingsResponseBody {
+  bindings: WhatsAppPhoneBindingType[];
+}
+
+export function useWhatsAppPhoneBindings({
+  workspaceId,
+  disabled,
+}: {
+  workspaceId: string;
+  disabled?: boolean;
+}) {
+  const { fetcher } = useFetcher();
+  const bindingsFetcher: Fetcher<GetWhatsAppPhoneBindingsResponseBody> =
+    fetcher;
+
+  const { data, error, mutate, isLoading } = useSWRWithDefaults(
+    `/api/w/${workspaceId}/whatsapp/phone_bindings`,
+    bindingsFetcher,
+    { disabled }
+  );
+
+  return {
+    bindings: data?.bindings ?? [],
+    isError: !!error,
+    isLoading,
+    mutateWhatsAppPhoneBindings: mutate,
+  };
+}
+
+export interface PostWhatsAppPhoneBindingResponseBody {
+  binding: WhatsAppPhoneBindingType;
+}
+
+export async function addWhatsAppPhoneBinding({
+  workspaceId,
+  userId,
+  phoneNumber,
+  consentSource,
+}: {
+  workspaceId: string;
+  userId: string;
+  phoneNumber: string;
+  consentSource: "admin_attestation" | null;
+}): Promise<Result<PostWhatsAppPhoneBindingResponseBody, APIError>> {
+  const res = await clientFetch(
+    `/api/w/${workspaceId}/whatsapp/phone_bindings`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, phoneNumber, consentSource }),
+    }
+  );
+
+  const result: WithAPIErrorResponse<PostWhatsAppPhoneBindingResponseBody> =
+    await res.json();
+
+  if (isAPIErrorResponse(result)) {
+    return new Err(result.error);
+  }
+  if (!res.ok) {
+    return new Err({
+      type: "invalid_request_error",
+      message: `Failed to add the phone number: ${res.statusText}`,
+    });
+  }
+  return new Ok(result);
+}
+
+export async function updateWhatsAppPhoneBindingNumber({
+  workspaceId,
+  bindingId,
+  phoneNumber,
+}: {
+  workspaceId: string;
+  bindingId: string;
+  phoneNumber: string;
+}): Promise<Result<PostWhatsAppPhoneBindingResponseBody, APIError>> {
+  const res = await clientFetch(
+    `/api/w/${workspaceId}/whatsapp/phone_bindings/${bindingId}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phoneNumber }),
+    }
+  );
+
+  const result: WithAPIErrorResponse<PostWhatsAppPhoneBindingResponseBody> =
+    await res.json();
+
+  if (isAPIErrorResponse(result)) {
+    return new Err(result.error);
+  }
+  if (!res.ok) {
+    return new Err({
+      type: "invalid_request_error",
+      message: `Failed to update the phone number: ${res.statusText}`,
+    });
+  }
+  return new Ok(result);
+}
+
+export async function removeWhatsAppPhoneBinding({
+  workspaceId,
+  bindingId,
+}: {
+  workspaceId: string;
+  bindingId: string;
+}): Promise<Result<{ success: boolean }, APIError>> {
+  const res = await clientFetch(
+    `/api/w/${workspaceId}/whatsapp/phone_bindings/${bindingId}`,
+    { method: "DELETE" }
+  );
+
+  const result: WithAPIErrorResponse<{ success: boolean }> = await res.json();
+
+  if (isAPIErrorResponse(result)) {
+    return new Err(result.error);
+  }
+  if (!res.ok) {
+    return new Err({
+      type: "invalid_request_error",
+      message: `Failed to remove the phone number: ${res.statusText}`,
+    });
+  }
+  return new Ok(result);
+}
+
+export interface GetMeWhatsAppResponseBody {
+  binding: WhatsAppPhoneBindingType | null;
+}
+
+export function useMyWhatsAppBinding({
+  workspaceId,
+  disabled,
+}: {
+  workspaceId: string;
+  disabled?: boolean;
+}) {
+  const { fetcher } = useFetcher();
+  const bindingFetcher: Fetcher<GetMeWhatsAppResponseBody> = fetcher;
+
+  const { data, error, mutate, isLoading } = useSWRWithDefaults(
+    `/api/w/${workspaceId}/me/whatsapp`,
+    bindingFetcher,
+    { disabled }
+  );
+
+  return {
+    binding: data?.binding ?? null,
+    isError: !!error,
+    isLoading,
+    mutateMyWhatsAppBinding: mutate,
+  };
+}
+
+export async function setMyWhatsAppToggle({
+  workspaceId,
+  enabled,
+}: {
+  workspaceId: string;
+  enabled: boolean;
+}): Promise<Result<PostWhatsAppPhoneBindingResponseBody, APIError>> {
+  const res = await clientFetch(`/api/w/${workspaceId}/me/whatsapp`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled }),
+  });
+
+  const result: WithAPIErrorResponse<PostWhatsAppPhoneBindingResponseBody> =
+    await res.json();
+
+  if (isAPIErrorResponse(result)) {
+    return new Err(result.error);
+  }
+  if (!res.ok) {
+    return new Err({
+      type: "invalid_request_error",
+      message: `Failed to save your WhatsApp preference: ${res.statusText}`,
     });
   }
   return new Ok(result);

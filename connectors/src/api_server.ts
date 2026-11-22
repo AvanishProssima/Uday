@@ -26,6 +26,12 @@ import { webhookSlackBotInteractionsAPIHandler } from "@connectors/api/webhooks/
 import { webhookSlackInteractionsAPIHandler } from "@connectors/api/webhooks/webhook_slack_interaction";
 import { webhookTeamsAPIHandler } from "@connectors/api/webhooks/webhook_teams";
 import { webhookWhatsAppBotAPIHandler } from "@connectors/api/webhooks/webhook_whatsapp_bot";
+import {
+  drainPendingWhatsAppEvents,
+  WHATSAPP_PERIODIC_DRAIN_INTERVAL_MS,
+} from "@connectors/api/webhooks/whatsapp_bot/durable_sink";
+import { makeDbWhatsAppEventDurableStore } from "@connectors/api/webhooks/whatsapp_bot/durable_sink_db";
+import { makeWhatsAppEventForwarderConfig } from "@connectors/api/webhooks/whatsapp_bot/forwarder";
 import { raceProbe } from "@connectors/lib/readiness";
 import {
   isInShutdown,
@@ -226,6 +232,44 @@ export function startServer(port: number) {
     "/webhooks/:webhook_secret/whatsapp_bot",
     webhookWhatsAppBotAPIHandler
   );
+
+  // Boot drain + periodic drain (ticket #460): events durable-captured but
+  // not yet forwarded (a crash between the ingest INSERT and the
+  // post-response drain, or a drain that failed while front was down) are
+  // forwarded on boot AND retried on a fixed interval — the handler answers
+  // Meta 200 once the local INSERT lands, so Meta never retries, and a
+  // quiet deployment after a front outage must not strand pending events
+  // (STOP consent revocation rides this transport). Fire-and-forget —
+  // failures keep the rows pending for the next drain. Unconfigured
+  // deployments (no front API / no shared secret) skip both: null config,
+  // not a placeholder that claims-and-fails.
+  const whatsappForwarderConfig = makeWhatsAppEventForwarderConfig();
+  if (whatsappForwarderConfig) {
+    const whatsappDrainStore = makeDbWhatsAppEventDurableStore();
+    void drainPendingWhatsAppEvents({
+      store: whatsappDrainStore,
+      forwarderConfig: whatsappForwarderConfig,
+    }).catch((err) =>
+      logger.error(
+        { err },
+        "WhatsApp boot drain failed (rows stay pending for the next drain)"
+      )
+    );
+    const whatsappPeriodicDrain = setInterval(() => {
+      void drainPendingWhatsAppEvents({
+        store: whatsappDrainStore,
+        forwarderConfig: whatsappForwarderConfig,
+      }).catch((err) =>
+        logger.error(
+          { err },
+          "WhatsApp periodic drain failed (rows stay pending)"
+        )
+      );
+    }, WHATSAPP_PERIODIC_DRAIN_INTERVAL_MS);
+    // Scripts/tooling that import startServer and exit must not hang on the
+    // timer — the server's own lifetime keeps it alive in production.
+    whatsappPeriodicDrain.unref();
+  }
 
   app.post(
     "/webhooks_router_entries/:webhook_secret/:provider/:providerWorkspaceId",

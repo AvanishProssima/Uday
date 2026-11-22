@@ -9,6 +9,7 @@ import {
   useSoundNotificationPreferencesForm,
 } from "@app/components/me/SoundNotificationPreferences";
 import { UserToolsTable } from "@app/components/me/UserToolsTable";
+import { WhatsAppNotificationToggle } from "@app/components/me/WhatsAppNotificationToggle";
 import { FormProvider } from "@app/components/sparkle/FormProvider";
 import { useTheme } from "@app/components/sparkle/ThemeContext";
 import { MyAwuUsageFromAnalyticsChart } from "@app/components/workspace/AwuUsageFromAnalyticsChart";
@@ -716,6 +717,10 @@ function NotificationsSection({ owner }: { owner: WorkspaceType }) {
               disabled={sound.isLoading}
             />
           </div>
+          {/* The per-user WhatsApp toggle (ticket #460) — flag- and
+              binding-gated inside the component; saves immediately rather
+              than through the section's form. */}
+          <WhatsAppNotificationToggle owner={owner} />
           {showNotificationPreferences && (
             <div className="flex flex-col gap-4">
               <Page.SectionHeader
