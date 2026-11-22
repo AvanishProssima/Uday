@@ -14,9 +14,11 @@ const logger = mainLogger.child({ module: "whatsapp_bot_forwarder" });
  *
  * front parses the batch with zod (the mirrored contract in
  * front/lib/whatsapp/event_schemas.ts) and applies each event idempotently
- * (STOP → consent revocation; delivered → Verified Number). A non-2xx or a
- * network failure throws — the durable sink keeps the rows pending and the
- * next drain retries.
+ * (STOP → consent revocation; delivered → Verified Number). A non-2xx throws
+ * a {@link WhatsAppForwardError} carrying the status (the durable sink's
+ * failure taxonomy keys on it: 4xx = data problem, 5xx/network = infra); a
+ * network failure throws too — the durable sink keeps the rows pending and
+ * the next drain retries.
  */
 
 export interface WhatsAppEventForwarderConfig {
@@ -27,6 +29,28 @@ export interface WhatsAppEventForwarderConfig {
   fetchImpl?: typeof fetch;
 }
 
+/**
+ * front answered non-2xx: `status` carries the HTTP code so the durable sink
+ * can tell a data rejection (4xx — count the attempt, isolate the batch)
+ * from an infra failure (5xx — release the claim, no attempt counted).
+ */
+export class WhatsAppForwardError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+    this.name = "WhatsAppForwardError";
+  }
+}
+
+/**
+ * Resolves the forward leg's configuration, or null when this deployment
+ * cannot talk to front. NEVER throws: both env reads are guarded
+ * (EnvironmentConfig.getEnvVariable throws on a missing env — an unguarded
+ * read here would turn "rows stay pending" into a crash at boot / an
+ * unhandled error on every webhook).
+ */
 export function makeWhatsAppEventForwarderConfig(): WhatsAppEventForwarderConfig | null {
   let frontApiUrl: string;
   try {
@@ -36,7 +60,14 @@ export function makeWhatsAppEventForwarderConfig(): WhatsAppEventForwarderConfig
     // does not talk to front); the durable rows simply stay pending.
     return null;
   }
-  const secret = apiConfig.getUdayConnectorsWebhooksSecret();
+  let secret: string;
+  try {
+    secret = apiConfig.getUdayConnectorsWebhooksSecret();
+  } catch {
+    // UDAY_CONNECTORS_WEBHOOKS_SECRET unset — same posture: the drain
+    // cannot authenticate to front; rows stay pending, no crash.
+    return null;
+  }
   if (!secret) {
     return null;
   }
@@ -61,7 +92,8 @@ export async function forwardWhatsAppBotEvents({
   });
   if (!response.ok) {
     const body = await response.text().catch(() => "");
-    throw new Error(
+    throw new WhatsAppForwardError(
+      response.status,
       `front /api/whatsapp/events answered ${response.status}: ${body.slice(0, 200)}`
     );
   }

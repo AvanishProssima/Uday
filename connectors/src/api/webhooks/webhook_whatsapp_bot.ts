@@ -171,9 +171,12 @@ export function makeWebhookWhatsAppBotAPIHandler(
     // OFF the request path (the 200 is flushed): drain pending events to
     // front (STOP consent revocation + Verified Number verification ride
     // this). Fire-and-forget — failures keep rows pending for the next
-    // drain; Meta's retries keep drains flowing while messaging is live.
-    // Only the production wiring drains (injected emit/store are test
-    // fakes with no forwarder to talk to).
+    // drain. Drain drivers: this post-response hook, the boot drain, and
+    // the periodic drain in api_server (Meta does NOT retry this webhook —
+    // we answer 200 once the local INSERT lands — so the periodic driver is
+    // what bounds the delay when front is down). Only the production wiring
+    // drains (injected emit/store are test fakes with no forwarder to talk
+    // to).
     if (emittedCount > 0 && !deps.emit && !deps.durableStore) {
       const forwarderConfig = makeWhatsAppEventForwarderConfig();
       if (forwarderConfig) {
