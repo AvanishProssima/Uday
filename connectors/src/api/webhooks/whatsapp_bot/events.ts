@@ -4,8 +4,11 @@
  *
  * Scope (ticket #458): ingestion only. Events carry the routing keys later
  * tickets need (`metadata.phone_number_id` = which connected number,
- * `wa_id` = sender/recipient phone without `+`, `wamid` = message identity)
- * plus a `content ref` (text body or media id/mime) — nothing more.
+ * `wa_id` = sender/recipient phone without `+`, `wamid` = message identity),
+ * a `content ref` (text body or media id/mime), the BSUID identifiers
+ * Meta ships alongside the phone numbers (spec #456 probe-amendment 5:
+ * store both identifiers from day one), and delivery-receipt pricing
+ * (probe-amendment 6: the send ledger consumes it directly).
  */
 
 export type WhatsAppMediaRef = {
@@ -13,6 +16,14 @@ export type WhatsAppMediaRef = {
   mimeType?: string;
   sha256?: string;
   caption?: string;
+};
+
+/** Delivery-receipt pricing (spec #456 probe-amendment 6) — the send-ledger
+ * keys, as Meta reports them (`pricing.pricing_model` → `pricingModel`). */
+export type WhatsAppStatusPricing = {
+  billable?: boolean;
+  pricingModel?: string;
+  category?: string;
 };
 
 export type WhatsAppInboundMessageEvent = {
@@ -28,6 +39,12 @@ export type WhatsAppInboundMessageEvent = {
   wamid: string;
   /** Sender's phone, no leading `+` (e.g. "919876543210"). */
   waId: string;
+  /**
+   * Meta BSUID identifying the same sender behind the phone number
+   * (`messages[].from_user_id` — e.g. "US.13491208655302741918"); present on
+   * every message the live probe captured. Spec #456 probe-amendment 5.
+   */
+  fromUserId?: string;
   /** Message type as Meta reports it (text, audio, image, document, ...). */
   type: string;
   /** Epoch-seconds string as Meta reports it. */
@@ -54,11 +71,20 @@ export type WhatsAppInboundStatusEvent = {
   wamid: string;
   /** Recipient's phone (statuses[].recipient_id), no leading `+`. */
   waId: string;
+  /**
+   * Meta BSUID identifying the same recipient behind the phone number
+   * (`statuses[].recipient_user_id` — e.g. "IN.4285923475070628");
+   * spec #456 probe-amendment 5.
+   */
+  recipientUserId?: string;
   /** One of "sent" | "delivered" | "read" | "failed"; kept open because Meta
    * can ship new values (research.md §6.3). */
   status: string;
   /** Epoch-seconds string of the status transition. */
   timestamp: string | null;
+  /** Delivery pricing (billable / PMP / category) when Meta includes it —
+   * the send ledger consumes these keys directly (probe-amendment 6). */
+  pricing?: WhatsAppStatusPricing;
   /** First error's code, for `failed` statuses (e.g. 131026 not-on-WhatsApp). */
   errorCode?: number;
   errorTitle?: string;
@@ -74,6 +100,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function asString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
+}
+
+function isBoolean(value: unknown): value is boolean {
+  return typeof value === "boolean";
 }
 
 /**
@@ -136,6 +166,7 @@ function normalizeChangeValue(
         // Contract fields missing: not an actionable inbound message.
         continue;
       }
+      const fromUserId = asString(message.from_user_id);
       const event: WhatsAppInboundMessageEvent = {
         kind: "message",
         eventId: wamid,
@@ -145,6 +176,7 @@ function normalizeChangeValue(
         type,
         timestamp: asString(message.timestamp) ?? null,
         ...(profileName !== undefined ? { profileName } : {}),
+        ...(fromUserId !== undefined ? { fromUserId } : {}),
         ...(type === "text" && isRecord(message.text)
           ? pickTextBody(message.text)
           : {}),
@@ -164,6 +196,10 @@ function normalizeChangeValue(
         continue;
       }
       const timestamp = asString(status.timestamp) ?? null;
+      const recipientUserId = asString(status.recipient_user_id);
+      const pricing = isRecord(status.pricing)
+        ? pickStatusPricing(status.pricing)
+        : undefined;
       const firstError = Array.isArray(status.errors)
         ? (status.errors.find(isRecord) ?? undefined)
         : undefined;
@@ -181,6 +217,8 @@ function normalizeChangeValue(
         waId: asString(status.recipient_id) ?? "",
         status: statusValue,
         timestamp,
+        ...(recipientUserId !== undefined ? { recipientUserId } : {}),
+        ...(pricing !== undefined ? { pricing } : {}),
         ...(errorCode !== undefined ? { errorCode } : {}),
         ...(errorTitle !== undefined ? { errorTitle } : {}),
       };
@@ -235,6 +273,29 @@ function firstContactProfileName(contacts: unknown[]): string | undefined {
     }
   }
   return undefined;
+}
+
+// Delivery pricing rides statuses when Meta includes it ({billable, PMP,
+// category} are the send-ledger keys, probe-amendment 6); unknown shape
+// yields no pricing rather than a partial guess.
+function pickStatusPricing(
+  pricing: Record<string, unknown>
+): WhatsAppStatusPricing | undefined {
+  const billable = isBoolean(pricing.billable) ? pricing.billable : undefined;
+  const pricingModel = asString(pricing.pricing_model);
+  const category = asString(pricing.category);
+  if (
+    billable === undefined &&
+    pricingModel === undefined &&
+    category === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    ...(billable !== undefined ? { billable } : {}),
+    ...(pricingModel !== undefined ? { pricingModel } : {}),
+    ...(category !== undefined ? { category } : {}),
+  };
 }
 
 function pickTextBody(

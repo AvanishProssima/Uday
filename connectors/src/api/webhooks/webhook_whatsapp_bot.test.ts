@@ -23,6 +23,10 @@ const TEXT_MESSAGE_VALUE = {
   messages: [
     {
       from: "919876543210",
+      // BSUID alongside wa_id — present on every real message the live probe
+      // captured (.scratch/whatsapp/probe/evidence/webhook-events.jsonl);
+      // spec #456 probe-amendment 5: store both identifiers from day one.
+      from_user_id: "US.13491208655302741918",
       id: "wamid.HBgMOTE5ODY0NTMyMTQ5GoFODk0NDM5RkVBABIoMjQTZDk1NTQz",
       timestamp: "1749416383",
       type: "text",
@@ -59,6 +63,18 @@ const STATUS_VALUE = {
       status: "failed",
       timestamp: "1749416400",
       recipient_id: "919876543210",
+      // BSUID + delivery pricing — the live probe captured recipient_user_id
+      // and pricing on 18/19 real statuses; spec #456 probe-amendments 5–6
+      // (store both identifiers from day one; the send ledger consumes
+      // pricing directly).
+      recipient_user_id: "IN.4285923475070628",
+      pricing: {
+        billable: true,
+        pricing_model: "PMP",
+        category: "utility",
+        type: "free_customer_service",
+        subtype: "free_tier",
+      },
       errors: [
         {
           code: 131026,
@@ -285,6 +301,7 @@ describe("webhookWhatsAppBotAPIHandler — POST signed ingestion", () => {
         phoneNumberId: "109876543210987",
         wamid: TEXT_MESSAGE_WAMID,
         waId: "919876543210",
+        fromUserId: "US.13491208655302741918",
         type: "text",
         timestamp: "1749416383",
         profileName: "Ravi",
@@ -368,8 +385,10 @@ describe("webhookWhatsAppBotAPIHandler — event normalization coverage", () => 
         phoneNumberId: "109876543210987",
         wamid: STATUS_WAMID,
         waId: "919876543210",
+        recipientUserId: "IN.4285923475070628",
         status: "failed",
         timestamp: "1749416400",
+        pricing: { billable: true, pricingModel: "PMP", category: "utility" },
         errorCode: 131026,
         errorTitle: "Resource not found",
       },
