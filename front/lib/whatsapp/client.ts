@@ -38,6 +38,14 @@ import {
  * 131047 window expiry (the Phase 2 re-opener trigger), 131026 recipient not
  * on WhatsApp (flag the Phone Binding, don't retry), 132000 template
  * parameter mismatch (pre-flown here), and the rate class.
+ *
+ * ACCEPTED IS NOT DELIVERED (the live probe, ticket #432 finding F1): the
+ * send API commonly accepts an out-of-window free-form send with 200 + wamid
+ * and reports the 131047 failure LATER, as a `failed` status webhook. The
+ * typed `window_expired` kind covers only the rarer HTTP-layer rejection.
+ * Callers must therefore treat `Ok({ wamid })` as accepted-at-Meta, never as
+ * delivered — delivery truth lives on the status-webhook path (WA-6), which
+ * is also where the re-opener trigger lives.
  */
 
 export const WHATSAPP_GRAPH_API_BASE_URL = "https://graph.facebook.com";
@@ -92,7 +100,13 @@ export interface WhatsAppSendGateContext {
 }
 
 export type WhatsAppGraphErrorKind =
-  /** 131047 — free-form sent outside the 24h customer-service window. */
+  /**
+   * 131047 — free-form sent outside the 24h customer-service window. This
+   * kind is reached only when Meta rejects at the HTTP layer; the COMMON
+   * path is asynchronous (probe finding F1): the send is accepted with
+   * 200 + wamid and the 131047 failure arrives later as a `failed` status
+   * webhook. Ok(send) never implies delivery.
+   */
   | "window_expired"
   /** 131026 — recipient not on WhatsApp / ToS not accepted; don't retry. */
   | "recipient_not_on_whatsapp"
@@ -129,6 +143,12 @@ export type WhatsAppSendError =
   | { kind: "graph_api_error"; graphError: WhatsAppGraphApiError };
 
 export interface WhatsAppMessageSendSuccess {
+  /**
+   * Meta's message id. Acceptance only — delivery can still fail
+   * asynchronously via the status webhook (probe finding F1: the common
+   * 131047 window-expiry path accepts the send first). Delivery status
+   * correlation is the send ledger's job (#460) / the webhook's (WA-6).
+   */
   wamid: string;
 }
 
@@ -307,8 +327,12 @@ export class WhatsAppGraphClient {
 
   /**
    * Send a free-form (non-template) text message. Only valid inside the 24h
-   * customer-service window; outside it Meta answers 131047
-   * (`window_expired`) — the caller's re-opener trigger (Phase 2).
+   * customer-service window; an HTTP-layer rejection outside the window
+   * surfaces typed as `window_expired` — the caller's re-opener trigger
+   * (Phase 2). Per the live probe (ticket #432, finding F1), Meta may also
+   * ACCEPT the send (200 + wamid) and deliver the 131047 failure later as a
+   * `failed` status webhook: an Ok result means accepted, not delivered,
+   * and the re-opener must key on the webhook failed-status path.
    */
   async sendTextMessage(input: {
     to: string;
