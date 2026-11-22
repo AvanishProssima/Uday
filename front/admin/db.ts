@@ -147,6 +147,7 @@ import {
 } from "@app/lib/resources/storage/models/user";
 import { UserProjectPreferencesModel } from "@app/lib/resources/storage/models/user_project_preferences";
 import { WakeUpModel } from "@app/lib/resources/storage/models/wakeup";
+import { WhatsAppConnectionModel } from "@app/lib/resources/storage/models/whatsapp_connection";
 import { WorkspaceModel } from "@app/lib/resources/storage/models/workspace";
 import { WorkspaceHasDomainModel } from "@app/lib/resources/storage/models/workspace_has_domain";
 import { WorkspaceSandboxEnvVarModel } from "@app/lib/resources/storage/models/workspace_sandbox_env_var";
@@ -286,6 +287,7 @@ export function loadAllModels() {
     ActivationPodModel,
     ActivationRecommendationModel,
     ActivationNudgeModel,
+    WhatsAppConnectionModel,
   ];
 }
 

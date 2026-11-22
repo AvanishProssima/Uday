@@ -2,7 +2,11 @@ import { Authenticator } from "@app/lib/auth";
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
 import { DataSourceViewResource } from "@app/lib/resources/data_source_view_resource";
 import { SpaceResource } from "@app/lib/resources/space_resource";
-import { deleteSpacesActivity } from "@app/poke/temporal/activities";
+import { WhatsAppConnectionModel } from "@app/lib/resources/storage/models/whatsapp_connection";
+import {
+  deleteSpacesActivity,
+  deleteWorkspaceActivity,
+} from "@app/poke/temporal/activities";
 import { DataSourceViewFactory } from "@app/tests/utils/DataSourceViewFactory";
 import { SpaceFactory } from "@app/tests/utils/SpaceFactory";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
@@ -23,6 +27,10 @@ vi.mock("@app/lib/api/data_sources", async (importOriginal) => {
     ),
   };
 });
+
+vi.mock("@app/temporal/activation_scheduler/client", () => ({
+  deleteActivationWorkspaceSchedule: vi.fn(async () => undefined),
+}));
 
 describe("deleteSpacesActivity", () => {
   it("deletes a data source shared with a later space", async () => {
@@ -57,5 +65,41 @@ describe("deleteSpacesActivity", () => {
     await expect(
       SpaceResource.fetchById(auth, laterSpace.sId, { includeDeleted: true })
     ).resolves.toBeNull();
+  });
+});
+
+describe("deleteWorkspaceActivity", () => {
+  it("destroys the workspace's WhatsApp Connection rows — live and soft-deleted — before hard-deleting the workspace (RESTRICT FK)", async () => {
+    const workspace = await WorkspaceFactory.byok();
+    const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
+    const workspaceId = auth.getNonNullableWorkspace().id;
+
+    const live = await WhatsAppConnectionModel.create({
+      workspaceId,
+      wabaId: "102290129340398",
+      phoneNumberId: "106540352301",
+      oauthConnectionId: "con_whatsapp_delete_test",
+      catalogState: [],
+      deletedAt: null,
+    });
+    // A disconnect only soft-deletes: the row (and its RESTRICT FK reference)
+    // survives until this activity removes it.
+    await WhatsAppConnectionModel.create({
+      workspaceId,
+      wabaId: "102290129340398",
+      phoneNumberId: "106540352302",
+      oauthConnectionId: "con_whatsapp_delete_test_old",
+      catalogState: [],
+      deletedAt: new Date(),
+    });
+
+    await deleteWorkspaceActivity({ workspaceId: workspace.sId });
+
+    await expect(
+      WhatsAppConnectionModel.count({ where: { workspaceId } })
+    ).resolves.toBe(0);
+    await expect(
+      WhatsAppConnectionModel.count({ where: { id: live.id } })
+    ).resolves.toBe(0);
   });
 });

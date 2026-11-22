@@ -60,6 +60,9 @@ export const AUDIT_ACTIONS = [
   "oauth.initiated",
   "oauth.authorized",
   "oauth.revoked",
+  // The WhatsApp Connection (ticket #459).
+  "whatsapp_connection.created",
+  "whatsapp_connection.disconnected",
   "credentials.created",
   "credentials.updated",
   "credentials.revoked",

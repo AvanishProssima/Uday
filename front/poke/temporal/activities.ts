@@ -70,6 +70,7 @@ import {
   UserMetadataModel,
   UserToolApprovalModel,
 } from "@app/lib/resources/storage/models/user";
+import { WhatsAppConnectionModel } from "@app/lib/resources/storage/models/whatsapp_connection";
 import { WorkspaceHasDomainModel } from "@app/lib/resources/storage/models/workspace_has_domain";
 import { SubscriptionResource } from "@app/lib/resources/subscription_resource";
 import { TagResource } from "@app/lib/resources/tags_resource";
@@ -832,6 +833,14 @@ export async function deleteWorkspaceActivity({
   await SelfImprovingSkillsUsageResource.deleteAllForWorkspace(auth);
   await WorkspaceVerificationAttemptResource.deleteAllForWorkspace(auth);
   await WorkspaceSeatLimitResource.deleteAllForWorkspace({ workspace });
+
+  // Delete the WhatsApp Connection rows for this workspace. The FK to
+  // workspaces is `onDelete: "RESTRICT"`, so every row (live AND soft-
+  // deleted — a disconnect only sets `deletedAt`) must be removed before the
+  // workspace can be hard-deleted.
+  await WhatsAppConnectionModel.destroy({
+    where: { workspaceId: workspace.id },
+  });
 
   hardDeleteLogger.info({ workspaceId }, "Deleting Workspace");
 

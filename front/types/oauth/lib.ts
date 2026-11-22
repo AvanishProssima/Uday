@@ -47,6 +47,9 @@ export const OAUTH_PROVIDERS = [
   "productboard",
   "slack",
   "slack_tools",
+  // The WhatsApp Connection (ticket #459) — setup flow is Embedded Signup
+  // v4, workspace-scoped (platform_actions only).
+  "whatsapp",
   "gong",
   "microsoft",
   "microsoft_tools",
@@ -79,6 +82,7 @@ export const OAUTH_PROVIDER_NAMES: Record<OAuthProvider, string> = {
   productboard: "Productboard",
   slack: "Slack",
   slack_tools: "Slack Tools",
+  whatsapp: "WhatsApp",
   gong: "Gong",
   microsoft: "Microsoft",
   microsoft_tools: "Microsoft Tools",
@@ -372,6 +376,9 @@ export function getProviderRequiredOAuthCredentialInputs({
     case "hubspot":
     case "slack":
     case "slack_tools":
+    // The WhatsApp Connection takes no per-connect OAuth credential inputs
+    // (the Meta app identity is deployment config; ticket #459).
+    case "whatsapp":
     case "gong":
     case "microsoft":
     case "microsoft_tools":

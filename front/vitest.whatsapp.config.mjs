@@ -11,7 +11,11 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
-    include: ["lib/whatsapp/**/*.test.ts"],
+    include: [
+      "lib/whatsapp/**/*.test.ts",
+      // The WhatsApp OAuth-provider seam suite (ticket #459).
+      "lib/api/oauth/providers/whatsapp.test.ts",
+    ],
     passWithNoTests: false,
   },
   resolve: {

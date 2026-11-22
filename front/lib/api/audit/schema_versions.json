@@ -12,6 +12,8 @@
   "audit_log.viewed": 2,
   "conversation.accessed": 3,
   "conversation.space_selected": 1,
+  "whatsapp_connection.created": 1,
+  "whatsapp_connection.disconnected": 1,
   "coupon.redeemed": 1,
   "coupon.revoked": 1,
   "credentials.created": 4,

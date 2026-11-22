@@ -1,0 +1,15 @@
+{
+  "action": "whatsapp_connection.created",
+  "targets": [
+    {
+      "type": "workspace"
+    }
+  ],
+  "metadata": {
+    "provider": "string",
+    "connection_id": "string",
+    "waba_id": "string",
+    "phone_number_id": "string",
+    "actor_type": "string"
+  }
+}
