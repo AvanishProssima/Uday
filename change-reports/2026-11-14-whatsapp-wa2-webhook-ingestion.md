@@ -179,3 +179,58 @@ Commands run in `/home/dust/dust-wa2/connectors` (node 24.16.0, toolchain symlin
 Two-axis review (Standards: CODING_RULES.md + smell baseline; Spec: ticket #458): both axes pass; disclosed notes = the two behavior-lock tests and the 503 extension. No findings required code changes.
 
 **Artifacts:** PR #465 (`ws-4/whatsapp-wa2`, commit `98af927f51`); ticket #458 evidence comment: https://github.com/prossima-ai/Beta-App-ProssimaAI/issues/458#issuecomment-6885195530 (ticket left OPEN for the operator's merge).
+
+## Continued — 2026-11-22 pr-review
+
+**Independent two-axis re-review** (fixed point `origin/main` `23725b44eb`; Standards: `CODING_RULES.md` GEN1–GEN14 + smell baseline; Spec: ticket #458, spec #456 + its 2026-11-22 probe-amendments comment, decisions #426/#429, ticket #432 findings, `CONTEXT.md` glossary, live probe evidence `.scratch/whatsapp/probe/evidence/webhook-events.jsonl`). The build-time self-review had passed both axes with no code findings; the independent pass dug into the live-probe amendments (which post-date the PR's spec snapshot) and the PR-surface claims.
+
+### Ledger (4 gaps — all closed)
+
+| # | Axis | Finding | State |
+|---|---|---|---|
+| 1 | Standards | lane include was a single literal file (prior run) | fixed `017151ccaa`, fix reply re-posted this session (the prior reply had posted the literal string `@/tmp/fix-1-465.md` — `gh -f` does not expand `@file`) |
+| 2 | Spec | normalized events dropped the live-validated BSUID identifiers + delivery pricing (probe-amendments 5–6, ticket #432 F6) | fixed `205d268f41` |
+| 3 | Standards | change report cited a nonexistent "teams-handler 503 precedent" | fixed `5e32246294` |
+| 4 | Spec | the #463 secrets obligation (key names) recorded nowhere durable off this branch | fixed on the ticket: comment naming `WHATSAPP_APP_SECRET` / `WHATSAPP_VERIFY_TOKEN` + the optional-with-503 contract ([#463 comment](https://github.com/prossima-ai/Beta-App-ProssimaAI/issues/463#issuecomment-7077929927)) |
+
+### Gap 2 walkthrough (the code change)
+
+> **`connectors/src/api/webhooks/whatsapp_bot/events.ts`**
+>
+> **Code:** three additive optional fields on the event contract — `WhatsAppInboundMessageEvent.fromUserId` (parses `messages[].from_user_id`), `WhatsAppInboundStatusEvent.recipientUserId` (parses `statuses[].recipient_user_id`), `WhatsAppInboundStatusEvent.pricing: {billable?, pricingModel?, category?}` (parses `statuses[].pricing`, `pricing_model` → `pricingModel`) via a new `pickStatusPricing` guard helper + `isBoolean`; conditional spreads, no `as`, no input mutation. Header doc now records the BSUID + pricing amendments instead of "nothing more".
+> **Logic:** the probe evidence is decisive — `from_user_id` on 6/6 real messages, `recipient_user_id` + `pricing` on 18/19 real statuses; spec amendment 5 says "store both identifiers from day one", amendment 6 says the send ledger consumes pricing "directly". WA-2's log-record surface is the only place these fields land, so a dropped field is lost forever. `recipient_logical_id` (the amendment's Meta-docs naming) was never observed on the wire (0/25 posts) and is deliberately not added speculatively.
+> **Technical:** an unrecognizable pricing object (none of the three keys present) yields no `pricing` field rather than an empty object; unknown extra keys (`type`, `subtype` in the captured payloads) are dropped by the typed contract — extend the type deliberately if a consumer needs them.
+
+> **`connectors/src/api/webhooks/webhook_whatsapp_bot.test.ts`**
+>
+> **Code:** fixtures updated to the real wire shapes (`from_user_id` on the text message; `recipient_user_id` + `pricing` on the failed status — values from the probe capture); the two normalization expectations assert the new fields. The delivered-status and voice-note fixtures stay BSUID-less, locking the fields' optionality.
+> **Logic:** red-first preserved — assertions updated before the parser, so the lane failed exactly on the two affected tests.
+> **Technical:** expected values are literals from the fixtures (never recomputed), per the repo's testing decision.
+
+### Gap 3 walkthrough
+
+One sentence in this report's Cons list — the false "mirrors the teams-handler precedent" citation replaced with the honest version (deliberate disclosed extension; no 503 precedent exists in `connectors/src/api/webhooks/` — teams resolves Microsoft credentials at module load, WhatsApp resolves per-request, which is what makes the loud 503 possible). Check run instead of a test: `grep -rn "status(503)" connectors/src/api/webhooks/` matches only `webhook_whatsapp_bot.ts:82,93`.
+
+### Architecture effects
+
+- The normalized event contract grows three optional fields — purely additive, no consumer exists yet (scope fence), and later tickets (WA-6 routing, send ledger) get the identifiers/pricing the spec says they consume, from day one.
+- Redis/dedupe/handler/secrets surfaces unchanged; no new middleware, routes, or env keys.
+
+### Pros and cons of the review round
+
+**Pros:** the F6 class (stale-spec divergence — the PR was cut 2026-11-14, the amendments landed 2026-11-22) is exactly what an independent pass against the CURRENT spec catches and a self-review against the spec-as-read cannot; the #463 durability fix moves the secrets contract off the unmerged branch (the #278 lesson); the false-precedent fix keeps the report trustworthy.
+
+**Cons:** three extra commits on the PR branch post-self-review (noise for the operator's diff read); the pricing type carries only the three amended keys — if the pilot shows the send ledger needs `type`/`subtype`, the contract extends then (deliberate non-speculation).
+
+### Verification (this round)
+
+| Command | Result |
+|---|---|
+| `npx vitest --config vitest.whatsapp.config.mjs --run` (after test edits, before parser change) | `2 failed \| 12 passed (14)` — the gap pinned red |
+| same, after `205d268f41` | `Tests 14 passed (14)`, exit 0 |
+| `npm run tsgo` | exit 0 (captured) |
+| `npx biome check` (both touched files) | clean after one formatter wrap |
+| lefthook pre-commit (2 commits) | green (check-main-branch, connectors-typecheck, biome) |
+| FULL connectors suite (final, DB-backed) | see final row below |
+| PR CI | green on the final push (tsgo, format-check, danger-connectors, react-doctor) |
+

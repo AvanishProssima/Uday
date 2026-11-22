@@ -13,14 +13,18 @@ Handler factory `makeWebhookWhatsAppBotAPIHandler(deps)` in
 the test seam); pure modules: `whatsapp_bot/signature.ts` (timing-safe
 HMAC, length-guarded timingSafeEqual, computed digest NEVER logged —
 unlike the github branch), `whatsapp_bot/events.ts` (total normalizer,
-type-guarded, no `as`; message events {phoneNumberId, waId, wamid, type,
-text | media{id,mime}}, status events + errorCode/errorTitle; statuses
+type-guarded, no `as`; message events {phoneNumberId, waId, fromUserId?,
+wamid, type, text | media{id,mime}}, status events + recipientUserId? /
+pricing?{billable,pricingModel,category} / errorCode/errorTitle — the
+BSUID + delivery-pricing fields the live probe captured, spec #456
+probe-amendments 5–6, added in the 2026-11-22 pr-review round; statuses
 dedupe on `wamid:status:timestamp` because one wamid legitimately walks
 sent→delivered→read), `whatsapp_bot/dedupe.ts` (Redis SET NX EX 8d >
 Meta's 7-day retry, FAIL-OPEN: post-200-ack loss is permanent, a
 duplicate is not). Secrets via apiConfig getters `WHATSAPP_APP_SECRET` /
 `WHATSAPP_VERIFY_TOKEN` (OPTIONAL so unconfigured envs boot; handler 503s
-if traffic arrives unconfigured — **#463 must stage these two keys**).
+if traffic arrives unconfigured — **#463 must stage these two keys**,
+contract now recorded ON #463).
 Observable surface = structured log records (connectorType:
 whatsapp_bot); WA-6 swaps the sink and must move slow work (media fetch
 5-min URL expiry, agent runs) off the request path.
@@ -49,6 +53,15 @@ on 5433 then `NODE_ENV=test DB_SSL=disable npx tsx src/admin/db.ts`.
 enablement; WA-1 (#457, sibling worktree dust-wa1, front/ Graph client)
 has zero overlap with this diff. Change report:
 change-reports/2026-11-14-whatsapp-wa2-webhook-ingestion.md.
+
+**pr-review round (2026-11-22):** independent two-axis pass found 4 gaps,
+all closed — Gap 1 lane glob (prior run), Gap 2 the F6 BSUID + pricing
+fields INTO the event contract (fromUserId / recipientUserId /
+pricing{billable,pricingModel,category}; red-first `2 failed | 12 passed`
+→ 14/14), Gap 3 false teams-503-precedent citation dropped from the
+report, Gap 4 the secrets contract commented ON #463 (key names + 503
+semantics; was only on this branch). Ledger + walkthroughs in the change
+report's Continued section.
 
 ## AGENT TOOL LAYER UNBLOCKED LIVE + FIXED IN CODE — three prod-root-caused issues: toolsets self-API hardcoded to dust.tt (every toolset 401 for every agent), websearch dead since day one (no Firecrawl key), enable_skill("Computer") "not found" on system skills; config fixes DEPLOYED out-of-band (defs :30/:54), code fixes on PR (worktree dust-toolfix) (added 2026-11-02)
 
