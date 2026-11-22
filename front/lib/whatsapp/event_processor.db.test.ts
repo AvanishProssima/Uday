@@ -166,6 +166,67 @@ describe("Verified Number rides delivery", () => {
     expect(binding.verifiedAt).toBeNull();
     expect(binding.lastDeliveryError).toBeNull();
   });
+
+  it("a later DELIVERED clears a failure flag (delivery truth supersedes)", async () => {
+    const { adminAuth, memberSId } = await makeConnectedWorkspace();
+    await addWhatsAppPhoneBinding(adminAuth, {
+      userId: memberSId,
+      phoneNumber: "919876543210",
+      consentSource: null,
+    });
+
+    await applyWhatsAppNormalizedEvent({
+      event: statusEvent({
+        status: "failed",
+        eventId: "w:failed:t",
+        errorCode: 131026,
+        errorTitle: "Recipient phone number is not on WhatsApp",
+      }),
+    });
+    expect(
+      (await listWhatsAppPhoneBindings(adminAuth))[0].lastDeliveryError
+    ).not.toBeNull();
+
+    await applyWhatsAppNormalizedEvent({
+      event: statusEvent({ eventId: "w:delivered:t" }),
+    });
+
+    const binding = (await listWhatsAppPhoneBindings(adminAuth))[0];
+    expect(binding.verifiedAt).not.toBeNull();
+    expect(binding.lastDeliveryError).toBeNull();
+  });
+
+  it("a DELIVERED replay after a post-verification failure still clears the flag", async () => {
+    const { adminAuth, memberSId } = await makeConnectedWorkspace();
+    await addWhatsAppPhoneBinding(adminAuth, {
+      userId: memberSId,
+      phoneNumber: "919876543210",
+      consentSource: null,
+    });
+
+    await applyWhatsAppNormalizedEvent({ event: statusEvent() }); // verified
+    await applyWhatsAppNormalizedEvent({
+      event: statusEvent({
+        status: "failed",
+        eventId: "w:failed2:t",
+        errorCode: 131047,
+        errorTitle: "Re-engagement message",
+      }),
+    });
+    expect(
+      (await listWhatsAppPhoneBindings(adminAuth))[0].lastDeliveryError
+    ).not.toBeNull();
+
+    // The delivered replay (idempotent on verifiedAt) must still clear the
+    // newer failure flag — a delivered status is the newest truth.
+    await applyWhatsAppNormalizedEvent({
+      event: statusEvent({ eventId: "w:delivered2:t" }),
+    });
+
+    const binding = (await listWhatsAppPhoneBindings(adminAuth))[0];
+    expect(binding.lastDeliveryError).toBeNull();
+    expect(binding.verifiedAt).not.toBeNull();
+  });
 });
 
 describe("failed delivery flags the binding (actionable, in-product)", () => {

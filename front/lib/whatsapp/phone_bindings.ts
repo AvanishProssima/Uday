@@ -155,6 +155,24 @@ export async function addWhatsAppPhoneBinding(
     });
   }
 
+  // The STOP lock (ticket #460): a number whose prior binding sent STOP stays
+  // locked even after its binding was removed — the send boundary refuses it,
+  // so re-binding it here would silently resurrect messageable consent for a
+  // number the teammate opted out with. Live stopped bindings are caught by
+  // the duplicate-phone check above; this catches the soft-deleted trail.
+  const stoppedForPhone =
+    await WhatsAppPhoneBindingResource.fetchStoppedForPhone(
+      workspace.id,
+      stored
+    );
+  if (stoppedForPhone) {
+    return new Err({
+      code: "stopped_binding",
+      message:
+        "This number sent STOP to this workspace's WhatsApp number, so it cannot be bound again. Consent can only be re-established by the teammate through their own fresh consent.",
+    });
+  }
+
   const consentState: WhatsAppConsentStateType =
     consentSource === "admin_attestation" ? "granted" : "pending";
 
@@ -268,6 +286,21 @@ export async function updateWhatsAppPhoneBindingNumber(
     return new Err({
       code: "duplicate_phone",
       message: `Phone number ${stored} is already bound to ${holderEmail} in this workspace.`,
+    });
+  }
+  // The STOP lock: moving a binding ONTO a previously-stopped number would
+  // resurrect it (the edit path's own binding is live; the stopped trail may
+  // be soft-deleted) — the send boundary refuses it, so the edit refuses it.
+  const stoppedForPhone =
+    await WhatsAppPhoneBindingResource.fetchStoppedForPhone(
+      auth.getNonNullableWorkspace().id,
+      stored
+    );
+  if (stoppedForPhone && stoppedForPhone.id !== binding.id) {
+    return new Err({
+      code: "stopped_binding",
+      message:
+        "This number sent STOP to this workspace's WhatsApp number, so it cannot be bound again.",
     });
   }
 
@@ -408,6 +441,14 @@ export async function setWhatsAppToggleForCurrentUser(
       message:
         "You sent STOP to this workspace's WhatsApp number, so no messages can be sent to it.",
     });
+  }
+  // A mute on a STOP-ed binding is a no-op: the binding is already disabled,
+  // and running the revoke transition would overwrite the consent SOURCE —
+  // `stop_inbound`/`transcribed_stop`, the record of WHY consent is revoked
+  // (decision #427: the source is the compliance artifact) — with
+  // `user_toggle`. Return the current state unchanged.
+  if (binding.stoppedAt && !enabled) {
+    return new Ok(serializeBinding(binding, auth.getNonNullableUser().sId));
   }
 
   const nextConsentState: WhatsAppConsentStateType = enabled

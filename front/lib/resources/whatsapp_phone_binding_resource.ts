@@ -12,6 +12,7 @@ import type {
   WhatsAppConsentStateType,
 } from "@app/types/whatsapp";
 import type { Attributes, Transaction } from "sequelize";
+import { Op } from "sequelize";
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export interface WhatsAppPhoneBindingResource
@@ -161,6 +162,27 @@ export class WhatsAppPhoneBindingResource extends BaseResource<WhatsAppPhoneBind
   }
 
   /**
+   * A prior binding for this phone whose STOP is still in force — live AND
+   * soft-deleted rows. The STOP decision is the teammate's: a removed
+   * STOP-ed number must not be re-bound (no delete/re-add resurrection —
+   * the send boundary refuses it, so the admin surface must refuse it
+   * first), and only a fresh consent path (out of scope) re-admits.
+   */
+  static async fetchStoppedForPhone(
+    workspaceModelId: number,
+    phone: string
+  ): Promise<WhatsAppPhoneBindingResource | null> {
+    const row = await this.model.findOne({
+      where: {
+        workspaceId: workspaceModelId,
+        phone,
+        stoppedAt: { [Op.not]: null },
+      },
+    });
+    return row ? new this(this.model, row.get()) : null;
+  }
+
+  /**
    * One live binding by phone within a workspace model id — the
    * webhook/event path's lookup (no Authenticator exists there; the
    * workspace is resolved from the connection's phone_number_id).
@@ -181,9 +203,19 @@ export class WhatsAppPhoneBindingResource extends BaseResource<WhatsAppPhoneBind
 
   // ─── state transitions (the stored consent/verification machines) ────────
 
-  /** Admin number edit (a typo fix keeps the consent + state trail). */
+  /**
+   * Admin number edit (a typo fix keeps the consent + state trail). The
+   * failed-delivery flag described deliveries to the OLD number — it is
+   * cleared with the edit, or the corrected number would wear guidance that
+   * names a number it no longer carries.
+   */
   async updatePhone(phone: string): Promise<void> {
-    await this.update({ phone });
+    await this.update({
+      phone,
+      lastDeliveryErrorCode: null,
+      lastDeliveryErrorMessage: null,
+      lastDeliveryErrorAt: null,
+    });
   }
 
   /**
@@ -238,14 +270,32 @@ export class WhatsAppPhoneBindingResource extends BaseResource<WhatsAppPhoneBind
   /**
    * The Verified Number transition: the first DELIVERED outbound sets
    * verifiedAt (idempotent — a repeat delivered status keeps the first
-   * timestamp).
+   * timestamp). A delivered status is the newest truth about the number, so
+   * it also clears a stale failed-delivery flag — on the first-delivery
+   * transition AND on an already-verified replay (a failure recorded after
+   * verification, refuted by a later delivered status, must not keep the
+   * binding flagged).
    */
   async recordDelivered({ waBsuid }: { waBsuid?: string }): Promise<void> {
     if (this.verifiedAt) {
+      if (
+        this.lastDeliveryErrorCode !== null ||
+        this.lastDeliveryErrorMessage !== null
+      ) {
+        await this.update({
+          lastDeliveryErrorCode: null,
+          lastDeliveryErrorMessage: null,
+          lastDeliveryErrorAt: null,
+          ...(waBsuid !== undefined ? { waBsuid } : {}),
+        });
+      }
       return;
     }
     await this.update({
       verifiedAt: new Date(),
+      lastDeliveryErrorCode: null,
+      lastDeliveryErrorMessage: null,
+      lastDeliveryErrorAt: null,
       ...(waBsuid !== undefined ? { waBsuid } : {}),
     });
   }
@@ -274,15 +324,23 @@ export class WhatsAppPhoneBindingResource extends BaseResource<WhatsAppPhoneBind
     { transaction }: { transaction?: Transaction } = {}
   ): Promise<Result<number, Error>> {
     try {
-      const deletedCount = await WhatsAppPhoneBindingModel.destroy({
-        where: {
-          workspaceId: auth.getNonNullableWorkspace().id,
-          id: this.id,
-          deletedAt: null,
-        },
-        transaction,
-      });
-      return new Ok(deletedCount);
+      // SOFT delete, written by hand: the model is not `paranoid` (the
+      // storage layer's convention), so a Sequelize destroy() would be a
+      // HARD delete and the trail — the removed binding's consent/STOP
+      // record the admin surface and the STOP lock consult — would be gone.
+      // The whatsapp_connection disconnect does the same manual soft delete.
+      const deletedCount = await WhatsAppPhoneBindingModel.update(
+        { deletedAt: new Date() },
+        {
+          where: {
+            workspaceId: auth.getNonNullableWorkspace().id,
+            id: this.id,
+            deletedAt: null,
+          },
+          transaction,
+        }
+      );
+      return new Ok(deletedCount[0]);
     } catch (err) {
       return new Err(normalizeError(err));
     }

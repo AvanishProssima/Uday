@@ -169,6 +169,34 @@ describe("STOP (inbound consent revocation)", () => {
     }
   });
 
+  it("a mute on a STOP-ed binding is a no-op — the stop_inbound provenance survives (gap 3)", async () => {
+    const { adminAuth, member, memberAuth, workspace } =
+      await makeWorkspaceWithUsers();
+    await addWhatsAppPhoneBinding(adminAuth, {
+      userId: member.sId,
+      phoneNumber: "919876543210",
+      consentSource: "admin_attestation",
+    });
+    await applyWhatsAppStop({
+      workspace: { sId: workspace.sId, id: workspace.id },
+      waId: "919876543210",
+      source: "stop_inbound",
+    });
+    const before = (await listForAssertions(adminAuth))[0];
+    expect(before.consentSource).toBe("stop_inbound");
+
+    const toggled = await setWhatsAppToggleForCurrentUser(memberAuth, {
+      enabled: false,
+    });
+
+    expect(toggled.isOk()).toBe(true);
+    const after = (await listForAssertions(adminAuth))[0];
+    expect(after.consentSource).toBe("stop_inbound");
+    expect(after.consentState).toBe("revoked");
+    expect(after.whatsappEnabled).toBe(false);
+    expect(after.stoppedAt).toBe(before.stoppedAt);
+  });
+
   it("ignores an unknown number (no binding -> no effect, never a reply)", async () => {
     const { workspace } = await makeWorkspaceWithUsers();
 

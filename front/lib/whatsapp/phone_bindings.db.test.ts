@@ -1,5 +1,12 @@
 import { Authenticator } from "@app/lib/auth";
-import { addWhatsAppPhoneBinding } from "@app/lib/whatsapp/phone_bindings";
+import { WhatsAppPhoneBindingResource } from "@app/lib/resources/whatsapp_phone_binding_resource";
+import {
+  addWhatsAppPhoneBinding,
+  applyWhatsAppStop,
+  listWhatsAppPhoneBindings,
+  removeWhatsAppPhoneBinding,
+  updateWhatsAppPhoneBindingNumber,
+} from "@app/lib/whatsapp/phone_bindings";
 import { GroupFactory } from "@app/tests/utils/GroupFactory";
 import { MembershipFactory } from "@app/tests/utils/MembershipFactory";
 import { UserFactory } from "@app/tests/utils/UserFactory";
@@ -128,6 +135,162 @@ describe("addWhatsAppPhoneBinding", () => {
       return;
     }
     expect(result.error.code).toBe("not_admin");
+  });
+
+  it("clears a stale delivery flag when the number is edited (the flag described the old number)", async () => {
+    const { adminAuth, member } = await makeWorkspaceWithUsers();
+    const added = await addWhatsAppPhoneBinding(adminAuth, {
+      userId: member.sId,
+      phoneNumber: "919876543210",
+      consentSource: null,
+    });
+    expect(added.isOk()).toBe(true);
+    if (!added.isOk()) {
+      throw new Error("fixture failed");
+    }
+    // Seed a failure flag directly (the processor owns the flag's writes; the
+    // edit behavior under test is the resource's).
+    const binding = await WhatsAppPhoneBindingResource.fetchByPhone(
+      adminAuth,
+      "919876543210"
+    );
+    if (!binding) {
+      throw new Error("binding missing");
+    }
+    await binding.recordDeliveryFailure({
+      code: 131026,
+      message:
+        "Delivery failed (131026): this number does not appear to be on WhatsApp.",
+    });
+    expect(
+      (await listWhatsAppPhoneBindings(adminAuth))[0].lastDeliveryError
+    ).not.toBeNull();
+
+    const edited = await updateWhatsAppPhoneBindingNumber(adminAuth, {
+      bindingId: added.value.sId,
+      phoneNumber: "918123456789",
+    });
+
+    expect(edited.isOk()).toBe(true);
+    const after = (await listWhatsAppPhoneBindings(adminAuth))[0];
+    expect(after.phone).toBe("918123456789");
+    expect(after.lastDeliveryError).toBeNull();
+  });
+});
+
+// ─── the STOP lock (a stopped number stays locked — gap 1) ───────────────────
+
+describe("the STOP lock across remove/re-add", () => {
+  it("refuses re-adding a number whose prior binding sent STOP, even after removal", async () => {
+    const { adminAuth, member, workspace } = await makeWorkspaceWithUsers();
+    const added = await addWhatsAppPhoneBinding(adminAuth, {
+      userId: member.sId,
+      phoneNumber: "919876543210",
+      consentSource: "admin_attestation",
+    });
+    expect(added.isOk()).toBe(true);
+    if (!added.isOk()) {
+      throw new Error("fixture failed");
+    }
+    const stopped = await applyWhatsAppStop({
+      workspace: { sId: workspace.sId, id: workspace.id },
+      waId: "919876543210",
+      source: "stop_inbound",
+    });
+    expect(stopped).toBe(true);
+    const removed = await removeWhatsAppPhoneBinding(adminAuth, {
+      bindingId: added.value.sId,
+    });
+    expect(removed.isOk()).toBe(true);
+
+    // The number is off the live list now — re-adding it must still refuse:
+    // the STOP decision is the teammate's, not the workspace's.
+    const reAdded = await addWhatsAppPhoneBinding(adminAuth, {
+      userId: member.sId,
+      phoneNumber: "919876543210",
+      consentSource: "admin_attestation",
+    });
+    expect(reAdded.isErr()).toBe(true);
+    if (reAdded.isOk()) {
+      return;
+    }
+    expect(reAdded.error.code).toBe("stopped_binding");
+    expect(reAdded.error.message).toMatch(/STOP/i);
+  });
+
+  it("refuses re-adding a stopped number for a DIFFERENT teammate", async () => {
+    const { adminAuth, member, otherMember, workspace } =
+      await makeWorkspaceWithUsers();
+    const added = await addWhatsAppPhoneBinding(adminAuth, {
+      userId: member.sId,
+      phoneNumber: "919876543210",
+      consentSource: "admin_attestation",
+    });
+    expect(added.isOk()).toBe(true);
+    if (!added.isOk()) {
+      throw new Error("fixture failed");
+    }
+    await applyWhatsAppStop({
+      workspace: { sId: workspace.sId, id: workspace.id },
+      waId: "919876543210",
+      source: "stop_inbound",
+    });
+    await removeWhatsAppPhoneBinding(adminAuth, {
+      bindingId: added.value.sId,
+    });
+
+    const reAdded = await addWhatsAppPhoneBinding(adminAuth, {
+      userId: otherMember.sId,
+      phoneNumber: "919876543210",
+      consentSource: "admin_attestation",
+    });
+    expect(reAdded.isErr()).toBe(true);
+    if (reAdded.isOk()) {
+      return;
+    }
+    expect(reAdded.error.code).toBe("stopped_binding");
+  });
+
+  it("refuses editing a binding's number onto a previously-stopped number", async () => {
+    const { adminAuth, member, otherMember, workspace } =
+      await makeWorkspaceWithUsers();
+    const stoppedHolder = await addWhatsAppPhoneBinding(adminAuth, {
+      userId: member.sId,
+      phoneNumber: "919876543210",
+      consentSource: "admin_attestation",
+    });
+    expect(stoppedHolder.isOk()).toBe(true);
+    if (!stoppedHolder.isOk()) {
+      throw new Error("fixture failed");
+    }
+    await applyWhatsAppStop({
+      workspace: { sId: workspace.sId, id: workspace.id },
+      waId: "919876543210",
+      source: "stop_inbound",
+    });
+    await removeWhatsAppPhoneBinding(adminAuth, {
+      bindingId: stoppedHolder.value.sId,
+    });
+
+    const survivor = await addWhatsAppPhoneBinding(adminAuth, {
+      userId: otherMember.sId,
+      phoneNumber: "918123456789",
+      consentSource: "admin_attestation",
+    });
+    expect(survivor.isOk()).toBe(true);
+    if (!survivor.isOk()) {
+      throw new Error("fixture failed");
+    }
+
+    const edited = await updateWhatsAppPhoneBindingNumber(adminAuth, {
+      bindingId: survivor.value.sId,
+      phoneNumber: "919876543210", // the previously-stopped number
+    });
+    expect(edited.isErr()).toBe(true);
+    if (edited.isOk()) {
+      return;
+    }
+    expect(edited.error.code).toBe("stopped_binding");
   });
 });
 
