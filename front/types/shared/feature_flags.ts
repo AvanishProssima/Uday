@@ -131,6 +131,11 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
       "Web session MCP tools (authenticated browser fetch + login relay)",
     stage: "on_demand",
   },
+  whatsapp_integration: {
+    description:
+      "WhatsApp integration (spec #456): the workspace's WhatsApp Connection can send messages through the send boundary (STOP-list + monthly-cap gated). Default OFF until the pilot and the Meta runway clear.",
+    stage: "uday_only",
+  },
   index_private_slack_channel: {
     description: "Allow indexing of private Slack channels",
     stage: "on_demand",
