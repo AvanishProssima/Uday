@@ -62,6 +62,8 @@ import metronome from "./metronome";
 import modelTiers from "./model_tiers";
 import models from "./models";
 import oauthSetup from "./oauth/[provider]/setup";
+import whatsappComplete from "./oauth/whatsapp/complete";
+import whatsappEmbeddedSignupConfig from "./oauth/whatsapp/embedded_signup_config";
 import permissions from "./permissions";
 import pods from "./pods";
 import projectTasks from "./project_tasks";
@@ -90,6 +92,7 @@ import verifiedDomains from "./verified-domains";
 import verify from "./verify";
 import webhookSources from "./webhook_sources";
 import welcome from "./welcome";
+import whatsappConnection from "./whatsapp/connection";
 import workspaceAnalytics from "./workspace-analytics";
 
 const WorkspaceNameUpdateBodySchema = z.object({
@@ -993,6 +996,15 @@ app.route("/members", members);
 app.route("/metronome", metronome);
 app.route("/models", models);
 app.route("/oauth/:provider/setup", oauthSetup);
+// The WhatsApp Connection (ticket #459) — literal mounts beside the
+// :provider wildcard so the ES launcher's complete/config endpoints and the
+// admin connection surface resolve unambiguously.
+app.route("/oauth/whatsapp/complete", whatsappComplete);
+app.route(
+  "/oauth/whatsapp/embedded_signup_config",
+  whatsappEmbeddedSignupConfig
+);
+app.route("/whatsapp/connection", whatsappConnection);
 app.route("/pods", pods);
 app.route("/usage-status", usageStatus);
 app.route("/permissions", permissions);

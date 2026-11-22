@@ -52,6 +52,15 @@ const OAuthFinalizePage = withSuspense(
   () => import("@uday-tt/front/components/pages/oauth/OAuthFinalizePage"),
   "OAuthFinalizePage"
 );
+// The WhatsApp Embedded Signup launcher (ticket #459) — the `whatsapp`
+// provider's setupUri target.
+const WhatsAppEmbeddedSignupPage = withSuspense(
+  () =>
+    import(
+      "@uday-tt/front/components/pages/oauth/WhatsAppEmbeddedSignupPage"
+    ).then((m) => ({ default: m.WhatsAppEmbeddedSignupPage })),
+  "WhatsAppEmbeddedSignupPage"
+);
 const SharedFramePage = withSuspense(
   () => import("@uday-tt/front/components/pages/share/SharedFramePage"),
   "SharedFramePage"
@@ -126,6 +135,10 @@ export const routes: RouteObject[] = [
       {
         path: "/w/:wId/oauth/:provider/setup",
         element: <OAuthSetupRedirectPage />,
+      },
+      {
+        path: "/w/:wId/oauth/whatsapp/embedded-signup",
+        element: <WhatsAppEmbeddedSignupPage />,
       },
       { path: "/oauth/:provider/finalize", element: <OAuthFinalizePage /> },
       { path: "/share/frame/:token", element: <SharedFramePage /> },

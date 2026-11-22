@@ -171,6 +171,7 @@ pub mod oauth {
         pub mod ukg_ready;
         pub mod utils;
         pub mod vanta;
+        pub mod whatsapp;
         pub mod zendesk;
     }
 

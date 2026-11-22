@@ -404,6 +404,28 @@ const config = {
   getOAuthSlackToolsClientId: (): string => {
     return EnvironmentConfig.getEnvVariable("OAUTH_SLACK_TOOLS_CLIENT_ID");
   },
+  // WhatsApp Embedded Signup (ticket #459; Meta runway #431): the Tech
+  // Provider app identity the connect flow runs under. All three are
+  // OPTIONAL until the runway delivers the app + config — unset means the
+  // in-product connect surface reports WhatsApp as not configured (the
+  // flow lights up with env alone, no code change).
+  getWhatsAppMetaAppId: (): string | null => {
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("WHATSAPP_META_APP_ID") ?? null
+    );
+  },
+  getWhatsAppMetaAppSecret: (): string | null => {
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("WHATSAPP_META_APP_SECRET") ??
+      null
+    );
+  },
+  getWhatsAppMetaConfigId: (): string | null => {
+    return (
+      EnvironmentConfig.getOptionalEnvVariable("WHATSAPP_META_CONFIG_ID") ??
+      null
+    );
+  },
   getOAuthIntercomClientId: (): string => {
     return EnvironmentConfig.getEnvVariable("OAUTH_INTERCOM_CLIENT_ID");
   },

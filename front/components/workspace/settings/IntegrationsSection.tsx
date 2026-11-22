@@ -1,4 +1,5 @@
 import { MessagingAppToggles } from "@app/components/workspace/settings/MessagingAppToggles";
+import { WhatsAppConnectionCard } from "@app/components/workspace/settings/WhatsAppConnectionCard";
 import type { WorkspaceType } from "@app/types/user";
 import { ContextItem, Page } from "@uday-tt/sparkle";
 
@@ -13,6 +14,9 @@ export function IntegrationsSection({ owner }: IntegrationsSectionProps) {
       <ContextItem.List>
         <div className="h-full border-b border-border" />
         <MessagingAppToggles owner={owner} />
+        {/* The WhatsApp Connection (ticket #459) — flag-gated inside the
+            card, so it renders only when the workspace opted in. */}
+        <WhatsAppConnectionCard owner={owner} />
       </ContextItem.List>
     </Page.Vertical>
   );
