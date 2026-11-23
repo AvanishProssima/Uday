@@ -1,5 +1,6 @@
 import { Authenticator } from "@app/lib/auth";
 import { WhatsAppConnectionResource } from "@app/lib/resources/whatsapp_connection_resource";
+import { WhatsAppSendLedgerResource } from "@app/lib/resources/whatsapp_send_ledger_resource";
 import { applyWhatsAppNormalizedEvent } from "@app/lib/whatsapp/event_processor";
 import {
   addWhatsAppPhoneBinding,
@@ -378,5 +379,104 @@ describe("events that cannot bind to state are ignored honestly", () => {
     });
 
     expect(outcome.outcome).toBe("unhandled");
+  });
+});
+
+// ─── WA-5: send-ledger correlation (ticket #461, probe amendment 6) ──────────
+
+describe("send-ledger correlation (status receipts -> ledger rows)", () => {
+  it("consumes a delivered receipt's status + pricing onto the ledger row", async () => {
+    const { adminAuth, memberSId } = await makeConnectedWorkspace();
+    await addWhatsAppPhoneBinding(adminAuth, {
+      userId: memberSId,
+      phoneNumber: "919876543210",
+      consentSource: "admin_attestation",
+    });
+    await WhatsAppSendLedgerResource.makeNew(adminAuth, {
+      wamid: "wamid_ledger_1",
+      kind: "task_assignment",
+      templateName: "task_assigned",
+      language: "en",
+      recipientPhone: "919876543210",
+    });
+
+    const outcome = await applyWhatsAppNormalizedEvent({
+      event: statusEvent({
+        eventId: "evt-ledger-1",
+        wamid: "wamid_ledger_1",
+        status: "delivered",
+        pricing: { billable: true, pricingModel: "CBP", category: "utility" },
+      }),
+    });
+    // The binding half still applies (the Verified Number transition).
+    expect(outcome.outcome).toBe("applied");
+
+    const row = await WhatsAppSendLedgerResource.fetchByWamid("wamid_ledger_1");
+    expect(row?.status).toBe("delivered");
+    expect(row?.pricingBillable).toBe(true);
+    expect(row?.pricingModel).toBe("CBP");
+    expect(row?.pricingCategory).toBe("utility");
+  });
+
+  it("records the failure code from a failed receipt", async () => {
+    const { adminAuth, memberSId } = await makeConnectedWorkspace();
+    await addWhatsAppPhoneBinding(adminAuth, {
+      userId: memberSId,
+      phoneNumber: "919876543210",
+      consentSource: "admin_attestation",
+    });
+    await WhatsAppSendLedgerResource.makeNew(adminAuth, {
+      wamid: "wamid_ledger_2",
+      kind: "due_digest",
+      recipientPhone: "919876543210",
+    });
+
+    await applyWhatsAppNormalizedEvent({
+      event: statusEvent({
+        eventId: "evt-ledger-2",
+        wamid: "wamid_ledger_2",
+        status: "failed",
+        errorCode: 131_047,
+        errorTitle: "Re-engagement message",
+      }),
+    });
+
+    const row = await WhatsAppSendLedgerResource.fetchByWamid("wamid_ledger_2");
+    expect(row?.status).toBe("failed");
+    expect(row?.statusErrorCode).toBe(131_047);
+  });
+
+  it("consumes sent/read receipts (no binding change, ledger still updated)", async () => {
+    const { adminAuth } = await makeConnectedWorkspace();
+    await WhatsAppSendLedgerResource.makeNew(adminAuth, {
+      wamid: "wamid_ledger_3",
+      kind: "due_sweep_24h",
+      recipientPhone: "919876543210",
+    });
+
+    const outcome = await applyWhatsAppNormalizedEvent({
+      event: statusEvent({
+        eventId: "evt-ledger-3",
+        wamid: "wamid_ledger_3",
+        status: "sent",
+      }),
+    });
+    expect(outcome.outcome).toBe("unhandled");
+
+    const row = await WhatsAppSendLedgerResource.fetchByWamid("wamid_ledger_3");
+    expect(row?.status).toBe("sent");
+  });
+
+  it("tolerates receipts for unknown wamids (no ledger row, no crash)", async () => {
+    const outcome = await applyWhatsAppNormalizedEvent({
+      event: statusEvent({
+        eventId: "evt-ledger-4",
+        wamid: "wamid_unknown",
+        status: "delivered",
+      }),
+    });
+    // The correlation is a no-op on an unknown wamid; the event then flows
+    // through the normal (here: unresolvable) application path.
+    expect(outcome.outcome).toBe("no_connection");
   });
 });

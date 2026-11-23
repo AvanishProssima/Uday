@@ -1,35 +1,46 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isWhatsAppCatalogTemplateName,
   STANDARD_TEMPLATE_CATALOG,
+  sanitizeWhatsAppTemplateParam,
   WHATSAPP_CATALOG_LANGUAGES,
   WHATSAPP_CATALOG_TEMPLATE_NAMES,
+  WHATSAPP_TASK_TITLE_PARAM_MAX_LENGTH,
+  whatsappTaskTitleParam,
 } from "./templates";
 
 // Expected values are INDEPENDENT literals from the spec (#456, decision
-// #428: the 4-pair standard catalog `task_assigned`, `task_due_soon`,
+// #428: the standard catalog — `task_assigned`, `task_due_soon`,
 // `task_reminder`, `document_request`, each in `en` + `hi`, utility
-// category) — never derived from the catalog module itself, so a corrupt
-// definition cannot pass its own shadow.
+// category) plus WA-5's `task_digest` (ticket #461: the daily due-soon
+// digest — a NEW name, not an edit of a locked one, per the F8
+// deletion-propagation lock) — never derived from the catalog module
+// itself, so a corrupt definition cannot pass its own shadow.
 const EXPECTED_NAMES = [
   "task_assigned",
   "task_due_soon",
   "task_reminder",
   "document_request",
+  "task_digest",
 ] as const;
 
 const EXPECTED_LANGUAGES = ["en", "hi"] as const;
 
 // Variable counts from the copy deck (independent of any {{n}} extraction).
+// task_digest aggregates the due-soon list into ONE body parameter (the
+// template stays fixed-shape; variable arity would need a new template per
+// count).
 const EXPECTED_VARIABLE_COUNTS: Record<string, number> = {
   task_assigned: 2,
   task_due_soon: 2,
   task_reminder: 2,
   document_request: 3,
+  task_digest: 1,
 };
 
 describe("STANDARD_TEMPLATE_CATALOG", () => {
-  it("declares exactly the four catalog names", () => {
+  it("declares exactly the standard catalog names", () => {
     expect([...WHATSAPP_CATALOG_TEMPLATE_NAMES]).toEqual([...EXPECTED_NAMES]);
   });
 
@@ -37,12 +48,12 @@ describe("STANDARD_TEMPLATE_CATALOG", () => {
     expect([...WHATSAPP_CATALOG_LANGUAGES]).toEqual([...EXPECTED_LANGUAGES]);
   });
 
-  it("covers every name x language pair exactly once (8 entries)", () => {
-    expect(STANDARD_TEMPLATE_CATALOG).toHaveLength(8);
+  it("covers every name x language pair exactly once (10 entries)", () => {
+    expect(STANDARD_TEMPLATE_CATALOG).toHaveLength(10);
     const seen = new Set(
       STANDARD_TEMPLATE_CATALOG.map((d) => `${d.name}:${d.language}`)
     );
-    expect(seen.size).toBe(8);
+    expect(seen.size).toBe(10);
     for (const name of EXPECTED_NAMES) {
       for (const language of EXPECTED_LANGUAGES) {
         expect(seen.has(`${name}:${language}`)).toBe(true);
@@ -114,5 +125,59 @@ describe("STANDARD_TEMPLATE_CATALOG", () => {
     for (const definition of STANDARD_TEMPLATE_CATALOG) {
       expect(promotionalPhrases.test(definition.bodyText)).toBe(false);
     }
+  });
+});
+
+// Meta rejects a template send whose parameter value carries a newline, a
+// tab or more than four consecutive spaces (error 132000), and the rendered
+// body is capped at 1,024 characters. Task text is unbounded user content.
+describe("sanitizeWhatsAppTemplateParam", () => {
+  it("collapses newlines, tabs and whitespace runs to single spaces", () => {
+    expect(
+      sanitizeWhatsAppTemplateParam(
+        "Prepare the EMD\n  documents\tfor   tender"
+      )
+    ).toBe("Prepare the EMD documents for tender");
+  });
+
+  it("trims the ends and leaves ordinary text untouched", () => {
+    expect(sanitizeWhatsAppTemplateParam("  the GST certificate ")).toBe(
+      "the GST certificate"
+    );
+  });
+});
+
+describe("whatsappTaskTitleParam (task text as a template parameter)", () => {
+  it("flattens a multi-line title", () => {
+    expect(whatsappTaskTitleParam("Prepare\nthe tender response")).toBe(
+      "Prepare the tender response"
+    );
+  });
+
+  it("bounds a long title with an ellipsis", () => {
+    const title = whatsappTaskTitleParam("T".repeat(500));
+    expect(title.length).toBe(WHATSAPP_TASK_TITLE_PARAM_MAX_LENGTH);
+    expect(title.endsWith("…")).toBe(true);
+  });
+
+  it("keeps a short title whole", () => {
+    expect(whatsappTaskTitleParam("File the paperwork")).toBe(
+      "File the paperwork"
+    );
+  });
+
+  it("names an untitled task instead of sending an empty parameter", () => {
+    expect(whatsappTaskTitleParam("   \n  ")).toBe("Untitled task");
+  });
+});
+
+describe("isWhatsAppCatalogTemplateName", () => {
+  it("accepts exactly the catalog names", () => {
+    for (const name of EXPECTED_NAMES) {
+      expect(isWhatsAppCatalogTemplateName(name)).toBe(true);
+    }
+    expect(isWhatsAppCatalogTemplateName("task_reminder_v2")).toBe(false);
+    expect(isWhatsAppCatalogTemplateName(null)).toBe(false);
+    expect(isWhatsAppCatalogTemplateName(42)).toBe(false);
   });
 });

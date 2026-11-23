@@ -426,6 +426,19 @@ const config = {
       null
     );
   },
+  // The per-workspace monthly send cap override (ticket #461, decision #430
+  // — the runaway-sweep safety valve). OPTIONAL: unset falls back to the
+  // module default (front/lib/whatsapp/send_ledger.ts).
+  getWhatsAppMonthlySendCap: (): number | null => {
+    const raw = EnvironmentConfig.getOptionalEnvVariable(
+      "WHATSAPP_MONTHLY_SEND_CAP"
+    );
+    if (!raw) {
+      return null;
+    }
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  },
   getOAuthIntercomClientId: (): string => {
     return EnvironmentConfig.getEnvVariable("OAUTH_INTERCOM_CLIENT_ID");
   },

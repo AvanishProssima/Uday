@@ -3,6 +3,8 @@ import { DataSourceResource } from "@app/lib/resources/data_source_resource";
 import { DataSourceViewResource } from "@app/lib/resources/data_source_view_resource";
 import { SpaceResource } from "@app/lib/resources/space_resource";
 import { WhatsAppConnectionModel } from "@app/lib/resources/storage/models/whatsapp_connection";
+import { WhatsAppNotificationResource } from "@app/lib/resources/whatsapp_notification_resource";
+import { WhatsAppSendLedgerResource } from "@app/lib/resources/whatsapp_send_ledger_resource";
 import {
   deleteSpacesActivity,
   deleteWorkspaceActivity,
@@ -101,5 +103,47 @@ describe("deleteWorkspaceActivity", () => {
     await expect(
       WhatsAppConnectionModel.count({ where: { id: live.id } })
     ).resolves.toBe(0);
+  });
+
+  // Both tables reference workspaces with ON DELETE RESTRICT (ticket #461):
+  // without the destroys in deleteWorkspaceActivity the workspace hard
+  // delete fails on the foreign key.
+  it("destroys the workspace's WhatsApp send-ledger and notification-queue rows before hard-deleting the workspace (RESTRICT FK)", async () => {
+    const workspace = await WorkspaceFactory.byok();
+    const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
+    const workspaceModelId = auth.getNonNullableWorkspace().id;
+
+    const recorded =
+      await WhatsAppSendLedgerResource.recordAcceptedSendForWorkspaceModelId({
+        workspaceModelId,
+        wamid: "wamid_delete_test",
+        kind: "task_assignment",
+        templateName: "task_assigned",
+        language: "en",
+        bindingIdModelId: null,
+        recipientPhone: "919876543210",
+        dedupeKey: "task-assigned-delete-test",
+      });
+    expect(recorded.isOk()).toBe(true);
+    const enqueued =
+      await WhatsAppNotificationResource.enqueueForWorkspaceModelId(
+        workspaceModelId,
+        {
+          kind: "reminder",
+          dedupeKey: "reminder-delete-test",
+          releaseAt: new Date(Date.now() + 60_000),
+          payload: {},
+        }
+      );
+    expect(enqueued.isOk() && enqueued.value.created).toBe(true);
+
+    await deleteWorkspaceActivity({ workspaceId: workspace.sId });
+
+    await expect(
+      WhatsAppSendLedgerResource.listForWorkspaceModelId(workspaceModelId)
+    ).resolves.toEqual([]);
+    await expect(
+      WhatsAppNotificationResource.listForWorkspaceModelId(workspaceModelId)
+    ).resolves.toEqual([]);
   });
 });

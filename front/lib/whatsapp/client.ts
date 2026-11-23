@@ -78,14 +78,32 @@ export interface WhatsAppConnectionCredentials {
 }
 
 /**
- * The monthly send-cap gate. Backed by the per-workspace send-ledger counter
- * in #460; the interface keeps the client DB-free.
+ * What the boundary knows about a send it just got ACCEPTED — the ledger
+ * row's raw material (ticket #461 tightened WA-1's recordAcceptedSend from
+ * a bare counter tick to this: the send ledger's rows need the wamid, the
+ * recipient and the template identity for delivery-receipt correlation).
+ */
+export interface WhatsAppAcceptedSendInfo {
+  wamid: string;
+  /** Recipient as Meta received it ("+"-prefixed to-field). */
+  toField: string;
+  /** Recipient in the bare stored form (E.164, no "+"). */
+  phoneStored: string;
+  /** Catalog template sent; null for free-form text sends. */
+  templateName: string | null;
+  /** Template language; null for free-form text sends. */
+  language: string | null;
+}
+
+/**
+ * The monthly send-cap gate. Backed by the per-workspace send-ledger
+ * (ticket #461's ledger resource); the interface keeps the client DB-free.
  */
 export interface WhatsAppMonthlyCapGate {
   limit: number;
   currentCount(): Promise<number>;
-  /** Called by the boundary once per ACCEPTED send. */
-  recordAcceptedSend(): Promise<void>;
+  /** Called by the boundary once per ACCEPTED send, with the send's identity. */
+  recordAcceptedSend(info: WhatsAppAcceptedSendInfo): Promise<void>;
 }
 
 /**
@@ -379,15 +397,18 @@ export class WhatsAppGraphClient {
     if (gate.isErr()) {
       return new Err(gate.error);
     }
-    return this.sendMessagesRequest({
-      messaging_product: "whatsapp",
-      to: gate.value.toField,
-      type: "text",
-      text: {
-        body: input.body,
-        preview_url: input.previewUrl ?? false,
+    return this.sendMessagesRequest(
+      {
+        messaging_product: "whatsapp",
+        to: gate.value.toField,
+        type: "text",
+        text: {
+          body: input.body,
+          preview_url: input.previewUrl ?? false,
+        },
       },
-    });
+      { toField: gate.value.toField, phoneStored: gate.value.stored }
+    );
   }
 
   /**
@@ -427,24 +448,32 @@ export class WhatsAppGraphClient {
     if (gate.isErr()) {
       return new Err(gate.error);
     }
-    return this.sendMessagesRequest({
-      messaging_product: "whatsapp",
-      to: gate.value.toField,
-      type: "template",
-      template: {
-        name: input.templateName,
-        language: { code: input.language },
-        components: [
-          {
-            type: "body",
-            parameters: input.bodyParams.map((text) => ({
-              type: "text",
-              text,
-            })),
-          },
-        ],
+    return this.sendMessagesRequest(
+      {
+        messaging_product: "whatsapp",
+        to: gate.value.toField,
+        type: "template",
+        template: {
+          name: input.templateName,
+          language: { code: input.language },
+          components: [
+            {
+              type: "body",
+              parameters: input.bodyParams.map((text) => ({
+                type: "text",
+                text,
+              })),
+            },
+          ],
+        },
       },
-    });
+      {
+        toField: gate.value.toField,
+        phoneStored: gate.value.stored,
+        templateName: input.templateName,
+        language: input.language,
+      }
+    );
   }
 
   /**
@@ -636,7 +665,13 @@ export class WhatsAppGraphClient {
   }
 
   private async sendMessagesRequest(
-    payload: unknown
+    payload: unknown,
+    sendIdentity: {
+      toField: string;
+      phoneStored: string;
+      templateName?: string;
+      language?: string;
+    }
   ): Promise<WhatsAppMessageSendResult> {
     const result = await this.graphRequest(
       `/${this.credentials.phoneNumberId}/messages`,
@@ -658,7 +693,13 @@ export class WhatsAppGraphClient {
         ),
       });
     }
-    await this.gates.monthlyCap.recordAcceptedSend();
+    await this.gates.monthlyCap.recordAcceptedSend({
+      wamid,
+      toField: sendIdentity.toField,
+      phoneStored: sendIdentity.phoneStored,
+      templateName: sendIdentity.templateName ?? null,
+      language: sendIdentity.language ?? null,
+    });
     return new Ok({ wamid });
   }
 

@@ -182,6 +182,48 @@ export class WhatsAppPhoneBindingResource extends BaseResource<WhatsAppPhoneBind
     return row ? new this(this.model, row.get()) : null;
   }
 
+  /** One live binding by user + workspace MODEL ids (no Authenticator needed). */
+  static async fetchByUserAndWorkspaceModelIds(
+    workspaceModelId: number,
+    userIdModelId: number
+  ): Promise<WhatsAppPhoneBindingResource | null> {
+    const row = await this.model.findOne({
+      where: {
+        workspaceId: workspaceModelId,
+        userId: userIdModelId,
+        deletedAt: null,
+      },
+    });
+    return row ? new this(this.model, row.get()) : null;
+  }
+
+  /**
+   * The live bindings of the given users within a workspace, keyed by user
+   * model id — the batched form of `fetchByUserAndWorkspaceModelIds` for
+   * scans over many recipients (one binding per user per workspace).
+   */
+  static async listLiveByWorkspaceAndUserModelIds({
+    workspaceModelId,
+    userModelIds,
+  }: {
+    workspaceModelId: number;
+    userModelIds: number[];
+  }): Promise<Map<number, WhatsAppPhoneBindingResource>> {
+    if (userModelIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.model.findAll({
+      where: {
+        workspaceId: workspaceModelId,
+        userId: { [Op.in]: userModelIds },
+        deletedAt: null,
+      },
+    });
+    return new Map(
+      rows.map((row) => [row.userId, new this(this.model, row.get())] as const)
+    );
+  }
+
   /**
    * One live binding by phone within a workspace model id — the
    * webhook/event path's lookup (no Authenticator exists there; the

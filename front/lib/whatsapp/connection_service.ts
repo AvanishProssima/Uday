@@ -21,6 +21,7 @@ import {
   WhatsAppEmbeddedSignupFlow,
   type WhatsAppSignupStepError,
 } from "./embedded_signup";
+import { getWhatsAppMonthlyCapState } from "./send_ledger";
 
 /**
  * Composition layer for the WhatsApp Connection lifecycle (ticket #459):
@@ -341,5 +342,15 @@ export async function getWhatsAppConnectionState(
   auth: Authenticator
 ): Promise<WhatsAppConnectionType | null> {
   const row = await WhatsAppConnectionResource.fetchForWorkspace(auth);
-  return row ? row.serialize() : null;
+  if (!row) {
+    return null;
+  }
+  const serialized = row.serialize();
+  // The monthly send cap state (ticket #461, scope (e)): the count rides
+  // the state read so the admin card shows "used of limit" next to the
+  // Meta billing pointer.
+  serialized.monthlyCap = await getWhatsAppMonthlyCapState(
+    auth.getNonNullableWorkspace().id
+  );
+  return serialized;
 }

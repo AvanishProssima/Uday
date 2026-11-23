@@ -120,6 +120,12 @@ export const RESOURCES_PREFIX = {
 
   // The Phone Binding (ticket #460).
   whatsapp_phone_binding: "whpb",
+
+  // The send ledger (ticket #461).
+  whatsapp_send_ledger: "whsl",
+
+  // The notification queue (ticket #461).
+  whatsapp_notification: "whnt",
 } as const;
 
 export const CROSS_WORKSPACE_RESOURCES_WORKSPACE_ID: ModelId = 0;

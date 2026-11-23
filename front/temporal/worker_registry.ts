@@ -26,6 +26,7 @@ import { runAgentTriggerWebhookWorker } from "@app/temporal/triggers_garbage_col
 import { runUpsertQueueWorker } from "@app/temporal/upsert_queue/worker";
 import { runUpsertTableQueueWorker } from "@app/temporal/upsert_tables/worker";
 import { runUpdateWorkspaceUsageWorker } from "@app/temporal/usage_queue/worker";
+import { runWhatsAppWorker } from "@app/temporal/whatsapp/worker";
 import { runWorkOSEventsWorker } from "@app/temporal/workos_events_queue/worker";
 
 export type WorkerName =
@@ -57,6 +58,7 @@ export type WorkerName =
   | "update_workspace_usage"
   | "upsert_queue"
   | "upsert_table_queue"
+  | "whatsapp"
   | "workos_events_queue";
 
 export const workerFunctions: Record<WorkerName, () => Promise<void>> = {
@@ -88,6 +90,7 @@ export const workerFunctions: Record<WorkerName, () => Promise<void>> = {
   upsert_queue: runUpsertQueueWorker,
   upsert_table_queue: runUpsertTableQueueWorker,
   es_indexation_queue: runESIndexationQueueWorker,
+  whatsapp: runWhatsAppWorker,
   workos_events_queue: runWorkOSEventsWorker,
 };
 
