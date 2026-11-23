@@ -59,28 +59,20 @@ export async function deliverWhatsAppNotificationRowActivity({
 }: {
   notificationModelId: number;
 }): Promise<void> {
-  const row =
-    await WhatsAppNotificationResource.fetchByNotificationModelId(
-      notificationModelId
-    );
-  if (!row) {
+  // The workflow CLAIMS the row (queued -> sending) — the same atomic claim
+  // the sweep's release backstop uses, so whichever deliverer gets there
+  // first wins and the other stands down. (A second message layer — the
+  // ledger dedupe key — guards the pathological in-flight race.)
+  const claimed =
+    await WhatsAppNotificationResource.claimByModelId(notificationModelId);
+  if (!claimed) {
     logger.info(
       { notificationModelId },
-      "WhatsApp notification row gone before delivery"
+      "WhatsApp notification row not claimable (gone or already handled)"
     );
     return;
   }
-  // The row may have been claimed (and even delivered) by the sweep's
-  // release backstop between scheduling and this workflow's wake-up: only
-  // rows in `sending` state are ours to deliver.
-  if (row.status !== "sending") {
-    logger.info(
-      { notificationModelId, status: row.status },
-      "WhatsApp notification row not claimable (already handled)"
-    );
-    return;
-  }
-  const outcome = await deliverWhatsAppNotificationRow(row);
+  const outcome = await deliverWhatsAppNotificationRow(claimed);
   logger.info(
     { notificationModelId, outcome },
     "WhatsApp scheduled reminder delivered"

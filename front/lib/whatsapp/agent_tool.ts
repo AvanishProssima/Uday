@@ -144,7 +144,10 @@ export async function scheduleWhatsAppReminder({
   }
 
   // The exact-timing delivery workflow (the sweep's release loop is the
-  // backstop if this execution is ever lost).
+  // backstop if this execution is ever lost). Dynamic import per GEN10:
+  // this module is loaded by the resource layer's import graph; a static
+  // import would pull the temporal client (and its connection machinery)
+  // into every process that merely reads tasks.
   const { launchWhatsAppScheduledReminderWorkflow } = await import(
     "@app/temporal/whatsapp/client"
   );

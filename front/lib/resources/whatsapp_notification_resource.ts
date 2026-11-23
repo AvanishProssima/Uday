@@ -208,6 +208,36 @@ export class WhatsAppNotificationResource extends BaseResource<WhatsAppNotificat
       .sort((a, b) => a.releaseAt.getTime() - b.releaseAt.getTime());
   }
 
+  /**
+   * Atomically claim ONE row by model id — the per-reminder workflow's
+   * delivery entry. Same `queued -> sending` flip as claimDue: when the
+   * sweep's release backstop got there first (or the row is gone), the
+   * claim returns null and the workflow stands down.
+   */
+  static async claimByModelId(
+    id: number
+  ): Promise<WhatsAppNotificationResource | null> {
+    // See claimDue for the bypass-flag typing note (the isolation check
+    // reads the property at runtime; the read statics carry the flag type).
+    const claimOptions = {
+      where: { id, status: "queued" },
+      returning: true,
+      // WORKSPACE_ISOLATION_BYPASS: verified — the temporal workflow holds
+      // the row id minted by this deployment's own scheduler; the delivery
+      // path re-scopes every query by the row's workspaceId.
+      // biome-ignore lint/plugin/noUnverifiedWorkspaceBypass: WORKSPACE_ISOLATION_BYPASS verified
+      dangerouslyBypassWorkspaceIsolationSecurity: true,
+    } as UpdateOptions<Attributes<WhatsAppNotificationModel>> & {
+      dangerouslyBypassWorkspaceIsolationSecurity?: boolean;
+    };
+    const claimed = (await this.model.update(
+      { status: "sending" },
+      claimOptions
+    )) as unknown as [number, WhatsAppNotificationModel[]];
+    const row = claimed[1][0];
+    return row ? new this(this.model, row.get()) : null;
+  }
+
   /** Fetch one row by model id (the per-reminder workflow's delivery target). */
   static async fetchByNotificationModelId(
     id: number

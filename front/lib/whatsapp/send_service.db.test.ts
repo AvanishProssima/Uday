@@ -345,4 +345,20 @@ describe("formatWhatsAppDigestParam (the digest body parameter)", () => {
     expect(lines[8]).toContain("+2 more due soon");
     expect(lines[0]).toBe("1) Task 1 — due Nov 1");
   });
+
+  it("bounds the parameter (and long titles) under the 1,024-char template body cap", () => {
+    const longTitle = "T".repeat(500);
+    const entries = [
+      { title: longTitle, dueLabel: "Nov 21" },
+      ...Array.from({ length: 9 }, (_, i) => ({
+        title: `Task ${i + 2}`,
+        dueLabel: "Nov 22",
+      })),
+    ];
+    const param = formatWhatsAppDigestParam(entries);
+    // The digest body adds ~190 static chars; 700 + 190 < 1024.
+    expect(param.length).toBeLessThanOrEqual(700);
+    // Long titles are truncated, not silently kept.
+    expect(param).toContain("…");
+  });
 });

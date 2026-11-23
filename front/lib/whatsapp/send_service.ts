@@ -345,12 +345,26 @@ export function formatWhatsAppDigestParam(
   {
     maxEntries = 8,
     overflowLabel = "no other tasks are due soon",
-  }: { maxEntries?: number; overflowLabel?: string } = {}
+    maxTitleLength = 80,
+    maxLength = 700,
+  }: {
+    maxEntries?: number;
+    overflowLabel?: string;
+    maxTitleLength?: number;
+    maxLength?: number;
+  } = {}
 ): string {
   const included = entries.slice(0, maxEntries);
-  const lines = included.map(
-    (entry, index) => `${index + 1}) ${entry.title} — due ${entry.dueLabel}`
-  );
+  const lines = included.map((entry, index) => {
+    // Task titles are user content of unbounded length; the WhatsApp
+    // template body (static text + parameters) is capped at 1,024 chars,
+    // so the digest parameter is char-bounded well under that.
+    const title =
+      entry.title.length > maxTitleLength
+        ? `${entry.title.slice(0, maxTitleLength - 1)}…`
+        : entry.title;
+    return `${index + 1}) ${title} — due ${entry.dueLabel}`;
+  });
   const overflow = entries.length - included.length;
   if (overflow > 0) {
     lines.push(`+${overflow} more due soon — see the app for the full list`);
@@ -358,5 +372,16 @@ export function formatWhatsAppDigestParam(
   if (lines.length === 0) {
     lines.push(overflowLabel);
   }
-  return lines.join("; ");
+  const param = lines.join("; ");
+  if (param.length <= maxLength) {
+    return param;
+  }
+  // Drop entries tail-first until the bound holds, then say so honestly.
+  const kept = [...lines];
+  while (kept.length > 1 && kept.join("; ").length > maxLength) {
+    kept.pop();
+  }
+  const dropped = lines.length - kept.length;
+  const bounded = kept.join("; ");
+  return `${bounded.slice(0, maxLength)}${bounded.length > maxLength ? "…" : ""}${dropped > 0 ? ` (+${dropped} more truncated — see the app)` : ""}`;
 }

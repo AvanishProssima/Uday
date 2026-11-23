@@ -51,7 +51,7 @@ export const WHATSAPP_TOOLS_METADATA = [
       when: z
         .string()
         .describe(
-          "When to deliver the reminder: ISO 8601 date or datetime, e.g. 2026-11-24T17:00:00+05:30 or 2026-11-24. Must be in the future; interpreted in the workspace's timezone (Asia/Kolkata) when no offset is given."
+          "When to deliver the reminder: ISO 8601 date or datetime, e.g. 2026-11-24T17:00:00+05:30 or 2026-11-24. Must be in the future; include the +05:30 offset for Asia/Kolkata times (a datetime without an offset is treated as UTC)."
         ),
     },
     stake: "medium",
