@@ -396,3 +396,130 @@ flowchart LR
   flag-order fix, claim atomicity, quiet requeue); the id-collision and
   GEN4/GEN10 review findings were caught by the registry test and the
   review pass respectively.
+
+---
+
+## Continued — 2026-11-23 pr-review (PR #472)
+
+### 1. Header
+
+| | |
+|---|---|
+| **Task** | "the subagents died, complete the task" — finish the independent pr-review of PR #472 that a reviewer sub-agent abandoned. It died on a usage limit before posting a single gap comment, so there was no ledger to resume: the review was redone in full, inline. |
+| **Date** | 2026-11-23 |
+| **Branch** | `ws-4/whatsapp-wa5` |
+| **Fixed point** | `02d0084533` (the PR head before the review) → `19b583b282` |
+| **Files** | 34: 21 production, 12 test, 1 migration. Production: `lib/whatsapp/{agent_tool,due_sweep,send_ledger,send_service,task_notifications,templates,tool_text,whatsapp_time}.ts`; `lib/resources/{membership_resource,project_task_resource,whatsapp_notification_resource,whatsapp_phone_binding_resource,whatsapp_send_ledger_resource}.ts`; `lib/resources/storage/models/whatsapp_{notification,send_ledger}.ts`; `lib/api/actions/servers/whatsapp/{index,metadata,tools/index}.ts`; `temporal/whatsapp/{client,workflows}.ts`; `components/workspace/settings/WhatsAppConnectionCard.tsx`; `types/whatsapp.ts`; `migrations/pre-deploy/20261122230000_create_whatsapp_send_ledger.sql`. |
+| **Counts** | +2714 / −1106 |
+| **Tracker** | 25 gap comments on the PR — 22 fix gaps (each with a fix reply) and 3 open questions — plus one final summary. |
+
+### 2. What was asked / what was done
+
+**Asked.** Complete the interrupted review. The standing instruction for this PR was the same as for the previous four: review, fix what the review finds, merge, and keep CI green and cheap.
+
+**Done.** A full two-axis review against the ticket, the spec, the probe findings, both `CODING_RULES.md` files and the PR body's own claims. It found 25 gaps: nine in behaviour (each one a message that would have gone out wrong, late, to the wrong person, or not at all), ten against documented standards, two duplicated-code / naming clean-ups, one coverage gap, and three product questions. All 22 fix gaps are closed in one commit, each locked by a test that failed first.
+
+### 3. Walkthrough
+
+#### 3.1 Behaviour
+
+**`templates.ts` — `sanitizeWhatsAppTemplateParam`, `whatsappTaskTitleParam` (gap 1).**
+*Code:* the first collapses every whitespace run to a single space and trims; the second flattens a task title and bounds it to 160 characters with an ellipsis (`Untitled task` when blank). *Logic:* Meta rejects a template parameter that carries a newline, a tab or more than four spaces (error 132000), and caps the rendered body at 1,024 characters; task text is unbounded, often multi-line user content, and three of the four senders passed it straight through. *Technical:* flattening is applied once, in the send service, so no sender can bypass it; the title bound sits at the three call sites that build a parameter from a task.
+
+**`send_service.ts` — membership in the targeting rule (gap 3), flattened parameters (gap 1), typed kinds (gap 17).**
+*Code:* `resolveSendableBindingForUser` now also requires an active membership and skips as `no_membership`; the binding-state half of the rule is the pure `whatsappBindingSkipReason(binding)`; `sendWhatsAppTemplateToUserNow` maps every body parameter through the sanitizer. *Logic:* membership was checked when a binding was created but never again — revoking a teammate leaves their binding and their task assignments in place, so the sweep would have kept sending a removed colleague the workspace's task titles. *Technical:* one extra query per send; skip reasons for the binding state are still decided before the membership read, so the common skips cost nothing more.
+
+**`due_sweep.ts` — late-tick tolerance (gap 7), task re-check at release (gap 2), batched reads (gap 15), honest outcomes (gap 21).**
+*Code:* the past side of both windows is `LATE_SCAN_TOLERANCE_MS` (2h) instead of 30 minutes; reminder payloads carry `taskModelId` + `dueAtISO`; `dueReminderTaskSkipReason` re-reads the task at release; the workspace list is fetched once and each workspace's bindings and memberships once; the result gains a typed `skippedDigests` list; `workspace_missing` and `corrupt_payload` are real skip reasons. *Logic:* the Temporal schedule does not catch up missed runs, so a tick more than 30 minutes late used to drop reminders with no record; and a reminder can sit in the queue for hours (a quiet-hours hold, a retry, an outage backlog) while its task is completed, reassigned or re-dated. *Technical:* the re-check runs before the quiet-hours re-queue, so a closed task is not held for a release that should not happen; widening the window means rows inside it are re-attempted on every tick, which the unique index turns into a no-op read.
+
+**`whatsapp_notification_resource.ts` — stale-claim reclaim (gap 4).**
+*Code:* `claimDue` claims due `queued` rows *or* `sending` rows whose claim is older than `WHATSAPP_CLAIM_STALE_MS` (10 minutes). *Logic:* a process dying between the claim and the terminal update left the row `sending` forever — not retried, not claimable, no reason recorded. *Technical:* a reclaim cannot double-send, because the ledger's dedupe key turns a re-delivery of an already-accepted send into `duplicate_send`. This is the same class the #471 review fixed for the event queue.
+
+**`whatsapp_time.ts` — `parseWhatsAppToolInstant`, `formatDateForTemplate` (gap 5).**
+*Code:* a calendar date or a date-time with no zone is converted from the workspace timezone (through the existing `Intl`-derived offset, no hard-coded `+05:30`); an explicit offset or `Z` is honoured; non-ISO input and impossible dates return null. *Logic:* the tool used the pod-task parser, whose zone-less semantics are UTC: `2026-11-24` became 25 Nov 05:29 IST, inside quiet hours, so a "remind me on the 24th" arrived on the 25th at 08:00, and a date-only deadline rendered as "Wed, 25 Nov, 5:29 am IST". *Technical:* wall-clock values are round-tripped through the zone to reject dates that would silently roll over.
+
+**`agent_tool.ts` — zone-less input, and the "in the past" rule.**
+*Code:* `when` and `deadline` go through the new parser; the past check compares the moment the user asked for — the time itself, or that morning's release for a date alone. *Logic:* a date alone means "that day": a reminder goes out at 08:00 that morning, a deadline renders as the date. A past time is still refused as past even when the quiet-hours hold would have moved its release forward (the author's rule, kept).
+
+**`tool_text.ts` (new) — agent-facing text (gaps 6, 19).**
+*Code:* `describeSendOutcome`, `whatsappTargetingGuidance`, `WHATSAPP_BILLING_POINTER_TEXT`, `okText`, pure and DB-free. *Logic:* a failed immediate send said "Transient failures are retried by the sweep" — nothing retries it, so the agent would have waited for a message that never goes out; the cap guidance called the cap "an admin action", but it is a platform setting. *Technical:* the billing text had three copies and the only test of it asserted on a constant nothing rendered; there is now one, used by the admin card, the guidance and the tests.
+
+**`task_notifications.ts` — launch gate (gap 18), title bound (gap 1), due-date copy (gap 20).**
+*Code:* `canNotifyOnWhatsApp` checks flag and live connection before the workflow launches; the ping uses `whatsappTaskTitleParam`; the no-due-date fallback is "a date that has not been set yet — check the app for details". *Logic:* the flag is off by default, yet every assigned-task write on the platform started a Temporal workflow whose only job was to discover that; and the old fallback rendered "…and it is due by no due date yet". *Technical:* the gate runs inside the same fire-and-forget isolation, so a task write still cannot fail on it.
+
+#### 3.2 Structure (documented standards)
+
+- **[BACK13] gap 9** — `whatsapp_send_ledger_binding_idx` on `bindingId`, in the model and the migration (`CREATE INDEX CONCURRENTLY`); the migration is unreleased, so it was amended in place.
+- **[BACK3] gap 10** — `ProjectTaskResource.listOpenAssignedDueBy` and `fetchLiveByModelIdForWorkspaceModelId`; the sweep no longer imports a Sequelize model.
+- **[GEN4] gap 11** — `isWhatsAppCatalogTemplateName` guards the template name read from JSONB; `isNumber` / `isStringArray` guard the other fields; the queue claim uses Sequelize's typed result. The workspace-isolation bypass flag on the two bulk UPDATEs was inert (a bulk UPDATE does not pass the `beforeFind` hook) and is gone; the by-id `findOne` keeps its bypass and its comment.
+- **[MCP1] gap 12** — handlers in `servers/whatsapp/tools/index.ts`; `index.ts` only wires.
+- **[BACK10] gap 13** — `workspaceId` / `userId` for the string identifiers.
+- **[GEN10] gap 14** — static imports of the temporal client (55 `lib` files already import theirs statically); no cycle appeared.
+- **[GEN1]/[GEN3] gap 17** — `WhatsAppNotificationKindType`, `WhatsAppNotificationStatusType`, `WhatsAppSendKindType`; the ledger `status` deliberately stays a string (Meta's vocabulary).
+- **gap 19** — `enqueue` delegates to `enqueueForWorkspaceModelId`.
+- **[GEN9] gap 22** — `waitMs`; the exported flag constant.
+
+#### 3.3 Tests (gaps 8, 16)
+
+Every fix has a test that failed on the unfixed code. The suites set up and assert through resources — `ProjectTaskResource.makeNew` and its transitions, the queue and ledger resources, and the binding's own transitions — with zero direct model calls; `tests/utils/whatsapp_test_utils.ts` stubs the Graph edge and reads request bodies with guards. New coverage: the single-row claim, the delivery activity, `monthlyCap` on the connection state, and the workspace hard-delete of both new tables.
+
+### 4. Architecture impact
+
+The send boundary is unchanged in shape; what changed is what each layer guarantees.
+
+```mermaid
+flowchart LR
+  A[Assignment hook<br/>task_notifications] -->|flag + live connection| W[Temporal workflow]
+  S[Agent tool<br/>agent_tool] -->|zone-less = Asia/Kolkata| Q[Notification queue]
+  SW[Due-date sweep<br/>due_sweep] -->|±2h late tolerance<br/>batched reads| Q
+  Q -->|claim: due OR stale-sending| R[Release<br/>deliverWhatsAppNotificationRow]
+  R -->|re-check task| T[(ProjectTaskResource)]
+  R --> SS[Send service<br/>resolveSendableBindingForUser]
+  SS -->|binding state + active membership| B[(Phone Binding / Membership)]
+  SS -->|flatten every parameter| C[WA-1 Graph client]
+  C --> L[(Send ledger)]
+```
+
+- **Callers of the targeting rule** — the agent tool, the assignment ping, the sweep's digest pre-check and the release path — all now require membership. A removed teammate is refused everywhere at once.
+- **Queue rows** carry enough identity (`taskModelId`, `dueAtISO`) to be re-validated at release.
+- **`MembershipResource` and `ProjectTaskResource`** gain model-id-addressed reads for callers with no member `Authenticator`.
+- **No schema change beyond one index**; no env or secret changes; the `whatsapp` worker and its schedule are as before.
+
+### 5. Pros and cons
+
+**Pros**
+- Nine message-level failure modes are closed with a test each: rejected parameters, reminders for closed tasks, messages to removed teammates, silently stranded rows, day-late date-only reminders, dropped reminders after a missed tick, untrue agent text, needless workflows, ungrammatical copy.
+- The three rules every sender shares — targeting, parameter flattening, the claim — each live in exactly one place now, so a new sender in WA-6 gets them for free.
+- The tests no longer write model rows directly, so they exercise the same transitions the product does (e.g. the toggle is a *revoke*, not a raw column flip).
+
+**Cons**
+- Two behaviours changed beyond a pure fix and deserve an operator's eye: a time with no zone is now Asia/Kolkata rather than UTC (gap 5), and a reminder can now arrive up to two hours late instead of being dropped (gap 7).
+- The release path does one more read per row (the task re-check) and the targeting rule one more per send (membership) — negligible at Phase-1 volume, but real.
+- The late-tick window re-attempts rows inside it on every tick; harmless (a unique-index no-op) but visible as `created: false` entries in the sweep log.
+
+### 6. Risks & follow-ups
+
+- **Three product questions are open on the PR** (gaps 23–25): whether immediate sends should respect quiet hours; whether re-assigning a task to a previous assignee should ping again; and whether the digest should be assembled at release time instead of at the midnight tick. None blocks the pilot.
+- **Pilot legs that remain:** quick-reply buttons (deferred by the author, unchanged); re-provisioning `task_digest` on the probe account; re-validating the window gate and rate shaping on a registered number.
+- **Not touched, deliberately:** `userSId` in `phone_bindings.ts` is WA-4 code merged on main, outside this PR's diff.
+- **Next:** merge → tip CI → WA-6.
+
+### 7. Verification
+
+| Check | Command | Result |
+|---|---|---|
+| Baseline before the review | `vitest --run lib/whatsapp` | 16 files / 222 tests passed |
+| | `vitest --run --config vitest.whatsapp.config.mjs` | 7 files / 133 tests passed |
+| Red, tests added (only the naming / import / server-split refactor applied) | same | DB-backed 57 failed / 220 passed of 277; DB-free 17 failed / 138 of 155 |
+| Red, structure in place, behaviour unfixed | same | DB-backed 40 failed / 237 of 277; DB-free 16 failed / 139 of 155 — every failure a behaviour gap |
+| Final, DB-backed | `vitest --run lib/whatsapp poke/temporal/activities.test.ts lib/actions/mcp_internal_actions lib/resources/membership_resource.test.ts lib/project_task/merge_into_project.test.ts` | **29 files / 453 tests passed** |
+| Final, DB-free | `vitest --run --config vitest.whatsapp.config.mjs` | **8 files / 155 tests passed** |
+| front-api routes | `vitest --run whatsapp project_tasks` (from `front-api/`) | **6 files / 39 tests passed** |
+| Typecheck | `tsgo --noEmit -p tsconfig.json` in front, front-api, front-spa | **0 errors × 3** |
+| Lint | `biome check --error-on-warnings` over the 32 changed TS/TSX files | clean |
+| Hard-delete test bites | the two `destroy` calls removed from `deleteWorkspaceActivity`, poke suite re-run, file restored | fails with `violates RESTRICT setting of foreign key constraint "whatsapp_send_ledgers_workspaceId_fkey"` |
+| Pre-commit | lefthook (ggshield, check-main-branch, biome, front-typecheck) | passed |
+
+Two of the new tests were wrong on first write and were corrected, not the code: one pinned the wrong expectation for an unassigned task's creator (a model validation rule), and two depended on the wall clock being daytime IST (they began failing once the box passed 21:00 IST) — daytime is now pinned in the queue suite and the late-tick assertion covers only reminder rows.
+
+Environment notes: the test database is the local Postgres 18 cluster on port 5433 (it was down and was started for this review); this worktree had no `front-api/node_modules`, so the front-api route suites could not load `@hono/mcp` until it was symlinked to the main checkout's (lockfile and `package.json` identical), as root and `front` already were.
