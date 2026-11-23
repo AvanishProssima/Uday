@@ -5,6 +5,7 @@ import {
   disconnectWhatsAppConnection,
   useWhatsAppConnection,
 } from "@app/lib/swr/whatsapp";
+import { WHATSAPP_BILLING_POINTER_TEXT } from "@app/lib/whatsapp/tool_text";
 import { setupOAuthConnection } from "@app/types/oauth/client/setup";
 import type { WorkspaceType } from "@app/types/user";
 import type { WhatsAppCatalogEntryStateType } from "@app/types/whatsapp";
@@ -139,10 +140,8 @@ export function WhatsAppConnectionCard({ owner }: WhatsAppConnectionCardProps) {
             {connection.monthlyCap ? (
               <span>
                 This month: {connection.monthlyCap.usedThisMonth} of{" "}
-                {connection.monthlyCap.limit} messages. Messaging is billed by
-                Meta directly on your workspace's WhatsApp account — usage and
-                invoices live in Meta Business Suite &gt; WhatsApp Manager &gt;
-                Billing.
+                {connection.monthlyCap.limit} messages.{" "}
+                {WHATSAPP_BILLING_POINTER_TEXT}
               </span>
             ) : null}
           </div>

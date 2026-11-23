@@ -7,6 +7,7 @@ import { makeSId } from "@app/lib/resources/string_ids";
 import { istMonthStart } from "@app/lib/whatsapp/whatsapp_time";
 import { Err, Ok, type Result } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
+import type { WhatsAppSendKindType } from "@app/types/whatsapp";
 import type { Attributes, CreationAttributes, Transaction } from "sequelize";
 import { Op } from "sequelize";
 
@@ -84,7 +85,7 @@ export class WhatsAppSendLedgerResource extends BaseResource<WhatsAppSendLedgerM
   }: {
     workspaceModelId: number;
     wamid: string;
-    kind: string;
+    kind: WhatsAppSendKindType;
     templateName: string | null;
     language: string | null;
     bindingIdModelId: number | null;
@@ -126,6 +127,17 @@ export class WhatsAppSendLedgerResource extends BaseResource<WhatsAppSendLedgerM
         createdAt: { [Op.gte]: istMonthStart(now) },
       },
     });
+  }
+
+  /** Every ledger row of a workspace, oldest first. */
+  static async listForWorkspaceModelId(
+    workspaceModelId: number
+  ): Promise<WhatsAppSendLedgerResource[]> {
+    const rows = await WhatsAppSendLedgerModel.findAll({
+      where: { workspaceId: workspaceModelId },
+      order: [["id", "ASC"]],
+    });
+    return rows.map((row) => new this(this.model, row.get()));
   }
 
   /** The dedupe read behind fire-once sends (null when not sent yet). */

@@ -6,6 +6,7 @@ import type {
 } from "@app/lib/whatsapp/client";
 import { WHATSAPP_INTEGRATION_FEATURE_FLAG } from "@app/lib/whatsapp/client";
 import logger from "@app/logger/logger";
+import type { WhatsAppSendKindType } from "@app/types/whatsapp";
 
 /** The workspace flag gating every send, re-exported for the send service. */
 export const WHATSAPP_INTEGRATION_FLAG = WHATSAPP_INTEGRATION_FEATURE_FLAG;
@@ -33,14 +34,6 @@ export const WHATSAPP_INTEGRATION_FLAG = WHATSAPP_INTEGRATION_FEATURE_FLAG;
 
 export const WHATSAPP_MONTHLY_SEND_CAP_DEFAULT = 1000;
 
-/**
- * The in-product billing pointer (decision #430: "an in-product pointer —
- * billing lives in your WhatsApp/Meta account"). Surfaced on the admin
- * connection card and in the tool's cap-exhausted refusal text.
- */
-export const WHATSAPP_BILLING_POINTER_TEXT =
-  "WhatsApp messaging costs are billed by Meta directly on your workspace's own WhatsApp account — usage and invoices live in Meta Business Suite > WhatsApp Manager > Billing.";
-
 export function getWhatsAppMonthlySendCapLimit(): number {
   return (
     config.getWhatsAppMonthlySendCap() ?? WHATSAPP_MONTHLY_SEND_CAP_DEFAULT
@@ -51,7 +44,7 @@ export interface WhatsAppMonthlyCapGateOptions {
   /** Override for tests / future per-workspace caps. */
   limit?: number;
   /** The send-ledger `kind` bound into every row this gate records. */
-  kind?: string;
+  kind: WhatsAppSendKindType;
   /** The recipient's Phone Binding model id, when the send is binding-targeted. */
   bindingIdModelId?: number | null;
   /** Fire-once dedupe key (sweep/digest/assignment sends); null for explicit sends. */
@@ -60,10 +53,10 @@ export interface WhatsAppMonthlyCapGateOptions {
 
 export async function makeWhatsAppMonthlyCapGate(
   workspaceModelId: number,
-  options: WhatsAppMonthlyCapGateOptions = {}
+  options: WhatsAppMonthlyCapGateOptions
 ): Promise<WhatsAppMonthlyCapGate> {
   const limit = options.limit ?? getWhatsAppMonthlySendCapLimit();
-  const kind = options.kind ?? "unknown";
+  const { kind } = options;
   const bindingIdModelId = options.bindingIdModelId ?? null;
   const dedupeKey = options.dedupeKey ?? null;
   return {

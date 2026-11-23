@@ -1,8 +1,12 @@
 import { Authenticator } from "@app/lib/auth";
-import { WhatsAppPhoneBindingModel } from "@app/lib/resources/storage/models/whatsapp_phone_binding";
-import { WhatsAppSendLedgerModel } from "@app/lib/resources/storage/models/whatsapp_send_ledger";
+import { MembershipResource } from "@app/lib/resources/membership_resource";
 import { WhatsAppConnectionResource } from "@app/lib/resources/whatsapp_connection_resource";
-import { addWhatsAppPhoneBinding } from "@app/lib/whatsapp/phone_bindings";
+import { WhatsAppPhoneBindingResource } from "@app/lib/resources/whatsapp_phone_binding_resource";
+import { WhatsAppSendLedgerResource } from "@app/lib/resources/whatsapp_send_ledger_resource";
+import {
+  addWhatsAppPhoneBinding,
+  setWhatsAppToggleForCurrentUser,
+} from "@app/lib/whatsapp/phone_bindings";
 import {
   formatWhatsAppDigestParam,
   resolveSendableBindingForUser,
@@ -13,12 +17,16 @@ import { GroupFactory } from "@app/tests/utils/GroupFactory";
 import { MembershipFactory } from "@app/tests/utils/MembershipFactory";
 import { UserFactory } from "@app/tests/utils/UserFactory";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
+import {
+  sentTemplateParams,
+  stubWhatsAppGraphFetch,
+} from "@app/tests/utils/whatsapp_test_utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The OAuth token hop resolves through the core API (unreachable in tests):
 // the seam under test is the send path, so the token resolver is mocked and
 // the GRAPH HTTP edge is mocked — the request-shape assertions ride the
-// mocked fetch (the client.test.ts precedent).
+// stubbed fetch (the client.test.ts precedent).
 vi.mock("@app/types/oauth/oauth_api", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@app/types/oauth/oauth_api")>();
@@ -37,13 +45,17 @@ vi.mock("@app/types/oauth/oauth_api", async (importOriginal) => {
 /**
  * The send service (ticket #461): the composition layer with the REAL
  * ledger/STOP/targeting gates and only the HTTP edges mocked — the
- * targeting rule (consent + not-muted + not-STOP-ed + not-131026-flagged,
- * with the first send as the verification send), the dedupe keys and the
- * skip reasons all proven through the service.
+ * targeting rule (consented + not-muted + not-STOP-ed + not-131026-flagged
+ * + still a workspace member, with the first send as the verification
+ * send), the dedupe keys and the skip reasons all proven through the
+ * service.
  */
+
+const BINDING_PHONE = "919876543210";
 
 async function makeWhatsAppReadyWorkspace(): Promise<{
   adminAuth: Authenticator;
+  memberAuth: Authenticator;
   member: Awaited<ReturnType<typeof UserFactory.basic>>;
   workspace: Awaited<ReturnType<typeof WorkspaceFactory.basic>>;
 }> {
@@ -57,6 +69,10 @@ async function makeWhatsAppReadyWorkspace(): Promise<{
     admin.sId,
     workspace.sId
   );
+  const memberAuth = await Authenticator.fromUserIdAndWorkspaceId(
+    member.sId,
+    workspace.sId
+  );
   await FeatureFlagFactory.basic(adminAuth, "whatsapp_integration");
   await WhatsAppConnectionResource.makeNew(adminAuth, {
     wabaId: "waba_1",
@@ -66,28 +82,47 @@ async function makeWhatsAppReadyWorkspace(): Promise<{
     oauthConnectionId: "con_test_1",
     catalogState: [],
   });
-  return { adminAuth, member, workspace };
+  return { adminAuth, memberAuth, member, workspace };
 }
 
-async function soleBindingUserId(workspaceModelId: number): Promise<number> {
-  const row = await WhatsAppPhoneBindingModel.findOne({
-    where: { workspaceId: workspaceModelId },
+/** Add the member's Phone Binding with the given consent source (null = pending). */
+async function addMemberBinding(
+  adminAuth: Authenticator,
+  member: { sId: string },
+  consentSource: "admin_attestation" | null = "admin_attestation"
+) {
+  const added = await addWhatsAppPhoneBinding(adminAuth, {
+    userId: member.sId,
+    phoneNumber: BINDING_PHONE,
+    consentSource,
   });
-  return row?.userId ?? -1;
+  expect(added.isOk()).toBe(true);
+}
+
+async function fetchMemberBinding(
+  workspaceModelId: number,
+  userModelId: number
+) {
+  const binding =
+    await WhatsAppPhoneBindingResource.fetchByUserAndWorkspaceModelIds(
+      workspaceModelId,
+      userModelId
+    );
+  expect(binding).not.toBeNull();
+  if (!binding) {
+    throw new Error("expected the member's Phone Binding");
+  }
+  return binding;
 }
 
 describe("resolveSendableBindingForUser (the targeting rule)", () => {
   it("passes a consented live binding — including a never-verified one (the verification send)", async () => {
     const { adminAuth, member, workspace } = await makeWhatsAppReadyWorkspace();
-    await addWhatsAppPhoneBinding(adminAuth, {
-      userId: member.sId,
-      phoneNumber: "919876543210",
-      consentSource: "admin_attestation",
-    });
+    await addMemberBinding(adminAuth, member);
 
     const targeting = await resolveSendableBindingForUser(
       workspace.id,
-      await soleBindingUserId(workspace.id)
+      member.id
     );
     expect(targeting.isOk()).toBe(true);
     if (targeting.isOk()) {
@@ -96,64 +131,127 @@ describe("resolveSendableBindingForUser (the targeting rule)", () => {
     }
   });
 
-  it("skips with a reason for pending consent, mute, STOP and 131026 flags", async () => {
-    const { adminAuth, member, workspace } = await makeWhatsAppReadyWorkspace();
-    const added = await addWhatsAppPhoneBinding(adminAuth, {
-      userId: member.sId,
-      phoneNumber: "919876543210",
-      consentSource: null, // pending
-    });
-    expect(added.isOk()).toBe(true);
-    const userId = await soleBindingUserId(workspace.id);
-
-    const pending = await resolveSendableBindingForUser(workspace.id, userId);
-    expect(
-      pending.isErr() && pending.error.skipReason === "consent_pending"
-    ).toBe(true);
-
-    // Muted: grant consent (the binding row already exists — flip its
-    // consent through the same transition the toggle uses), then mute.
-    const row = await WhatsAppPhoneBindingModel.findOne({
-      where: { workspaceId: workspace.id },
-    });
-    await row!.update({ consentState: "granted", whatsappEnabled: true });
-    await row!.update({ whatsappEnabled: false });
-    const muted = await resolveSendableBindingForUser(workspace.id, userId);
-    expect(muted.isErr() && muted.error.skipReason === "muted_by_user").toBe(
-      true
-    );
-
-    // STOP-ed:
-    await row!.update({ whatsappEnabled: true, stoppedAt: new Date() });
-    const stopped = await resolveSendableBindingForUser(workspace.id, userId);
-    expect(stopped.isErr() && stopped.error.skipReason === "stop_listed").toBe(
-      true
-    );
-
-    // 131026-flagged (restore consent, flag the delivery failure):
-    await row!.update({ stoppedAt: null, lastDeliveryErrorCode: 131_026 });
-    const flagged = await resolveSendableBindingForUser(workspace.id, userId);
-    expect(
-      flagged.isErr() &&
-        flagged.error.skipReason === "delivery_previously_failed"
-    ).toBe(true);
-
-    // A 131047 flag does NOT block (the number itself is fine — that class
-    // is the free-form window expiry, irrelevant to template sends):
-    await row!.update({ lastDeliveryErrorCode: 131_047 });
-    const windowFlagged = await resolveSendableBindingForUser(
-      workspace.id,
-      userId
-    );
-    expect(windowFlagged.isOk()).toBe(true);
-  });
-
   it("skips no_binding for users without a binding", async () => {
     const { member, workspace } = await makeWhatsAppReadyWorkspace();
     const result = await resolveSendableBindingForUser(workspace.id, member.id);
     expect(result.isErr() && result.error.skipReason === "no_binding").toBe(
       true
     );
+  });
+
+  it("skips consent_pending while the teammate has not consented", async () => {
+    const { adminAuth, member, workspace } = await makeWhatsAppReadyWorkspace();
+    await addMemberBinding(adminAuth, member, null);
+
+    const targeting = await resolveSendableBindingForUser(
+      workspace.id,
+      member.id
+    );
+    expect(
+      targeting.isErr() && targeting.error.skipReason === "consent_pending"
+    ).toBe(true);
+  });
+
+  it("skips muted_by_user for a consented binding whose toggle is off", async () => {
+    const { adminAuth, member, workspace } = await makeWhatsAppReadyWorkspace();
+    await addMemberBinding(adminAuth, member);
+    const binding = await fetchMemberBinding(workspace.id, member.id);
+    await binding.setConsentState({
+      state: "granted",
+      source: "admin_attestation",
+      whatsappEnabled: false,
+    });
+
+    const targeting = await resolveSendableBindingForUser(
+      workspace.id,
+      member.id
+    );
+    expect(
+      targeting.isErr() && targeting.error.skipReason === "muted_by_user"
+    ).toBe(true);
+  });
+
+  it("skips consent_revoked once the teammate turns their WhatsApp toggle off", async () => {
+    const { adminAuth, member, memberAuth, workspace } =
+      await makeWhatsAppReadyWorkspace();
+    await addMemberBinding(adminAuth, member);
+    // The per-user toggle is the Consent control: OFF revokes consent.
+    const toggled = await setWhatsAppToggleForCurrentUser(memberAuth, {
+      enabled: false,
+    });
+    expect(toggled.isOk() && toggled.value.consentState === "revoked").toBe(
+      true
+    );
+
+    const targeting = await resolveSendableBindingForUser(
+      workspace.id,
+      member.id
+    );
+    expect(
+      targeting.isErr() && targeting.error.skipReason === "consent_revoked"
+    ).toBe(true);
+  });
+
+  it("skips stop_listed once the teammate sent STOP", async () => {
+    const { adminAuth, member, workspace } = await makeWhatsAppReadyWorkspace();
+    await addMemberBinding(adminAuth, member);
+    await (await fetchMemberBinding(workspace.id, member.id)).recordStop({
+      source: "stop_inbound",
+    });
+
+    const targeting = await resolveSendableBindingForUser(
+      workspace.id,
+      member.id
+    );
+    expect(
+      targeting.isErr() && targeting.error.skipReason === "stop_listed"
+    ).toBe(true);
+  });
+
+  it("skips delivery_previously_failed on a 131026 flag, but not on a 131047 flag", async () => {
+    const { adminAuth, member, workspace } = await makeWhatsAppReadyWorkspace();
+    await addMemberBinding(adminAuth, member);
+    const binding = await fetchMemberBinding(workspace.id, member.id);
+
+    await binding.recordDeliveryFailure({ code: 131_026, message: "x" });
+    const notOnWhatsApp = await resolveSendableBindingForUser(
+      workspace.id,
+      member.id
+    );
+    expect(
+      notOnWhatsApp.isErr() &&
+        notOnWhatsApp.error.skipReason === "delivery_previously_failed"
+    ).toBe(true);
+
+    // A 131047 flag does NOT block: that class is the free-form window
+    // expiry (irrelevant to template sends) — the number itself is fine.
+    await binding.recordDeliveryFailure({ code: 131_047, message: "x" });
+    const windowExpired = await resolveSendableBindingForUser(
+      workspace.id,
+      member.id
+    );
+    expect(windowExpired.isOk()).toBe(true);
+  });
+
+  it("skips no_membership for a teammate removed from the workspace — their binding outlives the revoke", async () => {
+    const { adminAuth, member, workspace } = await makeWhatsAppReadyWorkspace();
+    await addMemberBinding(adminAuth, member);
+
+    // Removing the teammate ends the membership; the Phone Binding row and
+    // its granted consent are untouched by the revoke.
+    const revoked = await MembershipResource.revokeMembership({
+      user: member,
+      workspace,
+    });
+    expect(revoked.isOk()).toBe(true);
+
+    const targeting = await resolveSendableBindingForUser(
+      workspace.id,
+      member.id
+    );
+    expect(
+      targeting.isErr() && targeting.error.skipReason === "no_membership"
+    ).toBe(true);
   });
 });
 
@@ -165,16 +263,11 @@ describe("sendWhatsAppTemplateToUserNow", () => {
 
   it("sends through the real gates and records a full ledger row", async () => {
     const { adminAuth, member, workspace } = await makeWhatsAppReadyWorkspace();
-    await addWhatsAppPhoneBinding(adminAuth, {
-      userId: member.sId,
-      phoneNumber: "919876543210",
-      consentSource: "admin_attestation",
-    });
+    await addMemberBinding(adminAuth, member);
 
-    const fetchMock = vi.fn(async () =>
-      Response.json({ messages: [{ id: "wamid_svc_1" }] })
-    );
-    vi.stubGlobal("fetch", fetchMock);
+    const { requests } = stubWhatsAppGraphFetch({
+      messages: [{ id: "wamid_svc_1" }],
+    });
 
     const outcome = await sendWhatsAppTemplateToUserNow({
       auth: adminAuth,
@@ -192,55 +285,71 @@ describe("sendWhatsAppTemplateToUserNow", () => {
       expect(outcome.verified).toBe(false);
     }
 
-    const ledger = await WhatsAppSendLedgerModel.findAll({
-      where: { workspaceId: workspace.id },
-    });
+    const ledger = await WhatsAppSendLedgerResource.listForWorkspaceModelId(
+      workspace.id
+    );
     expect(ledger).toHaveLength(1);
     expect(ledger[0]?.kind).toBe("task_assignment");
     expect(ledger[0]?.dedupeKey).toBe(`task-assigned-x-${member.id}`);
-    expect(ledger[0]?.recipientPhone).toBe("919876543210");
+    expect(ledger[0]?.recipientPhone).toBe(BINDING_PHONE);
     expect(ledger[0]?.templateName).toBe("task_assigned");
 
     // Meta received the "+" form.
-    const call = fetchMock.mock.calls[0] as unknown as [
-      string,
-      { body: string },
-    ];
-    expect(JSON.parse(call[1].body).to).toBe("+919876543210");
+    expect(requests[0]?.url).toContain("/pnid_1/messages");
+    expect(sentTemplateParams(requests)).toEqual([
+      "Prepare tender response",
+      "Fri, 20 Nov, 5:00 PM",
+    ]);
+  });
+
+  it("collapses whitespace in every template parameter (Meta rejects newlines — error 132000)", async () => {
+    const { adminAuth, member } = await makeWhatsAppReadyWorkspace();
+    await addMemberBinding(adminAuth, member);
+
+    const { requests } = stubWhatsAppGraphFetch();
+
+    const outcome = await sendWhatsAppTemplateToUserNow({
+      auth: adminAuth,
+      userIdModelId: member.id,
+      kind: "agent_tool_document_request",
+      templateName: "document_request",
+      bodyParams: [
+        "the GST\ncertificate",
+        "tender\tIREPS/2026/041",
+        "Fri, 20 Nov",
+      ],
+    });
+    expect(outcome.outcome).toBe("sent");
+
+    expect(sentTemplateParams(requests)).toEqual([
+      "the GST certificate",
+      "tender IREPS/2026/041",
+      "Fri, 20 Nov",
+    ]);
   });
 
   it("refuses a duplicate dedupe key without any HTTP call", async () => {
     const { adminAuth, member } = await makeWhatsAppReadyWorkspace();
-    await addWhatsAppPhoneBinding(adminAuth, {
-      userId: member.sId,
-      phoneNumber: "919876543210",
-      consentSource: "admin_attestation",
-    });
+    await addMemberBinding(adminAuth, member);
 
-    const fetchMock = vi.fn(async () =>
-      Response.json({ messages: [{ id: "wamid_svc_2" }] })
-    );
-    vi.stubGlobal("fetch", fetchMock);
+    const { fetchMock } = stubWhatsAppGraphFetch({
+      messages: [{ id: "wamid_svc_2" }],
+    });
 
     const key = `dup-${member.id}`;
-    const first = await sendWhatsAppTemplateToUserNow({
-      auth: adminAuth,
-      userIdModelId: member.id,
-      kind: "task_assignment",
-      templateName: "task_assigned",
-      bodyParams: ["Prepare tender response", "Fri, 20 Nov, 5:00 PM"],
-      dedupeKey: key,
-    });
+    const send = () =>
+      sendWhatsAppTemplateToUserNow({
+        auth: adminAuth,
+        userIdModelId: member.id,
+        kind: "task_assignment",
+        templateName: "task_assigned",
+        bodyParams: ["Prepare tender response", "Fri, 20 Nov, 5:00 PM"],
+        dedupeKey: key,
+      });
+    const first = await send();
     expect(first.outcome).toBe("sent");
 
-    const second = await sendWhatsAppTemplateToUserNow({
-      auth: adminAuth,
-      userIdModelId: member.id,
-      kind: "task_assignment",
-      templateName: "task_assigned",
-      bodyParams: ["Prepare tender response", "Fri, 20 Nov, 5:00 PM"],
-      dedupeKey: key,
-    });
+    const second = await send();
     expect(
       second.outcome === "skipped" && second.reason === "duplicate_send"
     ).toBe(true);
@@ -249,23 +358,22 @@ describe("sendWhatsAppTemplateToUserNow", () => {
 
   it("sends with a near-full ledger (the cap is a limit, not a ban); the exhausted refusal is proven at the boundary (send_ledger.db.test.ts)", async () => {
     const { adminAuth, member, workspace } = await makeWhatsAppReadyWorkspace();
-    await addWhatsAppPhoneBinding(adminAuth, {
-      userId: member.sId,
-      phoneNumber: "919876543210",
-      consentSource: "admin_attestation",
+    await addMemberBinding(adminAuth, member);
+
+    const { requests } = stubWhatsAppGraphFetch({
+      messages: [{ id: "wamid_svc_3" }],
     });
 
-    const fetchMock = vi.fn(async () =>
-      Response.json({ messages: [{ id: "wamid_svc_3" }] })
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
     for (let i = 0; i < 3; i++) {
-      await WhatsAppSendLedgerModel.create({
-        workspaceId: workspace.id,
+      await WhatsAppSendLedgerResource.recordAcceptedSendForWorkspaceModelId({
+        workspaceModelId: workspace.id,
         wamid: `wamid_fill_${i}`,
         kind: "due_digest",
-        recipientPhone: "919876543210",
+        templateName: "task_digest",
+        language: "en",
+        bindingIdModelId: null,
+        recipientPhone: BINDING_PHONE,
+        dedupeKey: null,
       });
     }
 
@@ -277,6 +385,7 @@ describe("sendWhatsAppTemplateToUserNow", () => {
       bodyParams: ["Prepare tender response", "Fri, 20 Nov, 5:00 PM"],
     });
     expect(outcome.outcome).toBe("sent");
+    expect(requests).toHaveLength(1);
   });
 
   it("skips without an HTTP call when the workspace has no connection", async () => {
@@ -290,8 +399,7 @@ describe("sendWhatsAppTemplateToUserNow", () => {
     );
     await FeatureFlagFactory.basic(adminAuth, "whatsapp_integration");
 
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    const { fetchMock } = stubWhatsAppGraphFetch();
 
     const outcome = await sendWhatsAppTemplateToUserNow({
       auth: adminAuth,
@@ -316,8 +424,7 @@ describe("sendWhatsAppTemplateToUserNow", () => {
       workspace.sId
     );
 
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    const { fetchMock } = stubWhatsAppGraphFetch();
 
     const outcome = await sendWhatsAppTemplateToUserNow({
       auth: adminAuth,
@@ -328,6 +435,26 @@ describe("sendWhatsAppTemplateToUserNow", () => {
     });
     expect(
       outcome.outcome === "skipped" && outcome.reason === "feature_disabled"
+    ).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("skips without an HTTP call for a teammate removed from the workspace", async () => {
+    const { adminAuth, member, workspace } = await makeWhatsAppReadyWorkspace();
+    await addMemberBinding(adminAuth, member);
+    await MembershipResource.revokeMembership({ user: member, workspace });
+
+    const { fetchMock } = stubWhatsAppGraphFetch();
+
+    const outcome = await sendWhatsAppTemplateToUserNow({
+      auth: adminAuth,
+      userIdModelId: member.id,
+      kind: "task_assignment",
+      templateName: "task_assigned",
+      bodyParams: ["Prepare tender response", "Fri, 20 Nov, 5:00 PM"],
+    });
+    expect(
+      outcome.outcome === "skipped" && outcome.reason === "no_membership"
     ).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
   });

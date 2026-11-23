@@ -158,6 +158,40 @@ export const STANDARD_TEMPLATE_CATALOG: readonly WhatsAppCatalogTemplateDefiniti
     },
   ];
 
+/**
+ * Meta rejects a template send whose parameter value carries a newline, a
+ * tab or more than four consecutive spaces (error 132000): every body
+ * parameter is flattened to single spaces before it leaves for Meta.
+ */
+export function sanitizeWhatsAppTemplateParam(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Task titles are unbounded user content, while the rendered template body
+ * is capped at 1,024 characters. A single-task message (the assignment
+ * ping, a due-date reminder) carries one title, bounded here.
+ */
+export const WHATSAPP_TASK_TITLE_PARAM_MAX_LENGTH = 160;
+
+/** A task title as a single-task template parameter: flattened and bounded. */
+export function whatsappTaskTitleParam(taskText: string): string {
+  const title = sanitizeWhatsAppTemplateParam(taskText);
+  if (title.length === 0) {
+    return "Untitled task";
+  }
+  return title.length > WHATSAPP_TASK_TITLE_PARAM_MAX_LENGTH
+    ? `${title.slice(0, WHATSAPP_TASK_TITLE_PARAM_MAX_LENGTH - 1)}…`
+    : title;
+}
+
+/** Type guard for a value that must name a standard catalog template. */
+export function isWhatsAppCatalogTemplateName(
+  value: unknown
+): value is WhatsAppCatalogTemplateName {
+  return WHATSAPP_CATALOG_TEMPLATE_NAMES.some((name) => name === value);
+}
+
 export function findCatalogTemplateDefinition(
   name: WhatsAppCatalogTemplateName,
   language: WhatsAppCatalogLanguage

@@ -32,7 +32,7 @@ const {
  */
 
 export interface WhatsAppTaskAssignmentArgs {
-  workspaceSId: string;
+  workspaceId: string;
   taskModelId: number;
   taskText: string;
   dueAtISO: string | null;
@@ -54,11 +54,11 @@ export async function whatsappScheduledReminderWorkflow({
   releaseAtISO: string;
 }): Promise<void> {
   const releaseMs = Date.parse(releaseAtISO);
-  const wait = Math.max(0, releaseMs - Date.now());
+  const waitMs = Math.max(0, releaseMs - Date.now());
   // One sleep to the quiet-shifted release moment (temporal timers survive
   // worker restarts; multi-day sleeps are safe).
-  if (wait > 0) {
-    await sleep(wait);
+  if (waitMs > 0) {
+    await sleep(waitMs);
   }
   await deliverWhatsAppNotificationRowActivity({ notificationModelId });
 }

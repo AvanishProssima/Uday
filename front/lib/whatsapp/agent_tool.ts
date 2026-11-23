@@ -7,12 +7,15 @@ import {
   WHATSAPP_TEMPLATE_LANGUAGE_DEFAULT,
   type WhatsAppSendOutcome,
 } from "@app/lib/whatsapp/send_service";
+import { whatsappTargetingGuidance } from "@app/lib/whatsapp/tool_text";
 import {
+  formatDateForTemplate,
   formatDueDateForTemplate,
+  parseWhatsAppToolInstant,
   shiftForWhatsAppQuietHours,
 } from "@app/lib/whatsapp/whatsapp_time";
 import logger from "@app/logger/logger";
-import { parsePodTaskDueAt } from "@app/types/project_task";
+import { launchWhatsAppScheduledReminderWorkflow } from "@app/temporal/whatsapp/client";
 import { Err, Ok, type Result } from "@app/types/shared/result";
 
 /**
@@ -32,11 +35,20 @@ import { Err, Ok, type Result } from "@app/types/shared/result";
  * - send_document_request sends the `document_request` template NOW
  *   ({{1}} = document, {{2}} = context, {{3}} = deadline).
  *
+ * A time the agent gives with no zone is read in Asia/Kolkata, the
+ * workspace timezone (decision #430) — never as UTC. A date alone ("2030-
+ * 01-15") means that calendar day: a reminder goes out at 08:00 that
+ * morning (after the quiet-hours hold), a deadline renders as the date.
+ *
  * Scheduling targets are validated at SCHEDULE time (a muted/STOP-ed/
- * unbound teammate refuses the tool call immediately — the agent can tell
- * the user now instead of discovering a skipped send later) and re-checked
- * at RELEASE time (consent can change between schedule and delivery).
+ * unbound/removed teammate refuses the tool call immediately — the agent
+ * can tell the user now instead of discovering a skipped send later) and
+ * re-checked at RELEASE time (consent can change between schedule and
+ * delivery).
  */
+
+// The agent-facing refusal text lives in the pure text module.
+export { whatsappTargetingGuidance };
 
 export type WhatsAppToolRefusal = {
   code: "invalid_input" | "unreachable_recipient" | "not_scheduled";
@@ -67,7 +79,7 @@ export async function scheduleWhatsAppReminder({
   userIdModelId: number;
   /** The reminder text — goes into the template verbatim. */
   message: string;
-  /** ISO 8601 date or datetime (parsePodTaskDueAt semantics). */
+  /** ISO 8601 date or datetime; a value with no zone is Asia/Kolkata. */
   when: string;
   /** The acting user's display name (the template's {{1}}). */
   requesterName: string;
@@ -77,15 +89,22 @@ export async function scheduleWhatsAppReminder({
     WhatsAppToolRefusal
   >
 > {
-  const fireAt = parsePodTaskDueAt(when);
-  if (!fireAt) {
+  const parsedWhen = parseWhatsAppToolInstant(when);
+  if (parsedWhen === null) {
     return new Err({
       code: "invalid_input",
       message:
-        'Invalid "when": use ISO 8601 (e.g. 2026-11-24T17:00:00+05:30 or 2026-11-24). The reminder must be a specific future moment.',
+        'Invalid "when": use ISO 8601 (e.g. 2026-11-24T17:00:00 or 2026-11-24; a time without an offset is read as Asia/Kolkata). The reminder must be a specific future moment.',
     });
   }
-  if (fireAt.getTime() < Date.now() - 60_000) {
+  const fireAt = parsedWhen.date;
+  const releaseCandidate = shiftForWhatsAppQuietHours(fireAt);
+  // The moment the user asked for: the time itself — a past time is a past
+  // time even when the quiet-hours hold would move its release forward.
+  // For a date alone it is that day's release (00:00, held to 08:00): the
+  // reminder goes out that morning.
+  const requestedMoment = parsedWhen.dateOnly ? releaseCandidate : fireAt;
+  if (requestedMoment.getTime() < Date.now() - 60_000) {
     return new Err({
       code: "invalid_input",
       message:
@@ -114,7 +133,6 @@ export async function scheduleWhatsAppReminder({
     .slice(0, 16);
   const dedupeKey = `reminder-${userIdModelId}-${digest}`;
 
-  const releaseCandidate = shiftForWhatsAppQuietHours(fireAt);
   const enqueued = await WhatsAppNotificationResource.enqueue(auth, {
     kind: "reminder",
     dedupeKey,
@@ -144,13 +162,7 @@ export async function scheduleWhatsAppReminder({
   }
 
   // The exact-timing delivery workflow (the sweep's release loop is the
-  // backstop if this execution is ever lost). Dynamic import per GEN10:
-  // this module is loaded by the resource layer's import graph; a static
-  // import would pull the temporal client (and its connection machinery)
-  // into every process that merely reads tasks.
-  const { launchWhatsAppScheduledReminderWorkflow } = await import(
-    "@app/temporal/whatsapp/client"
-  );
+  // backstop if this execution is ever lost).
   await launchWhatsAppScheduledReminderWorkflow({
     notificationModelId: notification.id,
     releaseAt: releaseCandidate,
@@ -179,11 +191,11 @@ export async function sendWhatsAppDocumentRequest({
   document: string;
   /** Why it is needed (the template's {{2}}). */
   context: string;
-  /** ISO 8601 deadline (the template's {{3}}, rendered in IST). */
+  /** ISO 8601 date or datetime; a value with no zone is Asia/Kolkata. */
   deadline: string;
 }): Promise<Result<WhatsAppSendOutcome, WhatsAppToolRefusal>> {
-  const parsedDeadline = parsePodTaskDueAt(deadline);
-  if (!parsedDeadline) {
+  const parsedDeadline = parseWhatsAppToolInstant(deadline);
+  if (parsedDeadline === null) {
     return new Err({
       code: "invalid_input",
       message:
@@ -203,46 +215,24 @@ export async function sendWhatsAppDocumentRequest({
     });
   }
 
+  // A date-only deadline renders as the date — with no clock time.
+  const deadlineLabel = parsedDeadline.dateOnly
+    ? formatDateForTemplate(
+        parsedDeadline.date,
+        WHATSAPP_TEMPLATE_LANGUAGE_DEFAULT
+      )
+    : formatDueDateForTemplate(
+        parsedDeadline.date,
+        WHATSAPP_TEMPLATE_LANGUAGE_DEFAULT
+      );
+
   const outcome = await sendWhatsAppTemplateToUserNow({
     auth,
     userIdModelId,
     kind: "agent_tool_document_request",
     templateName: "document_request",
     language: WHATSAPP_TEMPLATE_LANGUAGE_DEFAULT,
-    bodyParams: [
-      document,
-      context,
-      formatDueDateForTemplate(
-        parsedDeadline,
-        WHATSAPP_TEMPLATE_LANGUAGE_DEFAULT
-      ),
-    ],
+    bodyParams: [document, context, deadlineLabel],
   });
   return new Ok(outcome);
-}
-
-/**
- * The guidance the agent sees per targeting skip — actionable, honest, and
- * in the product's vocabulary (Phone Binding, consent, STOP, Verified
- * Number).
- */
-export function whatsappTargetingGuidance(reason: string): string {
-  switch (reason) {
-    case "no_binding":
-      return "This teammate has no Phone Binding in the workspace — ask a workspace admin to add their WhatsApp number first.";
-    case "consent_pending":
-      return "This teammate has not consented to WhatsApp messages yet (their Phone Binding's consent is pending) — they can opt in via their notification preferences.";
-    case "consent_revoked":
-      return "This teammate revoked WhatsApp consent, so they cannot be messaged.";
-    case "muted_by_user":
-      return "This teammate muted WhatsApp notifications (their per-user toggle is off), so they cannot be messaged right now.";
-    case "stop_listed":
-      return "This teammate sent STOP, which revokes consent globally — no WhatsApp message can be sent to them.";
-    case "delivery_previously_failed":
-      return "This teammate's number was flagged as not on WhatsApp (delivery failed with 131026) — ask an admin to check the Phone Binding's number.";
-    case "cap_exhausted":
-      return "The workspace's monthly WhatsApp send cap is exhausted, so no further messages can be sent until next month. Billing for WhatsApp messages lives in the workspace's own Meta account (Meta Business Suite > WhatsApp Manager > Billing) — raising the cap is an admin action.";
-    default:
-      return `The message was not sent (${reason}).`;
-  }
 }

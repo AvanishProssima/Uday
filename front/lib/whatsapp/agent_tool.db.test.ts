@@ -1,6 +1,9 @@
 import { Authenticator } from "@app/lib/auth";
-import { WhatsAppNotificationModel } from "@app/lib/resources/storage/models/whatsapp_notification";
-import { WhatsAppSendLedgerModel } from "@app/lib/resources/storage/models/whatsapp_send_ledger";
+import { MembershipResource } from "@app/lib/resources/membership_resource";
+import { WhatsAppConnectionResource } from "@app/lib/resources/whatsapp_connection_resource";
+import { WhatsAppNotificationResource } from "@app/lib/resources/whatsapp_notification_resource";
+import { WhatsAppPhoneBindingResource } from "@app/lib/resources/whatsapp_phone_binding_resource";
+import { WhatsAppSendLedgerResource } from "@app/lib/resources/whatsapp_send_ledger_resource";
 import {
   scheduleWhatsAppReminder,
   sendWhatsAppDocumentRequest,
@@ -12,6 +15,10 @@ import { GroupFactory } from "@app/tests/utils/GroupFactory";
 import { MembershipFactory } from "@app/tests/utils/MembershipFactory";
 import { UserFactory } from "@app/tests/utils/UserFactory";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
+import {
+  sentTemplateParams,
+  stubWhatsAppGraphFetch,
+} from "@app/tests/utils/whatsapp_test_utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The exact-timing launch is mocked (no temporal in tests) — its ARGUMENTS
@@ -39,8 +46,11 @@ vi.mock("@app/types/oauth/oauth_api", async (importOriginal) => {
  * The agent-facing tool logic (ticket #461, scope (a)): the one-off
  * reminder schedules a queued row (quiet-shifted, dedupe-keyed, launched)
  * and the document request sends immediately; unreachable recipients and
- * bad inputs refuse with guidance the agent can relay.
+ * bad inputs refuse with guidance the agent can relay. A time that carries
+ * no zone is read in Asia/Kolkata — the workspace timezone.
  */
+
+const BINDING_PHONE = "919876543210";
 
 async function makeReadyWorkspace() {
   const workspace = await WorkspaceFactory.basic();
@@ -54,9 +64,6 @@ async function makeReadyWorkspace() {
     workspace.sId
   );
   await FeatureFlagFactory.basic(adminAuth, "whatsapp_integration");
-  const { WhatsAppConnectionResource } = await import(
-    "@app/lib/resources/whatsapp_connection_resource"
-  );
   await WhatsAppConnectionResource.makeNew(adminAuth, {
     wabaId: "waba_tool",
     phoneNumberId: "pnid_tool",
@@ -67,19 +74,26 @@ async function makeReadyWorkspace() {
   });
   await addWhatsAppPhoneBinding(adminAuth, {
     userId: member.sId,
-    phoneNumber: "919876543210",
+    phoneNumber: BINDING_PHONE,
     consentSource: "admin_attestation",
   });
   return { workspace, adminAuth, member };
 }
 
+/** The workspace's queued rows of one kind. */
+async function queuedRows(
+  workspaceId: number,
+  kind: "reminder"
+): Promise<WhatsAppNotificationResource[]> {
+  const rows =
+    await WhatsAppNotificationResource.listForWorkspaceModelId(workspaceId);
+  return rows.filter((row) => row.kind === kind);
+}
+
 describe("scheduleWhatsAppReminder", () => {
   beforeEach(() => {
     reminderLaunch.mockClear();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => Response.json({ messages: [{ id: "wamid_tool" }] }))
-    );
+    stubWhatsAppGraphFetch();
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -103,48 +117,43 @@ describe("scheduleWhatsAppReminder", () => {
     }
     expect(result.value.dedupeKey).toContain(`reminder-${member.id}-`);
 
-    const row = await WhatsAppNotificationModel.findOne({
-      where: { workspaceId: workspace.id, kind: "reminder" },
-    });
-    expect(row).not.toBeNull();
-    const payload = row?.payload as {
-      templateName: string;
-      bodyParams: string[];
-    };
-    expect(payload.templateName).toBe("task_reminder");
-    expect(payload.bodyParams[0]).toBe("Avanish");
-    expect(payload.bodyParams[1]).toContain("GST certificate");
+    const rows = await queuedRows(workspace.id, "reminder");
+    expect(rows).toHaveLength(1);
+    const row = rows[0];
+    if (row === undefined) {
+      throw new Error("expected the queued reminder row");
+    }
+    expect(row.payloadString("templateName")).toBe("task_reminder");
+    const bodyParams = row.payloadRecord.bodyParams;
+    expect(bodyParams).toEqual([
+      "Avanish",
+      "send the GST certificate to Priya by 5 PM",
+    ]);
 
     // The launch targets the row with the row's release instant.
     expect(reminderLaunch).toHaveBeenCalledTimes(1);
-    const launchArgs = reminderLaunch.mock.calls[0]?.[0] as {
-      notificationModelId: number;
-      releaseAt: Date;
-    };
-    expect(launchArgs.notificationModelId).toBe(row?.id);
-    expect(launchArgs.releaseAt.getTime()).toBe(row?.releaseAt.getTime());
+    const launchArgs = reminderLaunch.mock.calls[0]?.[0];
+    expect(launchArgs).toEqual({
+      notificationModelId: row.id,
+      releaseAt: row.releaseAt,
+    });
   });
 
   it("refuses a duplicate (same person, time and message) without re-launching", async () => {
     const { adminAuth, member } = await makeReadyWorkspace();
     const when = new Date(Date.now() + 3 * 3_600_000).toISOString();
-    const first = await scheduleWhatsAppReminder({
+    const reminder = {
       auth: adminAuth,
       userIdModelId: member.id,
       message: "review the tender draft",
       when,
       requesterName: "Avanish",
-    });
+    };
+    const first = await scheduleWhatsAppReminder(reminder);
     expect(first.isOk() && first.value.scheduled).toBe(true);
     expect(reminderLaunch).toHaveBeenCalledTimes(1);
 
-    const second = await scheduleWhatsAppReminder({
-      auth: adminAuth,
-      userIdModelId: member.id,
-      message: "review the tender draft",
-      when,
-      requesterName: "Avanish",
-    });
+    const second = await scheduleWhatsAppReminder(reminder);
     expect(
       second.isOk() && !second.value.scheduled && second.value.skipped
     ).toBeTruthy();
@@ -173,16 +182,80 @@ describe("scheduleWhatsAppReminder", () => {
     expect(reminderLaunch).not.toHaveBeenCalled();
   });
 
-  it("refuses an unreachable recipient at schedule time with the targeting guidance", async () => {
-    const { workspace, adminAuth, member } = await makeReadyWorkspace();
-    // Mute the binding: consent granted but the toggle off.
-    const { WhatsAppPhoneBindingModel } = await import(
-      "@app/lib/resources/storage/models/whatsapp_phone_binding"
-    );
-    const binding = await WhatsAppPhoneBindingModel.findOne({
-      where: { workspaceId: workspace.id },
+  it("reads a date-only `when` as that morning in Asia/Kolkata (never the next day)", async () => {
+    const { adminAuth, member } = await makeReadyWorkspace();
+
+    const result = await scheduleWhatsAppReminder({
+      auth: adminAuth,
+      userIdModelId: member.id,
+      message: "review the tender draft",
+      when: "2030-01-15",
+      requesterName: "Avanish",
     });
-    await binding!.update({ whatsappEnabled: false });
+    expect(result.isOk() && result.value.scheduled).toBe(true);
+    if (!result.isOk() || !result.value.scheduled) {
+      throw new Error("expected a scheduled reminder");
+    }
+    // 15 Jan 2030 00:00 IST...
+    expect(result.value.fireAtISO).toBe("2030-01-14T18:30:00.000Z");
+    // ...held to the quiet-hours end: 08:00 IST == 02:30 UTC, the SAME day.
+    expect(result.value.releaseAtISO).toBe("2030-01-15T02:30:00.000Z");
+    expect(result.value.quietHoursShifted).toBe(true);
+  });
+
+  it("reads a bare datetime as Asia/Kolkata wall-clock time", async () => {
+    const { adminAuth, member } = await makeReadyWorkspace();
+
+    const result = await scheduleWhatsAppReminder({
+      auth: adminAuth,
+      userIdModelId: member.id,
+      message: "review the tender draft",
+      // "5 PM" for the workspace is 17:00 IST == 11:30 UTC — not 17:00 UTC.
+      when: "2030-01-15T17:00:00",
+      requesterName: "Avanish",
+    });
+    expect(result.isOk() && result.value.scheduled).toBe(true);
+    if (!result.isOk() || !result.value.scheduled) {
+      throw new Error("expected a scheduled reminder");
+    }
+    expect(result.value.fireAtISO).toBe("2030-01-15T11:30:00.000Z");
+    expect(result.value.quietHoursShifted).toBe(false);
+  });
+
+  it("honours an explicit UTC offset on `when`", async () => {
+    const { adminAuth, member } = await makeReadyWorkspace();
+
+    const result = await scheduleWhatsAppReminder({
+      auth: adminAuth,
+      userIdModelId: member.id,
+      message: "review the tender draft",
+      when: "2030-01-15T12:30:00Z",
+      requesterName: "Avanish",
+    });
+    expect(result.isOk() && result.value.scheduled).toBe(true);
+    if (!result.isOk() || !result.value.scheduled) {
+      throw new Error("expected a scheduled reminder");
+    }
+    expect(result.value.fireAtISO).toBe("2030-01-15T12:30:00.000Z");
+  });
+
+  it("refuses an unreachable recipient at schedule time with the targeting guidance", async () => {
+    const { adminAuth, member, workspace } = await makeReadyWorkspace();
+    // Mute the binding: consent granted but the toggle off.
+    const binding =
+      await WhatsAppPhoneBindingResource.fetchByUserAndWorkspaceModelIds(
+        workspace.id,
+        member.id
+      );
+    expect(binding).not.toBeNull();
+    if (binding === null) {
+      throw new Error("expected the member's Phone Binding");
+    }
+    await binding.setConsentState({
+      state: "granted",
+      source: "admin_attestation",
+      whatsappEnabled: false,
+    });
 
     const refused = await scheduleWhatsAppReminder({
       auth: adminAuth,
@@ -197,21 +270,35 @@ describe("scheduleWhatsAppReminder", () => {
     if (refused.isErr()) {
       expect(refused.error.message).toContain("muted");
     }
+    expect(await queuedRows(workspace.id, "reminder")).toHaveLength(0);
+    expect(reminderLaunch).not.toHaveBeenCalled();
+  });
+
+  it("refuses a teammate removed from the workspace, saying why", async () => {
+    const { adminAuth, member, workspace } = await makeReadyWorkspace();
+    await MembershipResource.revokeMembership({ user: member, workspace });
+
+    const refused = await scheduleWhatsAppReminder({
+      auth: adminAuth,
+      userIdModelId: member.id,
+      message: "review the tender draft",
+      when: new Date(Date.now() + 3_600_000).toISOString(),
+      requesterName: "Avanish",
+    });
     expect(
-      await WhatsAppNotificationModel.count({
-        where: { workspaceId: workspace.id, kind: "reminder" },
-      })
-    ).toBe(0);
+      refused.isErr() && refused.error.code === "unreachable_recipient"
+    ).toBe(true);
+    if (refused.isErr()) {
+      expect(refused.error.message).toMatch(/no longer a member/);
+    }
+    expect(await queuedRows(workspace.id, "reminder")).toHaveLength(0);
     expect(reminderLaunch).not.toHaveBeenCalled();
   });
 });
 
 describe("sendWhatsAppDocumentRequest", () => {
   beforeEach(() => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => Response.json({ messages: [{ id: "wamid_doc" }] }))
-    );
+    stubWhatsAppGraphFetch({ messages: [{ id: "wamid_doc" }] });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -219,11 +306,10 @@ describe("sendWhatsAppDocumentRequest", () => {
   });
 
   it("sends the document_request template immediately and records the ledger row", async () => {
-    const { workspace, adminAuth, member } = await makeReadyWorkspace();
-    const fetchMock = vi.fn(async () =>
-      Response.json({ messages: [{ id: "wamid_doc_1" }] })
-    );
-    vi.stubGlobal("fetch", fetchMock);
+    const { adminAuth, member, workspace } = await makeReadyWorkspace();
+    const { requests } = stubWhatsAppGraphFetch({
+      messages: [{ id: "wamid_doc_1" }],
+    });
 
     const result = await sendWhatsAppDocumentRequest({
       auth: adminAuth,
@@ -237,34 +323,23 @@ describe("sendWhatsAppDocumentRequest", () => {
       expect(result.value.outcome).toBe("sent");
     }
 
-    const ledger = await WhatsAppSendLedgerModel.findAll({
-      where: { workspaceId: workspace.id, kind: "agent_tool_document_request" },
-    });
+    const ledger = await WhatsAppSendLedgerResource.listForWorkspaceModelId(
+      workspace.id
+    );
     expect(ledger).toHaveLength(1);
+    expect(ledger[0]?.kind).toBe("agent_tool_document_request");
     expect(ledger[0]?.templateName).toBe("document_request");
 
-    const call = fetchMock.mock.calls[0] as unknown as [
-      string,
-      { body: string },
-    ];
-    const payload = JSON.parse(call[1].body) as {
-      template: {
-        name: string;
-        components: { parameters: { text: string }[] }[];
-      };
-    };
-    expect(payload.template.name).toBe("document_request");
-    const texts = payload.template.components[0]?.parameters.map((p) => p.text);
-    expect(texts?.[0]).toBe("the GST certificate");
-    expect(texts?.[1]).toBe("tender IREPS/2026/041");
+    const texts = sentTemplateParams(requests);
+    expect(texts[0]).toBe("the GST certificate");
+    expect(texts[1]).toBe("tender IREPS/2026/041");
     // The deadline renders as an IST string.
-    expect(texts?.[2]).toContain("IST");
+    expect(texts[2]).toContain("IST");
   });
 
   it("refuses an invalid deadline without any HTTP call", async () => {
     const { adminAuth, member } = await makeReadyWorkspace();
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    const { fetchMock } = stubWhatsAppGraphFetch();
 
     const result = await sendWhatsAppDocumentRequest({
       auth: adminAuth,
@@ -276,6 +351,25 @@ describe("sendWhatsAppDocumentRequest", () => {
     expect(result.isErr() && result.error.code === "invalid_input").toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("renders a date-only deadline as that Asia/Kolkata date", async () => {
+    const { adminAuth, member } = await makeReadyWorkspace();
+    const { requests } = stubWhatsAppGraphFetch({
+      messages: [{ id: "wamid_doc_date" }],
+    });
+
+    const result = await sendWhatsAppDocumentRequest({
+      auth: adminAuth,
+      userIdModelId: member.id,
+      document: "the GST certificate",
+      context: "tender IREPS/2026/041",
+      deadline: "2030-01-15",
+    });
+    expect(result.isOk()).toBe(true);
+
+    // The date the agent asked for — not "15 Jan, 5:29 am" rolled to the 16th.
+    expect(sentTemplateParams(requests)[2]).toBe("Tue, 15 Jan");
+  });
 });
 
 describe("whatsappTargetingGuidance (the agent-facing refusals)", () => {
@@ -286,7 +380,17 @@ describe("whatsappTargetingGuidance (the agent-facing refusals)", () => {
     expect(guidance).toContain("Billing");
   });
 
+  it("does not call the cap an admin action — it is a platform setting", () => {
+    expect(whatsappTargetingGuidance("cap_exhausted")).not.toMatch(/admin/i);
+  });
+
   it("names STOP as the global opt-out", () => {
     expect(whatsappTargetingGuidance("stop_listed")).toMatch(/STOP/);
+  });
+
+  it("names a revoked membership", () => {
+    expect(whatsappTargetingGuidance("no_membership")).toMatch(
+      /no longer a member/
+    );
   });
 });

@@ -636,6 +636,56 @@ export class MembershipResource extends BaseResource<MembershipModel> {
     });
   }
 
+  /**
+   * The users, among `userModelIds`, that hold an active membership in the
+   * workspace — model-id addressed, for callers with no member
+   * Authenticator (the WhatsApp delivery rule). "Active" is the definition
+   * `getActiveMemberships` uses: started, and not ended.
+   */
+  static async listActiveUserModelIds({
+    workspaceModelId,
+    userModelIds,
+    transaction,
+  }: {
+    workspaceModelId: ModelId;
+    userModelIds: ModelId[];
+    transaction?: Transaction;
+  }): Promise<Set<ModelId>> {
+    if (userModelIds.length === 0) {
+      return new Set();
+    }
+    const now = new Date();
+    const memberships = await MembershipModel.findAll({
+      attributes: ["userId"],
+      where: {
+        workspaceId: workspaceModelId,
+        userId: { [Op.in]: userModelIds },
+        startAt: { [Op.lte]: now },
+        endAt: { [Op.or]: [{ [Op.eq]: null }, { [Op.gte]: now }] },
+      },
+      transaction,
+    });
+    return new Set(memberships.map((membership) => membership.userId));
+  }
+
+  /**
+   * Whether one user holds an active membership in the workspace (the
+   * single-recipient form of `listActiveUserModelIds`).
+   */
+  static async hasActiveMembershipForUserModelId({
+    workspaceModelId,
+    userModelId,
+  }: {
+    workspaceModelId: ModelId;
+    userModelId: ModelId;
+  }): Promise<boolean> {
+    const activeUserModelIds = await this.listActiveUserModelIds({
+      workspaceModelId,
+      userModelIds: [userModelId],
+    });
+    return activeUserModelIds.has(userModelId);
+  }
+
   static async getActiveMembershipOfUserInWorkspace({
     user,
     workspace,

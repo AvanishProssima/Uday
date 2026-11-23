@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatDateForTemplate,
   formatDueDateForTemplate,
   istDateKey,
   istMonthStart,
   isWithinWhatsAppQuietHours,
   nextWhatsAppQuietHoursEnd,
+  parseWhatsAppToolInstant,
   shiftForWhatsAppQuietHours,
   zonedHourOfDay,
 } from "./whatsapp_time";
@@ -149,5 +151,76 @@ describe("formatDueDateForTemplate (template parameter rendering)", () => {
     // The formatted value must not drift between hosts: only the IST wall
     // clock (17:00) may appear, never a UTC one (11:30).
     expect(en).not.toContain("11:30");
+  });
+});
+
+// The agent tool's time input (ticket #461): everything this module does is
+// expressed in Asia/Kolkata, so a value that carries no zone is read as
+// Asia/Kolkata too — never as UTC (decision #430: the workspace timezone).
+describe("parseWhatsAppToolInstant (zone-less input is Asia/Kolkata)", () => {
+  it("reads a date-only value as that calendar day in IST", () => {
+    const parsed = parseWhatsAppToolInstant("2026-11-24");
+    expect(parsed?.dateOnly).toBe(true);
+    // 24 Nov 2026 00:00 IST == 18:30 UTC on the 23rd.
+    expect(parsed?.date.toISOString()).toBe("2026-11-23T18:30:00.000Z");
+  });
+
+  it("reads a bare datetime as Asia/Kolkata wall-clock time", () => {
+    // 17:00 IST == 11:30 UTC — not 17:00 UTC.
+    expect(
+      parseWhatsAppToolInstant("2026-11-24T17:00:00")?.date.toISOString()
+    ).toBe("2026-11-24T11:30:00.000Z");
+    expect(parseWhatsAppToolInstant("2026-11-24T17:00")?.dateOnly).toBe(false);
+  });
+
+  it("honours an explicit offset or Z", () => {
+    expect(
+      parseWhatsAppToolInstant("2026-11-24T17:00:00Z")?.date.toISOString()
+    ).toBe("2026-11-24T17:00:00.000Z");
+    expect(
+      parseWhatsAppToolInstant("2026-11-24T17:00:00+05:30")?.date.toISOString()
+    ).toBe("2026-11-24T11:30:00.000Z");
+    expect(
+      parseWhatsAppToolInstant("2026-11-24T09:00:00-05:00")?.date.toISOString()
+    ).toBe("2026-11-24T14:00:00.000Z");
+  });
+
+  it("refuses anything that is not an ISO date or datetime", () => {
+    expect(parseWhatsAppToolInstant("not a date")).toBeNull();
+    expect(parseWhatsAppToolInstant("")).toBeNull();
+    expect(parseWhatsAppToolInstant("2026-13-45")).toBeNull();
+    // 30 February is not a calendar day (it must not roll over to March).
+    expect(parseWhatsAppToolInstant("2026-02-30")).toBeNull();
+    expect(parseWhatsAppToolInstant("2026-02-30T17:00:00")).toBeNull();
+    expect(parseWhatsAppToolInstant("Nov 24, 2026 5:00 PM")).toBeNull();
+  });
+});
+
+describe("formatDateForTemplate (a date-only deadline renders as a date)", () => {
+  it("renders the IST calendar day without a clock time", () => {
+    // 15 Jan 2030 23:59 IST.
+    const formatted = formatDateForTemplate(
+      new Date("2030-01-15T18:29:00.000Z"),
+      "en"
+    );
+    expect(formatted).toBe("Tue, 15 Jan");
+  });
+
+  it("keeps the day on the IST calendar for a late-UTC instant", () => {
+    // 15 Jan 2030 20:00 UTC is still 16 Jan in IST (01:30).
+    const formatted = formatDateForTemplate(
+      new Date("2030-01-15T20:00:00.000Z"),
+      "en"
+    );
+    expect(formatted).toBe("Wed, 16 Jan");
+  });
+
+  it("renders the Hindi month in IST", () => {
+    const formatted = formatDateForTemplate(
+      new Date("2030-01-15T18:29:00.000Z"),
+      "hi"
+    );
+    expect(formatted).toContain("15");
+    expect(formatted).not.toMatch(/am|pm/i);
   });
 });

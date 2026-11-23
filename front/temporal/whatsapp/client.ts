@@ -31,25 +31,25 @@ import {
  * the send path is the second layer.
  */
 export async function launchWhatsAppTaskAssignmentWorkflow({
-  workspaceSId,
+  workspaceId,
   taskModelId,
   taskText,
   dueAtISO,
   assigneeUserIdModelId,
 }: {
-  workspaceSId: string;
+  workspaceId: string;
   taskModelId: number;
   taskText: string;
   dueAtISO: string | null;
   assigneeUserIdModelId: number;
 }): Promise<void> {
   const client = await getTemporalClientForFrontNamespace();
-  const workflowId = `whatsapp-task-assigned-${workspaceSId}-${taskModelId}-${assigneeUserIdModelId}`;
+  const workflowId = `whatsapp-task-assigned-${workspaceId}-${taskModelId}-${assigneeUserIdModelId}`;
   try {
     await client.workflow.start(whatsappTaskAssignmentWorkflow, {
       args: [
         {
-          workspaceSId,
+          workspaceId,
           taskModelId,
           taskText,
           dueAtISO,
@@ -58,12 +58,12 @@ export async function launchWhatsAppTaskAssignmentWorkflow({
       ],
       taskQueue: QUEUE_NAME,
       workflowId,
-      memo: { workspaceId: workspaceSId, taskModelId },
+      memo: { workspaceId, taskModelId },
     });
   } catch (e) {
     if (!(e instanceof WorkflowExecutionAlreadyStartedError)) {
       logger.warn(
-        { workflowId, workspaceSId, taskModelId, err: normalizeError(e) },
+        { workflowId, workspaceId, taskModelId, err: normalizeError(e) },
         "Failed starting WhatsApp task-assignment workflow"
       );
     }

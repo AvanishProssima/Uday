@@ -162,7 +162,7 @@ export class ProjectTaskResource extends BaseResource<ProjectTaskModel> {
       // seeds ride this too; they no-op on workspaces without the flag +
       // connection.)
       maybeNotifyWhatsAppTaskAssigned({
-        workspaceSId: auth.getNonNullableWorkspace().sId,
+        workspaceId: auth.getNonNullableWorkspace().sId,
         taskModelId: todo.id,
         taskText: todo.text,
         dueAt: todo.dueAt ?? null,
@@ -203,7 +203,7 @@ export class ProjectTaskResource extends BaseResource<ProjectTaskModel> {
         );
         const target = refreshed ?? this;
         maybeNotifyWhatsAppTaskAssigned({
-          workspaceSId: auth.getNonNullableWorkspace().sId,
+          workspaceId: auth.getNonNullableWorkspace().sId,
           taskModelId: this.id,
           taskText: target.text,
           dueAt: target.dueAt ?? null,
@@ -410,6 +410,49 @@ export class ProjectTaskResource extends BaseResource<ProjectTaskModel> {
     });
 
     return todo ? new this(ProjectTaskModel, todo.get()) : null;
+  }
+
+  /**
+   * One task by model id within a workspace, soft-deleted rows excluded —
+   * model-id addressed, for callers with no member Authenticator.
+   */
+  static async fetchLiveByModelIdForWorkspaceModelId({
+    workspaceModelId,
+    taskModelId,
+  }: {
+    workspaceModelId: ModelId;
+    taskModelId: ModelId;
+  }): Promise<ProjectTaskResource | null> {
+    const todo = await ProjectTaskModel.findOne({
+      where: {
+        id: taskModelId,
+        workspaceId: workspaceModelId,
+        deletedAt: null,
+      },
+    });
+    return todo ? new this(ProjectTaskModel, todo.get()) : null;
+  }
+
+  /**
+   * Open, assigned tasks due on or before `dueBefore`, earliest due first —
+   * model-id addressed (the WhatsApp due-date sweep has no member
+   * Authenticator). "Open" = not done and not deleted.
+   */
+  static async listOpenAssignedDueBy(
+    workspaceModelId: ModelId,
+    dueBefore: Date
+  ): Promise<ProjectTaskResource[]> {
+    const todos = await ProjectTaskModel.findAll({
+      where: {
+        workspaceId: workspaceModelId,
+        deletedAt: null,
+        userId: { [Op.not]: null },
+        status: { [Op.ne]: "done" },
+        dueAt: { [Op.not]: null, [Op.lte]: dueBefore },
+      },
+      order: [["dueAt", "ASC"]],
+    });
+    return todos.map((todo) => new this(ProjectTaskModel, todo.get()));
   }
 
   static async fetchBySpace(

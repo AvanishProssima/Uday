@@ -1,6 +1,7 @@
 import { frontSequelize } from "@app/lib/resources/storage";
 import { DataTypes } from "@app/lib/resources/storage/data_types";
 import { WorkspaceAwareModel } from "@app/lib/resources/storage/wrappers/workspace_models";
+import type { WhatsAppSendKindType } from "@app/types/whatsapp";
 import type { CreationOptional, ForeignKey } from "sequelize";
 
 /**
@@ -29,8 +30,12 @@ export class WhatsAppSendLedgerModel extends WorkspaceAwareModel<WhatsAppSendLed
 
   /** Meta's message id from the accepted send (the delivery-receipt key). */
   declare wamid: string;
-  /** Send origin: agent_tool_reminder | agent_tool_document_request | task_assignment | due_sweep_24h | due_sweep_at_due | due_digest. */
-  declare kind: string;
+  /**
+   * Send origin: a queued notification's kind (reminder | due_sweep_24h |
+   * due_sweep_at_due | due_digest) | task_assignment |
+   * agent_tool_document_request.
+   */
+  declare kind: WhatsAppSendKindType;
   /** Catalog template name sent (null would mean free-form — unused in Phase 1). */
   declare templateName: CreationOptional<string | null>;
   declare language: CreationOptional<string | null>;
@@ -39,7 +44,10 @@ export class WhatsAppSendLedgerModel extends WorkspaceAwareModel<WhatsAppSendLed
   declare recipientPhone: string;
   /** Workspace-unique dedupe key for automated sends (null for explicit sends). */
   declare dedupeKey: CreationOptional<string | null>;
-  /** accepted -> sent -> delivered -> read | failed (delivery receipts). */
+  /**
+   * accepted -> sent -> delivered -> read | failed. Meta's vocabulary,
+   * written as Meta sends it — kept open like the status event's.
+   */
   declare status: CreationOptional<string>;
   declare statusErrorCode: CreationOptional<number | null>;
   /** Delivery-receipt pricing (probe amendment 6) — null until the receipt. */
@@ -139,6 +147,12 @@ WhatsAppSendLedgerModel.init(
         // Delivery-receipt correlation (status webhook -> ledger row).
         fields: ["wamid"],
         name: "whatsapp_send_ledger_wamid_idx",
+      },
+      {
+        // The bindingId foreign key (BACK13): a binding delete (SET NULL)
+        // must not scan the ledger.
+        fields: ["bindingId"],
+        name: "whatsapp_send_ledger_binding_idx",
       },
     ],
   }

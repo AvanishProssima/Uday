@@ -1,16 +1,23 @@
 import { Authenticator, hasFeatureFlag } from "@app/lib/auth";
-import { ProjectTaskModel } from "@app/lib/resources/storage/models/project_task";
+import { MembershipResource } from "@app/lib/resources/membership_resource";
+import { ProjectTaskResource } from "@app/lib/resources/project_task_resource";
 import { WhatsAppConnectionResource } from "@app/lib/resources/whatsapp_connection_resource";
 import { WhatsAppNotificationResource } from "@app/lib/resources/whatsapp_notification_resource";
+import { WhatsAppPhoneBindingResource } from "@app/lib/resources/whatsapp_phone_binding_resource";
 import { WorkspaceResource } from "@app/lib/resources/workspace_resource";
+import { WHATSAPP_INTEGRATION_FLAG } from "@app/lib/whatsapp/send_ledger";
 import {
   formatWhatsAppDigestParam,
-  resolveSendableBindingForUser,
   sendWhatsAppTemplateToUserNow,
   WHATSAPP_TEMPLATE_LANGUAGE_DEFAULT,
   type WhatsAppSendOutcome,
   type WhatsAppSkipReason,
+  whatsappBindingSkipReason,
 } from "@app/lib/whatsapp/send_service";
+import {
+  isWhatsAppCatalogTemplateName,
+  whatsappTaskTitleParam,
+} from "@app/lib/whatsapp/templates";
 import {
   formatDueDateForTemplate,
   istDateKey,
@@ -20,7 +27,12 @@ import {
   WHATSAPP_QUIET_HOURS_END_HOUR,
 } from "@app/lib/whatsapp/whatsapp_time";
 import logger from "@app/logger/logger";
-import { Op } from "sequelize";
+import {
+  isNumber,
+  isString,
+  isStringArray,
+} from "@app/types/shared/utils/general";
+import type { WhatsAppNotificationKindType } from "@app/types/whatsapp";
 
 /**
  * The due-date sweep (ticket #461, scope (c)) + the release loop (scope
@@ -29,13 +41,13 @@ import { Op } from "sequelize";
  * pod-tasks due-window filtering was purpose-built for this scan").
  *
  * Sweep windows (schedule-time, all releaseAt values quiet-shifted):
- * - 24h-before: tasks due within [now+23.5h, now+24h] — the reminder
- *   moment (dueAt - 24h) has just arrived; releaseAt = that moment (now-
- *   bounded), quiet-shifted. Dedupe `task-24h-<taskId>-<dueAtISO>` (the
- *   dueAt is part of the key: re-dating re-arms; the same date never
- *   double-fires).
- * - at-due: tasks due within [now-30m, now+15m] — the due moment is here.
- *   Dedupe `task-atdue-<taskId>-<dueAtISO>`.
+ * - 24h-before: the reminder moment (dueAt - 24h) is at hand — up to 30
+ *   minutes ahead, up to LATE_SCAN_TOLERANCE_MS behind; releaseAt = that
+ *   moment (now-bounded), quiet-shifted. Dedupe `task-24h-<taskId>-
+ *   <dueAtISO>` (the dueAt is part of the key: re-dating re-arms; the same
+ *   date never double-fires).
+ * - at-due: the due moment is at hand — up to 15 minutes ahead, up to
+ *   LATE_SCAN_TOLERANCE_MS behind. Dedupe `task-atdue-<taskId>-<dueAtISO>`.
  * - due-soon digest: per assignee, every open task due within 24h
  *   aggregated into ONE message (decision #428: "daily due-soon digest for
  *   due-date noise"), dedupe `digest-<userId>-<IST day>`, releaseAt = the
@@ -43,29 +55,46 @@ import { Op } from "sequelize";
  *   passed today).
  *
  * Release: claim due queue rows (the atomic claim makes the per-reminder
- * workflow and this backstop mutually safe), re-check targeting at release
- * time (consent may have changed since scheduling), and re-queue rows that
- * land inside quiet hours at delivery time. Every skip carries a reason —
- * the sweep result surfaces them, never silent.
+ * workflow and this backstop mutually safe), re-check the row's task and
+ * the recipient at release time (either may have changed since
+ * scheduling), and re-queue rows that land inside quiet hours at delivery
+ * time. Every skip carries a reason — the sweep result surfaces them,
+ * never silent.
  */
 
 const HOUR_MS = 3_600_000;
-const SCAN_TOLERANCE_MS = 30 * 60_000; // 2 ticks at the 15-min cadence
+/** How early a tick may catch a moment: 2 ticks at the 15-min cadence. */
+const EARLY_SCAN_TOLERANCE_MS = 30 * 60_000;
+/**
+ * How late a tick may catch a moment. The Temporal schedule does not catch
+ * up runs it missed (a deploy, a short outage), so the tick after the gap
+ * is the only chance to schedule what fell inside it: within this
+ * tolerance a reminder goes out late instead of never. Beyond it the
+ * reminder is dropped — and the digest is unaffected either way.
+ */
+const LATE_SCAN_TOLERANCE_MS = 2 * HOUR_MS;
 const AT_DUE_EARLY_MS = 15 * 60_000;
 /** The digest lands shortly after quiet hours end (08:30 IST). */
 const DIGEST_MINUTE_AFTER_QUIET_END = 30;
 export const MAX_DELIVERY_ATTEMPTS = 3;
 
 export interface WhatsAppSweepScheduleOutcome {
-  kind: "due_sweep_24h" | "due_sweep_at_due" | "due_digest" | "reminder";
+  kind: "due_sweep_24h" | "due_sweep_at_due" | "due_digest";
   dedupeKey: string;
   releaseAtISO: string;
   created: boolean;
 }
 
+/** A due-soon digest that was not scheduled: the assignee cannot be messaged, and why. */
+export interface WhatsAppDigestSkip {
+  workspaceId: string;
+  userIdModelId: number;
+  reason: WhatsAppSkipReason;
+}
+
 export interface WhatsAppSweepReleasedOutcome {
   dedupeKey: string;
-  kind: string;
+  kind: WhatsAppNotificationKindType;
   outcome: WhatsAppSendOutcome;
 }
 
@@ -73,7 +102,11 @@ export interface WhatsAppSweepResult {
   scannedWorkspaces: number;
   scheduled: WhatsAppSweepScheduleOutcome[];
   released: WhatsAppSweepReleasedOutcome[];
-  skippedWorkspaces: { workspaceId: string; reason: string }[];
+  skippedWorkspaces: {
+    workspaceId: string;
+    reason: "workspace_missing" | "feature_disabled";
+  }[];
+  skippedDigests: WhatsAppDigestSkip[];
 }
 
 interface SweepTask {
@@ -90,27 +123,24 @@ async function fetchDueTasksForWorkspace({
   workspaceModelId: number;
   now: Date;
 }): Promise<SweepTask[]> {
-  const rows = await ProjectTaskModel.findAll({
-    where: {
-      workspaceId: workspaceModelId,
-      deletedAt: null,
-      userId: { [Op.not]: null },
-      status: { [Op.ne]: "done" },
-      dueAt: {
-        [Op.not]: null,
-        [Op.lte]: new Date(now.getTime() + 24 * HOUR_MS),
-      },
-    },
-  });
-  return rows
-    .filter((row) => row.dueAt !== null && row.userId !== null)
-    .map((row) => ({
-      taskModelId: row.id,
-      userIdModelId: row.userId as number,
-      text: row.text,
-      dueAt: row.dueAt as Date,
-    }))
-    .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
+  const tasks = await ProjectTaskResource.listOpenAssignedDueBy(
+    workspaceModelId,
+    new Date(now.getTime() + 24 * HOUR_MS)
+  );
+  // The query guarantees an assignee and a due date; narrow again here
+  // without casts (the resource type still admits null).
+  return tasks.flatMap((task) =>
+    task.userId === null || task.dueAt === null
+      ? []
+      : [
+          {
+            taskModelId: task.id,
+            userIdModelId: task.userId,
+            text: task.text,
+            dueAt: task.dueAt,
+          },
+        ]
+  );
 }
 
 /**
@@ -125,6 +155,23 @@ export function digestReleaseAt(now: Date): Date {
     DIGEST_MINUTE_AFTER_QUIET_END
   );
   return digestMoment.getTime() > now.getTime() ? digestMoment : now;
+}
+
+/**
+ * A due-date reminder's payload: the send, plus the task identity the
+ * release re-checks (the row may sit in the queue for hours).
+ */
+function dueReminderPayload(
+  task: SweepTask,
+  dueLabel: string
+): Record<string, unknown> {
+  return {
+    taskModelId: task.taskModelId,
+    dueAtISO: task.dueAt.toISOString(),
+    userIdModelId: task.userIdModelId,
+    templateName: "task_due_soon",
+    bodyParams: [whatsappTaskTitleParam(task.text), dueLabel],
+  };
 }
 
 /**
@@ -145,20 +192,26 @@ export async function sweepWhatsAppDueDates({
     scheduled: [],
     released: [],
     skippedWorkspaces: [],
+    skippedDigests: [],
   };
 
-  let connections = await WhatsAppConnectionResource.listAllLive();
-  if (workspaceModelIds) {
-    const allowed = new Set(workspaceModelIds);
-    connections = connections.filter((connection) =>
-      allowed.has(connection.workspaceId)
-    );
-  }
+  const liveConnections = await WhatsAppConnectionResource.listAllLive();
+  const connections = workspaceModelIds
+    ? liveConnections.filter((connection) =>
+        workspaceModelIds.includes(connection.workspaceId)
+      )
+    : liveConnections;
+  // One read for every workspace the sweep will visit — not one per connection.
+  const workspacesById = new Map(
+    (
+      await WorkspaceResource.fetchByModelIds(
+        connections.map((connection) => connection.workspaceId)
+      )
+    ).map((workspace) => [workspace.id, workspace] as const)
+  );
+
   for (const connection of connections) {
-    const workspaces = await WorkspaceResource.fetchByModelIds([
-      connection.workspaceId,
-    ]);
-    const workspace = workspaces[0];
+    const workspace = workspacesById.get(connection.workspaceId);
     if (!workspace) {
       result.skippedWorkspaces.push({
         workspaceId: String(connection.workspaceId),
@@ -167,7 +220,10 @@ export async function sweepWhatsAppDueDates({
       continue;
     }
     const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
-    const featureEnabled = await hasFeatureFlag(auth, "whatsapp_integration");
+    const featureEnabled = await hasFeatureFlag(
+      auth,
+      WHATSAPP_INTEGRATION_FLAG
+    );
     if (!featureEnabled) {
       result.skippedWorkspaces.push({
         workspaceId: workspace.sId,
@@ -181,58 +237,40 @@ export async function sweepWhatsAppDueDates({
       workspaceModelId: workspace.id,
       now,
     });
+    const nowMs = now.getTime();
 
     // 24h-before + at-due windows, per task.
     for (const task of tasks) {
-      const reminderMoment = task.dueAt.getTime() - 24 * HOUR_MS;
+      const dueAtMs = task.dueAt.getTime();
+      const reminderMomentMs = dueAtMs - 24 * HOUR_MS;
+      const dueLabel = formatDueDateForTemplate(
+        task.dueAt,
+        WHATSAPP_TEMPLATE_LANGUAGE_DEFAULT
+      );
+
       if (
-        task.dueAt.getTime() > now.getTime() &&
-        reminderMoment >= now.getTime() - SCAN_TOLERANCE_MS &&
-        reminderMoment <= now.getTime() + SCAN_TOLERANCE_MS
+        dueAtMs > nowMs &&
+        reminderMomentMs >= nowMs - LATE_SCAN_TOLERANCE_MS &&
+        reminderMomentMs <= nowMs + EARLY_SCAN_TOLERANCE_MS
       ) {
-        await scheduleRow(auth, workspace.id, {
+        await scheduleRow(workspace.id, {
           kind: "due_sweep_24h",
           dedupeKey: `task-24h-${task.taskModelId}-${task.dueAt.toISOString()}`,
-          releaseCandidate: new Date(Math.max(reminderMoment, now.getTime())),
+          releaseCandidate: new Date(Math.max(reminderMomentMs, nowMs)),
           result,
-          payload: {
-            userIdModelId: task.userIdModelId,
-            templateName: "task_due_soon",
-            bodyParams: [
-              task.text,
-              formatDueDateForTemplate(
-                task.dueAt,
-                WHATSAPP_TEMPLATE_LANGUAGE_DEFAULT
-              ),
-            ],
-          },
+          payload: dueReminderPayload(task, dueLabel),
         });
       }
 
-      const atDueWindowStart = now.getTime() - SCAN_TOLERANCE_MS;
-      const atDueWindowEnd = now.getTime() + AT_DUE_EARLY_MS;
-      if (
-        task.dueAt.getTime() >= atDueWindowStart &&
-        task.dueAt.getTime() <= atDueWindowEnd
-      ) {
-        await scheduleRow(auth, workspace.id, {
+      const atDueStartMs = nowMs - LATE_SCAN_TOLERANCE_MS;
+      const atDueEndMs = nowMs + AT_DUE_EARLY_MS;
+      if (dueAtMs >= atDueStartMs && dueAtMs <= atDueEndMs) {
+        await scheduleRow(workspace.id, {
           kind: "due_sweep_at_due",
           dedupeKey: `task-atdue-${task.taskModelId}-${task.dueAt.toISOString()}`,
-          releaseCandidate: new Date(
-            Math.max(task.dueAt.getTime(), now.getTime())
-          ),
+          releaseCandidate: new Date(Math.max(dueAtMs, nowMs)),
           result,
-          payload: {
-            userIdModelId: task.userIdModelId,
-            templateName: "task_due_soon",
-            bodyParams: [
-              task.text,
-              formatDueDateForTemplate(
-                task.dueAt,
-                WHATSAPP_TEMPLATE_LANGUAGE_DEFAULT
-              ),
-            ],
-          },
+          payload: dueReminderPayload(task, dueLabel),
         });
       }
     }
@@ -240,24 +278,42 @@ export async function sweepWhatsAppDueDates({
     // The due-soon digest, per assignee (due within the next 24h).
     const dueSoonByUser = new Map<number, SweepTask[]>();
     for (const task of tasks) {
-      if (task.dueAt.getTime() >= now.getTime()) {
-        const bucket = dueSoonByUser.get(task.userIdModelId) ?? [];
-        bucket.push(task);
-        dueSoonByUser.set(task.userIdModelId, bucket);
+      if (task.dueAt.getTime() >= nowMs) {
+        const assigneeTasks = dueSoonByUser.get(task.userIdModelId);
+        if (assigneeTasks === undefined) {
+          dueSoonByUser.set(task.userIdModelId, [task]);
+        } else {
+          assigneeTasks.push(task);
+        }
       }
     }
+    if (dueSoonByUser.size === 0) {
+      continue;
+    }
+
+    // Targeting pre-check at SCHEDULE time: an assignee who cannot be
+    // messaged gets no digest row (their reason is surfaced in the sweep
+    // result). One binding read and one membership read for every assignee
+    // of the workspace — not one query per assignee.
+    const assigneeIds = [...dueSoonByUser.keys()];
+    const bindings =
+      await WhatsAppPhoneBindingResource.listLiveByWorkspaceAndUserModelIds({
+        workspaceModelId: workspace.id,
+        userModelIds: assigneeIds,
+      });
+    const memberIds = await MembershipResource.listActiveUserModelIds({
+      workspaceModelId: workspace.id,
+      userModelIds: assigneeIds,
+    });
     for (const [userIdModelId, userTasks] of dueSoonByUser) {
-      // Targeting pre-check at SCHEDULE time: a muted/STOP-ed/pending
-      // assignee gets no digest row at all (their reason is surfaced once
-      // per sweep, not per day forever).
-      const targeting = await resolveSendableBindingForUser(
-        workspace.id,
-        userIdModelId
-      );
-      if (targeting.isErr()) {
-        result.skippedWorkspaces.push({
-          workspaceId: `${workspace.sId}:${userIdModelId}`,
-          reason: `digest:${targeting.error.skipReason}`,
+      const skipReason =
+        whatsappBindingSkipReason(bindings.get(userIdModelId) ?? null) ??
+        (memberIds.has(userIdModelId) ? null : "no_membership");
+      if (skipReason !== null) {
+        result.skippedDigests.push({
+          workspaceId: workspace.sId,
+          userIdModelId,
+          reason: skipReason,
         });
         continue;
       }
@@ -270,7 +326,7 @@ export async function sweepWhatsAppDueDates({
           ),
         }))
       );
-      await scheduleRow(auth, workspace.id, {
+      await scheduleRow(workspace.id, {
         kind: "due_digest",
         dedupeKey: `digest-${userIdModelId}-${istDateKey(now)}`,
         releaseCandidate: digestReleaseAt(now),
@@ -288,7 +344,6 @@ export async function sweepWhatsAppDueDates({
 }
 
 async function scheduleRow(
-  auth: Authenticator,
   workspaceModelId: number,
   {
     kind,
@@ -308,13 +363,10 @@ async function scheduleRow(
   // already quiet-shifted.
   const releaseAt = shiftForWhatsAppQuietHours(releaseCandidate);
   const enqueued =
-    await WhatsAppNotificationResource.enqueueForWorkspaceModelId({
+    await WhatsAppNotificationResource.enqueueForWorkspaceModelId(
       workspaceModelId,
-      kind,
-      dedupeKey,
-      releaseAt,
-      payload,
-    });
+      { kind, dedupeKey, releaseAt, payload }
+    );
   if (enqueued.isErr()) {
     logger.error(
       { workspaceModelId, dedupeKey, err: enqueued.error.message },
@@ -332,8 +384,8 @@ async function scheduleRow(
 
 /**
  * The release half: claim due rows and deliver them through the send
- * service (targeting re-checked at release time — consent may have changed
- * since scheduling).
+ * service (the row's task and the recipient are re-checked at release —
+ * either may have changed since scheduling).
  */
 export async function releaseDueWhatsAppNotifications({
   now = new Date(),
@@ -352,56 +404,89 @@ export async function releaseDueWhatsAppNotifications({
 }
 
 /**
+ * The release-time re-check of a due-date reminder's task. The row can sit
+ * in the queue for hours (quiet hours, a retry back-off, an outage
+ * backlog): the task may no longer be the assignee's to do, or no longer
+ * be due when the reminder says. Returns null for rows that are not
+ * due-date reminders (explicit reminders and digests carry no task) and
+ * for tasks that still match what was scheduled.
+ */
+async function dueReminderTaskSkipReason(
+  row: WhatsAppNotificationResource
+): Promise<WhatsAppSkipReason | null> {
+  const { taskModelId, dueAtISO } = row.payloadRecord;
+  // Only due-date reminders carry a task identity.
+  if (!isNumber(taskModelId) || !isString(dueAtISO)) {
+    return null;
+  }
+  const task = await ProjectTaskResource.fetchLiveByModelIdForWorkspaceModelId({
+    workspaceModelId: row.workspaceId,
+    taskModelId,
+  });
+  if (task === null) {
+    return "task_deleted";
+  }
+  if (task.status === "done") {
+    return "task_done";
+  }
+  if (task.userId !== row.payloadRecord.userIdModelId) {
+    return "task_reassigned";
+  }
+  if (task.dueAt === null || task.dueAt.toISOString() !== dueAtISO) {
+    return "task_rescheduled";
+  }
+  return null;
+}
+
+/**
  * Deliver ONE claimed row. Shared by the sweep's release loop and the
  * per-reminder workflow (the atomic claim makes them mutually safe).
  */
 export async function deliverWhatsAppNotificationRow(
   row: WhatsAppNotificationResource
 ): Promise<WhatsAppSendOutcome> {
+  const [workspace] = await WorkspaceResource.fetchByModelIds([
+    row.workspaceId,
+  ]);
+  if (!workspace) {
+    await row.markSkipped("workspace_missing");
+    return { outcome: "skipped", reason: "workspace_missing" };
+  }
+
+  const { userIdModelId, templateName, bodyParams } = row.payloadRecord;
+  if (
+    !isNumber(userIdModelId) ||
+    !isWhatsAppCatalogTemplateName(templateName) ||
+    !isStringArray(bodyParams) ||
+    bodyParams.length === 0
+  ) {
+    await row.markSkipped("corrupt_payload");
+    return { outcome: "skipped", reason: "corrupt_payload" };
+  }
+
+  // A due-date reminder whose task is done, reassigned, re-dated or
+  // deleted is skipped outright — there is nothing left to hold for.
+  const taskSkipReason = await dueReminderTaskSkipReason(row);
+  if (taskSkipReason !== null) {
+    await row.markSkipped(taskSkipReason);
+    return { outcome: "skipped", reason: taskSkipReason };
+  }
+
   // Quiet re-check at delivery: a row whose releaseAt passed while the
   // system was quiet (downtime over 21:00) re-queues to the next 08:00.
   if (isWithinWhatsAppQuietHours(new Date())) {
     const releaseAt = shiftForWhatsAppQuietHours(new Date());
     await row.requeue(releaseAt);
-    return { outcome: "skipped", reason: "quiet_hours" as WhatsAppSkipReason };
+    return { outcome: "skipped", reason: "quiet_hours" };
   }
 
-  const workspaces = await WorkspaceResource.fetchByModelIds([row.workspaceId]);
-  const workspace = workspaces[0];
-  if (!workspace) {
-    await row.markSkipped("workspace_missing");
-    return { outcome: "skipped", reason: "no_connection" };
-  }
   const auth = await Authenticator.internalAdminForWorkspace(workspace.sId);
-
-  const userIdModelId = row.payloadRecord.userIdModelId;
-  const templateName = row.payloadString("templateName");
-  const bodyParams = Array.isArray(row.payloadRecord.bodyParams)
-    ? (row.payloadRecord.bodyParams as unknown[]).filter(
-        (value): value is string => typeof value === "string"
-      )
-    : null;
-  if (
-    typeof userIdModelId !== "number" ||
-    templateName === null ||
-    bodyParams === null ||
-    bodyParams.length === 0
-  ) {
-    await row.markSkipped("corrupt_payload");
-    return {
-      outcome: "skipped",
-      reason: "no_binding",
-      detail: "corrupt_payload",
-    };
-  }
 
   const outcome = await sendWhatsAppTemplateToUserNow({
     auth,
     userIdModelId,
     kind: row.kind,
-    templateName: templateName as Parameters<
-      typeof sendWhatsAppTemplateToUserNow
-    >[0]["templateName"],
+    templateName,
     bodyParams,
     dedupeKey: row.dedupeKey,
   });

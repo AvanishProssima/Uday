@@ -7,8 +7,34 @@ import { makeSId } from "@app/lib/resources/string_ids";
 import { Err, Ok, type Result } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { isRecord, isString } from "@app/types/shared/utils/general";
-import type { Attributes, Transaction, UpdateOptions } from "sequelize";
+import type { WhatsAppNotificationKindType } from "@app/types/whatsapp";
+import type { Attributes, Transaction } from "sequelize";
 import { Op } from "sequelize";
+
+/**
+ * A `sending` row whose claim is older than this was abandoned: its claimer
+ * died between the claim and the terminal update. A healthy delivery
+ * finishes in seconds (the delivering activity's own timeout is 5 minutes),
+ * so a live claim is never stolen.
+ */
+export const WHATSAPP_CLAIM_STALE_MS = 10 * 60_000;
+
+/** What every enqueue path must say about the send it queues. */
+export interface WhatsAppNotificationEnqueue {
+  kind: WhatsAppNotificationKindType;
+  dedupeKey: string;
+  releaseAt: Date;
+  payload: Record<string, unknown>;
+}
+
+/** The enqueue outcome: the row (new or pre-existing) and whether this call created it. */
+export type WhatsAppEnqueueResult = Result<
+  {
+    notification: WhatsAppNotificationResource;
+    created: boolean;
+  },
+  Error
+>;
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export interface WhatsAppNotificationResource
@@ -52,27 +78,28 @@ export class WhatsAppNotificationResource extends BaseResource<WhatsAppNotificat
    */
   static async enqueue(
     auth: Authenticator,
-    {
-      kind,
-      dedupeKey,
-      releaseAt,
-      payload,
-    }: {
-      kind: string;
-      dedupeKey: string;
-      releaseAt: Date;
-      payload: Record<string, unknown>;
-    },
+    notification: WhatsAppNotificationEnqueue,
     { transaction }: { transaction?: Transaction } = {}
-  ): Promise<
-    Result<
-      { notification: WhatsAppNotificationResource; created: boolean },
-      Error
-    >
-  > {
-    const workspaceId = auth.getNonNullableWorkspace().id;
+  ): Promise<WhatsAppEnqueueResult> {
+    return this.enqueueForWorkspaceModelId(
+      auth.getNonNullableWorkspace().id,
+      notification,
+      { transaction }
+    );
+  }
+
+  /**
+   * The model-id-addressed enqueue (no Authenticator on the sweep's scan
+   * path). Same fire-once semantics as `enqueue`.
+   */
+  static async enqueueForWorkspaceModelId(
+    workspaceModelId: number,
+    { kind, dedupeKey, releaseAt, payload }: WhatsAppNotificationEnqueue,
+    { transaction }: { transaction?: Transaction } = {}
+  ): Promise<WhatsAppEnqueueResult> {
+    const where = { workspaceId: workspaceModelId, dedupeKey };
     const existing = await WhatsAppNotificationModel.findOne({
-      where: { workspaceId, dedupeKey },
+      where,
       transaction,
     });
     if (existing) {
@@ -83,7 +110,14 @@ export class WhatsAppNotificationResource extends BaseResource<WhatsAppNotificat
     }
     try {
       const row = await WhatsAppNotificationModel.create(
-        { workspaceId, kind, dedupeKey, status: "queued", releaseAt, payload },
+        {
+          workspaceId: workspaceModelId,
+          kind,
+          dedupeKey,
+          status: "queued",
+          releaseAt,
+          payload,
+        },
         { transaction }
       );
       return new Ok({
@@ -92,10 +126,10 @@ export class WhatsAppNotificationResource extends BaseResource<WhatsAppNotificat
       });
     } catch (err) {
       // A concurrent enqueue can race the pre-check; the unique index is the
-      // real gate — surface as "already scheduled" by re-reading.
-      const read = await WhatsAppNotificationModel.findOne({
-        where: { workspaceId, dedupeKey },
-      });
+      // real gate — surface as "already scheduled" by re-reading. The
+      // re-read runs outside the transaction: the failed insert aborted it
+      // in Postgres, and the row it would find is the concurrent winner's.
+      const read = await WhatsAppNotificationModel.findOne({ where });
       if (read) {
         return new Ok({
           notification: new this(this.model, read.get()),
@@ -106,104 +140,79 @@ export class WhatsAppNotificationResource extends BaseResource<WhatsAppNotificat
     }
   }
 
-  /**
-   * The sweep's model-id-addressed enqueue (no Authenticator exists on the
-   * global scan path). Same fire-once semantics as `enqueue`.
-   */
-  static async enqueueForWorkspaceModelId({
+  /** One queued-or-settled row by its dedupe key, within a workspace. */
+  static async fetchByDedupeKeyForWorkspaceModelId({
     workspaceModelId,
-    kind,
     dedupeKey,
-    releaseAt,
-    payload,
   }: {
     workspaceModelId: number;
-    kind: string;
     dedupeKey: string;
-    releaseAt: Date;
-    payload: Record<string, unknown>;
-  }): Promise<
-    Result<
-      { notification: WhatsAppNotificationResource; created: boolean },
-      Error
-    >
-  > {
-    const existing = await WhatsAppNotificationModel.findOne({
+  }): Promise<WhatsAppNotificationResource | null> {
+    const row = await WhatsAppNotificationModel.findOne({
       where: { workspaceId: workspaceModelId, dedupeKey },
     });
-    if (existing) {
-      return new Ok({
-        notification: new this(this.model, existing.get()),
-        created: false,
-      });
-    }
-    try {
-      const row = await WhatsAppNotificationModel.create({
-        workspaceId: workspaceModelId,
-        kind,
-        dedupeKey,
-        status: "queued",
-        releaseAt,
-        payload,
-      });
-      return new Ok({
-        notification: new this(this.model, row.get()),
-        created: true,
-      });
-    } catch (err) {
-      const read = await WhatsAppNotificationModel.findOne({
-        where: { workspaceId: workspaceModelId, dedupeKey },
-      });
-      if (read) {
-        return new Ok({
-          notification: new this(this.model, read.get()),
-          created: false,
-        });
-      }
-      return new Err(normalizeError(err));
-    }
+    return row ? new this(this.model, row.get()) : null;
+  }
+
+  /** Every queue row of a workspace, oldest first. */
+  static async listForWorkspaceModelId(
+    workspaceModelId: number
+  ): Promise<WhatsAppNotificationResource[]> {
+    const rows = await WhatsAppNotificationModel.findAll({
+      where: { workspaceId: workspaceModelId },
+      order: [["id", "ASC"]],
+    });
+    return rows.map((row) => new this(this.model, row.get()));
   }
 
   /**
-   * Atomically claim due rows for delivery: `queued` AND `releaseAt <= now`,
-   * flipped to `sending` under a single UPDATE ... RETURNING so concurrent
-   * claimants (the per-reminder workflow AND the sweep's release backstop)
-   * can never deliver the same row twice. Earliest release first.
+   * Atomically claim rows for delivery under a single UPDATE ... RETURNING,
+   * so concurrent claimants (the per-reminder workflow AND the sweep's
+   * release backstop) can never deliver the same row twice:
+   *
+   * - `queued` rows whose `releaseAt <= now`;
+   * - `sending` rows whose claim went stale — a process died between the
+   *   claim and the terminal update. Reclaimed rather than stranded: the
+   *   send ledger's dedupe key turns a re-delivery of an already-accepted
+   *   send into a duplicate skip, so a reclaim cannot double-send.
+   *
+   * `staleBefore` defaults to `now` less the stale window (a test seam).
+   * This claim spans every workspace by design (the sweep is a global
+   * scan): a bulk UPDATE does not go through the workspace-isolation
+   * `beforeFind` hook, and every delivery re-scopes by the row's own
+   * workspace. Postgres has no stable UPDATE ORDER BY, so the claimed rows
+   * are sorted here for the release loop's earliest-first processing.
    */
   static async claimDue(
-    { now, limit }: { now: Date; limit: number },
+    {
+      now,
+      limit,
+      staleBefore,
+    }: { now: Date; limit: number; staleBefore?: Date },
     { transaction }: { transaction?: Transaction } = {}
   ): Promise<WhatsAppNotificationResource[]> {
-    // The bypass flag is the wrapper's runtime isolation escape hatch; the
-    // statics' typings carry it only on the read methods, so the update
-    // options are widened here (the runtime check reads the property
-    // regardless).
-    const claimOptions = {
-      where: {
-        status: "queued",
-        releaseAt: { [Op.lte]: now },
-      },
-      limit,
-      returning: true,
-      transaction,
-      // WORKSPACE_ISOLATION_BYPASS: verified — the scan claims rows across
-      // workspaces; every send inside delivery runs under the row's own
-      // workspace via an Authenticator built from it.
-      // biome-ignore lint/plugin/noUnverifiedWorkspaceBypass: WORKSPACE_ISOLATION_BYPASS verified
-      dangerouslyBypassWorkspaceIsolationSecurity: true,
-    } as UpdateOptions<Attributes<WhatsAppNotificationModel>> & {
-      dangerouslyBypassWorkspaceIsolationSecurity?: boolean;
-    };
-    // `returning: true` in claimOptions makes Postgres return the claimed
-    // rows; the widened options type loses that literal, so the result is
-    // asserted here (the runtime contract of UPDATE .. RETURNING).
-    const claimed = (await this.model.update(
+    const [, claimedRows] = await this.model.update(
       { status: "sending" },
-      claimOptions
-    )) as unknown as [number, WhatsAppNotificationModel[]];
-    // Postgres UPDATE ... RETURNING has no stable ORDER BY — sort the
-    // claimed rows for the release loop's earliest-first processing.
-    return claimed[1]
+      {
+        where: {
+          [Op.or]: [
+            { status: "queued", releaseAt: { [Op.lte]: now } },
+            {
+              status: "sending",
+              updatedAt: {
+                [Op.lt]:
+                  staleBefore ??
+                  new Date(now.getTime() - WHATSAPP_CLAIM_STALE_MS),
+              },
+            },
+          ],
+        },
+        limit,
+        returning: true,
+        transaction,
+      }
+    );
+    return claimedRows
       .map((row) => new this(this.model, row.get()))
       .sort((a, b) => a.releaseAt.getTime() - b.releaseAt.getTime());
   }
@@ -217,36 +226,28 @@ export class WhatsAppNotificationResource extends BaseResource<WhatsAppNotificat
   static async claimByModelId(
     id: number
   ): Promise<WhatsAppNotificationResource | null> {
-    // See claimDue for the bypass-flag typing note (the isolation check
-    // reads the property at runtime; the read statics carry the flag type).
-    const claimOptions = {
-      where: { id, status: "queued" },
-      returning: true,
-      // WORKSPACE_ISOLATION_BYPASS: verified — the temporal workflow holds
-      // the row id minted by this deployment's own scheduler; the delivery
-      // path re-scopes every query by the row's workspaceId.
-      // biome-ignore lint/plugin/noUnverifiedWorkspaceBypass: WORKSPACE_ISOLATION_BYPASS verified
-      dangerouslyBypassWorkspaceIsolationSecurity: true,
-    } as UpdateOptions<Attributes<WhatsAppNotificationModel>> & {
-      dangerouslyBypassWorkspaceIsolationSecurity?: boolean;
-    };
-    const claimed = (await this.model.update(
+    const [, claimedRows] = await this.model.update(
       { status: "sending" },
-      claimOptions
-    )) as unknown as [number, WhatsAppNotificationModel[]];
-    const row = claimed[1][0];
+      {
+        where: { id, status: "queued" },
+        returning: true,
+      }
+    );
+    const row = claimedRows[0];
     return row ? new this(this.model, row.get()) : null;
   }
 
-  /** Fetch one row by model id (the per-reminder workflow's delivery target). */
+  /**
+   * Fetch one row by model id — the per-reminder workflow's delivery target.
+   * The workflow argument is the row id (an internal opaque pointer minted
+   * by this deployment's own scheduler); the delivery path re-scopes every
+   * query by the row's workspaceId.
+   */
   static async fetchByNotificationModelId(
     id: number
   ): Promise<WhatsAppNotificationResource | null> {
     const row = await this.model.findOne({
       where: { id },
-      // The temporal workflow argument is the row id (an internal opaque
-      // pointer minted by this deployment's own scheduler); the delivery
-      // path re-scopes every query by the row's workspaceId.
       // WORKSPACE_ISOLATION_BYPASS: verified — id-addressed internal read;
       // delivery runs under the row's workspace.
       // biome-ignore lint/plugin/noUnverifiedWorkspaceBypass: WORKSPACE_ISOLATION_BYPASS verified

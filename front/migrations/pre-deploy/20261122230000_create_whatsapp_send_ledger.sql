@@ -58,3 +58,12 @@ SET SESSION statement_timeout = 1200000;
 SET SESSION lock_timeout = 3000;
 CREATE UNIQUE INDEX CONCURRENTLY "whatsapp_send_ledger_workspace_dedupe_key_idx"
   ON "public"."whatsapp_send_ledgers" ("workspaceId", "dedupeKey");
+
+/*
+Statement 3 — the bindingId foreign key (BACK13): deleting a Phone Binding
+(ON DELETE SET NULL) must not scan the ledger.
+*/
+SET SESSION statement_timeout = 1200000;
+SET SESSION lock_timeout = 3000;
+CREATE INDEX CONCURRENTLY "whatsapp_send_ledger_binding_idx"
+  ON "public"."whatsapp_send_ledgers" ("bindingId");

@@ -1,6 +1,10 @@
 import { frontSequelize } from "@app/lib/resources/storage";
 import { DataTypes } from "@app/lib/resources/storage/data_types";
 import { WorkspaceAwareModel } from "@app/lib/resources/storage/wrappers/workspace_models";
+import type {
+  WhatsAppNotificationKindType,
+  WhatsAppNotificationStatusType,
+} from "@app/types/whatsapp";
 import type { CreationOptional } from "sequelize";
 
 /**
@@ -30,10 +34,10 @@ export class WhatsAppNotificationModel extends WorkspaceAwareModel<WhatsAppNotif
   declare updatedAt: CreationOptional<Date>;
 
   /** reminder | due_sweep_24h | due_sweep_at_due | due_digest */
-  declare kind: string;
+  declare kind: WhatsAppNotificationKindType;
   declare dedupeKey: string;
   /** queued | sending | sent | failed | skipped */
-  declare status: CreationOptional<string>;
+  declare status: CreationOptional<WhatsAppNotificationStatusType>;
   /** The quiet-shifted instant the message should go out. */
   declare releaseAt: Date;
   /** The send payload (userId, template params, language, ...). */

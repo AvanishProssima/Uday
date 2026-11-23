@@ -30,6 +30,27 @@ export interface WhatsAppMonthlyCapStateType {
   usedThisMonth: number;
 }
 
+/** What a queued WhatsApp notification is (CONTEXT.md "Reminder" and its automated siblings). */
+export type WhatsAppNotificationKindType =
+  | "reminder"
+  | "due_sweep_24h"
+  | "due_sweep_at_due"
+  | "due_digest";
+
+/** The notification queue's lifecycle: queued → sending → sent | failed | skipped. */
+export type WhatsAppNotificationStatusType =
+  | "queued"
+  | "sending"
+  | "sent"
+  | "failed"
+  | "skipped";
+
+/** Where a send accepted by Meta came from (the send ledger's `kind`). */
+export type WhatsAppSendKindType =
+  | WhatsAppNotificationKindType
+  | "task_assignment"
+  | "agent_tool_document_request";
+
 /** The workspace's WhatsApp Connection as the admin surface sees it. */
 export interface WhatsAppConnectionType {
   sId: string;
