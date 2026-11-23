@@ -848,6 +848,9 @@ export async function deleteWorkspaceActivity({
   // Delete the Phone Binding rows for this workspace (ticket #460). Same
   // RESTRICT FK situation as the connection above: every row (live AND
   // soft-deleted) must go before the workspace can be hard-deleted.
+  // (The two-way chat threads that reference these bindings, ticket #462,
+  // are destroyed with their conversations by deleteConversationsActivity —
+  // the workflow's first step — in destroyConversation.)
   await WhatsAppPhoneBindingModel.destroy({
     where: { workspaceId: workspace.id },
   });

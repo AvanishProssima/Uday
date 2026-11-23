@@ -116,6 +116,9 @@ export type UserMessageOrigin =
   | "transcript"
   | "triggered_programmatic"
   | "triggered"
+  // A teammate's message received on the workspace's WhatsApp number
+  // (two-way chat, ticket #462).
+  | "whatsapp"
   | "wakeup"
   | "zapier"
   | "zendesk"

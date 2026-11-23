@@ -126,6 +126,9 @@ export const RESOURCES_PREFIX = {
 
   // The notification queue (ticket #461).
   whatsapp_notification: "whnt",
+
+  // The two-way chat thread — the sender's conversation cache (ticket #462).
+  whatsapp_chat_thread: "whct",
 } as const;
 
 export const CROSS_WORKSPACE_RESOURCES_WORKSPACE_ID: ModelId = 0;

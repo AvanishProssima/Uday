@@ -7,6 +7,7 @@ export type AnalyticsVisibleOrigin = Exclude<
 
 export const SOURCE_ORIGIN_LABELS: Record<AnalyticsVisibleOrigin, string> = {
   web: "Conversation",
+  whatsapp: "WhatsApp",
   extension: "Chrome extension",
   slack: "Slack",
   slack_workflow: "Slack",

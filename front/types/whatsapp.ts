@@ -49,7 +49,11 @@ export type WhatsAppNotificationStatusType =
 export type WhatsAppSendKindType =
   | WhatsAppNotificationKindType
   | "task_assignment"
-  | "agent_tool_document_request";
+  | "agent_tool_document_request"
+  /** Two-way chat: the agent's free-form answer to an inbound (ticket #462). */
+  | "chat_reply"
+  /** Two-way chat: a Re-opener utility template. */
+  | "chat_reopener";
 
 /** The workspace's WhatsApp Connection as the admin surface sees it. */
 export interface WhatsAppConnectionType {
@@ -69,6 +73,19 @@ export interface WhatsAppConnectionType {
    * workspace has no live connection.
    */
   monthlyCap: WhatsAppMonthlyCapStateType | null;
+  /**
+   * The workspace's WhatsApp Agent as designated by an admin (ticket #462) —
+   * null when nothing is designated and the workspace default answers.
+   */
+  whatsappAgent: WhatsAppDesignatedAgentType | null;
+}
+
+/** The admin-designated WhatsApp Agent (CONTEXT.md "WhatsApp Agent"). */
+export interface WhatsAppDesignatedAgentType {
+  /** The agent's sId. */
+  agentConfigurationId: string;
+  /** Its display name at serialization time. */
+  agentName: string;
 }
 
 // ─── Phone Bindings (ticket #460, decision #427) ─────────────────────────────

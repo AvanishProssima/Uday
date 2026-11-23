@@ -38,6 +38,46 @@ export function stubWhatsAppGraphFetch(
 }
 
 /**
+ * Stub the global `fetch` the WhatsApp client calls with a SEQUENCE of
+ * answers, consumed in order (ticket #462: the media path resolves a URL,
+ * downloads, and may re-resolve on expiry — each call needs its own
+ * answer). Requests are recorded like {@link stubWhatsAppGraphFetch}.
+ */
+export function stubWhatsAppGraphFetchSequence(
+  answers: readonly {
+    body: unknown;
+    status?: number;
+  }[]
+): { requests: CapturedGraphRequest[]; fetchMock: Mock } {
+  const requests: CapturedGraphRequest[] = [];
+  let next = 0;
+  const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+    requests.push({
+      url,
+      body: isString(init.body) ? safeParseJson(init.body) : null,
+    });
+    const answer = answers[next];
+    next += 1;
+    if (!answer) {
+      throw new Error(
+        `stubWhatsAppGraphFetchSequence: unexpected request #${next} to ${url}`
+      );
+    }
+    return Response.json(answer.body, { status: answer.status ?? 200 });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return { requests, fetchMock };
+}
+
+function safeParseJson(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The body parameters of the n-th template send the stubbed edge received
  * (in order).
  */

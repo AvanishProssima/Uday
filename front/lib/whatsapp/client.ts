@@ -46,6 +46,12 @@ import {
  * Callers must therefore treat `Ok({ wamid })` as accepted-at-Meta, never as
  * delivered — delivery truth lives on the status-webhook path (WA-6), which
  * is also where the re-opener trigger lives.
+ *
+ * Two-way chat additions (WA-6, ticket #462) — same boundary, same gates:
+ * `markReadWithTyping` (the read receipt + typing indicator, not a send: the
+ * monthly cap and the ledger are untouched), `getMediaUrl` + `downloadMedia`
+ * (inbound media; the URL expires after 5 minutes, callers re-resolve), and
+ * `sendInteractiveButtonsMessage` (in-session quick replies, at most 3).
  */
 
 export const WHATSAPP_GRAPH_API_BASE_URL = "https://graph.facebook.com";
@@ -134,6 +140,8 @@ export type WhatsAppGraphErrorKind =
   | "rate_limited"
   /** Other 132xxx template errors (missing language, paused, disabled...). */
   | "template_issue"
+  /** An inbound media body larger than the caller's byte cap. */
+  | "media_too_large"
   | "unknown_graph_error"
   | "network_error";
 
@@ -167,7 +175,42 @@ export type WhatsAppSendError =
       expected: number;
       got: number;
     }
+  | {
+      /** An in-session quick-reply message the Cloud API cannot accept. */
+      kind: "invalid_interactive_message";
+      reason: "too_many_buttons" | "button_title_too_long" | "empty_body";
+    }
   | { kind: "graph_api_error"; graphError: WhatsAppGraphApiError };
+
+/** An in-session quick-reply button (Cloud API: `reply` type buttons). */
+export interface WhatsAppQuickReplyButton {
+  /** The button id Meta echoes back on the tap (opaque, non-empty). */
+  id: string;
+  /** The visible label (at most 20 characters). */
+  title: string;
+}
+
+/** In-session quick replies: at most 3 buttons per interactive message. */
+export const WHATSAPP_INTERACTIVE_MAX_BUTTONS = 3;
+/** The Cloud API's limit on a quick-reply button title. */
+export const WHATSAPP_INTERACTIVE_BUTTON_TITLE_MAX_LENGTH = 20;
+
+/** A media object as Meta's `GET /{media_id}` describes it. */
+export interface WhatsAppMediaMetadata {
+  /** The download URL — valid for 5 minutes; re-resolve when it expires. */
+  url: string;
+  mimeType: string | null;
+  sha256: string | null;
+  fileSize: number | null;
+  /** Set for documents (the sender's file name). */
+  filename: string | null;
+}
+
+/** A downloaded media body. */
+export interface WhatsAppDownloadedMedia {
+  bytes: Buffer;
+  contentType: string | null;
+}
 
 export interface WhatsAppMessageSendSuccess {
   /**
@@ -239,6 +282,38 @@ function unknownGraphApiError(message: string): WhatsAppGraphApiError {
     httpStatus: null,
     fbtraceId: null,
   };
+}
+
+/**
+ * The local pre-flight of an in-session quick-reply message (the limits the
+ * Cloud API documents: 3 buttons, 20-character titles, a non-empty body).
+ * Null when the shape is acceptable.
+ */
+function interactiveMessageShapeError({
+  body,
+  buttons,
+}: {
+  body: string;
+  buttons: readonly WhatsAppQuickReplyButton[];
+}): Extract<WhatsAppSendError, { kind: "invalid_interactive_message" }> | null {
+  if (body.trim().length === 0) {
+    return { kind: "invalid_interactive_message", reason: "empty_body" };
+  }
+  if (buttons.length > WHATSAPP_INTERACTIVE_MAX_BUTTONS) {
+    return { kind: "invalid_interactive_message", reason: "too_many_buttons" };
+  }
+  const hasOverlongTitle = buttons.some(
+    (button) =>
+      button.title.trim().length === 0 ||
+      button.title.length > WHATSAPP_INTERACTIVE_BUTTON_TITLE_MAX_LENGTH
+  );
+  if (hasOverlongTitle) {
+    return {
+      kind: "invalid_interactive_message",
+      reason: "button_title_too_long",
+    };
+  }
+  return null;
 }
 
 interface ParsedGraphErrorPayload {
@@ -412,6 +487,193 @@ export class WhatsAppGraphClient {
   }
 
   /**
+   * Mark one inbound message as read AND show the typing indicator, in ONE
+   * call (the shape the live probe validated, ticket #432 D4 leg). The
+   * indicator ends when a message is sent or after ~25 seconds — callers
+   * re-issue for long agent runs. NOT a send: it rides only the workspace
+   * flag — the monthly cap and the send ledger are untouched.
+   */
+  async markReadWithTyping({
+    wamid,
+  }: {
+    wamid: string;
+  }): Promise<Result<void, WhatsAppSendError>> {
+    if (!this.gates.featureEnabled) {
+      return new Err({ kind: "feature_disabled" });
+    }
+    const result = await this.graphRequest(
+      `/${this.credentials.phoneNumberId}/messages`,
+      {
+        method: "POST",
+        headers: this.postHeaders(),
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          status: "read",
+          message_id: wamid,
+          typing_indicator: { type: "text" },
+        }),
+      }
+    );
+    if (result.isErr()) {
+      return new Err({ kind: "graph_api_error", graphError: result.error });
+    }
+    return new Ok(undefined);
+  }
+
+  /**
+   * Resolve a media object's download URL and metadata (`GET /{media_id}`).
+   * The URL is valid for 5 minutes and the media id for 7 days, so a
+   * consumer that outlives the URL re-resolves rather than failing. Not a
+   * send: only the workspace flag applies.
+   */
+  async getMediaUrl({
+    mediaId,
+  }: {
+    mediaId: string;
+  }): Promise<Result<WhatsAppMediaMetadata, WhatsAppGraphApiError>> {
+    const result = await this.graphRequest(`/${encodeURIComponent(mediaId)}`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${this.credentials.accessToken}`,
+      },
+    });
+    if (result.isErr()) {
+      return new Err(result.error);
+    }
+    const body = result.value;
+    const url =
+      isRecord(body) && typeof body.url === "string" ? body.url : null;
+    if (url === null) {
+      return new Err(
+        unknownGraphApiError("Graph API media response carried no url")
+      );
+    }
+    return new Ok({
+      url,
+      mimeType:
+        isRecord(body) && typeof body.mime_type === "string"
+          ? body.mime_type
+          : null,
+      sha256:
+        isRecord(body) && typeof body.sha256 === "string" ? body.sha256 : null,
+      fileSize:
+        isRecord(body) && typeof body.file_size === "number"
+          ? body.file_size
+          : null,
+      filename:
+        isRecord(body) && typeof body.filename === "string"
+          ? body.filename
+          : null,
+    });
+  }
+
+  /**
+   * Download a media body. The download URL requires the access token
+   * header. `maxBytes` bounds what is read: a body that declares itself
+   * larger is refused from Content-Length before it is read.
+   */
+  async downloadMedia({
+    url,
+    maxBytes = Number.MAX_SAFE_INTEGER,
+  }: {
+    url: string;
+    maxBytes?: number;
+  }): Promise<Result<WhatsAppDownloadedMedia, WhatsAppGraphApiError>> {
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${this.credentials.accessToken}` },
+        signal: AbortSignal.timeout(WHATSAPP_GRAPH_REQUEST_TIMEOUT_MS),
+      });
+    } catch (err) {
+      return new Err({
+        kind: "network_error",
+        code: null,
+        subcode: null,
+        message: normalizeError(err).message,
+        httpStatus: null,
+        fbtraceId: null,
+      });
+    }
+    if (!response.ok) {
+      return new Err(classifyWhatsAppGraphHttpError(response.status, null));
+    }
+    const declaredLength = Number(response.headers.get("content-length"));
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      // Drain nothing: the body is never read on this path.
+      void response.body?.cancel();
+      return new Err({
+        kind: "media_too_large",
+        code: null,
+        subcode: null,
+        message: `Media body declares ${declaredLength} bytes, over the ${maxBytes}-byte cap`,
+        httpStatus: response.status,
+        fbtraceId: null,
+      });
+    }
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (bytes.byteLength > maxBytes) {
+      return new Err({
+        kind: "media_too_large",
+        code: null,
+        subcode: null,
+        message: `Media body is ${bytes.byteLength} bytes, over the ${maxBytes}-byte cap`,
+        httpStatus: response.status,
+        fbtraceId: null,
+      });
+    }
+    return new Ok({
+      bytes,
+      contentType: response.headers.get("content-type"),
+    });
+  }
+
+  /**
+   * Send an in-session quick-reply message: a text body with up to 3 reply
+   * buttons. Valid only inside the 24h window, like every free-form message,
+   * and it IS a message — the STOP and monthly-cap gates and the ledger
+   * apply exactly as for `sendTextMessage`. Shape violations are refused
+   * locally with a typed error, before any HTTP call. NOTE: this payload is
+   * the documented Cloud API shape and was not exercised by the live probe —
+   * callers must keep a plain-text fallback for a rejected send.
+   */
+  async sendInteractiveButtonsMessage(input: {
+    to: string;
+    body: string;
+    /** At least one button: a button message with none is not a thing. */
+    buttons: readonly [WhatsAppQuickReplyButton, ...WhatsAppQuickReplyButton[]];
+  }): Promise<WhatsAppMessageSendResult> {
+    const shapeError = interactiveMessageShapeError(input);
+    if (shapeError) {
+      return new Err(shapeError);
+    }
+
+    const gate = await this.enforceSendGates(input.to);
+    if (gate.isErr()) {
+      return new Err(gate.error);
+    }
+    return this.sendMessagesRequest(
+      {
+        messaging_product: "whatsapp",
+        to: gate.value.toField,
+        type: "interactive",
+        interactive: {
+          type: "button",
+          body: { text: input.body },
+          action: {
+            buttons: input.buttons.map((button) => ({
+              type: "reply",
+              reply: { id: button.id, title: button.title },
+            })),
+          },
+        },
+      },
+      { toField: gate.value.toField, phoneStored: gate.value.stored }
+    );
+  }
+
+  /**
    * Send one of the standard catalog templates, in the chosen language, with
    * positional body parameters. The parameter count is pre-flown against the
    * catalog definition so a mismatch fails locally (the same class Meta
@@ -527,7 +789,7 @@ export class WhatsAppGraphClient {
   }
 
   /**
-   * Create the full standard catalog (8 entries). Sequential on purpose —
+   * Create the full standard catalog (12 entries). Sequential on purpose —
    * Meta caps template creation at 100/hour/messaging account and reviews
    * each on create; a failed entry is reported as Err and the run continues,
    * so the connection flow (#460+) can retry just the gaps. "Retry the

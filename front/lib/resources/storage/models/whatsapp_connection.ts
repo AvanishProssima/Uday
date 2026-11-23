@@ -31,8 +31,16 @@ export class WhatsAppConnectionModel extends WorkspaceAwareModel<WhatsAppConnect
   declare verifiedName: string | null;
   /** The core OAuth connection id ("con_...") holding the sealed token. */
   declare oauthConnectionId: string;
-  /** Per-entry catalog creation state from the connect flow (8 entries). */
+  /** Per-entry catalog creation state from the connect flow. */
   declare catalogState: CreationOptional<WhatsAppCatalogEntryStateType[]>;
+  /**
+   * The workspace's WhatsApp Agent (ticket #462): the agent sId an admin
+   * designated to answer inbound chats (CONTEXT.md "WhatsApp Agent"). Null =
+   * nothing designated; resolution falls through to the workspace default.
+   * An sId, not a foreign key: it survives the agent's new versions, and a
+   * since-deleted designation must fall through at resolution time.
+   */
+  declare whatsappAgentConfigurationId: CreationOptional<string | null>;
   /** Set when the workspace disconnects (soft delete keeps the history). */
   declare deletedAt: CreationOptional<Date | null>;
 }
@@ -75,6 +83,11 @@ WhatsAppConnectionModel.init(
       type: DataTypes.JSONB,
       allowNull: false,
       defaultValue: [],
+    },
+    whatsappAgentConfigurationId: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      defaultValue: null,
     },
     deletedAt: {
       type: DataTypes.DATE,

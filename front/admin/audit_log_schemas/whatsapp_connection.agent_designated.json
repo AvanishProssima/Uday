@@ -1,0 +1,11 @@
+{
+  "action": "whatsapp_connection.agent_designated",
+  "targets": [
+    {
+      "type": "workspace"
+    }
+  ],
+  "metadata": {
+    "agent_id": "string"
+  }
+}

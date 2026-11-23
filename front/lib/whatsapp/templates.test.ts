@@ -6,7 +6,9 @@ import {
   sanitizeWhatsAppTemplateParam,
   WHATSAPP_CATALOG_LANGUAGES,
   WHATSAPP_CATALOG_TEMPLATE_NAMES,
+  WHATSAPP_REOPENER_AGENT_PARAM_MAX_LENGTH,
   WHATSAPP_TASK_TITLE_PARAM_MAX_LENGTH,
+  whatsappReopenerAgentParam,
   whatsappTaskTitleParam,
 } from "./templates";
 
@@ -16,13 +18,16 @@ import {
 // category) plus WA-5's `task_digest` (ticket #461: the daily due-soon
 // digest — a NEW name, not an edit of a locked one, per the F8
 // deletion-propagation lock) — never derived from the catalog module
-// itself, so a corrupt definition cannot pass its own shadow.
+// itself, so a corrupt definition cannot pass its own shadow. WA-6 adds
+// `chat_reopener` (ticket #462: the Re-opener — a NEW name, never an edit
+// of a locked one, F8).
 const EXPECTED_NAMES = [
   "task_assigned",
   "task_due_soon",
   "task_reminder",
   "document_request",
   "task_digest",
+  "chat_reopener",
 ] as const;
 
 const EXPECTED_LANGUAGES = ["en", "hi"] as const;
@@ -37,6 +42,9 @@ const EXPECTED_VARIABLE_COUNTS: Record<string, number> = {
   task_reminder: 2,
   document_request: 3,
   task_digest: 1,
+  // chat_reopener names the agent that replied ({{1}}); the window rule and
+  // the call to action are fixed copy.
+  chat_reopener: 1,
 };
 
 describe("STANDARD_TEMPLATE_CATALOG", () => {
@@ -48,12 +56,12 @@ describe("STANDARD_TEMPLATE_CATALOG", () => {
     expect([...WHATSAPP_CATALOG_LANGUAGES]).toEqual([...EXPECTED_LANGUAGES]);
   });
 
-  it("covers every name x language pair exactly once (10 entries)", () => {
-    expect(STANDARD_TEMPLATE_CATALOG).toHaveLength(10);
+  it("covers every name x language pair exactly once (12 entries)", () => {
+    expect(STANDARD_TEMPLATE_CATALOG).toHaveLength(12);
     const seen = new Set(
       STANDARD_TEMPLATE_CATALOG.map((d) => `${d.name}:${d.language}`)
     );
-    expect(seen.size).toBe(10);
+    expect(seen.size).toBe(12);
     for (const name of EXPECTED_NAMES) {
       for (const language of EXPECTED_LANGUAGES) {
         expect(seen.has(`${name}:${language}`)).toBe(true);
@@ -179,5 +187,30 @@ describe("isWhatsAppCatalogTemplateName", () => {
     expect(isWhatsAppCatalogTemplateName("task_reminder_v2")).toBe(false);
     expect(isWhatsAppCatalogTemplateName(null)).toBe(false);
     expect(isWhatsAppCatalogTemplateName(42)).toBe(false);
+  });
+});
+
+// The Re-opener's single parameter (ticket #462): the replying agent's NAME,
+// which is workspace-authored content, must reach Meta flattened and bounded
+// like every other parameter (error 132000 on newlines; the 1,024 body cap).
+describe("whatsappReopenerAgentParam (the Re-opener's agent-name parameter)", () => {
+  it("flattens a multi-line agent name", () => {
+    expect(whatsappReopenerAgentParam("Tender\n  Ops")).toBe("Tender Ops");
+  });
+
+  it("bounds a long agent name with an ellipsis", () => {
+    const param = whatsappReopenerAgentParam("A".repeat(200));
+    expect(param.length).toBe(WHATSAPP_REOPENER_AGENT_PARAM_MAX_LENGTH);
+    expect(param.endsWith("…")).toBe(true);
+  });
+
+  it("names a fallback instead of sending an empty parameter", () => {
+    expect(whatsappReopenerAgentParam("  \n ")).toBe("Your agent");
+  });
+
+  it("keeps a short agent name whole", () => {
+    expect(whatsappReopenerAgentParam("Ravi's Assistant")).toBe(
+      "Ravi's Assistant"
+    );
   });
 });
