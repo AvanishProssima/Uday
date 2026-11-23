@@ -71,7 +71,9 @@ import {
   UserToolApprovalModel,
 } from "@app/lib/resources/storage/models/user";
 import { WhatsAppConnectionModel } from "@app/lib/resources/storage/models/whatsapp_connection";
+import { WhatsAppNotificationModel } from "@app/lib/resources/storage/models/whatsapp_notification";
 import { WhatsAppPhoneBindingModel } from "@app/lib/resources/storage/models/whatsapp_phone_binding";
+import { WhatsAppSendLedgerModel } from "@app/lib/resources/storage/models/whatsapp_send_ledger";
 import { WorkspaceHasDomainModel } from "@app/lib/resources/storage/models/workspace_has_domain";
 import { SubscriptionResource } from "@app/lib/resources/subscription_resource";
 import { TagResource } from "@app/lib/resources/tags_resource";
@@ -847,6 +849,16 @@ export async function deleteWorkspaceActivity({
   // RESTRICT FK situation as the connection above: every row (live AND
   // soft-deleted) must go before the workspace can be hard-deleted.
   await WhatsAppPhoneBindingModel.destroy({
+    where: { workspaceId: workspace.id },
+  });
+
+  // Delete the WhatsApp send-ledger + notification-queue rows for this
+  // workspace (ticket #461). Same RESTRICT FK situation: both tables
+  // reference workspaces with ON DELETE RESTRICT.
+  await WhatsAppSendLedgerModel.destroy({
+    where: { workspaceId: workspace.id },
+  });
+  await WhatsAppNotificationModel.destroy({
     where: { workspaceId: workspace.id },
   });
 

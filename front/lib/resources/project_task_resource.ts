@@ -13,6 +13,7 @@ import { getResourceIdFromSId, makeSId } from "@app/lib/resources/string_ids";
 import type { ResourceFindOptions } from "@app/lib/resources/types";
 import { UserResource } from "@app/lib/resources/user_resource";
 import { withTransaction } from "@app/lib/utils/sql_utils";
+import { maybeNotifyWhatsAppTaskAssigned } from "@app/lib/whatsapp/task_notifications";
 import type {
   PodTaskAssigneeType,
   PodTaskSourceInfo,
@@ -155,6 +156,19 @@ export class ProjectTaskResource extends BaseResource<ProjectTaskModel> {
         }
       }
 
+      // The WhatsApp task-notification event source (ticket #461, scope
+      // (b)): a task CREATED with an assignee is an assignment. Fire-and-
+      // forget — a WhatsApp outage must never fail the task write. (Dev
+      // seeds ride this too; they no-op on workspaces without the flag +
+      // connection.)
+      maybeNotifyWhatsAppTaskAssigned({
+        workspaceSId: auth.getNonNullableWorkspace().sId,
+        taskModelId: todo.id,
+        taskText: todo.text,
+        dueAt: todo.dueAt ?? null,
+        assigneeUserIdModelId: todo.userId ?? null,
+      });
+
       return new this(ProjectTaskModel, todoBlob, { assignee });
     }, transaction);
   }
@@ -171,6 +185,12 @@ export class ProjectTaskResource extends BaseResource<ProjectTaskModel> {
       throw new Error("Workspace mismatch in updateWithVersion.");
     }
 
+    // The WhatsApp task-notification event source (ticket #461, scope (b)):
+    // an assignment CHANGE (previous assignee -> a different, non-null
+    // user) pings the new assignee. Captured before the update mutates the
+    // row.
+    const previousUserId = this.userId;
+
     return withTransaction(async (t) => {
       await this.saveVersion(t);
       await this.update(updates, t);
@@ -181,7 +201,16 @@ export class ProjectTaskResource extends BaseResource<ProjectTaskModel> {
           { where: { id: this.id }, limit: 1 },
           t
         );
-        return refreshed ?? this;
+        const target = refreshed ?? this;
+        maybeNotifyWhatsAppTaskAssigned({
+          workspaceSId: auth.getNonNullableWorkspace().sId,
+          taskModelId: this.id,
+          taskText: target.text,
+          dueAt: target.dueAt ?? null,
+          assigneeUserIdModelId: target.userId ?? null,
+          previousUserIdModelId: previousUserId ?? null,
+        });
+        return target;
       }
 
       return this;

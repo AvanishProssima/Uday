@@ -182,6 +182,21 @@ export class WhatsAppPhoneBindingResource extends BaseResource<WhatsAppPhoneBind
     return row ? new this(this.model, row.get()) : null;
   }
 
+  /** One live binding by user + workspace MODEL ids (no Authenticator needed). */
+  static async fetchByUserAndWorkspaceModelIds(
+    workspaceModelId: number,
+    userIdModelId: number
+  ): Promise<WhatsAppPhoneBindingResource | null> {
+    const row = await this.model.findOne({
+      where: {
+        workspaceId: workspaceModelId,
+        userId: userIdModelId,
+        deletedAt: null,
+      },
+    });
+    return row ? new this(this.model, row.get()) : null;
+  }
+
   /**
    * One live binding by phone within a workspace model id — the
    * webhook/event path's lookup (no Authenticator exists there; the

@@ -98,6 +98,7 @@ import {
   WEB_SEARCH_BROWSE_SERVER_NAME,
 } from "@app/lib/api/actions/servers/web_search_browse/metadata";
 import { WEB_SESSION_SERVER } from "@app/lib/api/actions/servers/web_session/metadata";
+import { WHATSAPP_SERVER } from "@app/lib/api/actions/servers/whatsapp/metadata";
 import { WORKDAY_SERVER } from "@app/lib/api/actions/servers/workday/metadata";
 import { WORKSPACE_ANALYTICS_SERVER } from "@app/lib/api/actions/servers/workspace_analytics/metadata";
 import { ZENDESK_SERVER } from "@app/lib/api/actions/servers/zendesk/metadata";
@@ -238,6 +239,7 @@ export const AVAILABLE_INTERNAL_MCP_SERVER_NAMES = [
   "sandbox_functions",
   "ask_user_question",
   "wakeups",
+  "whatsapp",
   "plan_mode",
   "workspace_analytics",
   "activation_recommendations",
@@ -1291,6 +1293,27 @@ export const INTERNAL_MCP_SERVERS = ensureUniqueToolNames({
     tools_retry_policies: undefined,
     timeoutMs: undefined,
     metadata: SERVICENOW_SERVER,
+  },
+  whatsapp: {
+    id: 1044,
+    availability: "manual",
+    allowMultipleInstances: false,
+    // The workspace flag gates the tool (decision #430, default OFF): an
+    // admin activates it like any manual server, and it only lists when the
+    // workspace's WhatsApp integration is enabled.
+    isRestricted: ({ featureFlags }) => {
+      return !featureFlags.includes("whatsapp_integration");
+    },
+    isPreview: true,
+    // Medium-stake (paid sends to humans): the user approves the CONTENT
+    // the agent is about to send on the workspace's number.
+    tools_arguments_requiring_approval: {
+      send_reminder: ["message"],
+      send_document_request: ["document"],
+    },
+    tools_retry_policies: undefined,
+    timeoutMs: undefined,
+    metadata: WHATSAPP_SERVER,
   },
   // Using satisfies here instead of: type to avoid TypeScript widening the type and breaking the type inference for AutoInternalMCPServerNameType.
 } satisfies {

@@ -22,6 +22,14 @@ export interface WhatsAppCatalogEntryStateType {
   errorMessage: string | null;
 }
 
+/** The monthly send-cap state (ticket #461, scope (e)) — the admin read. */
+export interface WhatsAppMonthlyCapStateType {
+  /** The workspace's configured monthly send cap. */
+  limit: number;
+  /** Accepted sends this IST calendar month (the send ledger's count). */
+  usedThisMonth: number;
+}
+
 /** The workspace's WhatsApp Connection as the admin surface sees it. */
 export interface WhatsAppConnectionType {
   sId: string;
@@ -34,6 +42,12 @@ export interface WhatsAppConnectionType {
   /** The connected workspace's feature-flag state at serialization time. */
   createdAt: string;
   catalogState: WhatsAppCatalogEntryStateType[];
+  /**
+   * The monthly send cap state (decision #430: the runaway-sweep safety
+   * valve + the in-product cost visibility v1 ships). Null when the
+   * workspace has no live connection.
+   */
+  monthlyCap: WhatsAppMonthlyCapStateType | null;
 }
 
 // ─── Phone Bindings (ticket #460, decision #427) ─────────────────────────────

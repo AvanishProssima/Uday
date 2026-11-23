@@ -136,6 +136,15 @@ export function WhatsAppConnectionCard({ owner }: WhatsAppConnectionCardProps) {
                 )
                 .join(" · ")}
             </span>
+            {connection.monthlyCap ? (
+              <span>
+                This month: {connection.monthlyCap.usedThisMonth} of{" "}
+                {connection.monthlyCap.limit} messages. Messaging is billed by
+                Meta directly on your workspace's WhatsApp account — usage and
+                invoices live in Meta Business Suite &gt; WhatsApp Manager &gt;
+                Billing.
+              </span>
+            ) : null}
           </div>
         ) : (
           <span className="text-sm text-element-600">

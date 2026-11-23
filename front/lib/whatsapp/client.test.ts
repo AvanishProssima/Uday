@@ -579,7 +579,7 @@ describe("WhatsAppGraphClient — template catalog management", () => {
     });
   });
 
-  it("creates the full standard catalog (8 POSTs, one per name x language)", async () => {
+  it("creates the full standard catalog (10 POSTs, one per name x language)", async () => {
     fetchMock.mockImplementation(async () =>
       okFetch({ id: "x", status: "PENDING", category: "UTILITY" })
     );
@@ -588,11 +588,11 @@ describe("WhatsAppGraphClient — template catalog management", () => {
 
     const results = await client.createStandardTemplateCatalog();
 
-    expect(results).toHaveLength(8);
+    expect(results).toHaveLength(10);
     for (const result of results) {
       expect(result.isOk()).toBe(true);
     }
-    expect(fetchMock).toHaveBeenCalledTimes(8);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
     const createdKeys = fetchMock.mock.calls.map(
       ([, init]) =>
         `${JSON.parse(init.body).name}:${JSON.parse(init.body).language}`
@@ -616,11 +616,11 @@ describe("WhatsAppGraphClient — template catalog management", () => {
 
     const results = await client.createStandardTemplateCatalog();
 
-    expect(fetchMock).toHaveBeenCalledTimes(8);
-    expect(results).toHaveLength(8);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(results).toHaveLength(10);
     expect(results[1].isErr()).toBe(true);
     const okCount = results.filter((r) => r.isOk()).length;
-    expect(okCount).toBe(7);
+    expect(okCount).toBe(9);
   });
 
   it("GETs the template list with the category-drift fields", async () => {

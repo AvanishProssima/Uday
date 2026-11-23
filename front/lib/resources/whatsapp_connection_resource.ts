@@ -118,6 +118,25 @@ export class WhatsAppConnectionResource extends BaseResource<WhatsAppConnectionM
   }
 
   /**
+   * EVERY workspace's live connection — the due-date sweep's iteration
+   * source (ticket #461). The sweep is a global background scan with no
+   * workspace identity; each workspace's send path re-scopes by its own
+   * connection row inside the loop.
+   */
+  static async listAllLive(): Promise<WhatsAppConnectionResource[]> {
+    const rows = await this.model.findAll({
+      where: { deletedAt: null },
+      // WORKSPACE_ISOLATION_BYPASS: this IS the workspace-enumerating scan
+      // for the global sweep; every downstream send re-scopes by the row's
+      // workspace (an Authenticator is built per workspace inside the loop).
+      // biome-ignore lint/plugin/noUnverifiedWorkspaceBypass: WORKSPACE_ISOLATION_BYPASS verified
+      dangerouslyBypassWorkspaceIsolationSecurity: true,
+      order: [["id", "ASC"]],
+    });
+    return rows.map((row) => new this(this.model, row.get()));
+  }
+
+  /**
    * The live connection owning a Meta phone_number_id — the webhook event
    * routing lookup (phone_number_id -> workspace, the WA-2 normalized
    * events carry it on every event).
@@ -172,6 +191,10 @@ export class WhatsAppConnectionResource extends BaseResource<WhatsAppConnectionM
       oauthConnectionId: this.oauthConnectionId,
       createdAt: this.createdAt.toISOString(),
       catalogState: parseCatalogState(this.catalogState),
+      // The cap state is filled by the callers that have it (the admin
+      // state read via getWhatsAppConnectionState); the bare serialization
+      // carries null rather than forcing a count on every read.
+      monthlyCap: null,
     };
   }
 

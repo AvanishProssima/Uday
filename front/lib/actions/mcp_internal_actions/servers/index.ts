@@ -84,6 +84,7 @@ import { default as vantaServer } from "@app/lib/api/actions/servers/vanta";
 import { default as wakeupsServer } from "@app/lib/api/actions/servers/wakeups";
 import { default as webSearchBrowseServer } from "@app/lib/api/actions/servers/web_search_browse";
 import { default as webSessionServer } from "@app/lib/api/actions/servers/web_session";
+import { default as whatsappServer } from "@app/lib/api/actions/servers/whatsapp";
 import { default as workdayServer } from "@app/lib/api/actions/servers/workday";
 import { default as workspaceAnalyticsServer } from "@app/lib/api/actions/servers/workspace_analytics";
 import { default as zendeskServer } from "@app/lib/api/actions/servers/zendesk";
@@ -252,6 +253,8 @@ export async function getInternalMCPServer(
       return httpClientServer(auth, toolContext);
     case "web_session":
       return webSessionServer(auth, toolContext);
+    case "whatsapp":
+      return whatsappServer(auth, toolContext);
     case "front":
       return frontServer(auth, toolContext);
     case "zendesk":

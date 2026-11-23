@@ -7,29 +7,36 @@ import {
 } from "./templates";
 
 // Expected values are INDEPENDENT literals from the spec (#456, decision
-// #428: the 4-pair standard catalog `task_assigned`, `task_due_soon`,
+// #428: the standard catalog — `task_assigned`, `task_due_soon`,
 // `task_reminder`, `document_request`, each in `en` + `hi`, utility
-// category) — never derived from the catalog module itself, so a corrupt
-// definition cannot pass its own shadow.
+// category) plus WA-5's `task_digest` (ticket #461: the daily due-soon
+// digest — a NEW name, not an edit of a locked one, per the F8
+// deletion-propagation lock) — never derived from the catalog module
+// itself, so a corrupt definition cannot pass its own shadow.
 const EXPECTED_NAMES = [
   "task_assigned",
   "task_due_soon",
   "task_reminder",
   "document_request",
+  "task_digest",
 ] as const;
 
 const EXPECTED_LANGUAGES = ["en", "hi"] as const;
 
 // Variable counts from the copy deck (independent of any {{n}} extraction).
+// task_digest aggregates the due-soon list into ONE body parameter (the
+// template stays fixed-shape; variable arity would need a new template per
+// count).
 const EXPECTED_VARIABLE_COUNTS: Record<string, number> = {
   task_assigned: 2,
   task_due_soon: 2,
   task_reminder: 2,
   document_request: 3,
+  task_digest: 1,
 };
 
 describe("STANDARD_TEMPLATE_CATALOG", () => {
-  it("declares exactly the four catalog names", () => {
+  it("declares exactly the standard catalog names", () => {
     expect([...WHATSAPP_CATALOG_TEMPLATE_NAMES]).toEqual([...EXPECTED_NAMES]);
   });
 
@@ -37,12 +44,12 @@ describe("STANDARD_TEMPLATE_CATALOG", () => {
     expect([...WHATSAPP_CATALOG_LANGUAGES]).toEqual([...EXPECTED_LANGUAGES]);
   });
 
-  it("covers every name x language pair exactly once (8 entries)", () => {
-    expect(STANDARD_TEMPLATE_CATALOG).toHaveLength(8);
+  it("covers every name x language pair exactly once (10 entries)", () => {
+    expect(STANDARD_TEMPLATE_CATALOG).toHaveLength(10);
     const seen = new Set(
       STANDARD_TEMPLATE_CATALOG.map((d) => `${d.name}:${d.language}`)
     );
-    expect(seen.size).toBe(8);
+    expect(seen.size).toBe(10);
     for (const name of EXPECTED_NAMES) {
       for (const language of EXPECTED_LANGUAGES) {
         expect(seen.has(`${name}:${language}`)).toBe(true);

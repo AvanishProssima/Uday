@@ -25,7 +25,8 @@ export type WhatsAppCatalogTemplateName =
   | "task_assigned"
   | "task_due_soon"
   | "task_reminder"
-  | "document_request";
+  | "document_request"
+  | "task_digest";
 
 export type WhatsAppCatalogLanguage = "en" | "hi";
 
@@ -34,6 +35,7 @@ export const WHATSAPP_CATALOG_TEMPLATE_NAMES = [
   "task_due_soon",
   "task_reminder",
   "document_request",
+  "task_digest",
 ] as const satisfies readonly WhatsAppCatalogTemplateName[];
 
 export const WHATSAPP_CATALOG_LANGUAGES = [
@@ -126,6 +128,33 @@ export const STANDARD_TEMPLATE_CATALOG: readonly WhatsAppCatalogTemplateDefiniti
       // F2: 3 vars need >= 15 words (currently 39).
       bodyText: `कृपया {{2}} के लिए {{3}} तक {{1}} साझा करें। Uday में संबंधित कार्य इस दस्तावेज़ के बिना आगे नहीं बढ़ सकता, इसलिए आप इसे इसी संदेश के उत्तर में भेज सकते हैं और यह कार्य रिकॉर्ड से जुड़ जाएगा।`,
       bodyExample: ["GST प्रमाणपत्र", "निविदा IREPS/2026/041", "शुक्र, 20 नवंबर"],
+    },
+    {
+      // WA-5 (ticket #461): the daily due-soon digest — ONE message carrying
+      // the assignee's due-soon list (decision #428: "daily due-soon digest
+      // for due-date noise"). The whole list rides a SINGLE body parameter
+      // (the sender formats "1) task — due when; 2) …" into it): a template
+      // is fixed-shape at Meta, so variable task counts must not multiply
+      // variables. A NEW name (never an edit of a locked one — F8); the
+      // name did not exist on connections created before WA-5, so digest
+      // sends to those degrade to a typed skip until the catalog is
+      // re-provisioned (reconnect).
+      name: "task_digest",
+      language: "en",
+      category: "utility",
+      bodyText: `Your daily Uday task digest: {{1}}. These tasks are due within the next 24 hours. Please complete them before their deadlines, and reply here if you want to discuss them with your agent.`,
+      bodyExample: [
+        "1) Prepare tender response — due tomorrow at 5:00 PM; 2) Collect GST certificate — due Friday 11:00 AM",
+      ],
+    },
+    {
+      name: "task_digest",
+      language: "hi",
+      category: "utility",
+      bodyText: `आपके Uday कार्यों का दैनिक सारांश: {{1}}। ये कार्य अगले 24 घंटों में नियत हैं। कृपया इन्हें नियत तिथि से पहले पूरा करें, और अपने एजेंट से चर्चा करनी हो तो यहीं उत्तर दें।`,
+      bodyExample: [
+        "1) निविदा उत्तर तैयार करें — नियत कल शाम 5:00 बजे; 2) GST प्रमाणपत्र इकट्ठा करें — नियत शुक्र सुबह 11:00 बजे",
+      ],
     },
   ];
 

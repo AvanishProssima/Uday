@@ -1,5 +1,6 @@
 import { WhatsAppConnectionResource } from "@app/lib/resources/whatsapp_connection_resource";
 import { WhatsAppPhoneBindingResource } from "@app/lib/resources/whatsapp_phone_binding_resource";
+import { WhatsAppSendLedgerResource } from "@app/lib/resources/whatsapp_send_ledger_resource";
 import { WorkspaceResource } from "@app/lib/resources/workspace_resource";
 import logger from "@app/logger/logger";
 import { isRecord, isString } from "@app/types/shared/utils/general";
@@ -81,6 +82,15 @@ async function applyStatusEvent({
   event: Extract<WhatsAppNormalizedEventType, { kind: "status" }>;
   workspaceRef: { sId: string; id: number };
 }): Promise<WhatsAppEventOutcome> {
+  // Delivery-receipt correlation onto the send ledger FIRST (ticket #461,
+  // probe amendment 6): every status receipt about OUR send updates the
+  // row minted at send acceptance — the status trail (sent -> delivered ->
+  // read | failed) and the receipt's pricing {billable, pricingModel,
+  // category}. This runs for every status class, including ones that don't
+  // touch binding state (sent/read). A receipt for a wamid we never
+  // recorded (e.g. a Phase-2 free-form reply) is a no-op.
+  await correlateLedgerStatus(event);
+
   if (event.status === "delivered") {
     const applied = await markBindingDelivered({
       workspaceRef,
@@ -100,8 +110,34 @@ async function applyStatusEvent({
     return applied ? { outcome: "applied" } : { outcome: "no_binding" };
   }
   // sent / read / anything Meta adds later: no binding state change (the
-  // send ledger's per-wamid correlation is the send ticket's, WA-5).
+  // ledger correlation above already consumed the receipt).
   return { outcome: "unhandled", detail: `status:${event.status}` };
+}
+
+/**
+ * The WA-5 send-ledger correlation: status + pricing land on the ledger row
+ * by wamid. Never throws past the processor (a correlation failure must not
+ * block the binding-state application below it).
+ */
+async function correlateLedgerStatus(
+  event: Extract<WhatsAppNormalizedEventType, { kind: "status" }>
+): Promise<void> {
+  try {
+    const row = await WhatsAppSendLedgerResource.fetchByWamid(event.wamid);
+    if (!row) {
+      return;
+    }
+    await row.recordDeliveryStatus({
+      status: event.status,
+      pricing: event.pricing,
+      errorCode: event.errorCode ?? null,
+    });
+  } catch (err) {
+    logger.warn(
+      { eventId: event.eventId, wamid: event.wamid, err },
+      "WhatsApp send-ledger correlation failed"
+    );
+  }
 }
 
 async function applyMessageEvent({
