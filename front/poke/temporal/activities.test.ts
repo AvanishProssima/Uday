@@ -196,6 +196,7 @@ describe("deleteWorkspaceActivity", () => {
     });
     const thread = await WhatsAppChatThreadResource.makeNew(memberAuth, {
       bindingModelId: bindingResource.id,
+      userModelId: member.id,
       conversationModelId: conversation.id,
       agentConfigurationId: "agent_delete_test",
       lastInboundAt: new Date(Date.UTC(2026, 10, 23, 10, 0, 0)),

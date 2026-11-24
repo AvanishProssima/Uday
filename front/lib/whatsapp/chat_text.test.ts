@@ -5,9 +5,16 @@ import {
   isStopWhatsAppTranscript,
   toWhatsAppText,
   WHATSAPP_AGENT_CHAT_REPLIES,
+  WHATSAPP_AGENT_QUICK_REPLIES,
   WHATSAPP_REPLY_MAX_CHUNKS,
   WHATSAPP_TEXT_MAX_LENGTH,
+  whatsappUnsupportedMediaNotice,
+  whatsappUnsupportedTypeNotice,
 } from "./chat_text";
+import {
+  WHATSAPP_INTERACTIVE_BUTTON_TITLE_MAX_LENGTH,
+  WHATSAPP_INTERACTIVE_MAX_BUTTONS,
+} from "./client";
 
 // Pure text logic of the chat reply layer (ticket #462). Limits are Meta's:
 // a text message carries at most 4,096 characters. Expected values are
@@ -184,5 +191,42 @@ describe("WHATSAPP_AGENT_CHAT_REPLIES (the honest system-authored replies)", () 
     const reply = WHATSAPP_AGENT_CHAT_REPLIES.noAgent;
     expect(reply).toMatch(/could not answer/i);
     expect(reply).toMatch(/admin/i);
+  });
+});
+
+describe("WHATSAPP_AGENT_QUICK_REPLIES (the in-session button row)", () => {
+  it("stays inside Meta's in-session limits: at most 3 buttons, titles of at most 20 characters", () => {
+    expect(WHATSAPP_AGENT_QUICK_REPLIES.length).toBeLessThanOrEqual(
+      WHATSAPP_INTERACTIVE_MAX_BUTTONS
+    );
+    for (const button of WHATSAPP_AGENT_QUICK_REPLIES) {
+      expect(button.title.length).toBeGreaterThan(0);
+      expect(button.title.length).toBeLessThanOrEqual(
+        WHATSAPP_INTERACTIVE_BUTTON_TITLE_MAX_LENGTH
+      );
+    }
+  });
+
+  it("gives every button its own id (the id is what a tap echoes back)", () => {
+    const ids = WHATSAPP_AGENT_QUICK_REPLIES.map((button) => button.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("whatsappUnsupportedMediaNotice", () => {
+  it("names the attachment type and lists what two-way chat does open", () => {
+    const notice = whatsappUnsupportedMediaNotice("video/mp4");
+    expect(notice).toContain('"video/mp4"');
+    expect(notice).toMatch(/voice note, a photo or a document/);
+    expect(notice.length).toBeLessThanOrEqual(WHATSAPP_TEXT_MAX_LENGTH);
+  });
+});
+
+describe("whatsappUnsupportedTypeNotice", () => {
+  it("names the type and lists what two-way chat does read", () => {
+    const notice = whatsappUnsupportedTypeNotice("sticker");
+    expect(notice).toContain('"sticker"');
+    expect(notice).toMatch(/text, a voice note, a photo or a document/);
+    expect(notice.length).toBeLessThanOrEqual(WHATSAPP_TEXT_MAX_LENGTH);
   });
 });

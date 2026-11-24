@@ -1,3 +1,5 @@
+import type { WhatsAppQuickReplyButton } from "./client";
+
 /**
  * The chat reply layer's pure text logic (ticket #462): turning the agent's
  * final answer into WhatsApp messages, and the honest system-authored replies
@@ -11,6 +13,21 @@
  */
 
 export const WHATSAPP_TEXT_MAX_LENGTH = 4_096;
+
+/**
+ * The quick-reply row that rides an agent answer's last chunk: taps that let
+ * a teammate answer from a phone without typing. Each tap returns to the
+ * agent as that text (the ingestion layer surfaces a button's title as the
+ * message text), so the labels are phrased as things one would say.
+ */
+export const WHATSAPP_AGENT_QUICK_REPLIES: readonly [
+  WhatsAppQuickReplyButton,
+  ...WhatsAppQuickReplyButton[],
+] = [
+  { id: "thanks", title: "Thanks" },
+  { id: "tell_me_more", title: "Tell me more" },
+  { id: "next_steps", title: "Next steps" },
+];
 
 /**
  * A reply longer than this many messages is cut, with a closing line saying
@@ -185,7 +202,28 @@ export const WHATSAPP_AGENT_CHAT_REPLIES = {
   /** The sender's previous turn is still in flight after the busy wait. */
   conversationBusy:
     "Your previous request is still in progress (it may be waiting for approval in Uday). Send your message again once it finishes.",
+  /** The agent could not be started for this sender (a plan limit, a tool...). */
+  postFailed:
+    "Uday could not start your agent for this message right now. Please try again later, or continue the conversation in Uday.",
+  /** The agent finished without a written answer (it only acted). */
+  agentNoReply:
+    "Your agent finished this request without a written reply. You can see what it did in your Uday conversation.",
+  /** An attachment could not be opened (its download or storage failed). */
+  mediaUnavailable:
+    "Uday couldn't open the attachment you sent. Please try sending it again, or add it to the conversation in Uday.",
+  /**
+   * A voice note with no transcript (transcription is unavailable or turned
+   * off for the workspace). It is refused, not answered: a spoken STOP could
+   * not be checked for.
+   */
+  voiceNoteUntranscribed:
+    "Uday couldn't transcribe your voice note, so it can't answer it. Please type your message instead.",
 } as const;
+
+/** An attachment type two-way chat cannot open yet (names the MIME type). */
+export function whatsappUnsupportedMediaNotice(mimeType: string): string {
+  return `Uday can't open "${mimeType}" attachments yet. Please send a voice note, a photo or a document.`;
+}
 
 /** A message type two-way chat does not read yet (video, sticker, location...). */
 export function whatsappUnsupportedTypeNotice(messageType: string): string {

@@ -54,12 +54,15 @@ export class WhatsAppChatThreadResource extends BaseResource<WhatsAppChatThreadM
     auth: Authenticator,
     {
       bindingModelId,
+      userModelId,
       conversationModelId,
       agentConfigurationId,
       lastInboundAt,
       lastInboundWamid,
     }: {
       bindingModelId: number;
+      /** The binding's user — the sender. */
+      userModelId: number;
       conversationModelId: number;
       agentConfigurationId: string;
       lastInboundAt: Date;
@@ -73,6 +76,8 @@ export class WhatsAppChatThreadResource extends BaseResource<WhatsAppChatThreadM
     try {
       const row = await WhatsAppChatThreadModel.create({
         ...where,
+        bindingId: bindingModelId,
+        userId: userModelId,
         conversationId: conversationModelId,
         agentConfigurationId,
         lastInboundAt,
@@ -100,6 +105,25 @@ export class WhatsAppChatThreadResource extends BaseResource<WhatsAppChatThreadM
         workspaceId: auth.getNonNullableWorkspace().id,
         bindingId: bindingModelId,
       },
+    });
+    return row ? new this(this.model, row.get()) : null;
+  }
+
+  /**
+   * The sender's thread by its binding, workspace-model-id addressed — the
+   * webhook STATUS path has no Authenticator (the same shape as the send
+   * ledger's model-id reads; scoped by a numeric workspaceId, so no
+   * isolation bypass is involved).
+   */
+  static async fetchByBindingModelIdForWorkspaceModelId({
+    workspaceModelId,
+    bindingModelId,
+  }: {
+    workspaceModelId: number;
+    bindingModelId: number;
+  }): Promise<WhatsAppChatThreadResource | null> {
+    const row = await WhatsAppChatThreadModel.findOne({
+      where: { workspaceId: workspaceModelId, bindingId: bindingModelId },
     });
     return row ? new this(this.model, row.get()) : null;
   }

@@ -7207,6 +7207,10 @@ const KNOWN_CONVERSATION_RELATED_MODELS = [
   "self_improving_skills_usage",
   "user_conversation_reads",
   "wake_up",
+  // whatsapp_chat_thread.conversationId is ON DELETE RESTRICT, so it is
+  // removed explicitly: destroyConversation calls
+  // WhatsAppChatThreadResource.deleteForConversation.
+  "whatsapp_chat_thread",
 ];
 
 const KNOWN_MESSAGE_RELATED_MODELS = [

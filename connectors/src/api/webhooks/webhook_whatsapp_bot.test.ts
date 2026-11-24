@@ -516,6 +516,63 @@ describe("webhookWhatsAppBotAPIHandler — event normalization coverage", () => 
     ]);
   });
 
+  it("surfaces a quick-reply button tap as the tapped label's text (ticket #462)", async () => {
+    const { handler, emitted } = makeHandler();
+    // Meta reports a tap on an in-session reply button as an `interactive`
+    // message; the label the teammate tapped is `button_reply.title`.
+    const raw = JSON.stringify({
+      object: "whatsapp_business_account",
+      entry: [
+        {
+          id: "102290129340398",
+          changes: [
+            {
+              field: "messages",
+              value: {
+                ...TEXT_MESSAGE_VALUE,
+                messages: [
+                  {
+                    from: "919876543210",
+                    id: "wamid.HBgMOTE5NzE4OTAyGoGPBDk1RkNFNkYBABIomTk0NTQ0",
+                    timestamp: "1749416405",
+                    type: "interactive",
+                    interactive: {
+                      type: "button_reply",
+                      button_reply: {
+                        id: "tell_me_more",
+                        title: "Tell me more",
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const res = makeResponse();
+    await handler(
+      makePostRequest(raw, { "x-hub-signature-256": sign(APP_SECRET, raw) }),
+      res
+    );
+    expect(res.statusCode).toBe(200);
+    expect(emitted).toEqual([
+      {
+        kind: "message",
+        eventId: "wamid.HBgMOTE5NzE4OTAyGoGPBDk1RkNFNkYBABIomTk0NTQ0",
+        phoneNumberId: "109876543210987",
+        wamid: "wamid.HBgMOTE5NzE4OTAyGoGPBDk1RkNFNkYBABIomTk0NTQ0",
+        waId: "919876543210",
+        type: "interactive",
+        timestamp: "1749416405",
+        profileName: "Ravi",
+        // The tap reads exactly as if the teammate had typed the label.
+        text: "Tell me more",
+      },
+    ]);
+  });
+
   it("emits message and status events from one batched payload, in payload order", async () => {
     const { handler, emitted } = makeHandler();
     const batched = {

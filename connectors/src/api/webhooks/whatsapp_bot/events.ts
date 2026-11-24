@@ -51,7 +51,11 @@ export type WhatsAppInboundMessageEvent = {
   timestamp: string | null;
   /** `contacts[0].profile.name` — self-set by the sender, unreliable. */
   profileName?: string;
-  /** Text body, for `type: "text"` messages. */
+  /**
+   * Text body, for `type: "text"` messages — and, for `type: "interactive"`
+   * messages, the label of the quick-reply button the sender tapped (ticket
+   * #462): a tap reads exactly as if the sender had typed the label.
+   */
   text?: string;
   /** Media reference (id + mime), for media-bearing messages. */
   media?: WhatsAppMediaRef;
@@ -180,6 +184,9 @@ function normalizeChangeValue(
         ...(type === "text" && isRecord(message.text)
           ? pickTextBody(message.text)
           : {}),
+        ...(type === "interactive"
+          ? pickButtonReplyTitle(message.interactive)
+          : {}),
         ...pickMediaRef(message, type),
       };
       events.push(event);
@@ -303,4 +310,22 @@ function pickTextBody(
 ): Pick<WhatsAppInboundMessageEvent, "text"> {
   const body = asString(text.body);
   return body !== undefined ? { text: body } : {};
+}
+
+// A quick-reply tap arrives as `interactive.type === "button_reply"`, with the
+// tapped label on `button_reply.title` (`button_reply.text`, when present, is
+// the text of the message the button was attached to — not what the sender
+// said). Any other interactive shape carries no text.
+function pickButtonReplyTitle(
+  interactive: unknown
+): Pick<WhatsAppInboundMessageEvent, "text"> {
+  if (
+    !isRecord(interactive) ||
+    interactive.type !== "button_reply" ||
+    !isRecord(interactive.button_reply)
+  ) {
+    return {};
+  }
+  const title = asString(interactive.button_reply.title);
+  return title !== undefined ? { text: title } : {};
 }

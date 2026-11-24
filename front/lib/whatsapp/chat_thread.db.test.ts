@@ -8,13 +8,16 @@ import { MembershipFactory } from "@app/tests/utils/MembershipFactory";
 import { UserFactory } from "@app/tests/utils/UserFactory";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
 import type { WorkspaceType } from "@app/types/user";
-import { describe, expect, it } from "vitest";
+import { UniqueConstraintError } from "sequelize";
+import { describe, expect, it, vi } from "vitest";
 
 /**
  * The conversation cache + window + Re-opener bookkeeping store (ticket
  * #462): one row per sender (the Slack thread-cache precedent,
  * SlackChatBotMessageModel). Fixed instants only — no wall clock. Setup and
- * assertions go through resources and the lib API, never models (TEST5).
+ * assertions go through resources and the lib API, never models (TEST5) —
+ * the one exception is a refused insert, injected on the resource's own
+ * model handle.
  */
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -23,11 +26,12 @@ const T0_MS = Date.UTC(2026, 10, 23, 10, 0, 0);
 
 describe("WhatsAppChatThreadResource", () => {
   it("round-trips a sender's thread by its binding", async () => {
-    const { auth, bindingModelId, conversationModelId } =
+    const { auth, bindingModelId, memberModelId, conversationModelId } =
       await makeSenderWithConversation();
 
     const created = await WhatsAppChatThreadResource.makeNew(auth, {
       bindingModelId,
+      userModelId: memberModelId,
       conversationModelId,
       agentConfigurationId: "agent_a",
       lastInboundAt: new Date(T0_MS),
@@ -41,6 +45,8 @@ describe("WhatsAppChatThreadResource", () => {
     );
 
     expect(thread?.conversationId).toBe(conversationModelId);
+    // The thread carries its sender (the binding's user).
+    expect(thread?.userId).toBe(memberModelId);
     expect(thread?.agentConfigurationId).toBe("agent_a");
     expect(thread?.lastInboundAt.getTime()).toBe(T0_MS);
     expect(thread?.lastInboundWamid).toBe("wamid.1");
@@ -172,6 +178,39 @@ describe("WhatsAppChatThreadResource", () => {
     expect(moved.conversationId).toBe(next.id);
     expect(moved.agentConfigurationId).toBe("agent_b");
   });
+
+  it("answers the EXISTING thread when a first-message race loses the one-thread-per-binding index", async () => {
+    const { auth, bindingModelId, thread } = await makeSenderWithThread();
+    // The sender's thread exists already (another inbound created it a moment
+    // earlier), so this insert is refused by the index. Stood in for: a REAL
+    // unique violation would poison the test transaction before the
+    // recovery's read could run.
+    vi.spyOn(WhatsAppChatThreadResource.model, "create").mockRejectedValueOnce(
+      new UniqueConstraintError(
+        new Error(
+          'duplicate key value violates unique constraint "whatsapp_chat_threads_workspace_binding_idx"'
+        )
+      )
+    );
+
+    const raced = await WhatsAppChatThreadResource.makeNew(auth, {
+      bindingModelId,
+      // The thread carries its sender (the binding's user).
+      userModelId: thread.userId,
+      conversationModelId: thread.conversationId + 1,
+      agentConfigurationId: "agent_a",
+      lastInboundAt: new Date(T0_MS),
+      lastInboundWamid: "wamid.2",
+    });
+
+    // The winner's thread — the caller continues that one.
+    expect(raced.isOk()).toBe(true);
+    if (raced.isErr()) {
+      return;
+    }
+    expect(raced.value.id).toBe(thread.id);
+    expect(raced.value.lastInboundWamid).toBe("wamid.1");
+  });
 });
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -199,6 +238,8 @@ async function makeSenderWithConversation(): Promise<{
   workspace: WorkspaceType;
   auth: Authenticator;
   bindingModelId: number;
+  /** The teammate's model id — the thread's `userId`. */
+  memberModelId: number;
   conversationModelId: number;
 }> {
   const workspace = await WorkspaceFactory.basic();
@@ -245,6 +286,7 @@ async function makeSenderWithConversation(): Promise<{
     workspace,
     auth,
     bindingModelId: bindingResource.id,
+    memberModelId: member.id,
     conversationModelId: conversation.id,
   };
 }
@@ -260,6 +302,7 @@ async function makeSenderWithThread(): Promise<{
   const base = await makeSenderWithConversation();
   const created = await WhatsAppChatThreadResource.makeNew(base.auth, {
     bindingModelId: base.bindingModelId,
+    userModelId: base.memberModelId,
     conversationModelId: base.conversationModelId,
     agentConfigurationId: "agent_a",
     lastInboundAt: new Date(T0_MS),

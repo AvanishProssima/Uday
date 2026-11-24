@@ -1,6 +1,7 @@
 import { ConversationModel } from "@app/lib/models/agent/conversation";
 import { frontSequelize } from "@app/lib/resources/storage";
 import { DataTypes } from "@app/lib/resources/storage/data_types";
+import { UserModel } from "@app/lib/resources/storage/models/user";
 import { WhatsAppPhoneBindingModel } from "@app/lib/resources/storage/models/whatsapp_phone_binding";
 import { WorkspaceAwareModel } from "@app/lib/resources/storage/wrappers/workspace_models";
 import type { CreationOptional, ForeignKey } from "sequelize";
@@ -28,6 +29,8 @@ export class WhatsAppChatThreadModel extends WorkspaceAwareModel<WhatsAppChatThr
 
   /** The sender's Phone Binding — one thread per binding. */
   declare bindingId: ForeignKey<WhatsAppPhoneBindingModel["id"]>;
+  /** The sender (the binding's user), carried so a turn addresses them directly. */
+  declare userId: ForeignKey<UserModel["id"]>;
   /** The conversation the WhatsApp Agent answers in. */
   declare conversationId: ForeignKey<ConversationModel["id"]>;
   /** The agent (sId) the conversation was started with. */
@@ -59,6 +62,14 @@ WhatsAppChatThreadModel.init(
       // RESTRICT (the WhatsApp tables' convention).
       references: {
         model: WhatsAppPhoneBindingModel,
+        key: "id",
+      },
+    },
+    userId: {
+      type: DataTypes.BIGINT,
+      allowNull: false,
+      references: {
+        model: UserModel,
         key: "id",
       },
     },
@@ -113,6 +124,11 @@ WhatsAppChatThreadModel.init(
         // must not scan the table.
         fields: ["conversationId"],
         name: "whatsapp_chat_threads_conversation_idx",
+      },
+      {
+        // The userId foreign key (BACK13).
+        fields: ["userId"],
+        name: "whatsapp_chat_threads_user_idx",
       },
     ],
   }

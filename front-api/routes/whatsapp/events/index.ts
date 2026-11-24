@@ -2,6 +2,7 @@ import apiConfig from "@app/lib/api/config";
 import { applyWhatsAppNormalizedEvent } from "@app/lib/whatsapp/event_processor";
 import { parseWhatsAppEventsBatch } from "@app/lib/whatsapp/event_schemas";
 import logger from "@app/logger/logger";
+import { assertNever } from "@app/types/shared/utils/assert_never";
 import { createHono } from "@front-api/lib/hono";
 import { apiError, type HandlerResult } from "@front-api/middlewares/utils";
 
@@ -78,20 +79,60 @@ app.post("/", async (ctx): HandlerResult<PostWhatsAppEventsResponseBody> => {
 
   let applied = 0;
   let ignored = 0;
+  let chatTurnNotStarted = 0;
   // Sequential on purpose: STOP-before-ping ordering is observable state,
   // batches are bounded (100), and each application is a small indexed
   // write.
   for (const event of events) {
     const outcome = await applyWhatsAppNormalizedEvent({ event });
-    if (outcome.outcome === "applied") {
-      applied++;
-    } else {
-      ignored++;
-      logger.info(
-        { eventId: event.eventId, outcome: outcome.outcome },
-        "WhatsApp event not applied"
-      );
+    switch (outcome.outcome) {
+      case "applied":
+      case "enqueued":
+        // A routed chat turn is handled: the workflow does the rest.
+        applied++;
+        break;
+      case "launch_failed":
+        // Counted, not thrown: the rest of the batch is still applied (every
+        // application is idempotent) before the 5xx below asks for a retry.
+        chatTurnNotStarted++;
+        ignored++;
+        logger.error(
+          { eventId: event.eventId },
+          "WhatsApp chat turn could not be started — the batch will be redelivered"
+        );
+        break;
+      case "silent":
+        ignored++;
+        logger.info(
+          { eventId: event.eventId, reason: outcome.reason },
+          "WhatsApp inbound not answered (silent)"
+        );
+        break;
+      case "no_connection":
+      case "no_binding":
+      case "unhandled":
+        ignored++;
+        logger.info(
+          { eventId: event.eventId, outcome: outcome.outcome },
+          "WhatsApp event not applied"
+        );
+        break;
+      default:
+        assertNever(outcome);
     }
+  }
+
+  if (chatTurnNotStarted > 0) {
+    // The forwarder reads a 5xx as an infrastructure failure and keeps the
+    // rows pending for the next drain (a 4xx would be a data rejection). A
+    // chat turn that silently never started is a teammate left unanswered.
+    return apiError(ctx, {
+      status_code: 503,
+      api_error: {
+        type: "service_unavailable",
+        message: `${chatTurnNotStarted} WhatsApp chat turn(s) could not be started; retry.`,
+      },
+    });
   }
 
   return ctx.json({ applied, ignored });

@@ -16,6 +16,8 @@ CREATE TABLE "public"."whatsapp_chat_threads"
   "workspaceId"        BIGINT                   NOT NULL REFERENCES "public"."workspaces" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   -- The sender's Phone Binding: one thread per binding.
   "bindingId"          BIGINT                   NOT NULL REFERENCES "public"."whatsapp_phone_bindings" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+  -- The sender (the binding's user), carried so a turn addresses them directly.
+  "userId"             BIGINT                   NOT NULL REFERENCES "public"."users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   -- The conversation the WhatsApp Agent answers in.
   "conversationId"     BIGINT                   NOT NULL REFERENCES "public"."conversations" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   -- The agent (sId) the conversation was started with. No foreign key on
@@ -49,3 +51,12 @@ SET SESSION statement_timeout = 1200000;
 SET SESSION lock_timeout = 3000;
 CREATE INDEX CONCURRENTLY "whatsapp_chat_threads_conversation_idx"
   ON "public"."whatsapp_chat_threads" ("conversationId");
+
+/*
+Statement 3 — the userId foreign key (BACK13): deleting a user must not scan
+the table.
+*/
+SET SESSION statement_timeout = 1200000;
+SET SESSION lock_timeout = 3000;
+CREATE INDEX CONCURRENTLY "whatsapp_chat_threads_user_idx"
+  ON "public"."whatsapp_chat_threads" ("userId");
