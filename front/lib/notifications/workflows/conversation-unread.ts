@@ -81,6 +81,8 @@ export const shouldSendNotificationForAgentAnswer = (
     case "transcript":
     case "triggered_programmatic":
     case "triggered":
+    // The teammate asked on WhatsApp and is answered there (ticket #462).
+    case "whatsapp":
     case "zapier":
     case "zendesk":
     case "project_kickoff":

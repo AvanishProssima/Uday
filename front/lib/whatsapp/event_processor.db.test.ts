@@ -14,7 +14,7 @@ import type {
   WhatsAppInboundMessageEventType,
   WhatsAppInboundStatusEventType,
 } from "@app/types/whatsapp";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 /**
  * Delivery verification + STOP consumption (ticket #460): the event
@@ -320,13 +320,14 @@ describe("inbound STOP message", () => {
     expect(binding.whatsappEnabled).toBe(false);
   });
 
-  it("a non-STOP message changes nothing", async () => {
+  it("a non-STOP message never touches consent — it is two-way chat's, not the consent boundary's", async () => {
     const { adminAuth, memberSId } = await makeConnectedWorkspace();
     await addWhatsAppPhoneBinding(adminAuth, {
       userId: memberSId,
       phoneNumber: "919876543210",
       consentSource: "admin_attestation",
     });
+    const launchChatTurn = vi.fn(async () => true);
 
     const outcome = await applyWhatsAppNormalizedEvent({
       event: messageEvent({
@@ -334,9 +335,14 @@ describe("inbound STOP message", () => {
         wamid: "wamid_in_2",
         text: "stop chasing me about the GST certificate",
       }),
+      dependencies: { launchChatTurn },
     });
 
-    expect(outcome.outcome).toBe("unhandled");
+    // Routed to chat (ticket #462), which refuses it silently here: this
+    // workspace has not enabled the WhatsApp integration. Nothing was sent
+    // and no chat turn was started.
+    expect(outcome).toEqual({ outcome: "silent", reason: "feature_disabled" });
+    expect(launchChatTurn).not.toHaveBeenCalled();
     const binding = (await listWhatsAppPhoneBindings(adminAuth))[0];
     expect(binding.consentState).toBe("granted");
     expect(binding.stoppedAt).toBeNull();
@@ -373,12 +379,55 @@ describe("events that cannot bind to state are ignored honestly", () => {
 
   it("an unhandled event shape reports unhandled, not applied", async () => {
     await makeConnectedWorkspace();
+    const launchChatTurn = vi.fn(async () => true);
 
+    // A text message that carries no text: nothing to act on at all.
     const outcome = await applyWhatsAppNormalizedEvent({
-      event: messageEvent({ type: "image", text: undefined }),
+      event: messageEvent({ type: "text", text: undefined }),
+      dependencies: { launchChatTurn },
     });
 
-    expect(outcome.outcome).toBe("unhandled");
+    expect(outcome).toEqual({
+      outcome: "unhandled",
+      detail: "message:text:no-content",
+    });
+    expect(launchChatTurn).not.toHaveBeenCalled();
+  });
+
+  it("a photo whose event carries no media reference is NOT dropped as unhandled — an unknown sender stays silent", async () => {
+    await makeConnectedWorkspace();
+    const launchChatTurn = vi.fn(async () => true);
+
+    // Actionable (a bound teammate would be told their attachment could not
+    // be opened), so it is routed; this sender is not bound, and unknown
+    // numbers are never answered (decision #427).
+    const outcome = await applyWhatsAppNormalizedEvent({
+      event: messageEvent({ type: "image", text: undefined }),
+      dependencies: { launchChatTurn },
+    });
+
+    expect(outcome).toEqual({ outcome: "silent", reason: "no_binding" });
+    expect(launchChatTurn).not.toHaveBeenCalled();
+  });
+
+  it("a message type two-way chat cannot read is routed, so the teammate is told — never left in silence", async () => {
+    await makeConnectedWorkspace();
+    const launchChatTurn = vi.fn(async () => true);
+
+    const outcome = await applyWhatsAppNormalizedEvent({
+      event: messageEvent({
+        eventId: "wamid_in_sticker",
+        wamid: "wamid_in_sticker",
+        type: "sticker",
+        text: undefined,
+      }),
+      dependencies: { launchChatTurn },
+    });
+
+    // The sender's number is not bound in this workspace: unknown senders
+    // are never answered (decision #427).
+    expect(outcome).toEqual({ outcome: "silent", reason: "no_binding" });
+    expect(launchChatTurn).not.toHaveBeenCalled();
   });
 });
 

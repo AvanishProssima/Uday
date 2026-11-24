@@ -93,6 +93,7 @@ import verify from "./verify";
 import webhookSources from "./webhook_sources";
 import welcome from "./welcome";
 import whatsappConnection from "./whatsapp/connection";
+import whatsappConnectionAgent from "./whatsapp/connection/agent";
 import whatsappPhoneBindings from "./whatsapp/phone_bindings";
 import whatsappPhoneBinding from "./whatsapp/phone_bindings/[bindingId]";
 import workspaceAnalytics from "./workspace-analytics";
@@ -1006,6 +1007,9 @@ app.route(
   "/oauth/whatsapp/embedded_signup_config",
   whatsappEmbeddedSignupConfig
 );
+// The WhatsApp Agent designation (ticket #462) — the more specific mount
+// first, above the connection surface it lives under.
+app.route("/whatsapp/connection/agent", whatsappConnectionAgent);
 app.route("/whatsapp/connection", whatsappConnection);
 app.route("/whatsapp/phone_bindings/:bindingId", whatsappPhoneBinding);
 app.route("/whatsapp/phone_bindings", whatsappPhoneBindings);

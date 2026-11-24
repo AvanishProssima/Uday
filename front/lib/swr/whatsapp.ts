@@ -146,6 +146,45 @@ export async function disconnectWhatsAppConnection({
   return new Ok(result);
 }
 
+export interface PostWhatsAppConnectionAgentResponseBody {
+  connection: WhatsAppConnectionType;
+}
+
+/**
+ * Set (or, with null, clear) the workspace's WhatsApp Agent (ticket #462).
+ * Returns the refreshed connection state, which carries the designation.
+ */
+export async function setWhatsAppConnectionAgent({
+  workspaceId,
+  agentConfigurationId,
+}: {
+  workspaceId: string;
+  agentConfigurationId: string | null;
+}): Promise<Result<PostWhatsAppConnectionAgentResponseBody, APIError>> {
+  const res = await clientFetch(
+    `/api/w/${workspaceId}/whatsapp/connection/agent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ agentConfigurationId }),
+    }
+  );
+
+  const result: WithAPIErrorResponse<PostWhatsAppConnectionAgentResponseBody> =
+    await res.json();
+
+  if (isAPIErrorResponse(result)) {
+    return new Err(result.error);
+  }
+  if (!res.ok) {
+    return new Err({
+      type: "invalid_request_error",
+      message: `Failed to set the WhatsApp Agent: ${res.statusText}`,
+    });
+  }
+  return new Ok(result);
+}
+
 // ─── Phone Bindings (ticket #460) ────────────────────────────────────────────
 
 export interface GetWhatsAppPhoneBindingsResponseBody {

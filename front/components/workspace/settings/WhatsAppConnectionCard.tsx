@@ -12,11 +12,14 @@ import type { WhatsAppCatalogEntryStateType } from "@app/types/whatsapp";
 import { Button, ContextItem, MetaLogo } from "@uday-tt/sparkle";
 import { useState } from "react";
 
+import { WhatsAppAgentPicker } from "./WhatsAppAgentPicker";
+
 // The WhatsApp Connection's admin surface (ticket #459): whether the
 // workspace's number is connected, which number, and the connect flow's
 // creation state (number registered, webhook subscription verified, the
-// 8-entry template catalog per-entry) — plus disconnect. Gated on the
-// `whatsapp_integration` workspace flag (default OFF).
+// template catalog per-entry) — plus disconnect, and the WhatsApp Agent
+// designation (ticket #462). Gated on the `whatsapp_integration` workspace
+// flag (default OFF).
 
 interface WhatsAppConnectionCardProps {
   owner: WorkspaceType;
@@ -144,6 +147,24 @@ export function WhatsAppConnectionCard({ owner }: WhatsAppConnectionCardProps) {
                 {WHATSAPP_BILLING_POINTER_TEXT}
               </span>
             ) : null}
+            <span className="flex items-center gap-2">
+              <span>
+                WhatsApp Agent (answers teammates' chats):{" "}
+                {connection.whatsappAgent
+                  ? connection.whatsappAgent.agentName
+                  : "not set — the workspace default agent answers"}
+              </span>
+              <WhatsAppAgentPicker
+                workspaceId={owner.sId}
+                onDesignated={(body) => {
+                  // The route returns the refreshed connection: put it
+                  // straight into the cache the card renders from.
+                  void mutateWhatsAppConnection({
+                    connection: body.connection,
+                  });
+                }}
+              />
+            </span>
           </div>
         ) : (
           <span className="text-sm text-element-600">

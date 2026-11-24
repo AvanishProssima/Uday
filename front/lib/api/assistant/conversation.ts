@@ -503,6 +503,7 @@ export function isUserMessageContextValid(
     case "triggered":
     case "triggered_programmatic":
     case "wakeup":
+    case "whatsapp":
     case "onboarding_conversation":
     case "agent_sidekick":
     case "project_kickoff":

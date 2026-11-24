@@ -29,6 +29,7 @@ import {
   ProjectTaskSourceModel,
 } from "@app/lib/resources/storage/models/project_task";
 import { WakeUpResource } from "@app/lib/resources/wakeup_resource";
+import { WhatsAppChatThreadResource } from "@app/lib/resources/whatsapp_chat_thread_resource";
 import type { ConversationWithoutContentType } from "@app/types/assistant/conversation";
 import type { ModelId } from "@app/types/shared/model_id";
 import type { Result } from "@app/types/shared/result";
@@ -321,6 +322,12 @@ export async function destroyConversation(
   });
 
   await WakeUpResource.deleteByConversation(auth, conversation.toJSON());
+
+  // The WhatsApp chat thread references the conversation (RESTRICT FK): it is
+  // the sender's conversation cache (ticket #462), and must go with it.
+  await WhatsAppChatThreadResource.deleteForConversation(auth, {
+    id: conversation.id,
+  });
 
   await ProjectTaskConversationModel.destroy({
     where: { workspaceId: owner.id, conversationId: conversation.id },

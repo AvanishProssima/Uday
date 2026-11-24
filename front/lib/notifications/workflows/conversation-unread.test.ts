@@ -89,6 +89,8 @@ describe("conversation-unread workflow business logic", () => {
     slack: false,
     teams: false,
     slack_workflow: false,
+    // The teammate asked on WhatsApp and is answered there (ticket #462).
+    whatsapp: false,
     transcript: false,
     triggered: false,
     triggered_programmatic: false,

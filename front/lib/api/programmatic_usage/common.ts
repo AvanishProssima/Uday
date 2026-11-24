@@ -31,6 +31,9 @@ export const USAGE_ORIGINS_CLASSIFICATION: Record<
   triggered: "user",
   wakeup: "user",
   web: "user",
+  // A teammate's message received on WhatsApp (ticket #462): user-authored,
+  // like the Slack and Teams channels.
+  whatsapp: "user",
   zapier: "programmatic",
   zendesk: "user",
   onboarding_conversation: "user",

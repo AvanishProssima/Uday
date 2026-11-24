@@ -363,6 +363,13 @@ export function sendErrorToOutcome(
         error: `template ${error.templateName} param mismatch (${error.got} for ${error.expected})`,
         retryable: false,
       };
+    case "invalid_interactive_message":
+      // A programming bug (the client pre-flights the quick-reply shape).
+      return {
+        outcome: "failed",
+        error: `invalid interactive message (${error.reason})`,
+        retryable: false,
+      };
     case "graph_api_error": {
       const retryable =
         error.graphError.kind === "rate_limited" ||

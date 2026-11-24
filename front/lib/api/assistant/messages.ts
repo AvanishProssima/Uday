@@ -1010,6 +1010,27 @@ export async function batchRenderMessages<V extends RenderMessageVariant>(
   );
 }
 
+/**
+ * Render specific messages of a conversation by model id — the reload
+ * renderer over a few rows (a channel reading one agent answer: WhatsApp
+ * two-way chat, ticket #462). Text content only: tool output is not rendered.
+ * A message that no longer exists is simply absent from the result.
+ */
+export async function renderConversationMessagesByModelIds(
+  auth: Authenticator,
+  conversation: ConversationResource,
+  messageModelIds: ModelId[]
+): Promise<Result<MessageType[], ConversationError>> {
+  const rows = await conversation.fetchMessagesByModelIds(
+    auth,
+    messageModelIds
+  );
+  if (rows.length === 0) {
+    return new Ok([]);
+  }
+  return batchRenderMessages(auth, conversation, rows, "full", null, true);
+}
+
 type MessageVariant = "legacy-light" | "light";
 
 export async function fetchConversationMessages<V extends MessageVariant>(

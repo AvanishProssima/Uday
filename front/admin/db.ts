@@ -147,6 +147,7 @@ import {
 } from "@app/lib/resources/storage/models/user";
 import { UserProjectPreferencesModel } from "@app/lib/resources/storage/models/user_project_preferences";
 import { WakeUpModel } from "@app/lib/resources/storage/models/wakeup";
+import { WhatsAppChatThreadModel } from "@app/lib/resources/storage/models/whatsapp_chat_thread";
 import { WhatsAppConnectionModel } from "@app/lib/resources/storage/models/whatsapp_connection";
 import { WhatsAppNotificationModel } from "@app/lib/resources/storage/models/whatsapp_notification";
 import { WhatsAppPhoneBindingModel } from "@app/lib/resources/storage/models/whatsapp_phone_binding";
@@ -294,6 +295,8 @@ export function loadAllModels() {
     WhatsAppPhoneBindingModel,
     WhatsAppSendLedgerModel,
     WhatsAppNotificationModel,
+    // Last: its foreign keys (bindings, conversations) are synced before it.
+    WhatsAppChatThreadModel,
   ];
 }
 

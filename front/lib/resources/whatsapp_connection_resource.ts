@@ -77,13 +77,19 @@ export class WhatsAppConnectionResource extends BaseResource<WhatsAppConnectionM
     { transaction }: { transaction?: Transaction } = {}
   ): Promise<Result<WhatsAppConnectionResource, Error>> {
     const workspaceId = auth.getNonNullableWorkspace().id;
+    const previousWhere = { workspaceId, deletedAt: null };
     try {
+      // A reconnect retires the live row: the WhatsApp Agent is the
+      // WORKSPACE's designation, not a property of one number, so it carries
+      // over to the new row.
+      const previous = await WhatsAppConnectionModel.findOne({
+        where: previousWhere,
+        attributes: ["whatsappAgentConfigurationId"],
+        transaction,
+      });
       await WhatsAppConnectionModel.update(
         { deletedAt: new Date() },
-        {
-          where: { workspaceId, deletedAt: null },
-          transaction,
-        }
+        { where: previousWhere, transaction }
       );
       const row = await WhatsAppConnectionModel.create(
         {
@@ -94,11 +100,39 @@ export class WhatsAppConnectionResource extends BaseResource<WhatsAppConnectionM
           verifiedName,
           oauthConnectionId,
           catalogState,
+          whatsappAgentConfigurationId:
+            previous?.whatsappAgentConfigurationId ?? null,
           deletedAt: null,
         },
         { transaction }
       );
       return new Ok(new this(this.model, row.get()));
+    } catch (err) {
+      return new Err(normalizeError(err));
+    }
+  }
+
+  /**
+   * Set (or, with null, clear) the workspace's WhatsApp Agent. The caller
+   * owns who may do this and that the agent is usable (connection_service).
+   */
+  async setWhatsAppAgent({
+    agentConfigurationId,
+  }: {
+    agentConfigurationId: string | null;
+  }): Promise<Result<void, Error>> {
+    try {
+      await WhatsAppConnectionModel.update(
+        { whatsappAgentConfigurationId: agentConfigurationId },
+        {
+          where: {
+            workspaceId: this.workspaceId,
+            id: this.id,
+            deletedAt: null,
+          },
+        }
+      );
+      return new Ok(undefined);
     } catch (err) {
       return new Err(normalizeError(err));
     }
@@ -195,6 +229,8 @@ export class WhatsAppConnectionResource extends BaseResource<WhatsAppConnectionM
       // state read via getWhatsAppConnectionState); the bare serialization
       // carries null rather than forcing a count on every read.
       monthlyCap: null,
+      // Likewise the WhatsApp Agent's display name (getWhatsAppConnectionState).
+      whatsappAgent: null,
     };
   }
 

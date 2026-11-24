@@ -433,6 +433,7 @@ const USER_MESSAGE_ORIGINS = [
   "triggered",
   "wakeup",
   "web",
+  "whatsapp",
   "zapier",
   "zendesk",
   "onboarding_conversation",

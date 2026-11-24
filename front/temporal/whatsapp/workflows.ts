@@ -3,6 +3,14 @@ import { proxyActivities, sleep } from "@temporalio/workflow";
 
 import { TASK_ASSIGNMENT_DELAY_MS } from "./config";
 
+// The two-way chat turn (ticket #462) lives in its own module. It is
+// re-exported here because THIS file is the worker's workflow bundle entry
+// point: a workflow the bundle does not export, Temporal cannot run.
+export {
+  whatsappAgentChatTurnWorkflow,
+  whatsappReopenerWorkflow,
+} from "./chat_workflows";
+
 const {
   sendWhatsAppTaskAssignmentActivity,
   deliverWhatsAppNotificationRowActivity,
@@ -15,7 +23,8 @@ const {
 
 /**
  * The WhatsApp notification workflows (ticket #461). One queue, four
- * workflows:
+ * workflows — plus, since ticket #462, the two-way chat turn
+ * (`whatsappAgentChatTurnWorkflow`, re-exported above):
  *
  * - whatsappTaskAssignmentWorkflow — the immediate assignment ping (scope
  *   (b)): a short delay for the resource transaction's visibility, then

@@ -4357,6 +4357,51 @@ export class ConversationResource extends BaseResource<ConversationModel> {
   }
 
   /**
+   * The status of the agent messages behind these message rows — no content,
+   * no side tables. The cheap poll a channel (WhatsApp two-way chat, ticket
+   * #462) runs while an agent answers; the content is rendered once, when
+   * terminal, through the ordinary reload renderer.
+   */
+  static async listAgentMessageStatuses(
+    auth: Authenticator,
+    {
+      conversationModelId,
+      messageModelIds,
+    }: {
+      conversationModelId: ModelId;
+      messageModelIds: ModelId[];
+    }
+  ): Promise<{ messageModelId: ModelId; status: AgentMessageStatus }[]> {
+    if (messageModelIds.length === 0) {
+      return [];
+    }
+    const rows = await MessageModel.findAll({
+      attributes: ["id"],
+      where: {
+        workspaceId: auth.getNonNullableWorkspace().id,
+        conversationId: conversationModelId,
+        id: { [Op.in]: messageModelIds },
+      },
+      include: [
+        {
+          model: AgentMessageModel,
+          as: "agentMessage",
+          required: true,
+          attributes: ["status"],
+        },
+      ],
+    });
+    return rows.map((row) => {
+      const agentMessage = row.agentMessage;
+      if (!agentMessage) {
+        // required: true above makes this unreachable.
+        throw new Error("agentMessage include missing on an agent message row");
+      }
+      return { messageModelId: row.id, status: agentMessage.status };
+    });
+  }
+
+  /**
    * Message ids that are unread for the given lastReadAt.
    * Unread = created after lastRead, or agent message completed after lastRead.
    * When lastReadAt is null, every main-branch message is unread.

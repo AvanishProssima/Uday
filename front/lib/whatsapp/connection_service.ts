@@ -1,3 +1,5 @@
+import { getAgentConfiguration } from "@app/lib/api/assistant/configuration/agent";
+import { isRetiredGlobalAgent } from "@app/lib/api/assistant/global_agents/global_agents";
 import {
   buildAuditLogTarget,
   emitAuditLogEvent,
@@ -13,7 +15,10 @@ import type { OAuthConnectionType } from "@app/types/oauth/lib";
 import { OAuthAPI } from "@app/types/oauth/oauth_api";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-import type { WhatsAppConnectionType } from "@app/types/whatsapp";
+import type {
+  WhatsAppConnectionType,
+  WhatsAppDesignatedAgentType,
+} from "@app/types/whatsapp";
 import type { Transaction } from "sequelize";
 import { WHATSAPP_INTEGRATION_FEATURE_FLAG } from "./client";
 import {
@@ -352,5 +357,123 @@ export async function getWhatsAppConnectionState(
   serialized.monthlyCap = await getWhatsAppMonthlyCapState(
     auth.getNonNullableWorkspace().id
   );
+  // The WhatsApp Agent's display name (ticket #462). A designation whose
+  // agent no longer resolves reads as "not designated" — which is exactly
+  // how resolution treats it.
+  serialized.whatsappAgent = await designatedAgentSummary(
+    auth,
+    row.whatsappAgentConfigurationId
+  );
   return serialized;
+}
+
+// ─── the WhatsApp Agent (ticket #462) ────────────────────────────────────────
+
+export type WhatsAppAgentDesignationError =
+  | { code: "not_admin"; message: string }
+  | { code: "no_connection"; message: string }
+  | { code: "agent_not_found"; message: string }
+  | { code: "agent_not_active"; message: string }
+  | { code: "connection_update_failed"; message: string };
+
+/**
+ * Admin: designate the workspace's WhatsApp Agent (CONTEXT.md) — the agent
+ * that answers every teammate's inbound chat — or clear it with null, which
+ * returns the workspace to the default-agent resolution. The agent must be
+ * one the workspace can actually invoke (active, not a retired global), so
+ * a designation can never point at an agent that would fail every turn.
+ * Audited: it routes all inbound chat to one agent.
+ */
+export async function setWhatsAppAgentDesignation(
+  auth: Authenticator,
+  {
+    agentConfigurationId,
+  }: {
+    agentConfigurationId: string | null;
+  }
+): Promise<Result<WhatsAppConnectionType, WhatsAppAgentDesignationError>> {
+  if (!auth.isAdmin()) {
+    return new Err({
+      code: "not_admin",
+      message: "Only workspace admins can choose the WhatsApp Agent.",
+    });
+  }
+  const connection = await WhatsAppConnectionResource.fetchForWorkspace(auth);
+  if (!connection) {
+    return new Err({
+      code: "no_connection",
+      message: "Connect the workspace's WhatsApp number first.",
+    });
+  }
+  if (agentConfigurationId !== null) {
+    const agent = await getAgentConfiguration(auth, {
+      agentId: agentConfigurationId,
+      variant: "extra_light",
+    });
+    if (!agent) {
+      return new Err({
+        code: "agent_not_found",
+        message: "No such agent in this workspace.",
+      });
+    }
+    if (agent.status !== "active" || isRetiredGlobalAgent(agent.sId)) {
+      return new Err({
+        code: "agent_not_active",
+        message: "Choose an agent that is active; it must be able to answer.",
+      });
+    }
+  }
+
+  const updated = await connection.setWhatsAppAgent({
+    agentConfigurationId,
+  });
+  if (updated.isErr()) {
+    logger.error(
+      {
+        workspaceId: auth.getNonNullableWorkspace().sId,
+        agentConfigurationId,
+        err: updated.error,
+      },
+      "WhatsApp Agent designation failed"
+    );
+    return new Err({
+      code: "connection_update_failed",
+      message: "Failed to save the WhatsApp Agent.",
+    });
+  }
+
+  // AUD4: after the mutation succeeded.
+  void emitAuditLogEvent({
+    auth,
+    action: "whatsapp_connection.agent_designated",
+    targets: [buildAuditLogTarget("workspace", auth.getNonNullableWorkspace())],
+    metadata: {
+      agent_id: agentConfigurationId ?? "none",
+    },
+  });
+
+  const state = await getWhatsAppConnectionState(auth);
+  if (!state) {
+    // The row was just updated and read back; this cannot happen without a
+    // concurrent disconnect. Surface it rather than return a stale shape.
+    return new Err({
+      code: "no_connection",
+      message: "Connect the workspace's WhatsApp number first.",
+    });
+  }
+  return new Ok(state);
+}
+
+async function designatedAgentSummary(
+  auth: Authenticator,
+  agentConfigurationId: string | null
+): Promise<WhatsAppDesignatedAgentType | null> {
+  if (agentConfigurationId === null) {
+    return null;
+  }
+  const agent = await getAgentConfiguration(auth, {
+    agentId: agentConfigurationId,
+    variant: "extra_light",
+  });
+  return agent ? { agentConfigurationId, agentName: agent.name } : null;
 }

@@ -1,16 +1,23 @@
+import { createConversation } from "@app/lib/api/assistant/conversation";
 import { Authenticator } from "@app/lib/auth";
 import { DataSourceResource } from "@app/lib/resources/data_source_resource";
 import { DataSourceViewResource } from "@app/lib/resources/data_source_view_resource";
 import { SpaceResource } from "@app/lib/resources/space_resource";
 import { WhatsAppConnectionModel } from "@app/lib/resources/storage/models/whatsapp_connection";
+import { WhatsAppChatThreadResource } from "@app/lib/resources/whatsapp_chat_thread_resource";
 import { WhatsAppNotificationResource } from "@app/lib/resources/whatsapp_notification_resource";
+import { WhatsAppPhoneBindingResource } from "@app/lib/resources/whatsapp_phone_binding_resource";
 import { WhatsAppSendLedgerResource } from "@app/lib/resources/whatsapp_send_ledger_resource";
+import { addWhatsAppPhoneBinding } from "@app/lib/whatsapp/phone_bindings";
 import {
+  deleteConversationsActivity,
   deleteSpacesActivity,
   deleteWorkspaceActivity,
 } from "@app/poke/temporal/activities";
 import { DataSourceViewFactory } from "@app/tests/utils/DataSourceViewFactory";
+import { MembershipFactory } from "@app/tests/utils/MembershipFactory";
 import { SpaceFactory } from "@app/tests/utils/SpaceFactory";
+import { UserFactory } from "@app/tests/utils/UserFactory";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
 import { describe, expect, it, vi } from "vitest";
 
@@ -145,5 +152,68 @@ describe("deleteWorkspaceActivity", () => {
     await expect(
       WhatsAppNotificationResource.listForWorkspaceModelId(workspaceModelId)
     ).resolves.toEqual([]);
+  });
+
+  // The chat threads reference the conversations with ON DELETE RESTRICT
+  // (ticket #462). Conversations are the workspace hard-delete workflow's
+  // FIRST step (deleteWorkspaceWorkflow), so the threads must go with their
+  // conversation in destroyConversation — without that destroy, deleting the
+  // conversations fails on the foreign key.
+  it("destroys the workspace's WhatsApp chat threads with their conversations, ahead of the workspace hard delete (RESTRICT FK)", async () => {
+    const workspace = await WorkspaceFactory.byok();
+
+    const admin = await UserFactory.basic();
+    await MembershipFactory.associate(workspace, admin, { role: "admin" });
+    const adminAuth = await Authenticator.fromUserIdAndWorkspaceId(
+      admin.sId,
+      workspace.sId
+    );
+    const member = await UserFactory.basic();
+    await MembershipFactory.associate(workspace, member, { role: "user" });
+    const memberAuth = await Authenticator.fromUserIdAndWorkspaceId(
+      member.sId,
+      workspace.sId
+    );
+
+    const binding = await addWhatsAppPhoneBinding(adminAuth, {
+      userId: member.sId,
+      phoneNumber: "919876543210",
+      consentSource: "admin_attestation",
+    });
+    expect(binding.isOk()).toBe(true);
+    const bindingResource =
+      await WhatsAppPhoneBindingResource.fetchByUserAndWorkspaceModelIds(
+        memberAuth.getNonNullableWorkspace().id,
+        member.id
+      );
+    if (!bindingResource) {
+      throw new Error("binding not found after creation");
+    }
+    const conversation = await createConversation(memberAuth, {
+      title: null,
+      visibility: "unlisted",
+      spaceId: null,
+    });
+    const thread = await WhatsAppChatThreadResource.makeNew(memberAuth, {
+      bindingModelId: bindingResource.id,
+      userModelId: member.id,
+      conversationModelId: conversation.id,
+      agentConfigurationId: "agent_delete_test",
+      lastInboundAt: new Date(Date.UTC(2026, 10, 23, 10, 0, 0)),
+      lastInboundWamid: "wamid_delete_test",
+    });
+    expect(thread.isOk()).toBe(true);
+
+    // deleteWorkspaceWorkflow's order: conversations first, the workspace
+    // near the end.
+    await deleteConversationsActivity({ workspaceId: workspace.sId });
+    await deleteWorkspaceActivity({ workspaceId: workspace.sId });
+
+    await expect(
+      WhatsAppChatThreadResource.fetchByBindingModelId(
+        memberAuth,
+        bindingResource.id
+      )
+    ).resolves.toBeNull();
   });
 });

@@ -99,6 +99,7 @@
   "wake_up.created": 1,
   "wake_up.expired": 1,
   "wake_up.fired": 1,
+  "whatsapp_connection.agent_designated": 1,
   "whatsapp_connection.created": 1,
   "whatsapp_connection.disconnected": 1,
   "whatsapp_phone_binding.consent_granted": 1,
