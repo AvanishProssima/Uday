@@ -11,12 +11,14 @@ on:
       - "core/**"
       - ".github/workflows/build-and-test-core.yml"
       - ".github/actions/cleanup-ci-containers/**"
+      - ".github/actions/postgresql/**"
   push:
     branches: [main]
     paths:
       - "core/**"
       - ".github/workflows/build-and-test-core.yml"
       - ".github/actions/cleanup-ci-containers/**"
+      - ".github/actions/postgresql/**"
   workflow_dispatch:
 
 permissions:
@@ -93,7 +95,7 @@ jobs:
           containerPort: 6379
 
       - name: Install Postgres
-        uses: dust-tt/postgresql-action@91c1ba371e7f9529945c312bb2883e9e0630063b
+        uses: ./.github/actions/postgresql
         with:
           postgresql docker image: mirror.gcr.io/postgres
           postgresql version: "14.13"
