@@ -1090,3 +1090,46 @@ Run locally in the worktree on 2026-11-24, after the final commit (`a5979e08e5`)
 - Any live exchange with Meta: typing indicator, quick-reply buttons, media download, the Re-opener template. The feature is behind a default-off flag and has never been deployed.
 - CI: the PR had not been opened when this section was written.
 - The suites written in the first session were authored alongside their implementation, but that session's red-first evidence did not survive it; only the eight tests marked above are evidenced red-first.
+## Continued — 2026-11-24, later: the PR round and the merge
+
+Range of this continuation: `b5201d5f88` (one commit on the PR branch) and the merge commit `de1f16fa98f3`. One file changed, one line: `front/lib/api/audit/schema_versions.json`.
+
+### What the first verification did not cover
+
+The lanes above were all green when the PR was opened, and the PR's own checks were green too. Three things then surfaced that none of those lanes could see.
+
+**1. The audit consistency suite was red, and it only runs on the main push.** Danger's comment on the PR reported that `whatsapp_connection.agent_designated` had no entry in `schema_versions.json`. Running the suite named the failure exactly:
+
+```diff
++  "whatsapp_connection.agent_designated": 1,
+```
+
+**Code:** one entry in the version map the audit library reads to send each event's schema version.
+**Logic:** the first session added the schema file and the emit site (AUD4) but not the map entry (AUDIT10). The map is what `createAuditLogEvent` sends with every event.
+**Technical:** `lib/api/audit/audit_log_schemas.test.ts` asserts "every AuditAction has a registered version". It is a DB-backed front test, so it runs in the main-push shards and in no PR check — merging the PR as first pushed would have turned `main` red. Before the fix: 1 failed, 8 passed (that file); after: 19 passed across `lib/api/audit`. The number `1` is the first version of a new schema; the WorkOS registration itself is a post-merge, pre-deploy step (below).
+
+**2. The WorkOS registration could not be done from this machine.** The command Danger prescribes (`register_audit_log_schemas.ts --execute --changed`) was run against this machine's default WorkOS credentials and was refused: that key is a placeholder. WorkOS has no endpoint for listing schemas (a read-only `GET /audit_logs/schemas` answered 404 against both the development and the production credentials), so **which WhatsApp audit schemas are registered in the production environment is unknown** — including the seven from earlier tickets. Nothing was changed in either environment. The PR's deploy plan now carries the registration as an operator step, by action name, for all eight WhatsApp actions; an event emitted before its schema exists fails validation and that audit record is lost, with nothing else breaking.
+
+**3. The other labels and warnings.** `sdk-ack` was added (the JS SDK change is one added origin value). Danger's four warnings were checked against the PR: the migration reminder is covered by the deploy plan; the new `WorkspaceAwareModel` is included in the conversation and workspace deletion paths (and tested); the new route is internal and marked `@ignoreswagger`, so no OpenAPI docs deploy is needed; no Temporal activity was renamed.
+
+### One more lane, and one product question
+
+Because the audit miss showed that the local lanes did not cover every suite the main push runs, the suites around each surface this change touched were run as well: `lib/api/audit`, `lib/api/analytics`, `lib/api/programmatic_usage`, `lib/notifications`, `lib/swr`, `lib/api/files`, `scripts/migration-runner.test.ts`, `lib/resources/space_resource.test.ts`, `lib/api/assistant/credit_cost.test.ts`, `credit_check.test.ts` — **24 files, 456 tests, all passed**.
+
+Re-reading the classifier raised a question for the product owner rather than a change: a teammate who *reacts* to an answer (a thumbs-up) gets the honest notice "Uday can't read "reaction" messages yet…" every time, because every unreadable type is answered. A reaction carries no request; ignoring reactions silently seems right. Recorded on the PR and left for a decision.
+
+### The independent review
+
+A reviewer on a fresh context was started when the PR opened and told to report back only. It had not reported by merge time, more than two hours later. **The PR was merged on the strength of this session's own review (the six fixes above), Danger, and the lanes named here.** If that review reports later, its findings are to be handled as fixes before deploy.
+
+### Verification (this continuation)
+
+| Check | Result |
+|---|---|
+| Audit consistency suite, before the fix | `1 failed / 8 passed` — "Missing schema versions for: whatsapp_connection.agent_designated" |
+| Audit consistency suite, after | `lib/api/audit`: **2 files / 19 tests passed** |
+| Additional lanes around the changed surfaces | **24 files / 456 tests passed** |
+| PR checks, head `b5201d5f88` | **11 of 11 non-skipped check runs succeeded** (the test shards are skipped on PRs by design) |
+| Danger, after the fix | **0 failures**, 4 informational warnings |
+| Merge | `de1f16fa98f3`, merged at 11:33 UTC |
+| Main CI for `de1f16fa98f3` | **all six runs green** — Lint & Build & Test (front, 3 shards), (front-api, 8 shards), (connectors); Typecheck (spa), (extension); Build & Push to ECR (the deployable images exist). Reported by the operator; verified once against the runs list |
