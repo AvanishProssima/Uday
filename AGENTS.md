@@ -2,6 +2,67 @@
 
 # Work history
 
+## LAST DUST ARTWORK REPLACED + GUARD PINNED — the "check the icon, it is still there" screenshot root-caused to THREE surviving Dust-artwork legs (self-hosted droid/spirit mascots; dev-mode local_favicon on the tab; AppIcon_180 = the ORIGINAL Dust icon, corr 1.000 vs initial commit despite the Oct-1 "Uday renders" swap) — PR #497, tarball UPLOAD-ME-uday-dde1dfd514-FLAT (added 2026-11-26)
+
+**The three legs (all pixel/correlation-pinned, not eyeballed):**
+(1) Agent cards — droidavatar/ + spiritavatar/ (96+96, initial-commit
+upstream mascots): the Nov-25 heal rewrote dust.tt pictureUrls to
+self-hosted URLs but kept the ARTWORK, so IREPS_Tender_Tracker
+(Droid_Teal_8), Ops-Copilot, eng-assistant etc. kept rendering Dust
+mascots. Emoji-URL avatars were never a problem (Avatar parses the URL to
+emoji+twColor, never fetched). (2) Tab icon — the built bundle literally
+contains `return"/static/local_favicon.png"`: SPA builds run React DEV
+mode (dust-removal ticket 09) so getFaviconPath's isDevelopment branch
+wins, and that file was Dust's green smiley since the initial commit.
+(3) AppIcon_180 — 2d996cab85 (Oct 1, "kills the favicon flip, Uday
+renders") shipped a MIX: all sizes except _180 regenerated, _180 — the
+apple-touch/iOS file — carried the ORIGINAL Dust icon (grayscale corr
+1.000 vs 36f9a2d849). Also replaced: UdayHorizontalIcon (Dust multicolor
+wordmark) + uday-deep/uday-task system avatars (ee01cafe53 renamed
+dust-deep/dust-task WITHOUT changing bytes); marketing/public mirror was
+the FULL initial-commit Dust set — resynced. Verified Uday already: root
+favicons, static/favicon*, AppIcon_60..512, og images, helper avatar
+(#0a66c2 census + glyph-mask corr vs the hand-written Uday_LogoSquare.svg
+ground truth — grayscale corr CANNOT separate two blue-square logos).
+
+**The fix (PR #497, worktree dust-iconfix, commit dde1dfd514, 418
+files):** 192 avatars regenerated as the Uday mark in the SAME 12 color
+families x 8 shades, SAME filenames (DB pictureUrls + picker catalogs
+keep resolving; the teal tracker stays teal; glyph flips to brand blue on
+light bgs); AppIcon_180/local_favicon/UdayHorizontal/uday-deep/task from
+the SVG; apple-touch hrefs v2->v3 (useAppHeadSetup + index.html), dev
+favicon href +?v=2 (immutable year-cache at the edge needs new URLs);
+TRIPWIRE front/lib/static_assets/icon_guard.ts: 215 byte-pins +
+12-hash Dust blacklist (initial-commit set + stale live-docroot bytes),
+4-leg test in the DB-free branding lane, red-first proven (revert
+AppIcon_180 to init bytes -> 2 legs fail). Guard 11/11, tsgo 0, biome
+clean; SPA build verified (icon bytes 7/7 SAME, v=2/v=3 in chunks, 0
+dust.tt, 'landing/industry' = inDUSTstry false positive).
+
+**Operator activation:** upload .scratch/UPLOAD-ME-uday-dde1dfd514-
+FLAT.tar.gz over public_html then PURGE the CDN cache in hPanel — the
+192 avatar JPGs are versionless in DB rows, so without the purge the
+edge serves old Dust bytes up to a year. Then hard-refresh: tab blue
+Uday, tracker card teal Uday mark.
+
+**Gotchas:** the main checkout's node_modules/@types/{unist,hast} are
+SYMLINKS into .scratch/upstream-absorb/deps (Nov-16 era) — they
+type-poison shared-tree builds (sparkle Data mismatch); a fresh worktree
+needs an overlay: symlink root entries EXCEPT @uday-tt, point
+@uday-tt/{client,sparkle} at the worktree's own sdks+sparkle, KEEP the
+front/node_modules link (openai@6 lives there — dropping it = 113 phantom
+tsgo errors), build -w sdks/js -w sparkle first. `install -D` sets 755 —
+normalize binaries to 644 (28 caught on amend). Live docroot showed MIXED
+bytes from the Nov-25 upload (AppIcon 15100B/180 1498B/local_favicon
+566B/horizontal 3606B match NO tarball and NO repo tree, same-minute
+mtimes as the extraction that DID update index.html) — hPanel's extractor
+may skip some overwrites; ticket 10's scripted packaging must assert
+post-upload bytes. Ticket 09 root-cause hint: vite.config's trailing
+`define:{"process.env":{}}` plausibly shadows vite's automatic NODE_ENV
+replacement. Image Reads returned CDN URLs this session — pixel forensics
+(dominant-color census + normalized corr vs ground truths) replaced
+eyeballing. Report: change-reports/2026-11-26-uday-artwork-replacement.md.
+
 ## WHATSAPP WA-2 WEBHOOK INGESTION SHIPPED — ticket #458 → PR #465 (open, CI green, awaiting operator merge): secret-scoped GET handshake + timing-safe X-Hub-Signature-256 POST ingestion + 8-day Redis event-id dedupe + the normalized event contract, connectors-only, ingestion ONLY (added 2026-11-14)
 
 **What exists now:** `GET|POST /webhooks/:webhook_secret/whatsapp_bot`
