@@ -30,19 +30,21 @@ jobs:
           # through every static check). No static check sees a file mode, so
           # check it here.
           status=0
-          for dockerfile in .github/actions/*/Dockerfile; do
-            [ -f "$dockerfile" ] || continue
+          while IFS= read -r dockerfile; do
             # If the Dockerfile sets the mode itself, the source mode is moot.
-            grep -q chmod "$dockerfile" && continue
+            if grep -q chmod "$dockerfile"; then continue; fi
             dir=$(dirname "$dockerfile")
             # First token after COPY = the source path.
-            for src in $(sed -n 's/^[[:space:]]*COPY[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*/\1/p' "$dockerfile"); do
-              case "$src" in *.sh) ;; *) continue ;; esac
+            while IFS= read -r src; do
+              case "$src" in
+              *.sh) ;;
+              *) continue ;;
+              esac
               mode=$(git ls-files -s -- "$dir/$src" | cut -d' ' -f1)
               if [ "$mode" != "100755" ]; then
                 echo "::error file=$dir/$src::Copied into a Docker image but not executable in git (mode: ${mode:-not tracked}); the container will fail with 'permission denied'"
                 status=1
               fi
-            done
-          done
+            done < <(sed -n 's/^[[:space:]]*COPY[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*/\1/p' "$dockerfile")
+          done < <(find .github/actions -maxdepth 2 -mindepth 2 -name Dockerfile -type f)
           exit $status
