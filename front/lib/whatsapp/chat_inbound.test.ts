@@ -106,19 +106,20 @@ describe("classifyInboundWhatsAppMessage", () => {
   });
 
   it("marks every other type unsupported, naming the type for the honest notice", () => {
-    for (const type of [
-      "video",
-      "sticker",
-      "location",
-      "contacts",
-      "reaction",
-    ]) {
+    for (const type of ["video", "sticker", "location", "contacts"]) {
       const classified = classifyInboundWhatsAppMessage(
         inboundEvent({ type, text: undefined })
       );
       expect(classified?.kind).toBe("unsupported");
       expect(classified?.unsupportedType).toBe(type);
     }
+  });
+
+  it("ignores a reaction — it carries no request, so nothing is answered (operator decision, 2026-11-25)", () => {
+    const classified = classifyInboundWhatsAppMessage(
+      inboundEvent({ type: "reaction", text: undefined })
+    );
+    expect(classified).toBeNull();
   });
 
   it("keeps a media message whose media reference is missing actionable — without naming a type chat cannot read", () => {

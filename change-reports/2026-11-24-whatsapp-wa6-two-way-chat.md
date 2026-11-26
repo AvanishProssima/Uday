@@ -1133,3 +1133,31 @@ A reviewer on a fresh context was started when the PR opened and told to report 
 | Danger, after the fix | **0 failures**, 4 informational warnings |
 | Merge | `de1f16fa98f3`, merged at 11:33 UTC |
 | Main CI for `de1f16fa98f3` | **all six runs green** — Lint & Build & Test (front, 3 shards), (front-api, 8 shards), (connectors); Typecheck (spa), (extension); Build & Push to ECR (the deployable images exist). Reported by the operator; verified once against the runs list |
+
+## Continued — 2026-11-26: two operator decisions
+
+Both open product questions were decided by the operator on 2026-11-25 ("go ahead with your recommendations") and land here.
+
+**Decision 1 — reactions are ignored silently.** A reaction (a thumbs-up on an answer) carries no request; answering every unreadable type meant a reaction got "Uday can't read "reaction" messages yet…" each time.
+
+**Decision 2 — the unknown-number auto-bind clause is dropped** (ticket #462's acceptance criterion 5, second half). No phone directory exists in the product to match a number against, and auto-binding an unknown number would contradict the operator's own earlier decision (#427): an admin enters the numbers, verified on the first message. Unknown numbers stay silent with a logged reason. No code change — the criterion is closed as dropped-by-decision on the ticket.
+
+**`front/lib/whatsapp/chat_inbound.ts`** (+6 / −1)
+
+```diff
+- * (a text message without text) — the caller ignores it.
++ * (a text message without text, or a reaction) — the caller ignores it.
+ …
++  // A reaction (a thumbs-up on an answer) carries no request, so it is
++  // ignored rather than answered — unlike a type chat cannot read, which a
++  // bound teammate is honestly told about (operator decision, 2026-11-25).
++  if (event.type === "reaction") {
++    return null;
++  }
+```
+
+**Code:** the classifier returns null for `type: "reaction"`, before the unsupported-type fall-through; the processor then reports `unhandled` (`message:reaction:no-content`) and no turn starts.
+**Logic:** the "never silence a bound teammate" rule is about requests; a reaction is not one. Types chat genuinely cannot read (video, sticker…) keep their honest notice.
+**Technical:** no schema or connectors change — reactions already flow through the normalizer as their type. `chat_inbound.test.ts` moves "reaction" out of the unsupported-types list into its own null test; `event_processor.db.test.ts` gains the never-routed test.
+
+**Verification:** red/green by mutation — with the branch disabled, exactly the two new tests fail (2 failed / 33 passed); with it, 35/35 pass across both files. `tsgo` front: 0 errors; biome clean. (The first red/green attempt ran against a down local Postgres — the known flapping cluster on 5432/5433, restarted with `pg_ctlcluster 18 main restart -- -o "-p 5433"` — and proved nothing; both runs were repeated after it was up.)

@@ -61,7 +61,7 @@ const MEDIA_KIND_BY_TYPE: ReadonlyMap<string, WhatsAppChatMediaKind> = new Map([
 
 /**
  * Classify an inbound message. Null when there is nothing to act on at all
- * (a text message without text) — the caller ignores it.
+ * (a text message without text, or a reaction) — the caller ignores it.
  */
 export function classifyInboundWhatsAppMessage(
   event: WhatsAppInboundMessageEventType
@@ -81,6 +81,12 @@ export function classifyInboundWhatsAppMessage(
           mediaKind: null,
           unsupportedType: null,
         };
+  }
+  // A reaction (a thumbs-up on an answer) carries no request, so it is
+  // ignored rather than answered — unlike a type chat cannot read, which a
+  // bound teammate is honestly told about (operator decision, 2026-11-25).
+  if (event.type === "reaction") {
+    return null;
   }
   const mediaKind = MEDIA_KIND_BY_TYPE.get(event.type);
   if (mediaKind !== undefined && event.media !== undefined) {
