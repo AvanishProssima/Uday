@@ -22,3 +22,27 @@ jobs:
         run: bash <(curl https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.12 /usr/local/bin
       - name: Lint GitHub Actions workflows
         run: actionlint -color
+      - name: Check local-action entrypoint modes
+        run: |
+          # COPY keeps a file's git mode into the image; a non-executable
+          # entrypoint builds fine and dies only when the container starts
+          # ("exec: permission denied" — hit on a real run of this repo, green
+          # through every static check). No static check sees a file mode, so
+          # check it here.
+          status=0
+          for dockerfile in .github/actions/*/Dockerfile; do
+            [ -f "$dockerfile" ] || continue
+            # If the Dockerfile sets the mode itself, the source mode is moot.
+            grep -q chmod "$dockerfile" && continue
+            dir=$(dirname "$dockerfile")
+            # First token after COPY = the source path.
+            for src in $(sed -n 's/^[[:space:]]*COPY[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*/\1/p' "$dockerfile"); do
+              case "$src" in *.sh) ;; *) continue ;; esac
+              mode=$(git ls-files -s -- "$dir/$src" | cut -d' ' -f1)
+              if [ "$mode" != "100755" ]; then
+                echo "::error file=$dir/$src::Copied into a Docker image but not executable in git (mode: ${mode:-not tracked}); the container will fail with 'permission denied'"
+                status=1
+              fi
+            done
+          done
+          exit $status
