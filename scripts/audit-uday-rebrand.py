@@ -71,10 +71,12 @@ def excluded(path: str) -> bool:
         # so live task defs keep their pull source until the cutover completes
         # (UDAY_REBRAND_CUTOVER.md step 9 removes the repos + this exception).
         or path == "infra/aws/ecr.tf"
-        # NOTE: .github/ is NOT excluded. CI config used to be skipped because
-        # it pointed at an external org's composite action and teams; those
+        # NOTE: .github/ is NOT excluded — CI config is audited like any other
+        # path. It used to be skipped because its workflows pointed at an
+        # external organization's Docker action and review teams; those
         # references are gone (the action is vendored under
-        # .github/actions/postgresql), so CI config is audited like the rest.
+        # .github/actions/postgresql), so a reference to that organization
+        # reintroduced in CI config now fails this audit.
         # HOST-LEVEL paths: start-local.sh navigates this machine's actual
         # home directory (~/dust) and its systemd units — out of rebrand
         # scope until the homedir itself is renamed (UDAY_REBRAND_CUTOVER.md
