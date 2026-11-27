@@ -36,12 +36,16 @@ jobs:
           # deciding instead by Dockerfile name which directories to check
           # would bring back misses.
           status=0
-          # Workflow-command data values escape %, CR and LF.
+          # Annotation properties are escaped differently from the message:
+          # the runner splits them on ',' and '=' before unescaping, so ':'
+          # and ',' have to be escaped as well.
           report() {
             local shown=$1
             shown=${shown//%/%25}
             shown=${shown//$'\r'/%0D}
             shown=${shown//$'\n'/%0A}
+            shown=${shown//:/%3A}
+            shown=${shown//,/%2C}
             echo "::error file=$shown::$2"
           }
           # Every path below is relative to the repository root, so the step
