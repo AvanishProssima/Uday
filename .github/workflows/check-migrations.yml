@@ -30,7 +30,6 @@ jobs:
             echo "Use the new phased migration system instead:"
             echo "  npm run -w connectors migration:generate:pre-deploy <description>"
             echo "  npm run -w connectors migration:generate:post-deploy <description>"
-            echo ""
             exit 1
           fi
 
