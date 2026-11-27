@@ -24,27 +24,25 @@ jobs:
         run: actionlint -color
       - name: Check local-action entrypoint modes
         run: |
-          # COPY keeps a file's git mode into the image; a non-executable
-          # entrypoint builds fine and dies only when the container starts
-          # ("exec: permission denied" — hit on a real run of this repo, green
-          # through every static check). No static check sees a file mode, so
-          # check it here.
+          # A Dockerfile's COPY keeps a file's git mode into the image. A
+          # script that is not executable in git builds fine and dies only
+          # when the container starts ("exec: permission denied" — hit on a
+          # real run of this repo, green through every static check). No
+          # static check sees a file mode, so check it here without parsing
+          # any Dockerfile: every tracked file under .github/actions/ whose
+          # first line is a shebang must be executable in git, whatever it is
+          # named and however it is copied into an image.
           status=0
-          while IFS= read -r dockerfile; do
-            # If the Dockerfile sets the mode itself, the source mode is moot.
-            if grep -q chmod "$dockerfile"; then continue; fi
-            dir=$(dirname "$dockerfile")
-            # First token after COPY = the source path.
-            while IFS= read -r src; do
-              case "$src" in
-              *.sh) ;;
-              *) continue ;;
-              esac
-              mode=$(git ls-files -s -- "$dir/$src" | cut -d' ' -f1)
-              if [ "$mode" != "100755" ]; then
-                echo "::error file=$dir/$src::Copied into a Docker image but not executable in git (mode: ${mode:-not tracked}); the container will fail with 'permission denied'"
-                status=1
-              fi
-            done < <(sed -n 's/^[[:space:]]*COPY[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*/\1/p' "$dockerfile")
-          done < <(find .github/actions -maxdepth 2 -mindepth 2 -name Dockerfile -type f)
+          while IFS= read -r -d '' entry; do
+            mode=${entry%% *}
+            file=${entry#*$'\t'}
+            [ "$mode" = "100755" ] && continue
+            first=$(head -n 1 -- "$file" 2>/dev/null || true)
+            case "$first" in
+            '#!'*) ;;
+            *) continue ;;
+            esac
+            echo "::error file=$file::Starts with a shebang but is not executable in git (mode $mode). Fix: git update-index --chmod=+x $file"
+            status=1
+          done < <(git ls-files -s -z -- .github/actions)
           exit $status
