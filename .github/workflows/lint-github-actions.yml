@@ -58,6 +58,7 @@ jobs:
             echo "::error::Could not create a temporary file."
             exit 1
           }
+          trap 'rm -f -- "$listing"' EXIT
           # Neither a failed nor an empty listing may read as "nothing wrong".
           if ! git -C "$root" ls-files -s -z --full-name -- .github/actions > "$listing" || [ ! -s "$listing" ]; then
             echo "::error::Could not list the tracked files under .github/actions."
@@ -70,15 +71,15 @@ jobs:
             # files are fine; symlinks carry no mode of their own.
             [ "$mode" = "100644" ] || continue
             # A file that cannot be read is an error, not "no shebang".
-            first=$(head -n 1 -- "$root/$file" 2>/dev/null) || {
-              report "$file" "Tracked, but could not be read from the working tree."
+            if [ ! -f "$root/$file" ] || [ ! -r "$root/$file" ]; then
+              report "$file" "Tracked, but not a readable file in the working tree."
               status=1
               continue
-            }
-            case "$first" in
-            '#!'*) ;;
-            *) continue ;;
-            esac
+            fi
+            # A shebang is the first two bytes of the file; nothing else is read.
+            sig=
+            IFS= read -r -n 2 sig < "$root/$file" || true
+            [ "$sig" = "#!" ] || continue
             report "$file" "Starts with a shebang but is not executable in git. Fix: git update-index --chmod=+x <this file>."
             status=1
           done < "$listing"
