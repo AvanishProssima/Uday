@@ -11,8 +11,8 @@ under "Local changes" below.
 The four test suites used to fetch and execute this action from the
 organization this repository was forked from. Code and CI configuration in
 this repository must not point at that organization, and this directory is
-what makes that true for CI. Historical documents still name it; they are
-outside that rule.
+what makes that true for CI. Historical documents (`AGENTS.md`, a change
+report) still refer to the upstream product; they are outside that rule.
 
 The other external actions these four workflows use — `actions/checkout`,
 `mikepenz/action-junit-report`, the Rust toolchain and cache actions, … —
@@ -20,11 +20,15 @@ belong to unrelated organizations and are all pinned by full commit hash.
 
 The organization that owns the upstream repository is named in the body of
 the oldest commit that touched this directory, and is deliberately not
-repeated here:
+repeated here. This needs a full clone; a shallow clone has no history:
 
     git log --reverse --format=%B -- .github/actions/postgresql
 
 ## Updating
+
+"Upstream" is the repository that commit message names. Its latest commit at
+the time of writing is the one pinned above, so there is nothing newer to
+take; this section is for when that changes.
 
 Take a single upstream commit as the source of truth and compare its tree
 with this directory:
