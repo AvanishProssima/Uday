@@ -33,6 +33,13 @@ jobs:
           # first line is a shebang must be executable in git, whatever it is
           # named and however it is copied into an image.
           status=0
+          # An empty listing must never read as "nothing wrong": if git
+          # cannot list the files, the step fails.
+          listing=$(mktemp)
+          if ! git ls-files -s -z -- .github/actions > "$listing"; then
+            echo "::error::Could not list the tracked files under .github/actions."
+            exit 1
+          fi
           while IFS= read -r -d '' entry; do
             mode=${entry%% *}
             file=${entry#*$'\t'}
@@ -44,5 +51,5 @@ jobs:
             esac
             echo "::error file=$file::Starts with a shebang but is not executable in git (mode $mode). Fix: git update-index --chmod=+x $file"
             status=1
-          done < <(git ls-files -s -z -- .github/actions)
+          done < "$listing"
           exit $status
