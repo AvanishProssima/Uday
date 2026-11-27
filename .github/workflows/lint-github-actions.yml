@@ -29,27 +29,53 @@ jobs:
           # when the container starts ("exec: permission denied" — hit on a
           # real run of this repo, green through every static check). No
           # static check sees a file mode, so check it here without parsing
-          # any Dockerfile: every tracked file under .github/actions/ whose
-          # first line is a shebang must be executable in git, whatever it is
-          # named and however it is copied into an image.
+          # any Dockerfile: every tracked regular file under .github/actions/
+          # whose first line is a shebang must be executable in git, whatever
+          # it is named and however it is copied into an image. That includes
+          # a shebang script that is only ever run through an interpreter;
+          # deciding instead by Dockerfile name which directories to check
+          # would bring back misses.
           status=0
-          # An empty listing must never read as "nothing wrong": if git
-          # cannot list the files, the step fails.
-          listing=$(mktemp)
-          if ! git ls-files -s -z -- .github/actions > "$listing"; then
+          # Workflow-command data values escape %, CR and LF.
+          report() {
+            local shown=$1
+            shown=${shown//%/%25}
+            shown=${shown//$'\r'/%0D}
+            shown=${shown//$'\n'/%0A}
+            echo "::error file=$shown::$2"
+          }
+          # Every path below is relative to the repository root, so the step
+          # behaves the same whatever the working directory is.
+          root=$(git rev-parse --show-toplevel) || {
+            echo "::error::Not inside a git repository."
+            exit 1
+          }
+          listing=$(mktemp) || {
+            echo "::error::Could not create a temporary file."
+            exit 1
+          }
+          # Neither a failed nor an empty listing may read as "nothing wrong".
+          if ! git -C "$root" ls-files -s -z --full-name -- .github/actions > "$listing" || [ ! -s "$listing" ]; then
             echo "::error::Could not list the tracked files under .github/actions."
             exit 1
           fi
           while IFS= read -r -d '' entry; do
             mode=${entry%% *}
             file=${entry#*$'\t'}
-            [ "$mode" = "100755" ] && continue
-            first=$(head -n 1 -- "$file" 2>/dev/null || true)
+            # Only a plain non-executable file can be wrong. Executable
+            # files are fine; symlinks carry no mode of their own.
+            [ "$mode" = "100644" ] || continue
+            # A file that cannot be read is an error, not "no shebang".
+            first=$(head -n 1 -- "$root/$file" 2>/dev/null) || {
+              report "$file" "Tracked, but could not be read from the working tree."
+              status=1
+              continue
+            }
             case "$first" in
             '#!'*) ;;
             *) continue ;;
             esac
-            echo "::error file=$file::Starts with a shebang but is not executable in git (mode $mode). Fix: git update-index --chmod=+x $file"
+            report "$file" "Starts with a shebang but is not executable in git. Fix: git update-index --chmod=+x <this file>."
             status=1
           done < "$listing"
           exit $status
