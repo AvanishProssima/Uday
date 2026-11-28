@@ -21,8 +21,12 @@ import {
 
 export const COST_COLLECTOR_SCHEDULE_ID = "cost-collector-schedule";
 
-// One workflow id for every on-demand run: Temporal refuses a second start while
-// the first is still running, so "Run now" can never stack collections.
+// One workflow id for every on-demand run, with ALLOW_DUPLICATE reuse
+// (the SDK default, stated for intent): Temporal refuses a start only while
+// an execution with this id is open, so "Run now" can never stack
+// collections — but it can run again once the previous one has finished.
+// REJECT_DUPLICATE would also refuse every restart after the first, for as
+// long as the closed execution survives namespace retention.
 const COST_COLLECTOR_WORKFLOW_ID = "cost-collector-workflow";
 
 // Daily at 06:15 UTC (11:45 IST), after Cost Explorer's overnight update, so the
@@ -119,7 +123,7 @@ export async function launchCostCollectorWorkflow(): Promise<
       taskQueue: QUEUE_NAME,
       workflowId: COST_COLLECTOR_WORKFLOW_ID,
       workflowIdReusePolicy:
-        WorkflowIdReusePolicy.WORKFLOW_ID_REUSE_POLICY_REJECT_DUPLICATE,
+        WorkflowIdReusePolicy.WORKFLOW_ID_REUSE_POLICY_ALLOW_DUPLICATE,
     });
     return new Ok(undefined);
   } catch (err) {
