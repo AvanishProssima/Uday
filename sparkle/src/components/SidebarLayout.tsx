@@ -183,13 +183,13 @@ export const SidebarLayout = React.forwardRef<
       {/* Allotment CSS variables for resize border customization */}
       <style>{`
         :root {
-          --focus-border: linear-gradient(to bottom, ${customColors.gray[100]}, ${customColors.blue[400]}, ${customColors.gray[100]}); /* border.focus.DEFAULT */
+          --focus-border: linear-gradient(to bottom, ${customColors.gray[100]}, var(--color-highlight-400), ${customColors.gray[100]}); /* border.focus.DEFAULT */
           --separator-border: transparent; /* border.dark.DEFAULT */
           --sash-size: 8px;
           --sash-hover-size: 2px;
         }
         .dark {
-          --focus-border: linear-gradient(to bottom, ${customColors.gray[900]}, ${customColors.blue[600]}, ${customColors.gray[900]}); /* border.focus.night */
+          --focus-border: linear-gradient(to bottom, ${customColors.gray[900]}, var(--color-highlight-400), ${customColors.gray[900]}); /* border.focus.night */
           --separator-border: transparent; /* border.dark.night */
         }
         .allotment-module_splitView__L-yRc.allotment-module_separatorBorder__x-rDS

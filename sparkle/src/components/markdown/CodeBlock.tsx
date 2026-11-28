@@ -68,11 +68,11 @@ const codeStyle = {
     color: violet[500],
   },
   "hljs-function": {
-    color: customColors.blue[600],
+    color: "var(--color-highlight-600)",
   },
   "hljs-title": {
     // Function names
-    color: customColors.blue[600],
+    color: "var(--color-highlight-600)",
   },
   "hljs-built_in": {
     // document, console, Date
@@ -116,7 +116,7 @@ const codeStyle = {
   },
   "hljs-method": {
     // Method calls
-    color: customColors.blue[600],
+    color: "var(--color-highlight-600)",
   },
   "hljs-tag": {
     // HTML tags

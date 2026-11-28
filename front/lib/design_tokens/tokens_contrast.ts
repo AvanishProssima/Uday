@@ -26,6 +26,38 @@ export function loadDesignTokens(tokensFilePath: string): DesignTokens {
   return { light: parseBlock(css, ":root"), dark: parseBlock(css, ".dark") };
 }
 
+/**
+ * The `blue` table of sparkle's parallel colour table
+ * (sparkle/src/lib/colors.ts). A few components that cannot use CSS custom
+ * properties (spinner lottie colours, injected gradient styles) read their
+ * blues from there, so the table must stay in lockstep with the token ramp —
+ * see tokens_contrast.test.ts.
+ */
+export function loadSparkleBlueTable(
+  colorsFilePath: string
+): Map<string, string> {
+  const source = fs.readFileSync(colorsFilePath, "utf8");
+  const blueBlock = /blue:\s*\{([\s\S]*?)\}/.exec(source)?.[1];
+  if (blueBlock === undefined) {
+    throw new Error(
+      "design tokens: no `blue` table in sparkle/src/lib/colors.ts"
+    );
+  }
+  const table = new Map<string, string>();
+  for (const match of blueBlock.matchAll(/(\d+):\s*"([^"]+)"/g)) {
+    const [, step, value] = match;
+    if (step && value) {
+      table.set(step, value);
+    }
+  }
+  if (table.size === 0) {
+    throw new Error(
+      "design tokens: `blue` table in sparkle/src/lib/colors.ts is empty"
+    );
+  }
+  return table;
+}
+
 /** WCAG contrast ratio of a `--color-` token used as text on another used as its surface. */
 export function contrastRatio(
   tokens: DesignTokens,

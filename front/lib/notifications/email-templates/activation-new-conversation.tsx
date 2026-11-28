@@ -52,7 +52,7 @@ const ActivationNewConversationEmailTemplate = ({
         <a
           href={action.url}
           target="_blank"
-          style={{ color: "#1C91FF", textDecoration: "underline" }}
+          style={{ color: "#0B66C3", textDecoration: "underline" }}
         >
           {action.label}
         </a>

@@ -3,6 +3,7 @@ import {
   contrastWithWhite,
   type DesignTokenTheme,
   loadDesignTokens,
+  loadSparkleBlueTable,
 } from "@app/lib/design_tokens/tokens_contrast";
 import path from "path";
 import { describe, expect, it } from "vitest";
@@ -56,6 +57,8 @@ const textOnSurface: Array<{
   { theme: "light", text: "highlight-500", surface: "muted-background" },
   { theme: "dark", text: "highlight-500", surface: "background" },
   { theme: "dark", text: "highlight-500", surface: "panel-background" },
+  { theme: "dark", text: "highlight-500", surface: "muted-background" },
+  { theme: "dark", text: "highlight-500", surface: "modal-background" },
 ];
 
 // The accent steps that carry a white label: the highlight Button and
@@ -96,5 +99,21 @@ describe("design tokens — text contrast (WCAG AA)", () => {
     expect(
       contrastRatio(tokens, "light", "foreground", "background")
     ).toBeGreaterThan(15);
+  });
+
+  it("sparkle's parallel colour table matches the token ramp it mirrors", () => {
+    // A few components cannot use CSS custom properties (spinner lottie
+    // colours, injected gradient styles) and read their blues from
+    // sparkle/src/lib/colors.ts instead. That table is the light-theme ramp
+    // by definition, so every step must equal the token it mirrors.
+    const blueTable = loadSparkleBlueTable(
+      path.join(REPO_ROOT, "sparkle", "src", "lib", "colors.ts")
+    );
+    expect(blueTable.size).toBeGreaterThan(0);
+    for (const [step, value] of blueTable) {
+      expect(`${step} ${value}`).toBe(
+        `${step} ${tokens.light.get(`blue-${step}`)}`
+      );
+    }
   });
 });
