@@ -83,6 +83,10 @@ import {
   ProviderModel,
 } from "@app/lib/resources/storage/models/apps";
 import { ContentFragmentModel } from "@app/lib/resources/storage/models/content_fragment";
+import { CostAwsFactModel } from "@app/lib/resources/storage/models/cost_aws_fact";
+import { CostCollectionRunModel } from "@app/lib/resources/storage/models/cost_collection_run";
+import { CostManualEntryModel } from "@app/lib/resources/storage/models/cost_manual_entry";
+import { CostSnapshotModel } from "@app/lib/resources/storage/models/cost_snapshot";
 import { CouponRedemptionModel } from "@app/lib/resources/storage/models/coupon_redemptions";
 import { CouponModel } from "@app/lib/resources/storage/models/coupons";
 import { CreditUsageConfigurationModel } from "@app/lib/resources/storage/models/credit_usage_configurations";
@@ -297,6 +301,11 @@ export function loadAllModels() {
     WhatsAppNotificationModel,
     // Last: its foreign keys (bindings, conversations) are synced before it.
     WhatsAppChatThreadModel,
+    // Cost & Architecture (spec #505); last: cost_manual_entries references users.
+    CostAwsFactModel,
+    CostCollectionRunModel,
+    CostSnapshotModel,
+    CostManualEntryModel,
   ];
 }
 

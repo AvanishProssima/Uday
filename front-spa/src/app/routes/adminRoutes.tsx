@@ -1,3 +1,4 @@
+import { RequireFeatureFlagLayout } from "@spa/app/layouts/RequireFeatureFlagLayout";
 import { RequirePermissionLayout } from "@spa/app/layouts/RequirePermissionLayout";
 import { RequireRoleLayout } from "@spa/app/layouts/RequireRoleLayout";
 import { withSuspense } from "@spa/app/routes/withSuspense";
@@ -18,6 +19,11 @@ const CreditsUsagePage = withSuspense(
       "@uday-tt/front/components/pages/workspace/developers/CreditsUsagePage"
     ),
   "CreditsUsagePage"
+);
+const CostDashboardPage = withSuspense(
+  () =>
+    import("@uday-tt/front/components/pages/workspace/cost/CostDashboardPage"),
+  "CostDashboardPage"
 );
 const ProvidersPage = withSuspense(
   () =>
@@ -139,6 +145,12 @@ export const adminRoutes: RouteObject[] = [
       {
         path: "developers/self-improving-skills",
         element: <SelfImprovingSkillsPage />,
+      },
+      // Operator-only surface: the platform's own bill. Admins of workspaces
+      // holding the feature flag, and nobody else.
+      {
+        element: <RequireFeatureFlagLayout flag="cost_dashboard" />,
+        children: [{ path: "cost", element: <CostDashboardPage /> }],
       },
     ],
   },

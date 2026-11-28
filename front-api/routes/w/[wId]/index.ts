@@ -35,6 +35,7 @@ import authContext from "./auth-context";
 import billing from "./billing";
 import branding from "./branding";
 import builder from "./builder";
+import cost from "./cost";
 import coupon from "./coupon";
 import credentials from "./credentials";
 import creditPacks from "./credit-packs";
@@ -966,6 +967,7 @@ app.post(
 // targets declared above.
 app.route("/action-recommendations", actionRecommendations);
 app.route("/analytics", analytics);
+app.route("/cost", cost);
 app.route("/model_tiers", modelTiers);
 app.route("/assistant", assistant);
 app.route("/audit-logs", auditLogs);

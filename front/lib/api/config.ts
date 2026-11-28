@@ -957,6 +957,48 @@ const config = {
   getConvertAPIKey: (): string => {
     return EnvironmentConfig.getEnvVariable("CONVERTAPI_API_KEY");
   },
+
+  // Cost & Architecture dashboard (spec #505). Every key is optional: a platform
+  // whose key is absent is listed as "not connected", never as "$0".
+  getOptionalFirecrawlApiKey: (): string | null => {
+    const apiKey = EnvironmentConfig.getOptionalEnvVariable(
+      "UDAY_MANAGED_FIRECRAWL_API_KEY"
+    );
+    return apiKey ? apiKey : null;
+  },
+  getOptionalBrowserlessApiKey: (): string | null => {
+    const apiKey = EnvironmentConfig.getOptionalEnvVariable(
+      "UDAY_MANAGED_BROWSERLESS_API_KEY"
+    );
+    return apiKey ? apiKey : null;
+  },
+  getOptionalWorkOSApiKey: (): string | null => {
+    const apiKey = EnvironmentConfig.getOptionalEnvVariable("WORKOS_API_KEY");
+    return apiKey ? apiKey : null;
+  },
+  // The app's AWS region, for links into the AWS console. Optional: unlike
+  // the file-storage accessor it must not throw where the region is not
+  // configured (the API test environment, a local run) — links are optional.
+  getOptionalAwsRegion: (): string | null => {
+    return EnvironmentConfig.getOptionalEnvVariable("AWS_REGION") ?? null;
+  },
+  getOptionalE2BApiKey: (): string | null => {
+    const apiKey = EnvironmentConfig.getOptionalEnvVariable("E2B_API_KEY");
+    return apiKey ? apiKey : null;
+  },
+  // WorkOS exposes no active-user allowance, so the quota bar only appears
+  // when the operator sets the limit their plan grants (COST_WORKOS_MAU_LIMIT).
+  // Unset or not a positive integer → null → no quota shown.
+  getCostWorkosMauLimit: (): number | null => {
+    const value = EnvironmentConfig.getOptionalEnvVariable(
+      "COST_WORKOS_MAU_LIMIT"
+    );
+    if (value === undefined) {
+      return null;
+    }
+    const limit = Number.parseInt(value, 10);
+    return Number.isNaN(limit) || limit <= 0 ? null : limit;
+  },
 };
 
 export default config;

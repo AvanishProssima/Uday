@@ -17,6 +17,7 @@ import {
   Brackets,
   Brain,
   Building04,
+  CoinsStacked01,
   CreditCard01,
   File04,
   Fingerprint04,
@@ -101,6 +102,7 @@ export type SubNavigationAdminId =
   | "dev_secrets"
   | "sandbox"
   | "analytics"
+  | "cost_dashboard"
   | "credits_usage"
   | "usage"
   | "self_improving_skills";
@@ -113,6 +115,7 @@ export const ADMIN_ROUTE_PATTERNS: Record<SubNavigationAdminId, string[]> = {
   workspace_branding: ["/w/[wId]/brand"],
   model_providers: ["/w/[wId]/model-providers"],
   analytics: ["/w/[wId]/analytics"],
+  cost_dashboard: ["/w/[wId]/cost"],
   subscription: ["/w/[wId]/subscription"],
   billing: ["/w/[wId]/billing"],
   api_keys: ["/w/[wId]/developers/api-keys"],
@@ -231,6 +234,7 @@ export const getTopNavigationTabs = (
           "/w/[wId]/subscription",
           "/w/[wId]/billing",
           "/w/[wId]/analytics",
+          "/w/[wId]/cost",
           "/w/[wId]/actions",
           "/w/[wId]/developers/credits-usage",
           "/w/[wId]/developers/providers",
@@ -364,6 +368,17 @@ export const subNavigationAdmin = ({
         href: `/w/${owner.sId}/analytics`,
         current: isCurrent("analytics"),
         disabled: !hasManagerRole,
+      },
+      // Operator-only: shows the platform's own bill. Hidden unless the
+      // workspace holds the flag, and admins only even then.
+      {
+        id: "cost_dashboard",
+        label: "Cost & Architecture",
+        icon: CoinsStacked01,
+        href: `/w/${owner.sId}/cost`,
+        current: isCurrent("cost_dashboard"),
+        disabled: !hasAdminRole,
+        featureFlag: "cost_dashboard",
       },
       isCreditPricedPlan(subscription.plan)
         ? {

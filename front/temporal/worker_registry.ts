@@ -3,6 +3,7 @@ import { runActivationSchedulerWorker } from "@app/temporal/activation_scheduler
 import { runAgentLoopWorker } from "@app/temporal/agent_loop/worker";
 import { runAnalyticsWorker } from "@app/temporal/analytics_queue/worker";
 import { runConversationForkQueueWorker } from "@app/temporal/conversation_fork_queue/worker";
+import { runCostCollectorWorker } from "@app/temporal/cost_collector/worker";
 import { runCreditAlertsWorker } from "@app/temporal/credit_alerts/worker";
 import { runDataRetentionWorker } from "@app/temporal/data_retention/worker";
 import { runESIndexationQueueWorker } from "@app/temporal/es_indexation/worker";
@@ -36,6 +37,7 @@ export type WorkerName =
   | "agent_trigger_webhook"
   | "analytics_queue"
   | "conversation_fork_queue"
+  | "cost_collector"
   | "project_task"
   | "credit_alerts"
   | "data_retention"
@@ -68,6 +70,7 @@ export const workerFunctions: Record<WorkerName, () => Promise<void>> = {
   agent_trigger_webhook: runAgentTriggerWebhookWorker,
   analytics_queue: runAnalyticsWorker,
   conversation_fork_queue: runConversationForkQueueWorker,
+  cost_collector: runCostCollectorWorker,
   credit_alerts: runCreditAlertsWorker,
   data_retention: runDataRetentionWorker,
   hard_delete: runHardDeleteWorker,
