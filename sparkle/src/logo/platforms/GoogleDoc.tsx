@@ -12,7 +12,7 @@ const SvgGoogleDoc = (props: SVGProps<SVGSVGElement>) => (
   >
     <path fill="#9FDBFF" d="m14 2 6 6h-6z" />
     <path
-      fill="#4BABFF"
+      fill="#1173D8"
       d="M4 4a2 2 0 0 1 2-2h8v4a2 2 0 0 0 2 2h4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"
     />
     <path fill="#fff" d="M8 11h8v1H8zM8 17h6v1H8zM8 13h8v1H8zM8 15h8v1H8z" />

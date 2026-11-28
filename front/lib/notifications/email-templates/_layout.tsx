@@ -56,7 +56,7 @@ export const EmailLayout = ({
             <a
               href={`${config.getAppUrl()}/w/${workspace.id}`}
               target="_blank"
-              style={{ color: "#1C91FF" }}
+              style={{ color: "#0B66C3" }}
             >
               your workspace
             </a>

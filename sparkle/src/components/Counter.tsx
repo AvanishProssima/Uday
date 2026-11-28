@@ -50,6 +50,7 @@ const counterVariants = cva(
         variant: ["highlight", "highlight-secondary"],
         className: cn(
           "bg-gradient-to-b from-highlight-400 to-highlight-500 text-white",
+          "dark:from-blue-600 dark:to-blue-700",
           pillShadow
         ),
       },
