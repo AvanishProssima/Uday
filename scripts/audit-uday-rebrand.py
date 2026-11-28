@@ -26,7 +26,9 @@ Exit 0 = clean; exit 1 = stragglers found (printed).
 
 This audit gates CI (.github/workflows/brand-audit.yml), so it must exit 0
 on a healthy tree: every deliberate mention needs an entry in excluded() or
-ALLOWED_LITERALS, with its reason.
+ALLOWED_LITERALS, with its reason — and the inverse holds too: an entry whose
+literal no longer occurs in its file fails as stale, so a dead allowance
+cannot linger unnoticed (e.g. after the cutover removes the dust/* repos).
 """
 from __future__ import annotations
 
@@ -142,6 +144,7 @@ def main() -> int:
         ).stdout.strip()
     )
     stragglers: list[tuple[str, str]] = []
+    stale: list[tuple[str, str]] = []
     for raw in tracked(root):
         rel = raw.decode("utf-8", "replace")
         if excluded(rel):
@@ -157,7 +160,10 @@ def main() -> int:
             continue  # binary asset
         text = blob.decode("utf-8", "replace")
         for allowed in ALLOWED_LITERALS.get(rel, ()):
-            text = text.replace(allowed, "")
+            if allowed in text:
+                text = text.replace(allowed, "")
+            else:
+                stale.append((rel, allowed))
         cleaned = BASE64_SPAN.sub("base64,", INDUSTRY_FAMILY.sub("", text))
         for i, line in enumerate(cleaned.splitlines(), 1):
             if DUST.search(line):
@@ -167,6 +173,11 @@ def main() -> int:
         print(f"FAIL: {len(stragglers)} straggler(s):")
         for path, where in stragglers[:80]:
             print(f"  {path}: {where}")
+        return 1
+    if stale:
+        print(f"FAIL: {len(stale)} stale ALLOWED_LITERALS entry/entries (literal no longer present — remove the entry):")
+        for path, allowed in stale:
+            print(f"  {path}: {allowed!r}")
         return 1
     print("OK: zero dust in tracked paths and content (documented exceptions only)")
     return 0
