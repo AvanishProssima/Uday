@@ -438,6 +438,16 @@ resource "aws_iam_role_policy" "d2_front_task_cost_collector" {
         Action   = ["cloudwatch:DescribeAlarms"]
         Resource = "*"
       },
+      {
+        # Identifies the account Uday runs in ("Uday account" vs "other
+        # accounts"). AWS serves GetCallerIdentity to any authenticated
+        # principal without an explicit allow — this statement exists so the
+        # policy remains the complete manifest of the collector's calls.
+        Sid      = "StsCallerIdentityReadOnly"
+        Effect   = "Allow"
+        Action   = ["sts:GetCallerIdentity"]
+        Resource = "*"
+      },
     ]
   })
 }
