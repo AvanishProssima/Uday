@@ -36,34 +36,22 @@ interface AppContentLayoutProps {
 }
 
 interface AppContentInnerWrapperProps {
-  isNavigationBarOpen: boolean;
   isMobile: boolean;
-  isFullScreen: boolean;
   children: React.ReactNode;
 }
 
 function AppContentInnerWrapper({
-  isNavigationBarOpen,
   isMobile,
-  isFullScreen,
   children,
 }: AppContentInnerWrapperProps) {
   if (isMobile) {
     return children;
   }
 
+  // Seamless layout: the content area is flush with the navigation panel
+  // (no floating rounded card), separated by the panel's border.
   return (
-    <div
-      className={cn(
-        "my-2 mr-2 rounded-xl flex-1 bg-panel-background border border-border overflow-hidden h-panel",
-        !isNavigationBarOpen && !isFullScreen && "ml-5",
-        isFullScreen && "ml-2"
-      )}
-      style={{
-        boxShadow:
-          "0 0 0 0.4px rgba(0, 0, 0, 0.02), 0 0 1px 1px rgba(0, 0, 0, 0.02)",
-      }}
-    >
+    <div className="flex-1 overflow-hidden bg-panel-background h-panel">
       {children}
     </div>
   );
@@ -135,11 +123,7 @@ export function AppContentLayout({ children }: AppContentLayoutProps) {
               : "h-full overflow-x-hidden bg-app-background"
           )}
         >
-          <AppContentInnerWrapper
-            isNavigationBarOpen={isNavigationBarOpen}
-            isMobile={isMobile}
-            isFullScreen={isFullScreen}
-          >
+          <AppContentInnerWrapper isMobile={isMobile}>
             {/* Temporary measure to preserve title existence on smaller screens.
              * Page has no title, prepend empty AppLayoutTitle. */}
             {!hasTitleBar && (

@@ -1,5 +1,9 @@
 import { computeIsSelfImprovementAvailable } from "@app/lib/client/self_improvement";
-import { getConversationRoute } from "@app/lib/utils/router";
+import {
+  getAgentBuilderRoute,
+  getConversationRoute,
+  getSkillBuilderRoute,
+} from "@app/lib/utils/router";
 import type { AppType } from "@app/types/app";
 import type {
   ConcreteResourceType,
@@ -22,11 +26,14 @@ import {
   Fingerprint04,
   FolderOpen,
   Globe01,
-  IntersectUday,
   Lock01,
+  MessageChatCircle,
   Palette,
   PieChart01,
   Planet,
+  PuzzlePiece01,
+  Robot,
+  Rocket01,
   Settings01,
   Shapes,
   Stars02,
@@ -68,6 +75,9 @@ function matchesRoutePattern(
  */
 export type TopNavigationId =
   | "conversations"
+  | "pods"
+  | "agents"
+  | "skills"
   | "assistants"
   | "admin"
   | "data_sources";
@@ -184,23 +194,68 @@ export const getTopNavigationTabs = (
   owner: WorkspaceType,
   spaceMenuButtonRef: React.RefObject<HTMLDivElement>,
   showAdminSection: boolean,
-  adminSectionHref: string | null
+  adminSectionHref: string | null,
+  canManageAgents: boolean,
+  canCreateSkill: boolean
 ) => {
   const nav: TabAppLayoutNavigation[] = [];
 
   nav.push({
     id: "conversations",
-    label: "Work",
+    label: "Conversations",
     href: getConversationRoute(owner.sId),
-    icon: IntersectUday,
+    icon: MessageChatCircle,
     sizing: "hug",
     isCurrent: (currentRoute) =>
       matchesRoutePattern(currentRoute, [
         "/w/[wId]/conversation/new",
         "/w/[wId]/conversation/[cId]",
-        "/w/[wId]/conversation/space/[spaceId]",
       ]),
   });
+
+  // The legacy /conversation/space/:spaceId URLs redirect to /pods/:podId, so
+  // they belong to the Pods section.
+  nav.push({
+    id: "pods",
+    label: "Pods",
+    icon: Rocket01,
+    href: `/w/${owner.sId}/pods`,
+    isCurrent: (currentRoute: string) =>
+      currentRoute.startsWith("/w/[wId]/pods") ||
+      /^\/w\/[^/]+\/pods(\/|$)/.test(currentRoute) ||
+      matchesRoutePattern(currentRoute, [
+        "/w/[wId]/conversation/space/[spaceId]",
+      ]),
+    sizing: "hug",
+  });
+
+  // Same gate as the sidebar "..." menu: users who can manage agents (create
+  // or publish) see the section.
+  if (canManageAgents) {
+    nav.push({
+      id: "agents",
+      label: "Agents",
+      icon: Robot,
+      href: getAgentBuilderRoute(owner.sId, "manage"),
+      isCurrent: (currentRoute: string) =>
+        currentRoute.startsWith("/w/[wId]/builder/agents") ||
+        /^\/w\/[^/]+\/builder\/agents(\/|$)/.test(currentRoute),
+      sizing: "hug",
+    });
+  }
+
+  if (canCreateSkill) {
+    nav.push({
+      id: "skills",
+      label: "Skills",
+      icon: PuzzlePiece01,
+      href: getSkillBuilderRoute(owner.sId, "manage"),
+      isCurrent: (currentRoute: string) =>
+        currentRoute.startsWith("/w/[wId]/builder/skills") ||
+        /^\/w\/[^/]+\/builder\/skills(\/|$)/.test(currentRoute),
+      sizing: "hug",
+    });
+  }
 
   nav.push({
     id: "data_sources",
