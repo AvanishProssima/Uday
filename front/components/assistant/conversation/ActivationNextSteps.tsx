@@ -89,7 +89,7 @@ export function ActivationNextSteps({
         >
           <Icon visual={ActionSparklesIcon} size="xs" />
           <span>Your next steps</span>
-          <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-highlight-500 px-1 text-xs font-semibold text-white">
+          <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-highlight-500 px-1 text-xs font-semibold text-white dark:bg-blue-600">
             {recommendations.length}
           </span>
           <Icon visual={ChevronDown} size="xs" />
