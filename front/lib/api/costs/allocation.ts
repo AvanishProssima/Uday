@@ -261,6 +261,17 @@ export function allocateUsageToNodes({
         const node = findNodeForEcsService(serviceName);
         if (node !== null) {
           add(estimatedById, node.id, shareMicroUsd);
+        } else {
+          // A live service the topology does not declare (drift): its share
+          // is spend no node accounts for. Keep it in unmapped so the
+          // reconciliation — nodes + unmapped = measured — holds and the
+          // drift is visible in dollars, not dropped.
+          unmapped.push({
+            service: fargateLines[0].service,
+            usageType: `Fargate: unmapped service ${serviceName}`,
+            usageQuantity: 0,
+            usageMicroUsd: shareMicroUsd,
+          });
         }
       }
     }

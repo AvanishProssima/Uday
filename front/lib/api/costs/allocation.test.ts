@@ -402,6 +402,52 @@ describe("allocateUsageToNodes", () => {
     expect(allocatedMicroUsd + unmappedMicroUsd).toBe(totalMicroUsd);
   });
 
+  it("keeps a live-but-unmapped service's Fargate share in unmapped spend", () => {
+    // Drift: a service runs live but the topology does not declare it — the
+    // exact case the unmappedServices signal exists to catch.
+    const services = [
+      ...LIVE_SERVICES,
+      ecsService({
+        serviceName: "prossima-prod-experimental",
+        taskDefinition: definition("experimental", 1),
+      }),
+    ];
+    const taskDefinitions = [
+      ...LIVE_TASK_DEFINITIONS,
+      ecsTaskDefinition({
+        taskDefinition: definition("experimental", 1),
+        family: "experimental",
+        revision: 1,
+        cpuUnits: 256,
+        memoryMb: 512,
+      }),
+    ];
+
+    const result = allocateUsageToNodes({
+      lines: UDAY_LINES,
+      services,
+      taskDefinitions,
+    });
+
+    const allocatedMicroUsd = Object.values(result.nodeIdToCost).reduce(
+      (sum, cost) => sum + cost.usageMicroUsd,
+      0
+    );
+    const unmappedMicroUsd = result.unmapped.reduce(
+      (sum, usageLine) => sum + usageLine.usageMicroUsd,
+      0
+    );
+
+    // Reconciliation must hold in the drift case too: the unmapped service's
+    // Fargate share is spend no node accounts for, not spend that vanishes.
+    expect(allocatedMicroUsd + unmappedMicroUsd).toBe(totalMicroUsd);
+    expect(
+      result.unmapped.some((usageLine) =>
+        usageLine.usageType.includes("prossima-prod-experimental")
+      )
+    ).toBe(true);
+  });
+
   it("splits the whole Fargate pool across the running services, in proportion to their weight", () => {
     const result = allocate();
 
