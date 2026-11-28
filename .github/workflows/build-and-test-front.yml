@@ -20,6 +20,7 @@ on:
       - .github/workflows/build-and-test-front.yml
       - .github/actions/setup-node-deps/**
       - .github/actions/cleanup-ci-containers/**
+      - .github/actions/postgresql/**
       - .github/actions/sandbox-tools/**
   push:
     branches: [main]
@@ -31,6 +32,7 @@ on:
       - .github/workflows/build-and-test-front.yml
       - .github/actions/setup-node-deps/**
       - .github/actions/cleanup-ci-containers/**
+      - .github/actions/postgresql/**
       - .github/actions/sandbox-tools/**
   # Manual dispatch bypasses the ci:full label gate (full suite, no paths
   # filter) — the "run it now" lever for near-merge PRs.
@@ -89,7 +91,7 @@ jobs:
           build-sdks: "true"
           build-sparkle: "true"
       - name: Install Postgres
-        uses: dust-tt/postgresql-action@91c1ba371e7f9529945c312bb2883e9e0630063b
+        uses: ./.github/actions/postgresql
         with:
           postgresql docker image: mirror.gcr.io/postgres
           postgresql version: "14.13"

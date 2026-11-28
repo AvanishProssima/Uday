@@ -22,3 +22,67 @@ jobs:
         run: bash <(curl https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.12 /usr/local/bin
       - name: Lint GitHub Actions workflows
         run: actionlint -color
+      - name: Check local-action entrypoint modes
+        run: |
+          # A Dockerfile's COPY keeps a file's git mode into the image. A
+          # script that is not executable in git builds fine and dies only
+          # when the container starts ("exec: permission denied" — hit on a
+          # real run of this repo, green through every static check). No
+          # static check sees a file mode, so check it here without parsing
+          # any Dockerfile: every tracked regular file under .github/actions/
+          # whose first line is a shebang must be executable in git, whatever
+          # it is named and however it is copied into an image. That includes
+          # a shebang script that is only ever run through an interpreter;
+          # deciding instead by Dockerfile name which directories to check
+          # would bring back misses.
+          status=0
+          # Annotation properties are escaped differently from the message:
+          # the runner splits them on ',' and '=' before unescaping, so ':'
+          # and ',' have to be escaped as well.
+          report() {
+            local shown=$1
+            shown=${shown//%/%25}
+            shown=${shown//$'\r'/%0D}
+            shown=${shown//$'\n'/%0A}
+            shown=${shown//:/%3A}
+            shown=${shown//,/%2C}
+            echo "::error file=$shown::$2"
+          }
+          # Every path below is relative to the repository root, so the step
+          # behaves the same whatever the working directory is.
+          root=$(git rev-parse --show-toplevel) || {
+            echo "::error::Not inside a git repository."
+            exit 1
+          }
+          listing=$(mktemp) || {
+            echo "::error::Could not create a temporary file."
+            exit 1
+          }
+          trap 'rm -f -- "$listing"' EXIT
+          # Neither a failed nor an empty listing may read as "nothing wrong".
+          if ! git -C "$root" ls-files -s -z --full-name -- .github/actions > "$listing" || [ ! -s "$listing" ]; then
+            echo "::error::Could not list the tracked files under .github/actions."
+            exit 1
+          fi
+          while IFS= read -r -d '' entry; do
+            mode=${entry%% *}
+            file=${entry#*$'\t'}
+            # Only a plain non-executable file can be wrong. Executable
+            # files are fine; symlinks carry no mode of their own.
+            [ "$mode" = "100644" ] || continue
+            # A file that cannot be read is an error, not "no shebang".
+            if [ ! -f "$root/$file" ] || [ ! -r "$root/$file" ]; then
+              report "$file" "Tracked, but not a readable file in the working tree."
+              status=1
+              continue
+            fi
+            # A shebang is the first two bytes of the file; nothing else is
+            # read. A NUL byte ends the read: the shell discards NUL bytes,
+            # which would otherwise turn "\0#!" or a UTF-16 "#!" into a match.
+            sig=
+            IFS= read -r -n 2 -d '' sig < "$root/$file" || true
+            [ "$sig" = "#!" ] || continue
+            report "$file" "Starts with a shebang but is not executable in git. Fix: git update-index --chmod=+x <this file>."
+            status=1
+          done < "$listing"
+          exit $status
