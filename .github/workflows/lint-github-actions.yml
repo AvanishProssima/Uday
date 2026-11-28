@@ -76,9 +76,11 @@ jobs:
               status=1
               continue
             fi
-            # A shebang is the first two bytes of the file; nothing else is read.
+            # A shebang is the first two bytes of the file; nothing else is
+            # read. A NUL byte ends the read: the shell discards NUL bytes,
+            # which would otherwise turn "\0#!" or a UTF-16 "#!" into a match.
             sig=
-            IFS= read -r -n 2 sig < "$root/$file" || true
+            IFS= read -r -n 2 -d '' sig < "$root/$file" || true
             [ "$sig" = "#!" ] || continue
             report "$file" "Starts with a shebang but is not executable in git. Fix: git update-index --chmod=+x <this file>."
             status=1

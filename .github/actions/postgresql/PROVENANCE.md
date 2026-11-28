@@ -11,9 +11,9 @@ under "Local changes" below.
 The four test suites used to fetch and execute this action from the
 organization this repository was forked from. Code and CI configuration in
 this repository must not point at that organization, and this directory is
-what makes that true for CI. Historical documents (`AGENTS.md` and the
-change reports) still refer to the upstream product; they are outside that
-rule.
+what makes that true for CI. Historical documents still refer to the
+upstream product — `AGENTS.md` and two change reports; they are outside
+that rule.
 
 The other external actions these four workflows use — `actions/checkout`,
 `mikepenz/action-junit-report`, the Rust toolchain and cache actions, … —
