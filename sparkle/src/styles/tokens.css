@@ -2,17 +2,20 @@
   /* === Primitive palettes === */
 
   /* blue */
-  --color-blue-50: oklch(96.81% 0.0183 232.5);
-  --color-blue-100: oklch(92.26% 0.0441 234.57);
-  --color-blue-200: oklch(86.31% 0.0791 235.24);
-  --color-blue-300: oklch(79.91% 0.111 242.35);
-  --color-blue-400: oklch(72.15% 0.1521 248.14);
-  --color-blue-500: oklch(65.39% 0.1893 252.74);
-  --color-blue-600: oklch(59.5% 0.1756 252.9);
-  --color-blue-700: oklch(53.19% 0.1614 253.34);
-  --color-blue-800: oklch(42.97% 0.1261 252.69);
-  --color-blue-900: oklch(32.49% 0.088 251.33);
-  --color-blue-950: oklch(19.87% 0.043 247.2);
+  /* Uday brand blue. The mid steps (400-500) are the action fill: deep enough
+     to carry white text (5.7:1 on 500). The dark theme lifts them back up —
+     see the `.dark` block — because there they are read as text on dark. */
+  --color-blue-50: #eef6ff;
+  --color-blue-100: #d9eafc;
+  --color-blue-200: #b4d5f8;
+  --color-blue-300: #7fb6f0;
+  --color-blue-400: #1173d8;
+  --color-blue-500: #0b66c3;
+  --color-blue-600: #0a5ab0;
+  --color-blue-700: #0a4e99;
+  --color-blue-800: #0b437c;
+  --color-blue-900: #0c3866;
+  --color-blue-950: #0a2547;
 
   /* emerald */
   --color-emerald-50: oklch(97.93% 0.0207 166.11);
@@ -134,24 +137,29 @@
   --color-rose-950: oklch(18.28% 0.0439 38.1);
 
   /* stone */
-  --color-stone-25: oklch(99.4% 0.001 106.424);
-  --color-stone-50: oklch(98.6% 0.002 67.802);
-  --color-stone-100: oklch(97% 0.001 106.424);
-  --color-stone-150: oklch(94.9% 0.003 106.45);
-  --color-stone-200: oklch(92.3% 0.003 48.717);
-  --color-stone-300: oklch(86.9% 0.004 56.366);
-  --color-stone-400: oklch(70.9% 0.01 62.526);
-  --color-stone-500: oklch(55.4% 0.014 59.397);
-  --color-stone-600: oklch(44.4% 0.011 78.213);
-  --color-stone-650: oklch(40.4% 0.01 73.615);
-  --color-stone-700: oklch(37.4% 0.01 73.594);
-  --color-stone-725: oklch(34.6% 0.009 80.674);
-  --color-stone-750: oklch(32.4% 0.006 67.502);
-  --color-stone-775: oklch(29.4% 0.006 84.593);
-  --color-stone-800: oklch(25.6% 0.006 34.298);
-  --color-stone-850: oklch(22.9% 0.007 67.447);
-  --color-stone-900: oklch(20.6% 0.005 67.543);
-  --color-stone-950: oklch(14.7% 0.004 49.25);
+  /* Neutral ramp: cool at the light end, the brand's plum-black at the dark
+     end. Steps keep their order of lightness because both themes alias them
+     (the dark theme reads the same scale from the other end): 950 is the ink
+     used for text, 850 / 800 / 750 are the dark panel, overlay and modal
+     surfaces, 700 the dark border. */
+  --color-stone-25: #fbfcfe;
+  --color-stone-50: #f6f8fa;
+  --color-stone-100: #f3f5f8;
+  --color-stone-150: #eeecf2;
+  --color-stone-200: #edeaee;
+  --color-stone-300: #d2d4db;
+  --color-stone-400: #8b97a6;
+  --color-stone-500: #707787;
+  --color-stone-600: #5b6170;
+  --color-stone-650: #4d4656;
+  --color-stone-700: #362f40;
+  --color-stone-725: #332b3d;
+  --color-stone-750: #2b2534;
+  --color-stone-775: #292231;
+  --color-stone-800: #262030;
+  --color-stone-850: #1a1520;
+  --color-stone-900: #18131c;
+  --color-stone-950: #17121b;
 
   /* violet */
   --color-violet-50: oklch(96.9% 0.016 293.756);
@@ -259,7 +267,7 @@
   /* === Structural & surfaces === */
 
   /* Backgrounds */
-  --color-app-background: oklch(98.56% 0.0017 67.8);
+  --color-app-background: #f2f5f8;
   --color-background: oklch(100% 0 0);
   --color-panel-background: oklch(100% 0 0);
   --color-overlay-background: oklch(100% 0 0);
@@ -269,8 +277,8 @@
   /* Surfaces */
   --color-muted: var(--color-stone-50);
   /* hover/selected/loading are translucent overlays so they composite over any surface. */
-  --color-hover: rgba(0, 0, 0, 0.02);
-  --color-selected: rgba(0, 0, 0, 0.06);
+  --color-hover: rgba(23, 18, 27, 0.045);
+  --color-selected: rgba(11, 102, 195, 0.09);
   --color-loading: rgba(0, 0, 0, 0.06);
   --color-faint: var(--color-stone-400);
 
@@ -280,13 +288,13 @@
   --color-foreground-warning: var(--color-rose-500);
 
   /* Borders */
-  --color-border: var(--color-stone-100);
-  --color-border-dark: var(--color-stone-150);
+  --color-border: #eaedf3;
+  --color-border-dark: #e2e8ef;
   --color-border-focus: var(--color-blue-400);
   --color-border-warning: var(--color-rose-200);
 
   /* Focus rings */
-  --color-ring: var(--color-blue-200);
+  --color-ring: rgba(11, 102, 195, 0.28);
   --color-ring-warning: var(--color-rose-300);
 
   /* Sidebar */
@@ -294,7 +302,7 @@
   --color-sidebar-primary: oklch(26.85% 0.0063 34.3);
 
   /* Separators */
-  --color-separator: var(--color-stone-100);
+  --color-separator: #eaedf3;
 
   /* === Components === */
 
@@ -411,22 +419,20 @@
 
   /* === Structural & surfaces === */
 
-  /* Backgrounds */
-  --color-app-background: var(--color-stone-900);
-  /* Temporary: lifted off stone-950 (14.7%) so the base canvas isn't so dark.
-     Kept below app/muted (stone-900, 20.6%) to preserve the elevation ladder.
-     Revert when surfaces move to the contextual bg-surface token. */
-  --color-background: oklch(18.5% 0.004 49.25);
+  /* Backgrounds — a plum-black ladder, each step one neutral-ramp step:
+     app canvas < base < panel < muted < overlay < modal. */
+  --color-app-background: #0f0c12;
+  --color-background: var(--color-stone-950);
   --color-panel-background: var(--color-stone-850);
   --color-overlay-background: var(--color-stone-800);
-  --color-modal-background: var(--color-stone-775);
-  --color-muted-background: var(--color-stone-900);
+  --color-modal-background: var(--color-stone-750);
+  --color-muted-background: #211b28;
 
   /* Surfaces */
   --color-muted: var(--color-stone-950);
   /* hover/selected/loading are translucent overlays so they composite over any surface. */
-  --color-hover: rgba(255, 255, 255, 0.04);
-  --color-selected: rgba(255, 255, 255, 0.08);
+  --color-hover: rgba(255, 255, 255, 0.05);
+  --color-selected: rgba(111, 177, 255, 0.16);
   --color-loading: rgba(255, 255, 255, 0.08);
   --color-faint: var(--color-stone-600);
 
@@ -438,11 +444,11 @@
   /* Borders */
   --color-border: var(--color-stone-800);
   --color-border-dark: var(--color-stone-700);
-  --color-border-focus: var(--color-blue-600);
+  --color-border-focus: var(--color-blue-400);
   --color-border-warning: var(--color-rose-800);
 
   /* Focus rings */
-  --color-ring: var(--color-stone-700);
+  --color-ring: rgba(111, 177, 255, 0.42);
   --color-ring-warning: var(--color-rose-800);
 
   /* Sidebar */
@@ -451,6 +457,22 @@
 
   /* Separators */
   --color-separator: var(--color-stone-800);
+
+  /* === Palette lifted for dark === */
+  /* 300-500 are the accent read as text, links and icons on dark surfaces
+     (500 on the base surface is 5.3:1; the light theme's 500 there is 3.3:1).
+     From 600 down the steps stay deep enough to carry a white label (600 is
+     4.6:1), so a fill that holds white text in dark starts at 600 — see the
+     highlight Button and Counter. */
+  --color-blue-300: #8cc0f5;
+  --color-blue-400: #4a9bf5;
+  --color-blue-500: #3492ef;
+  --color-blue-600: #1376d8;
+  --color-blue-700: #0b5cb4;
+  --color-blue-800: #0e4c8e;
+  --color-blue-900: #0f3762;
+  /* Secondary text on dark is this step; lift it to keep it readable. */
+  --color-stone-400: #aba6b2;
 
   /* === Components === */
 
