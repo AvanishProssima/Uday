@@ -43,7 +43,7 @@ export function getCostCollectorDependencies(): CostCollectorDependencies {
               data: page.data.map((user) => ({
                 last_sign_in_at: user.lastSignInAt,
               })),
-              listMetadata: { after: page.listMetadata.after },
+              listMetadata: { after: page.listMetadata.after ?? null },
             };
           },
     workosMauLimit: config.getCostWorkosMauLimit(),
