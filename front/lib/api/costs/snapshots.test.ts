@@ -25,6 +25,23 @@ const SERVICE = {
 };
 
 describe("readCostSnapshots", () => {
+  it("keeps an account row whose description is absent (marker must survive)", () => {
+    // The current-account marker is load-bearing: if the collector cannot
+    // fetch the identity on a run, it keeps the previous marker — losing it
+    // to schema rejection would rewrite every account to isCurrentAccount:
+    // false and destroy "Uday account" attribution permanently.
+    const snapshots = readCostSnapshots([
+      row("account", "372303522230", {
+        isCurrentAccount: true,
+      }),
+    ]);
+
+    expect(snapshots.rejectedRowCount).toBe(0);
+    expect(snapshots.accounts).toEqual([
+      { accountId: "372303522230", description: null, isCurrentAccount: true },
+    ]);
+  });
+
   it("reads each family through its schema", () => {
     const snapshots = readCostSnapshots([
       row("account", "372303522230", {

@@ -95,7 +95,10 @@ const BudgetSchema = z.object({
 });
 
 const AccountSchema = z.object({
-  description: z.string().nullable(),
+  // Tolerant on purpose: the current-account marker is load-bearing (the
+  // collector keeps it when the identity fetch fails), so a row written
+  // without a description must not be rejected wholesale.
+  description: z.string().nullable().default(null),
   isCurrentAccount: z.boolean().optional(),
 });
 
@@ -161,7 +164,9 @@ export function readCostSnapshots(
   return {
     accounts: accounts.items.map((item) => ({
       accountId: item.key,
-      description: item.value.description,
+      // The schema's default fills an absent description at runtime; the
+      // ZodType<T> erasure keeps undefined in the static type, so map it.
+      description: item.value.description ?? null,
       isCurrentAccount: item.value.isCurrentAccount === true,
     })),
     ecsServices: ecsServices.items.map((item) => item.value),

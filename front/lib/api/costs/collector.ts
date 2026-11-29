@@ -228,6 +228,15 @@ function readPreviousState(
   // The dashboard reads the same storage through readCostSnapshots; the
   // collector must not carry a second, unvalidated parser for these payloads.
   const read = readCostSnapshots(snapshots);
+  if (read.rejectedRowCount > 0) {
+    // Rows the schemas no longer understand are skipped; say so, because the
+    // previous state they carried (account markers, last-good platform days)
+    // is then not seen by this run.
+    logger.warn(
+      { rejectedRowCount: read.rejectedRowCount },
+      "Cost snapshots: rows failed validation while reading previous state."
+    );
+  }
   return {
     currentAccountIds: new Set(
       read.accounts.flatMap((account) =>
