@@ -5,6 +5,7 @@ import {
   formatRatio,
   formatUsd,
 } from "@app/components/pages/workspace/cost/format";
+import { describeDetails } from "@app/components/pages/workspace/cost/platform_details";
 import { MANUAL_COST_PLATFORMS } from "@app/lib/api/costs/platforms";
 
 import type {
@@ -46,67 +47,6 @@ function quotaBarClass(ratio: number): string {
     return "bg-red-500";
   }
   return ratio >= QUOTA_WARNING_RATIO ? "bg-warning-500" : "bg-success-500";
-}
-
-/** Facts worth showing under a row, in words. */
-function describeDetails(platform: CostDashboardPlatform): string[] {
-  const details = platform.details;
-  switch (platform.id) {
-    case "aws":
-      return [
-        `Uday account ${formatUsd(
-          typeof details.udayUsageMicroUsd === "number"
-            ? details.udayUsageMicroUsd
-            : null
-        )} · other accounts ${formatUsd(
-          typeof details.otherAccountsUsageMicroUsd === "number"
-            ? details.otherAccountsUsageMicroUsd
-            : null
-        )} this period`,
-      ];
-    case "llm":
-      return [
-        `${formatCount(
-          typeof details.runs === "number" ? details.runs : null
-        )} model runs · ${formatCount(
-          typeof details.promptTokens === "number" ? details.promptTokens : null
-        )} prompt tokens this period`,
-      ];
-    case "firecrawl":
-      return [
-        `${formatCount(
-          typeof details.remainingCredits === "number"
-            ? details.remainingCredits
-            : null
-        )} credits remaining of a plan of ${formatCount(
-          typeof details.planCredits === "number" ? details.planCredits : null
-        )}`,
-      ];
-    case "e2b":
-      return [
-        `${formatCount(
-          typeof details.runningSandboxes === "number"
-            ? details.runningSandboxes
-            : null
-        )} running sandboxes · ${formatCount(
-          typeof details.pausedSandboxes === "number"
-            ? details.pausedSandboxes
-            : null
-        )} paused`,
-      ];
-    case "workos":
-      return [
-        `${formatCount(
-          typeof details.users === "number" ? details.users : null
-        )} users · ${formatCount(
-          typeof details.monthlyActiveUsers === "number"
-            ? details.monthlyActiveUsers
-            : null
-        )} monthly active`,
-      ];
-    default:
-      return [];
-  }
 }
 
 interface CostPlatformRowProps {
