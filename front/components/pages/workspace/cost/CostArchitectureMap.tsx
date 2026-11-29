@@ -7,6 +7,7 @@ import type {
   CostArchitectureNode,
   CostArchitectureState,
 } from "@app/lib/api/costs/types";
+import { assertNever } from "@app/types/shared/utils/assert_never";
 import { cn } from "@uday-tt/sparkle";
 import { useMemo } from "react";
 
@@ -111,11 +112,13 @@ function anchorOf(
       };
     case "top":
       return { x: origin.x + NODE_WIDTH / 2 + offset, y: origin.y };
-    default:
+    case "bottom":
       return {
         x: origin.x + NODE_WIDTH / 2 + offset,
         y: origin.y + NODE_HEIGHT,
       };
+    default:
+      return assertNever(side);
   }
 }
 

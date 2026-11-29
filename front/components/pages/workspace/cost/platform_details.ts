@@ -9,6 +9,7 @@ import {
 } from "@app/components/pages/workspace/cost/format";
 
 import type { CostDashboardPlatform } from "@app/lib/api/costs/types";
+import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
 
 /** How many payload fields preview inline, and how long the preview may run. */
 const PAYLOAD_PREVIEW_FIELDS = 6;
@@ -91,7 +92,20 @@ export function describeDetails(platform: CostDashboardPlatform): string[] {
           : []),
       ];
     }
-    default:
+    // Manual platforms owe no facts line: their row is the entered amount.
+    case "hostinger":
+    case "sendgrid":
+    case "novu":
+    case "razorpay":
+    case "zai":
+    case "deepseek":
       return [];
+    default: {
+      // Unreachable for every platform id the server defines today; if it
+      // ever runs, the id is one the server added and this build does not
+      // know — ignore rather than crash (client-side, API-owned data).
+      assertNeverAndIgnore(platform.id);
+      return [];
+    }
   }
 }

@@ -42,6 +42,7 @@ import {
   CostResource,
 } from "@app/lib/resources/cost_resource";
 import { WorkspaceResource } from "@app/lib/resources/workspace_resource";
+import { assertNever } from "@app/types/shared/utils/assert_never";
 import { z } from "zod";
 
 /**
@@ -228,7 +229,7 @@ function buildPlatforms({
                 },
         };
       }
-      default: {
+      case "api": {
         const snapshot = snapshots.platforms.find(
           (candidate) => candidate.platformId === platform.id
         );
@@ -241,6 +242,8 @@ function buildPlatforms({
           asOfDay: snapshot?.lastSuccessDay ?? null,
         };
       }
+      default:
+        return assertNever(platform.kind);
     }
   });
 }

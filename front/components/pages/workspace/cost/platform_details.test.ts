@@ -65,4 +65,10 @@ describe("describeDetails", () => {
     expect(facts[0]).toContain("$911");
     expect(facts[0]).toContain("$1.4");
   });
+
+  it("adds no facts for manual platforms", () => {
+    expect(describeDetails(platform("hostinger", { entered: true }))).toEqual(
+      []
+    );
+  });
 });
