@@ -8,12 +8,10 @@ import { AppLayoutTitle } from "@app/components/sparkle/AppLayoutTitle";
 import { useAppKeyboardShortcuts } from "@app/hooks/useAppKeyboardShortcuts";
 import { useDocumentScrollMode } from "@app/hooks/useDocumentScrollMode";
 import { useDocumentTitle } from "@app/hooks/useDocumentTitle";
-import { useHashParam } from "@app/hooks/useHashParams";
 import { useAuth, useWorkspace } from "@app/lib/auth/AuthContext";
 import { MOBILE_DOCUMENT_SCROLL_CLASSES } from "@app/lib/documentScrollLayoutClasses";
 import { PRODUCT_NAME } from "@app/lib/product";
 import { useIsMobile } from "@app/lib/swr/useIsMobile";
-import { FULL_SCREEN_HASH_PARAM } from "@app/types/conversation_side_panel";
 import { isAdmin } from "@app/types/user";
 import { cn } from "@uday-tt/sparkle";
 import type React from "react";
@@ -71,9 +69,6 @@ export function AppContentLayout({ children }: AppContentLayoutProps) {
     subNavigation,
     title,
   } = useAppLayout();
-  const [fullScreenHash] = useHashParam(FULL_SCREEN_HASH_PARAM);
-
-  const isFullScreen = fullScreenHash === "true";
 
   const hasTitleBar = !!title || hasTitle;
   // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
@@ -112,7 +107,6 @@ export function AppContentLayout({ children }: AppContentLayoutProps) {
           subscription={subscription}
           navChildren={navChildren}
           subNavigation={subNavigation}
-          isFullScreen={isFullScreen}
           isMobile={isMobile}
         />
         <div

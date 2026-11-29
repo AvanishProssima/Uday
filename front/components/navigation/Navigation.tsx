@@ -69,7 +69,6 @@ interface NavigationProps {
   subNavigation?: SidebarNavigation[] | null;
   isNavigationBarOpen: boolean;
   setNavigationBarOpen: (isOpen: boolean) => void;
-  isFullScreen: boolean;
   isMobile: boolean;
 }
 
