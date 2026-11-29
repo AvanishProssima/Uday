@@ -361,6 +361,11 @@ export const WHITELISTABLE_FEATURES_CONFIG = {
       "Admin Governance: evaluate the new group_permissions checks alongside the legacy ones and log mismatches (shadow mode). Serves the legacy result; safe to toggle.",
     stage: "uday_only",
   },
+  cost_dashboard: {
+    description:
+      "Cost & Architecture (spec #505): operator dashboard for workspace admins — AWS spend per account and service, the paid-platform ledger, the live architecture map and per-workspace cost attribution. Enable on the operator workspace only: it exposes platform-level billing data.",
+    stage: "uday_only",
+  },
 } as const satisfies Record<string, FeatureFlag>;
 
 export type FeatureFlagStage = "uday_only" | "rolling_out" | "on_demand";

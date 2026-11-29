@@ -10,13 +10,25 @@ wire types, ECR namespace, DB names); this audit is zero-tolerance:
     base64 data payloads (embedded raster art carries random byte collisions
     that are image data, not brand strings)
 
-Documented exceptions (skipped entirely):
+Documented exceptions, each with its reason: excluded() for whole files and
+paths, ALLOWED_LITERALS for exact strings allowed in exactly one file. The
+list has grown well past the three original entries (dated compat artifacts,
+self-referential files, documents about the upstream project), so those two
+are the source of truth, not this docstring.
+
+Skipped entirely since the first audit:
   AGENTS.md    ops history; names live resources as they exist today
   LICENSE*     MIT attribution text
   .scratch/**  planning/ops history (recommended follow-up: untrack entirely)
 
 Usage: scripts/audit-uday-rebrand.py [repo-root]
 Exit 0 = clean; exit 1 = stragglers found (printed).
+
+This audit gates CI (.github/workflows/brand-audit.yml), so it must exit 0
+on a healthy tree: every deliberate mention needs an entry in excluded() or
+ALLOWED_LITERALS, with its reason — and the inverse holds too: an entry whose
+literal no longer occurs in its file fails as stale, so a dead allowance
+cannot linger unnoticed (e.g. after the cutover removes the dust/* repos).
 """
 from __future__ import annotations
 
@@ -32,6 +44,24 @@ DUST = re.compile(r"dust", re.IGNORECASE)
 # rebrand must never rename this family — the round-1 review repaired it to
 # its correct spelling on purpose.)
 INDUSTRY_FAMILY = re.compile(r"industr\w*", re.IGNORECASE)
+
+# Exact strings allowed in exactly one file each. Scoped to the literal on
+# purpose: a whole-file exemption for a prompt the model reads, or for the
+# Terraform file that holds most of production's env config, would also hide
+# a reference introduced anywhere else in that file.
+ALLOWED_LITERALS: dict[str, tuple[str, ...]] = {
+    # THE ONE SANCTIONED MENTION: the @help prompt's non-affiliation rule
+    # names the competitor product once, deliberately (brand-guard allowlist,
+    # #412). Reword that sentence and this audit fails until the entry is
+    # updated on purpose.
+    "front/lib/api/assistant/global_agents/configurations/helper_prompt.ts": (
+        "(such as Dust)",
+    ),
+    # LEGACY COMPAT: our own pre-rebrand ECR repositories, still pulled by
+    # live task definitions — not the upstream company. UDAY_REBRAND_CUTOVER.md
+    # step 9 removes the repos and, with them, these strings and this entry.
+    "infra/aws/ecs_app.tf": ('"dust/${basename(repo)}"', "dust/*"),
+}
 
 
 def tracked(root: Path) -> list[bytes]:
@@ -91,6 +121,24 @@ def excluded(path: str) -> bool:
             path.startswith(("front/migrations/", "connectors/migrations/"))
             and "dust" in path.rsplit("/", 1)[-1].lower()
         )
+        # SELF-REFERENTIAL rebrand documentation: the icon guard records the
+        # artwork-swap history (the 2026-11-25 dust.tt → self-hosted URL heal
+        # can't be described without naming what was healed from) and its
+        # tests name the removal legs — branding_guard precedent, cited in
+        # that file's own header.
+        or path in {
+            "front/lib/static_assets/icon_guard.ts",
+            "front/lib/static_assets/icon_guard.test.ts",
+        }
+        # SELF-REFERENTIAL tripwire: the brand guard must spell the pattern it
+        # exists to detect, and its tests feed it sample violations.
+        or path in {
+            "front/lib/api/assistant/branding_guard.ts",
+            "front/lib/api/assistant/branding_guard.test.ts",
+        }
+        # Change reports are engineering documents about work derived from the
+        # upstream project: naming it is their subject matter, not residue.
+        or path.startswith("change-reports/")
     )
 
 
@@ -106,6 +154,7 @@ def main() -> int:
         ).stdout.strip()
     )
     stragglers: list[tuple[str, str]] = []
+    stale: list[tuple[str, str]] = []
     for raw in tracked(root):
         rel = raw.decode("utf-8", "replace")
         if excluded(rel):
@@ -120,6 +169,11 @@ def main() -> int:
         if b"\0" in blob:
             continue  # binary asset
         text = blob.decode("utf-8", "replace")
+        for allowed in ALLOWED_LITERALS.get(rel, ()):
+            if allowed in text:
+                text = text.replace(allowed, "")
+            else:
+                stale.append((rel, allowed))
         cleaned = BASE64_SPAN.sub("base64,", INDUSTRY_FAMILY.sub("", text))
         for i, line in enumerate(cleaned.splitlines(), 1):
             if DUST.search(line):
@@ -130,7 +184,12 @@ def main() -> int:
         for path, where in stragglers[:80]:
             print(f"  {path}: {where}")
         return 1
-    print("OK: zero dust in tracked paths and content (exceptions: AGENTS.md, LICENSE, .scratch/)")
+    if stale:
+        print(f"FAIL: {len(stale)} stale ALLOWED_LITERALS entry/entries (literal no longer present — remove the entry):")
+        for path, allowed in stale:
+            print(f"  {path}: {allowed!r}")
+        return 1
+    print("OK: zero dust in tracked paths and content (documented exceptions only)")
     return 0
 
 

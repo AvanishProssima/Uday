@@ -376,6 +376,82 @@ resource "aws_iam_role_policy" "d2_front_task_assume_sandbox_storage_mount" {
   })
 }
 
+# Cost & Architecture dashboard (spec #505): the collector that runs inside
+# front-workers reads Cost Explorer, the AWS budget, the ECS inventory and the
+# CloudWatch alarm states. Read-only and action-scoped — it grants no write of
+# any kind. Resource scoping follows the Service Authorization Reference:
+#   - ecs:DescribeServices supports resource types and is scoped to this
+#     account's ECS services;
+#   - ecs:ListClusters, ecs:ListServices and ecs:DescribeTaskDefinition take no
+#     resource type, so they only work with Resource "*";
+#   - ce:GetCostAndUsage (billingview), budgets:ViewBudget (budget) and
+#     cloudwatch:DescribeAlarms (alarm) do support resource types, but their
+#     list-style calls were not verified against a scoped policy, so they stay
+#     at "*" (read-only metadata of this account).
+# Inline policy on the existing task role: it changes no task definition, so it
+# needs no deploy gate and no roll.
+resource "aws_iam_role_policy" "d2_front_task_cost_collector" {
+  name = "${local.name_prefix}-front-task-cost-collector"
+  role = aws_iam_role.d2_front_task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "CostExplorerReadOnly"
+        Effect   = "Allow"
+        Action   = ["ce:GetCostAndUsage"]
+        Resource = "*"
+      },
+      {
+        Sid      = "BudgetsReadOnly"
+        Effect   = "Allow"
+        Action   = ["budgets:ViewBudget"]
+        Resource = "*"
+      },
+      {
+        # No resource type in the reference: only Resource "*" works.
+        Sid      = "EcsInventoryList"
+        Effect   = "Allow"
+        Action   = ["ecs:ListClusters", "ecs:ListServices"]
+        Resource = "*"
+      },
+      {
+        Sid    = "EcsServiceDescribe"
+        Effect = "Allow"
+        Action = ["ecs:DescribeServices"]
+        Resource = [
+          "arn:aws:ecs:${var.region}:${data.aws_caller_identity.current.account_id}:service/*"
+        ]
+      },
+      {
+        # Task definitions carry no secrets (secrets are referenced by name),
+        # and the action takes no resource type.
+        Sid      = "EcsTaskDefinitionDescribe"
+        Effect   = "Allow"
+        Action   = ["ecs:DescribeTaskDefinition"]
+        Resource = "*"
+      },
+      {
+        Sid      = "CloudWatchAlarmsReadOnly"
+        Effect   = "Allow"
+        Action   = ["cloudwatch:DescribeAlarms"]
+        Resource = "*"
+      },
+      {
+        # Identifies the account Uday runs in ("Uday account" vs "other
+        # accounts"). AWS serves GetCallerIdentity to any authenticated
+        # principal without an explicit allow — this statement exists so the
+        # policy remains the complete manifest of the collector's calls.
+        Sid      = "StsCallerIdentityReadOnly"
+        Effect   = "Allow"
+        Action   = ["sts:GetCallerIdentity"]
+        Resource = "*"
+      },
+    ]
+  })
+}
+
 resource "aws_iam_role" "d2_connectors_task" {
   name               = "${local.name_prefix}-connectors-task-role"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume.json

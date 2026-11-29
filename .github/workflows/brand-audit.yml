@@ -1,0 +1,33 @@
+name: Brand audit
+
+# The upstream brand must not appear anywhere in this repository. The audit
+# script holds the pattern and the documented exceptions, each with a reason;
+# this workflow is what makes the rule hold. Without it the audit runs only
+# when someone remembers to — which is how CI config kept its references to
+# the upstream organization for months.
+
+on:
+  pull_request:
+  # Nothing forces a PR's checks to finish before it is merged, so the run on
+  # main is what surfaces a violation after the fact.
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same branch/PR supersedes the in-flight run — billing
+# stops at cancellation instead of running both to completion.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Audit tracked files for the upstream brand
+        run: python3 scripts/audit-uday-rebrand.py .
