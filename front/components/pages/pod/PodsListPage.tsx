@@ -51,7 +51,7 @@ function PodCard({ owner, pod }: PodCardProps) {
           {pod.name}
         </h3>
         <div className="mt-0.5 text-sm text-muted-foreground">
-          Project pod · {pod.isRestricted ? "Restricted" : "Open"}
+          {pod.isRestricted ? "Restricted" : "Open"}
         </div>
       </div>
       {pod.description && (
@@ -105,11 +105,11 @@ export function PodsListPage() {
     workspaceId: owner.sId,
   });
 
-  const { starredPods, activePods, archivedPods } = useMemo(() => {
+  const { starredPods, nonStarredPods, archivedPods } = useMemo(() => {
     const pods = summary.map(({ space }) => space);
     return {
       starredPods: pods.filter((p) => p.isStarred && !p.archivedAt),
-      activePods: pods.filter((p) => !p.isStarred && !p.archivedAt),
+      nonStarredPods: pods.filter((p) => !p.isStarred && !p.archivedAt),
       archivedPods: pods.filter((p) => p.archivedAt !== null),
     };
   }, [summary]);
@@ -149,7 +149,7 @@ export function PodsListPage() {
         ) : (
           <div className="flex flex-col gap-8">
             <PodsGridSection owner={owner} label="Starred" pods={starredPods} />
-            <PodsGridSection owner={owner} label="All pods" pods={activePods} />
+            <PodsGridSection owner={owner} label="Pods" pods={nonStarredPods} />
             <PodsGridSection
               owner={owner}
               label="Archived"
