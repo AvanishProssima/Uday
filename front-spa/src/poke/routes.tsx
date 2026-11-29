@@ -9,6 +9,7 @@ import { AssistantInstructionsPage } from "@uday-tt/front/components/poke/pages/
 import { CacheLookupPage } from "@uday-tt/front/components/poke/pages/CacheLookupPage";
 import { ConnectorRedirectPage } from "@uday-tt/front/components/poke/pages/ConnectorRedirectPage";
 import { ConversationPage } from "@uday-tt/front/components/poke/pages/ConversationPage";
+import { CostDashboardPage } from "@uday-tt/front/components/poke/pages/CostDashboardPage";
 import { CouponsPage } from "@uday-tt/front/components/poke/pages/CouponsPage";
 import { DashboardPage } from "@uday-tt/front/components/poke/pages/DashboardPage";
 import { DataSourcePage } from "@uday-tt/front/components/poke/pages/DataSourcePage";
@@ -73,6 +74,7 @@ export const routes: RouteObject[] = [
           { path: "kill", element: <KillPage /> },
           { path: "plans", element: <PlansPage /> },
           { path: "coupons", element: <CouponsPage /> },
+          { path: "cost", element: <CostDashboardPage /> },
           { path: "pokefy", element: <PokefyPage /> },
           { path: "production-checks", element: <ProductionChecksPage /> },
           { path: "email-templates", element: <EmailTemplatesPage /> },

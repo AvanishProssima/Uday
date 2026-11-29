@@ -13,7 +13,9 @@ import {
   COST_DASHBOARD_PERIODS,
   type CostDashboardPeriodDays,
   useCostDashboard,
+  useDeleteCostManualEntry,
   useRunCostCollector,
+  useSaveCostManualEntry,
 } from "@app/lib/swr/cost_dashboard";
 import {
   Button,
@@ -76,6 +78,12 @@ export function CostDashboardPage() {
   const { dashboard, mutateDashboard, isDashboardLoading, isDashboardError } =
     useCostDashboard({ workspaceId: owner.sId, days, disabled: !owner.sId });
   const { doRunCostCollector } = useRunCostCollector({
+    workspaceId: owner.sId,
+  });
+  const { doSaveCostManualEntry } = useSaveCostManualEntry({
+    workspaceId: owner.sId,
+  });
+  const { doDeleteCostManualEntry } = useDeleteCostManualEntry({
     workspaceId: owner.sId,
   });
 
@@ -161,6 +169,20 @@ export function CostDashboardPage() {
                 dashboard={dashboard}
                 onChanged={() => {
                   void mutateDashboard();
+                }}
+                onSaveManualEntry={async (entry) => {
+                  const saved = await doSaveCostManualEntry(entry);
+                  if (saved !== null) {
+                    void mutateDashboard();
+                  }
+                  return saved !== null;
+                }}
+                onDeleteManualEntry={async (query) => {
+                  const removed = await doDeleteCostManualEntry(query);
+                  if (removed) {
+                    void mutateDashboard();
+                  }
+                  return removed;
                 }}
               />
             </div>

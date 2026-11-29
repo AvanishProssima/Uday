@@ -15,19 +15,28 @@ import { MANUAL_COST_PLATFORMS } from "@app/lib/api/costs/platforms";
 import type {
   CostDashboardPlatform,
   GetCostDashboardResponseBody,
+  PutCostManualEntryRequestBody,
 } from "@app/lib/api/costs/types";
-import { useWorkspace } from "@app/lib/auth/AuthContext";
-import {
-  useDeleteCostManualEntry,
-  useSaveCostManualEntry,
-} from "@app/lib/swr/cost_dashboard";
 import type { CostPlatformIdType } from "@app/types/cost";
 import { Button, Chip, cn, Page, ValueCard } from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
+export type CostManualEntrySaver = (
+  entry: PutCostManualEntryRequestBody
+) => Promise<boolean>;
+
+export type CostManualEntryDeleter = (query: {
+  platform: string;
+  month: string;
+}) => Promise<boolean>;
+
 interface CostPlatformsTabProps {
   dashboard: GetCostDashboardResponseBody;
   onChanged: () => void;
+  /** Save one platform's monthly amount (the page wires the API surface). */
+  onSaveManualEntry: CostManualEntrySaver;
+  /** Remove one platform's monthly amount. */
+  onDeleteManualEntry: CostManualEntryDeleter;
 }
 
 const STATUS_CHIP: Record<
@@ -153,14 +162,9 @@ function CostPlatformRow({
 export function CostPlatformsTab({
   dashboard,
   onChanged,
+  onSaveManualEntry,
+  onDeleteManualEntry,
 }: CostPlatformsTabProps) {
-  const owner = useWorkspace();
-  const { doSaveCostManualEntry } = useSaveCostManualEntry({
-    workspaceId: owner.sId,
-  });
-  const { doDeleteCostManualEntry } = useDeleteCostManualEntry({
-    workspaceId: owner.sId,
-  });
   const [editingPlatformId, setEditingPlatformId] =
     useState<CostPlatformIdType | null>(null);
 
@@ -281,20 +285,8 @@ export function CostPlatformsTab({
               setEditingPlatformId(null);
             }
           }}
-          onSave={async (entry) => {
-            const saved = await doSaveCostManualEntry(entry);
-            if (saved !== null) {
-              onChanged();
-            }
-            return saved !== null;
-          }}
-          onDelete={async (query) => {
-            const removed = await doDeleteCostManualEntry(query);
-            if (removed) {
-              onChanged();
-            }
-            return removed;
-          }}
+          onSave={onSaveManualEntry}
+          onDelete={onDeleteManualEntry}
         />
       )}
     </div>
