@@ -4,21 +4,17 @@ import type { WorkspaceType } from "@app/types/user";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const openCommandPaletteMock = vi.fn();
-const setIsNavigationBarOpenMock = vi.fn();
-const pushMock = vi.fn();
-
 let isNavigationBarOpenMock = true;
 let fullScreenHashMock: string | null = null;
 
 vi.mock("@app/components/command_palette/CommandPaletteContext", () => ({
-  useCommandPalette: () => ({ open: openCommandPaletteMock }),
+  useCommandPalette: () => ({ open: vi.fn() }),
 }));
 
 vi.mock("@app/components/navigation/DesktopNavigationContext", () => ({
   useDesktopNavigation: () => ({
     isNavigationBarOpen: isNavigationBarOpenMock,
-    setIsNavigationBarOpen: setIsNavigationBarOpenMock,
+    setIsNavigationBarOpen: vi.fn(),
   }),
 }));
 
@@ -26,7 +22,7 @@ vi.mock("@app/lib/platform", () => ({
   useAppRouter: () => ({
     isReady: true,
     pathname: "/w/ws1/conversation/new",
-    push: pushMock,
+    push: vi.fn(),
   }),
 }));
 
