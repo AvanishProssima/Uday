@@ -1,27 +1,40 @@
 import { INPUT_BAR_COMPACT_SURFACE_CLASSES } from "@app/components/assistant/conversation/input_bar/inputBarCompactStyles";
-import type { SidebarNavigation } from "@app/components/navigation/config";
+import { useWelcomeTourGuide } from "@app/components/assistant/WelcomeTourGuideProvider";
 import {
-  NavigationSidebar,
-  ToggleNavigationSidebarButton,
-} from "@app/components/navigation/NavigationSidebar";
+  getCurrentNavigationId,
+  getTopNavigationTabs,
+  type SidebarNavigation,
+  type TabAppLayoutNavigation,
+} from "@app/components/navigation/config";
+import { NavigationRail } from "@app/components/navigation/NavigationRail";
+import { NavigationSidebar } from "@app/components/navigation/NavigationSidebar";
 import { SidebarContext } from "@app/components/sparkle/SidebarContext";
+import { useAppRouter } from "@app/lib/platform";
+import { useWorkspacePermissions } from "@app/lib/swr/permissions";
 import { useUser } from "@app/lib/swr/user";
-import { classNames } from "@app/lib/utils";
+import type {
+  ConcreteResourceType,
+  GrantVerb,
+} from "@app/types/group_permissions";
 import type { SubscriptionType } from "@app/types/plan";
 import type { WorkspaceType } from "@app/types/user";
+import { isManager } from "@app/types/user";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import {
   Button,
   cn,
   Menu01,
+  NavigationList,
+  NavigationListItem,
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
+  XClose,
 } from "@uday-tt/sparkle";
 import type React from "react";
-import { useContext } from "react";
+import { useContext, useMemo } from "react";
 
 const MOBILE_NAV_MENU_BUTTON_CLASSES = cn(
   INPUT_BAR_COMPACT_SURFACE_CLASSES,
@@ -29,6 +42,25 @@ const MOBILE_NAV_MENU_BUTTON_CLASSES = cn(
   "hover:border-transparent hover:bg-hover hover:backdrop-blur-none",
   "active:border-transparent active:bg-primary-300 active:backdrop-blur-none"
 );
+
+function getAdminSectionHref(
+  owner: WorkspaceType,
+  hasPermission: (
+    verb: GrantVerb,
+    resourceType: ConcreteResourceType
+  ) => boolean
+): string | null {
+  if (isManager(owner)) {
+    return `/w/${owner.sId}/members`;
+  }
+  if (hasPermission("admin", "billing")) {
+    return `/w/${owner.sId}/billing`;
+  }
+  if (hasPermission("admin", "security")) {
+    return `/w/${owner.sId}/identity-and-provisioning`;
+  }
+  return null;
+}
 
 interface NavigationProps {
   hideSidebar: boolean;
@@ -38,7 +70,6 @@ interface NavigationProps {
   subNavigation?: SidebarNavigation[] | null;
   isNavigationBarOpen: boolean;
   setNavigationBarOpen: (isOpen: boolean) => void;
-  isFullScreen: boolean;
   isMobile: boolean;
 }
 
@@ -50,12 +81,46 @@ export function Navigation({
   subNavigation,
   isNavigationBarOpen,
   setNavigationBarOpen,
-  isFullScreen,
   isMobile,
 }: NavigationProps) {
   const { sidebarOpen, setSidebarOpen } = useContext(SidebarContext);
+  const router = useAppRouter();
 
   const { user } = useUser();
+
+  const { hasPermission } = useWorkspacePermissions();
+  const { spaceMenuButtonRef } = useWelcomeTourGuide();
+
+  const adminSectionHref = getAdminSectionHref(owner, hasPermission);
+  const showAdminSection = adminSectionHref !== null;
+
+  // Same gates as the sidebar "..." menu: manage = create OR publish on
+  // agents; skills require the create permission.
+  const canManageAgents =
+    hasPermission("create", "agent") || hasPermission("publish", "agent");
+  const canCreateSkill = hasPermission("create", "skill");
+
+  const navs = useMemo(
+    () =>
+      getTopNavigationTabs(
+        owner,
+        spaceMenuButtonRef,
+        showAdminSection,
+        adminSectionHref,
+        canManageAgents,
+        canCreateSkill
+      ),
+    [
+      owner,
+      spaceMenuButtonRef,
+      showAdminSection,
+      adminSectionHref,
+      canManageAgents,
+      canCreateSkill,
+    ]
+  );
+
+  const activePath = router.isReady && router.pathname ? router.pathname : "";
 
   if (hideSidebar) {
     return null;
@@ -91,12 +156,16 @@ export function Navigation({
                 <SheetTitle className="hidden" />
               </VisuallyHidden>
             </SheetHeader>
+            <MobileSectionsList
+              navs={navs}
+              activePath={activePath}
+              onClose={() => setSidebarOpen(false)}
+            />
             <NavigationSidebar
               subscription={subscription}
               owner={owner}
               subNavigation={subNavigation}
               user={user}
-              isMobile={true}
             >
               {navChildren && navChildren}
             </NavigationSidebar>
@@ -104,13 +173,14 @@ export function Navigation({
         </Sheet>
       ) : (
         <>
+          <NavigationRail owner={owner} navs={navs} />
           <div
             className={cn(
               "transition-width flex-none overflow-hidden duration-150 ease-out flex flex-col",
-              isNavigationBarOpen ? "w-80" : "w-0"
+              isNavigationBarOpen ? "w-[276px]" : "w-0"
             )}
           >
-            <div className="flex-1 bg-app-background inset-y-0 z-0 flex w-80 flex-col">
+            <div className="flex-1 bg-app-background inset-y-0 z-0 w-[276px] flex flex-col border-r border-border">
               <NavigationSidebar
                 owner={owner}
                 subscription={subscription}
@@ -121,24 +191,37 @@ export function Navigation({
               </NavigationSidebar>
             </div>
           </div>
-
-          <div
-            // center handle vertically (top at 50% + translate half the handle height)
-            className={classNames(
-              "fixed z-40 hidden lg:top-1/2 lg:flex lg:-translate-y-1/2",
-              isNavigationBarOpen ? "lg:ml-80" : ""
-            )}
-          >
-            <ToggleNavigationSidebarButton
-              isNavigationBarOpened={isNavigationBarOpen}
-              toggleNavigationBarVisibility={(navigationBar) => {
-                setNavigationBarOpen(navigationBar);
-              }}
-              isFullScreen={isFullScreen}
-            />
-          </div>
         </>
       )}
     </div>
+  );
+}
+
+interface MobileSectionsListProps {
+  navs: TabAppLayoutNavigation[];
+  activePath: string;
+  onClose: () => void;
+}
+
+function MobileSectionsList({
+  navs,
+  activePath,
+  onClose,
+}: MobileSectionsListProps) {
+  const currentId = getCurrentNavigationId(navs, activePath);
+
+  return (
+    <NavigationList className="mx-sidebar-side-spacing shrink-0">
+      {navs.map((tab) => (
+        <NavigationListItem
+          key={tab.id}
+          selected={currentId === tab.id}
+          label={tab.label}
+          icon={tab.icon}
+          href={tab.href}
+        />
+      ))}
+      <NavigationListItem label="Close" icon={XClose} onClick={onClose} />
+    </NavigationList>
   );
 }

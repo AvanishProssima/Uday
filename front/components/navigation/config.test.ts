@@ -1,10 +1,13 @@
 import {
   ADMIN_ROUTE_PATTERNS,
+  getTopNavigationTabs,
+  isPodsSectionRoute,
   subNavigationAdmin,
 } from "@app/components/navigation/config";
 import { WorkspaceFactory } from "@app/tests/utils/WorkspaceFactory";
 import type { SubscriptionType } from "@app/types/plan";
 import type { WhitelistableFeature } from "@app/types/shared/feature_flags";
+import type { WorkspaceType } from "@app/types/user";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -90,5 +93,161 @@ describe("admin navigation: Cost & Architecture entry", () => {
       featureFlag: "cost_dashboard",
     });
     expect(ADMIN_ROUTE_PATTERNS.cost_dashboard).toEqual(["/w/[wId]/cost"]);
+  });
+});
+
+const owner = {
+  id: 0,
+  sId: "ws1",
+  name: "Test Workspace",
+  role: "admin",
+  segmentation: null,
+  whiteListedProviders: null,
+  defaultEmbeddingProvider: null,
+  metadata: null,
+  sharingPolicy: "all_scopes",
+  metronomeCustomerId: null,
+  regionalModelsOnly: false,
+} satisfies WorkspaceType;
+
+const NO_REF = { current: null };
+
+function tabs({
+  canManageAgents = true,
+  canCreateSkill = true,
+  showAdminSection = true,
+}: {
+  canManageAgents?: boolean;
+  canCreateSkill?: boolean;
+  showAdminSection?: boolean;
+} = {}) {
+  return getTopNavigationTabs(
+    owner,
+    NO_REF,
+    showAdminSection,
+    showAdminSection ? `/w/${owner.sId}/members` : null,
+    canManageAgents,
+    canCreateSkill
+  );
+}
+
+function currentIds(route: string): string[] {
+  return tabs()
+    .filter((tab) => tab.isCurrent(route))
+    .map((tab) => tab.id);
+}
+
+describe("getTopNavigationTabs", () => {
+  it("returns the six sections in order with the renamed label", () => {
+    expect(tabs().map((tab) => tab.id)).toEqual([
+      "conversations",
+      "pods",
+      "agents",
+      "skills",
+      "data_sources",
+      "settings",
+    ]);
+    expect(tabs()[0].label).toBe("Conversations");
+  });
+
+  it("gates Agents and Skills like the sidebar '...' menu", () => {
+    expect(
+      tabs({ canManageAgents: false, canCreateSkill: false }).map(
+        (tab) => tab.id
+      )
+    ).toEqual(["conversations", "pods", "data_sources", "settings"]);
+
+    expect(tabs({ canManageAgents: false }).map((tab) => tab.id)).not.toContain(
+      "agents"
+    );
+    expect(tabs({ canCreateSkill: false }).map((tab) => tab.id)).not.toContain(
+      "skills"
+    );
+  });
+
+  it("omits the Admin section when no admin surface is reachable", () => {
+    expect(
+      tabs({ showAdminSection: false }).map((tab) => tab.id)
+    ).not.toContain("settings");
+  });
+
+  it("routes the section hrefs", () => {
+    const byId = Object.fromEntries(tabs().map((tab) => [tab.id, tab.href]));
+    expect(byId.conversations).toBe("/w/ws1/conversation/new");
+    expect(byId.pods).toBe("/w/ws1/pods");
+    expect(byId.agents).toBe("/w/ws1/builder/agents");
+    expect(byId.skills).toBe("/w/ws1/builder/skills");
+    expect(byId.settings).toBe("/w/ws1/members");
+  });
+
+  it("attaches the welcome-tour ref to the Spaces tab", () => {
+    const ref = { current: null };
+    const tabsWithRef = getTopNavigationTabs(
+      owner,
+      ref,
+      true,
+      `/w/${owner.sId}/members`,
+      true,
+      true
+    );
+    expect(tabsWithRef.find((tab) => tab.id === "data_sources")?.ref).toBe(ref);
+  });
+
+  it("claims conversations routes for the Conversations section only", () => {
+    expect(currentIds("/w/ws1/conversation/new")).toEqual(["conversations"]);
+    expect(currentIds("/w/ws1/conversation/abc123")).toEqual(["conversations"]);
+    // Next.js-style pattern pathnames also match.
+    expect(currentIds("/w/[wId]/conversation/[cId]")).toEqual([
+      "conversations",
+    ]);
+  });
+
+  it("claims pods routes AND legacy /conversation/space/:spaceId for Pods", () => {
+    expect(currentIds("/w/ws1/pods")).toEqual(["pods"]);
+    expect(currentIds("/w/ws1/pods/spcBidDsk2")).toEqual(["pods"]);
+    expect(currentIds("/w/[wId]/pods/[podId]")).toEqual(["pods"]);
+    // Legacy space URLs redirect to /pods/:podId, so Pods is current there.
+    expect(currentIds("/w/ws1/conversation/space/spcBidDsk2")).toEqual([
+      "pods",
+    ]);
+  });
+
+  it("claims builder routes for Agents and Skills", () => {
+    expect(currentIds("/w/ws1/builder/agents")).toEqual(["agents"]);
+    expect(currentIds("/w/ws1/builder/agents/create")).toEqual(["agents"]);
+    expect(currentIds("/w/ws1/builder/agents/a1/edit")).toEqual(["agents"]);
+    expect(currentIds("/w/ws1/builder/skills")).toEqual(["skills"]);
+    expect(currentIds("/w/ws1/builder/skills/new")).toEqual(["skills"]);
+  });
+
+  it("does not over-match pattern-form prefixes (segment must end)", () => {
+    expect(currentIds("/w/[wId]/podsXYZ")).toEqual([]);
+    expect(currentIds("/w/[wId]/builder/agentsXYZ")).toEqual([]);
+    expect(currentIds("/w/[wId]/builder/skillsXYZ")).toEqual([]);
+  });
+});
+
+describe("isPodsSectionRoute", () => {
+  it("matches pods routes (concrete and pattern forms)", () => {
+    expect(isPodsSectionRoute("/w/ws1/pods")).toBe(true);
+    expect(isPodsSectionRoute("/w/ws1/pods/spcBidDsk2")).toBe(true);
+    expect(isPodsSectionRoute("/w/[wId]/pods/[podId]")).toBe(true);
+  });
+
+  it("matches the legacy /conversation/space/:spaceId URLs claimed by Pods", () => {
+    expect(isPodsSectionRoute("/w/ws1/conversation/space/spcBidDsk2")).toBe(
+      true
+    );
+    expect(isPodsSectionRoute("/w/[wId]/conversation/space/[spaceId]")).toBe(
+      true
+    );
+  });
+
+  it("does not match other sections or embedded segments", () => {
+    expect(isPodsSectionRoute("/w/ws1/conversation/new")).toBe(false);
+    expect(isPodsSectionRoute("/w/ws1/builder/agents")).toBe(false);
+    expect(isPodsSectionRoute("/w/ws1/builder/podsXYZ")).toBe(false);
+    expect(isPodsSectionRoute("/w/ws1/podsuffix")).toBe(false);
+    expect(isPodsSectionRoute("")).toBe(false);
   });
 });

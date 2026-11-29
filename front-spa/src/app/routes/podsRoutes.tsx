@@ -8,6 +8,11 @@ const PodPage = withSuspense(
   "PodPage"
 );
 
+const PodsListPage = withSuspense(
+  () => import("@uday-tt/front/components/pages/pod/PodsListPage"),
+  "PodsListPage"
+);
+
 // Redirect legacy /conversation/space/:spaceId URLs
 // to the new /pods/:podId path.
 function LegacySpaceToPodRedirect() {
@@ -22,6 +27,10 @@ function LegacySpaceToPodRedirect() {
 }
 
 export const podsRoutes: RouteObject[] = [
+  {
+    path: "pods",
+    element: <PodsListPage />,
+  },
   {
     path: "pods/:podId",
     element: <PodRouterLayout />,

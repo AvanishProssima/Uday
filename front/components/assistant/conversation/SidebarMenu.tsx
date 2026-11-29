@@ -15,6 +15,7 @@ import {
   getGroupConversationsByUnreadAndActionRequired,
 } from "@app/components/assistant/conversation/utils";
 import { InfiniteScroll } from "@app/components/InfiniteScroll";
+import { isPodsSectionRoute } from "@app/components/navigation/config";
 import { ImportSkillsDialog } from "@app/components/skills/import/ImportSkillsDialog";
 import { SidebarContext } from "@app/components/sparkle/SidebarContext";
 import {
@@ -419,6 +420,12 @@ export function AgentSidebarMenu({
   const router = useAppRouter();
   const activeConversationId = useActiveConversationId();
   const activePodId = useActivePodId();
+  // Pods section variant: on the pods list page (and pod pages), the sidebar
+  // shows only the starred/all pods sections; the conversations list belongs
+  // to the Conversations section. Uses the config predicate so the panel
+  // agrees with the rail about which routes belong to Pods (including the
+  // legacy /conversation/space/:spaceId URLs).
+  const isPodsVariant = isPodsSectionRoute(router.pathname ?? "");
   const { hasPermission } = useWorkspacePermissions();
   const moveConversationToPod = useMoveConversationToPod(owner);
   const bulkMoveConversationsToPod = useBulkMoveConversationsToPod(owner);
@@ -830,6 +837,16 @@ export function AgentSidebarMenu({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: ignored using `--suppress`
   const conversationsList = useMemo(() => {
+    if (isPodsVariant) {
+      return (
+        <ScrollArea className="dd-privacy-mask h-full w-full">
+          <div className="flex flex-col gap-4">
+            {starredSection}
+            {podsSection}
+          </div>
+        </ScrollArea>
+      );
+    }
     return (
       <NavigationListWithInbox
         conversations={filteredConversations}
@@ -839,8 +856,6 @@ export function AgentSidebarMenu({
         toggleConversationSelection={toggleConversationSelection}
         activeConversationId={activeConversationId}
         owner={owner}
-        starredSection={starredSection}
-        podsSection={podsSection}
         hasTriggeredConversations={hasTriggeredConversations}
         hideTriggeredConversations={hideTriggeredConversations}
         setHideTriggeredConversations={setHideTriggeredConversations}
@@ -860,6 +875,7 @@ export function AgentSidebarMenu({
     toggleConversationSelection,
     activeConversationId,
     owner,
+    isPodsVariant,
     starredSection,
     podsSection,
     hasTriggeredConversations,
@@ -1488,8 +1504,6 @@ interface NavigationListWithInboxProps {
   toggleConversationSelection: (conversation: ConversationListItemType) => void;
   activeConversationId: string | null;
   owner: WorkspaceType;
-  starredSection?: React.ReactNode;
-  podsSection?: React.ReactNode;
   hasTriggeredConversations: boolean;
   hideTriggeredConversations: boolean;
   setHideTriggeredConversations: (hide: boolean) => void;
@@ -1509,8 +1523,6 @@ function NavigationListWithInbox({
   toggleConversationSelection,
   activeConversationId,
   owner,
-  starredSection,
-  podsSection,
   hasTriggeredConversations,
   hideTriggeredConversations,
   setHideTriggeredConversations,
@@ -1632,8 +1644,6 @@ function NavigationListWithInbox({
             </motion.div>
           )}
         </AnimatePresence>
-        {starredSection}
-        {podsSection}
         <NavigationList className="mx-sidebar-side-spacing">
           <NavigationListCollapsibleSection
             label="Conversations"

@@ -1,5 +1,9 @@
 import { computeIsSelfImprovementAvailable } from "@app/lib/client/self_improvement";
-import { getConversationRoute } from "@app/lib/utils/router";
+import {
+  getAgentBuilderRoute,
+  getConversationRoute,
+  getSkillBuilderRoute,
+} from "@app/lib/utils/router";
 import type { AppType } from "@app/types/app";
 import type {
   ConcreteResourceType,
@@ -23,11 +27,14 @@ import {
   Fingerprint04,
   FolderOpen,
   Globe01,
-  IntersectUday,
   Lock01,
+  MessageChatCircle,
   Palette,
   PieChart01,
   Planet,
+  PuzzlePiece01,
+  Robot,
+  Rocket01,
   Settings01,
   Shapes,
   Stars02,
@@ -63,12 +70,49 @@ function matchesRoutePattern(
 }
 
 /**
+ * Check if a route path is, or lives under, a route prefix pattern.
+ * Supports both Next.js patterns like "/w/[wId]/builder/agents" (the
+ * [paramName] segment also matches the literal bracketed form) and actual
+ * paths like "/w/abc123/builder/agents/a1/edit".
+ * @param currentRoute - The actual route path (e.g. "/w/abc123/builder/agents")
+ * @param prefixPattern - The route prefix pattern to match against
+ */
+function matchesRoutePrefix(
+  currentRoute: string,
+  prefixPattern: string
+): boolean {
+  // Escape special regex chars except [ and ]
+  const escaped = prefixPattern.replace(/[.*+?^${}()|\\]/g, "\\$&");
+  // Convert [paramName] to [^/]+ to match any segment, and require the
+  // prefix to end at a segment boundary (no podsXYZ over-matches).
+  const regexStr = "^" + escaped.replace(/\[[^\]]+\]/g, "[^/]+") + "(\\/|$)";
+  return new RegExp(regexStr).test(currentRoute);
+}
+
+/**
+ * Check if a route path (concrete like "/w/abc123/pods" or Next.js pattern
+ * like "/w/[wId]/pods/[podId]") belongs to the Pods section. Pods also claims
+ * the legacy /conversation/space/:spaceId URLs, which redirect to /pods/:podId.
+ * Single source of truth for both the Pods tab's isCurrent and the sidebar's
+ * pods variant.
+ */
+export function isPodsSectionRoute(currentRoute: string): boolean {
+  return (
+    matchesRoutePrefix(currentRoute, "/w/[wId]/pods") ||
+    matchesRoutePattern(currentRoute, ["/w/[wId]/conversation/space/[spaceId]"])
+  );
+}
+
+/**
  * NavigationIds are typed ids we use to identify which navigation item is currently active. We need
  * ones for the topNavigation (same across the whole app) and for the subNavigation which appears in
  * some section of the app in the AppLayout navigation panel.
  */
 export type TopNavigationId =
   | "conversations"
+  | "pods"
+  | "agents"
+  | "skills"
   | "assistants"
   | "admin"
   | "data_sources";
@@ -171,6 +215,18 @@ export type TabAppLayoutNavigation = {
   ref?: React.RefObject<HTMLDivElement>;
 };
 
+/**
+ * Returns the id of the first navigation tab that is current for the given
+ * route, or undefined when none matches. Single derivation shared by every
+ * consumer of getTopNavigationTabs (rail highlighting, mobile sections list).
+ */
+export function getCurrentNavigationId(
+  navs: TabAppLayoutNavigation[],
+  currentRoute: string
+): TabAppLayoutNavigation["id"] | undefined {
+  return navs.find((tab) => tab.isCurrent(currentRoute))?.id;
+}
+
 export type SidebarNavigation = {
   id:
     | "assistants"
@@ -187,23 +243,61 @@ export const getTopNavigationTabs = (
   owner: WorkspaceType,
   spaceMenuButtonRef: React.RefObject<HTMLDivElement>,
   showAdminSection: boolean,
-  adminSectionHref: string | null
+  adminSectionHref: string | null,
+  canManageAgents: boolean,
+  canCreateSkill: boolean
 ) => {
   const nav: TabAppLayoutNavigation[] = [];
 
   nav.push({
     id: "conversations",
-    label: "Work",
+    label: "Conversations",
     href: getConversationRoute(owner.sId),
-    icon: IntersectUday,
+    icon: MessageChatCircle,
     sizing: "hug",
     isCurrent: (currentRoute) =>
       matchesRoutePattern(currentRoute, [
         "/w/[wId]/conversation/new",
         "/w/[wId]/conversation/[cId]",
-        "/w/[wId]/conversation/space/[spaceId]",
       ]),
   });
+
+  // The legacy /conversation/space/:spaceId URLs redirect to /pods/:podId, so
+  // they belong to the Pods section.
+  nav.push({
+    id: "pods",
+    label: "Pods",
+    icon: Rocket01,
+    href: `/w/${owner.sId}/pods`,
+    isCurrent: isPodsSectionRoute,
+    sizing: "hug",
+  });
+
+  // Same gate as the sidebar "..." menu: users who can manage agents (create
+  // or publish) see the section.
+  if (canManageAgents) {
+    nav.push({
+      id: "agents",
+      label: "Agents",
+      icon: Robot,
+      href: getAgentBuilderRoute(owner.sId, "manage"),
+      isCurrent: (currentRoute: string) =>
+        matchesRoutePrefix(currentRoute, "/w/[wId]/builder/agents"),
+      sizing: "hug",
+    });
+  }
+
+  if (canCreateSkill) {
+    nav.push({
+      id: "skills",
+      label: "Skills",
+      icon: PuzzlePiece01,
+      href: getSkillBuilderRoute(owner.sId, "manage"),
+      isCurrent: (currentRoute: string) =>
+        matchesRoutePrefix(currentRoute, "/w/[wId]/builder/skills"),
+      sizing: "hug",
+    });
+  }
 
   nav.push({
     id: "data_sources",
