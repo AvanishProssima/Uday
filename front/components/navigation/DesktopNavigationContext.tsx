@@ -59,6 +59,9 @@ export function DesktopNavigationProvider({
 
   const [isNavigationBarOpen, setNavigationBarOpenState] =
     useState(routeDefaultOpen);
+  // Set only by explicit user toggles (rail button, ⌘⇧B) — NOT by
+  // programmatic setters (FrameRenderer's fullscreen hide/restore), so the
+  // per-route default keeps applying after those.
   const hasUserToggledRef = useRef(false);
 
   useEffect(() => {
@@ -68,7 +71,6 @@ export function DesktopNavigationProvider({
   }, [routeDefaultOpen]);
 
   const setIsNavigationBarOpen = useCallback((open: boolean) => {
-    hasUserToggledRef.current = true;
     setNavigationBarOpenState(open);
   }, []);
 
