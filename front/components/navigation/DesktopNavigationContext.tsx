@@ -1,9 +1,13 @@
+import { isHomeConversationRoute } from "@app/components/navigation/config";
+import { useAppRouter } from "@app/lib/platform";
 import type { ReactNode } from "react";
 import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -44,14 +48,35 @@ export function DesktopNavigationProvider({
   children,
   defaultOpen = true,
 }: DesktopNavigationProviderProps) {
-  const [isNavigationBarOpen, setIsNavigationBarOpen] = useState(defaultOpen);
+  const router = useAppRouter();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: ignored using `--suppress`
+  // The panel opens only where it helps: closed by default on the home
+  // screen (near-empty by design), open elsewhere. Until the user toggles
+  // it themselves, the open state follows this per-route default.
+  const routeDefaultOpen = isHomeConversationRoute(router.pathname ?? "")
+    ? false
+    : defaultOpen;
+
+  const [isNavigationBarOpen, setNavigationBarOpenState] =
+    useState(routeDefaultOpen);
+  const hasUserToggledRef = useRef(false);
+
+  useEffect(() => {
+    if (!hasUserToggledRef.current) {
+      setNavigationBarOpenState(routeDefaultOpen);
+    }
+  }, [routeDefaultOpen]);
+
+  const setIsNavigationBarOpen = useCallback((open: boolean) => {
+    hasUserToggledRef.current = true;
+    setNavigationBarOpenState(open);
+  }, []);
+
   const toggleNavigationBar = useCallback(() => {
-    setIsNavigationBarOpen((prev) => !prev);
-  }, [setIsNavigationBarOpen]);
+    hasUserToggledRef.current = true;
+    setNavigationBarOpenState((prev) => !prev);
+  }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: ignored using `--suppress`
   const value = useMemo(
     () => ({
       setIsNavigationBarOpen,

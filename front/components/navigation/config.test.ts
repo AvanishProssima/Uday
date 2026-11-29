@@ -1,6 +1,7 @@
 import {
   ADMIN_ROUTE_PATTERNS,
   getTopNavigationTabs,
+  isHomeConversationRoute,
   isPodsSectionRoute,
   subNavigationAdmin,
 } from "@app/components/navigation/config";
@@ -249,5 +250,22 @@ describe("isPodsSectionRoute", () => {
     expect(isPodsSectionRoute("/w/ws1/builder/podsXYZ")).toBe(false);
     expect(isPodsSectionRoute("/w/ws1/podsuffix")).toBe(false);
     expect(isPodsSectionRoute("")).toBe(false);
+  });
+});
+
+describe("isHomeConversationRoute", () => {
+  it("matches the home screen (concrete and pattern forms)", () => {
+    expect(isHomeConversationRoute("/w/ws1/conversation/new")).toBe(true);
+    expect(isHomeConversationRoute("/w/[wId]/conversation/new")).toBe(true);
+  });
+
+  it("does not match conversations, other sections, or suffixes", () => {
+    expect(isHomeConversationRoute("/w/ws1/conversation/conv123")).toBe(false);
+    expect(isHomeConversationRoute("/w/ws1/pods")).toBe(false);
+    expect(isHomeConversationRoute("/w/ws1/conversation/newXYZ")).toBe(false);
+    expect(isHomeConversationRoute("/w/ws1/conversation/new/extra")).toBe(
+      false
+    );
+    expect(isHomeConversationRoute("")).toBe(false);
   });
 });
