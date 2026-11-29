@@ -1,4 +1,5 @@
 import type { CostAwsClients } from "@app/lib/api/costs/aws_clients";
+import { readCostSnapshots } from "@app/lib/api/costs/snapshots";
 import { fetchCurrentAccountId } from "@app/lib/api/costs/sources/aws_account";
 import { fetchAlarmStates } from "@app/lib/api/costs/sources/aws_alarms";
 import { fetchCostBudgets } from "@app/lib/api/costs/sources/aws_budgets";
@@ -224,18 +225,23 @@ type PreviousState = {
 function readPreviousState(
   snapshots: readonly CostSnapshotWithDayRow[]
 ): PreviousState {
-  const currentAccountIds = new Set<string>();
-  const lastSuccessDayByPlatform = new Map<string, string>();
-  for (const row of snapshots) {
-    if (row.kind === "account" && row.payload.isCurrentAccount === true) {
-      currentAccountIds.add(row.key);
-    }
-    const lastSuccessDay = row.payload.lastSuccessDay;
-    if (row.kind === "platform" && typeof lastSuccessDay === "string") {
-      lastSuccessDayByPlatform.set(row.key, lastSuccessDay);
-    }
-  }
-  return { currentAccountIds, lastSuccessDayByPlatform };
+  // The dashboard reads the same storage through readCostSnapshots; the
+  // collector must not carry a second, unvalidated parser for these payloads.
+  const read = readCostSnapshots(snapshots);
+  return {
+    currentAccountIds: new Set(
+      read.accounts.flatMap((account) =>
+        account.isCurrentAccount ? [account.accountId] : []
+      )
+    ),
+    lastSuccessDayByPlatform: new Map(
+      read.platforms.flatMap((platform) =>
+        platform.lastSuccessDay === null
+          ? []
+          : ([[platform.platformId, platform.lastSuccessDay]] as const)
+      )
+    ),
+  };
 }
 
 /**
