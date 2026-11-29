@@ -11,8 +11,10 @@ export function getFaviconPath(): string {
   // ?v=3: static assets under /static are cached immutable for a year — bump
   // the version whenever the favicon file itself changes (v2→v3: the Uday
   // logo was replaced with the Uday mark).
+  // local_favicon ?v=2: the dev file was still the upstream artwork and the
+  // CDN edge holds the old bytes for a year — the version busts the entry.
   return isDevelopment()
-    ? "/static/local_favicon.png"
+    ? "/static/local_favicon.png?v=2"
     : "/static/favicon.png?v=3";
 }
 

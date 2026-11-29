@@ -394,6 +394,22 @@ describe("events that cannot bind to state are ignored honestly", () => {
     expect(launchChatTurn).not.toHaveBeenCalled();
   });
 
+  it("a reaction is never routed and never answered — it carries no request (operator decision, 2026-11-25)", async () => {
+    await makeConnectedWorkspace();
+    const launchChatTurn = vi.fn(async () => true);
+
+    const outcome = await applyWhatsAppNormalizedEvent({
+      event: messageEvent({ type: "reaction", text: undefined }),
+      dependencies: { launchChatTurn },
+    });
+
+    expect(outcome).toEqual({
+      outcome: "unhandled",
+      detail: "message:reaction:no-content",
+    });
+    expect(launchChatTurn).not.toHaveBeenCalled();
+  });
+
   it("a photo whose event carries no media reference is NOT dropped as unhandled — an unknown sender stays silent", async () => {
     await makeConnectedWorkspace();
     const launchChatTurn = vi.fn(async () => true);

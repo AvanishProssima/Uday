@@ -2,6 +2,141 @@
 
 # Work history
 
+## LAST DUST ARTWORK REPLACED + GUARD PINNED — the "check the icon, it is still there" screenshot root-caused to THREE surviving Dust-artwork legs (self-hosted droid/spirit mascots; dev-mode local_favicon on the tab; AppIcon_180 = the ORIGINAL Dust icon, corr 1.000 vs initial commit despite the Oct-1 "Uday renders" swap) — PR #497, tarball UPLOAD-ME-uday-dde1dfd514-FLAT (added 2026-11-26)
+
+**The three legs (all pixel/correlation-pinned, not eyeballed):**
+(1) Agent cards — droidavatar/ + spiritavatar/ (96+96, initial-commit
+upstream mascots): the Nov-25 heal rewrote dust.tt pictureUrls to
+self-hosted URLs but kept the ARTWORK, so IREPS_Tender_Tracker
+(Droid_Teal_8), Ops-Copilot, eng-assistant etc. kept rendering Dust
+mascots. Emoji-URL avatars were never a problem (Avatar parses the URL to
+emoji+twColor, never fetched). (2) Tab icon — the built bundle literally
+contains `return"/static/local_favicon.png"`: SPA builds run React DEV
+mode (dust-removal ticket 09) so getFaviconPath's isDevelopment branch
+wins, and that file was Dust's green smiley since the initial commit.
+(3) AppIcon_180 — 2d996cab85 (Oct 1, "kills the favicon flip, Uday
+renders") shipped a MIX: all sizes except _180 regenerated, _180 — the
+apple-touch/iOS file — carried the ORIGINAL Dust icon (grayscale corr
+1.000 vs 36f9a2d849). Also replaced: UdayHorizontalIcon (Dust multicolor
+wordmark) + uday-deep/uday-task system avatars (ee01cafe53 renamed
+dust-deep/dust-task WITHOUT changing bytes); marketing/public mirror was
+the FULL initial-commit Dust set — resynced. Verified Uday already: root
+favicons, static/favicon*, AppIcon_60..512, og images, helper avatar
+(#0a66c2 census + glyph-mask corr vs the hand-written Uday_LogoSquare.svg
+ground truth — grayscale corr CANNOT separate two blue-square logos).
+
+**The fix (PR #497, worktree dust-iconfix, commit dde1dfd514, 418
+files):** 192 avatars regenerated as the Uday mark in the SAME 12 color
+families x 8 shades, SAME filenames (DB pictureUrls + picker catalogs
+keep resolving; the teal tracker stays teal; glyph flips to brand blue on
+light bgs); AppIcon_180/local_favicon/UdayHorizontal/uday-deep/task from
+the SVG; apple-touch hrefs v2->v3 (useAppHeadSetup + index.html), dev
+favicon href +?v=2 (immutable year-cache at the edge needs new URLs);
+TRIPWIRE front/lib/static_assets/icon_guard.ts: 215 byte-pins +
+12-hash Dust blacklist (initial-commit set + stale live-docroot bytes),
+4-leg test in the DB-free branding lane, red-first proven (revert
+AppIcon_180 to init bytes -> 2 legs fail). Guard 11/11, tsgo 0, biome
+clean; SPA build verified (icon bytes 7/7 SAME, v=2/v=3 in chunks, 0
+dust.tt, 'landing/industry' = inDUSTstry false positive).
+
+**Operator activation:** upload .scratch/UPLOAD-ME-uday-dde1dfd514-
+FLAT.tar.gz over public_html then PURGE the CDN cache in hPanel — the
+192 avatar JPGs are versionless in DB rows, so without the purge the
+edge serves old Dust bytes up to a year. Then hard-refresh: tab blue
+Uday, tracker card teal Uday mark.
+
+**Gotchas:** the main checkout's node_modules/@types/{unist,hast} are
+SYMLINKS into .scratch/upstream-absorb/deps (Nov-16 era) — they
+type-poison shared-tree builds (sparkle Data mismatch); a fresh worktree
+needs an overlay: symlink root entries EXCEPT @uday-tt, point
+@uday-tt/{client,sparkle} at the worktree's own sdks+sparkle, KEEP the
+front/node_modules link (openai@6 lives there — dropping it = 113 phantom
+tsgo errors), build -w sdks/js -w sparkle first. `install -D` sets 755 —
+normalize binaries to 644 (28 caught on amend). Live docroot showed MIXED
+bytes from the Nov-25 upload (AppIcon 15100B/180 1498B/local_favicon
+566B/horizontal 3606B match NO tarball and NO repo tree, same-minute
+mtimes as the extraction that DID update index.html) — hPanel's extractor
+may skip some overwrites; ticket 10's scripted packaging must assert
+post-upload bytes. Ticket 09 root-cause hint: vite.config's trailing
+`define:{"process.env":{}}` plausibly shadows vite's automatic NODE_ENV
+replacement. Image Reads returned CDN URLs this session — pixel forensics
+(dominant-color census + normalized corr vs ground truths) replaced
+eyeballing. Report: change-reports/2026-11-26-uday-artwork-replacement.md.
+## WHATSAPP PROGRAM: WA-6 + WA-7 SHIPPED, DEPLOYED TO PROD, TWO PROD FAULTS FIXED — two-way chat merged (#473 + reactions #498, main b4fbae93dc7f) and rolled to all four app services 2026-11-27/28; WA-7 deploy-path contract open as draft #474 (merge ONLY after the operator stages the keys); WorkOS audit schemas registered (added 2026-11-28)
+
+**WA-6 close-out:** the takeover finished the runtime slice, then a review
+pass fixed six real problems (typing indicator could fail a turn; an
+untranscribed voice note went to the agent unchecked — spoken STOP
+unevaluated; agent mentions reached WhatsApp as raw `:mention[…]{sId=…}`
+syntax — `replaceMentionsWithAt` now converts; a retried delivery could
+send twice — every chat message is now fire-once on the send ledger under
+`chat-reply-<wamid>-<n>`/`chat-system-<wamid>` keys; a first-message race
+left an empty conversation; comments overstated Temporal's duplicate
+policy — REJECT_DUPLICATE only covers an OPEN duplicate, finished turns
+are guarded by WA-2's event dedupe + the ledger keys). Danger caught a
+gap the PR lanes could not see: the new audit action had NO
+schema_versions.json entry, and that consistency test runs ONLY on the
+main push — fixed pre-merge (b5201d5f88). Operator decisions landed:
+reactions are ignored silently (#498), and #462's unknown-number
+auto-bind clause is dropped-by-decision. Report:
+change-reports/2026-11-24-whatsapp-wa6-two-way-chat.md (3 sections).
+
+**The deploy (gate -> roll -> stable -> post-deploy, from b4fbae93dc7f):**
+front pair rolled clean (gate 3/3, digests == ECR, healthz 200, 0/19
+alarms). The connectors pair THEN flushed out two production faults:
+(1) **connectors had been running Nov-5 code all along** — its ECS task
+definitions still referenced the pre-rebrand `dust/connectors` repo and
+`DUST_*` env/secret names, so every roll relaunched the old image while
+new builds piled up unused in `uday/connectors` (front's defs had been
+migrated; connectors' never were). Fixed by a plan-reviewed TARGETED
+Terraform apply of the three connectors defs from a main-identical tree
+(:15/:12/:4 — uday image + UDAY_ names). (2) **the connectors secret
+payload was never re-populated post-rebrand** — only DUST_* spellings,
+so new defs failed secret resolution at start (#278 class; an interim
+hand-registered def crashed 140 tasks on `UDAY_CONNECTORS_SECRET is not
+defined` while the old task kept serving — no user impact). Fixed
+surgically: both UDAY_ aliases added to prossima-prod-secret-connectors
+(9 keys, full-payload put-secret-value, version 30ec3857). Connectors'
+pre-deploy also ran WA-2's `create_whatsapp_bot_events` migration for
+the first time. All four services verified on the new images.
+
+**WorkOS audit schemas:** all eight WhatsApp actions registered in the
+PRODUCTION environment (v1 each, matching the committed map). Gotcha:
+running `register_audit_log_schemas.ts` from a local shell WITHOUT
+`WORKOS_API_HOSTNAME=api.workos.com` points the SDK at the app's own
+domain (config default) — HTML comes back, the SDK parses null and
+crashes with `Cannot read properties of null (reading 'object')`, and
+NOTHING reaches WorkOS. ECS tasks are unaffected (plain env sets it).
+Registered via direct API calls (idempotent: identical re-POST returns
+the same version + created_at); workaround documented in
+infra/aws/WHATSAPP_ROLLOUT.md on #474.
+
+**Gotchas:** `deploy_gate.sh` uses AMBIENT AWS creds — from this box the
+ambient identity is the MEMBER-account user (266735844563) and the first
+call dies ClusterNotFound; assume ProssimaWorkspacesAdminRole in the
+shell first (the tf.sh pattern). ECR repos are `uday/*` since the rebrand
+(`dust/*` still exist, stale — don't query them by habit). My
+post-deploy digest checks: `containers[0]` ordering is UNSTABLE — match
+by container name. A targeted TF plan carries refresh stowaways —
+enumerate `terraform show -json` before apply (the three here were benign
+`Repo: dust` tag removals). `aws ecs wait services-stable` caps at ~10min
+— a mid-roll timeout is not a failure; a deployment with climbing
+failedTasks IS (crash-loop; old task keeps serving). Splitting a deploy
+(front pair, then connectors pair) leaves each roll's "post-deploy
+migrations SKIPPED" warning for the OTHER family — both families'
+post-deploy legs must run before the state is clean.
+
+**Next:** operator stages the four WhatsApp keys
+(.env.aws-prod-whatsapp.local from the tracked template; populate via the
+WA-7 branch's script — MAIN's still has the Firecrawl DUST_/UDAY_ payload
+bug) -> merge #474 -> apply + roll -> workspace flag + Connect
+(12-template catalog) -> pilot with wamids. Three product questions on
+#472 still open (immediate sends vs quiet hours; re-assignment re-ping;
+digest frozen at midnight). Sub-agent reviewers died on usage limits 3x
+without ever reporting — #473's merge rests on the session's own review
+pass + Danger + lanes; noted on the PR at merge time.
+
+
 ## WHATSAPP WA-2 WEBHOOK INGESTION SHIPPED — ticket #458 → PR #465 (open, CI green, awaiting operator merge): secret-scoped GET handshake + timing-safe X-Hub-Signature-256 POST ingestion + 8-day Redis event-id dedupe + the normalized event contract, connectors-only, ingestion ONLY (added 2026-11-14)
 
 **What exists now:** `GET|POST /webhooks/:webhook_secret/whatsapp_bot`

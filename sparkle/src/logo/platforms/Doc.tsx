@@ -11,7 +11,7 @@ const SvgDoc = (props: SVGProps<SVGSVGElement>) => (
     {...props}
   >
     <path
-      fill="#4BABFF"
+      fill="#1173D8"
       d="M4 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"
     />
     <path
