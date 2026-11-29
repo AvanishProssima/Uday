@@ -211,11 +211,6 @@ export function findNodeForEcsService(
   );
 }
 
-/** All topology nodes that stand for an ECS service. */
-export function listEcsTopologyNodes(): TopologyNode[] {
-  return TOPOLOGY_NODES.filter((node) => node.ecsService !== null);
-}
-
 function isFargateLine(line: UsageLine): boolean {
   return fargateRateKindOf(usageTypeWithoutRegion(line.usageType)) !== null;
 }

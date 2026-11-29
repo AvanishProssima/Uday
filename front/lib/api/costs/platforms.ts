@@ -144,15 +144,3 @@ export const MANUAL_COST_PLATFORMS: readonly CostPlatformDefinition[] =
 export function isManualCostPlatform(platformId: string): boolean {
   return MANUAL_COST_PLATFORMS.some((platform) => platform.id === platformId);
 }
-
-export function getCostPlatform(
-  platformId: CostPlatformIdType
-): CostPlatformDefinition {
-  const platform = COST_PLATFORMS.find(
-    (candidate) => candidate.id === platformId
-  );
-  if (platform === undefined) {
-    throw new Error(`Unknown cost platform: ${platformId}`);
-  }
-  return platform;
-}
