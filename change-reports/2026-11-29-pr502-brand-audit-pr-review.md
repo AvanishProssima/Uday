@@ -131,3 +131,29 @@ The change is confined to the audit script's allowlist path; the workflow file, 
 | Ledger mechanics | gap `<!-- pr-review:gap:1 -->` posted; fix reply `<!-- pr-review:fix:1 -->` posted (top-level — GitHub's GraphQL `AddCommentInput` no longer accepts `inReplyTo`, `subjectId` resolves only Issue/PR nodes, so threaded replies are impossible on this schema) | both live on the PR |
 
 **PR review ledger: 1 gap → 1 fixed, 0 open.** Merged after the final summary comment with a merge commit.
+
+## Continued — 2026-11-29 (gap 2: merge-ref red from a concurrent main merge)
+
+**What happened:** CI on the report commit failed the new `audit` job — `FAIL: 2 stragglers: front/lib/static_assets/icon_guard.ts: line 11, icon_guard.test.ts: line 23`. Neither file is touched by PR #502: they arrived on `main` via PR #497 (commit `dde1dfd514`, "replace the remaining Dust artwork…") **between this PR's two audit runs**. The `pull_request` event checks out the merge ref, so the audit correctly saw them; `main` itself could not catch them because the audit workflow only exists once this PR merges. First real catch of the gate this PR ships.
+
+**Fix (`scripts/audit-uday-rebrand.py`, one hunk in `excluded()`):**
+
+```diff
++        # SELF-REFERENTIAL rebrand documentation: the icon guard records the
++        # artwork-swap history (the 2026-11-25 dust.tt → self-hosted URL heal
++        # can't be described without naming what was healed from) and its
++        # tests name the removal legs — branding_guard precedent, cited in
++        # that file's own header.
++        or path in {
++            "front/lib/static_assets/icon_guard.ts",
++            "front/lib/static_assets/icon_guard.test.ts",
++        }
+```
+
+**Code:** two whole-path exclusions, ahead of the `branding_guard` pair they mirror. **Logic:** the mentions are historical prose (the URL-heal comment names what was healed *from*; the test describe names the removal leg) — rewording would falsify recorded history, and the PR body prescribes documented exceptions for exactly this. **Technical:** whole-file exemption (not literal-scoped) — the file is a hash-pinning guard, not a word-matcher, so the `branding_guard`-class whole-file precedent is the honest scope; the cost is that future "dust" added to those two files goes unseen, same accepted cost as `branding_guard`.
+
+**Also landed:** merge commit `1cf17752ae` bringing `origin/main` into the branch so the locally verified tree is exactly the tree CI will audit.
+
+**Verification (gap 2):** red-first reproduced locally on the merged tree (same 2 stragglers, exit 1) → with the exclusion, `OK`, exit 0; `py_compile` clean; CI re-run green on the push (audit 12s).
+
+**Ledger: 2 gaps → 2 fixed, 0 open.**

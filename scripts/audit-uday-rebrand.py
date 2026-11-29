@@ -121,6 +121,15 @@ def excluded(path: str) -> bool:
             path.startswith(("front/migrations/", "connectors/migrations/"))
             and "dust" in path.rsplit("/", 1)[-1].lower()
         )
+        # SELF-REFERENTIAL rebrand documentation: the icon guard records the
+        # artwork-swap history (the 2026-11-25 dust.tt → self-hosted URL heal
+        # can't be described without naming what was healed from) and its
+        # tests name the removal legs — branding_guard precedent, cited in
+        # that file's own header.
+        or path in {
+            "front/lib/static_assets/icon_guard.ts",
+            "front/lib/static_assets/icon_guard.test.ts",
+        }
         # SELF-REFERENTIAL tripwire: the brand guard must spell the pattern it
         # exists to detect, and its tests feed it sample violations.
         or path in {
