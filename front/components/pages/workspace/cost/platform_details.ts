@@ -10,6 +10,7 @@ import {
 
 import type { CostDashboardPlatform } from "@app/lib/api/costs/types";
 import { assertNeverAndIgnore } from "@app/types/shared/utils/assert_never";
+import { isNumber } from "@app/types/shared/utils/general";
 
 /** How many payload fields preview inline, and how long the preview may run. */
 const PAYLOAD_PREVIEW_FIELDS = 6;
@@ -20,7 +21,7 @@ export function describeDetails(platform: CostDashboardPlatform): string[] {
   // The payload is stringly-typed by design (each adapter keeps what its API
   // returns); every numeric fact goes through this one guard instead of ten.
   const numOf = (key: string): number | null =>
-    typeof details[key] === "number" ? (details[key] as number) : null;
+    isNumber(details[key]) ? details[key] : null;
   switch (platform.id) {
     case "aws":
       return [

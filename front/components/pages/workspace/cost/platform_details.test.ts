@@ -53,6 +53,27 @@ describe("describeDetails", () => {
     expect(facts).toEqual([]);
   });
 
+  it("truncates a long unrecognized payload preview instead of flooding the row", () => {
+    const wide: Record<string, string | number | boolean | null> = {
+      shapeRecognized: false,
+    };
+    for (let i = 0; i < 10; i++) {
+      wide[`attribute${i}`] = `x`.repeat(60);
+    }
+    const facts = describeDetails(platform("browserless", wide));
+
+    const preview = facts.find((fact) =>
+      fact.startsWith("Payload kept for inspection:")
+    );
+    expect(preview).toBeDefined();
+    // Bounded: at most 6 fields and the 240-character cap, plus the
+    // ellipsis that marks the cut.
+    expect(preview?.length ?? 0).toBeLessThanOrEqual(
+      "Payload kept for inspection: ".length + 240 + 1
+    );
+    expect(preview?.endsWith("…")).toBe(true);
+  });
+
   it("states the AWS account split for the period", () => {
     const facts = describeDetails(
       platform("aws", {
