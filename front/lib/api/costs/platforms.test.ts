@@ -369,8 +369,9 @@ describe("fetchWorkOSUsers", () => {
                 { last_sign_in_at: null },
                 { last_sign_in_at: "2026-11-15T10:00:00Z" },
               ],
+        // The SDK returns a null cursor on the last page (observed live).
         listMetadata: {
-          after: args.after === undefined ? "page-2" : undefined,
+          after: args.after === undefined ? "page-2" : null,
         },
       })
     );
@@ -381,6 +382,7 @@ describe("fetchWorkOSUsers", () => {
       mauLimit: null,
     });
 
+    expect(listUsers).toHaveBeenCalledTimes(2);
     expect(listUsers).toHaveBeenNthCalledWith(1, { limit: 100 });
     expect(listUsers).toHaveBeenNthCalledWith(2, {
       limit: 100,

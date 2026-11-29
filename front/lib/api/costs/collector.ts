@@ -79,7 +79,9 @@ export type CostCollectorDependencies = {
   listWorkOSUsers:
     | ((args: { limit: number; after?: string }) => Promise<{
         data: Array<{ last_sign_in_at?: string | null }>;
-        listMetadata: { after?: string };
+        // Typed `string | undefined` by the SDK but null arrives on the last
+        // page (observed live); the adapter's loop ends on both.
+        listMetadata: { after?: string | null };
       }>)
     | null;
   workosMauLimit: number | null;

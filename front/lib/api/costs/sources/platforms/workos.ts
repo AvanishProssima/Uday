@@ -23,7 +23,8 @@ export const WORKOS_MAU_WINDOW_MS = 30 * 24 * 60 * 60 * 1_000;
 
 export type WorkOSUserPage = {
   data: Array<{ last_sign_in_at?: string | null }>;
-  listMetadata: { after?: string };
+  // Typed `string | undefined` by the SDK but null arrives on the last page.
+  listMetadata: { after?: string | null };
 };
 
 export type WorkOSUserLister = (args: {
@@ -63,18 +64,20 @@ export async function fetchWorkOSUsers({
 }): Promise<PlatformFetchResult> {
   const lastSignInAtValues: (string | null | undefined)[] = [];
   try {
-    let after: string | undefined;
+    let after: string | null | undefined;
     let pageCount = 0;
     do {
       const page = await listUsers(
-        after === undefined
-          ? { limit: USERS_PAGE_SIZE }
-          : { limit: USERS_PAGE_SIZE, after }
+        after ? { limit: USERS_PAGE_SIZE, after } : { limit: USERS_PAGE_SIZE }
       );
       lastSignInAtValues.push(...page.data.map((user) => user.last_sign_in_at));
-      after = page.listMetadata.after;
+      // The SDK types the cursor as `string | undefined` but returns null on
+      // the last page; a truthy check ends on both. A strict `!== undefined`
+      // loops to the page cap re-reading the final page (observed live:
+      // the first production run pinned the activity for minutes on it).
+      after = page.listMetadata.after ?? null;
       pageCount += 1;
-    } while (after !== undefined && pageCount < MAX_PAGES);
+    } while (after !== null && pageCount < MAX_PAGES);
   } catch (err) {
     return {
       status: "error",
