@@ -2,8 +2,10 @@ import { useCommandPalette } from "@app/components/command_palette/CommandPalett
 import type { TabAppLayoutNavigation } from "@app/components/navigation/config";
 import { useDesktopNavigation } from "@app/components/navigation/DesktopNavigationContext";
 import { UdayLogoSquare } from "@app/components/UdayBrand";
+import { useHashParam } from "@app/hooks/useHashParams";
 import { useAppRouter } from "@app/lib/platform";
 import { getConversationRoute } from "@app/lib/utils/router";
+import { FULL_SCREEN_HASH_PARAM } from "@app/types/conversation_side_panel";
 import type { WorkspaceType } from "@app/types/user";
 import {
   Button,
@@ -19,7 +21,9 @@ import {
 /**
  * Desktop icon rail: brand mark, new conversation, search, the six main
  * sections, and the panel toggle. Always visible; the collapsible panel next
- * to it carries the contextual navigation.
+ * to it carries the contextual navigation. Hidden in fullscreen (the
+ * FrameRenderer layout takes the whole viewport there), matching the
+ * pre-rail shell where the toggle returned null when fullscreen.
  */
 export function NavigationRail({
   owner,
@@ -32,6 +36,12 @@ export function NavigationRail({
   const { open: openCommandPalette } = useCommandPalette();
   const { isNavigationBarOpen, setIsNavigationBarOpen } =
     useDesktopNavigation();
+  const [fullScreenHash] = useHashParam(FULL_SCREEN_HASH_PARAM);
+  const isFullScreen = fullScreenHash === "true";
+
+  if (isFullScreen) {
+    return null;
+  }
 
   const activePath = router.isReady && router.pathname ? router.pathname : "";
   const currentId = navs.find((tab) => tab.isCurrent(activePath))?.id;
