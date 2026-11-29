@@ -69,6 +69,26 @@ function matchesRoutePattern(
 }
 
 /**
+ * Check if a route path is, or lives under, a route prefix pattern.
+ * Supports both Next.js patterns like "/w/[wId]/builder/agents" (the
+ * [paramName] segment also matches the literal bracketed form) and actual
+ * paths like "/w/abc123/builder/agents/a1/edit".
+ * @param currentRoute - The actual route path (e.g. "/w/abc123/builder/agents")
+ * @param prefixPattern - The route prefix pattern to match against
+ */
+function matchesRoutePrefix(
+  currentRoute: string,
+  prefixPattern: string
+): boolean {
+  // Escape special regex chars except [ and ]
+  const escaped = prefixPattern.replace(/[.*+?^${}()|\\]/g, "\\$&");
+  // Convert [paramName] to [^/]+ to match any segment, and require the
+  // prefix to end at a segment boundary (no podsXYZ over-matches).
+  const regexStr = "^" + escaped.replace(/\[[^\]]+\]/g, "[^/]+") + "(\\/|$)";
+  return new RegExp(regexStr).test(currentRoute);
+}
+
+/**
  * Check if a route path (concrete like "/w/abc123/pods" or Next.js pattern
  * like "/w/[wId]/pods/[podId]") belongs to the Pods section. Pods also claims
  * the legacy /conversation/space/:spaceId URLs, which redirect to /pods/:podId.
@@ -77,7 +97,7 @@ function matchesRoutePattern(
  */
 export function isPodsSectionRoute(currentRoute: string): boolean {
   return (
-    /^\/w\/[^/]+\/pods(\/|$)/.test(currentRoute) ||
+    matchesRoutePrefix(currentRoute, "/w/[wId]/pods") ||
     matchesRoutePattern(currentRoute, ["/w/[wId]/conversation/space/[spaceId]"])
   );
 }
@@ -247,8 +267,7 @@ export const getTopNavigationTabs = (
       icon: Robot,
       href: getAgentBuilderRoute(owner.sId, "manage"),
       isCurrent: (currentRoute: string) =>
-        currentRoute.startsWith("/w/[wId]/builder/agents") ||
-        /^\/w\/[^/]+\/builder\/agents(\/|$)/.test(currentRoute),
+        matchesRoutePrefix(currentRoute, "/w/[wId]/builder/agents"),
       sizing: "hug",
     });
   }
@@ -260,8 +279,7 @@ export const getTopNavigationTabs = (
       icon: PuzzlePiece01,
       href: getSkillBuilderRoute(owner.sId, "manage"),
       isCurrent: (currentRoute: string) =>
-        currentRoute.startsWith("/w/[wId]/builder/skills") ||
-        /^\/w\/[^/]+\/builder\/skills(\/|$)/.test(currentRoute),
+        matchesRoutePrefix(currentRoute, "/w/[wId]/builder/skills"),
       sizing: "hug",
     });
   }

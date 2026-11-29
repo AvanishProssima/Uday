@@ -128,6 +128,12 @@ describe("getTopNavigationTabs", () => {
     expect(currentIds("/w/ws1/builder/skills")).toEqual(["skills"]);
     expect(currentIds("/w/ws1/builder/skills/new")).toEqual(["skills"]);
   });
+
+  it("does not over-match pattern-form prefixes (segment must end)", () => {
+    expect(currentIds("/w/[wId]/podsXYZ")).toEqual([]);
+    expect(currentIds("/w/[wId]/builder/agentsXYZ")).toEqual([]);
+    expect(currentIds("/w/[wId]/builder/skillsXYZ")).toEqual([]);
+  });
 });
 
 describe("isPodsSectionRoute", () => {
