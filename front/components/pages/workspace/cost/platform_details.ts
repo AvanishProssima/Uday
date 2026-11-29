@@ -17,57 +17,39 @@ const PAYLOAD_PREVIEW_MAX_LENGTH = 240;
 
 export function describeDetails(platform: CostDashboardPlatform): string[] {
   const details = platform.details;
+  // The payload is stringly-typed by design (each adapter keeps what its API
+  // returns); every numeric fact goes through this one guard instead of ten.
+  const numOf = (key: string): number | null =>
+    typeof details[key] === "number" ? (details[key] as number) : null;
   switch (platform.id) {
     case "aws":
       return [
-        `Uday account ${formatUsd(
-          typeof details.udayUsageMicroUsd === "number"
-            ? details.udayUsageMicroUsd
-            : null
-        )} · other accounts ${formatUsd(
-          typeof details.otherAccountsUsageMicroUsd === "number"
-            ? details.otherAccountsUsageMicroUsd
-            : null
+        `Uday account ${formatUsd(numOf("udayUsageMicroUsd"))} · other accounts ${formatUsd(
+          numOf("otherAccountsUsageMicroUsd")
         )} this period`,
       ];
     case "llm":
       return [
-        `${formatCount(
-          typeof details.runs === "number" ? details.runs : null
-        )} model runs · ${formatCount(
-          typeof details.promptTokens === "number" ? details.promptTokens : null
+        `${formatCount(numOf("runs"))} model runs · ${formatCount(
+          numOf("promptTokens")
         )} prompt tokens this period`,
       ];
     case "firecrawl":
       return [
         `${formatCount(
-          typeof details.remainingCredits === "number"
-            ? details.remainingCredits
-            : null
-        )} credits remaining of a plan of ${formatCount(
-          typeof details.planCredits === "number" ? details.planCredits : null
-        )}`,
+          numOf("remainingCredits")
+        )} credits remaining of a plan of ${formatCount(numOf("planCredits"))}`,
       ];
     case "e2b":
       return [
-        `${formatCount(
-          typeof details.runningSandboxes === "number"
-            ? details.runningSandboxes
-            : null
-        )} running sandboxes · ${formatCount(
-          typeof details.pausedSandboxes === "number"
-            ? details.pausedSandboxes
-            : null
+        `${formatCount(numOf("runningSandboxes"))} running sandboxes · ${formatCount(
+          numOf("pausedSandboxes")
         )} paused`,
       ];
     case "workos":
       return [
-        `${formatCount(
-          typeof details.users === "number" ? details.users : null
-        )} users · ${formatCount(
-          typeof details.monthlyActiveUsers === "number"
-            ? details.monthlyActiveUsers
-            : null
+        `${formatCount(numOf("users"))} users · ${formatCount(
+          numOf("monthlyActiveUsers")
         )} monthly active`,
       ];
     case "browserless": {
