@@ -15,6 +15,7 @@ import {
   getGroupConversationsByUnreadAndActionRequired,
 } from "@app/components/assistant/conversation/utils";
 import { InfiniteScroll } from "@app/components/InfiniteScroll";
+import { isPodsSectionRoute } from "@app/components/navigation/config";
 import { ImportSkillsDialog } from "@app/components/skills/import/ImportSkillsDialog";
 import { SidebarContext } from "@app/components/sparkle/SidebarContext";
 import {
@@ -421,8 +422,10 @@ export function AgentSidebarMenu({
   const activePodId = useActivePodId();
   // Pods section variant: on the pods list page (and pod pages), the sidebar
   // shows only the starred/all pods sections; the conversations list belongs
-  // to the Conversations section.
-  const isPodsVariant = /\/pods(\/|$)/.test(router.pathname ?? "");
+  // to the Conversations section. Uses the config predicate so the panel
+  // agrees with the rail about which routes belong to Pods (including the
+  // legacy /conversation/space/:spaceId URLs).
+  const isPodsVariant = isPodsSectionRoute(router.pathname ?? "");
   const { hasPermission } = useWorkspacePermissions();
   const moveConversationToPod = useMoveConversationToPod(owner);
   const bulkMoveConversationsToPod = useBulkMoveConversationsToPod(owner);

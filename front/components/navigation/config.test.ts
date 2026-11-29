@@ -1,4 +1,7 @@
-import { getTopNavigationTabs } from "@app/components/navigation/config";
+import {
+  getTopNavigationTabs,
+  isPodsSectionRoute,
+} from "@app/components/navigation/config";
 import type { WorkspaceType } from "@app/types/user";
 import { describe, expect, it } from "vitest";
 
@@ -124,5 +127,30 @@ describe("getTopNavigationTabs", () => {
     expect(currentIds("/w/ws1/builder/agents/a1/edit")).toEqual(["agents"]);
     expect(currentIds("/w/ws1/builder/skills")).toEqual(["skills"]);
     expect(currentIds("/w/ws1/builder/skills/new")).toEqual(["skills"]);
+  });
+});
+
+describe("isPodsSectionRoute", () => {
+  it("matches pods routes (concrete and pattern forms)", () => {
+    expect(isPodsSectionRoute("/w/ws1/pods")).toBe(true);
+    expect(isPodsSectionRoute("/w/ws1/pods/spcBidDsk2")).toBe(true);
+    expect(isPodsSectionRoute("/w/[wId]/pods/[podId]")).toBe(true);
+  });
+
+  it("matches the legacy /conversation/space/:spaceId URLs claimed by Pods", () => {
+    expect(isPodsSectionRoute("/w/ws1/conversation/space/spcBidDsk2")).toBe(
+      true
+    );
+    expect(isPodsSectionRoute("/w/[wId]/conversation/space/[spaceId]")).toBe(
+      true
+    );
+  });
+
+  it("does not match other sections or embedded segments", () => {
+    expect(isPodsSectionRoute("/w/ws1/conversation/new")).toBe(false);
+    expect(isPodsSectionRoute("/w/ws1/builder/agents")).toBe(false);
+    expect(isPodsSectionRoute("/w/ws1/builder/podsXYZ")).toBe(false);
+    expect(isPodsSectionRoute("/w/ws1/podsuffix")).toBe(false);
+    expect(isPodsSectionRoute("")).toBe(false);
   });
 });

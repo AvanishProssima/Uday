@@ -69,6 +69,20 @@ function matchesRoutePattern(
 }
 
 /**
+ * Check if a route path (concrete like "/w/abc123/pods" or Next.js pattern
+ * like "/w/[wId]/pods/[podId]") belongs to the Pods section. Pods also claims
+ * the legacy /conversation/space/:spaceId URLs, which redirect to /pods/:podId.
+ * Single source of truth for both the Pods tab's isCurrent and the sidebar's
+ * pods variant.
+ */
+export function isPodsSectionRoute(currentRoute: string): boolean {
+  return (
+    /^\/w\/[^/]+\/pods(\/|$)/.test(currentRoute) ||
+    matchesRoutePattern(currentRoute, ["/w/[wId]/conversation/space/[spaceId]"])
+  );
+}
+
+/**
  * NavigationIds are typed ids we use to identify which navigation item is currently active. We need
  * ones for the topNavigation (same across the whole app) and for the subNavigation which appears in
  * some section of the app in the AppLayout navigation panel.
@@ -220,12 +234,7 @@ export const getTopNavigationTabs = (
     label: "Pods",
     icon: Rocket01,
     href: `/w/${owner.sId}/pods`,
-    isCurrent: (currentRoute: string) =>
-      currentRoute.startsWith("/w/[wId]/pods") ||
-      /^\/w\/[^/]+\/pods(\/|$)/.test(currentRoute) ||
-      matchesRoutePattern(currentRoute, [
-        "/w/[wId]/conversation/space/[spaceId]",
-      ]),
+    isCurrent: isPodsSectionRoute,
     sizing: "hug",
   });
 
