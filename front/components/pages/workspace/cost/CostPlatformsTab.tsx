@@ -6,6 +6,10 @@ import {
   formatUsd,
 } from "@app/components/pages/workspace/cost/format";
 import { describeDetails } from "@app/components/pages/workspace/cost/platform_details";
+import {
+  QUOTA_CRITICAL_RATIO,
+  QUOTA_WARNING_RATIO,
+} from "@app/lib/api/costs/alerts";
 import { MANUAL_COST_PLATFORMS } from "@app/lib/api/costs/platforms";
 
 import type {
@@ -37,10 +41,6 @@ const STATUS_CHIP: Record<
   not_connected: { label: "Not connected", color: "primary" },
   error: { label: "Error", color: "warning" },
 };
-
-/** The alert thresholds the backend derives its alerts from. */
-const QUOTA_WARNING_RATIO = 0.75;
-const QUOTA_CRITICAL_RATIO = 0.9;
 
 function quotaBarClass(ratio: number): string {
   if (ratio >= QUOTA_CRITICAL_RATIO) {
