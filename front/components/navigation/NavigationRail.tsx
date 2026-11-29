@@ -1,5 +1,8 @@
 import { useCommandPalette } from "@app/components/command_palette/CommandPaletteContext";
-import type { TabAppLayoutNavigation } from "@app/components/navigation/config";
+import {
+  getCurrentNavigationId,
+  type TabAppLayoutNavigation,
+} from "@app/components/navigation/config";
 import { useDesktopNavigation } from "@app/components/navigation/DesktopNavigationContext";
 import { UdayLogoSquare } from "@app/components/UdayBrand";
 import { useHashParam } from "@app/hooks/useHashParams";
@@ -43,7 +46,7 @@ export function NavigationRail({ owner, navs }: NavigationRailProps) {
   }
 
   const activePath = router.isReady && router.pathname ? router.pathname : "";
-  const currentId = navs.find((tab) => tab.isCurrent(activePath))?.id;
+  const currentId = getCurrentNavigationId(navs, activePath);
 
   return (
     <aside className="flex w-[84px] flex-none flex-col items-center border-r border-border bg-app-background py-4">

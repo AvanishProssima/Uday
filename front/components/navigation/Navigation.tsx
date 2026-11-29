@@ -1,6 +1,7 @@
 import { INPUT_BAR_COMPACT_SURFACE_CLASSES } from "@app/components/assistant/conversation/input_bar/inputBarCompactStyles";
 import { useWelcomeTourGuide } from "@app/components/assistant/WelcomeTourGuideProvider";
 import {
+  getCurrentNavigationId,
   getTopNavigationTabs,
   type SidebarNavigation,
   type TabAppLayoutNavigation,
@@ -207,7 +208,7 @@ function MobileSectionsList({
   activePath,
   onClose,
 }: MobileSectionsListProps) {
-  const currentId = navs.find((tab) => tab.isCurrent(activePath))?.id;
+  const currentId = getCurrentNavigationId(navs, activePath);
 
   return (
     <NavigationList className="mx-sidebar-side-spacing shrink-0">

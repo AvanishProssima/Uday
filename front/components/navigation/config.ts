@@ -212,6 +212,18 @@ export type TabAppLayoutNavigation = {
   ref?: React.RefObject<HTMLDivElement>;
 };
 
+/**
+ * Returns the id of the first navigation tab that is current for the given
+ * route, or undefined when none matches. Single derivation shared by every
+ * consumer of getTopNavigationTabs (rail highlighting, mobile sections list).
+ */
+export function getCurrentNavigationId(
+  navs: TabAppLayoutNavigation[],
+  currentRoute: string
+): TabAppLayoutNavigation["id"] | undefined {
+  return navs.find((tab) => tab.isCurrent(currentRoute))?.id;
+}
+
 export type SidebarNavigation = {
   id:
     | "assistants"
