@@ -332,8 +332,12 @@ REQUIRED_FRONT = [
     # (workspace metadata webSearchProvider unset -> firecrawl in
     # web_search_browse/tools/index.ts). Referenced by
     # d2_front_common_secrets (REQUIRED; populate before the task-def
-    # apply). Source: .env.aws-prod-d2.local.
-    "DUST_MANAGED_FIRECRAWL_API_KEY",
+    # apply). Source: .env.aws-prod-d2.local. Renamed DUST_->UDAY_ to match
+    # the task-def reference (the rebrand renamed only the TF side, leaving
+    # the contract check red and the key unstaged through this path);
+    # add_legacy_aliases keeps emitting the DUST_-prefixed alias of the same
+    # value for any pre-rebrand artifact.
+    "UDAY_MANAGED_FIRECRAWL_API_KEY",
 ]
 # NOTE: WORKOS_API_HOSTNAME and WORKOS_SESSION_COOKIE_DOMAIN are plain
 # task-def env in ecs_app.tf (public config, not secrets) - do NOT add them
