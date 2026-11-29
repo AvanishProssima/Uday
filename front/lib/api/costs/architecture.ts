@@ -158,8 +158,8 @@ function toNode(
   const service =
     node.ecsService === null
       ? null
-      : (context.services.find((candidate) =>
-          candidate.serviceName.endsWith(`-${node.ecsService ?? ""}`)
+      : (context.services.find(
+          (candidate) => findNodeForEcsService(candidate.serviceName) === node
         ) ?? null);
   const definition =
     service === null
@@ -258,8 +258,8 @@ export function buildArchitecture({
     ? TOPOLOGY_NODES.filter(
         (node) =>
           node.ecsService !== null &&
-          !services.some((service) =>
-            service.serviceName.endsWith(`-${node.ecsService ?? ""}`)
+          !services.some(
+            (service) => findNodeForEcsService(service.serviceName) === node
           )
       ).map((node) => node.ecsService ?? "")
     : [];
