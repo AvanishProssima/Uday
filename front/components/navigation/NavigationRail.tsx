@@ -18,6 +18,11 @@ import {
   SearchMd,
 } from "@uday-tt/sparkle";
 
+interface NavigationRailProps {
+  owner: WorkspaceType;
+  navs: TabAppLayoutNavigation[];
+}
+
 /**
  * Desktop icon rail: brand mark, new conversation, search, the six main
  * sections, and the panel toggle. Always visible; the collapsible panel next
@@ -25,13 +30,7 @@ import {
  * FrameRenderer layout takes the whole viewport there), matching the
  * pre-rail shell where the toggle returned null when fullscreen.
  */
-export function NavigationRail({
-  owner,
-  navs,
-}: {
-  owner: WorkspaceType;
-  navs: TabAppLayoutNavigation[];
-}) {
+export function NavigationRail({ owner, navs }: NavigationRailProps) {
   const router = useAppRouter();
   const { open: openCommandPalette } = useCommandPalette();
   const { isNavigationBarOpen, setIsNavigationBarOpen } =

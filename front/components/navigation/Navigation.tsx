@@ -196,15 +196,17 @@ export function Navigation({
   );
 }
 
+interface MobileSectionsListProps {
+  navs: TabAppLayoutNavigation[];
+  activePath: string;
+  onClose: () => void;
+}
+
 function MobileSectionsList({
   navs,
   activePath,
   onClose,
-}: {
-  navs: TabAppLayoutNavigation[];
-  activePath: string;
-  onClose: () => void;
-}) {
+}: MobileSectionsListProps) {
   const currentId = navs.find((tab) => tab.isCurrent(activePath))?.id;
 
   return (

@@ -23,13 +23,12 @@ import {
 } from "@uday-tt/sparkle";
 import { useMemo, useState } from "react";
 
-function PodCard({
-  owner,
-  pod,
-}: {
+interface PodCardProps {
   owner: WorkspaceType;
   pod: PodListItemType;
-}) {
+}
+
+function PodCard({ owner, pod }: PodCardProps) {
   const PodIcon = getSpaceIcon(pod);
 
   return (
@@ -67,15 +66,13 @@ function PodCard({
   );
 }
 
-function PodsGridSection({
-  owner,
-  label,
-  pods,
-}: {
+interface PodsGridSectionProps {
   owner: WorkspaceType;
   label: string;
   pods: PodListItemType[];
-}) {
+}
+
+function PodsGridSection({ owner, label, pods }: PodsGridSectionProps) {
   if (pods.length === 0) {
     return null;
   }
