@@ -104,6 +104,18 @@ export function isPodsSectionRoute(currentRoute: string): boolean {
 }
 
 /**
+ * Check if a route path is the home screen — the new-conversation page the
+ * workspace index redirects to. The navigation panel opens only where it
+ * helps and stays closed on the home screen, which is deliberately
+ * near-empty (redesign stage 2). Handles concrete paths
+ * ("/w/abc123/conversation/new") and the Next.js pattern form
+ * ("/w/[wId]/conversation/new").
+ */
+export function isHomeConversationRoute(currentRoute: string): boolean {
+  return matchesRoutePattern(currentRoute, ["/w/[wId]/conversation/new"]);
+}
+
+/**
  * NavigationIds are typed ids we use to identify which navigation item is currently active. We need
  * ones for the topNavigation (same across the whole app) and for the subNavigation which appears in
  * some section of the app in the AppLayout navigation panel.

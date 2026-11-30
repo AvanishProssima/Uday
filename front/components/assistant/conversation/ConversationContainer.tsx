@@ -4,12 +4,11 @@ import {
   ReachedLimitPopup,
 } from "@app/components/app/ReachedLimitPopup";
 import { ActivationNextSteps } from "@app/components/assistant/conversation/ActivationNextSteps";
-import { AgentBrowserContainer } from "@app/components/assistant/conversation/AgentBrowserContainer";
 import { ConversationViewer } from "@app/components/assistant/conversation/ConversationViewer";
 import { InputBar } from "@app/components/assistant/conversation/input_bar/InputBar";
-import { InputBarContext } from "@app/components/assistant/conversation/input_bar/InputBarContext";
 import { useWelcomeTourGuide } from "@app/components/assistant/WelcomeTourGuideProvider";
 import { DropzoneContainer } from "@app/components/misc/DropzoneContainer";
+import { UserMenu } from "@app/components/UserMenu";
 import { useConversations } from "@app/hooks/conversations";
 import { useActiveConversationId } from "@app/hooks/useActiveConversationId";
 import { useCreateConversationWithMessage } from "@app/hooks/useCreateConversationWithMessage";
@@ -19,7 +18,7 @@ import { getRandomGreetingForName } from "@app/lib/client/greetings";
 import type { UdayError } from "@app/lib/error";
 import { useAppRouter } from "@app/lib/platform";
 import { useIsMobile } from "@app/lib/swr/useIsMobile";
-import { useWorkspaceUsageStatus } from "@app/lib/swr/user";
+import { useUser, useWorkspaceUsageStatus } from "@app/lib/swr/user";
 import { classNames } from "@app/lib/utils";
 import { getConversationRoute } from "@app/lib/utils/router";
 import type {
@@ -27,10 +26,7 @@ import type {
   SubmitMessageError,
 } from "@app/types/assistant/conversation";
 import type { RichMention } from "@app/types/assistant/mentions";
-import {
-  toMentionType,
-  toRichAgentMentionType,
-} from "@app/types/assistant/mentions";
+import { toMentionType } from "@app/types/assistant/mentions";
 import type { ModelSelectionType } from "@app/types/assistant/models/types";
 import type { ContentFragmentsType } from "@app/types/content_fragment";
 import type { SubscriptionType } from "@app/types/plan";
@@ -47,7 +43,7 @@ import {
   ScrollArea,
   XClose,
 } from "@uday-tt/sparkle";
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface ConversationContainerProps {
   owner: WorkspaceType;
@@ -80,7 +76,6 @@ export function ConversationContainerVirtuoso({
 
   const [limitReachedCode, setLimitReachedCode] =
     useState<WorkspaceLimit | null>(null);
-  const { setSelectedSingleAgent } = useContext(InputBarContext);
 
   const router = useAppRouter();
 
@@ -244,6 +239,9 @@ export function ConversationContainerVirtuoso({
     setGreeting(getRandomGreetingForName(user.firstName));
   }, [user]);
 
+  // Full user shape (with workspaces) for the home account chip.
+  const { user: userWithWorkspaces } = useUser();
+
   const { startConversationRef } = useWelcomeTourGuide();
   const isMobile = useIsMobile();
 
@@ -267,10 +265,32 @@ export function ConversationContainerVirtuoso({
           clientSideMCPServerIds={clientSideMCPServerIds}
         />
       ) : (
-        <>
+        <div className="relative isolate flex min-h-full w-full flex-col items-center justify-center">
+          {/* Soft blue/green wash behind the composer, per the approved home
+             design; token-driven so it follows the theme ramp. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80"
+            style={{
+              backgroundImage:
+                "radial-gradient(62% 64% at 50% 42%, color-mix(in srgb, var(--color-blue-400) 16%, transparent) 0%, color-mix(in srgb, var(--color-blue-400) 8%, transparent) 36%, transparent 74%), radial-gradient(46% 52% at 24% 62%, color-mix(in srgb, var(--color-green-500) 13%, transparent) 0%, color-mix(in srgb, var(--color-green-500) 6%, transparent) 40%, transparent 74%)",
+              filter: "blur(14px)",
+            }}
+          />
+          {/* The navigation panel is closed on the home screen (near-empty by
+             design), so the account menu gets its own anchor here. */}
+          {userWithWorkspaces && (
+            <div className="absolute right-0 top-0 z-30 hidden md:block">
+              <UserMenu
+                user={userWithWorkspaces}
+                owner={owner}
+                subscription={subscription}
+              />
+            </div>
+          )}
           <div
             id="agent-input-header"
-            className="flex h-fit w-full max-w-conversation flex-col items-center justify-end gap-4 py-4 md:min-h-[20vh]"
+            className="flex h-fit w-full max-w-conversation flex-col items-center justify-end gap-4 py-4"
             ref={startConversationRef}
           >
             <div className="flex w-full justify-center">
@@ -294,6 +314,17 @@ export function ConversationContainerVirtuoso({
               defaultAgentId={workspaceDefaultAgentId}
             />
           </div>
+          <p className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pb-4 text-sm text-muted-foreground">
+            <span>
+              <span className="font-medium text-foreground">@</span> mentions an
+              agent or a colleague
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              <span className="font-medium text-foreground">⌘K</span> searches
+              everything
+            </span>
+          </p>
 
           {suggestion && (
             <div className="w-full max-w-conversation mt-1">
@@ -324,14 +355,7 @@ export function ConversationContainerVirtuoso({
               </Card>
             </div>
           )}
-          <AgentBrowserContainer
-            onAgentConfigurationClick={(agent) => {
-              setSelectedSingleAgent(toRichAgentMentionType(agent));
-            }}
-            owner={owner}
-            user={user}
-          />
-        </>
+        </div>
       )}
       <ReachedLimitPopup
         isAdmin={isAdmin(owner)}

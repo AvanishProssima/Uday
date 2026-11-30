@@ -1,3 +1,4 @@
+import { useWelcomeTourGuide } from "@app/components/assistant/WelcomeTourGuideProvider";
 import { useCommandPalette } from "@app/components/command_palette/CommandPaletteContext";
 import {
   getCurrentNavigationId,
@@ -36,8 +37,8 @@ interface NavigationRailProps {
 export function NavigationRail({ owner, navs }: NavigationRailProps) {
   const router = useAppRouter();
   const { open: openCommandPalette } = useCommandPalette();
-  const { isNavigationBarOpen, setIsNavigationBarOpen } =
-    useDesktopNavigation();
+  const { isNavigationBarOpen, toggleNavigationBar } = useDesktopNavigation();
+  const { createAgentButtonRef } = useWelcomeTourGuide();
   const [fullScreenHash] = useHashParam(FULL_SCREEN_HASH_PARAM);
   const isFullScreen = fullScreenHash === "true";
 
@@ -78,7 +79,13 @@ export function NavigationRail({ owner, navs }: NavigationRailProps) {
         {navs.map((tab) => (
           <div
             key={tab.id}
-            ref={tab.ref ?? undefined}
+            ref={
+              tab.id === "agents"
+                ? // Welcome tour's "create agents" step anchors here since the
+                  // home agent grid (its previous host) is gone.
+                  createAgentButtonRef
+                : (tab.ref ?? undefined)
+            }
             className="flex w-full justify-center"
           >
             <LinkWrapper
@@ -103,7 +110,7 @@ export function NavigationRail({ owner, navs }: NavigationRailProps) {
         size="sm"
         className="h-10 w-10 rounded-xl p-0 text-muted-foreground"
         tooltip={isNavigationBarOpen ? "Collapse sidebar" : "Open sidebar"}
-        onClick={() => setIsNavigationBarOpen(!isNavigationBarOpen)}
+        onClick={toggleNavigationBar}
         aria-label={isNavigationBarOpen ? "Collapse sidebar" : "Open sidebar"}
       />
     </aside>
