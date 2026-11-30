@@ -2,6 +2,7 @@ import { FairUseCreditsUsage } from "@app/components/app/FairUseCreditsUsage";
 import { TrialMessageUsage } from "@app/components/app/TrialMessageUsage";
 import { SidebarBanners } from "@app/components/navigation/AppStatusBanner";
 import type { SidebarNavigation } from "@app/components/navigation/config";
+import { PanelSearchRow } from "@app/components/navigation/PanelSearchRow";
 import { UserMenu } from "@app/components/UserMenu";
 import { useFeatureFlags } from "@app/lib/auth/AuthContext";
 import { FREE_TRIAL_PHONE_PLAN_CODE } from "@app/lib/plans/plan_codes";
@@ -47,6 +48,21 @@ export const NavigationSidebar = React.forwardRef<
 
   return (
     <div ref={ref} className="flex min-w-0 grow flex-col">
+      {/* Panel-top chrome (desktop): workspace row + ⌘K search row, per the
+          approved design's panel spec. The user menu keeps its contents and
+          simply anchors here instead of the panel bottom on desktop; mobile
+          keeps the bottom placement below. */}
+      <div className="hidden px-3 pt-4 pb-1 md:flex md:flex-col md:gap-3">
+        {user && owner && subscription && (
+          <UserMenu
+            user={user}
+            owner={owner}
+            subscription={subscription}
+            variant="panel"
+          />
+        )}
+        <PanelSearchRow />
+      </div>
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-2">
           <SidebarBanners />
@@ -88,7 +104,9 @@ export const NavigationSidebar = React.forwardRef<
         )
       )}
       {user && (
-        <UserMenu user={user} owner={owner} subscription={subscription} />
+        <div className="md:hidden">
+          <UserMenu user={user} owner={owner} subscription={subscription} />
+        </div>
       )}
     </div>
   );

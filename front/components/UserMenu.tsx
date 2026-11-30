@@ -68,9 +68,31 @@ interface UserMenuProps {
   user: UserTypeWithWorkspaces;
   owner: WorkspaceType;
   subscription: SubscriptionType | null;
+  /**
+   * "panel" renders the navigation panel's workspace row (workspace badge +
+   * workspace name, per the approved design) instead of the avatar trigger.
+   * Only the trigger changes; the menu contents are identical.
+   */
+  variant?: "default" | "panel";
 }
 
-export function UserMenu({ user, owner, subscription }: UserMenuProps) {
+// First letters of the first two words, matching the approved design's
+// workspace badge.
+function workspaceInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+export function UserMenu({
+  user,
+  owner,
+  subscription,
+  variant = "default",
+}: UserMenuProps) {
   const router = useAppRouter();
   const { featureFlags } = useFeatureFlags();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -260,47 +282,68 @@ export function UserMenu({ user, owner, subscription }: UserMenuProps) {
         owner={owner}
       />
       <DropdownMenu>
-        <DropdownMenuTrigger className="hover:bg-hover data-[state=open]:bg-selected rounded-xl p-2 m-2">
-          <div className="group flex cursor-pointer items-center justify-between gap-2">
+        {variant === "panel" ? (
+          <DropdownMenuTrigger className="group flex h-10 w-full items-center gap-2 rounded-[10px] px-2 hover:bg-hover data-[state=open]:bg-selected">
             <span className="sr-only">Open user menu</span>
-            <div className="flex gap-2 items-center">
-              <Avatar
-                size="sm"
-                visual={
-                  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-                  user.image
-                    ? user.image
-                    : "https://gravatar.com/avatar/anonymous?d=mp"
-                }
-                clickable
-                isRounded
-              />
-              <div className="flex min-w-0 flex-1 flex-col items-start text-left">
-                <span
-                  className={cn(
-                    "heading-sm w-full truncate transition-colors",
-                    "text-foreground"
-                  )}
-                >
-                  {user.firstName}
-                </span>
-                <span className="-mt-0.5 w-full truncate text-sm text-muted-foreground">
-                  {owner.name}
-                </span>
+            <span
+              aria-hidden="true"
+              className="flex h-5 w-5 flex-none items-center justify-center rounded-md bg-gradient-to-br from-blue-50 via-blue-100 to-emerald-50 text-[10.5px] font-bold text-blue-700 dark:from-blue-950 dark:via-blue-950 dark:to-blue-900 dark:text-blue-300"
+            >
+              {workspaceInitials(owner.name)}
+            </span>
+            <span className="min-w-0 grow truncate text-left text-sm font-medium text-foreground">
+              {owner.name}
+            </span>
+            <Icon
+              visual={ChevronDown}
+              size="xs"
+              className="flex-none text-muted-foreground group-hover:text-primary-400 group-active:text-primary-950"
+            />
+          </DropdownMenuTrigger>
+        ) : (
+          <DropdownMenuTrigger className="hover:bg-hover data-[state=open]:bg-selected rounded-xl p-2 m-2">
+            <div className="group flex cursor-pointer items-center justify-between gap-2">
+              <span className="sr-only">Open user menu</span>
+              <div className="flex gap-2 items-center">
+                <Avatar
+                  size="sm"
+                  visual={
+                    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+                    user.image
+                      ? user.image
+                      : "https://gravatar.com/avatar/anonymous?d=mp"
+                  }
+                  clickable
+                  isRounded
+                />
+                <div className="flex min-w-0 flex-1 flex-col items-start text-left">
+                  <span
+                    className={cn(
+                      "heading-sm w-full truncate transition-colors",
+                      "text-foreground"
+                    )}
+                  >
+                    {user.firstName}
+                  </span>
+                  <span className="-mt-0.5 w-full truncate text-sm text-muted-foreground">
+                    {owner.name}
+                  </span>
+                </div>
+              </div>
+              <div className="flex-shrink-0">
+                <Icon
+                  visual={ChevronDown}
+                  className="text-muted-foreground group-hover:text-primary-400 group-active:text-primary-950"
+                />
               </div>
             </div>
-            <div className="flex-shrink-0">
-              <Icon
-                visual={ChevronDown}
-                className="text-muted-foreground group-hover:text-primary-400 group-active:text-primary-950"
-              />
-            </div>
-          </div>
-        </DropdownMenuTrigger>
+          </DropdownMenuTrigger>
+        )}
 
         <DropdownMenuContent
-          side="top"
-          align="end"
+          {...(variant === "panel"
+            ? { side: "bottom" as const, align: "start" as const }
+            : { side: "top" as const, align: "end" as const })}
           sideOffset={8}
           className="w-64"
         >

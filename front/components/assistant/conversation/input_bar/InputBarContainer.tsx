@@ -1528,7 +1528,8 @@ const InputBarContainer = ({
   const isVoiceActive = activeVoiceService.status !== "idle";
   const compactPreviewText = editorService.getTrimmedText();
   const compactDisplayPlaceholder =
-    (disableInput ? submitBlockMessage : placeholder) ?? "Get work done";
+    (disableInput ? submitBlockMessage : placeholder) ??
+    "Ask anything, or @ an agent";
 
   useEffect(() => {
     onVoiceActiveChange?.(isVoiceActive);

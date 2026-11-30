@@ -260,8 +260,10 @@ const NavigationListLabel = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "flex items-center justify-between gap-2 pt-4 pb-2 px-2 whitespace-nowrap overflow-hidden text-ellipsis",
-      "text-sm",
+      // Small-caps section label per the approved design (v2 panel spec):
+      // 11.5px semibold caps in a 28px box; mt-4 keeps the section rhythm.
+      "mt-4 flex h-7 items-center justify-between gap-2 px-2.5 whitespace-nowrap overflow-hidden text-ellipsis",
+      "text-[11.5px] font-semibold uppercase tracking-[0.055em]",
       "bg-app-background",
       "text-muted-foreground",
       isSticky && "sticky top-0 z-10 border-border",
@@ -330,7 +332,7 @@ const collapseableStyles = cva(
   cn(
     "w-full flex-1 text-left w-full",
     "text-muted-foreground",
-    "text-sm whitespace-nowrap overflow-hidden text-ellipsis",
+    "whitespace-nowrap overflow-hidden text-ellipsis",
     "select-none",
     "outline-hidden rounded-xl",
     "data-[disabled]:pointer-events-none"
@@ -466,7 +468,7 @@ const NavigationListCollapsibleSection = React.forwardRef<
     if (type === "static") {
       return (
         <div ref={ref} className={className} {...props}>
-          <div className="group/menu-item relative flex flex-1 items-center justify-start gap-2 pl-2 py-1.5 font-medium">
+          <div className="group/menu-item relative mt-4 flex h-7 flex-1 items-center justify-start gap-2 pl-2.5 text-[11.5px] font-semibold uppercase tracking-[0.055em] text-muted-foreground">
             {labelElement}
             {actionElement}
           </div>
@@ -484,7 +486,7 @@ const NavigationListCollapsibleSection = React.forwardRef<
 
     return (
       <Collapsible ref={ref} className={className} {...collapsibleProps}>
-        <div className="group/menu-item relative flex flex-1 items-center text-sm font-medium justify-start gap-2 pl-2 py-1.5 text-muted-foreground">
+        <div className="group/menu-item relative mt-4 flex h-7 flex-1 items-center justify-start gap-2 pl-2.5 text-[11.5px] font-semibold uppercase tracking-[0.055em] text-muted-foreground">
           <CollapsibleTrigger hideChevron>{label}</CollapsibleTrigger>
           {actionElement}
         </div>
