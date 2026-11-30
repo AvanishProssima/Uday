@@ -283,7 +283,7 @@ export function UserMenu({
       />
       <DropdownMenu>
         {variant === "panel" ? (
-          <DropdownMenuTrigger className="flex h-10 w-full items-center gap-2 rounded-[10px] px-2 hover:bg-hover data-[state=open]:bg-selected">
+          <DropdownMenuTrigger className="group flex h-10 w-full items-center gap-2 rounded-[10px] px-2 hover:bg-hover data-[state=open]:bg-selected">
             <span className="sr-only">Open user menu</span>
             <span
               aria-hidden="true"
