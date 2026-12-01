@@ -116,6 +116,23 @@ export function isHomeConversationRoute(currentRoute: string): boolean {
 }
 
 /**
+ * Check if a route should start with the desktop navigation panel collapsed:
+ * - the home screen (`/w/[wId]/conversation/new`, stage 2)
+ * - builder list pages (`/w/[wId]/builder/agents`, `/w/[wId]/builder/skills`, stage 4a),
+ *   matching the approved deck's `{ panel: false }` layout so wide tables have full width.
+ * Spaces, Pods, active conversations, and admin routes keep the panel open by default.
+ */
+export function isPanelCollapsedByDefaultRoute(currentRoute: string): boolean {
+  return (
+    isHomeConversationRoute(currentRoute) ||
+    matchesRoutePattern(currentRoute, [
+      "/w/[wId]/builder/agents",
+      "/w/[wId]/builder/skills",
+    ])
+  );
+}
+
+/**
  * NavigationIds are typed ids we use to identify which navigation item is currently active. We need
  * ones for the topNavigation (same across the whole app) and for the subNavigation which appears in
  * some section of the app in the AppLayout navigation panel.

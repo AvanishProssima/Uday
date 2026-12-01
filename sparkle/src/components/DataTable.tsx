@@ -53,7 +53,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import React, { type ReactNode, useEffect, useRef, useState } from "react";
 import { breakpoints, useWindowSize } from "./WindowUtility";
 
-const cellHeight = "h-12";
+const cellHeight = "h-[68px]";
 
 declare module "@tanstack/react-table" {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -226,7 +226,11 @@ export function DataTable<TData extends TBaseData>({
       <DataTable.Root>
         <DataTable.Header>
           {table.getHeaderGroups().map((headerGroup) => (
-            <DataTable.Row key={headerGroup.id} widthClassName={widthClassName}>
+            <DataTable.Row
+              key={headerGroup.id}
+              widthClassName={widthClassName}
+              hideBottomBorder
+            >
               {headerGroup.headers.map((header) => {
                 const breakpoint = columnsBreakpoints[header.id];
                 if (
@@ -356,7 +360,7 @@ export interface ScrollableDataTableProps<TData extends TBaseData>
 }
 
 // cellHeight in pixels
-const COLUMN_HEIGHT = 48;
+const COLUMN_HEIGHT = 68;
 const MIN_COLUMN_WIDTH = 40;
 
 export function ScrollableDataTable<TData extends TBaseData>({
@@ -573,11 +577,12 @@ export function ScrollableDataTable<TData extends TBaseData>({
     >
       <div className="relative">
         <DataTable.Root className="w-full table-fixed">
-          <DataTable.Header className="sticky top-0 z-20 bg-background shadow-sm">
+          <DataTable.Header className="sticky top-0 z-20 bg-panel-background">
             {table.getHeaderGroups().map((headerGroup) => (
               <DataTable.Row
                 key={headerGroup.id}
                 widthClassName={widthClassName}
+                hideBottomBorder
               >
                 {headerGroup.headers.map((header) => {
                   const breakpoint = columnsBreakpoints[header.id];
@@ -750,11 +755,17 @@ DataTable.Root = function DataTableRoot({
 }: DataTableRootProps) {
   return (
     <div
-      className={cn("@container/table", containerClassName)}
+      className={cn(
+        "@container/table overflow-clip rounded-2xl border border-border-dark bg-panel-background",
+        containerClassName
+      )}
       {...containerProps}
     >
       <table
-        className={cn("w-full table-fixed border-collapse", className)}
+        className={cn(
+          "w-full table-fixed border-separate border-spacing-0",
+          className
+        )}
         {...props}
       >
         {children}
@@ -793,20 +804,30 @@ DataTable.Head = function Head({
   return (
     <th
       className={cn(
-        "heading-xs py-2 px-2 capitalize",
+        "h-[42px] border-b border-separator px-4 first:pl-5 last:pr-3",
+        "text-[11.5px] font-semibold uppercase tracking-[0.05em] text-muted-foreground",
         column.columnDef.meta?.headerAlign === "right"
           ? "text-right"
           : column.columnDef.meta?.headerAlign === "center"
             ? "text-center"
             : "text-left",
-        "text-foreground",
         column.columnDef.meta?.className,
         className
       )}
       {...props}
     >
       {column.columnDef.meta?.tooltip ? (
-        <Tooltip label={column.columnDef.meta.tooltip} trigger={children} />
+        <Tooltip
+          tooltipTriggerAsChild
+          label={column.columnDef.meta.tooltip}
+          trigger={
+            React.isValidElement(children) ? (
+              children
+            ) : (
+              <span className="inline-flex items-center">{children}</span>
+            )
+          }
+        />
       ) : (
         children
       )}
@@ -863,11 +884,11 @@ DataTable.Row = function Row({
   return (
     <>
       <tr
+        data-no-divider={hideBottomBorder || undefined}
         className={cn(
-          "group/dt-row justify-center transition-colors duration-300 ease-out",
-          !hideBottomBorder && ["border-b", "border-separator"],
+          "group/dt-row justify-center transition-colors duration-150 ease-out",
           (onClick || onDoubleClick) &&
-            "cursor-pointer [&:hover:not(:has(input:hover)):not(:has(button:hover))]:bg-muted-background",
+            "cursor-pointer [&:hover:not(:has(input:hover)):not(:has(button:hover))]:bg-hover",
           props["data-selected"] && "bg-muted-background/50",
           widthClassName,
           className
@@ -1120,7 +1141,8 @@ DataTable.Cell = function Cell({
     <td
       className={cn(
         cellHeight,
-        "truncate px-2",
+        "truncate border-b border-border px-4 text-sm first:pl-5 last:pr-3",
+        "group-last/dt-row:border-b-0 group-data-[no-divider=true]/dt-row:border-b-0",
         column.columnDef.meta?.className,
         className
       )}

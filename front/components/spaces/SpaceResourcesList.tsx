@@ -7,6 +7,7 @@ import { AddConnectionMenu } from "@app/components/spaces/AddConnectionMenu";
 import { EditSpaceManagedDataSourcesViews } from "@app/components/spaces/EditSpaceManagedDatasourcesViews";
 import { EditSpaceStaticDatasourcesViews } from "@app/components/spaces/EditSpaceStaticDatasourcesViews";
 import { ACTION_BUTTONS_CONTAINER_ID } from "@app/components/spaces/SpacePageHeaders";
+import { SpaceSourceCard } from "@app/components/spaces/SpaceSourceCard";
 import { SpaceSearchContext } from "@app/components/spaces/search/SpaceSearchContext";
 import { UsedByButton } from "@app/components/spaces/UsedByButton";
 import { useTheme } from "@app/components/sparkle/ThemeContext";
@@ -105,7 +106,9 @@ function getTableColumns(
     sortingFn: "text",
     cell: (info) => (
       <DataTable.CellContent icon={info.row.original.icon}>
-        <span>{info.getValue()}</span>
+        <span className="text-[15px] font-semibold text-foreground">
+          {info.getValue()}
+        </span>
       </DataTable.CellContent>
     ),
   };
@@ -504,6 +507,11 @@ export const SpaceResourcesList = ({
     containerId: ACTION_BUTTONS_CONTAINER_ID,
   });
 
+  const sortedCardRows = useMemo(
+    () => [...rows].sort((a, b) => a.label.localeCompare(b.label)),
+    [rows]
+  );
+
   if (isSpaceDataSourceViewsLoading || isNewConnectorLoading) {
     return (
       <div className="mt-8 flex justify-center">
@@ -598,6 +606,7 @@ export const SpaceResourcesList = ({
   );
 
   const isEmpty = rows.length === 0;
+  const showSourceCards = isManagedCategory && !isSystemSpace;
 
   return (
     <>
@@ -611,7 +620,7 @@ export const SpaceResourcesList = ({
       {isEmpty && (
         <div
           className={cn(
-            "flex h-36 w-full items-center justify-center rounded-xl",
+            "flex h-36 w-full items-center justify-center rounded-2xl",
             "bg-muted-background"
           )}
         >
@@ -622,7 +631,55 @@ export const SpaceResourcesList = ({
       {/* Portal buttons next to the search bar if not empty. */}
       {!isEmpty && portalToHeader(actionButtons)}
 
-      {rows.length > 0 && (
+      {rows.length > 0 && showSourceCards && (
+        <div className="dd-privacy-mask grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {sortedCardRows.map((row) => {
+            const ds = row.dataSourceView.dataSource;
+            const editedByUser =
+              space.kind === "global"
+                ? ds.editedByUser
+                : row.dataSourceView.editedByUser;
+
+            const syncStatus = (
+              <>
+                {!ds.connector && !ds.fetchConnectorError && (
+                  <Chip color="info">Never</Chip>
+                )}
+                {ds.fetchConnectorError && (
+                  <Chip color="warning">Retry in a few minutes</Chip>
+                )}
+                {ds.connector && row.workspaceId && ds.name && (
+                  <ConnectorSyncingChip
+                    activeSeats={activeSeats}
+                    connector={ds.connector}
+                    connectorError={ds.fetchConnectorErrorMessage}
+                  />
+                )}
+              </>
+            );
+
+            return (
+              <SpaceSourceCard
+                key={row.dataSourceView.sId}
+                label={row.label}
+                icon={row.icon}
+                description={ds.description}
+                editedByUser={editedByUser}
+                syncStatus={syncStatus}
+                usedBy={
+                  <UsedByButton
+                    usage={row.dataSourceView.usage}
+                    onItemClick={setAssistantSId}
+                  />
+                }
+                onClick={row.onClick}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {rows.length > 0 && !showSourceCards && (
         <DataTable<RowData>
           className="dd-privacy-mask"
           data={rows}

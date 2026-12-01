@@ -163,15 +163,15 @@ const getTableColumns = ({
         <DataTable.CellContent
           disabled={isDisabled(info.row.original.canArchive, isBatchEdit)}
         >
-          <div className={classNames("flex flex-row items-center gap-2 py-3")}>
-            <div>
+          <div className={classNames("flex flex-row items-center gap-4 py-2")}>
+            <div className="shrink-0">
               <Avatar visual={info.row.original.pictureUrl} size="sm" />
             </div>
             <div className="flex min-w-0 grow flex-col">
-              <div className="heading-sm overflow-hidden truncate text-foreground">
+              <div className="truncate text-[15px] font-semibold leading-[1.3] text-foreground">
                 {`@${info.getValue()}`}
               </div>
-              <div className="overflow-hidden truncate text-sm text-muted-foreground">
+              <div className="mt-0.5 truncate text-[13.5px] leading-[1.35] text-muted-foreground">
                 {info.row.original.description}
               </div>
             </div>
@@ -179,7 +179,7 @@ const getTableColumns = ({
         </DataTable.CellContent>
       ),
       meta: {
-        className: "w-32 @lg:w-full",
+        className: "w-44 @lg:w-full",
       },
     },
     {
@@ -194,7 +194,7 @@ const getTableColumns = ({
         </DataTable.CellContent>
       ),
       meta: {
-        className: "hidden @sm:w-48 @sm:table-cell",
+        className: "hidden @sm:w-28 @sm:table-cell px-3",
       },
     },
     {
@@ -215,7 +215,7 @@ const getTableColumns = ({
         </DataTable.CellContent>
       ),
       meta: {
-        className: "hidden @sm:w-32 @sm:table-cell",
+        className: "hidden @sm:w-24 @sm:table-cell px-3",
       },
     },
     {
@@ -247,7 +247,7 @@ const getTableColumns = ({
         );
       },
       meta: {
-        className: "hidden @sm:w-24 @sm:table-cell",
+        className: "hidden @sm:w-20 @sm:table-cell px-3",
       },
     },
     {
@@ -279,7 +279,7 @@ const getTableColumns = ({
       ),
       isFilterable: true,
       meta: {
-        className: "w-24 xl:w-40",
+        className: "w-28 xl:w-32 px-3",
         tooltip: "Tags",
       },
     },
@@ -303,7 +303,7 @@ const getTableColumns = ({
         />
       ),
       meta: {
-        className: "hidden @sm:w-16 @sm:table-cell",
+        className: "hidden @sm:w-16 @sm:table-cell px-3",
         tooltip: "Messages in the last 30 days",
       },
     },
@@ -329,7 +329,7 @@ const getTableColumns = ({
         }
       },
       meta: {
-        className: "hidden @sm:w-20 @sm:table-cell",
+        className: "hidden @sm:w-20 @sm:table-cell px-3",
         tooltip: "Active users in the last 30 days",
       },
     },
@@ -347,7 +347,7 @@ const getTableColumns = ({
           }
         />
       ),
-      meta: { className: "hidden @sm:w-32 @sm:table-cell" },
+      meta: { className: "hidden @sm:w-24 @sm:table-cell px-3" },
     },
     {
       header: "",
@@ -370,7 +370,7 @@ const getTableColumns = ({
         );
       },
       meta: {
-        className: "w-14",
+        className: "w-14 px-2",
       },
     },
   ];

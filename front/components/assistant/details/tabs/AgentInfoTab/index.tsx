@@ -9,7 +9,7 @@ import { GLOBAL_AGENTS_SID } from "@app/types/assistant/assistant";
 import { SUPPORTED_MODEL_CONFIGS } from "@app/types/assistant/models/models";
 import type { WorkspaceType } from "@app/types/user";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { Avatar, Chip, cn, Markdown, Page } from "@uday-tt/sparkle";
+import { Avatar, Chip, cn, Markdown } from "@uday-tt/sparkle";
 import { useEffect, useMemo, useRef } from "react";
 
 export function AgentInfoTab({
@@ -50,7 +50,7 @@ export function AgentInfoTab({
       )}
 
       {agentConfiguration.description && (
-        <div className="text-sm text-foreground">
+        <div className="text-[13.5px] leading-[1.55] text-foreground">
           <Markdown
             content={agentConfiguration.description}
             forcedTextSize="text-sm"
@@ -59,11 +59,13 @@ export function AgentInfoTab({
       )}
 
       {displayInstructions && (
-        <div className="dd-privacy-mask flex flex-col gap-4">
-          <div className="heading-lg text-foreground">Instructions</div>
+        <div className="dd-privacy-mask flex flex-col gap-2">
+          <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
+            Instructions
+          </h3>
           <div
             className={cn(
-              "max-h-[400px] overflow-y-auto rounded-lg border border-border bg-muted-background px-3 py-2"
+              "max-h-[400px] overflow-y-auto rounded-xl border border-border bg-muted-background p-4 text-sm leading-[1.6] dark:bg-background"
             )}
           >
             <ReadOnlyInstructionsEditor
@@ -81,27 +83,30 @@ export function AgentInfoTab({
       />
 
       {displayKnowledge && (
-        <>
-          <Page.Separator />
-          <AssistantKnowledgeSection
-            agentConfiguration={agentConfiguration}
-            owner={owner}
-          />
-        </>
+        <AssistantKnowledgeSection
+          agentConfiguration={agentConfiguration}
+          owner={owner}
+        />
       )}
 
-      {model && (
-        <div className="flex flex-col gap-5">
-          <div className="heading-lg text-foreground">Model</div>
-          <div className="flex flex-row items-center gap-2">
-            <Avatar
-              icon={getModelProviderLogo(model.providerId, isDark)}
-              size="xs"
-            />
-            <div>{model.displayName}</div>
-          </div>
-        </div>
-      )}
+      <dl className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-t border-border pt-4 text-sm">
+        {model && (
+          <>
+            <dt className="text-muted-foreground">Model</dt>
+            <dd className="flex min-w-0 items-center gap-2 text-foreground">
+              <Avatar
+                icon={getModelProviderLogo(model.providerId, isDark)}
+                size="xs"
+              />
+              <span className="truncate">{model.displayName}</span>
+            </dd>
+          </>
+        )}
+        <dt className="text-muted-foreground">Agent ID</dt>
+        <dd className="truncate font-mono text-xs text-muted-foreground">
+          {agentConfiguration.sId}
+        </dd>
+      </dl>
     </div>
   );
 }

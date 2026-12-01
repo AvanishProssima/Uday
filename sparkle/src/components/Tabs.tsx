@@ -11,15 +11,14 @@ const Tabs = TabsPrimitive.Root;
 const tabsTriggerVariants = cva(
   [
     "relative",
-    "after:absolute after:bottom-[-10px] after:left-1/2 after:h-[2px]",
-    "after:w-full after:-translate-x-1/2",
-    "after:bg-foreground after:opacity-0 data-[state=active]:after:opacity-100",
+    "after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px]",
+    "after:bg-highlight after:opacity-0 data-[state=active]:after:opacity-100",
   ],
   {
     variants: {
       variant: {
         ghost:
-          "data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:text-primary-900",
+          "h-[42px] rounded-none px-3 text-sm font-medium hover:bg-transparent active:bg-transparent dark:hover:bg-transparent dark:active:bg-transparent data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:text-foreground data-[state=active]:text-foreground",
         primary: "",
         highlight: "",
         "highlight-secondary": "",
@@ -34,10 +33,10 @@ const tabsTriggerVariants = cva(
   }
 );
 
-const tabsListVariants = cva("flex h-11 gap-2 w-full", {
+const tabsListVariants = cva("flex h-[42px] items-stretch gap-1 w-full", {
   variants: {
     border: {
-      true: "border-b border-border",
+      true: "border-b border-separator",
     },
   },
   defaultVariants: {

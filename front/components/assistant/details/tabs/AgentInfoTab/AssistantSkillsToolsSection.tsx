@@ -122,9 +122,11 @@ export function AssistantSkillsToolsSection({
   return (
     <div className="flex flex-col gap-5">
       {hasSkills && (
-        <div className="flex flex-col gap-5">
-          <div className="heading-lg text-foreground">Skills</div>
-          <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-col gap-2">
+          <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
+            Skills
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
             {isSkillsLoading ? (
               <div className="flex flex-row items-center gap-2">
                 <Spinner size="xs" />
@@ -134,11 +136,11 @@ export function AssistantSkillsToolsSection({
                 const SkillAvatar = getSkillAvatarIcon(skill);
                 return (
                   <div
-                    className="flex flex-row items-center gap-2"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted-background px-2.5 py-1 text-[13px] font-medium text-foreground"
                     key={skill.sId}
                   >
                     <SkillAvatar size="xs" />
-                    <div>{skill.name}</div>
+                    <span>{skill.name}</span>
                   </div>
                 );
               })
@@ -148,9 +150,11 @@ export function AssistantSkillsToolsSection({
       )}
 
       {hasTools && (
-        <div className="flex flex-col gap-5">
-          <div className="heading-lg text-foreground">Tools</div>
-          <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-col gap-2">
+          <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
+            Tools
+          </h3>
+          <div className="flex flex-col gap-2 text-[13.5px]">
             {isToolsLoading || isToolsetsLoading ? (
               <div className="flex flex-row items-center gap-2">
                 <Spinner size="xs" />
@@ -163,7 +167,7 @@ export function AssistantSkillsToolsSection({
                       key={tool.title}
                       label={tool.description ?? tool.title}
                       trigger={
-                        <div className="flex flex-row items-center gap-2">
+                        <div className="flex min-w-0 flex-row items-center gap-2">
                           {tool.avatar}
                           <div className="truncate">{tool.title}</div>
                         </div>
@@ -180,7 +184,7 @@ export function AssistantSkillsToolsSection({
                     key={tool.sId}
                     label={description ?? displayName}
                     trigger={
-                      <div className="flex flex-row items-center gap-2">
+                      <div className="flex min-w-0 flex-row items-center gap-2">
                         {avatar}
                         <div className="truncate">{displayName}</div>
                       </div>

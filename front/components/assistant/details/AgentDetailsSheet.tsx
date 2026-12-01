@@ -28,9 +28,6 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import {
   ArrowLeft,
   Avatar,
-  BarChart01,
-  Bell01,
-  Brain,
   Button,
   Chip,
   ContentMessage,
@@ -47,7 +44,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-  Users01,
+  type Users01,
 } from "@uday-tt/sparkle";
 import { useCallback, useEffect, useState } from "react";
 
@@ -227,37 +224,35 @@ export function AgentDetailsSheet({
       );
 
     return (
-      <div className="flex flex-col items-center gap-4 pt-4">
-        <div className="relative flex items-center justify-center">
-          <div className="relative flex flex-col items-center gap-2">
-            <Avatar
-              name="Agent avatar"
-              visual={agentConfiguration?.pictureUrl}
-              size="xl"
-            />
-            {agentConfiguration?.status === "active" && (
-              <Chip
-                size="mini"
-                color={SCOPE_INFO[agentConfiguration.scope].color}
-                icon={SCOPE_INFO[agentConfiguration.scope].icon ?? undefined}
-                label={SCOPE_INFO[agentConfiguration.scope].label}
-                className="absolute -bottom-3 shadow-sm"
-              />
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center gap-3 pr-8">
+          <Avatar
+            name="Agent avatar"
+            visual={agentConfiguration?.pictureUrl}
+            size="lg"
+            className="shrink-0"
+          />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="truncate text-[19px] font-semibold leading-tight tracking-[-0.01em] text-foreground notranslate">
+                {agentConfiguration?.name ?? ""}
+              </h2>
+              {agentConfiguration?.status === "active" && (
+                <Chip
+                  size="xs"
+                  color={SCOPE_INFO[agentConfiguration.scope].color}
+                  icon={SCOPE_INFO[agentConfiguration.scope].icon ?? undefined}
+                  label={SCOPE_INFO[agentConfiguration.scope].label}
+                />
+              )}
+            </div>
+            {editedDate && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Last edited: {editedDate}
+                {lastAuthor && ` by ${lastAuthor}`}
+              </p>
             )}
           </div>
-        </div>
-
-        {/* Title and edit info */}
-        <div className="flex flex-col items-center gap-1">
-          <h2 className="text-xl font-semibold text-foreground notranslate">
-            {agentConfiguration?.name ?? ""}
-          </h2>
-          {editedDate && (
-            <p className="text-sm text-muted-foreground">
-              Last edited: {editedDate}
-              {lastAuthor && ` by ${lastAuthor}`}
-            </p>
-          )}
         </div>
 
         {agentConfiguration?.status === "active" && (
@@ -306,9 +301,12 @@ export function AgentDetailsSheet({
     );
   };
 
+  const hasTabs =
+    showEditorsTabs || showAgentMemory || showInsightsTabs || showTriggersTabs;
+
   return (
     <Sheet open={!!agentId} onOpenChange={onClose}>
-      <SheetContent size="xl" className="outline-hidden">
+      <SheetContent size="detail" className="outline-hidden">
         <VisuallyHidden>
           <SheetTitle />
         </VisuallyHidden>
@@ -324,97 +322,106 @@ export function AgentDetailsSheet({
             webhookSourceViews={webhookSourceViews}
             onClose={() => setTriggerEditMode(null)}
           />
-        ) : (
-          <>
-            <SheetHeader className="flex flex-col gap-5 text-sm text-foreground">
+        ) : hasTabs ? (
+          <Tabs
+            value={selectedTab}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
+            <SheetHeader className="flex flex-col gap-0 pb-0 text-sm text-foreground">
               {/* eslint-disable-next-line react-hooks/static-components */}
               <DescriptionSection />
             </SheetHeader>
-            <SheetContainer className="pb-4">
-              {showEditorsTabs ||
-              showAgentMemory ||
-              showInsightsTabs ||
-              showTriggersTabs ? (
-                <Tabs value={selectedTab}>
-                  <TabsList border={false}>
-                    <TabsTrigger
-                      value="info"
-                      label="Info"
-                      icon={InfoCircle}
-                      onClick={() => setSelectedTab("info")}
+            <div className="mt-4 flex-none px-6">
+              <TabsList border>
+                <TabsTrigger
+                  value="info"
+                  label="Info"
+                  onClick={() => setSelectedTab("info")}
+                />
+                {showInsightsTabs && (
+                  <TabsTrigger
+                    value="insights"
+                    label="Insights"
+                    onClick={() => setSelectedTab("insights")}
+                  />
+                )}
+                {showTriggersTabs && (
+                  <TabsTrigger
+                    value="triggers"
+                    label="Triggers"
+                    onClick={() => setSelectedTab("triggers")}
+                  />
+                )}
+                {showEditorsTabs && (
+                  <TabsTrigger
+                    value="editors"
+                    label="Editors"
+                    onClick={() => setSelectedTab("editors")}
+                  />
+                )}
+                {showAgentMemory && (
+                  <TabsTrigger
+                    value="agent_memory"
+                    label="Memory"
+                    onClick={() => setSelectedTab("agent_memory")}
+                  />
+                )}
+              </TabsList>
+            </div>
+            <SheetContainer className="border-t-0">
+              {agentConfiguration && (
+                <>
+                  <TabsContent value="info">
+                    <AgentInfoTab
+                      agentConfiguration={agentConfiguration}
+                      owner={owner}
                     />
-                    {showInsightsTabs && (
-                      <TabsTrigger
-                        value="insights"
-                        label="Insights"
-                        icon={BarChart01}
-                        onClick={() => setSelectedTab("insights")}
-                      />
-                    )}
-                    {showTriggersTabs && (
-                      <TabsTrigger
-                        value="triggers"
-                        label="Triggers"
-                        icon={Bell01}
-                        onClick={() => setSelectedTab("triggers")}
-                      />
-                    )}
-                    {showEditorsTabs && (
-                      <TabsTrigger
-                        value="editors"
-                        label="Editors"
-                        icon={Users01}
-                        onClick={() => setSelectedTab("editors")}
-                      />
-                    )}
-                    {showAgentMemory && (
-                      <TabsTrigger
-                        value="agent_memory"
-                        label="Memory"
-                        icon={Brain}
-                        onClick={() => setSelectedTab("agent_memory")}
-                      />
-                    )}
-                  </TabsList>
-                  {agentConfiguration && (
-                    <div className="mt-4">
-                      <TabsContent value="info">
-                        <AgentInfoTab
-                          agentConfiguration={agentConfiguration}
-                          owner={owner}
-                        />
-                      </TabsContent>
-                      <TabsContent value="insights">
-                        <AgentInsightsTab
-                          owner={owner}
-                          agentConfiguration={agentConfiguration}
-                        />
-                      </TabsContent>
-                      <TabsContent value="triggers">
-                        <AgentTriggersTab
-                          agentConfiguration={agentConfiguration}
-                          owner={owner}
-                          onEditTrigger={handleEditTrigger}
-                          onAddTrigger={handleAddTrigger}
-                        />
-                      </TabsContent>
-                      <TabsContent value="editors">
-                        <AgentEditorsTab
-                          owner={owner}
-                          user={user}
-                          agentConfiguration={agentConfiguration}
-                        />
-                      </TabsContent>
-                      <TabsContent value="agent_memory">
-                        <AgentMemoryTab
-                          owner={owner}
-                          agentConfiguration={agentConfiguration}
-                        />
-                      </TabsContent>
-                    </div>
-                  )}
-                </Tabs>
-              ) : agentConfiguration ? (
+                  </TabsContent>
+                  <TabsContent value="insights">
+                    <AgentInsightsTab
+                      owner={owner}
+                      agentConfiguration={agentConfiguration}
+                    />
+                  </TabsContent>
+                  <TabsContent value="triggers">
+                    <AgentTriggersTab
+                      agentConfiguration={agentConfiguration}
+                      owner={owner}
+                      onEditTrigger={handleEditTrigger}
+                      onAddTrigger={handleAddTrigger}
+                    />
+                  </TabsContent>
+                  <TabsContent value="editors">
+                    <AgentEditorsTab
+                      owner={owner}
+                      user={user}
+                      agentConfiguration={agentConfiguration}
+                    />
+                  </TabsContent>
+                  <TabsContent value="agent_memory">
+                    <AgentMemoryTab
+                      owner={owner}
+                      agentConfiguration={agentConfiguration}
+                    />
+                  </TabsContent>
+                </>
+              )}
+              {isAgentConfigurationError?.error.type ===
+                "agent_configuration_not_found" && (
+                <ContentMessage title="Not Available" icon={Lock01} size="md">
+                  This agent is not available.
+                </ContentMessage>
+              )}
+            </SheetContainer>
+          </Tabs>
+        ) : (
+          <>
+            <SheetHeader className="flex flex-col gap-0 text-sm text-foreground">
+              {/* eslint-disable-next-line react-hooks/static-components */}
+              <DescriptionSection />
+            </SheetHeader>
+            <SheetContainer>
+              {agentConfiguration ? (
                 <AgentInfoTab
                   agentConfiguration={agentConfiguration}
                   owner={owner}

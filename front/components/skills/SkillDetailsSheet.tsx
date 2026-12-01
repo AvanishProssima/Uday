@@ -59,7 +59,7 @@ export function SkillDetailsSheet({
 
   return (
     <Sheet open={skill !== null} onOpenChange={onClose}>
-      <SheetContent size="lg" className="pb-4">
+      <SheetContent size="detail" className="pb-4">
         <VisuallyHidden>
           <SheetTitle />
         </VisuallyHidden>

@@ -31,7 +31,6 @@ import { isAdmin } from "@app/types/user";
 import {
   Button,
   Chip,
-  ContactsRobot,
   ListSelect,
   Page,
   Plus,
@@ -292,22 +291,34 @@ export function ManageAgentsPage() {
             agentId={detailedAgentId}
             onClose={() => setDetailedAgentId(null)}
           />
-          <div className="flex w-full flex-col gap-8 pb-4">
-            <Page.Header title="Manage Agents" icon={ContactsRobot} />
-            <Page.Vertical gap="md" align="stretch">
-              <div className="flex flex-row gap-2">
+          <div className="flex w-full flex-col gap-8">
+            <Page.Header
+              title="Agents"
+              description="The colleagues you have built. Publish one and your whole team can work with it."
+              actions={
+                canCreateAgent && !isBatchEdit ? (
+                  <CreateDropdown
+                    owner={owner}
+                    dataGtmLocation="assistantsWorkspace"
+                    variant="highlight"
+                  />
+                ) : undefined
+              }
+            />
+            <Page.Vertical gap="lg" align="stretch">
+              <Page.Toolbar>
                 <SearchInput
                   ref={searchBarRef}
-                  className="flex-grow"
+                  className="min-w-[240px] max-w-[360px] flex-1"
                   name="search"
-                  placeholder="Search (Name, Editors)"
+                  placeholder="Search agents, editors or tags"
                   value={assistantSearch}
                   onChange={(s: string) => {
                     setAssistantSearch(s);
                   }}
                 />
                 {!isBatchEdit && (
-                  <div className="flex gap-2">
+                  <div className="ml-auto flex items-center gap-2">
                     {isAdmin(owner) && (
                       <Button
                         variant="outline"
@@ -330,15 +341,9 @@ export function ManageAgentsPage() {
                       setSelectedTags={setSelectedTags}
                       owner={owner}
                     />
-                    {canCreateAgent && (
-                      <CreateDropdown
-                        owner={owner}
-                        dataGtmLocation="assistantsWorkspace"
-                      />
-                    )}
                   </div>
                 )}
-              </div>
+              </Page.Toolbar>
               {(selectedModels.length > 0 || selectedTags.length > 0) && (
                 <div className="flex flex-row flex-wrap gap-2">
                   {selectedModels.map((model) => (
@@ -370,7 +375,7 @@ export function ManageAgentsPage() {
                   ))}
                 </div>
               )}
-              <div className="flex flex-col pt-3">
+              <div className="flex flex-col gap-5">
                 {isBatchEdit ? (
                   <AgentEditBar
                     onClose={() => {
