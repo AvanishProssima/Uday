@@ -1,4 +1,4 @@
-import { isHomeConversationRoute } from "@app/components/navigation/config";
+import { isPanelCollapsedByDefaultRoute } from "@app/components/navigation/config";
 import { useAppRouter } from "@app/lib/platform";
 import type { ReactNode } from "react";
 import {
@@ -50,10 +50,11 @@ export function DesktopNavigationProvider({
 }: DesktopNavigationProviderProps) {
   const router = useAppRouter();
 
-  // The panel opens only where it helps: closed by default on the home
-  // screen (near-empty by design), open elsewhere. Until the user toggles
-  // it themselves, the open state follows this per-route default.
-  const routeDefaultOpen = isHomeConversationRoute(router.pathname ?? "")
+  // The panel opens only where it helps: closed by default on the home screen
+  // (stage 2) and builder list pages (Agents/Skills, stage 4a), open elsewhere
+  // (Spaces, Pods, conversations, admin). Until the user toggles it themselves,
+  // the open state follows this per-route default.
+  const routeDefaultOpen = isPanelCollapsedByDefaultRoute(router.pathname ?? "")
     ? false
     : defaultOpen;
 

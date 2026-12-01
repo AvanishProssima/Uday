@@ -2,6 +2,7 @@ import {
   ADMIN_ROUTE_PATTERNS,
   getTopNavigationTabs,
   isHomeConversationRoute,
+  isPanelCollapsedByDefaultRoute,
   isPodsSectionRoute,
   subNavigationAdmin,
 } from "@app/components/navigation/config";
@@ -267,5 +268,44 @@ describe("isHomeConversationRoute", () => {
       false
     );
     expect(isHomeConversationRoute("")).toBe(false);
+  });
+});
+
+describe("isPanelCollapsedByDefaultRoute", () => {
+  it("collapses panel by default on home, agents list, and skills list (concrete and pattern forms)", () => {
+    expect(isPanelCollapsedByDefaultRoute("/w/ws1/conversation/new")).toBe(
+      true
+    );
+    expect(isPanelCollapsedByDefaultRoute("/w/[wId]/conversation/new")).toBe(
+      true
+    );
+    expect(isPanelCollapsedByDefaultRoute("/w/ws1/builder/agents")).toBe(true);
+    expect(isPanelCollapsedByDefaultRoute("/w/[wId]/builder/agents")).toBe(
+      true
+    );
+    expect(isPanelCollapsedByDefaultRoute("/w/ws1/builder/skills")).toBe(true);
+    expect(isPanelCollapsedByDefaultRoute("/w/[wId]/builder/skills")).toBe(
+      true
+    );
+  });
+
+  it("keeps panel open on conversations, pods, spaces, admin, and non-list subroutes", () => {
+    expect(isPanelCollapsedByDefaultRoute("/w/ws1/conversation/conv123")).toBe(
+      false
+    );
+    expect(isPanelCollapsedByDefaultRoute("/w/ws1/pods")).toBe(false);
+    expect(isPanelCollapsedByDefaultRoute("/w/ws1/spaces/spcAvadh01")).toBe(
+      false
+    );
+    expect(
+      isPanelCollapsedByDefaultRoute(
+        "/w/ws1/spaces/spcAvadh01/categories/managed"
+      )
+    ).toBe(false);
+    expect(isPanelCollapsedByDefaultRoute("/w/ws1/members")).toBe(false);
+    expect(isPanelCollapsedByDefaultRoute("/w/ws1/builder/agentsXYZ")).toBe(
+      false
+    );
+    expect(isPanelCollapsedByDefaultRoute("")).toBe(false);
   });
 });
