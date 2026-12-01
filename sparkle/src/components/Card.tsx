@@ -27,7 +27,7 @@ export type CardSizeType = (typeof CARD_SIZES)[number];
 const interactiveClasses = cn(
   "cursor-pointer",
   "transition duration-200",
-  "hover:bg-primary-100",
+  "hover:bg-primary-100 hover:shadow-md",
   "active:bg-primary-150",
   "disabled:text-primary-muted",
   "disabled:border-border",
@@ -47,7 +47,7 @@ const cardVariants = cva(
         active: cn("bg-muted-background", "border-border"),
         highlight: cn("bg-highlight-50", "border-transparent"),
         warning: cn("bg-warning-50", "border-transparent"),
-        secondary: cn("bg-background", "border-border"),
+        secondary: cn("bg-panel-background", "border-border-dark"),
         tertiary: cn("bg-background", "border-transparent"),
       },
       size: {

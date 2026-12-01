@@ -24,7 +24,7 @@ const SheetOverlay = React.forwardRef<
   <SheetPrimitive.Overlay
     className={cn(
       "fixed inset-0 z-50",
-      "bg-muted-foreground/75 dark:bg-muted-background/75",
+      "bg-foreground/20 dark:bg-black/55",
       "data-[state=open]:animate-in data-[state=closed]:animate-out",
       "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className
@@ -35,7 +35,7 @@ const SheetOverlay = React.forwardRef<
 ));
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
-const SHEET_SIZES = ["md", "lg", "xl", "2xl", "3xl"] as const;
+const SHEET_SIZES = ["md", "detail", "lg", "xl", "2xl", "3xl"] as const;
 
 type SheetSizeType = (typeof SHEET_SIZES)[number];
 
@@ -45,6 +45,7 @@ type SheetSideType = (typeof SHEET_SIDES)[number];
 
 const sizeClasses: Record<SheetSizeType, string> = {
   md: "sm:max-w-md",
+  detail: "sm:max-w-[520px]",
   lg: "sm:max-w-xl",
   xl: "sm:max-w-3xl",
   "2xl": "sm:max-w-4xl",
@@ -54,7 +55,7 @@ const sizeClasses: Record<SheetSizeType, string> = {
 const sheetVariants = cva(
   cn(
     "fixed z-50 overflow-hidden flex flex-col h-full w-full",
-    "bg-modal-background",
+    "bg-modal-background shadow-lg",
     "transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500"
   ),
   {
@@ -62,19 +63,19 @@ const sheetVariants = cva(
       side: {
         top: cn(
           "inset-x-0 top-0 data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
-          "border-b border-border"
+          "border-b border-border-dark"
         ),
         bottom: cn(
           "inset-x-0 bottom-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-          "border-t border-border"
+          "border-t border-border-dark"
         ),
         left: cn(
           "inset-y-0 left-0 data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
-          "border-r border-border"
+          "border-r border-border-dark"
         ),
         right: cn(
           "inset-y-0 right-0 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
-          "border-l border-border"
+          "border-l border-border-dark"
         ),
       },
       size: sizeClasses,
@@ -187,14 +188,14 @@ const SheetHeader = ({
 }: SheetHeaderProps) => (
   <div
     className={cn(
-      "z-50 flex flex-none flex-col p-5 text-left",
+      "z-50 flex flex-none flex-col px-6 pt-6 pb-4 text-left",
       "bg-modal-background",
       className
     )}
     {...props}
   >
     {children}
-    <SheetClose asChild className="absolute right-3 top-4">
+    <SheetClose asChild className="absolute right-4 top-5">
       {!hideButton && <Button icon={XClose} variant="ghost" size="sm" />}
     </SheetClose>
   </div>
@@ -252,7 +253,7 @@ const SheetContainer = ({
       <div
         className={cn(
           "relative flex min-h-0 flex-1 flex-col overflow-hidden text-left text-sm text-foreground",
-          !isListSelector && "gap-5 px-5 pt-3",
+          !isListSelector && "gap-5 px-6 pt-5 pb-8",
           className
         )}
       >

@@ -109,9 +109,11 @@ export const SpaceActionsList = ({
         id: "name",
         cell: (info: CellContext<RowData, string>) => (
           <DataTable.CellContent>
-            <div className="flex flex-row items-center gap-2 py-3">
-              <div>{info.row.original.avatar}</div>
-              <div className="flex-grow truncate">{info.getValue()}</div>
+            <div className="flex flex-row items-center gap-4 py-2">
+              <div className="shrink-0">{info.row.original.avatar}</div>
+              <div className="flex-grow truncate text-[15px] font-semibold text-foreground">
+                {info.getValue()}
+              </div>
               {isDevelopment() && (
                 <div className="text-xs text-muted-foreground">
                   {info.row.original.id}
@@ -153,7 +155,7 @@ export const SpaceActionsList = ({
           />
         ),
         meta: {
-          className: "w-12",
+          className: "w-14 px-2",
         },
       },
     ];
@@ -210,7 +212,7 @@ export const SpaceActionsList = ({
     <>
       {!isEmpty && portalToHeader(actionButton)}
       {isEmpty ? (
-        <div className="flex h-36 w-full items-center justify-center gap-2 rounded-lg bg-muted-background">
+        <div className="flex h-36 w-full items-center justify-center gap-2 rounded-2xl bg-muted-background">
           {actionButton}
         </div>
       ) : (

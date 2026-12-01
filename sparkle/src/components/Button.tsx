@@ -410,6 +410,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const innerButton = (
       <Comp
         ref={ref}
+        data-button-size={normalizedSize}
         className={cn(
           buttonVariants({
             variant: normalizedVariant,

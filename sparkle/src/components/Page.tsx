@@ -34,19 +34,71 @@ interface PageHeaderProps {
   title: React.ReactNode;
   description?: React.ReactNode;
   icon?: ComponentType<{ className?: string }>;
+  actions?: React.ReactNode;
 }
 
-Page.Header = function ({ title, description, icon }: PageHeaderProps) {
-  return (
-    <Page.Vertical gap="xs">
-      <Icon visual={icon} className="text-primary-400" size="lg" />
+const TOOLBAR_CONTROL_CLASSES = cn(
+  "[&_[data-input-field]]:h-9 [&_[data-input-field]]:rounded-[10px]",
+  "[&_[data-button-size='sm']]:h-9 [&_[data-button-size='sm']]:rounded-[10px]"
+);
+
+Page.Header = function ({
+  title,
+  description,
+  icon,
+  actions,
+}: PageHeaderProps) {
+  const heading = (
+    <div className="flex min-w-0 flex-col gap-2">
+      {icon && <Icon visual={icon} className="text-primary-400" size="lg" />}
       {typeof title === "string" ? (
         <Page.H variant="h3">{title}</Page.H>
       ) : (
         <>{title}</>
       )}
-      {description && <Page.P variant="secondary">{description}</Page.P>}
-    </Page.Vertical>
+      {description && (
+        <p className="text-[15px] leading-[1.45] text-muted-foreground">
+          {description}
+        </p>
+      )}
+    </div>
+  );
+
+  if (!actions) {
+    return heading;
+  }
+
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-6">
+      {heading}
+      <div
+        className={cn(
+          "flex shrink-0 items-center gap-2",
+          TOOLBAR_CONTROL_CLASSES
+        )}
+      >
+        {actions}
+      </div>
+    </div>
+  );
+};
+
+interface PageToolbarProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+Page.Toolbar = function ({ children, className }: PageToolbarProps) {
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-3",
+        TOOLBAR_CONTROL_CLASSES,
+        className
+      )}
+    >
+      {children}
+    </div>
   );
 };
 

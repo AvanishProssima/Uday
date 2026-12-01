@@ -61,15 +61,15 @@ const nameColumn = {
 
     return (
       <DataTable.CellContent>
-        <div className="flex flex-row items-center gap-2 py-3">
-          <div>
+        <div className="flex flex-row items-center gap-4 py-2">
+          <div className="shrink-0">
             <SkillAvatar />
           </div>
           <div className="flex min-w-0 grow flex-col">
-            <div className="heading-sm overflow-hidden truncate text-foreground">
+            <div className="truncate text-[15px] font-semibold leading-[1.3] text-foreground">
               {info.getValue()}
             </div>
-            <div className="overflow-hidden truncate text-sm text-muted-foreground">
+            <div className="mt-0.5 truncate text-[13.5px] leading-[1.35] text-muted-foreground">
               {info.row.original.description}
             </div>
           </div>
@@ -133,7 +133,7 @@ const usedByColumn = (
   header: () => <div className="flex w-full justify-center">Used by</div>,
   accessorFn: (row: RowData) => row.usage?.count ?? 0,
   cell: (info: CellContext<RowData, number>) => (
-    <div className="flex h-12 w-full items-center justify-center">
+    <div className="flex h-[68px] w-full items-center justify-center">
       <UsedByButton
         usage={info.row.original.usage}
         onItemClick={onAgentClick}
@@ -168,7 +168,7 @@ const menuColumn = {
     return <DataTable.MoreButton menuItems={info.getValue()} />;
   },
   meta: {
-    className: "w-14",
+    className: "w-14 px-2",
   },
 };
 

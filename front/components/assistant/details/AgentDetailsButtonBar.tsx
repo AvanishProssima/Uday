@@ -78,22 +78,14 @@ export function AgentDetailsButtonBar({
   };
 
   return (
-    <div className="flex flex-row items-center gap-2 px-1.5">
-      <Button
-        icon={agentIsFavorite ? StarFilled : Star01}
-        tooltip={agentIsFavorite ? "Remove from favorites" : "Add to favorites"}
-        size="sm"
-        variant="outline"
-        disabled={isFavoriteDisabled}
-        onClick={() => updateUserFavorite(!agentConfiguration.userFavorite)}
-      />
-
+    <div className="flex w-full flex-row items-center gap-2">
       {canShowAgentConversationActions(agentConfiguration.sId) && (
         <Button
           icon={MessagePlusCircle}
+          label="New conversation"
           size="sm"
-          variant="outline"
-          tooltip="New conversation"
+          variant="highlight"
+          className="flex-1"
           onClick={handleNewConversation}
         />
       )}
@@ -101,7 +93,7 @@ export function AgentDetailsButtonBar({
       {agentConfiguration.scope !== "global" && (
         <Button
           size="sm"
-          tooltip="Edit agent"
+          label="Edit agent"
           href={
             canEditAgent
               ? getAgentBuilderRoute(owner.sId, agentConfiguration.sId)
@@ -112,6 +104,15 @@ export function AgentDetailsButtonBar({
           icon={Edit04}
         />
       )}
+
+      <Button
+        icon={agentIsFavorite ? StarFilled : Star01}
+        tooltip={agentIsFavorite ? "Remove from favorites" : "Add to favorites"}
+        size="sm"
+        variant="outline"
+        disabled={isFavoriteDisabled}
+        onClick={() => updateUserFavorite(!agentConfiguration.userFavorite)}
+      />
 
       {agentConfiguration.scope !== "global" && (
         <AgentDetailsDropdownMenu

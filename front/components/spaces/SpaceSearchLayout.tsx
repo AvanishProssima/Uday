@@ -52,7 +52,7 @@ import type { SortingState } from "@tanstack/table-core";
 // biome-ignore lint/plugin/enforceClientTypesInPublicApi: existing usage
 import { DATA_SOURCE_MIME_TYPE } from "@uday-tt/client";
 import type { MenuItem } from "@uday-tt/sparkle";
-import { cn, ScrollableDataTable, SearchInput } from "@uday-tt/sparkle";
+import { cn, Page, ScrollableDataTable, SearchInput } from "@uday-tt/sparkle";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 
 const DEFAULT_VIEW_TYPE = "all";
@@ -410,14 +410,6 @@ function BackendSearch({
 
   return (
     <SpaceSearchContext.Provider value={searchContextValue}>
-      <SearchInput
-        name="search"
-        placeholder={getSearchInputPlaceholder(space, category, dataSourceView)}
-        value={searchTerm}
-        onChange={handleSearchChange}
-        disabled={isSearchDisabled}
-      />
-
       <div
         className={cn(
           "transition-opacity duration-150",
@@ -442,6 +434,21 @@ function BackendSearch({
           />
         )}
       </div>
+
+      <Page.Toolbar>
+        <SearchInput
+          className="w-full max-w-[360px]"
+          name="search"
+          placeholder={getSearchInputPlaceholder(
+            space,
+            category,
+            dataSourceView
+          )}
+          value={searchTerm}
+          onChange={handleSearchChange}
+          disabled={isSearchDisabled}
+        />
+      </Page.Toolbar>
 
       <div
         className={cn(
@@ -531,13 +538,6 @@ function FrontendSearch({
 
   return (
     <SpaceSearchContext.Provider value={providerValue}>
-      <SearchInput
-        name="search"
-        placeholder={getSearchInputPlaceholder(space, category, dataSourceView)}
-        value={searchTerm}
-        onChange={handleSearchChange}
-        disabled={isSearchDisabled}
-      />
       <div className="flex w-full justify-between gap-2">
         <SpacePageHeader
           owner={owner}
@@ -547,6 +547,21 @@ function FrontendSearch({
           parentId={parentId}
         />
       </div>
+
+      <Page.Toolbar>
+        <SearchInput
+          className="w-full max-w-[360px]"
+          name="search"
+          placeholder={getSearchInputPlaceholder(
+            space,
+            category,
+            dataSourceView
+          )}
+          value={searchTerm}
+          onChange={handleSearchChange}
+          disabled={isSearchDisabled}
+        />
+      </Page.Toolbar>
 
       {children}
     </SpaceSearchContext.Provider>

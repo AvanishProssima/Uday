@@ -362,35 +362,19 @@ export function ManageSkillsPage() {
           onCancel={() => setPendingBatchAction(null)}
         />
       )}
-      <div className="flex w-full flex-col gap-8 pb-4">
+      <div className="flex w-full flex-col gap-8">
         <Page.Header
-          title="Manage Skills"
-          icon={SKILL_ICON}
+          title="Skills"
           description="Reusable packages of instructions and tools that agents can share."
-        />
-        <Page.Vertical gap="md" align="stretch">
-          <div className="flex flex-row gap-2">
-            <SearchInput
-              ref={searchBarRef}
-              className="flex-grow"
-              name="search"
-              placeholder="Search (Name, Editors)"
-              value={skillSearch}
-              onChange={(s) => {
-                setSkillSearch(s);
-              }}
-            />
-            {isBatchEditionAvailable && !isBatchEditing && (
-              <Button
-                variant="outline"
-                label="Batch edit"
-                icon={ListSelect}
-                onClick={() => setIsBatchEditing(true)}
-              />
-            )}
+          actions={
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button label="Create skill" icon={Plus} isSelect />
+                <Button
+                  variant="highlight"
+                  label="Create skill"
+                  icon={Plus}
+                  isSelect
+                />
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 <DropdownMenuItem
@@ -405,7 +389,31 @@ export function ManageSkillsPage() {
                 />
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
+          }
+        />
+        <Page.Vertical gap="lg" align="stretch">
+          <Page.Toolbar>
+            <SearchInput
+              ref={searchBarRef}
+              className="min-w-[240px] max-w-[360px] flex-1"
+              name="search"
+              placeholder="Search skills"
+              value={skillSearch}
+              onChange={(s) => {
+                setSkillSearch(s);
+              }}
+            />
+            {isBatchEditionAvailable && !isBatchEditing && (
+              <div className="ml-auto flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  label="Batch edit"
+                  icon={ListSelect}
+                  onClick={() => setIsBatchEditing(true)}
+                />
+              </div>
+            )}
+          </Page.Toolbar>
           {isBatchEditionAvailable && isBatchEditing && (
             <SkillsBatchEditBar
               selectedCount={selectedSkillIds.length}
@@ -414,7 +422,7 @@ export function ManageSkillsPage() {
               onSelectAction={setPendingBatchAction}
             />
           )}
-          <div className="flex flex-col pt-3">
+          <div className="flex flex-col gap-5">
             <Tabs value={activeTab}>
               <TabsList>
                 {SKILL_MANAGER_TABS.map((tab) => (

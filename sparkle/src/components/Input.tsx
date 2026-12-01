@@ -182,7 +182,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {label}
           </label>
         )}
-        <div className={cn(fieldVariants({ size, state }), className)}>
+        <div
+          data-input-field=""
+          className={cn(fieldVariants({ size, state }), className)}
+        >
           {prefix && <div className={slotBoxVariants({ size })}>{prefix}</div>}
           {icon && (
             <Icon

@@ -259,8 +259,10 @@ export function AssistantKnowledgeSection({
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="heading-lg text-foreground">Knowledge</div>
+    <div className="flex flex-col gap-2">
+      <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
+        Knowledge
+      </h3>
       {hasDocuments && hasTables ? (
         <Tree isBoxed className="max-h-[400px] overflow-y-auto">
           <Tree.Item label="Documents" visual={Folder}>

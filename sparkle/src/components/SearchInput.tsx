@@ -1,7 +1,6 @@
 import { Button } from "@sparkle/components/Button";
 import type { ContentMessageProps } from "@sparkle/components/ContentMessage";
 import { ContentMessage } from "@sparkle/components/ContentMessage";
-import { Icon } from "@sparkle/components/Icon";
 import { Input } from "@sparkle/components/Input";
 import {
   PopoverContent,
@@ -64,8 +63,10 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
           type="text"
           name={name}
           autoComplete="off"
+          icon={SearchMd}
           placeholder={placeholder}
           value={value}
+          className={cn((isLoading || value) && "pr-8")}
           onChange={(e) => {
             onChange(e.target.value);
           }}
@@ -75,33 +76,22 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
           disabled={disabled}
           ref={ref}
         />
-        <div className="absolute inset-y-0 right-0 flex items-center pr-1">
-          {isLoading ? (
-            <div className="px-1">
-              <Spinner size="xs" />
-            </div>
-          ) : value ? (
-            <Button
-              icon={XClose}
-              variant="ghost"
-              size="xs"
-              onClick={clearInputField}
-            />
-          ) : (
-            <div
-              className={cn(
-                "px-2",
-                disabled ? "text-muted-foreground" : "text-foreground"
-              )}
-            >
-              <Icon
-                visual={SearchMd}
+        {(isLoading || value) && (
+          <div className="absolute inset-y-0 right-0 flex items-center pr-1">
+            {isLoading ? (
+              <div className="px-1">
+                <Spinner size="xs" />
+              </div>
+            ) : (
+              <Button
+                icon={XClose}
+                variant="ghost"
                 size="xs"
-                className="text-muted-foreground"
+                onClick={clearInputField}
               />
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     );
   }

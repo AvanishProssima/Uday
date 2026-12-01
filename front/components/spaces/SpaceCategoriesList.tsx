@@ -54,7 +54,9 @@ const getTableColumns = (onAgentClick: (agentId: string) => void) => {
           icon={info.row.original.icon}
           description={`(${info.row.original.count})`}
         >
-          {info.row.original.name}
+          <span className="text-[15px] font-semibold text-foreground">
+            {info.row.original.name}
+          </span>
         </DataTable.CellContent>
       ),
     },
@@ -156,7 +158,7 @@ export const SpaceCategoriesList = ({
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button label="Add data" icon={Plus} />
+          <Button variant="highlight" label="Add data" icon={Plus} isSelect />
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuItem
@@ -209,7 +211,7 @@ export const SpaceCategoriesList = ({
       {isEmpty && (
         <div
           className={cn(
-            "flex h-36 w-full items-center justify-center gap-2 rounded-xl",
+            "flex h-36 w-full items-center justify-center gap-2 rounded-2xl",
             "bg-muted-background"
           )}
         >

@@ -27,11 +27,13 @@ import { useState } from "react";
 interface CreateDropdownProps {
   owner: LightWorkspaceType;
   dataGtmLocation: string;
+  variant?: "primary" | "highlight";
 }
 
 export const CreateDropdown = ({
   owner,
   dataGtmLocation,
+  variant = "primary",
 }: CreateDropdownProps) => {
   const router = useAppRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -47,7 +49,7 @@ export const CreateDropdown = ({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="primary"
+          variant={variant}
           icon={Plus}
           label="Create"
           data-gtm-label="assistantCreationButton"

@@ -39,6 +39,7 @@ import type { UserType, WorkspaceType } from "@app/types/user";
 import { ANONYMOUS_USER_IMAGE_URL } from "@app/types/user";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import {
+  Avatar,
   Button,
   Chip,
   CloudArrowLeftRight,
@@ -46,9 +47,11 @@ import {
   cn,
   DataTable,
   Edit04,
+  Icon,
   type MenuItem,
   Settings01,
   Spinner,
+  Tooltip,
   Trash01,
 } from "@uday-tt/sparkle";
 import type { ParsedUrlQuery } from "querystring";
@@ -105,7 +108,9 @@ function getTableColumns(
     sortingFn: "text",
     cell: (info) => (
       <DataTable.CellContent icon={info.row.original.icon}>
-        <span>{info.getValue()}</span>
+        <span className="text-[15px] font-semibold text-foreground">
+          {info.getValue()}
+        </span>
       </DataTable.CellContent>
     ),
   };
@@ -504,6 +509,11 @@ export const SpaceResourcesList = ({
     containerId: ACTION_BUTTONS_CONTAINER_ID,
   });
 
+  const sortedCardRows = useMemo(
+    () => [...rows].sort((a, b) => a.label.localeCompare(b.label)),
+    [rows]
+  );
+
   if (isSpaceDataSourceViewsLoading || isNewConnectorLoading) {
     return (
       <div className="mt-8 flex justify-center">
@@ -598,6 +608,7 @@ export const SpaceResourcesList = ({
   );
 
   const isEmpty = rows.length === 0;
+  const showSourceCards = isManagedCategory && !isSystemSpace;
 
   return (
     <>
@@ -611,7 +622,7 @@ export const SpaceResourcesList = ({
       {isEmpty && (
         <div
           className={cn(
-            "flex h-36 w-full items-center justify-center rounded-xl",
+            "flex h-36 w-full items-center justify-center rounded-2xl",
             "bg-muted-background"
           )}
         >
@@ -622,7 +633,98 @@ export const SpaceResourcesList = ({
       {/* Portal buttons next to the search bar if not empty. */}
       {!isEmpty && portalToHeader(actionButtons)}
 
-      {rows.length > 0 && (
+      {rows.length > 0 && showSourceCards && (
+        <div className="dd-privacy-mask grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {sortedCardRows.map((row) => {
+            const ds = row.dataSourceView.dataSource;
+            const editedByUser =
+              space.kind === "global"
+                ? ds.editedByUser
+                : row.dataSourceView.editedByUser;
+            const avatarUrl =
+              editedByUser?.imageUrl ?? ANONYMOUS_USER_IMAGE_URL;
+
+            return (
+              <div
+                key={row.dataSourceView.sId}
+                role="button"
+                tabIndex={0}
+                onClick={row.onClick}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    row.onClick?.();
+                  }
+                }}
+                className="flex cursor-pointer flex-col gap-3.5 rounded-2xl border border-border-dark bg-panel-background p-5 transition-shadow hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted-background">
+                    <Icon visual={row.icon} size="md" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold text-foreground">
+                      {row.label}
+                    </div>
+                  </div>
+                  {editedByUser?.fullName ? (
+                    <Tooltip
+                      label={`Managed by ${editedByUser.fullName}`}
+                      trigger={
+                        <Avatar
+                          visual={avatarUrl}
+                          size="xs"
+                          isRounded
+                          className="shrink-0"
+                        />
+                      }
+                    />
+                  ) : (
+                    <Avatar
+                      visual={avatarUrl}
+                      size="xs"
+                      isRounded
+                      className="shrink-0"
+                    />
+                  )}
+                </div>
+
+                {ds.description && (
+                  <p className="line-clamp-2 text-[13px] leading-[1.45] text-muted-foreground">
+                    {ds.description}
+                  </p>
+                )}
+
+                <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                  <div>
+                    {!ds.connector && !ds.fetchConnectorError && (
+                      <Chip color="info">Never</Chip>
+                    )}
+                    {ds.fetchConnectorError && (
+                      <Chip color="warning">Retry in a few minutes</Chip>
+                    )}
+                    {ds.connector && row.workspaceId && ds.name && (
+                      <ConnectorSyncingChip
+                        activeSeats={activeSeats}
+                        connector={ds.connector}
+                        connectorError={ds.fetchConnectorErrorMessage}
+                      />
+                    )}
+                  </div>
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <UsedByButton
+                      usage={row.dataSourceView.usage}
+                      onItemClick={setAssistantSId}
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {rows.length > 0 && !showSourceCards && (
         <DataTable<RowData>
           className="dd-privacy-mask"
           data={rows}
