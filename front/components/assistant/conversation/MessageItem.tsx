@@ -36,9 +36,10 @@ import React, { useMemo } from "react";
 // The last message also gets a margin-bottom for breathing space (see MessageItem).
 //
 // - No margin: consecutive messages from the same user
+// - mt-1: visually grouped (consecutive messages from the same sender)
 // - mt-2: steered flow (steering user message or steered agent response)
-// - mt-4: default gap between messages
-// - mt-8: previous message has reactions (extra space to clear them)
+// - mt-10: default gap between messages (40px, per the deck's thread column)
+// - mt-10: previous message has reactions (extra space to clear them)
 function getMessageTopMargin({
   data,
   prevData,
@@ -52,14 +53,14 @@ function getMessageTopMargin({
   isSteeredAgentMessage: boolean;
   isPreviousAgentMessageSteered: boolean;
 }): string | undefined {
-  // Previous message has reactions — add extra space to clear them.
+  // Previous message has reactions — the default 40px gap also clears them.
   if (
     prevData &&
     !isConversationForkNotice(prevData) &&
     !isCompactionMessage(prevData) &&
     prevData.reactions.length > 0
   ) {
-    return "mt-8";
+    return "mt-10";
   }
 
   // Smaller margin when visually grouped (consecutive messages from the same user).
@@ -73,7 +74,7 @@ function getMessageTopMargin({
     return "mt-2";
   }
 
-  return "mt-8";
+  return "mt-10";
 }
 
 interface MessageItemProps {

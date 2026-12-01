@@ -108,6 +108,8 @@ export const UserMessageMarkdown = ({
       additionalMarkdownPlugins={additionalMarkdownPlugins}
       compactSpacing
       canCopyQuotes={false}
+      // Deck reading column: user bubbles at 15px.
+      forcedTextSize="text-[15px]"
     />
   );
 };
