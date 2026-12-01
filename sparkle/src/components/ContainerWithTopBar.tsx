@@ -32,8 +32,8 @@ export function ContainerWithTopBar({
     <div
       className={cn(
         "flex w-full flex-col",
-        "rounded-xl border bg-muted-background transition-all duration-200",
-        "border-border",
+        "rounded-xl border bg-muted-background dark:bg-background transition-all duration-200",
+        "border-border-dark",
         "focus-within:border-border-focus",
         "focus-within:outline-hidden focus-within:ring-2",
         "focus-within:ring-highlight/20",

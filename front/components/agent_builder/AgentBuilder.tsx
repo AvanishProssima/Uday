@@ -10,6 +10,7 @@ import {
 import { AgentBuilderLayout } from "@app/components/agent_builder/AgentBuilderLayout";
 import { AgentBuilderLeftPanel } from "@app/components/agent_builder/AgentBuilderLeftPanel";
 import { AgentBuilderRightPanel } from "@app/components/agent_builder/AgentBuilderRightPanel";
+import { AgentBuilderTopBar } from "@app/components/agent_builder/AgentBuilderTopBar";
 import { AgentCreatedDialog } from "@app/components/agent_builder/AgentCreatedDialog";
 import { useDataSourceViewsContext } from "@app/components/agent_builder/DataSourceViewsContext";
 import {
@@ -733,6 +734,7 @@ function AgentBuilderForm({
             handleCancel={handleCancel}
             saveLabel={saveLabel}
             handleSave={handleSave}
+            isDirty={isDirty}
             isSaveDisabled={isSaveDisabled}
             isEditorLocked={isEditorLocked}
             isEditorLoadErrorVisible={isAdminExistingAgent && isEditorsError}
@@ -777,6 +779,7 @@ interface AgentBuilderContentProps {
   handleCancel: () => void;
   saveLabel: string;
   handleSave: () => void;
+  isDirty: boolean;
   isSaveDisabled: boolean;
   isEditorLocked: boolean;
   isEditorLoadErrorVisible: boolean;
@@ -808,6 +811,7 @@ function AgentBuilderContent({
   handleCancel,
   saveLabel,
   handleSave,
+  isDirty,
   isSaveDisabled,
   isEditorLocked,
   isEditorLoadErrorVisible,
@@ -909,9 +913,10 @@ function AgentBuilderContent({
         />
       )}
       <AgentBuilderLayout
-        leftPanel={
-          <AgentBuilderLeftPanel
-            title={title}
+        topBar={
+          <AgentBuilderTopBar
+            fallbackTitle={title}
+            isDirty={isDirty}
             onCancel={handleCancel}
             saveButtonProps={{
               size: "sm",
@@ -920,6 +925,11 @@ function AgentBuilderContent({
               onClick: handleSaveWithValidation,
               disabled: isSaveDisabled,
             }}
+          />
+        }
+        leftPanel={
+          <AgentBuilderLeftPanel
+            title={title}
             editorGateMessage={
               isEditorLoadErrorVisible ? (
                 <BuilderEditorLoadErrorMessage

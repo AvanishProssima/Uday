@@ -117,7 +117,8 @@ export function buildAgentInstructionsReadOnlyExtensions(): Extensions {
 
 const editorVariants = cva(
   [
-    "overflow-auto p-2 resize-y min-h-60 max-h-[2048px]",
+    "overflow-auto px-[18px] py-4 resize-y min-h-[200px] max-h-[2048px]",
+    "text-[14.5px] leading-[1.7]",
     "transition-all duration-200",
   ],
   {

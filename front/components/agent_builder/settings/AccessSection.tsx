@@ -2,7 +2,6 @@ import { useAgentBuilderContext } from "@app/components/agent_builder/AgentBuild
 import type { AgentBuilderFormData } from "@app/components/agent_builder/AgentBuilderFormContext";
 import { useDataSourceViewsContext } from "@app/components/agent_builder/DataSourceViewsContext";
 import { SlackSettingsSheet } from "@app/components/agent_builder/settings/SlackSettingsSheet";
-import { SettingSectionContainer } from "@app/components/agent_builder/shared/SettingSectionContainer";
 import { ManageUsersPanel } from "@app/components/assistant/conversation/space/ManageUsersPanel";
 import { BecomeEditorButton } from "@app/components/shared/BecomeEditorButton";
 import { useWorkspacePermissions } from "@app/lib/swr/permissions";
@@ -78,8 +77,24 @@ export function AccessSection({
     editors.length <= 1 ? "Add editors" : `${editors.length} editors`;
 
   return (
-    <SettingSectionContainer title="Editors & Access">
-      <div className="mt-2 flex w-full flex-row flex-wrap items-center gap-2">
+    <div
+      data-setting-row=""
+      className="flex min-h-[68px] flex-wrap items-center justify-between gap-4 border-b border-border py-2.5"
+    >
+      <div className="min-w-0">
+        <div
+          data-field-label=""
+          className="text-[13.5px] font-medium text-foreground"
+        >
+          Editors & Access
+        </div>
+        <div className="mt-0.5 text-[13px] text-muted-foreground">
+          {scope.value === "visible"
+            ? "Everyone in the workspace can start a conversation with this agent."
+            : "Only editors can see and use this agent."}
+        </div>
+      </div>
+      <div className="flex flex-row flex-wrap items-center gap-2">
         {isEditorGateVisible ? (
           <BecomeEditorButton
             isLoading={isAddingSelfAsEditor}
@@ -157,6 +172,6 @@ export function AccessSection({
           </>
         )}
       </div>
-    </SettingSectionContainer>
+    </div>
   );
 }

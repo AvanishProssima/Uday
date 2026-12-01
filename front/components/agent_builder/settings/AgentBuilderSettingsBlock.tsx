@@ -20,21 +20,26 @@ export function AgentBuilderSettingsBlock({
 }: AgentBuilderSettingsBlockProps) {
   const isCreatingNew = !agentConfigurationId;
   return (
-    <AgentBuilderSectionContainer title="Settings">
-      <div className="space-y-5">
-        <div className="flex items-end gap-8">
+    <AgentBuilderSectionContainer
+      title="Settings"
+      description="Identity, access and tags."
+    >
+      <div className="space-y-4">
+        <div className="flex items-end gap-6">
           <div className="flex-grow">
             <AgentBuilderNameSection isCreatingNew={isCreatingNew} />
           </div>
           <AgentBuilderAvatarSection isCreatingNew={isCreatingNew} />
         </div>
         <AgentBuilderDescriptionSection isCreatingNew={isCreatingNew} />
-        <AccessSection
-          isEditorGateVisible={isEditorGateVisible}
-          isAddingSelfAsEditor={isAddingSelfAsEditor}
-          onAddSelfAsEditor={onAddSelfAsEditor}
-        />
-        <TagsSection />
+        <div className="border-t border-border pt-1">
+          <AccessSection
+            isEditorGateVisible={isEditorGateVisible}
+            isAddingSelfAsEditor={isAddingSelfAsEditor}
+            onAddSelfAsEditor={onAddSelfAsEditor}
+          />
+          <TagsSection />
+        </div>
       </div>
     </AgentBuilderSectionContainer>
   );

@@ -16,30 +16,87 @@ import type { SheetState } from "@app/components/agent_builder/skills/types";
 import { isCapabilitiesSheetOpen } from "@app/components/agent_builder/skills/types";
 import { getDefaultMCPAction } from "@app/components/agent_builder/types";
 import { useSkillsContext } from "@app/components/shared/skills/SkillsContext";
-import { BuilderToolCard } from "@app/components/shared/tools_picker/BuilderToolCard";
 import { useMCPServerViewsContext } from "@app/components/shared/tools_picker/MCPServerViewsContext";
 import type { BuilderAction } from "@app/components/shared/tools_picker/types";
+import { useActionDisplay } from "@app/components/shared/tools_picker/useActionDisplay";
 import { BACKGROUND_IMAGE_STYLE_PROPS } from "@app/components/shared/tools_picker/util";
 import { useSendNotification } from "@app/hooks/useNotification";
-import {
-  getSkillIcon,
-  SKILL_AVATAR_BACKGROUND_COLOR,
-  SKILL_AVATAR_ICON_COLOR,
-} from "@app/lib/skill";
+import { getSkillIcon } from "@app/lib/skill";
 import { useSkillWithRelations } from "@app/lib/swr/skill_configurations";
 import type { TemplateActionPreset } from "@app/types/assistant/templates";
 import {
-  ActionCard,
   BookOpen01,
   Button,
-  CardGrid,
   EmptyCTA,
   Hoverable,
+  Icon,
+  Plus,
   ShapesPlus,
   Spinner,
+  Tooltip,
+  XClose,
 } from "@uday-tt/sparkle";
 import { useCallback, useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
+
+interface CapabilityChipProps {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  description?: string | null;
+  onClick: () => void;
+  onRemove: () => void;
+}
+
+function CapabilityChip({
+  icon,
+  label,
+  description,
+  onClick,
+  onRemove,
+}: CapabilityChipProps) {
+  const chip = (
+    <div
+      role="button"
+      tabIndex={0}
+      data-cap-chip=""
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) {
+          return;
+        }
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      }}
+      className="inline-flex h-[34px] max-w-full cursor-pointer items-center gap-2 rounded-[9px] border border-border-dark bg-panel-background px-2.5 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <Icon
+        visual={icon}
+        size="xs"
+        className="shrink-0 text-muted-foreground"
+      />
+      <span className="truncate">{label}</span>
+      <button
+        type="button"
+        aria-label={`Remove ${label}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onRemove();
+        }}
+        className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-muted-background hover:text-foreground"
+      >
+        <Icon visual={XClose} size="xs" />
+      </button>
+    </div>
+  );
+
+  if (!description) {
+    return chip;
+  }
+
+  return <Tooltip tooltipTriggerAsChild label={description} trigger={chip} />;
+}
 
 interface SkillCardProps {
   skill: AgentBuilderSkillsType;
@@ -49,16 +106,36 @@ interface SkillCardProps {
 
 function SkillCard({ skill, onRemove, onClick }: SkillCardProps) {
   return (
-    <ActionCard
+    <CapabilityChip
       icon={getSkillIcon(skill.icon)}
-      iconBackgroundColor={SKILL_AVATAR_BACKGROUND_COLOR}
-      iconColor={SKILL_AVATAR_ICON_COLOR}
       label={skill.name}
       description={skill.description}
-      canAdd={false}
       onClick={onClick}
       onRemove={onRemove}
-      cardContainerClassName="h-28"
+    />
+  );
+}
+
+interface ToolCapabilityChipProps {
+  action: BuilderAction;
+  onClick: () => void;
+  onRemove: () => void;
+}
+
+function ToolCapabilityChip({
+  action,
+  onClick,
+  onRemove,
+}: ToolCapabilityChipProps) {
+  const { icon, displayName, description } = useActionDisplay(action);
+
+  return (
+    <CapabilityChip
+      icon={icon}
+      label={displayName}
+      description={description}
+      onClick={onClick}
+      onRemove={onRemove}
     />
   );
 }
@@ -276,14 +353,6 @@ export function AgentBuilderCapabilitiesBlock({
           .
         </>
       }
-      headerActions={
-        hasCapabilitiesConfigured && (
-          <ActionButtons
-            onClickKnowledge={handleClickKnowledge}
-            onClickCapability={handleClickCapability}
-          />
-        )
-      }
     >
       <div className="flex-1">
         {isSkillsLoading ? (
@@ -291,26 +360,46 @@ export function AgentBuilderCapabilitiesBlock({
             <Spinner />
           </div>
         ) : hasCapabilitiesConfigured ? (
-          <CardGrid>
-            {skillFields.map((field, index) => (
-              <SkillCard
-                key={field.id}
-                skill={field}
-                onRemove={() => removeSkill(index)}
-                onClick={() => {
-                  void fetchSkillWithRelations(field.sId);
-                }}
-              />
-            ))}
-            {actionFields.map((field, index) => (
-              <BuilderToolCard
-                key={field.id}
-                action={field}
-                onRemove={() => removeAction(index)}
-                onClick={() => handleActionEdit(field, index)}
-              />
-            ))}
-          </CardGrid>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {actionFields.map((field, index) => (
+                <ToolCapabilityChip
+                  key={field.id}
+                  action={field}
+                  onRemove={() => removeAction(index)}
+                  onClick={() => handleActionEdit(field, index)}
+                />
+              ))}
+              <button
+                type="button"
+                onClick={handleClickKnowledge}
+                className="inline-flex h-[34px] items-center gap-1.5 rounded-[9px] border border-dashed border-border-dark bg-panel-background px-2.5 text-sm font-medium text-highlight transition-colors hover:bg-hover"
+              >
+                <Icon visual={Plus} size="xs" />
+                <span>Add knowledge</span>
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {skillFields.map((field, index) => (
+                <SkillCard
+                  key={field.id}
+                  skill={field}
+                  onRemove={() => removeSkill(index)}
+                  onClick={() => {
+                    void fetchSkillWithRelations(field.sId);
+                  }}
+                />
+              ))}
+              <button
+                type="button"
+                onClick={handleClickCapability}
+                className="inline-flex h-[34px] items-center gap-1.5 rounded-[9px] border border-dashed border-border-dark bg-panel-background px-2.5 text-sm font-medium text-highlight transition-colors hover:bg-hover"
+              >
+                <Icon visual={Plus} size="xs" />
+                <span>Add capabilities</span>
+              </button>
+            </div>
+          </div>
         ) : (
           <EmptyCTA
             action={

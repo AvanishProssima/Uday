@@ -16,18 +16,20 @@ export function AgentBuilderSectionContainer({
   children,
 }: AgentBuilderSectionContainerProps) {
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-end">
-        <div>
-          <div className="flex flex-row items-center gap-2">
-            <h2 className="heading-lg text-foreground">{title}</h2>
-          </div>
+    <section className="flex flex-col gap-3 border-t border-separator pt-7">
+      <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-baseline">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold leading-snug text-foreground">
+            {title}
+          </h2>
           {description && (
-            <p className="text-sm text-muted-foreground">{description}</p>
+            <p className="mt-0.5 text-[13.5px] leading-[1.45] text-muted-foreground">
+              {description}
+            </p>
           )}
         </div>
         {headerActions && (
-          <div className="flex w-full flex-col gap-2 sm:w-auto">
+          <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
             <div className="flex items-center gap-2">{headerActions}</div>
           </div>
         )}

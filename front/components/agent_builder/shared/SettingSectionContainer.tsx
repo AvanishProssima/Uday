@@ -14,7 +14,12 @@ export function SettingSectionContainer({
 }: SettingSectionContainerProps) {
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <Label className="text-base font-semibold text-foreground">{title}</Label>
+      <Label
+        data-field-label=""
+        className="text-[13.5px] font-medium text-foreground"
+      >
+        {title}
+      </Label>
       {children}
     </div>
   );

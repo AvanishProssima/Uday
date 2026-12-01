@@ -14,7 +14,6 @@ import type { WebhookSourceViewType } from "@app/types/triggers/webhooks";
 import type { LightWorkspaceType } from "@app/types/user";
 import {
   Button,
-  CardGrid,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
@@ -229,6 +228,8 @@ export function AgentBuilderTriggersBlock({
           <Button
             label="Add triggers"
             type="button"
+            variant="outline"
+            size="sm"
             icon={Zap}
             onClick={handleAddTrigger}
           />
@@ -253,9 +254,11 @@ export function AgentBuilderTriggersBlock({
             className="py-4"
           />
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {myTriggers.length > 0 && (
-              <CardGrid>{renderTriggerCards(myTriggers)}</CardGrid>
+              <div className="flex flex-col">
+                {renderTriggerCards(myTriggers)}
+              </div>
             )}
             {otherTriggers.length > 0 && (
               <Collapsible defaultOpen={false}>
@@ -264,7 +267,9 @@ export function AgentBuilderTriggersBlock({
                   variant="secondary"
                 />
                 <CollapsibleContent>
-                  <CardGrid>{renderTriggerCards(otherTriggers)}</CardGrid>
+                  <div className="flex flex-col">
+                    {renderTriggerCards(otherTriggers)}
+                  </div>
                 </CollapsibleContent>
               </Collapsible>
             )}
