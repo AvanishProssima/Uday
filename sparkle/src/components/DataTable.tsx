@@ -820,7 +820,13 @@ DataTable.Head = function Head({
         <Tooltip
           tooltipTriggerAsChild
           label={column.columnDef.meta.tooltip}
-          trigger={children}
+          trigger={
+            React.isValidElement(children) ? (
+              children
+            ) : (
+              <span className="inline-flex items-center">{children}</span>
+            )
+          }
         />
       ) : (
         children
