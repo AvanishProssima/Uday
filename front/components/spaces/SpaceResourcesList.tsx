@@ -7,6 +7,7 @@ import { AddConnectionMenu } from "@app/components/spaces/AddConnectionMenu";
 import { EditSpaceManagedDataSourcesViews } from "@app/components/spaces/EditSpaceManagedDatasourcesViews";
 import { EditSpaceStaticDatasourcesViews } from "@app/components/spaces/EditSpaceStaticDatasourcesViews";
 import { ACTION_BUTTONS_CONTAINER_ID } from "@app/components/spaces/SpacePageHeaders";
+import { SpaceSourceCard } from "@app/components/spaces/SpaceSourceCard";
 import { SpaceSearchContext } from "@app/components/spaces/search/SpaceSearchContext";
 import { UsedByButton } from "@app/components/spaces/UsedByButton";
 import { useTheme } from "@app/components/sparkle/ThemeContext";
@@ -39,7 +40,6 @@ import type { UserType, WorkspaceType } from "@app/types/user";
 import { ANONYMOUS_USER_IMAGE_URL } from "@app/types/user";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import {
-  Avatar,
   Button,
   Chip,
   CloudArrowLeftRight,
@@ -47,11 +47,9 @@ import {
   cn,
   DataTable,
   Edit04,
-  Icon,
   type MenuItem,
   Settings01,
   Spinner,
-  Tooltip,
   Trash01,
 } from "@uday-tt/sparkle";
 import type { ParsedUrlQuery } from "querystring";
@@ -641,84 +639,41 @@ export const SpaceResourcesList = ({
               space.kind === "global"
                 ? ds.editedByUser
                 : row.dataSourceView.editedByUser;
-            const avatarUrl =
-              editedByUser?.imageUrl ?? ANONYMOUS_USER_IMAGE_URL;
+
+            const syncStatus = (
+              <>
+                {!ds.connector && !ds.fetchConnectorError && (
+                  <Chip color="info">Never</Chip>
+                )}
+                {ds.fetchConnectorError && (
+                  <Chip color="warning">Retry in a few minutes</Chip>
+                )}
+                {ds.connector && row.workspaceId && ds.name && (
+                  <ConnectorSyncingChip
+                    activeSeats={activeSeats}
+                    connector={ds.connector}
+                    connectorError={ds.fetchConnectorErrorMessage}
+                  />
+                )}
+              </>
+            );
 
             return (
-              <div
+              <SpaceSourceCard
                 key={row.dataSourceView.sId}
-                role="button"
-                tabIndex={0}
+                label={row.label}
+                icon={row.icon}
+                description={ds.description}
+                editedByUser={editedByUser}
+                syncStatus={syncStatus}
+                usedBy={
+                  <UsedByButton
+                    usage={row.dataSourceView.usage}
+                    onItemClick={setAssistantSId}
+                  />
+                }
                 onClick={row.onClick}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    row.onClick?.();
-                  }
-                }}
-                className="flex cursor-pointer flex-col gap-3.5 rounded-2xl border border-border-dark bg-panel-background p-5 transition-shadow hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted-background">
-                    <Icon visual={row.icon} size="md" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold text-foreground">
-                      {row.label}
-                    </div>
-                  </div>
-                  {editedByUser?.fullName ? (
-                    <Tooltip
-                      label={`Managed by ${editedByUser.fullName}`}
-                      trigger={
-                        <Avatar
-                          visual={avatarUrl}
-                          size="xs"
-                          isRounded
-                          className="shrink-0"
-                        />
-                      }
-                    />
-                  ) : (
-                    <Avatar
-                      visual={avatarUrl}
-                      size="xs"
-                      isRounded
-                      className="shrink-0"
-                    />
-                  )}
-                </div>
-
-                {ds.description && (
-                  <p className="line-clamp-2 text-[13px] leading-[1.45] text-muted-foreground">
-                    {ds.description}
-                  </p>
-                )}
-
-                <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                  <div>
-                    {!ds.connector && !ds.fetchConnectorError && (
-                      <Chip color="info">Never</Chip>
-                    )}
-                    {ds.fetchConnectorError && (
-                      <Chip color="warning">Retry in a few minutes</Chip>
-                    )}
-                    {ds.connector && row.workspaceId && ds.name && (
-                      <ConnectorSyncingChip
-                        activeSeats={activeSeats}
-                        connector={ds.connector}
-                        connectorError={ds.fetchConnectorErrorMessage}
-                      />
-                    )}
-                  </div>
-                  <div onClick={(e) => e.stopPropagation()}>
-                    <UsedByButton
-                      usage={row.dataSourceView.usage}
-                      onItemClick={setAssistantSId}
-                    />
-                  </div>
-                </div>
-              </div>
+              />
             );
           })}
         </div>
