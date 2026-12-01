@@ -5,6 +5,18 @@ import userEvent from "@testing-library/user-event";
 import { FormProvider, useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 
+const routerPush = vi.fn();
+
+vi.mock("@app/components/agent_builder/AgentBuilderContext", () => ({
+  useAgentBuilderContext: () => ({ owner: { sId: "ws1" } }),
+}));
+
+vi.mock("@app/lib/platform", () => ({
+  useAppRouter: () => ({
+    push: routerPush,
+  }),
+}));
+
 interface TopBarHarnessProps {
   name?: string;
   scope?: "visible" | "hidden";
@@ -64,6 +76,11 @@ describe("AgentBuilderTopBar", () => {
     expect(screen.getByText("ireps-scout")).toBeVisible();
     expect(screen.getByText("Published")).toBeVisible();
     expect(screen.queryByText("Unsaved changes")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Agents" }));
+    expect(routerPush).toHaveBeenCalledOnce();
+    expect(routerPush).toHaveBeenCalledWith("/w/ws1/builder/agents");
+    expect(onCancel).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onCancel).toHaveBeenCalledOnce();

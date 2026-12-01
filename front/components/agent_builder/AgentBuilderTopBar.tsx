@@ -1,7 +1,10 @@
+import { useAgentBuilderContext } from "@app/components/agent_builder/AgentBuilderContext";
 import { useAgentBuilderIdentity } from "@app/components/agent_builder/useAgentBuilderIdentity";
 import { SCOPE_INFO } from "@app/components/assistant/details/AgentDetailsSheet";
 import { UdayLogoSquare } from "@app/components/UdayBrand";
+import { useAppRouter } from "@app/lib/platform";
 import { PRODUCT_NAME } from "@app/lib/product";
+import { getAgentBuilderRoute } from "@app/lib/utils/router";
 import type { ButtonProps } from "@uday-tt/sparkle";
 import { Button, ChevronRight, Chip, Icon } from "@uday-tt/sparkle";
 
@@ -18,6 +21,8 @@ export function AgentBuilderTopBar({
   onCancel,
   saveButtonProps,
 }: AgentBuilderTopBarProps) {
+  const { owner } = useAgentBuilderContext();
+  const router = useAppRouter();
   const { displayName, scope } = useAgentBuilderIdentity(fallbackTitle);
   const scopeMeta = scope ? SCOPE_INFO[scope] : null;
 
@@ -39,7 +44,9 @@ export function AgentBuilderTopBar({
         >
           <button
             type="button"
-            onClick={onCancel}
+            onClick={() =>
+              router.push(getAgentBuilderRoute(owner.sId, "manage"))
+            }
             className="shrink-0 rounded-md px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
           >
             Agents
