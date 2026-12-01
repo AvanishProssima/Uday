@@ -23,9 +23,9 @@ export function AgentBuilderSectionContainer({
             {title}
           </h2>
           {description && (
-            <p className="mt-0.5 text-[13.5px] leading-[1.45] text-muted-foreground">
+            <div className="mt-0.5 text-[13.5px] leading-[1.45] text-muted-foreground">
               {description}
-            </p>
+            </div>
           )}
         </div>
         {headerActions && (

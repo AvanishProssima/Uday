@@ -98,6 +98,24 @@ function CapabilityChip({
   return <Tooltip tooltipTriggerAsChild label={description} trigger={chip} />;
 }
 
+interface AddCapabilityChipProps {
+  label: string;
+  onClick: () => void;
+}
+
+function AddCapabilityChip({ label, onClick }: AddCapabilityChipProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-[34px] items-center gap-1.5 rounded-[9px] border border-dashed border-border-dark bg-panel-background px-2.5 text-sm font-medium text-highlight transition-colors hover:bg-hover"
+    >
+      <Icon visual={Plus} size="xs" />
+      <span>{label}</span>
+    </button>
+  );
+}
+
 interface SkillCardProps {
   skill: AgentBuilderSkillsType;
   onRemove: () => void;
@@ -370,14 +388,10 @@ export function AgentBuilderCapabilitiesBlock({
                   onClick={() => handleActionEdit(field, index)}
                 />
               ))}
-              <button
-                type="button"
+              <AddCapabilityChip
+                label="Add knowledge"
                 onClick={handleClickKnowledge}
-                className="inline-flex h-[34px] items-center gap-1.5 rounded-[9px] border border-dashed border-border-dark bg-panel-background px-2.5 text-sm font-medium text-highlight transition-colors hover:bg-hover"
-              >
-                <Icon visual={Plus} size="xs" />
-                <span>Add knowledge</span>
-              </button>
+              />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {skillFields.map((field, index) => (
@@ -390,14 +404,10 @@ export function AgentBuilderCapabilitiesBlock({
                   }}
                 />
               ))}
-              <button
-                type="button"
+              <AddCapabilityChip
+                label="Add capabilities"
                 onClick={handleClickCapability}
-                className="inline-flex h-[34px] items-center gap-1.5 rounded-[9px] border border-dashed border-border-dark bg-panel-background px-2.5 text-sm font-medium text-highlight transition-colors hover:bg-hover"
-              >
-                <Icon visual={Plus} size="xs" />
-                <span>Add capabilities</span>
-              </button>
+              />
             </div>
           </div>
         ) : (
