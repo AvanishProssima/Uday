@@ -77,6 +77,7 @@ function PanelHeader({
             icon={LayoutRight}
             size="sm"
             variant="ghost-secondary"
+            aria-label="Hide preview"
             tooltip="Hide preview"
             onClick={onTogglePanel}
           />
@@ -87,6 +88,7 @@ function PanelHeader({
             icon={LayoutRight}
             size="sm"
             variant="ghost-secondary"
+            aria-label="Open preview"
             tooltip="Open preview"
             onClick={onTogglePanel}
           />
