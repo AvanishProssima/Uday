@@ -6,6 +6,7 @@ import {
   type SidebarNavigation,
   type TabAppLayoutNavigation,
 } from "@app/components/navigation/config";
+import { MobileTabBar } from "@app/components/navigation/MobileTabBar";
 import { NavigationRail } from "@app/components/navigation/NavigationRail";
 import { NavigationSidebar } from "@app/components/navigation/NavigationSidebar";
 import { SidebarContext } from "@app/components/sparkle/SidebarContext";
@@ -135,42 +136,45 @@ export function Navigation({
       )}
     >
       {isMobile ? (
-        <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
-          <div className="fixed left-0 top-0 z-40 flex shrink-0 items-center px-2 pt-2">
-            <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                icon={Menu01}
-                className={MOBILE_NAV_MENU_BUTTON_CLASSES}
-                onClick={() => setSidebarOpen(true)}
-                aria-label="Open navigation"
-              />
-            </SheetTrigger>
-          </div>
-          <SheetContent
-            side="left"
-            className="flex w-full max-w-xs flex-1 bg-app-background"
-          >
-            <SheetHeader className="bg-app-background p-0" hideButton={true}>
-              <VisuallyHidden>
-                <SheetTitle className="hidden" />
-              </VisuallyHidden>
-            </SheetHeader>
-            <MobileSectionsList
-              navs={navs}
-              activePath={activePath}
-              onClose={() => setSidebarOpen(false)}
-            />
-            <NavigationSidebar
-              subscription={subscription}
-              owner={owner}
-              subNavigation={subNavigation}
-              user={user}
+        <>
+          <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+            <div className="fixed left-0 top-0 z-40 flex shrink-0 items-center px-2 pt-2">
+              <SheetTrigger asChild>
+                <Button
+                  variant="ghost"
+                  icon={Menu01}
+                  className={MOBILE_NAV_MENU_BUTTON_CLASSES}
+                  onClick={() => setSidebarOpen(true)}
+                  aria-label="Open navigation"
+                />
+              </SheetTrigger>
+            </div>
+            <SheetContent
+              side="left"
+              className="flex w-full max-w-xs flex-1 bg-app-background"
             >
-              {navChildren && navChildren}
-            </NavigationSidebar>
-          </SheetContent>
-        </Sheet>
+              <SheetHeader className="bg-app-background p-0" hideButton={true}>
+                <VisuallyHidden>
+                  <SheetTitle className="hidden" />
+                </VisuallyHidden>
+              </SheetHeader>
+              <MobileSectionsList
+                navs={navs}
+                activePath={activePath}
+                onClose={() => setSidebarOpen(false)}
+              />
+              <NavigationSidebar
+                subscription={subscription}
+                owner={owner}
+                subNavigation={subNavigation}
+                user={user}
+              >
+                {navChildren && navChildren}
+              </NavigationSidebar>
+            </SheetContent>
+          </Sheet>
+          <MobileTabBar navs={navs} activePath={activePath} />
+        </>
       ) : (
         <>
           <NavigationRail owner={owner} navs={navs} />
