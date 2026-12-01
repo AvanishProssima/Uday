@@ -17,7 +17,7 @@ export default function OnboardingLayout({
 
   return (
     <div className="grid min-h-screen w-full grid-cols-1 bg-panel-background md:grid-cols-[46%_minmax(0,1fr)]">
-      <aside className="relative hidden flex-col overflow-hidden bg-[#0B66C3] px-12 py-11 text-white md:flex">
+      <aside className="relative hidden flex-col overflow-hidden bg-highlight px-12 py-11 text-white md:flex">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
