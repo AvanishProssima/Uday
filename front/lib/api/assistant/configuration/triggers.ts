@@ -1,14 +1,9 @@
 import { getCronTimezoneGeneration } from "@app/lib/api/assistant/configuration/triggers/cron_timezone";
 import type { Authenticator } from "@app/lib/auth";
+import { isValidIANATimezone } from "@app/lib/utils/timezone";
 import type { ScheduleConfig } from "@app/types/assistant/triggers";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
-
-function isValidIANATimezone(timezone: string): boolean {
-  // Get the list of all supported IANA timezones
-  const supportedTimezones = Intl.supportedValuesOf("timeZone");
-  return supportedTimezones.includes(timezone);
-}
 
 function isTooFrequentCron(cron: string): boolean {
   return !cron.split(" ")[0].match(/^\d+$/);
