@@ -125,8 +125,8 @@ function PreviewContent({
             />
           )}
           {!conversation && (
-            <div className="flex h-full items-center justify-center px-6 text-center">
-              <div className="text-base font-medium text-muted-foreground">
+            <div className="flex h-full items-center justify-center p-6 text-center">
+              <div className="text-sm font-medium text-muted-foreground">
                 Preview your agent here
               </div>
             </div>
@@ -134,7 +134,7 @@ function PreviewContent({
         </div>
 
         {!conversation && (
-          <div className="flex-shrink-0 px-5 py-4">
+          <div className="flex-shrink-0 px-4 pb-[18px] pt-3">
             <InputBar
               isSubmitting={isSavingDraftAgent}
               isAgentBuilder

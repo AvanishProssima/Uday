@@ -169,13 +169,13 @@ export function AgentBuilderSpacesBlock({
   }, [globalSpace, nonGlobalSpacesWithRestrictions]);
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-start justify-between">
-        <div>
-          <h2 className="heading-lg text-foreground">
+    <section className="space-y-3 border-t border-separator pt-7">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold leading-snug text-foreground">
             Visibility control and available data
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-0.5 text-[13.5px] leading-[1.45] text-muted-foreground">
             Add a space or pod to restrict usage to its members and make all its
             data available to this agent.
           </p>
@@ -184,6 +184,7 @@ export function AgentBuilderSpacesBlock({
           label="Manage"
           icon={Planet}
           variant="outline"
+          size="sm"
           onClick={handleOpenSheet}
         />
       </div>
@@ -204,6 +205,6 @@ export function AgentBuilderSpacesBlock({
         selectedSpaces={draftSelectedSpaces}
         setSelectedSpaces={setDraftSelectedSpaces}
       />
-    </div>
+    </section>
   );
 }

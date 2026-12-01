@@ -16,11 +16,13 @@ const LEFT_PANEL_SIZE = 50;
 const RIGHT_PANEL_SIZE = 50;
 
 interface AgentBuilderLayoutProps {
+  topBar?: React.ReactNode;
   leftPanel: React.ReactNode;
   rightPanel: React.ReactNode;
 }
 
 export function AgentBuilderLayout({
+  topBar,
   leftPanel,
   rightPanel,
 }: AgentBuilderLayoutProps) {
@@ -54,16 +56,17 @@ export function AgentBuilderLayout({
   };
 
   return (
-    <div className="flex h-dvh flex-row">
+    <div className="flex h-dvh flex-col bg-panel-background text-foreground">
+      {topBar}
       <div
         className={cn(
-          "relative h-full w-full flex-1 flex-col overflow-hidden",
-          "bg-background text-foreground"
+          "relative flex min-h-0 w-full flex-1 flex-col overflow-hidden",
+          "bg-panel-background text-foreground"
         )}
       >
-        <main className="flex h-full w-full flex-col items-center">
+        <main className="flex h-full min-h-0 w-full flex-col items-center">
           {loaded && (
-            <div className="flex h-full w-full">
+            <div className="flex h-full min-h-0 w-full">
               {isMobile ? (
                 leftPanel
               ) : (
@@ -74,7 +77,7 @@ export function AgentBuilderLayout({
                   className="h-full w-full"
                 >
                   <ResizablePanel defaultSize={LEFT_PANEL_SIZE} minSize={30}>
-                    <div className="h-full w-full overflow-y-auto">
+                    <div className="h-full w-full overflow-y-auto bg-panel-background">
                       {leftPanel}
                     </div>
                   </ResizablePanel>
@@ -104,7 +107,7 @@ export function AgentBuilderLayout({
                         : "overflow-hidden"
                     }
                   >
-                    <div className="h-full w-full overflow-y-auto">
+                    <div className="h-full w-full overflow-y-auto border-l border-separator bg-sidebar-background">
                       {rightPanel}
                     </div>
                   </ResizablePanel>

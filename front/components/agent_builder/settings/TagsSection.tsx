@@ -2,7 +2,6 @@ import { useAgentBuilderContext } from "@app/components/agent_builder/AgentBuild
 import type { AgentBuilderFormData } from "@app/components/agent_builder/AgentBuilderFormContext";
 import { TagsSelector } from "@app/components/agent_builder/settings/TagsSelector";
 import { fetchWithErr } from "@app/components/agent_builder/settings/utils";
-import { SettingSectionContainer } from "@app/components/agent_builder/shared/SettingSectionContainer";
 import { useSendNotification } from "@app/hooks/useNotification";
 import { useWorkspacePermissions } from "@app/lib/swr/permissions";
 import { useTags } from "@app/lib/swr/tags";
@@ -164,17 +163,33 @@ export function TagsSection() {
   };
 
   return (
-    <SettingSectionContainer title="Tags" className="h-full">
-      <TagsSelector
-        owner={owner}
-        tags={selectedTags}
-        onAddTag={handleAddTag}
-        onRemoveTag={handleRemoveTag}
-        onSuggestTags={handleSuggestTags}
-        isSuggestLoading={isSuggestLoading}
-        isSuggestDisabled={isButtonDisabled}
-        instructions={instructions}
-      />
-    </SettingSectionContainer>
+    <div
+      data-setting-row=""
+      className="flex min-h-[68px] flex-wrap items-center justify-between gap-4 py-2.5"
+    >
+      <div className="min-w-0">
+        <div
+          data-field-label=""
+          className="text-[13.5px] font-medium text-foreground"
+        >
+          Tags
+        </div>
+        <div className="mt-0.5 text-[13px] text-muted-foreground">
+          Organize agents for easier discovery across your workspace.
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <TagsSelector
+          owner={owner}
+          tags={selectedTags}
+          onAddTag={handleAddTag}
+          onRemoveTag={handleRemoveTag}
+          onSuggestTags={handleSuggestTags}
+          isSuggestLoading={isSuggestLoading}
+          isSuggestDisabled={isButtonDisabled}
+          instructions={instructions}
+        />
+      </div>
+    </div>
   );
 }

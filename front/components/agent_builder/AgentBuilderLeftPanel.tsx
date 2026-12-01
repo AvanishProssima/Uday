@@ -4,23 +4,13 @@ import { AgentBuilderInstructionsBlock } from "@app/components/agent_builder/ins
 import { AgentBuilderSettingsBlock } from "@app/components/agent_builder/settings/AgentBuilderSettingsBlock";
 import { AgentBuilderCapabilitiesBlock } from "@app/components/agent_builder/skills/AgentBuilderCapabilitiesBlock";
 import { AgentBuilderTriggersBlock } from "@app/components/agent_builder/triggers/AgentBuilderTriggersBlock";
-import type { ButtonProps } from "@uday-tt/sparkle";
-import {
-  BarFooter,
-  BarHeader,
-  Button,
-  ScrollArea,
-  XClose,
-} from "@uday-tt/sparkle";
+import { useAgentBuilderIdentity } from "@app/components/agent_builder/useAgentBuilderIdentity";
+import { Avatar, ScrollArea } from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
-// biome-ignore lint/correctness/noUnusedImports: ignored using `--suppress`
-import React from "react";
 
 interface AgentBuilderLeftPanelProps {
   title: string;
-  onCancel: () => void;
   agentConfigurationId: string | null;
-  saveButtonProps?: ButtonProps;
   editorGateMessage?: ReactNode;
   isTriggersLoading?: boolean;
   initialRequestedSpaceIds?: string[];
@@ -31,9 +21,7 @@ interface AgentBuilderLeftPanelProps {
 
 export function AgentBuilderLeftPanel({
   title,
-  onCancel,
   agentConfigurationId,
-  saveButtonProps,
   editorGateMessage,
   isTriggersLoading,
   initialRequestedSpaceIds,
@@ -42,68 +30,61 @@ export function AgentBuilderLeftPanel({
   onAddSelfAsEditor,
 }: AgentBuilderLeftPanelProps) {
   const { owner } = useAgentBuilderContext();
+  const { displayName, scope, pictureUrl } = useAgentBuilderIdentity(title);
+  const scopeSubtitle =
+    scope === "visible"
+      ? `Visible to everyone in ${owner.name}`
+      : "Only visible to editors";
 
-  const handleCancel = async () => {
-    onCancel();
-  };
   return (
     <div className="flex h-full w-full flex-col">
-      <BarHeader
-        variant="default"
-        className="mx-4"
-        title={title}
-        rightActions={
-          <Button
-            icon={XClose}
-            onClick={handleCancel}
-            variant="ghost"
-            type="button"
-          />
-        }
-      />
       <ScrollArea className="flex-1">
-        <div className="mx-auto space-y-10 p-8 2xl:max-w-5xl">
-          {editorGateMessage}
-          <AgentBuilderInstructionsBlock
-            agentConfigurationId={agentConfigurationId}
-          />
-          <AgentBuilderSpacesBlock
-            initialRequestedSpaceIds={initialRequestedSpaceIds}
-          />
-          <AgentBuilderCapabilitiesBlock
-            initialRequestedSpaceIds={initialRequestedSpaceIds}
-          />
-          <AgentBuilderTriggersBlock
-            owner={owner}
-            isTriggersLoading={isTriggersLoading}
-            agentConfigurationId={agentConfigurationId}
-          />
-          <AgentBuilderSettingsBlock
-            agentConfigurationId={agentConfigurationId}
-            isEditorGateVisible={isEditorGateVisible}
-            isAddingSelfAsEditor={isAddingSelfAsEditor}
-            onAddSelfAsEditor={onAddSelfAsEditor}
-          />
+        <div
+          data-editor-form=""
+          className="mx-auto max-w-[760px] px-5 pb-24 pt-8 sm:px-10"
+        >
+          <div className="flex items-center gap-3">
+            <Avatar
+              name={displayName}
+              visual={pictureUrl}
+              size="md"
+              className="h-11 w-11 shrink-0"
+            />
+            <div className="min-w-0">
+              <h1 className="truncate text-[22px] font-semibold leading-tight tracking-[-0.01em] text-foreground notranslate">
+                {displayName}
+              </h1>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">
+                {scopeSubtitle}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-8 space-y-8">
+            {editorGateMessage}
+            <AgentBuilderInstructionsBlock
+              agentConfigurationId={agentConfigurationId}
+            />
+            <AgentBuilderSpacesBlock
+              initialRequestedSpaceIds={initialRequestedSpaceIds}
+            />
+            <AgentBuilderCapabilitiesBlock
+              initialRequestedSpaceIds={initialRequestedSpaceIds}
+            />
+            <AgentBuilderTriggersBlock
+              owner={owner}
+              isTriggersLoading={isTriggersLoading}
+              agentConfigurationId={agentConfigurationId}
+            />
+            <AgentBuilderSettingsBlock
+              agentConfigurationId={agentConfigurationId}
+              isEditorGateVisible={isEditorGateVisible}
+              isAddingSelfAsEditor={isAddingSelfAsEditor}
+              onAddSelfAsEditor={onAddSelfAsEditor}
+            />
+          </div>
         </div>
       </ScrollArea>
-      <BarFooter
-        variant="default"
-        className="mx-4 justify-between"
-        leftActions={
-          <Button
-            variant="outline"
-            label="Cancel"
-            onClick={handleCancel}
-            type="button"
-          />
-        }
-        rightActions={
-          <BarFooter.ButtonBar
-            variant="validate"
-            saveButtonProps={saveButtonProps}
-          />
-        }
-      />
     </div>
   );
 }

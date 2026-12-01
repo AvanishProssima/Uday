@@ -15,31 +15,46 @@ import { useSkillsAndActionsState } from "@app/components/agent_builder/skills/s
 import type { SheetState } from "@app/components/agent_builder/skills/types";
 import { isCapabilitiesSheetOpen } from "@app/components/agent_builder/skills/types";
 import { getDefaultMCPAction } from "@app/components/agent_builder/types";
+import { CapabilityChip } from "@app/components/shared/CapabilityChip";
 import { useSkillsContext } from "@app/components/shared/skills/SkillsContext";
-import { BuilderToolCard } from "@app/components/shared/tools_picker/BuilderToolCard";
 import { useMCPServerViewsContext } from "@app/components/shared/tools_picker/MCPServerViewsContext";
 import type { BuilderAction } from "@app/components/shared/tools_picker/types";
+import { useActionDisplay } from "@app/components/shared/tools_picker/useActionDisplay";
 import { BACKGROUND_IMAGE_STYLE_PROPS } from "@app/components/shared/tools_picker/util";
 import { useSendNotification } from "@app/hooks/useNotification";
-import {
-  getSkillIcon,
-  SKILL_AVATAR_BACKGROUND_COLOR,
-  SKILL_AVATAR_ICON_COLOR,
-} from "@app/lib/skill";
+import { getSkillIcon } from "@app/lib/skill";
 import { useSkillWithRelations } from "@app/lib/swr/skill_configurations";
 import type { TemplateActionPreset } from "@app/types/assistant/templates";
 import {
-  ActionCard,
   BookOpen01,
   Button,
-  CardGrid,
   EmptyCTA,
   Hoverable,
+  Icon,
+  Plus,
   ShapesPlus,
   Spinner,
 } from "@uday-tt/sparkle";
 import { useCallback, useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
+
+interface AddCapabilityChipProps {
+  label: string;
+  onClick: () => void;
+}
+
+function AddCapabilityChip({ label, onClick }: AddCapabilityChipProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-[34px] items-center gap-1.5 rounded-[9px] border border-dashed border-border-dark bg-panel-background px-2.5 text-sm font-medium text-highlight transition-colors hover:bg-hover"
+    >
+      <Icon visual={Plus} size="xs" />
+      <span>{label}</span>
+    </button>
+  );
+}
 
 interface SkillCardProps {
   skill: AgentBuilderSkillsType;
@@ -49,16 +64,36 @@ interface SkillCardProps {
 
 function SkillCard({ skill, onRemove, onClick }: SkillCardProps) {
   return (
-    <ActionCard
+    <CapabilityChip
       icon={getSkillIcon(skill.icon)}
-      iconBackgroundColor={SKILL_AVATAR_BACKGROUND_COLOR}
-      iconColor={SKILL_AVATAR_ICON_COLOR}
       label={skill.name}
       description={skill.description}
-      canAdd={false}
       onClick={onClick}
       onRemove={onRemove}
-      cardContainerClassName="h-28"
+    />
+  );
+}
+
+interface ToolCapabilityChipProps {
+  action: BuilderAction;
+  onClick: () => void;
+  onRemove: () => void;
+}
+
+function ToolCapabilityChip({
+  action,
+  onClick,
+  onRemove,
+}: ToolCapabilityChipProps) {
+  const { icon, displayName, description } = useActionDisplay(action);
+
+  return (
+    <CapabilityChip
+      icon={icon}
+      label={displayName}
+      description={description}
+      onClick={onClick}
+      onRemove={onRemove}
     />
   );
 }
@@ -276,14 +311,6 @@ export function AgentBuilderCapabilitiesBlock({
           .
         </>
       }
-      headerActions={
-        hasCapabilitiesConfigured && (
-          <ActionButtons
-            onClickKnowledge={handleClickKnowledge}
-            onClickCapability={handleClickCapability}
-          />
-        )
-      }
     >
       <div className="flex-1">
         {isSkillsLoading ? (
@@ -291,26 +318,38 @@ export function AgentBuilderCapabilitiesBlock({
             <Spinner />
           </div>
         ) : hasCapabilitiesConfigured ? (
-          <CardGrid>
-            {skillFields.map((field, index) => (
-              <SkillCard
-                key={field.id}
-                skill={field}
-                onRemove={() => removeSkill(index)}
-                onClick={() => {
-                  void fetchSkillWithRelations(field.sId);
-                }}
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {actionFields.map((field, index) => (
+                <ToolCapabilityChip
+                  key={field.id}
+                  action={field}
+                  onRemove={() => removeAction(index)}
+                  onClick={() => handleActionEdit(field, index)}
+                />
+              ))}
+              <AddCapabilityChip
+                label="Add knowledge"
+                onClick={handleClickKnowledge}
               />
-            ))}
-            {actionFields.map((field, index) => (
-              <BuilderToolCard
-                key={field.id}
-                action={field}
-                onRemove={() => removeAction(index)}
-                onClick={() => handleActionEdit(field, index)}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {skillFields.map((field, index) => (
+                <SkillCard
+                  key={field.id}
+                  skill={field}
+                  onRemove={() => removeSkill(index)}
+                  onClick={() => {
+                    void fetchSkillWithRelations(field.sId);
+                  }}
+                />
+              ))}
+              <AddCapabilityChip
+                label="Add capabilities"
+                onClick={handleClickCapability}
               />
-            ))}
-          </CardGrid>
+            </div>
+          </div>
         ) : (
           <EmptyCTA
             action={

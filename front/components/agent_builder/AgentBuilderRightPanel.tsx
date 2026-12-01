@@ -37,19 +37,15 @@ function PanelHeader({
   onTabChange,
 }: PanelHeaderProps) {
   return (
-    <div className="flex h-14 items-end">
+    <div className="flex h-[46px] flex-none items-center border-b border-separator px-4">
       {isPreviewPanelOpen ? (
-        <div className="flex w-full items-center">
-          <ScrollArea aria-orientation="horizontal" className="flex-1">
+        <div className="flex h-full w-full items-center gap-2">
+          <ScrollArea aria-orientation="horizontal" className="min-w-0 flex-1">
             <Tabs value={selectedTab} className="w-full">
-              <TabsList>
-                <Button
-                  icon={LayoutRight}
-                  size="sm"
-                  variant="ghost-secondary"
-                  tooltip="Hide preview"
-                  onClick={onTogglePanel}
-                />
+              <TabsList
+                border={false}
+                className="h-[46px] [&_[role='tab']]:h-[46px]"
+              >
                 {!isSidekickDisabled && (
                   <TabsTrigger
                     value="sidekick"
@@ -77,13 +73,22 @@ function PanelHeader({
               </TabsList>
             </Tabs>
           </ScrollArea>
-        </div>
-      ) : (
-        <div className="flex h-full w-full items-end justify-center pb-3.5">
           <Button
             icon={LayoutRight}
             size="sm"
             variant="ghost-secondary"
+            aria-label="Hide preview"
+            tooltip="Hide preview"
+            onClick={onTogglePanel}
+          />
+        </div>
+      ) : (
+        <div className="flex h-full w-full items-center justify-center">
+          <Button
+            icon={LayoutRight}
+            size="sm"
+            variant="ghost-secondary"
+            aria-label="Open preview"
             tooltip="Open preview"
             onClick={onTogglePanel}
           />
@@ -213,16 +218,14 @@ export function AgentBuilderRightPanel({
   };
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="mx-4">
-        <PanelHeader
-          isSidekickDisabled={isSidekickDisabled}
-          isPreviewPanelOpen={isPreviewPanelOpen}
-          selectedTab={activeTab}
-          onTogglePanel={handleTogglePanel}
-          onTabChange={handleTabChange}
-        />
-      </div>
+    <div className="flex h-full flex-col bg-sidebar-background">
+      <PanelHeader
+        isSidekickDisabled={isSidekickDisabled}
+        isPreviewPanelOpen={isPreviewPanelOpen}
+        selectedTab={activeTab}
+        onTogglePanel={handleTogglePanel}
+        onTabChange={handleTabChange}
+      />
       {isPreviewPanelOpen ? (
         <ExpandedContent
           selectedTab={activeTab}

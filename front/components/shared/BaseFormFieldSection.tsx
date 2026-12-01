@@ -51,14 +51,15 @@ export function BaseFormFieldSection<
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {(!!title || !!description || !!headerActions) && (
         <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-end">
           <div>
             {title && (
               <h3
+                data-field-label=""
                 className={cn(
-                  "heading-base font-semibold text-foreground",
+                  "text-[13.5px] font-medium text-foreground",
                   titleClassName
                 )}
               >
@@ -66,7 +67,9 @@ export function BaseFormFieldSection<
               </h3>
             )}
             {description && (
-              <p className="text-sm text-muted-foreground">{description}</p>
+              <p className="text-[13.5px] text-muted-foreground">
+                {description}
+              </p>
             )}
           </div>
           {headerActions && (
