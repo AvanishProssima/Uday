@@ -15,6 +15,7 @@ import { useSkillsAndActionsState } from "@app/components/agent_builder/skills/s
 import type { SheetState } from "@app/components/agent_builder/skills/types";
 import { isCapabilitiesSheetOpen } from "@app/components/agent_builder/skills/types";
 import { getDefaultMCPAction } from "@app/components/agent_builder/types";
+import { CapabilityChip } from "@app/components/shared/CapabilityChip";
 import { useSkillsContext } from "@app/components/shared/skills/SkillsContext";
 import { useMCPServerViewsContext } from "@app/components/shared/tools_picker/MCPServerViewsContext";
 import type { BuilderAction } from "@app/components/shared/tools_picker/types";
@@ -33,70 +34,9 @@ import {
   Plus,
   ShapesPlus,
   Spinner,
-  Tooltip,
-  XClose,
 } from "@uday-tt/sparkle";
 import { useCallback, useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
-
-interface CapabilityChipProps {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  description?: string | null;
-  onClick: () => void;
-  onRemove: () => void;
-}
-
-function CapabilityChip({
-  icon,
-  label,
-  description,
-  onClick,
-  onRemove,
-}: CapabilityChipProps) {
-  const chip = (
-    <div
-      role="button"
-      tabIndex={0}
-      data-cap-chip=""
-      onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.target !== e.currentTarget) {
-          return;
-        }
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onClick();
-        }
-      }}
-      className="inline-flex h-[34px] max-w-full cursor-pointer items-center gap-2 rounded-[9px] border border-border-dark bg-panel-background px-2.5 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <Icon
-        visual={icon}
-        size="xs"
-        className="shrink-0 text-muted-foreground"
-      />
-      <span className="truncate">{label}</span>
-      <button
-        type="button"
-        aria-label={`Remove ${label}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          onRemove();
-        }}
-        className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-muted-background hover:text-foreground"
-      >
-        <Icon visual={XClose} size="xs" />
-      </button>
-    </div>
-  );
-
-  if (!description) {
-    return chip;
-  }
-
-  return <Tooltip tooltipTriggerAsChild label={description} trigger={chip} />;
-}
 
 interface AddCapabilityChipProps {
   label: string;
