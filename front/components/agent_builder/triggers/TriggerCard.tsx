@@ -117,12 +117,11 @@ export function TriggerCard({
         <div className="truncate text-sm font-medium text-foreground">
           {trigger.name}
         </div>
-        {description && (
+        {(description || trigger.editorName) && (
           <div className="mt-0.5 truncate text-[13px] text-muted-foreground">
             {description}
-            {trigger.editorName && (
-              <span> · Managed by {trigger.editorName}</span>
-            )}
+            {description && trigger.editorName && " · "}
+            {trigger.editorName && <span>Managed by {trigger.editorName}</span>}
           </div>
         )}
       </div>
@@ -132,6 +131,7 @@ export function TriggerCard({
           icon={XClose}
           variant="ghost-secondary"
           size="xs"
+          aria-label={`Remove ${trigger.name}`}
           tooltip="Remove trigger"
           onClick={(e) => {
             e.stopPropagation();
