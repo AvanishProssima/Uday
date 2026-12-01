@@ -31,7 +31,9 @@ export function SidebarSearch({
     <SearchInput
       ref={searchInputRef}
       name="search"
-      placeholder="Search"
+      // Scoped label: the panel-top row is the global search (command palette
+      // trigger); this one live-filters the conversation list by title.
+      placeholder="Filter"
       value={titleFilter}
       onChange={onTitleFilterChange}
     />
