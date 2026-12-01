@@ -235,7 +235,12 @@ export function CommandPalette({ owner, user }: CommandPaletteProps) {
   return (
     <>
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-        <DialogContent size="lg" variant="command" trapFocusScope>
+        <DialogContent
+          size="lg"
+          variant="command"
+          trapFocusScope
+          className="max-w-[660px] rounded-[18px] border border-border-dark bg-overlay-background shadow-lg sm:max-w-[660px]"
+        >
           {phase === "search" ? (
             <CommandPaletteSearchPhase
               searchQuery={searchQuery}

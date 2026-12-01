@@ -137,9 +137,9 @@ export function CommandPaletteActionPhase({
     >
       <button
         className={cn(
-          "flex items-center gap-2 border-b px-4 py-3",
+          "flex h-[60px] items-center gap-2.5 border-b px-5",
           "border-separator",
-          "text-sm text-muted-foreground",
+          "text-[15px] text-muted-foreground",
           "transition-colors duration-100",
           "hover:text-foreground"
         )}
@@ -155,19 +155,25 @@ export function CommandPaletteActionPhase({
           <div
             key={action}
             className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 transition-colors duration-100",
-              "text-foreground",
+              "flex min-h-[46px] cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2 transition-colors duration-100",
               selectedIndex === i
-                ? "bg-primary-100"
-                : "hover:bg-muted-background"
+                ? "bg-selected text-highlight"
+                : "text-foreground hover:bg-hover"
             )}
             onClick={() => onAction(action)}
             onMouseEnter={() => setSelectedIndex(i)}
           >
             <Icon visual={icon} size="sm" className="shrink-0" />
             <div className="flex flex-col">
-              <span className="text-sm font-medium">{label}</span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-[14.5px] font-medium">{label}</span>
+              <span
+                className={cn(
+                  "text-xs",
+                  selectedIndex === i
+                    ? "text-highlight/80"
+                    : "text-muted-foreground"
+                )}
+              >
                 {description}
               </span>
             </div>
