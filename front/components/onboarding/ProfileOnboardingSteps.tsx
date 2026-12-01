@@ -9,8 +9,9 @@ import type { WorkspaceType } from "@app/types/user";
 import {
   Button,
   Card,
-  Chip,
+  Check,
   ConfluenceLogo,
+  cn,
   FrontLogo,
   GithubLogo,
   GmailLogo,
@@ -95,21 +96,33 @@ export function UserProfileStep({
   onNext,
 }: UserProfileStepProps) {
   return (
-    <div className="flex h-full flex-col gap-8 pt-4 md:justify-center md:pt-0">
-      <Page.Header
-        title={`Hello ${formData.firstName || "there"}!`}
-        icon={() => <UdayLogoSquare className="-ml-11 h-10 w-32" />}
-      />
-      <p className="text-muted-foreground">Let's check a few things.</p>
-      {!isAdmin && (
-        <p className="text-muted-foreground">
-          You'll be joining the workspace:{" "}
-          <span className="font-medium">{owner.name}</span>.
-        </p>
-      )}
+    <div className="flex flex-col gap-6">
       <div>
-        <p className="pb-2 text-muted-foreground">Your name is:</p>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="mb-3 flex items-center gap-2 md:hidden">
+          <UdayLogoSquare className="h-8 w-8 rounded-lg" />
+        </div>
+        <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-foreground">
+          Hello, {formData.firstName || "there"}!
+        </h1>
+        <p className="mt-1.5 text-[14.5px] text-muted-foreground">
+          Let&apos;s check a few things.
+          {!isAdmin && (
+            <>
+              {" "}
+              You will be joining{" "}
+              <span className="font-semibold text-foreground">
+                {owner.name}
+              </span>
+              .
+            </>
+          )}
+        </p>
+      </div>
+      <div>
+        <p className="pb-2 text-[13.5px] font-medium text-muted-foreground">
+          Your name is:
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <Input
               name="firstName"
@@ -144,35 +157,42 @@ export function UserProfileStep({
         </div>
       </div>
       <div>
-        <p className="pb-2 text-muted-foreground">
+        <p className="pb-2 text-[13.5px] font-medium text-muted-foreground">
           Pick your role to customize your experience:
         </p>
         <div className="flex flex-wrap gap-2">
-          {JOB_TYPE_OPTIONS.map((jobTypeOption) => (
-            <Chip
-              key={jobTypeOption.value}
-              label={jobTypeOption.label}
-              size="xs"
-              color={
-                formData.jobType === jobTypeOption.value
-                  ? "highlight"
-                  : "primary"
-              }
-              onClick={() =>
-                setFormData((prev) => ({
-                  ...prev,
-                  jobType: jobTypeOption.value,
-                }))
-              }
-            />
-          ))}
+          {JOB_TYPE_OPTIONS.map((jobTypeOption) => {
+            const isSelected = formData.jobType === jobTypeOption.value;
+            return (
+              <button
+                key={jobTypeOption.value}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    jobType: jobTypeOption.value,
+                  }))
+                }
+                className={cn(
+                  "inline-flex h-[38px] cursor-pointer items-center gap-2 rounded-[10px] border px-3 text-[13.5px] font-medium transition-colors",
+                  isSelected
+                    ? "border-highlight bg-highlight-50 text-highlight ring-2 ring-highlight/20"
+                    : "border-border-dark bg-panel-background text-foreground hover:bg-hover"
+                )}
+              >
+                <span>{jobTypeOption.label}</span>
+                {isSelected && <Icon visual={Check} size="xs" />}
+              </button>
+            );
+          })}
         </div>
         {showErrors && formErrors.jobType && (
           <p className="mt-1 text-sm text-red-500">{formErrors.jobType}</p>
         )}
       </div>
-      <div className="flex justify-end">
-        <Button label="Next" size="md" onClick={onNext} />
+      <div className="flex justify-end pt-2">
+        <Button label="Next" size="md" variant="highlight" onClick={onNext} />
       </div>
     </div>
   );
