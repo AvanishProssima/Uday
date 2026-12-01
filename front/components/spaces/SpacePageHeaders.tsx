@@ -5,7 +5,7 @@ import type { DataSourceViewCategory } from "@app/types/api/public/spaces";
 import type { DataSourceViewType } from "@app/types/data_source_view";
 import type { SpaceType } from "@app/types/space";
 import type { LightWorkspaceType } from "@app/types/user";
-import { Icon } from "@uday-tt/sparkle";
+import { Icon, Page } from "@uday-tt/sparkle";
 import React from "react";
 
 export const ACTION_BUTTONS_CONTAINER_ID = "space-action-buttons-container";
@@ -102,10 +102,10 @@ export function SpacePageHeader({
             />
           </div>
         )}
-        <div className="flex shrink-0 items-center [&_[data-button-size='sm']]:h-9 [&_[data-button-size='sm']]:rounded-[10px]">
+        <Page.HeaderActions>
           <div id={ACTION_BUTTONS_CONTAINER_ID} className="flex gap-2" />
           <div id={TRIGGER_BUTTONS_CONTAINER_ID} className="flex gap-2" />
-        </div>
+        </Page.HeaderActions>
       </div>
       {description && (
         <div className="text-[15px] leading-[1.45] text-muted-foreground">

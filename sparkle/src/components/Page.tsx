@@ -42,6 +42,28 @@ const TOOLBAR_CONTROL_CLASSES = cn(
   "[&_[data-button-size='sm']]:h-9 [&_[data-button-size='sm']]:rounded-[10px]"
 );
 
+interface PageHeaderActionsProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+Page.HeaderActions = function ({
+  children,
+  className,
+}: PageHeaderActionsProps) {
+  return (
+    <div
+      className={cn(
+        "flex shrink-0 items-center gap-2",
+        TOOLBAR_CONTROL_CLASSES,
+        className
+      )}
+    >
+      {children}
+    </div>
+  );
+};
+
 Page.Header = function ({
   title,
   description,
@@ -57,9 +79,9 @@ Page.Header = function ({
         <>{title}</>
       )}
       {description && (
-        <p className="text-[15px] leading-[1.45] text-muted-foreground">
+        <div className="text-[15px] leading-[1.45] text-muted-foreground">
           {description}
-        </p>
+        </div>
       )}
     </div>
   );
@@ -71,14 +93,7 @@ Page.Header = function ({
   return (
     <div className="flex flex-wrap items-start justify-between gap-6">
       {heading}
-      <div
-        className={cn(
-          "flex shrink-0 items-center gap-2",
-          TOOLBAR_CONTROL_CLASSES
-        )}
-      >
-        {actions}
-      </div>
+      <Page.HeaderActions>{actions}</Page.HeaderActions>
     </div>
   );
 };
