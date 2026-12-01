@@ -1,10 +1,9 @@
-import type { AgentBuilderFormData } from "@app/components/agent_builder/AgentBuilderFormContext";
+import { useAgentBuilderIdentity } from "@app/components/agent_builder/useAgentBuilderIdentity";
 import { SCOPE_INFO } from "@app/components/assistant/details/AgentDetailsSheet";
 import { UdayLogoSquare } from "@app/components/UdayBrand";
 import { PRODUCT_NAME } from "@app/lib/product";
 import type { ButtonProps } from "@uday-tt/sparkle";
 import { Button, ChevronRight, Chip, Icon } from "@uday-tt/sparkle";
-import { useWatch } from "react-hook-form";
 
 interface AgentBuilderTopBarProps {
   fallbackTitle: string;
@@ -19,15 +18,8 @@ export function AgentBuilderTopBar({
   onCancel,
   saveButtonProps,
 }: AgentBuilderTopBarProps) {
-  const watchedName = useWatch<AgentBuilderFormData, "agentSettings.name">({
-    name: "agentSettings.name",
-  });
-  const watchedScope = useWatch<AgentBuilderFormData, "agentSettings.scope">({
-    name: "agentSettings.scope",
-  });
-
-  const displayName = watchedName?.trim() || fallbackTitle;
-  const scopeMeta = watchedScope ? SCOPE_INFO[watchedScope] : null;
+  const { displayName, scope } = useAgentBuilderIdentity(fallbackTitle);
+  const scopeMeta = scope ? SCOPE_INFO[scope] : null;
 
   return (
     <header

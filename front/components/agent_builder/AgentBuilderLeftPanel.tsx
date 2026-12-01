@@ -1,13 +1,12 @@
 import { useAgentBuilderContext } from "@app/components/agent_builder/AgentBuilderContext";
-import type { AgentBuilderFormData } from "@app/components/agent_builder/AgentBuilderFormContext";
 import { AgentBuilderSpacesBlock } from "@app/components/agent_builder/AgentBuilderSpacesBlock";
 import { AgentBuilderInstructionsBlock } from "@app/components/agent_builder/instructions/AgentBuilderInstructionsBlock";
 import { AgentBuilderSettingsBlock } from "@app/components/agent_builder/settings/AgentBuilderSettingsBlock";
 import { AgentBuilderCapabilitiesBlock } from "@app/components/agent_builder/skills/AgentBuilderCapabilitiesBlock";
 import { AgentBuilderTriggersBlock } from "@app/components/agent_builder/triggers/AgentBuilderTriggersBlock";
+import { useAgentBuilderIdentity } from "@app/components/agent_builder/useAgentBuilderIdentity";
 import { Avatar, ScrollArea } from "@uday-tt/sparkle";
 import type { ReactNode } from "react";
-import { useWatch } from "react-hook-form";
 
 interface AgentBuilderLeftPanelProps {
   title: string;
@@ -31,22 +30,9 @@ export function AgentBuilderLeftPanel({
   onAddSelfAsEditor,
 }: AgentBuilderLeftPanelProps) {
   const { owner } = useAgentBuilderContext();
-  const watchedName = useWatch<AgentBuilderFormData, "agentSettings.name">({
-    name: "agentSettings.name",
-  });
-  const watchedScope = useWatch<AgentBuilderFormData, "agentSettings.scope">({
-    name: "agentSettings.scope",
-  });
-  const watchedPictureUrl = useWatch<
-    AgentBuilderFormData,
-    "agentSettings.pictureUrl"
-  >({
-    name: "agentSettings.pictureUrl",
-  });
-
-  const displayName = watchedName?.trim() || title;
+  const { displayName, scope, pictureUrl } = useAgentBuilderIdentity(title);
   const scopeSubtitle =
-    watchedScope === "visible"
+    scope === "visible"
       ? `Visible to everyone in ${owner.name}`
       : "Only visible to editors";
 
@@ -60,7 +46,7 @@ export function AgentBuilderLeftPanel({
           <div className="flex items-center gap-3">
             <Avatar
               name={displayName}
-              visual={watchedPictureUrl}
+              visual={pictureUrl}
               size="md"
               className="h-11 w-11 shrink-0"
             />
