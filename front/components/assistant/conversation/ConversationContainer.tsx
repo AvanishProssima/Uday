@@ -12,6 +12,7 @@ import { UserMenu } from "@app/components/UserMenu";
 import { useConversations } from "@app/hooks/conversations";
 import { useActiveConversationId } from "@app/hooks/useActiveConversationId";
 import { useCreateConversationWithMessage } from "@app/hooks/useCreateConversationWithMessage";
+import { useIsMac } from "@app/hooks/useKeyboardShortcutLabel";
 import { useSendNotification } from "@app/hooks/useNotification";
 import { useFeatureFlags } from "@app/lib/auth/AuthContext";
 import { getRandomGreetingForName } from "@app/lib/client/greetings";
@@ -82,6 +83,7 @@ export function ConversationContainerVirtuoso({
   const sendNotification = useSendNotification();
 
   const { hasFeature } = useFeatureFlags();
+  const isMac = useIsMac();
   const workspaceDefaultAgentId = hasFeature("workspace_default_agent")
     ? getWorkspaceDefaultAgentId(owner)
     : null;
@@ -321,8 +323,10 @@ export function ConversationContainerVirtuoso({
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              <span className="font-medium text-foreground">⌘K</span> searches
-              everything
+              <span className="font-medium text-foreground">
+                {isMac ? "⌘K" : "Ctrl K"}
+              </span>{" "}
+              searches everything
             </span>
           </p>
 

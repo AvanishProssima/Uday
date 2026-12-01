@@ -1,15 +1,17 @@
 import { useCommandPalette } from "@app/components/command_palette/CommandPaletteContext";
+import { useIsMac } from "@app/hooks/useKeyboardShortcutLabel";
 import { Icon, SearchMd } from "@uday-tt/sparkle";
-
-// The kbd hint chips ("⌘" "K") shown at the right edge of the row.
-const KBD_KEYS = ["⌘", "K"];
 
 /**
  * Panel-top chrome per the approved design: a ⌘K search row that opens the
  * command palette. Desktop only — the mobile sheet keeps its own pattern.
+ * The kbd hint chips at the right edge show the platform's modifier
+ * ("⌘" on Mac, "Ctrl" elsewhere).
  */
 export function PanelSearchRow() {
   const { open } = useCommandPalette();
+  const isMac = useIsMac();
+  const kbdKeys = isMac ? ["⌘", "K"] : ["Ctrl", "K"];
   return (
     <button
       type="button"
@@ -18,7 +20,7 @@ export function PanelSearchRow() {
     >
       <Icon visual={SearchMd} size="sm" className="text-faint" />
       <span className="grow text-left">Search</span>
-      {KBD_KEYS.map((key) => (
+      {kbdKeys.map((key) => (
         <span
           key={key}
           aria-hidden="true"
