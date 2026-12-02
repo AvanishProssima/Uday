@@ -74,7 +74,7 @@ export function WorkspaceMembersSection({
 
   return (
     <>
-      <div className="flex flex-row gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         <SearchInput
           placeholder={
             isProvisioningEnabled ? "Search" : "Search members (email)"
@@ -82,33 +82,34 @@ export function WorkspaceMembersSection({
           value={searchTerm}
           name="search"
           onChange={setSearchTerm}
-          className="w-full"
+          className="w-full sm:w-[280px]"
         />
         {isManualInvitationsEnabled && (
-          <InviteEmailButtonWithModal
-            owner={owner}
-            prefillText=""
-            perSeatPricing={perSeatPricing}
-            onInviteClick={onInviteClick}
-            isFreePlan={isFreePlan(plan.code)}
-          />
+          <ButtonsSwitchList defaultValue="members" size="xs" className="w-fit">
+            <ButtonsSwitch
+              value="members"
+              label="Members"
+              onClick={() => setView("members")}
+            />
+            <ButtonsSwitch
+              value="invitations"
+              label="Invitations"
+              onClick={() => setView("invitations")}
+            />
+          </ButtonsSwitchList>
+        )}
+        {isManualInvitationsEnabled && (
+          <div className="ml-auto">
+            <InviteEmailButtonWithModal
+              owner={owner}
+              prefillText=""
+              perSeatPricing={perSeatPricing}
+              onInviteClick={onInviteClick}
+              isFreePlan={isFreePlan(plan.code)}
+            />
+          </div>
         )}
       </div>
-
-      {isManualInvitationsEnabled && (
-        <ButtonsSwitchList defaultValue="members" size="xs" className="w-fit">
-          <ButtonsSwitch
-            value="members"
-            label="Members"
-            onClick={() => setView("members")}
-          />
-          <ButtonsSwitch
-            value="invitations"
-            label="Invitations"
-            onClick={() => setView("invitations")}
-          />
-        </ButtonsSwitchList>
-      )}
 
       {view === "members" && (
         <WorkspaceMembersList

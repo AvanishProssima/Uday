@@ -1525,6 +1525,8 @@ function AgentMessageContent({
                 isLastMessage={isLastMessage}
                 additionalMarkdownComponents={additionalMarkdownComponents}
                 additionalMarkdownPlugins={additionalMarkdownPlugins}
+                // Deck reading column: agent answers at 15.5px/1.7.
+                forcedTextSize="text-[15.5px] leading-[1.7]"
               />
             </div>
           )}

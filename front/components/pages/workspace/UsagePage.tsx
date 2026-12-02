@@ -982,9 +982,13 @@ export function UsagePage() {
         currentTotalPoolCredits={totalActiveCredits}
       />
 
-      <div className="flex flex-col items-stretch gap-10 pb-20">
-        <div className="flex items-center justify-between">
-          <Page.Header title="Usage" icon={PieChart01} />
+      <div className="flex flex-col items-stretch gap-6 pb-20">
+        <div className="flex items-start justify-between gap-4">
+          <Page.Header
+            title="Usage"
+            icon={PieChart01}
+            description="Credits spent across the workspace this period."
+          />
           {!isReadOnly && usageSettings.topUpEnabled && isWorkspaceAdmin && (
             <Button
               label="Top up"
@@ -1010,8 +1014,10 @@ export function UsagePage() {
         )}
 
         {showPoolSection && (
-          <Page.Vertical gap="xs" align="stretch">
-            <Page.H variant="h4">Workspace credit pool</Page.H>
+          <div className="flex flex-col gap-2.5 rounded-2xl border border-border-dark bg-panel-background px-6 py-[22px]">
+            <div className="text-[13.5px] font-medium text-muted-foreground">
+              Workspace credit pool
+            </div>
 
             {isAwuPoolSummaryError && (
               <ContentMessage
@@ -1033,18 +1039,18 @@ export function UsagePage() {
 
             {!isAwuPoolSummaryLoading && !isAwuPoolSummaryError && (
               <>
-                <div className="flex items-baseline gap-1">
-                  <span className="heading-mono-4xl text-foreground">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[28px] font-semibold leading-tight tracking-[-0.015em] tabular-nums text-foreground">
                     {formatCredits(totalConsumedCredits)}
                   </span>
-                  <span className="copy-sm text-muted-foreground">
+                  <span className="text-[13.5px] font-medium text-muted-foreground">
                     /{formatCredits(initialTotalCredits)}
                   </span>
                 </div>
                 {hasPool && (
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted-foreground/20">
+                  <div className="my-1 h-2 w-full overflow-hidden rounded-full bg-muted-background">
                     <div
-                      className="h-full rounded-full bg-foreground/80 transition-all"
+                      className="h-full rounded-full bg-highlight transition-all"
                       style={{
                         width: `${Math.min(100, initialTotalCredits > 0 ? (totalConsumedCredits / initialTotalCredits) * 100 : 0)}%`,
                       }}
@@ -1053,19 +1059,19 @@ export function UsagePage() {
                 )}
                 <div className="flex items-center gap-2">
                   {isReadOnly ? (
-                    <span className="copy-sm text-muted-foreground">
+                    <span className="text-[13.5px] text-muted-foreground">
                       {formatCredits(periodSpendCredits)} credits spent this
                       period
                     </span>
                   ) : (
                     <>
                       {overageCredits !== null && overageCredits > 0 && (
-                        <span className="copy-sm text-muted-foreground">
+                        <span className="text-[13.5px] text-muted-foreground">
                           {formatCredits(overageCredits)} overage credits
                         </span>
                       )}
                       {isEnterprise && (
-                        <span className="copy-sm text-muted-foreground">
+                        <span className="text-[13.5px] text-muted-foreground">
                           Contact your Uday sales representative to buy credits
                         </span>
                       )}
@@ -1074,7 +1080,7 @@ export function UsagePage() {
                 </div>
               </>
             )}
-          </Page.Vertical>
+          </div>
         )}
 
         <Tabs defaultValue="members">

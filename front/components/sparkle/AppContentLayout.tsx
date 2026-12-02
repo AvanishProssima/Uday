@@ -113,7 +113,10 @@ export function AppContentLayout({ children }: AppContentLayoutProps) {
           className={cn(
             "relative flex w-full flex-1 flex-col text-foreground",
             isMobile
-              ? MOBILE_DOCUMENT_SCROLL_CLASSES.contentMain
+              ? cn(
+                  MOBILE_DOCUMENT_SCROLL_CLASSES.contentMain,
+                  !hideSidebar && "pb-16"
+                )
               : "h-full overflow-x-hidden bg-app-background"
           )}
         >

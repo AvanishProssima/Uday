@@ -122,15 +122,12 @@ export function CommandPaletteSearchPhase({
 
   return (
     <div className="flex flex-col">
-      <div className="px-1.5 py-3">
+      <div className="flex h-[60px] items-center border-b border-separator px-5">
         <SearchInput
           ref={searchInputRef}
           className={cn(
-            // Command palette: the dialog is the container, so the search input
-            // drops its border, background and focus ring. border-0 (not just
-            // transparent) removes the 1px offset so the input text lines up
-            // with the items below, which share the px-1.5 + px-3 inset.
-            "[&_input]:border-0 [&_input]:bg-transparent",
+            "w-full",
+            "[&_input]:h-[58px] [&_input]:border-0 [&_input]:bg-transparent [&_input]:text-[17px]",
             "[&_input]:focus-visible:ring-0"
           )}
           name="command-palette-search"
@@ -141,7 +138,7 @@ export function CommandPaletteSearchPhase({
           isLoading={isLoading}
         />
       </div>
-      <div className="flex max-h-125 flex-col gap-2 overflow-y-auto p-1.5">
+      <div className="flex max-h-125 flex-col gap-1 overflow-y-auto p-1.5">
         {isLoading && flatItems.length === 0 && (
           <div className="flex flex-col gap-1 p-1">
             {Array.from({ length: 9 }, (_, i) => (

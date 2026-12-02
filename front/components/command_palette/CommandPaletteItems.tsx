@@ -14,10 +14,10 @@ export const ItemRow = React.forwardRef<HTMLDivElement, ItemRowProps>(
       <div
         ref={ref}
         className={cn(
-          "flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150",
-          "text-foreground",
-          // Match the hover/selected background used by menus and dropdowns.
-          isSelected ? "bg-hover" : "hover:bg-hover"
+          "flex h-[46px] cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-[14.5px] transition-colors duration-150",
+          isSelected
+            ? "bg-selected text-highlight"
+            : "text-foreground hover:bg-hover"
         )}
         onClick={onClick}
         onMouseMove={onMouseMove}
@@ -34,7 +34,7 @@ interface ItemTitleProps {
 
 export function ItemTitle({ children }: ItemTitleProps) {
   return (
-    <div className="px-3 pb-1.5 pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+    <div className="px-3 pb-1.5 pt-2.5 text-[11.5px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
       {children}
     </div>
   );
@@ -62,9 +62,9 @@ export function KeyboardHints({ hints }: { hints: KeyboardHint[] }) {
   return (
     <div
       className={cn(
-        "flex items-center justify-end gap-4 border-t px-4 py-2",
+        "flex h-11 items-center gap-3.5 border-t px-3.5",
         "border-separator",
-        "text-xs text-muted-foreground"
+        "text-[12.5px] text-muted-foreground"
       )}
     >
       {hints.map((hint) => (
@@ -73,9 +73,9 @@ export function KeyboardHints({ hints }: { hints: KeyboardHint[] }) {
             <kbd
               key={key}
               className={cn(
-                "inline-flex h-6 min-w-6 items-center justify-center rounded border px-1",
-                "border-separator",
-                hint.textSize ?? "text-xs"
+                "inline-flex h-5 min-w-5 items-center justify-center rounded border px-1.5",
+                "border-border-dark bg-muted-background text-muted-foreground",
+                hint.textSize ?? "text-[11.5px]"
               )}
             >
               {key}
