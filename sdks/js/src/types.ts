@@ -171,7 +171,7 @@ export type KnownModelLLMId =
   | "deepseek-v3"
   | "kimi-k3-bedrock"
   | "kimi-k31-bedrock";
-  // fireworks lineup refresh + bedrock additions (2026-12-03)
+// fireworks lineup refresh + bedrock additions (2026-12-03)
 
 // Cast to allow custom/unknown model IDs while preserving autocomplete.
 const ModelLLMIdSchema = FlexibleEnumSchema<KnownModelLLMId>() as z.ZodType<
