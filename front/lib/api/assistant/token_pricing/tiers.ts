@@ -196,11 +196,6 @@ export const STATIC_MODEL_TIERS: StaticModelTiersLookup = {
     medium: "balanced",
     high: "premium",
   },
-  "claude-sonnet-4-5-20250929": {
-    light: "cost_efficient",
-    medium: "balanced",
-    high: "premium",
-  },
   "claude-opus-4-5-20251101": {
     light: "premium",
     medium: "premium",
@@ -468,14 +463,8 @@ export const STATIC_MODEL_TIERS: StaticModelTiersLookup = {
   "ministral-3-14b": {
     none: "cost_efficient",
   },
-  "mistral-7b-instruct": {
-    none: "cost_efficient",
-  },
   "mistral-large-2402": {
     none: "premium",
-  },
-  "mixtral-8x7b": {
-    none: "balanced",
   },
   "kimi-k2-thinking": {
     none: "balanced",

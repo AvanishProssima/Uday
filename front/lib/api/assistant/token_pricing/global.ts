@@ -153,13 +153,6 @@ const CURRENT_MODEL_PRICING: Record<StaticModelIdType, PricingEntry> = {
     long_cache_creation_input_tokens: 6.0,
     cache_read_input_tokens: 0.3,
   },
-  "claude-sonnet-4-5-20250929": {
-    input: 3.0,
-    output: 15.0,
-    cache_creation_input_tokens: 3.75,
-    long_cache_creation_input_tokens: 6.0,
-    cache_read_input_tokens: 0.3,
-  },
   "claude-opus-4-5-20251101": {
     input: 5.0,
     output: 25.0,
@@ -541,17 +534,9 @@ const CURRENT_MODEL_PRICING: Record<StaticModelIdType, PricingEntry> = {
     input: 0.206,
     output: 0.206,
   },
-  "mistral-7b-instruct": {
-    input: 0.2,
-    output: 0.26,
-  },
   "mistral-large-2402": {
     input: 5.2,
     output: 15.6,
-  },
-  "mixtral-8x7b": {
-    input: 0.59,
-    output: 0.91,
   },
   "kimi-k2-thinking": {
     input: 0.618,

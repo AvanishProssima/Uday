@@ -162,7 +162,7 @@ const PRESET_DEFAULTS = {
   // These preset fields will be removed after sidekick launch
   presetTemperature: "balanced" as const,
   presetProviderId: "anthropic" as const,
-  presetModelId: "claude-sonnet-4-5-20250929" as const,
+  presetModelId: "claude-sonnet-4-6" as const,
   presetActions: [] as TemplateActionPreset[],
   presetDescription: null,
   presetInstructions: null,

@@ -335,7 +335,6 @@ describe("sortEndpointsByPreferredRegion", () => {
       "anthropic/claude-opus-4-7/global/litellm",
       "anthropic/claude-opus-4-8/global/litellm",
       "anthropic/claude-opus-5/global/litellm",
-      "anthropic/claude-sonnet-4-5-20250929/global/litellm",
       "anthropic/claude-sonnet-4-6/global/litellm",
       "anthropic/claude-sonnet-5/global/litellm",
       "bedrock/devstral-2-123b/global/litellm",
@@ -356,9 +355,7 @@ describe("sortEndpointsByPreferredRegion", () => {
       "bedrock/ministral-3-14b/global/litellm",
       "bedrock/ministral-3-3b/global/litellm",
       "bedrock/ministral-3-8b/global/litellm",
-      "bedrock/mistral-7b-instruct/global/litellm",
       "bedrock/mistral-large-2402/global/litellm",
-      "bedrock/mixtral-8x7b/global/litellm",
       "bedrock/nemotron-nano-12b-v2/global/litellm",
       "bedrock/nemotron-nano-3-30b/global/litellm",
       "bedrock/nemotron-nano-9b-v2/global/litellm",
@@ -379,7 +376,7 @@ describe("sortEndpointsByPreferredRegion", () => {
       "mistral/mistral-large-latest/global/litellm",
     ].sort();
 
-    it("registers exactly the 48 deployed-proxy LiteLLM endpoints", () => {
+    it("registers exactly the 45 deployed-proxy LiteLLM endpoints", () => {
       const litellmEndpointIds = Object.entries(STREAM_ENDPOINTS)
         .filter(([, endpoint]) => isLitellmHost(endpoint.host))
         .map(([id]) => id)
@@ -388,7 +385,7 @@ describe("sortEndpointsByPreferredRegion", () => {
       expect(litellmEndpointIds).toEqual(EXPECTED_LITELLM_ENDPOINT_IDS);
     });
 
-    it("registers the same 48 ids on the uday side (UDAY_STREAM_ENDPOINTS)", () => {
+    it("registers the same 45 ids on the uday side (UDAY_STREAM_ENDPOINTS)", () => {
       // The uday registry's keys are type-constrained to STREAM_ENDPOINTS'
       // ids (Record<StreamEndpointId, ...> satisfies), but a wrong class
       // under a key — or a future weakening of that constraint — would not

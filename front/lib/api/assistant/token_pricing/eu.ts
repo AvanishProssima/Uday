@@ -6,13 +6,6 @@ import type { PricingEntry } from "@app/lib/api/assistant/token_pricing/global";
 // https://www.anthropic.com/pricing
 
 export const EU_MODEL_PRICING: Partial<Record<string, PricingEntry>> = {
-  "claude-sonnet-4-5-20250929": {
-    input: 3.3,
-    output: 16.5,
-    cache_creation_input_tokens: 4.125,
-    long_cache_creation_input_tokens: 6.6,
-    cache_read_input_tokens: 0.33,
-  },
   "claude-sonnet-4-6": {
     input: 3.3,
     output: 16.5,

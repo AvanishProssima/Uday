@@ -21,7 +21,6 @@ export const FIREWORKS_GLM_5P2_MODEL_ID =
 export const FIREWORKS_DEEPSEEK_V3P2_MODEL_CONFIG: StaticModelConfigurationType =
   {
     providerId: "fireworks",
-    modelMaker: "deepseek",
     modelId: FIREWORKS_DEEPSEEK_V3P2_MODEL_ID,
     displayName: "DeepSeek V3.2 (Fireworks)",
     contextSize: 163_800,
@@ -45,9 +44,6 @@ export const FIREWORKS_DEEPSEEK_V3P2_MODEL_CONFIG: StaticModelConfigurationType 
     },
     defaultReasoningEffort: "none",
     supportsResponseFormat: true,
-    availableIfOneOf: {
-      featureFlag: "fireworks_new_model_feature",
-    },
     tokenizer: { type: "tiktoken", base: "o200k_base" },
     regionalAvailability: {
       "us-central1": true,
@@ -58,7 +54,6 @@ export const FIREWORKS_DEEPSEEK_V3P2_MODEL_CONFIG: StaticModelConfigurationType 
 export const FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG: StaticModelConfigurationType =
   {
     providerId: "fireworks",
-    modelMaker: "deepseek",
     modelId: FIREWORKS_DEEPSEEK_V4_PRO_MODEL_ID,
     displayName: "DeepSeek V4 Pro (Fireworks)",
     contextSize: 1_000_000,
@@ -90,7 +85,6 @@ export const FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG: StaticModelConfigurationTyp
 export const FIREWORKS_KIMI_K2_INSTRUCT_MODEL_CONFIG: StaticModelConfigurationType =
   {
     providerId: "fireworks",
-    modelMaker: "moonshot",
     modelId: FIREWORKS_KIMI_K2_INSTRUCT_MODEL_ID,
     displayName: "Kimi K2 Instruct (Fireworks)",
     contextSize: 131_072,
@@ -120,7 +114,6 @@ export const FIREWORKS_KIMI_K2_INSTRUCT_MODEL_CONFIG: StaticModelConfigurationTy
   };
 export const FIREWORKS_KIMI_K2P5_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "fireworks",
-  modelMaker: "moonshot",
   modelId: FIREWORKS_KIMI_K2P5_MODEL_ID,
   displayName: "Kimi K2.5 (Fireworks)",
   contextSize: 262_100,
@@ -143,9 +136,6 @@ export const FIREWORKS_KIMI_K2P5_MODEL_CONFIG: StaticModelConfigurationType = {
   defaultReasoningEffort: "light",
   supportsResponseFormat: true,
   tokenizer: { type: "tiktoken", base: "o200k_base" },
-  availableIfOneOf: {
-    featureFlag: "fireworks_new_model_feature",
-  },
   regionalAvailability: {
     "us-central1": true,
     "ap-southeast-2": true,
@@ -155,7 +145,6 @@ export const FIREWORKS_KIMI_K2P5_MODEL_CONFIG: StaticModelConfigurationType = {
 // https://fireworks.ai/models/fireworks/kimi-k2p6
 export const FIREWORKS_KIMI_K2P6_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "fireworks",
-  modelMaker: "moonshot",
   modelId: FIREWORKS_KIMI_K2P6_MODEL_ID,
   displayName: "Kimi K2.6 (Fireworks)",
   contextSize: 262_000,
@@ -178,9 +167,6 @@ export const FIREWORKS_KIMI_K2P6_MODEL_CONFIG: StaticModelConfigurationType = {
   defaultReasoningEffort: "light",
   supportsResponseFormat: true,
   tokenizer: { type: "tiktoken", base: "o200k_base" },
-  availableIfOneOf: {
-    featureFlag: "fireworks_new_model_feature",
-  },
   regionalAvailability: {
     "us-central1": true,
     "ap-southeast-2": true,
@@ -196,7 +182,6 @@ export const FIREWORKS_KIMI_K2P6_MODEL_CONFIG: StaticModelConfigurationType = {
 // budget once the 64k generation reserve is taken out.
 export const FIREWORKS_KIMI_K3_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "fireworks",
-  modelMaker: "moonshot",
   modelId: FIREWORKS_KIMI_K3_MODEL_ID,
   displayName: "Kimi K3 (Fireworks)",
   contextSize: 256_000,
@@ -232,7 +217,6 @@ export const FIREWORKS_KIMI_K3_MODEL_CONFIG: StaticModelConfigurationType = {
 export const FIREWORKS_MINIMAX_M2P5_MODEL_CONFIG: StaticModelConfigurationType =
   {
     providerId: "fireworks",
-    modelMaker: "minimax",
     modelId: FIREWORKS_MINIMAX_M2P5_MODEL_ID,
     displayName: "MiniMax M2.5 (Fireworks)",
     contextSize: 196_608,
@@ -255,9 +239,6 @@ export const FIREWORKS_MINIMAX_M2P5_MODEL_CONFIG: StaticModelConfigurationType =
     defaultReasoningEffort: "light",
     supportsResponseFormat: true,
     tokenizer: { type: "tiktoken", base: "o200k_base" },
-    availableIfOneOf: {
-      featureFlag: "fireworks_new_model_feature",
-    },
     regionalAvailability: {
       "us-central1": true,
       "ap-southeast-2": true,
@@ -319,9 +300,6 @@ export const FIREWORKS_GLM_5_MODEL_CONFIG: StaticModelConfigurationType = {
   defaultReasoningEffort: "light",
   supportsResponseFormat: true,
   tokenizer: { type: "tiktoken", base: "o200k_base" },
-  availableIfOneOf: {
-    featureFlag: "fireworks_new_model_feature",
-  },
   regionalAvailability: {
     "us-central1": true,
     "ap-southeast-2": true,

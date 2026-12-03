@@ -65,9 +65,7 @@ export const MAGISTRALSMALL2509 = "magistral-small-2509" as const;
 export const MINISTRAL33B = "ministral-3-3b" as const;
 export const MINISTRAL38B = "ministral-3-8b" as const;
 export const MINISTRAL314B = "ministral-3-14b" as const;
-export const MISTRAL7BINSTRUCT = "mistral-7b-instruct" as const;
 export const MISTRALLARGE2402 = "mistral-large-2402" as const;
-export const MIXTRAL8X7B = "mixtral-8x7b" as const;
 export const KIMIK2THINKING = "kimi-k2-thinking" as const;
 export const KIMIK2P5 = "kimi-k2p5" as const;
 export const NEMOTRONNANO12BV2 = "nemotron-nano-12b-v2" as const;
@@ -86,7 +84,6 @@ export const QWEN3VL235B = "qwen3-vl-235b" as const;
 export const GLM47 = "glm-4-7" as const;
 export const GLM47FLASH = "glm-4-7-flash" as const;
 export const GLM5 = "glm-5" as const;
-export const CLAUDE_SONNET_4_5_20250929 = "claude-sonnet-4-5-20250929" as const;
 
 export const MODELS = [
   GPT_5_6_SOL,
@@ -145,9 +142,7 @@ export const MODELS = [
   MINISTRAL33B,
   MINISTRAL38B,
   MINISTRAL314B,
-  MISTRAL7BINSTRUCT,
   MISTRALLARGE2402,
-  MIXTRAL8X7B,
   KIMIK2THINKING,
   KIMIK2P5,
   NEMOTRONNANO12BV2,
@@ -166,7 +161,6 @@ export const MODELS = [
   GLM47,
   GLM47FLASH,
   GLM5,
-  CLAUDE_SONNET_4_5_20250929,
   NOOP_MODEL,
 ] as const;
 

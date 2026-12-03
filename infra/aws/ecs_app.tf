@@ -2146,6 +2146,10 @@ locals {
     # every workspace (overlay semantics; BYOK rows are untouched and take
     # precedence for BYOK workspaces). Absent => z_ai stays BYOK-only.
     { name = "UDAY_MANAGED_ZAI_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_MANAGED_ZAI_API_KEY::" },
+    # Platform-managed Fireworks key (2026-12-03): every Fireworks-hosted
+    # model. The populate REQUIRED_FRONT entry MUST be staged before any
+    # roll carrying this ref (populate fails loud otherwise).
+    { name = "UDAY_MANAGED_FIREWORKS_API_KEY", valueFrom = "${aws_secretsmanager_secret.d2["front"].arn}:UDAY_MANAGED_FIREWORKS_API_KEY::" },
     # D5 (#17): the Uday-side LiteLLM proxy master key (same value as the
     # litellm family's LITELLM_MASTER_KEY). The LiteLLMStream client sends
     # it as the proxy's bearer key (LITELLM_API_KEY credential).

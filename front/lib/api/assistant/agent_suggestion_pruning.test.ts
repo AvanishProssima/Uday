@@ -74,7 +74,7 @@ describe("pruneSuggestionsForAgent", () => {
         agentConfiguration,
         {
           suggestion: {
-            modelId: "claude-sonnet-4-5-20250929", // Different from agent's gpt-5-mini
+            modelId: "claude-sonnet-4-6", // Different from agent's gpt-5-mini
             reasoningEffort: "medium",
           },
         }

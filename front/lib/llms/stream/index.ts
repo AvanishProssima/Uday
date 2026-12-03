@@ -18,7 +18,6 @@ import { UdayAnthropicClaudeOpusFourDotSixGlobalLiteLLMStream } from "@app/lib/l
 import { UdayAnthropicClaudeSonnetFiveEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_eu_agent_platform";
 import { UdayAnthropicClaudeSonnetFiveGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_global_anthropic";
 import { UdayAnthropicClaudeSonnetFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_five_global_litellm";
-import { UdayAnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_five_global_litellm";
 import { UdayAnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_eu_agent_platform";
 import { UdayAnthropicClaudeSonnetFourDotSixGlobalAnthropicStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_anthropic";
 import { UdayAnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_litellm";
@@ -40,9 +39,7 @@ import { UdayBedrockMinimaxM2p5GlobalLiteLLMStream } from "@app/lib/llms/stream/
 import { UdayBedrockMinistral33bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_ministral_3_3b_global_litellm";
 import { UdayBedrockMinistral38bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_ministral_3_8b_global_litellm";
 import { UdayBedrockMinistral314bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_ministral_3_14b_global_litellm";
-import { UdayBedrockMistral7bInstructGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_mistral_7b_instruct_global_litellm";
 import { UdayBedrockMistralLarge2402GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_mistral_large_2402_global_litellm";
-import { UdayBedrockMixtral8x7bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_mixtral_8x7b_global_litellm";
 import { UdayBedrockNemotronNano330bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_nano_3_30b_global_litellm";
 import { UdayBedrockNemotronNano9bV2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_nano_9b_v2_global_litellm";
 import { UdayBedrockNemotronNano12bV2GlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_nemotron_nano_12b_v2_global_litellm";
@@ -79,6 +76,7 @@ import { UdayMistralMistralMedium35EuropeMistralStream } from "@app/lib/llms/str
 import { UdayMistralMistralSmallEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_small_eu_mistral";
 import { UdayMoonshotAiKimiK2Dot5GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k2_dot_five_global_fireworks";
 import { UdayMoonshotAiKimiK2Dot6GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k2_dot_six_global_fireworks";
+import { UdayMoonshotAiKimiK2InstructGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k2_instruct_global_fireworks";
 import { UdayMoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
 import { UdayNoopNoopGlobalNoopStream } from "@app/lib/llms/stream/endpoints/noop_noop_global_noop";
 import { UdayOpenAIGptFiveDotFiveEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_five_eu_openai_responses";
@@ -192,6 +190,8 @@ export const UDAY_STREAM_ENDPOINTS = {
 
   [UdayMoonshotAiKimiK2Dot5GlobalFireworksStream.id]:
     UdayMoonshotAiKimiK2Dot5GlobalFireworksStream,
+  [UdayMoonshotAiKimiK2InstructGlobalFireworksStream.id]:
+    UdayMoonshotAiKimiK2InstructGlobalFireworksStream,
   [UdayMoonshotAiKimiK2Dot6GlobalFireworksStream.id]:
     UdayMoonshotAiKimiK2Dot6GlobalFireworksStream,
   [UdayMoonshotAiKimiK3GlobalFireworksStream.id]:
@@ -301,12 +301,8 @@ export const UDAY_STREAM_ENDPOINTS = {
     UdayBedrockMinistral38bGlobalLiteLLMStream,
   [UdayBedrockMinistral314bGlobalLiteLLMStream.id]:
     UdayBedrockMinistral314bGlobalLiteLLMStream,
-  [UdayBedrockMistral7bInstructGlobalLiteLLMStream.id]:
-    UdayBedrockMistral7bInstructGlobalLiteLLMStream,
   [UdayBedrockMistralLarge2402GlobalLiteLLMStream.id]:
     UdayBedrockMistralLarge2402GlobalLiteLLMStream,
-  [UdayBedrockMixtral8x7bGlobalLiteLLMStream.id]:
-    UdayBedrockMixtral8x7bGlobalLiteLLMStream,
   [UdayBedrockKimiK2ThinkingGlobalLiteLLMStream.id]:
     UdayBedrockKimiK2ThinkingGlobalLiteLLMStream,
   [UdayBedrockKimiK2p5GlobalLiteLLMStream.id]:
@@ -341,8 +337,6 @@ export const UDAY_STREAM_ENDPOINTS = {
   [UdayBedrockGlm47FlashGlobalLiteLLMStream.id]:
     UdayBedrockGlm47FlashGlobalLiteLLMStream,
   [UdayBedrockGlm5GlobalLiteLLMStream.id]: UdayBedrockGlm5GlobalLiteLLMStream,
-  [UdayAnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream.id]:
-    UdayAnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream,
 } as const satisfies Record<StreamEndpointId, UdayStreamEndpointConstructor>;
 
 export function getStreamEndpoints(

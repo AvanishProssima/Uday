@@ -1733,7 +1733,7 @@ describe("agent_sidekick_context tools", () => {
       const result = await tool.handler(
         {
           suggestion: {
-            modelId: "claude-sonnet-4-5-20250929",
+            modelId: "claude-sonnet-4-6",
           },
         },
         createTestExtra(authenticator)

@@ -19,7 +19,6 @@ import { AnthropicClaudeOpusFourDotSixGlobalLiteLLMStream } from "@app/lib/model
 import { AnthropicClaudeSonnetFiveEuropeAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_five_eu_agent_platform";
 import { AnthropicClaudeSonnetFiveGlobalAnthropicStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_five_global_anthropic";
 import { AnthropicClaudeSonnetFiveGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_five_global_litellm";
-import { AnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_four_dot_five_global_litellm";
 import { AnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_four_dot_six_eu_agent_platform";
 import { AnthropicClaudeSonnetFourDotSixGlobalAnthropicStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_anthropic";
 import { AnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_litellm";
@@ -41,9 +40,7 @@ import { BedrockMinimaxM2p5GlobalLiteLLMStream } from "@app/lib/model_constructo
 import { BedrockMinistral33bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_ministral_3_3b_global_litellm";
 import { BedrockMinistral38bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_ministral_3_8b_global_litellm";
 import { BedrockMinistral314bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_ministral_3_14b_global_litellm";
-import { BedrockMistral7bInstructGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_mistral_7b_instruct_global_litellm";
 import { BedrockMistralLarge2402GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_mistral_large_2402_global_litellm";
-import { BedrockMixtral8x7bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_mixtral_8x7b_global_litellm";
 import { BedrockNemotronNano330bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_nemotron_nano_3_30b_global_litellm";
 import { BedrockNemotronNano9bV2GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_nemotron_nano_9b_v2_global_litellm";
 import { BedrockNemotronNano12bV2GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_nemotron_nano_12b_v2_global_litellm";
@@ -80,6 +77,7 @@ import { MistralMistralMedium35EuropeMistralStream } from "@app/lib/model_constr
 import { MistralMistralSmallEuropeMistralStream } from "@app/lib/model_constructors/stream/endpoints/mistral_mistral_small_eu_mistral";
 import { MoonshotAiKimiK2Dot5GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k2_dot_five_global_fireworks";
 import { MoonshotAiKimiK2Dot6GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k2_dot_six_global_fireworks";
+import { MoonshotAiKimiK2InstructGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k2_instruct_global_fireworks";
 import { MoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
 import { NoopNoopGlobalNoopStream } from "@app/lib/model_constructors/stream/endpoints/noop_noop_global_noop";
 import { OpenAIGptFiveDotFiveEuropeOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_dot_five_eu_openai_responses";
@@ -180,6 +178,8 @@ export const STREAM_ENDPOINTS = {
   [ZAiGlmFiveDotThreeGlobalZaiStream.id]: ZAiGlmFiveDotThreeGlobalZaiStream,
   [MoonshotAiKimiK2Dot5GlobalFireworksStream.id]:
     MoonshotAiKimiK2Dot5GlobalFireworksStream,
+  [MoonshotAiKimiK2InstructGlobalFireworksStream.id]:
+    MoonshotAiKimiK2InstructGlobalFireworksStream,
   [MoonshotAiKimiK2Dot6GlobalFireworksStream.id]:
     MoonshotAiKimiK2Dot6GlobalFireworksStream,
   [MoonshotAiKimiK3GlobalFireworksStream.id]:
@@ -275,12 +275,8 @@ export const STREAM_ENDPOINTS = {
     BedrockMinistral38bGlobalLiteLLMStream,
   [BedrockMinistral314bGlobalLiteLLMStream.id]:
     BedrockMinistral314bGlobalLiteLLMStream,
-  [BedrockMistral7bInstructGlobalLiteLLMStream.id]:
-    BedrockMistral7bInstructGlobalLiteLLMStream,
   [BedrockMistralLarge2402GlobalLiteLLMStream.id]:
     BedrockMistralLarge2402GlobalLiteLLMStream,
-  [BedrockMixtral8x7bGlobalLiteLLMStream.id]:
-    BedrockMixtral8x7bGlobalLiteLLMStream,
   [BedrockKimiK2ThinkingGlobalLiteLLMStream.id]:
     BedrockKimiK2ThinkingGlobalLiteLLMStream,
   [BedrockKimiK2p5GlobalLiteLLMStream.id]: BedrockKimiK2p5GlobalLiteLLMStream,
@@ -312,8 +308,6 @@ export const STREAM_ENDPOINTS = {
   [BedrockGlm47FlashGlobalLiteLLMStream.id]:
     BedrockGlm47FlashGlobalLiteLLMStream,
   [BedrockGlm5GlobalLiteLLMStream.id]: BedrockGlm5GlobalLiteLLMStream,
-  [AnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream.id]:
-    AnthropicClaudeSonnetFourDotFiveGlobalLiteLLMStream,
 } as const satisfies Record<string, StreamEndpointConstructor>;
 
 export type StreamEndpointId = keyof typeof STREAM_ENDPOINTS;

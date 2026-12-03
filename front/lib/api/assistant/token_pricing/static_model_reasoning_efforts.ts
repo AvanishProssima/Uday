@@ -160,12 +160,6 @@ export const STATIC_MODEL_SUPPORTED_REASONING_EFFORTS = {
     medium: true,
     high: true,
   },
-  "claude-sonnet-4-5-20250929": {
-    none: false,
-    light: true,
-    medium: true,
-    high: true,
-  },
   "claude-opus-4-5-20251101": {
     none: false,
     light: true,
@@ -581,19 +575,7 @@ export const STATIC_MODEL_SUPPORTED_REASONING_EFFORTS = {
     medium: false,
     high: false,
   },
-  "mistral-7b-instruct": {
-    none: true,
-    light: false,
-    medium: false,
-    high: false,
-  },
   "mistral-large-2402": {
-    none: true,
-    light: false,
-    medium: false,
-    high: false,
-  },
-  "mixtral-8x7b": {
     none: true,
     light: false,
     medium: false,
