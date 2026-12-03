@@ -5,8 +5,7 @@ import { getAgentConfiguration } from "@app/lib/api/assistant/configuration/agen
 import { getConversation } from "@app/lib/api/assistant/conversation/fetch";
 import { PREVIOUS_INTERACTIONS_TO_PRESERVE } from "@app/lib/api/assistant/conversation_rendering";
 import { getStaticReplyForUserMessage } from "@app/lib/api/assistant/static_reply";
-import { legacyModelIdToModel } from "@app/lib/api/llm";
-import { selectPreferredStreamEndpointForWorkspace } from "@app/lib/api/llm/selectPreferredEndpointForWorkspace";
+import { selectEndpointForModelConfig } from "@app/lib/api/llm/selectPreferredEndpointForWorkspace";
 import type { AuthenticatorType } from "@app/lib/auth";
 import { Authenticator } from "@app/lib/auth";
 import type { UdayStreamEndpointConstructor } from "@app/lib/llms/stream/uday_stream_endpoint";
@@ -351,15 +350,13 @@ export async function getAgentLoopDataWithAuth(
     ...resolvedModel,
   };
 
-  // Select the endpoint by its router-native `model` id (bare `Model`), 1-to-1
-  // with legacy model selection.
-  const model = legacyModelIdToModel(resolvedModelConfig.modelId);
-
-  const endpoint = model
-    ? await selectPreferredStreamEndpointForWorkspace(auth, {
-        model: { eq: model },
-      })
-    : null;
+  // Select the endpoint provider-aware: when the config's provider maps to a
+  // serving host, the host is pinned so shared bare ids (e.g. `glm-5p3` on
+  // Z.ai and Fireworks) resolve to the configured config's own endpoint.
+  const endpoint = await selectEndpointForModelConfig(auth, {
+    providerId: resolvedModelConfig.providerId,
+    modelId: resolvedModelConfig.modelId,
+  });
 
   if (!endpoint) {
     return new Err(

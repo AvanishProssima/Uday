@@ -1,5 +1,5 @@
 import { getStreamLLM } from "@app/lib/api/llm";
-import { getStreamEndpointFromLegacyModelId } from "@app/lib/api/llm/selectPreferredEndpointForWorkspace";
+import { selectEndpointForModelConfig } from "@app/lib/api/llm/selectPreferredEndpointForWorkspace";
 import type { LLMTraceContext } from "@app/lib/api/llm/traces/types";
 import type { LLMStreamParameters } from "@app/lib/api/llm/types/options";
 import { getLlmCredentials } from "@app/lib/api/provider_credentials";
@@ -56,10 +56,10 @@ export async function runMultiActionsAgent(
     skipEmbeddingApiKeyRequirement: true,
   });
 
-  const endpoint = await getStreamEndpointFromLegacyModelId(
-    auth,
-    config.modelId
-  );
+  const endpoint = await selectEndpointForModelConfig(auth, {
+    providerId: config.providerId,
+    modelId: config.modelId,
+  });
   if (!endpoint) {
     return new Err(new Error(`Model ${config.modelId} not supported`));
   }

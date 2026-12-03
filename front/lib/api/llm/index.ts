@@ -99,7 +99,7 @@ const PROVIDER_ID_TO_LAB: Record<ModelProviderIdType, Lab | null> = {
   z_ai: "z_ai",
 };
 
-const PROVIDER_ID_TO_HOST: Record<ModelProviderIdType, Host | null> = {
+export const PROVIDER_ID_TO_HOST: Record<ModelProviderIdType, Host | null> = {
   openai: null,
   anthropic: null,
   mistral: null,
