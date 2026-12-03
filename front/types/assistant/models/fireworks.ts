@@ -21,7 +21,7 @@ export const FIREWORKS_KIMI_K3_MODEL_CONFIG: StaticModelConfigurationType = {
     "Moonshot AI's flagship 2.8T Mixture-of-Experts model for complex coding and long-horizon agentic work, with 256k context and vision support (served via Fireworks).",
   shortDescription: "Kimi K3 with 256k context and vision support.",
   isLegacy: false,
-  isLatest: true,
+  isLatest: false,
   generationTokensCount: 64_000,
   supportsVision: true,
   // K3 thinks on every request, so there is no `none` tier: `light` reaches
@@ -92,7 +92,7 @@ export const FIREWORKS_GLM5P3FLASH_MODEL_CONFIG: StaticModelConfigurationType =
       "GLM's fast flagship-tier model for everyday coding and agentic tasks (1M context, served via Fireworks).",
     shortDescription: "GLM 5.3 Flash model.",
     isLegacy: false,
-    isLatest: true,
+    isLatest: false,
     generationTokensCount: 8192,
     supportsVision: false,
     supportedReasoningEfforts: {
@@ -125,7 +125,7 @@ export const FIREWORKS_MINIMAXM3_MODEL_CONFIG: StaticModelConfigurationType = {
     "MiniMax's MoE model for coding and agentic tool use (512k context, served via Fireworks).",
   shortDescription: "MiniMax M3 model.",
   isLegacy: false,
-  isLatest: true,
+  isLatest: false,
   generationTokensCount: 8192,
   supportsVision: false,
   supportedReasoningEfforts: {
@@ -193,7 +193,7 @@ export const FIREWORKS_NEMOTRON3ULTRA_MODEL_CONFIG: StaticModelConfigurationType
       "NVIDIA's frontier MoE model for reasoning and agentic work (262k context, served via Fireworks).",
     shortDescription: "Nemotron 3 Ultra model.",
     isLegacy: false,
-    isLatest: true,
+    isLatest: false,
     generationTokensCount: 8192,
     supportsVision: false,
     supportedReasoningEfforts: {
@@ -294,7 +294,7 @@ export const FIREWORKS_QWEN3P8MAX_MODEL_CONFIG: StaticModelConfigurationType = {
     "Qwen's max-tier flagship for complex reasoning and coding (131k context, served via Fireworks).",
   shortDescription: "Qwen 3.8 Max model.",
   isLegacy: false,
-  isLatest: true,
+  isLatest: false,
   generationTokensCount: 8192,
   supportsVision: false,
   supportedReasoningEfforts: {
@@ -361,7 +361,7 @@ export const FIREWORKS_QWEN3P8A95B_MODEL_CONFIG: StaticModelConfigurationType =
       "Qwen's 2.4T-parameter MoE flagship for complex reasoning (262k context, served via Fireworks).",
     shortDescription: "Qwen 3.8 2.4T A95B model.",
     isLegacy: false,
-    isLatest: true,
+    isLatest: false,
     generationTokensCount: 8192,
     supportsVision: false,
     supportedReasoningEfforts: {
@@ -395,7 +395,7 @@ export const FIREWORKS_DEEPSEEKV4P1FLASH_MODEL_CONFIG: StaticModelConfigurationT
       "DeepSeek's fast V4.1 model with 1M context (served via Fireworks).",
     shortDescription: "DeepSeek V4.1 Flash model.",
     isLegacy: false,
-    isLatest: true,
+    isLatest: false,
     generationTokensCount: 8192,
     supportsVision: false,
     supportedReasoningEfforts: {
@@ -530,7 +530,7 @@ export const FIREWORKS_INKLING2MINI_MODEL_CONFIG: StaticModelConfigurationType =
       "Fireworks' mini model for fast, cheap tasks (1M context, served via Fireworks).",
     shortDescription: "Inkling 2 Mini model.",
     isLegacy: false,
-    isLatest: true,
+    isLatest: false,
     generationTokensCount: 8192,
     supportsVision: false,
     supportedReasoningEfforts: {
