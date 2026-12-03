@@ -60,7 +60,7 @@ export const FireworksNemotron3UltraSetup: StreamSetup = {
   },
 };
 
-// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_nemotron_3_ultra_nvfp4.test.ts
+// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_nemotron_3_ultra_nvfp4_global_fireworks.test.ts
 runStreamEndpointTests(
   FireworksNemotron3UltraGlobalFireworksStream,
   FireworksNemotron3UltraSetup

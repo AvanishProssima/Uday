@@ -161,6 +161,8 @@ const configSchema = fireworksConfigSchema.extend({
 
 The catalog (`types/assistant/models/*`) is the single source feeding three consumers: the enabled-models API → both pickers (listing), the endpoint registries (serving), and the tier/pricing maps (billing). This PR re-aligns all three for the two HOST providers and removes the drift between them.
 
+> **Note:** the counts in this diagram reflect the commit-1 state; the lineup refresh (below) supersedes them (final: 48 LiteLLM endpoints, 18 Fireworks models, 38 Bedrock).
+
 ```mermaid
 flowchart LR
   subgraph Catalog["SUPPORTED_MODEL_CONFIGS (catalog)"]

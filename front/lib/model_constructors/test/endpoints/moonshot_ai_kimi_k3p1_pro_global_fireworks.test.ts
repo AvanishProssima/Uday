@@ -60,7 +60,7 @@ export const MoonshotAiKimiK3p1ProSetup: StreamSetup = {
   },
 };
 
-// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_kimi_k3p1_pro.test.ts
+// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/moonshot_ai_kimi_k3p1_pro_global_fireworks.test.ts
 runStreamEndpointTests(
   MoonshotAiKimiK3p1ProGlobalFireworksStream,
   MoonshotAiKimiK3p1ProSetup

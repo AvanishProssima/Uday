@@ -349,6 +349,11 @@ export const SUPPORTED_MODEL_CONFIGS: ReadonlyArray<ModelConfig> = [
     providerId: "bedrock",
   },
   {
+    modelId: "kimi-k2p5",
+    displayName: "Kimi K2.5",
+    providerId: "bedrock",
+  },
+  {
     modelId: "kimi-k2-thinking",
     displayName: "Kimi K2 Thinking",
     providerId: "bedrock",

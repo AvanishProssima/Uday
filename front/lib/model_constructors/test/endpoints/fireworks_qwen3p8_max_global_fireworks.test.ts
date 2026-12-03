@@ -60,7 +60,7 @@ export const FireworksQwen3p8MaxSetup: StreamSetup = {
   },
 };
 
-// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_qwen3p8_max.test.ts
+// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_qwen3p8_max_global_fireworks.test.ts
 runStreamEndpointTests(
   FireworksQwen3p8MaxGlobalFireworksStream,
   FireworksQwen3p8MaxSetup

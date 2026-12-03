@@ -60,7 +60,7 @@ export const FireworksMuseSparkOpenSetup: StreamSetup = {
   },
 };
 
-// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_muse_spark_open.test.ts
+// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_muse_spark_open_global_fireworks.test.ts
 runStreamEndpointTests(
   FireworksMuseSparkOpenGlobalFireworksStream,
   FireworksMuseSparkOpenSetup

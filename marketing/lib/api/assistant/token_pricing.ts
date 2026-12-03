@@ -360,20 +360,12 @@ const CURRENT_MODEL_PRICING: Record<StaticModelIdType, PricingEntry> = {
     input: 0.14,
     output: 0.28,
   },
-  // https://fireworks.ai/models/fireworks/deepseek-v3p2
-  // https://fireworks.ai/models/deepseek-ai/deepseek-v4-pro
-  // https://fireworks.ai/models/fireworks/kimi-k2-instruct-0905
-  // https://fireworks.ai/models/fireworks/kimi-k2p5
-  // https://fireworks.ai/models/fireworks/kimi-k2p6
   // https://docs.fireworks.ai/serverless/pricing
   "accounts/fireworks/models/kimi-k3": {
     input: 3.75,
     output: 18.75,
     cache_read_input_tokens: 0.375,
   },
-  // https://app.fireworks.ai/models/fireworks/minimax-m2p5
-  // https://app.fireworks.ai/models/fireworks/glm-5
-  // https://fireworks.ai/models/fireworks/glm-5p2
   // Z.ai PaaS list rates (coding plan bills credits, not tokens) —
   // display only. https://models.dev/providers/zai
   "accounts/fireworks/models/glm-5p3": {
@@ -772,6 +764,10 @@ export const MODEL_PRICING: Record<string, PricingEntry> = {
   "kimi-k2-thinking": {
     input: 0.618,
     output: 2.575,
+  },
+  "kimi-k2p5": {
+    input: 0.62,
+    output: 3.09,
   },
   "nemotron-nano-12b-v2": {
     input: 0.206,

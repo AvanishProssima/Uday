@@ -60,7 +60,7 @@ export const FireworksMinimaxM3Setup: StreamSetup = {
   },
 };
 
-// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_minimax_m3.test.ts
+// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_minimax_m3_global_fireworks.test.ts
 runStreamEndpointTests(
   FireworksMinimaxM3GlobalFireworksStream,
   FireworksMinimaxM3Setup

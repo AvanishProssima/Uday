@@ -60,7 +60,7 @@ export const ZAiGlmFiveDotThreeSetup: StreamSetup = {
   },
 };
 
-// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_glm_5p3.test.ts
+// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/z_ai_glm_5p3_global_fireworks.test.ts
 runStreamEndpointTests(
   ZAiGlmFiveDotThreeGlobalFireworksStream,
   ZAiGlmFiveDotThreeSetup

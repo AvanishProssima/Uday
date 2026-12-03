@@ -60,7 +60,7 @@ export const FireworksHy4FlashSetup: StreamSetup = {
   },
 };
 
-// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_hy4_flash.test.ts
+// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_hy4_flash_global_fireworks.test.ts
 runStreamEndpointTests(
   FireworksHy4FlashGlobalFireworksStream,
   FireworksHy4FlashSetup

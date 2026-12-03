@@ -60,7 +60,7 @@ export const DeepSeekDeepSeekV4p1FlashSetup: StreamSetup = {
   },
 };
 
-// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_deepseek_v4p1_flash.test.ts
+// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/deepseek_deepseek_v4p1_flash_global_fireworks.test.ts
 runStreamEndpointTests(
   DeepSeekDeepSeekV4p1FlashGlobalFireworksStream,
   DeepSeekDeepSeekV4p1FlashSetup

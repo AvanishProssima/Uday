@@ -60,7 +60,7 @@ export const FireworksEmber1Setup: StreamSetup = {
   },
 };
 
-// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_ember_1.test.ts
+// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_ember_1_global_fireworks.test.ts
 runStreamEndpointTests(
   FireworksEmber1GlobalFireworksStream,
   FireworksEmber1Setup

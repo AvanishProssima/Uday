@@ -60,7 +60,7 @@ export const FireworksInkling2MiniSetup: StreamSetup = {
   },
 };
 
-// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_inkling_2_mini.test.ts
+// NODE_ENV=test RUN_LLM_TEST=true npm run test -- --config lib/model_constructors/test/vite.config.js --bail 1 lib/model_constructors/test/endpoints/fireworks_inkling_2_mini_global_fireworks.test.ts
 runStreamEndpointTests(
   FireworksInkling2MiniGlobalFireworksStream,
   FireworksInkling2MiniSetup
