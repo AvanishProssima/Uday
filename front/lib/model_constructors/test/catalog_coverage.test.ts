@@ -11,14 +11,18 @@
 //      override pointing at the model's lab.
 //
 //   2. LISTED — every Fireworks catalog config must actually be in
-//      SUPPORTED_MODEL_CONFIGS (the picker's source). configs exported from
-//      fireworks.ts but never added to the array are silently unlistable.
+//      SUPPORTED_MODEL_CONFIGS AND in USED_MODEL_CONFIGS. SUPPORTED drives
+//      resolution/pricing; USED is the list /api/w/:wId/models serves to the
+//      pickers, model-update validation and the providers page (see
+//      workspace_capabilities.getAvailableModelsForWorkspace). configs
+//      exported but never added to an array are silently unlistable.
 //
 //   3. SERVABLE — every listed Bedrock/Fireworks model must resolve to a
 //      registered stream endpoint by its bare model id (exactly what
 //      legacyModelIdToModel computes at generation time). A listed model with
 //      no endpoint errors on first use.
 
+import { USED_MODEL_CONFIGS } from "@app/components/providers/model_configs";
 import { STREAM_ENDPOINTS } from "@app/lib/model_constructors/stream";
 import { FIREWORKS_MODEL_PREFIX } from "@app/lib/model_constructors/stream/clients/fireworks";
 import * as fireworksCatalog from "@app/types/assistant/models/fireworks";
@@ -70,6 +74,28 @@ describe("catalog listing", () => {
         !listedIds.has(id)
     );
     expect(orphanIds).toEqual([]);
+  });
+});
+
+describe("catalog listing (USED_MODEL_CONFIGS — the picker/API source)", () => {
+  // getAvailableModelsForWorkspace serves [...USED_MODEL_CONFIGS, ...CUSTOM_…]
+  // to /api/w/:wId/models — the feed both pickers, model-update validation and
+  // the providers page render. A host config missing there is invisible to
+  // operators even though SUPPORTED lists it.
+  const usedIds = new Set<string>(USED_MODEL_CONFIGS.map((m) => m.modelId));
+
+  it("lists every Bedrock catalog config in USED_MODEL_CONFIGS", () => {
+    const missing = SUPPORTED_MODEL_CONFIGS.filter(
+      (m) => m.providerId === "bedrock" && !usedIds.has(m.modelId)
+    );
+    expect(missing.map((m) => m.modelId)).toEqual([]);
+  });
+
+  it("lists every Fireworks catalog config in USED_MODEL_CONFIGS", () => {
+    const missing = SUPPORTED_MODEL_CONFIGS.filter(
+      (m) => m.providerId === "fireworks" && !usedIds.has(m.modelId)
+    );
+    expect(missing.map((m) => m.modelId)).toEqual([]);
   });
 });
 
