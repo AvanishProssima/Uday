@@ -1,4 +1,4 @@
-import { bedrockConfigSchema } from "@app/lib/model_constructors/providers/bedrock/inputConfig";
+import { bedrockNoTemperatureConfigSchema } from "@app/lib/model_constructors/providers/bedrock/inputConfig";
 import { MISTRALLARGE2402 } from "@app/lib/model_constructors/types/models";
 
 // AWS model card https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-mistral-large.html (verified 2026-09-07): mistral.mistral-large-2402-v1:0 — 32_000 context, 4_000 max output.
@@ -13,7 +13,9 @@ export function WithMistralLarge2402Config<
   abstract class MistralLarge2402 extends Base {
     static readonly model = MISTRALLARGE2402;
 
-    static readonly configSchema = bedrockConfigSchema;
+    // This model rejects an explicit temperature outright (live 2026-12-04);
+    // the schema drops it at parse time and the model default applies.
+    static readonly configSchema = bedrockNoTemperatureConfigSchema;
 
     static readonly contextSize = CONTEXT_SIZE;
 

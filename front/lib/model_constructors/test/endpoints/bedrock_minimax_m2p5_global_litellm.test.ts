@@ -1,7 +1,10 @@
 // @vitest-environment node
 
 import { BedrockMinimaxM2p5GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_minimax_m2p5_global_litellm";
-import { INPUT_CONFIGURATION_ERROR } from "@app/lib/model_constructors/test/cases";
+import {
+  HAS_REASONING,
+  INPUT_CONFIGURATION_ERROR,
+} from "@app/lib/model_constructors/test/cases";
 import { runStreamEndpointTests } from "@app/lib/model_constructors/test/runner";
 import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 
@@ -53,7 +56,9 @@ export const BedrockMinimaxM2p5GlobalLiteLLMStreamSetup: StreamSetup = {
     "calc/calc/t-default/r-default/force-tool": null,
     "calc/calc/t-default/r-none/force-tool": null,
 
-    "reasoning/no-tools/t-default/r-none": null,
+    // Thinking models reason on every request; effort `none` cannot silence them.
+
+    "reasoning/no-tools/t-default/r-none": [HAS_REASONING],
     "reasoning/no-tools/t-default/r-low": [INPUT_CONFIGURATION_ERROR],
 
     "output-format/json-schema/t-default/r-none": [INPUT_CONFIGURATION_ERROR],

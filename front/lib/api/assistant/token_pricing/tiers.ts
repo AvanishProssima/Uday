@@ -487,13 +487,11 @@ export const STATIC_MODEL_TIERS: StaticModelTiersLookup = {
     none: "premium",
   },
   "accounts/fireworks/models/glm-5p3": {
-    none: "balanced",
     light: "balanced",
     medium: "premium",
     high: "premium",
   },
   "accounts/fireworks/models/glm-5p3-flash": {
-    none: "cost_efficient",
     light: "cost_efficient",
     medium: "cost_efficient",
     high: "cost_efficient",
@@ -571,13 +569,11 @@ export const STATIC_MODEL_TIERS: StaticModelTiersLookup = {
     high: "cost_efficient",
   },
   "accounts/fireworks/models/inkling-2-mini": {
-    none: "cost_efficient",
     light: "cost_efficient",
     medium: "cost_efficient",
     high: "cost_efficient",
   },
   "accounts/fireworks/models/muse-spark-open": {
-    none: "balanced",
     light: "balanced",
     medium: "balanced",
     high: "balanced",
@@ -590,26 +586,14 @@ export const STATIC_MODEL_TIERS: StaticModelTiersLookup = {
   },
   "ergo-1": {
     none: "balanced",
-    light: "balanced",
-    medium: "balanced",
-    high: "balanced",
   },
   "deepseek-v3": {
     none: "cost_efficient",
-    light: "cost_efficient",
-    medium: "cost_efficient",
-    high: "cost_efficient",
   },
   "kimi-k3-bedrock": {
     none: "balanced",
-    light: "balanced",
-    medium: "premium",
-    high: "premium",
   },
   "kimi-k31-bedrock": {
     none: "balanced",
-    light: "balanced",
-    medium: "premium",
-    high: "premium",
   },
 } satisfies StaticModelTiersMap;

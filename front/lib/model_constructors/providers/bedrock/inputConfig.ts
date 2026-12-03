@@ -1,4 +1,7 @@
-import { inputConfigSchema } from "@app/lib/model_constructors/types/input/configuration";
+import {
+  inputConfigSchema,
+  temperatureSchema,
+} from "@app/lib/model_constructors/types/input/configuration";
 import { z } from "zod";
 
 // Bedrock models are served through the LiteLLM proxy via the Converse API.
@@ -14,3 +17,15 @@ export const bedrockConfigSchema = inputConfigSchema.extend({
 });
 
 export type BedrockInputConfig = z.infer<typeof bedrockConfigSchema>;
+
+// Schema for Bedrock models that reject an explicit temperature outright
+// ("This model doesn't support the temperature field. Remove temperature and
+// try again.", live 2026-12-04: ergo-1, kimi-k3, kimi-k3.1, mistral-large-2402
+// through Converse). The value is dropped at parse time — both the platform's
+// buildConfig and the test runner funnel through `configSchema.parse` — so no
+// request carries it and the model default applies.
+export const bedrockNoTemperatureConfigSchema = bedrockConfigSchema.extend({
+  temperature: temperatureSchema
+    .optional()
+    .transform((t) => undefined as number | undefined),
+});

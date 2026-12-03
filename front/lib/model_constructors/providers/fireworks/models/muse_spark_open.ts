@@ -1,4 +1,4 @@
-import { fireworksReasoningConfigSchema } from "@app/lib/model_constructors/providers/fireworks/inputConfig";
+import { fireworksThinkingOnlyReasoningConfigSchema } from "@app/lib/model_constructors/providers/fireworks/inputConfig";
 import { MUSESPARKOPEN } from "@app/lib/model_constructors/types/models";
 
 const CONTEXT_SIZE = 1048576;
@@ -12,7 +12,7 @@ export function WithFireworksMuseSparkOpenConfig<
   abstract class FireworksMuseSparkOpenGlobalFireworksStream extends Base {
     static readonly model = MUSESPARKOPEN;
 
-    static readonly configSchema = fireworksReasoningConfigSchema;
+    static readonly configSchema = fireworksThinkingOnlyReasoningConfigSchema;
 
     static readonly contextSize = CONTEXT_SIZE;
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;

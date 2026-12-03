@@ -61,13 +61,17 @@ export const FIREWORKS_GLM5P3_MODEL_CONFIG: StaticModelConfigurationType = {
   isLatest: true,
   generationTokensCount: 8192,
   supportsVision: false,
+  // Thinking is always on for this model, so there is no `none` tier:
+  // `light` reaches Fireworks as `low`, then `medium`/`high` straight through.
   supportedReasoningEfforts: {
-    none: true,
+    none: false,
     light: true,
     medium: true,
     high: true,
   },
   defaultReasoningEffort: "light",
+  // Native thinking at `light`, so no chain-of-thought meta prompt.
+  useNativeLightReasoning: true,
   supportsResponseFormat: true,
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
@@ -95,13 +99,17 @@ export const FIREWORKS_GLM5P3FLASH_MODEL_CONFIG: StaticModelConfigurationType =
     isLatest: false,
     generationTokensCount: 8192,
     supportsVision: false,
+    // Thinking is always on for this model, so there is no `none` tier:
+    // `light` reaches Fireworks as `low`, then `medium`/`high` straight through.
     supportedReasoningEfforts: {
-      none: true,
+      none: false,
       light: true,
       medium: true,
       high: true,
     },
     defaultReasoningEffort: "light",
+    // Native thinking at `light`, so no chain-of-thought meta prompt.
+    useNativeLightReasoning: true,
     supportsResponseFormat: true,
     tokenizer: { type: "tiktoken", base: "o200k_base" },
     regionalAvailability: {
@@ -533,13 +541,17 @@ export const FIREWORKS_INKLING2MINI_MODEL_CONFIG: StaticModelConfigurationType =
     isLatest: false,
     generationTokensCount: 8192,
     supportsVision: false,
+    // Thinking is always on for this model, so there is no `none` tier:
+    // `light` reaches Fireworks as `low`, then `medium`/`high` straight through.
     supportedReasoningEfforts: {
-      none: true,
+      none: false,
       light: true,
       medium: true,
       high: true,
     },
     defaultReasoningEffort: "light",
+    // Native thinking at `light`, so no chain-of-thought meta prompt.
+    useNativeLightReasoning: true,
     supportsResponseFormat: true,
     tokenizer: { type: "tiktoken", base: "o200k_base" },
     regionalAvailability: {
@@ -567,13 +579,17 @@ export const FIREWORKS_MUSESPARKOPEN_MODEL_CONFIG: StaticModelConfigurationType 
     isLatest: true,
     generationTokensCount: 8192,
     supportsVision: false,
+    // Thinking is always on for this model, so there is no `none` tier:
+    // `light` reaches Fireworks as `low`, then `medium`/`high` straight through.
     supportedReasoningEfforts: {
-      none: true,
+      none: false,
       light: true,
       medium: true,
       high: true,
     },
     defaultReasoningEffort: "light",
+    // Native thinking at `light`, so no chain-of-thought meta prompt.
+    useNativeLightReasoning: true,
     supportsResponseFormat: true,
     tokenizer: { type: "tiktoken", base: "o200k_base" },
     regionalAvailability: {

@@ -1,4 +1,4 @@
-import { fireworksReasoningConfigSchema } from "@app/lib/model_constructors/providers/fireworks/inputConfig";
+import { fireworksThinkingOnlyReasoningConfigSchema } from "@app/lib/model_constructors/providers/fireworks/inputConfig";
 import { INKLING2MINI } from "@app/lib/model_constructors/types/models";
 
 const CONTEXT_SIZE = 1048576;
@@ -12,7 +12,7 @@ export function WithFireworksInkling2MiniConfig<
   abstract class FireworksInkling2MiniGlobalFireworksStream extends Base {
     static readonly model = INKLING2MINI;
 
-    static readonly configSchema = fireworksReasoningConfigSchema;
+    static readonly configSchema = fireworksThinkingOnlyReasoningConfigSchema;
 
     static readonly contextSize = CONTEXT_SIZE;
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;

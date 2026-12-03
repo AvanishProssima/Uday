@@ -68,8 +68,16 @@ export abstract class LiteLLMStream extends WithOpenAICompletionsInputConverter(
     payload: Payload,
     config: InputConfig
   ): ChatCompletionCreateParamsStreaming {
+    const request = super.buildRequestPayload(payload, config);
+    // Bedrock has no `none` reasoning effort: Converse refuses it for
+    // Harmony-format models (gpt-oss: "Harmony does not support
+    // reasoning_effort='none'", live 2026-12-04) and it carries no meaning for
+    // the others. Reasoning `none` on this host means "no effort requested",
+    // so the parameter is omitted and Bedrock applies its own default.
+    const { reasoning_effort, ...withoutReasoningEffort } = request;
+
     return {
-      ...super.buildRequestPayload(payload, config),
+      ...(reasoning_effort === "none" ? withoutReasoningEffort : request),
       stream: true,
       stream_options: { include_usage: true },
     };

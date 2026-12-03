@@ -1092,11 +1092,11 @@ export const ERGO1_MODEL_CONFIG: StaticModelConfigurationType = {
   supportsVision: false,
   supportedReasoningEfforts: {
     none: true,
-    light: true,
-    medium: true,
-    high: true,
+    light: false,
+    medium: false,
+    high: false,
   },
-  defaultReasoningEffort: "light",
+  defaultReasoningEffort: "none",
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": false,
@@ -1124,11 +1124,11 @@ export const DEEPSEEKV3_MODEL_CONFIG: StaticModelConfigurationType = {
   supportsVision: false,
   supportedReasoningEfforts: {
     none: true,
-    light: true,
-    medium: true,
-    high: true,
+    light: false,
+    medium: false,
+    high: false,
   },
-  defaultReasoningEffort: "light",
+  defaultReasoningEffort: "none",
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": false,
@@ -1156,11 +1156,11 @@ export const KIMIK3BEDROCK_MODEL_CONFIG: StaticModelConfigurationType = {
   supportsVision: false,
   supportedReasoningEfforts: {
     none: true,
-    light: true,
-    medium: true,
-    high: true,
+    light: false,
+    medium: false,
+    high: false,
   },
-  defaultReasoningEffort: "light",
+  defaultReasoningEffort: "none",
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": false,
@@ -1188,11 +1188,11 @@ export const KIMIK31BEDROCK_MODEL_CONFIG: StaticModelConfigurationType = {
   supportsVision: false,
   supportedReasoningEfforts: {
     none: true,
-    light: true,
-    medium: true,
-    high: true,
+    light: false,
+    medium: false,
+    high: false,
   },
-  defaultReasoningEffort: "light",
+  defaultReasoningEffort: "none",
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": false,

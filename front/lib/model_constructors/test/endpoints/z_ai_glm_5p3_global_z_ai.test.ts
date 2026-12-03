@@ -1,7 +1,10 @@
 // @vitest-environment node
 
 import { ZAiGlmFiveDotThreeGlobalZaiStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_5p3_global_z_ai";
-import { INPUT_CONFIGURATION_ERROR } from "@app/lib/model_constructors/test/cases";
+import {
+  HAS_REASONING,
+  INPUT_CONFIGURATION_ERROR,
+} from "@app/lib/model_constructors/test/cases";
 import { runStreamEndpointTests } from "@app/lib/model_constructors/test/runner";
 import type { StreamSetup } from "@app/lib/model_constructors/test/setup";
 
@@ -50,7 +53,10 @@ export const ZAiGlmFiveDotThreeGlobalZaiStreamSetup: StreamSetup = {
     "calc/calc/t-default/r-default/force-tool": null,
     "calc/calc/t-default/r-none/force-tool": null,
 
-    "reasoning/no-tools/t-default/r-none": null,
+    "reasoning/no-tools/t-default/r-none": // GLM-5.3 is thinking-only; effort `none` cannot silence it (same
+      // contract as the Fireworks twin).
+
+      [HAS_REASONING],
     "reasoning/no-tools/t-default/r-low": [INPUT_CONFIGURATION_ERROR],
 
     "output-format/json-schema/t-default/r-none": null,

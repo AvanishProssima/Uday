@@ -1,4 +1,4 @@
-import { bedrockConfigSchema } from "@app/lib/model_constructors/providers/bedrock/inputConfig";
+import { bedrockNoTemperatureConfigSchema } from "@app/lib/model_constructors/providers/bedrock/inputConfig";
 import { KIMIK31BEDROCK } from "@app/lib/model_constructors/types/models";
 
 // Live-probed 2026-12-03 (Bedrock Converse OK). AWS model id: global.moonshotai.kimi-k3.1.
@@ -13,7 +13,9 @@ export function WithKimiK31Config<
   abstract class KimiK31 extends Base {
     static readonly model = KIMIK31BEDROCK;
 
-    static readonly configSchema = bedrockConfigSchema;
+    // This model rejects an explicit temperature outright (live 2026-12-04);
+    // the schema drops it at parse time and the model default applies.
+    static readonly configSchema = bedrockNoTemperatureConfigSchema;
 
     static readonly contextSize = CONTEXT_SIZE;
 
