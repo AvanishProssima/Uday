@@ -84,6 +84,8 @@ const configSchema = fireworksConfigSchema.extend({
     .default({ effort: "low" }),
 });
 ```
+> **SUPERSEDED by the lineup refresh (below):** kimi-k2-instruct was retired from Fireworks and removed end-to-end in commit 3; this section describes the commit-1 state only.
+
 - **Code:** per-model config mixin: `model = KIMI_K2_INSTRUCT` ("kimi-k2-instruct-0905"), 131,072 context, 2,048 max output, reasoning narrowed to none/low (both drop `reasoning_effort` on the wire).
 - **Logic:** mirrors the K2.5/K2.6 mapping's none/low arm — K2 Instruct is a non-thinking model, so any higher effort is an input-configuration error at the schema, not a surprise 400 from Fireworks.
 - **Technical:** schema-level rejection means the endpoint test matrix can assert `[INPUT_CONFIGURATION_ERROR]` per invalid effort — deterministic, no live API needed.
@@ -102,7 +104,7 @@ const configSchema = fireworksConfigSchema.extend({
 
 - **Code:** rm + regex-scrubbed imports/entries (verified zero residue by grep).
 - **Logic:** endpoints whose target model 403/404s on every invocation are dead weight that the region sort could still SELECT — the L4 incident class (a registered-but-broken endpoint winning the sort). Removing them makes the sort honest.
-- **Technical:** `sort_endpoints.test.ts` hard-locks the litellm census ("registers exactly the 48 deployed-proxy LiteLLM endpoints") — updated to 45 and the three ids removed from the expected list; that test now pins both registries to identical 45-id sets.
+- **Technical:** `sort_endpoints.test.ts` hard-locks the litellm census ("registers exactly the 48 deployed-proxy LiteLLM endpoints") — updated to 45 and the three ids removed from the expected list; that test now pins both registries to identical 45-id sets. **(Superseded by the lineup refresh below: final census is 48 — 4 out, 4 new Bedrock ids in.)**
 
 ### 8. `litellm/config.yaml` — 3 aliases removed, fable-5 profile fixed, dated note
 
@@ -150,7 +152,7 @@ const configSchema = fireworksConfigSchema.extend({
 
 - NEW `front/lib/model_constructors/test/catalog_coverage.test.ts` — four invariants over the real catalogs (see Verification; red-first: 4/5 failed on origin/main).
 - NEW `moonshot_ai_kimi_k2_instruct_global_fireworks.test.ts` — full case matrix for the new endpoint (r-medium+ → INPUT_CONFIGURATION_ERROR; reasoning cases assert absence of reasoning content).
-- `sort_endpoints.test.ts` — census 48→45 + three ids dropped from the expected list.
+- `sort_endpoints.test.ts` — census 48→45 + three ids dropped from the expected list. **(Superseded: final census 48 — see the refresh section below.)**
 - Mechanical class (one-line each): `agent.test.ts`, `agent_suggestion_pruning.test.ts`, `agent_sidekick_context.test.ts`, `sidekick-evals/shared-mock-states/index.ts`, `migrate_sidekick_templates_from_csv.ts`, `seedTemplate.ts` — the dead model-id string swapped to `claude-sonnet-4-6`; `types/assistant/models/models.ts` imports/array reshuffles accounted in hunk 4; `biome organizeImports` churn on 11 files.
 
 ---
