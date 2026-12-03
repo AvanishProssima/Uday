@@ -11,18 +11,18 @@ A full pr-review run over the model-catalog PR: two-axis review (Spec + Standard
 | # | Axis | Row | State |
 |---|------|-----|-------|
 | 1 | Spec | 21 new models missing from `USED_MODEL_CONFIGS` (the list `/api/w/:wId/models` serves the pickers) + tripwire asserted the wrong list | **fixed** `553418a316` |
-| 2 | Spec | `glm-5p3` bare-id collision: Fireworks endpoint shadowed by Z.ai; `uday-glm-medium`/`uday-pistache-medium` hard-fail configSchema.parse; `light` silently downgraded | **question** — host decision needed (option 1 recommended) |
+| 2 | Spec | `glm-5p3` bare-id collision: Fireworks endpoint shadowed by Z.ai; `uday-glm-medium`/`uday-pistache-medium` hard-fail configSchema.parse; `light` silently downgraded | **fixed** `14fcd18f67` — operator picked Fireworks; provider-aware host pinning |
 | 3 | Spec | incomplete removals: sidekick-eval fixtures still on sonnet-4-5; orphan deepseek_v3p2 mixin; dead `DEEPSEEK_V3P2`/`GLM_5P2` consts | **fixed** `301e58de0d` |
 | 4 | Standards | marketing mirror not synced (skill §F + file-header rule) | **fixed** `15c0d2a275` + `4a449daaef` (#14 restore) |
 | 5 | CI | format-check red (sdks union trailer comment) | **fixed** `9dc3424223` |
-| 6 | CI | Danger red — needs `sdk-ack` label (diff verified additions-only) | **question** — label change awaits explicit ask |
+| 6 | CI | Danger red — needs `sdk-ack` label (diff verified additions-only) | **resolved** — label applied per operator (REST API) |
 | 7 | Standards | [GEN4] `as never` cast in the new tripwire test | **fixed** `907656b1be` |
 | 8 | Standards | 18 `isLatest: true` (rule: exactly one per family; user-visible badge) | **fixed** `e3ec385d07` |
 | 9 | Standards | ~20 endpoint files/classes broke the documented `{lab}_{model}_{region}_{api}` naming shape | **fixed** `9eae2007a0` |
 | 10 | Standards | 16 byte-identical `configSchema` blocks (Duplicated Code) | **fixed** `6b64c3ac72` |
 | 11 | Standards | DeepSeek V3 file carried Kimi K3's AWS probe comment | **fixed** `56dd8e907b` |
 | 12 | Standards | stale comments: displaced NOOP_MODEL comment; populate script named since-removed models; orphan doc URLs | **fixed** `56dd8e907b` |
-| 13 | Spec/claims | PR body + committed change report carried stale commit-1 claims (census "48→45" = actually 48→48; kimi-k2-instruct "9-model catalog" superseded) | **fixed (report)** `b2ca1738c3`; **PR body edit awaits operator** |
+| 13 | Spec/claims | PR body + committed change report carried stale commit-1 claims (census "48→45" = actually 48→48; kimi-k2-instruct "9-model catalog" superseded) | **fixed** `b2ca1738c3` (report) + PR body patched per operator |
 | 14 | Spec | *self-review round* — my #4 fix had deleted the LIVE bedrock kimi-k2p5 from marketing | **fixed** `4a449daaef` |
 | 15 | Standards | *self-review round* — orphan doc-URL comments in the marketing pricing mirror | **fixed** `4a449daaef` |
 | 16 | Standards | *self-review round* — rename residue in the 17 endpoint test files (run-command comments; 12 double-suffixed import specifiers caught pre-push) | **fixed** `4a449daaef` |
@@ -82,9 +82,9 @@ A full pr-review run over the model-catalog PR: two-axis review (Spec + Standard
 - biome clean over every touched tree; `bash -n` on the populate script; `terraform` untouched by the fix series.
 - CI on the pushed head: tsgo ×7 pass, format-check pass, danger-front pass, react-doctor pass, audit pass; the top-level **Danger** check stays red solely pending the `sdk-ack` label (gap 6).
 
-## Open items (operator)
+## Open items — all resolved (2026-12-04, operator decisions)
 
-1. **Gap 2 — glm-5p3 host decision** (blocking for `uday-glm-medium`/`uday-pistache-medium`, which hard-fail on every run as merged). Option 1 recommended: drop the shadowed Fireworks glm-5p3 catalog config + endpoint, re-point the six GLM agent slots to `ZAI_GLM_5P3_MODEL_CONFIG`, clamp their efforts. Options 2/3 (provider-aware resolution; tier-split) are bigger seams.
-2. **Gap 6 — apply the `sdk-ack` label** (diff is additions-only; one command) or tell the loop to apply it.
-3. **Gap 13 body leg — update the PR body** (census 48; refreshed catalog) — on your word.
-4. Merge order note: after any of 1–3 land, re-run the gates; the deploy runbook in the PR body (stage Fireworks key → populate → apply → roll) still applies.
+1. **Gap 2 — glm-5p3 host:** operator picked **Fireworks**. Provider-aware endpoint selection shipped in `14fcd18f67`: `selectEndpointForModelConfig` pins the host from `PROVIDER_ID_TO_HOST` (exported) in both model-config call sites (`getAgentLoopData`, `runMultiActionsAgent`). Red-first 6/6; lane 72/72; tsgo at the 10-error baseline. Residual: fireworks `light` maps to wire `none` until `useNativeLightReasoning` is set on the config (standard non-native-light convention).
+2. **Gap 6 — `sdk-ack` label applied** via the REST labels API (the `gh pr edit` path no-ops on this repo).
+3. **Gap 13 — PR body patched** (REST PATCH): refreshed-catalog claim 2, final deploy set, final census 48, post-review verification numbers.
+4. Deploy runbook unchanged: merge → stage Fireworks key → populate → apply → roll.
