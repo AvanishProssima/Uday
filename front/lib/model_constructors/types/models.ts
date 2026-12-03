@@ -41,8 +41,7 @@ export const GLM_5P3 = "glm-5p3" as const;
 
 export const GROK_4_5 = "grok-4.5" as const;
 
-// Dummy model used for local/dev testing (static replies, simulated credit
-// consumption). Served by the in-process noop endpoint, not an external API.
+// 2026-12-03 Fireworks lineup refresh + Bedrock additions.
 export const GLM_5P3_FLASH = "glm-5p3-flash" as const;
 export const MINIMAXM3 = "minimax-m3" as const;
 export const MINIMAXM3P1FLASH = "minimax-m3p1-flash" as const;
@@ -64,6 +63,9 @@ export const ERGO1 = "ergo-1" as const;
 export const DEEPSEEK_V3 = "deepseek-v3" as const;
 export const KIMIK3BEDROCK = "kimi-k3-bedrock" as const;
 export const KIMIK31BEDROCK = "kimi-k31-bedrock" as const;
+
+// Dummy model used for local/dev testing (static replies, simulated credit
+// consumption). Served by the in-process noop endpoint, not an external API.
 export const NOOP_MODEL = "noop" as const;
 
 // One const per static model id (the model_constructors vocabulary).

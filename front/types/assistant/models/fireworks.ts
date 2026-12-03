@@ -2,7 +2,6 @@ import type { StaticModelConfigurationType } from "./types";
 
 export const FIREWORKS_KIMI_K3_MODEL_ID =
   "accounts/fireworks/models/kimi-k3" as const;
-// https://fireworks.ai/models/fireworks/kimi-k2p6
 // Specs and pricing verified 2026-07-27 against
 // https://fireworks.ai/models/fireworks/kimi-k3 (1040k context, function
 // calling, image input) and https://platform.kimi.ai/docs/guide/kimi-k3-quickstart
@@ -44,7 +43,6 @@ export const FIREWORKS_KIMI_K3_MODEL_CONFIG: StaticModelConfigurationType = {
     "europe-west1": false,
   },
 };
-// https://fireworks.ai/models/fireworks/glm-5p2
 
 export const FIREWORKS_GLM5P3_MODEL_ID =
   "accounts/fireworks/models/glm-5p3" as const;
