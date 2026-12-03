@@ -62,23 +62,20 @@ import { BedrockQwen3Next80bGlobalLiteLLMStream } from "@app/lib/model_construct
 import { BedrockQwen3Vl235bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_qwen3_vl_235b_global_litellm";
 import { DeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_deepseek";
 import { DeepSeekDeepSeekChatGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_litellm";
-import { DeepSeekDeepSeekV4p1Flash } from "@app/lib/model_constructors/stream/endpoints/fireworks_deepseek_v4p1_flash";
-import { DeepSeekDeepSeekV4p1Flash1017 } from "@app/lib/model_constructors/stream/endpoints/fireworks_deepseek_v4p1_flash_1017";
-import { FireworksEmber1 } from "@app/lib/model_constructors/stream/endpoints/fireworks_ember_1";
-import { ZAiGlmFiveDotThree } from "@app/lib/model_constructors/stream/endpoints/fireworks_glm_5p3";
-import { ZAiGlmFiveDotThreeFlash } from "@app/lib/model_constructors/stream/endpoints/fireworks_glm_5p3_flash";
-import { FireworksHy4Flash } from "@app/lib/model_constructors/stream/endpoints/fireworks_hy4_flash";
-import { FireworksInkling2Mini } from "@app/lib/model_constructors/stream/endpoints/fireworks_inkling_2_mini";
-import { FireworksInkling2Small } from "@app/lib/model_constructors/stream/endpoints/fireworks_inkling_2_small";
-import { MoonshotAiKimiK3p1Pro } from "@app/lib/model_constructors/stream/endpoints/fireworks_kimi_k3p1_pro";
-import { FireworksMinimaxM3 } from "@app/lib/model_constructors/stream/endpoints/fireworks_minimax_m3";
-import { FireworksMinimaxM3p1Flash } from "@app/lib/model_constructors/stream/endpoints/fireworks_minimax_m3p1_flash";
-import { FireworksMuseSparkOpen } from "@app/lib/model_constructors/stream/endpoints/fireworks_muse_spark_open";
-import { FireworksNemotron3Ultra } from "@app/lib/model_constructors/stream/endpoints/fireworks_nemotron_3_ultra_nvfp4";
-import { FireworksNemotronLightning35 } from "@app/lib/model_constructors/stream/endpoints/fireworks_nemotron_lightning_3p5_30b_a3b";
-import { FireworksQwen3p8A95b } from "@app/lib/model_constructors/stream/endpoints/fireworks_qwen3p8_2p4t_a95b";
-import { FireworksQwen3p8Max } from "@app/lib/model_constructors/stream/endpoints/fireworks_qwen3p8_max";
-import { FireworksQwen4Max } from "@app/lib/model_constructors/stream/endpoints/fireworks_qwen4_max";
+import { DeepSeekDeepSeekV4p1Flash1017GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_v4p1_flash_1017_global_fireworks";
+import { DeepSeekDeepSeekV4p1FlashGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_v4p1_flash_global_fireworks";
+import { FireworksEmber1GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/fireworks_ember_1_global_fireworks";
+import { FireworksHy4FlashGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/fireworks_hy4_flash_global_fireworks";
+import { FireworksInkling2MiniGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/fireworks_inkling_2_mini_global_fireworks";
+import { FireworksInkling2SmallGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/fireworks_inkling_2_small_global_fireworks";
+import { FireworksMinimaxM3GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/fireworks_minimax_m3_global_fireworks";
+import { FireworksMinimaxM3p1FlashGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/fireworks_minimax_m3p1_flash_global_fireworks";
+import { FireworksMuseSparkOpenGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/fireworks_muse_spark_open_global_fireworks";
+import { FireworksNemotron3UltraGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/fireworks_nemotron_3_ultra_nvfp4_global_fireworks";
+import { FireworksNemotronLightning35GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/fireworks_nemotron_lightning_3p5_30b_a3b_global_fireworks";
+import { FireworksQwen3p8A95bGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/fireworks_qwen3p8_2p4t_a95b_global_fireworks";
+import { FireworksQwen3p8MaxGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/fireworks_qwen3p8_max_global_fireworks";
+import { FireworksQwen4MaxGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/fireworks_qwen4_max_global_fireworks";
 import { GoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/google_gemini_3_1_flash_lite_global_agent_platform";
 import { GoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream } from "@app/lib/model_constructors/stream/endpoints/google_gemini_3_1_flash_lite_global_google_ai_studio";
 import { GoogleGeminiThreeDotOneProGlobalAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/google_gemini_3_1_pro_global_agent_platform";
@@ -95,6 +92,7 @@ import { MistralMistralLargeGlobalLiteLLMStream } from "@app/lib/model_construct
 import { MistralMistralMedium35EuropeMistralStream } from "@app/lib/model_constructors/stream/endpoints/mistral_mistral_medium_3_5_eu_mistral";
 import { MistralMistralSmallEuropeMistralStream } from "@app/lib/model_constructors/stream/endpoints/mistral_mistral_small_eu_mistral";
 import { MoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
+import { MoonshotAiKimiK3p1ProGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k3p1_pro_global_fireworks";
 import { NoopNoopGlobalNoopStream } from "@app/lib/model_constructors/stream/endpoints/noop_noop_global_noop";
 import { OpenAIGptFiveDotFiveEuropeOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_dot_five_eu_openai_responses";
 import { OpenAIGptFiveDotFiveGlobalOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_dot_five_global_openai_responses";
@@ -121,6 +119,8 @@ import { OpenAIGptFiveMiniGlobalOpenAIResponsesStream } from "@app/lib/model_con
 import { OpenAIGptFiveNanoEuropeOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_nano_eu_openai_responses";
 import { OpenAIGptFiveNanoGlobalOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_nano_global_openai_responses";
 import { XaiGrokFourDotFiveGlobalXaiStream } from "@app/lib/model_constructors/stream/endpoints/xai_grok_four_dot_five_global_xai";
+import { ZAiGlmFiveDotThreeFlashGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_5p3_flash_global_fireworks";
+import { ZAiGlmFiveDotThreeGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_5p3_global_fireworks";
 import { ZAiGlmFiveDotThreeGlobalZaiStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_5p3_global_z_ai";
 
 export const STREAM_ENDPOINTS = {
@@ -187,23 +187,40 @@ export const STREAM_ENDPOINTS = {
   [ZAiGlmFiveDotThreeGlobalZaiStream.id]: ZAiGlmFiveDotThreeGlobalZaiStream,
   [MoonshotAiKimiK3GlobalFireworksStream.id]:
     MoonshotAiKimiK3GlobalFireworksStream,
-  [FireworksHy4Flash.id]: FireworksHy4Flash,
-  [FireworksMuseSparkOpen.id]: FireworksMuseSparkOpen,
-  [FireworksInkling2Mini.id]: FireworksInkling2Mini,
-  [FireworksInkling2Small.id]: FireworksInkling2Small,
-  [FireworksEmber1.id]: FireworksEmber1,
-  [DeepSeekDeepSeekV4p1Flash1017.id]: DeepSeekDeepSeekV4p1Flash1017,
-  [DeepSeekDeepSeekV4p1Flash.id]: DeepSeekDeepSeekV4p1Flash,
-  [FireworksQwen3p8A95b.id]: FireworksQwen3p8A95b,
-  [FireworksQwen4Max.id]: FireworksQwen4Max,
-  [FireworksQwen3p8Max.id]: FireworksQwen3p8Max,
-  [MoonshotAiKimiK3p1Pro.id]: MoonshotAiKimiK3p1Pro,
-  [FireworksNemotronLightning35.id]: FireworksNemotronLightning35,
-  [FireworksNemotron3Ultra.id]: FireworksNemotron3Ultra,
-  [FireworksMinimaxM3p1Flash.id]: FireworksMinimaxM3p1Flash,
-  [FireworksMinimaxM3.id]: FireworksMinimaxM3,
-  [ZAiGlmFiveDotThreeFlash.id]: ZAiGlmFiveDotThreeFlash,
-  [ZAiGlmFiveDotThree.id]: ZAiGlmFiveDotThree,
+  [FireworksHy4FlashGlobalFireworksStream.id]:
+    FireworksHy4FlashGlobalFireworksStream,
+  [FireworksMuseSparkOpenGlobalFireworksStream.id]:
+    FireworksMuseSparkOpenGlobalFireworksStream,
+  [FireworksInkling2MiniGlobalFireworksStream.id]:
+    FireworksInkling2MiniGlobalFireworksStream,
+  [FireworksInkling2SmallGlobalFireworksStream.id]:
+    FireworksInkling2SmallGlobalFireworksStream,
+  [FireworksEmber1GlobalFireworksStream.id]:
+    FireworksEmber1GlobalFireworksStream,
+  [DeepSeekDeepSeekV4p1Flash1017GlobalFireworksStream.id]:
+    DeepSeekDeepSeekV4p1Flash1017GlobalFireworksStream,
+  [DeepSeekDeepSeekV4p1FlashGlobalFireworksStream.id]:
+    DeepSeekDeepSeekV4p1FlashGlobalFireworksStream,
+  [FireworksQwen3p8A95bGlobalFireworksStream.id]:
+    FireworksQwen3p8A95bGlobalFireworksStream,
+  [FireworksQwen4MaxGlobalFireworksStream.id]:
+    FireworksQwen4MaxGlobalFireworksStream,
+  [FireworksQwen3p8MaxGlobalFireworksStream.id]:
+    FireworksQwen3p8MaxGlobalFireworksStream,
+  [MoonshotAiKimiK3p1ProGlobalFireworksStream.id]:
+    MoonshotAiKimiK3p1ProGlobalFireworksStream,
+  [FireworksNemotronLightning35GlobalFireworksStream.id]:
+    FireworksNemotronLightning35GlobalFireworksStream,
+  [FireworksNemotron3UltraGlobalFireworksStream.id]:
+    FireworksNemotron3UltraGlobalFireworksStream,
+  [FireworksMinimaxM3p1FlashGlobalFireworksStream.id]:
+    FireworksMinimaxM3p1FlashGlobalFireworksStream,
+  [FireworksMinimaxM3GlobalFireworksStream.id]:
+    FireworksMinimaxM3GlobalFireworksStream,
+  [ZAiGlmFiveDotThreeFlashGlobalFireworksStream.id]:
+    ZAiGlmFiveDotThreeFlashGlobalFireworksStream,
+  [ZAiGlmFiveDotThreeGlobalFireworksStream.id]:
+    ZAiGlmFiveDotThreeGlobalFireworksStream,
   [GoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream.id]:
     GoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream,
   [GoogleGeminiThreeDotFiveFlashLiteGlobalGoogleAiStudioStream.id]:

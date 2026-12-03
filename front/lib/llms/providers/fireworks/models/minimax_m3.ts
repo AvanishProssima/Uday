@@ -5,7 +5,7 @@ export function WithUdayFireworksMinimaxM3Config<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class UdayFireworksMinimaxM3 extends Base {
+  abstract class UdayFireworksMinimaxM3GlobalFireworksStream extends Base {
     static readonly displayName = "MiniMax M3 (Fireworks)";
     static readonly description =
       "MiniMax's MoE model for coding and agentic tool use (512k context, served via Fireworks).";
@@ -14,5 +14,5 @@ export function WithUdayFireworksMinimaxM3Config<
     static readonly modelConfig = FIREWORKS_MINIMAXM3_MODEL_CONFIG;
   }
 
-  return UdayFireworksMinimaxM3;
+  return UdayFireworksMinimaxM3GlobalFireworksStream;
 }

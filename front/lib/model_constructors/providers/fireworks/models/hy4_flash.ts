@@ -9,7 +9,7 @@ export function WithFireworksHy4FlashConfig<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class FireworksHy4Flash extends Base {
+  abstract class FireworksHy4FlashGlobalFireworksStream extends Base {
     static readonly model = HY4FLASH;
 
     static readonly configSchema = fireworksReasoningConfigSchema;
@@ -18,5 +18,5 @@ export function WithFireworksHy4FlashConfig<
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;
   }
 
-  return FireworksHy4Flash;
+  return FireworksHy4FlashGlobalFireworksStream;
 }

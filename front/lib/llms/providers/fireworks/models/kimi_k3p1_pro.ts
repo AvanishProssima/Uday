@@ -5,7 +5,7 @@ export function WithUdayMoonshotAiKimiK3p1ProConfig<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class UdayMoonshotAiKimiK3p1Pro extends Base {
+  abstract class UdayMoonshotAiKimiK3p1ProGlobalFireworksStream extends Base {
     static readonly displayName = "Kimi K3.1 Pro (Fireworks)";
     static readonly description =
       "Moonshot AI's pro-tier flagship for complex coding and long-horizon agentic work (1M context, served via Fireworks).";
@@ -14,5 +14,5 @@ export function WithUdayMoonshotAiKimiK3p1ProConfig<
     static readonly modelConfig = FIREWORKS_KIMIK3P1PRO_MODEL_CONFIG;
   }
 
-  return UdayMoonshotAiKimiK3p1Pro;
+  return UdayMoonshotAiKimiK3p1ProGlobalFireworksStream;
 }

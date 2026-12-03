@@ -9,7 +9,7 @@ export function WithFireworksMinimaxM3p1FlashConfig<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class FireworksMinimaxM3p1Flash extends Base {
+  abstract class FireworksMinimaxM3p1FlashGlobalFireworksStream extends Base {
     static readonly model = MINIMAXM3P1FLASH;
 
     static readonly configSchema = fireworksReasoningConfigSchema;
@@ -18,5 +18,5 @@ export function WithFireworksMinimaxM3p1FlashConfig<
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;
   }
 
-  return FireworksMinimaxM3p1Flash;
+  return FireworksMinimaxM3p1FlashGlobalFireworksStream;
 }

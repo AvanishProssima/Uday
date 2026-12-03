@@ -9,7 +9,7 @@ export function WithFireworksQwen4MaxConfig<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class FireworksQwen4Max extends Base {
+  abstract class FireworksQwen4MaxGlobalFireworksStream extends Base {
     static readonly model = QWEN4MAX;
 
     static readonly configSchema = fireworksReasoningConfigSchema;
@@ -18,5 +18,5 @@ export function WithFireworksQwen4MaxConfig<
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;
   }
 
-  return FireworksQwen4Max;
+  return FireworksQwen4MaxGlobalFireworksStream;
 }

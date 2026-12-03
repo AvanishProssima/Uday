@@ -9,7 +9,7 @@ export function WithDeepSeekDeepSeekV4p1Flash1017Config<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class DeepSeekDeepSeekV4p1Flash1017 extends Base {
+  abstract class DeepSeekDeepSeekV4p1Flash1017GlobalFireworksStream extends Base {
     static readonly model = DEEPSEEK_V4P1_FLASH_1017;
 
     static readonly configSchema = fireworksReasoningConfigSchema;
@@ -18,5 +18,5 @@ export function WithDeepSeekDeepSeekV4p1Flash1017Config<
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;
   }
 
-  return DeepSeekDeepSeekV4p1Flash1017;
+  return DeepSeekDeepSeekV4p1Flash1017GlobalFireworksStream;
 }

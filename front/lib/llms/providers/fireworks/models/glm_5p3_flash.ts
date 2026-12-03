@@ -5,7 +5,7 @@ export function WithUdayZAiGlmFiveDotThreeFlashConfig<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class UdayZAiGlmFiveDotThreeFlash extends Base {
+  abstract class UdayZAiGlmFiveDotThreeFlashGlobalFireworksStream extends Base {
     static readonly displayName = "GLM 5.3 Flash (Fireworks)";
     static readonly description =
       "GLM's fast flagship-tier model for everyday coding and agentic tasks (1M context, served via Fireworks).";
@@ -14,5 +14,5 @@ export function WithUdayZAiGlmFiveDotThreeFlashConfig<
     static readonly modelConfig = FIREWORKS_GLM5P3FLASH_MODEL_CONFIG;
   }
 
-  return UdayZAiGlmFiveDotThreeFlash;
+  return UdayZAiGlmFiveDotThreeFlashGlobalFireworksStream;
 }

@@ -9,7 +9,7 @@ export function WithFireworksInkling2MiniConfig<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class FireworksInkling2Mini extends Base {
+  abstract class FireworksInkling2MiniGlobalFireworksStream extends Base {
     static readonly model = INKLING2MINI;
 
     static readonly configSchema = fireworksReasoningConfigSchema;
@@ -18,5 +18,5 @@ export function WithFireworksInkling2MiniConfig<
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;
   }
 
-  return FireworksInkling2Mini;
+  return FireworksInkling2MiniGlobalFireworksStream;
 }

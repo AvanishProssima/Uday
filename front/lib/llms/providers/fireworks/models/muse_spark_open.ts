@@ -5,7 +5,7 @@ export function WithUdayFireworksMuseSparkOpenConfig<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class UdayFireworksMuseSparkOpen extends Base {
+  abstract class UdayFireworksMuseSparkOpenGlobalFireworksStream extends Base {
     static readonly displayName = "Muse Spark Open (Fireworks)";
     static readonly description =
       "Fireworks' open creative model for agentic and coding work (1M context, served via Fireworks).";
@@ -14,5 +14,5 @@ export function WithUdayFireworksMuseSparkOpenConfig<
     static readonly modelConfig = FIREWORKS_MUSESPARKOPEN_MODEL_CONFIG;
   }
 
-  return UdayFireworksMuseSparkOpen;
+  return UdayFireworksMuseSparkOpenGlobalFireworksStream;
 }

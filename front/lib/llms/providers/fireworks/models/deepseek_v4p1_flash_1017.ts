@@ -5,7 +5,7 @@ export function WithUdayDeepSeekDeepSeekV4p1Flash1017Config<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class UdayDeepSeekDeepSeekV4p1Flash1017 extends Base {
+  abstract class UdayDeepSeekDeepSeekV4p1Flash1017GlobalFireworksStream extends Base {
     static readonly displayName = "DeepSeek V4.1 Flash (1017) (Fireworks)";
     static readonly description =
       "DeepSeek's fast V4.1 model, 1017 build, with 1M context (served via Fireworks).";
@@ -14,5 +14,5 @@ export function WithUdayDeepSeekDeepSeekV4p1Flash1017Config<
     static readonly modelConfig = FIREWORKS_DEEPSEEKV4P1FLASH1017_MODEL_CONFIG;
   }
 
-  return UdayDeepSeekDeepSeekV4p1Flash1017;
+  return UdayDeepSeekDeepSeekV4p1Flash1017GlobalFireworksStream;
 }

@@ -5,7 +5,7 @@ export function WithUdayFireworksInkling2MiniConfig<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class UdayFireworksInkling2Mini extends Base {
+  abstract class UdayFireworksInkling2MiniGlobalFireworksStream extends Base {
     static readonly displayName = "Inkling 2 Mini (Fireworks)";
     static readonly description =
       "Fireworks' mini model for fast, cheap tasks (1M context, served via Fireworks).";
@@ -14,5 +14,5 @@ export function WithUdayFireworksInkling2MiniConfig<
     static readonly modelConfig = FIREWORKS_INKLING2MINI_MODEL_CONFIG;
   }
 
-  return UdayFireworksInkling2Mini;
+  return UdayFireworksInkling2MiniGlobalFireworksStream;
 }

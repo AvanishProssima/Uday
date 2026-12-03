@@ -9,7 +9,7 @@ export function WithZAiGlmFiveDotThreeConfig<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class ZAiGlmFiveDotThree extends Base {
+  abstract class ZAiGlmFiveDotThreeGlobalFireworksStream extends Base {
     static readonly model = GLM_5P3;
 
     static readonly configSchema = fireworksReasoningConfigSchema;
@@ -18,5 +18,5 @@ export function WithZAiGlmFiveDotThreeConfig<
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;
   }
 
-  return ZAiGlmFiveDotThree;
+  return ZAiGlmFiveDotThreeGlobalFireworksStream;
 }

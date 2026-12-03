@@ -9,7 +9,7 @@ export function WithFireworksNemotronLightning35Config<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class FireworksNemotronLightning35 extends Base {
+  abstract class FireworksNemotronLightning35GlobalFireworksStream extends Base {
     static readonly model = NEMOTRONLIGHTNING3530BA3B;
 
     static readonly configSchema = fireworksReasoningConfigSchema;
@@ -18,5 +18,5 @@ export function WithFireworksNemotronLightning35Config<
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;
   }
 
-  return FireworksNemotronLightning35;
+  return FireworksNemotronLightning35GlobalFireworksStream;
 }

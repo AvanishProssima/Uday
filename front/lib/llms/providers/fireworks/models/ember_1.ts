@@ -5,7 +5,7 @@ export function WithUdayFireworksEmber1Config<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class UdayFireworksEmber1 extends Base {
+  abstract class UdayFireworksEmber1GlobalFireworksStream extends Base {
     static readonly displayName = "Ember-1 (Fireworks)";
     static readonly description =
       "Fireworks' flagship in-house model for agentic work (1M context, served via Fireworks).";
@@ -14,5 +14,5 @@ export function WithUdayFireworksEmber1Config<
     static readonly modelConfig = FIREWORKS_EMBER1_MODEL_CONFIG;
   }
 
-  return UdayFireworksEmber1;
+  return UdayFireworksEmber1GlobalFireworksStream;
 }

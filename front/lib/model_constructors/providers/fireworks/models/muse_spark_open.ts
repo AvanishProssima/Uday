@@ -9,7 +9,7 @@ export function WithFireworksMuseSparkOpenConfig<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class FireworksMuseSparkOpen extends Base {
+  abstract class FireworksMuseSparkOpenGlobalFireworksStream extends Base {
     static readonly model = MUSESPARKOPEN;
 
     static readonly configSchema = fireworksReasoningConfigSchema;
@@ -18,5 +18,5 @@ export function WithFireworksMuseSparkOpenConfig<
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;
   }
 
-  return FireworksMuseSparkOpen;
+  return FireworksMuseSparkOpenGlobalFireworksStream;
 }

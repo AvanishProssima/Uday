@@ -61,23 +61,20 @@ import { UdayBedrockQwen3Next80bGlobalLiteLLMStream } from "@app/lib/llms/stream
 import { UdayBedrockQwen3Vl235bGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/bedrock_qwen3_vl_235b_global_litellm";
 import { UdayDeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_deepseek";
 import { UdayDeepSeekDeepSeekChatGlobalLiteLLMStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_chat_global_litellm";
-import { UdayDeepSeekDeepSeekV4p1Flash } from "@app/lib/llms/stream/endpoints/fireworks_deepseek_v4p1_flash";
-import { UdayDeepSeekDeepSeekV4p1Flash1017 } from "@app/lib/llms/stream/endpoints/fireworks_deepseek_v4p1_flash_1017";
-import { UdayFireworksEmber1 } from "@app/lib/llms/stream/endpoints/fireworks_ember_1";
-import { UdayZAiGlmFiveDotThree } from "@app/lib/llms/stream/endpoints/fireworks_glm_5p3";
-import { UdayZAiGlmFiveDotThreeFlash } from "@app/lib/llms/stream/endpoints/fireworks_glm_5p3_flash";
-import { UdayFireworksHy4Flash } from "@app/lib/llms/stream/endpoints/fireworks_hy4_flash";
-import { UdayFireworksInkling2Mini } from "@app/lib/llms/stream/endpoints/fireworks_inkling_2_mini";
-import { UdayFireworksInkling2Small } from "@app/lib/llms/stream/endpoints/fireworks_inkling_2_small";
-import { UdayMoonshotAiKimiK3p1Pro } from "@app/lib/llms/stream/endpoints/fireworks_kimi_k3p1_pro";
-import { UdayFireworksMinimaxM3 } from "@app/lib/llms/stream/endpoints/fireworks_minimax_m3";
-import { UdayFireworksMinimaxM3p1Flash } from "@app/lib/llms/stream/endpoints/fireworks_minimax_m3p1_flash";
-import { UdayFireworksMuseSparkOpen } from "@app/lib/llms/stream/endpoints/fireworks_muse_spark_open";
-import { UdayFireworksNemotron3Ultra } from "@app/lib/llms/stream/endpoints/fireworks_nemotron_3_ultra_nvfp4";
-import { UdayFireworksNemotronLightning35 } from "@app/lib/llms/stream/endpoints/fireworks_nemotron_lightning_3p5_30b_a3b";
-import { UdayFireworksQwen3p8A95b } from "@app/lib/llms/stream/endpoints/fireworks_qwen3p8_2p4t_a95b";
-import { UdayFireworksQwen3p8Max } from "@app/lib/llms/stream/endpoints/fireworks_qwen3p8_max";
-import { UdayFireworksQwen4Max } from "@app/lib/llms/stream/endpoints/fireworks_qwen4_max";
+import { UdayDeepSeekDeepSeekV4p1Flash1017GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v4p1_flash_1017_global_fireworks";
+import { UdayDeepSeekDeepSeekV4p1FlashGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/deepseek_deepseek_v4p1_flash_global_fireworks";
+import { UdayFireworksEmber1GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/fireworks_ember_1_global_fireworks";
+import { UdayFireworksHy4FlashGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/fireworks_hy4_flash_global_fireworks";
+import { UdayFireworksInkling2MiniGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/fireworks_inkling_2_mini_global_fireworks";
+import { UdayFireworksInkling2SmallGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/fireworks_inkling_2_small_global_fireworks";
+import { UdayFireworksMinimaxM3GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/fireworks_minimax_m3_global_fireworks";
+import { UdayFireworksMinimaxM3p1FlashGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/fireworks_minimax_m3p1_flash_global_fireworks";
+import { UdayFireworksMuseSparkOpenGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/fireworks_muse_spark_open_global_fireworks";
+import { UdayFireworksNemotron3UltraGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/fireworks_nemotron_3_ultra_nvfp4_global_fireworks";
+import { UdayFireworksNemotronLightning35GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/fireworks_nemotron_lightning_3p5_30b_a3b_global_fireworks";
+import { UdayFireworksQwen3p8A95bGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/fireworks_qwen3p8_2p4t_a95b_global_fireworks";
+import { UdayFireworksQwen3p8MaxGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/fireworks_qwen3p8_max_global_fireworks";
+import { UdayFireworksQwen4MaxGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/fireworks_qwen4_max_global_fireworks";
 import { UdayGoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_flash_lite_global_agent_platform";
 import { UdayGoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_flash_lite_global_google_ai_studio";
 import { UdayGoogleGeminiThreeDotOneProGlobalAgentPlatformStream } from "@app/lib/llms/stream/endpoints/google_gemini_3_1_pro_global_agent_platform";
@@ -94,6 +91,7 @@ import { UdayMistralMistralLargeGlobalLiteLLMStream } from "@app/lib/llms/stream
 import { UdayMistralMistralMedium35EuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_medium_3_5_eu_mistral";
 import { UdayMistralMistralSmallEuropeMistralStream } from "@app/lib/llms/stream/endpoints/mistral_mistral_small_eu_mistral";
 import { UdayMoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
+import { UdayMoonshotAiKimiK3p1ProGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/moonshot_ai_kimi_k3p1_pro_global_fireworks";
 import { UdayNoopNoopGlobalNoopStream } from "@app/lib/llms/stream/endpoints/noop_noop_global_noop";
 import { UdayOpenAIGptFiveDotFiveEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_five_eu_openai_responses";
 import { UdayOpenAIGptFiveDotFiveGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_dot_five_global_openai_responses";
@@ -120,6 +118,8 @@ import { UdayOpenAIGptFiveMiniGlobalOpenAIResponsesStream } from "@app/lib/llms/
 import { UdayOpenAIGptFiveNanoEuropeOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_nano_eu_openai_responses";
 import { UdayOpenAIGptFiveNanoGlobalOpenAIResponsesStream } from "@app/lib/llms/stream/endpoints/openai_gpt_five_nano_global_openai_responses";
 import { UdayXaiGrokFourDotFiveGlobalXaiStream } from "@app/lib/llms/stream/endpoints/xai_grok_four_dot_five_global_xai";
+import { UdayZAiGlmFiveDotThreeFlashGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_5p3_flash_global_fireworks";
+import { UdayZAiGlmFiveDotThreeGlobalFireworksStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_5p3_global_fireworks";
 import { UdayZAiGlmFiveDotThreeGlobalZaiStream } from "@app/lib/llms/stream/endpoints/z_ai_glm_5p3_global_z_ai";
 import type { UdayStreamEndpointConstructor } from "@app/lib/llms/stream/uday_stream_endpoint";
 import { isEndpointAvailable } from "@app/lib/llms/stream/utils/is_endpoint_available";
@@ -196,23 +196,40 @@ export const UDAY_STREAM_ENDPOINTS = {
     UdayZAiGlmFiveDotThreeGlobalZaiStream,
   [UdayMoonshotAiKimiK3GlobalFireworksStream.id]:
     UdayMoonshotAiKimiK3GlobalFireworksStream,
-  [UdayFireworksHy4Flash.id]: UdayFireworksHy4Flash,
-  [UdayFireworksMuseSparkOpen.id]: UdayFireworksMuseSparkOpen,
-  [UdayFireworksInkling2Mini.id]: UdayFireworksInkling2Mini,
-  [UdayFireworksInkling2Small.id]: UdayFireworksInkling2Small,
-  [UdayFireworksEmber1.id]: UdayFireworksEmber1,
-  [UdayDeepSeekDeepSeekV4p1Flash1017.id]: UdayDeepSeekDeepSeekV4p1Flash1017,
-  [UdayDeepSeekDeepSeekV4p1Flash.id]: UdayDeepSeekDeepSeekV4p1Flash,
-  [UdayFireworksQwen3p8A95b.id]: UdayFireworksQwen3p8A95b,
-  [UdayFireworksQwen4Max.id]: UdayFireworksQwen4Max,
-  [UdayFireworksQwen3p8Max.id]: UdayFireworksQwen3p8Max,
-  [UdayMoonshotAiKimiK3p1Pro.id]: UdayMoonshotAiKimiK3p1Pro,
-  [UdayFireworksNemotronLightning35.id]: UdayFireworksNemotronLightning35,
-  [UdayFireworksNemotron3Ultra.id]: UdayFireworksNemotron3Ultra,
-  [UdayFireworksMinimaxM3p1Flash.id]: UdayFireworksMinimaxM3p1Flash,
-  [UdayFireworksMinimaxM3.id]: UdayFireworksMinimaxM3,
-  [UdayZAiGlmFiveDotThreeFlash.id]: UdayZAiGlmFiveDotThreeFlash,
-  [UdayZAiGlmFiveDotThree.id]: UdayZAiGlmFiveDotThree,
+  [UdayFireworksHy4FlashGlobalFireworksStream.id]:
+    UdayFireworksHy4FlashGlobalFireworksStream,
+  [UdayFireworksMuseSparkOpenGlobalFireworksStream.id]:
+    UdayFireworksMuseSparkOpenGlobalFireworksStream,
+  [UdayFireworksInkling2MiniGlobalFireworksStream.id]:
+    UdayFireworksInkling2MiniGlobalFireworksStream,
+  [UdayFireworksInkling2SmallGlobalFireworksStream.id]:
+    UdayFireworksInkling2SmallGlobalFireworksStream,
+  [UdayFireworksEmber1GlobalFireworksStream.id]:
+    UdayFireworksEmber1GlobalFireworksStream,
+  [UdayDeepSeekDeepSeekV4p1Flash1017GlobalFireworksStream.id]:
+    UdayDeepSeekDeepSeekV4p1Flash1017GlobalFireworksStream,
+  [UdayDeepSeekDeepSeekV4p1FlashGlobalFireworksStream.id]:
+    UdayDeepSeekDeepSeekV4p1FlashGlobalFireworksStream,
+  [UdayFireworksQwen3p8A95bGlobalFireworksStream.id]:
+    UdayFireworksQwen3p8A95bGlobalFireworksStream,
+  [UdayFireworksQwen4MaxGlobalFireworksStream.id]:
+    UdayFireworksQwen4MaxGlobalFireworksStream,
+  [UdayFireworksQwen3p8MaxGlobalFireworksStream.id]:
+    UdayFireworksQwen3p8MaxGlobalFireworksStream,
+  [UdayMoonshotAiKimiK3p1ProGlobalFireworksStream.id]:
+    UdayMoonshotAiKimiK3p1ProGlobalFireworksStream,
+  [UdayFireworksNemotronLightning35GlobalFireworksStream.id]:
+    UdayFireworksNemotronLightning35GlobalFireworksStream,
+  [UdayFireworksNemotron3UltraGlobalFireworksStream.id]:
+    UdayFireworksNemotron3UltraGlobalFireworksStream,
+  [UdayFireworksMinimaxM3p1FlashGlobalFireworksStream.id]:
+    UdayFireworksMinimaxM3p1FlashGlobalFireworksStream,
+  [UdayFireworksMinimaxM3GlobalFireworksStream.id]:
+    UdayFireworksMinimaxM3GlobalFireworksStream,
+  [UdayZAiGlmFiveDotThreeFlashGlobalFireworksStream.id]:
+    UdayZAiGlmFiveDotThreeFlashGlobalFireworksStream,
+  [UdayZAiGlmFiveDotThreeGlobalFireworksStream.id]:
+    UdayZAiGlmFiveDotThreeGlobalFireworksStream,
 
   [UdayGoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream.id]:
     UdayGoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream,

@@ -9,7 +9,7 @@ export function WithMoonshotAiKimiK3p1ProConfig<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class MoonshotAiKimiK3p1Pro extends Base {
+  abstract class MoonshotAiKimiK3p1ProGlobalFireworksStream extends Base {
     static readonly model = KIMI_K3P1_PRO;
 
     static readonly configSchema = fireworksReasoningConfigSchema;
@@ -18,5 +18,5 @@ export function WithMoonshotAiKimiK3p1ProConfig<
     static readonly maxOutputTokens = MAX_OUTPUT_TOKENS;
   }
 
-  return MoonshotAiKimiK3p1Pro;
+  return MoonshotAiKimiK3p1ProGlobalFireworksStream;
 }

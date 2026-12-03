@@ -5,7 +5,7 @@ export function WithUdayFireworksHy4FlashConfig<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class UdayFireworksHy4Flash extends Base {
+  abstract class UdayFireworksHy4FlashGlobalFireworksStream extends Base {
     static readonly displayName = "Hy4 Flash (Fireworks)";
     static readonly description =
       "Fireworks' fast hybrid model for low-latency agentic tasks (524k context, served via Fireworks).";
@@ -14,5 +14,5 @@ export function WithUdayFireworksHy4FlashConfig<
     static readonly modelConfig = FIREWORKS_HY4FLASH_MODEL_CONFIG;
   }
 
-  return UdayFireworksHy4Flash;
+  return UdayFireworksHy4FlashGlobalFireworksStream;
 }

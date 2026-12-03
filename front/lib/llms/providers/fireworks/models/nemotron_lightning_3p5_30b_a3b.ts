@@ -5,7 +5,7 @@ export function WithUdayFireworksNemotronLightning35Config<
     ...args: any[]
   ) => object,
 >(Base: TBase) {
-  abstract class UdayFireworksNemotronLightning35 extends Base {
+  abstract class UdayFireworksNemotronLightning35GlobalFireworksStream extends Base {
     static readonly displayName = "Nemotron 3.5 Lightning 30B (Fireworks)";
     static readonly description =
       "NVIDIA's fast small MoE model for low-latency agentic work (262k context, served via Fireworks).";
@@ -14,5 +14,5 @@ export function WithUdayFireworksNemotronLightning35Config<
     static readonly modelConfig = FIREWORKS_NEMOTRONLIGHTNING_MODEL_CONFIG;
   }
 
-  return UdayFireworksNemotronLightning35;
+  return UdayFireworksNemotronLightning35GlobalFireworksStream;
 }
