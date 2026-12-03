@@ -31,12 +31,10 @@ export const MISTRAL_MEDIUM_3_5 = "mistral-medium-3-5" as const;
 export const MISTRAL_SMALL = "mistral-small-latest" as const;
 export const MISTRAL_CODESTRAL = "codestral-latest" as const;
 
-export const DEEPSEEK_V3P2 = "deepseek-v3p2" as const;
 export const DEEPSEEK_CHAT = "deepseek-chat" as const;
 export const KIMI_K2P5 = "kimi-k2p5" as const;
 export const KIMI_K3 = "kimi-k3" as const;
 export const GLM_5 = "glm-5" as const;
-export const GLM_5P2 = "glm-5p2" as const;
 export const GLM_5P3 = "glm-5p3" as const;
 
 export const GROK_4_5 = "grok-4.5" as const;
@@ -134,12 +132,10 @@ export const MODELS = [
   MISTRAL_MEDIUM_3_5,
   MISTRAL_SMALL,
   MISTRAL_CODESTRAL,
-  DEEPSEEK_V3P2,
   DEEPSEEK_CHAT,
   KIMI_K2P5,
   KIMI_K3,
   GLM_5,
-  GLM_5P2,
   GLM_5P3,
   GROK_4_5,
   NOVAPRO,

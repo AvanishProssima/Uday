@@ -238,7 +238,7 @@ describe("sortEndpointsByPreferredRegion", () => {
       expect(order).toEqual(["litellm", "native"]);
     });
 
-    it("keeps litellm-only models (the deepseek-v3p2 shape) on their single endpoint", () => {
+    it("keeps litellm-only models (the glm-4-7-flash shape) on their single endpoint", () => {
       const order = orderUnderBothMappings(
         [{ id: "litellm-only", region: GLOBAL, host: LITELLM_HOST }],
         LITELLM_HOST
