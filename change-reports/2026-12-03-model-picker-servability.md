@@ -261,10 +261,16 @@ exposed and survived a real drift incident (the `#278` class, live):
   design); uday.ts global agents re-pointed to live models; the frozen
   deepseek-r1 migration gets an explicit `ModelIdType` cast (runtime
   unchanged); census 45→48.
-- **Operational finding:** the free tier's own Fireworks key
-  (`UDAY_MANAGED_ZAI_API_KEY`) returns **401 UNAUTHORIZED** — every UDAY
-  Anant (Free) request is failing platform-wide right now. Needs a
-  replacement key from the operator.
+- **CORRECTION (was reported as an operational finding):** the staged
+  `UDAY_MANAGED_ZAI_API_KEY` was probed against api.fireworks.ai and 401'd.
+  That was a probe error: the key is a **Z.ai coding-plan key** for the
+  free tier's real serving path (`ZAiStream` -> `https://api.z.ai/api/
+  coding/paas/v4`, wire model glm-5.3) — not a Fireworks key. Probed
+  against the correct endpoint it returns HTTP 200: the free tier
+  (UDAY Anant) is healthy and needs nothing from the operator. (The
+  removed ZAiGlmFiveDotTwo fireworks endpoint is unaffected: it consumed
+  FIREWORKS_API_KEY, which was empty in prod until today, and its model
+  is retired on Fireworks.)
 - **Gates:** tsgo = the 10 proven-baseline errors; biome exit 0; DB-free
   lane 306 passed; coverage 5/5; census 28/28; DB-backed suites 51 passed;
   secret contract 40/40; yaml parses; 17/17 live tool-call probes green.
