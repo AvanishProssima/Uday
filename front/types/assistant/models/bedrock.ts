@@ -11,7 +11,6 @@ export const NOVAPRO_MODEL_ID = "nova-pro" as const;
 export const NOVAPRO_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: NOVAPRO_MODEL_ID,
-  modelMaker: "amazon",
   displayName: "Nova Pro",
   contextSize: 300_000,
   recommendedTopK: 32,
@@ -44,7 +43,6 @@ export const NOVALITE_MODEL_ID = "nova-lite" as const;
 export const NOVALITE_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: NOVALITE_MODEL_ID,
-  modelMaker: "amazon",
   displayName: "Nova Lite",
   contextSize: 300_000,
   recommendedTopK: 32,
@@ -76,7 +74,6 @@ export const NOVAMICRO_MODEL_ID = "nova-micro" as const;
 export const NOVAMICRO_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: NOVAMICRO_MODEL_ID,
-  modelMaker: "amazon",
   displayName: "Nova Micro",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -108,7 +105,6 @@ export const NOVA2LITE_MODEL_ID = "nova-2-lite" as const;
 export const NOVA2LITE_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: NOVA2LITE_MODEL_ID,
-  modelMaker: "amazon",
   displayName: "Nova 2 Lite",
   contextSize: 1_000_000,
   recommendedTopK: 32,
@@ -141,7 +137,6 @@ export const GEMMA34B_MODEL_ID = "gemma-3-4b" as const;
 export const GEMMA34B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: GEMMA34B_MODEL_ID,
-  modelMaker: "google",
   displayName: "Gemma 3 4B",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -173,7 +168,6 @@ export const GEMMA312B_MODEL_ID = "gemma-3-12b" as const;
 export const GEMMA312B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: GEMMA312B_MODEL_ID,
-  modelMaker: "google",
   displayName: "Gemma 3 12B",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -205,7 +199,6 @@ export const GEMMA327B_MODEL_ID = "gemma-3-27b" as const;
 export const GEMMA327B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: GEMMA327B_MODEL_ID,
-  modelMaker: "google",
   displayName: "Gemma 3 27B",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -237,7 +230,6 @@ export const MINIMAXM2_MODEL_ID = "minimax-m2" as const;
 export const MINIMAXM2_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: MINIMAXM2_MODEL_ID,
-  modelMaker: "minimax",
   displayName: "MiniMax M2",
   contextSize: 1_000_000,
   recommendedTopK: 32,
@@ -269,7 +261,6 @@ export const MINIMAXM2P1_MODEL_ID = "minimax-m2p1" as const;
 export const MINIMAXM2P1_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: MINIMAXM2P1_MODEL_ID,
-  modelMaker: "minimax",
   displayName: "MiniMax M2.1",
   contextSize: 196_000,
   recommendedTopK: 32,
@@ -301,7 +292,6 @@ export const MINIMAXM2P5_MODEL_ID = "minimax-m2p5" as const;
 export const MINIMAXM2P5_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: MINIMAXM2P5_MODEL_ID,
-  modelMaker: "minimax",
   displayName: "MiniMax M2.5",
   contextSize: 196_000,
   recommendedTopK: 32,
@@ -333,7 +323,6 @@ export const DEVSTRAL2123B_MODEL_ID = "devstral-2-123b" as const;
 export const DEVSTRAL2123B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: DEVSTRAL2123B_MODEL_ID,
-  modelMaker: "mistral",
   displayName: "Devstral 2 123B",
   contextSize: 256_000,
   recommendedTopK: 32,
@@ -366,7 +355,6 @@ export const MAGISTRALSMALL2509_MODEL_ID = "magistral-small-2509" as const;
 export const MAGISTRALSMALL2509_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: MAGISTRALSMALL2509_MODEL_ID,
-  modelMaker: "mistral",
   displayName: "Magistral Small",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -398,7 +386,6 @@ export const MINISTRAL33B_MODEL_ID = "ministral-3-3b" as const;
 export const MINISTRAL33B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: MINISTRAL33B_MODEL_ID,
-  modelMaker: "mistral",
   displayName: "Ministral 3 3B",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -431,7 +418,6 @@ export const MINISTRAL38B_MODEL_ID = "ministral-3-8b" as const;
 export const MINISTRAL38B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: MINISTRAL38B_MODEL_ID,
-  modelMaker: "mistral",
   displayName: "Ministral 3 8B",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -464,7 +450,6 @@ export const MINISTRAL314B_MODEL_ID = "ministral-3-14b" as const;
 export const MINISTRAL314B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: MINISTRAL314B_MODEL_ID,
-  modelMaker: "mistral",
   displayName: "Ministral 3 14B",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -493,43 +478,10 @@ export const MINISTRAL314B_MODEL_CONFIG: StaticModelConfigurationType = {
   },
 };
 
-export const MISTRAL7BINSTRUCT_MODEL_ID = "mistral-7b-instruct" as const;
-export const MISTRAL7BINSTRUCT_MODEL_CONFIG: StaticModelConfigurationType = {
-  providerId: "bedrock",
-  modelId: MISTRAL7BINSTRUCT_MODEL_ID,
-  modelMaker: "mistral",
-  displayName: "Mistral 7B Instruct",
-  contextSize: 32_000,
-  recommendedTopK: 32,
-  recommendedExhaustiveTopK: 64,
-  largeModel: true,
-  description: "Mistral's original 7B instruct model (32k context).",
-  shortDescription: "Mistral's original 7B model.",
-  isLegacy: true,
-  isLatest: false,
-  generationTokensCount: 4_000,
-  supportsVision: false,
-  supportsResponseFormat: false,
-  supportedReasoningEfforts: {
-    none: true,
-    light: false,
-    medium: false,
-    high: false,
-  },
-  defaultReasoningEffort: "none",
-  tokenizer: { type: "tiktoken", base: "o200k_base" },
-  regionalAvailability: {
-    "us-central1": true,
-    "ap-southeast-2": true,
-    "europe-west1": false,
-  },
-};
-
 export const MISTRALLARGE2402_MODEL_ID = "mistral-large-2402" as const;
 export const MISTRALLARGE2402_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: MISTRALLARGE2402_MODEL_ID,
-  modelMaker: "mistral",
   displayName: "Mistral Large 2 (2402)",
   contextSize: 32_000,
   recommendedTopK: 32,
@@ -557,44 +509,10 @@ export const MISTRALLARGE2402_MODEL_CONFIG: StaticModelConfigurationType = {
   },
 };
 
-export const MIXTRAL8X7B_MODEL_ID = "mixtral-8x7b" as const;
-export const MIXTRAL8X7B_MODEL_CONFIG: StaticModelConfigurationType = {
-  providerId: "bedrock",
-  modelId: MIXTRAL8X7B_MODEL_ID,
-  modelMaker: "mistral",
-  displayName: "Mixtral 8x7B Instruct",
-  contextSize: 32_000,
-  recommendedTopK: 32,
-  recommendedExhaustiveTopK: 64,
-  largeModel: true,
-  description:
-    "Mistral's Mixtral 8x7B sparse mixture-of-experts model (32k context).",
-  shortDescription: "Mistral's sparse MoE model.",
-  isLegacy: true,
-  isLatest: false,
-  generationTokensCount: 4_000,
-  supportsVision: false,
-  supportsResponseFormat: false,
-  supportedReasoningEfforts: {
-    none: true,
-    light: false,
-    medium: false,
-    high: false,
-  },
-  defaultReasoningEffort: "none",
-  tokenizer: { type: "tiktoken", base: "o200k_base" },
-  regionalAvailability: {
-    "us-central1": true,
-    "ap-southeast-2": true,
-    "europe-west1": false,
-  },
-};
-
 export const KIMIK2THINKING_MODEL_ID = "kimi-k2-thinking" as const;
 export const KIMIK2THINKING_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: KIMIK2THINKING_MODEL_ID,
-  modelMaker: "moonshot",
   displayName: "Kimi K2 Thinking",
   contextSize: 256_000,
   recommendedTopK: 32,
@@ -627,7 +545,6 @@ export const KIMIK2P5_MODEL_ID = "kimi-k2p5" as const;
 export const KIMIK2P5_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: KIMIK2P5_MODEL_ID,
-  modelMaker: "moonshot",
   displayName: "Kimi K2.5",
   contextSize: 256_000,
   recommendedTopK: 32,
@@ -659,7 +576,6 @@ export const NEMOTRONNANO12BV2_MODEL_ID = "nemotron-nano-12b-v2" as const;
 export const NEMOTRONNANO12BV2_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: NEMOTRONNANO12BV2_MODEL_ID,
-  modelMaker: "nvidia",
   displayName: "Nemotron Nano 12B v2",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -692,7 +608,6 @@ export const NEMOTRONNANO330B_MODEL_ID = "nemotron-nano-3-30b" as const;
 export const NEMOTRONNANO330B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: NEMOTRONNANO330B_MODEL_ID,
-  modelMaker: "nvidia",
   displayName: "Nemotron Nano 3 30B",
   contextSize: 256_000,
   recommendedTopK: 32,
@@ -724,7 +639,6 @@ export const NEMOTRONNANO9BV2_MODEL_ID = "nemotron-nano-9b-v2" as const;
 export const NEMOTRONNANO9BV2_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: NEMOTRONNANO9BV2_MODEL_ID,
-  modelMaker: "nvidia",
   displayName: "Nemotron Nano 9B v2",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -756,7 +670,6 @@ export const NEMOTRONSUPER3120B_MODEL_ID = "nemotron-super-3-120b" as const;
 export const NEMOTRONSUPER3120B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: NEMOTRONSUPER3120B_MODEL_ID,
-  modelMaker: "nvidia",
   displayName: "Nemotron Super 3 120B",
   contextSize: 256_000,
   recommendedTopK: 32,
@@ -789,7 +702,6 @@ export const GPTOSS120B_MODEL_ID = "gpt-oss-120b" as const;
 export const GPTOSS120B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: GPTOSS120B_MODEL_ID,
-  modelMaker: "openai",
   displayName: "GPT-OSS 120B",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -822,7 +734,6 @@ export const GPTOSS20B_MODEL_ID = "gpt-oss-20b" as const;
 export const GPTOSS20B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: GPTOSS20B_MODEL_ID,
-  modelMaker: "openai",
   displayName: "GPT-OSS 20B",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -855,7 +766,6 @@ export const QWEN3235BA22B_MODEL_ID = "qwen3-235b-a22b" as const;
 export const QWEN3235BA22B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: QWEN3235BA22B_MODEL_ID,
-  modelMaker: "qwen",
   displayName: "Qwen3 235B A22B",
   contextSize: 256_000,
   recommendedTopK: 32,
@@ -887,7 +797,6 @@ export const QWEN332B_MODEL_ID = "qwen3-32b" as const;
 export const QWEN332B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: QWEN332B_MODEL_ID,
-  modelMaker: "qwen",
   displayName: "Qwen3 32B",
   contextSize: 32_000,
   recommendedTopK: 32,
@@ -919,7 +828,6 @@ export const QWEN3CODER30B_MODEL_ID = "qwen3-coder-30b" as const;
 export const QWEN3CODER30B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: QWEN3CODER30B_MODEL_ID,
-  modelMaker: "qwen",
   displayName: "Qwen3 Coder 30B",
   contextSize: 256_000,
   recommendedTopK: 32,
@@ -951,7 +859,6 @@ export const QWEN3CODER480B_MODEL_ID = "qwen3-coder-480b" as const;
 export const QWEN3CODER480B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: QWEN3CODER480B_MODEL_ID,
-  modelMaker: "qwen",
   displayName: "Qwen3 Coder 480B",
   contextSize: 128_000,
   recommendedTopK: 32,
@@ -983,7 +890,6 @@ export const QWEN3CODERNEXT_MODEL_ID = "qwen3-coder-next" as const;
 export const QWEN3CODERNEXT_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: QWEN3CODERNEXT_MODEL_ID,
-  modelMaker: "qwen",
   displayName: "Qwen3 Coder Next",
   contextSize: 256_000,
   recommendedTopK: 32,
@@ -1015,7 +921,6 @@ export const QWEN3NEXT80B_MODEL_ID = "qwen3-next-80b" as const;
 export const QWEN3NEXT80B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: QWEN3NEXT80B_MODEL_ID,
-  modelMaker: "qwen",
   displayName: "Qwen3 Next 80B",
   contextSize: 256_000,
   recommendedTopK: 32,
@@ -1047,7 +952,6 @@ export const QWEN3VL235B_MODEL_ID = "qwen3-vl-235b" as const;
 export const QWEN3VL235B_MODEL_CONFIG: StaticModelConfigurationType = {
   providerId: "bedrock",
   modelId: QWEN3VL235B_MODEL_ID,
-  modelMaker: "qwen",
   displayName: "Qwen3 VL 235B",
   contextSize: 256_000,
   recommendedTopK: 32,
@@ -1164,6 +1068,134 @@ export const GLM5_MODEL_CONFIG: StaticModelConfigurationType = {
   tokenizer: { type: "tiktoken", base: "o200k_base" },
   regionalAvailability: {
     "us-central1": true,
+    "ap-southeast-2": true,
+    "europe-west1": false,
+  },
+};
+
+export const ERGO1_MODEL_ID = "ergo-1" as const;
+
+export const ERGO1_MODEL_CONFIG: StaticModelConfigurationType = {
+  providerId: "bedrock",
+  modelId: "ergo-1",
+  displayName: "Ergo 1",
+  contextSize: 128_000,
+  recommendedTopK: 32,
+  recommendedExhaustiveTopK: 64,
+  largeModel: true,
+  description:
+    "Ergo 1 (128k context). Served on AWS Bedrock (live-verified 2026-12-03).",
+  shortDescription: "Ergo 1 model.",
+  isLegacy: false,
+  isLatest: true,
+  generationTokensCount: 8192,
+  supportsVision: false,
+  supportedReasoningEfforts: {
+    none: true,
+    light: true,
+    medium: true,
+    high: true,
+  },
+  defaultReasoningEffort: "light",
+  tokenizer: { type: "tiktoken", base: "o200k_base" },
+  regionalAvailability: {
+    "us-central1": false,
+    "ap-southeast-2": true,
+    "europe-west1": false,
+  },
+};
+
+export const DEEPSEEKV3_MODEL_ID = "deepseek-v3" as const;
+
+export const DEEPSEEKV3_MODEL_CONFIG: StaticModelConfigurationType = {
+  providerId: "bedrock",
+  modelId: "deepseek-v3",
+  displayName: "DeepSeek V3",
+  contextSize: 128_000,
+  recommendedTopK: 32,
+  recommendedExhaustiveTopK: 64,
+  largeModel: true,
+  description:
+    "DeepSeek V3 (128k context). Served on AWS Bedrock (live-verified 2026-12-03).",
+  shortDescription: "DeepSeek V3 model.",
+  isLegacy: false,
+  isLatest: true,
+  generationTokensCount: 8192,
+  supportsVision: false,
+  supportedReasoningEfforts: {
+    none: true,
+    light: true,
+    medium: true,
+    high: true,
+  },
+  defaultReasoningEffort: "light",
+  tokenizer: { type: "tiktoken", base: "o200k_base" },
+  regionalAvailability: {
+    "us-central1": false,
+    "ap-southeast-2": true,
+    "europe-west1": false,
+  },
+};
+
+export const KIMIK3BEDROCK_MODEL_ID = "kimi-k3-bedrock" as const;
+
+export const KIMIK3BEDROCK_MODEL_CONFIG: StaticModelConfigurationType = {
+  providerId: "bedrock",
+  modelId: "kimi-k3-bedrock",
+  displayName: "Kimi K3 (Bedrock)",
+  contextSize: 128_000,
+  recommendedTopK: 32,
+  recommendedExhaustiveTopK: 64,
+  largeModel: true,
+  description:
+    "Kimi K3 (Bedrock) (128k context). Served on AWS Bedrock (live-verified 2026-12-03).",
+  shortDescription: "Kimi K3 (Bedrock) model.",
+  isLegacy: false,
+  isLatest: true,
+  generationTokensCount: 8192,
+  supportsVision: false,
+  supportedReasoningEfforts: {
+    none: true,
+    light: true,
+    medium: true,
+    high: true,
+  },
+  defaultReasoningEffort: "light",
+  tokenizer: { type: "tiktoken", base: "o200k_base" },
+  regionalAvailability: {
+    "us-central1": false,
+    "ap-southeast-2": true,
+    "europe-west1": false,
+  },
+};
+
+export const KIMIK31BEDROCK_MODEL_ID = "kimi-k31-bedrock" as const;
+
+export const KIMIK31BEDROCK_MODEL_CONFIG: StaticModelConfigurationType = {
+  providerId: "bedrock",
+  modelId: "kimi-k31-bedrock",
+  displayName: "Kimi K3.1 (Bedrock)",
+  contextSize: 128_000,
+  recommendedTopK: 32,
+  recommendedExhaustiveTopK: 64,
+  largeModel: true,
+  description:
+    "Kimi K3.1 (Bedrock) (128k context). Served on AWS Bedrock (live-verified 2026-12-03).",
+  shortDescription: "Kimi K3.1 (Bedrock) model.",
+  isLegacy: false,
+  isLatest: true,
+  generationTokensCount: 8192,
+  supportsVision: false,
+  supportedReasoningEfforts: {
+    none: true,
+    light: true,
+    medium: true,
+    high: true,
+  },
+  defaultReasoningEffort: "light",
+  tokenizer: { type: "tiktoken", base: "o200k_base" },
+  regionalAvailability: {
+    "us-central1": false,
     "ap-southeast-2": true,
     "europe-west1": false,
   },

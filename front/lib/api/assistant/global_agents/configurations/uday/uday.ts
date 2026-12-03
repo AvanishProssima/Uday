@@ -51,11 +51,10 @@ import {
 import { CUSTOM_MODEL_CONFIGS } from "@app/types/assistant/models/custom_models.generated";
 import { DEEPSEEK_CHAT_MODEL_CONFIG } from "@app/types/assistant/models/deepseek";
 import {
-  FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG,
-  FIREWORKS_GLM_5_MODEL_CONFIG,
-  FIREWORKS_GLM_5P2_MODEL_CONFIG,
+  FIREWORKS_DEEPSEEKV4P1FLASH_MODEL_CONFIG,
+  FIREWORKS_GLM5P3_MODEL_CONFIG,
   FIREWORKS_KIMI_K3_MODEL_CONFIG,
-  FIREWORKS_MINIMAX_M2P5_MODEL_CONFIG,
+  FIREWORKS_MINIMAXM3_MODEL_CONFIG,
 } from "@app/types/assistant/models/fireworks";
 import {
   GEMINI_3_1_FLASH_LITE_MODEL_CONFIG,
@@ -706,7 +705,7 @@ export function _getUdayGlmGlobalAgent(
   return _getUdayLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.UDAY_GLM,
     name: "uday-glm",
-    preferredModelConfiguration: FIREWORKS_GLM_5_MODEL_CONFIG,
+    preferredModelConfiguration: FIREWORKS_GLM5P3_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
 }
@@ -718,7 +717,7 @@ export function _getUdayGlmMediumGlobalAgent(
   return _getUdayLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.UDAY_GLM_MEDIUM,
     name: "uday-glm-medium",
-    preferredModelConfiguration: FIREWORKS_GLM_5_MODEL_CONFIG,
+    preferredModelConfiguration: FIREWORKS_GLM5P3_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
 }
@@ -730,7 +729,7 @@ export function _getUdayGlmHighGlobalAgent(
   return _getUdayLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.UDAY_GLM_HIGH,
     name: "uday-glm-high",
-    preferredModelConfiguration: FIREWORKS_GLM_5_MODEL_CONFIG,
+    preferredModelConfiguration: FIREWORKS_GLM5P3_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
 }
@@ -742,7 +741,7 @@ export function _getUdayPistacheGlobalAgent(
   return _getUdayLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.UDAY_PISTACHE,
     name: "uday-pistache",
-    preferredModelConfiguration: FIREWORKS_GLM_5P2_MODEL_CONFIG,
+    preferredModelConfiguration: FIREWORKS_GLM5P3_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
 }
@@ -754,7 +753,7 @@ export function _getUdayPistacheMediumGlobalAgent(
   return _getUdayLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.UDAY_PISTACHE_MEDIUM,
     name: "uday-pistache-medium",
-    preferredModelConfiguration: FIREWORKS_GLM_5P2_MODEL_CONFIG,
+    preferredModelConfiguration: FIREWORKS_GLM5P3_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
 }
@@ -766,7 +765,7 @@ export function _getUdayPistacheHighGlobalAgent(
   return _getUdayLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.UDAY_PISTACHE_HIGH,
     name: "uday-pistache-high",
-    preferredModelConfiguration: FIREWORKS_GLM_5P2_MODEL_CONFIG,
+    preferredModelConfiguration: FIREWORKS_GLM5P3_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
 }
@@ -778,7 +777,7 @@ export function _getUdayMinimaxGlobalAgent(
   return _getUdayLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.UDAY_MINIMAX,
     name: "uday-minimax",
-    preferredModelConfiguration: FIREWORKS_MINIMAX_M2P5_MODEL_CONFIG,
+    preferredModelConfiguration: FIREWORKS_MINIMAXM3_MODEL_CONFIG,
     preferredReasoningEffort: "light",
   });
 }
@@ -790,7 +789,7 @@ export function _getUdayMinimaxMediumGlobalAgent(
   return _getUdayLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.UDAY_MINIMAX_MEDIUM,
     name: "uday-minimax-medium",
-    preferredModelConfiguration: FIREWORKS_MINIMAX_M2P5_MODEL_CONFIG,
+    preferredModelConfiguration: FIREWORKS_MINIMAXM3_MODEL_CONFIG,
     preferredReasoningEffort: "medium",
   });
 }
@@ -802,7 +801,7 @@ export function _getUdayMinimaxHighGlobalAgent(
   return _getUdayLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.UDAY_MINIMAX_HIGH,
     name: "uday-minimax-high",
-    preferredModelConfiguration: FIREWORKS_MINIMAX_M2P5_MODEL_CONFIG,
+    preferredModelConfiguration: FIREWORKS_MINIMAXM3_MODEL_CONFIG,
     preferredReasoningEffort: "high",
   });
 }
@@ -814,7 +813,7 @@ export function _getUdayDeepseekGlobalAgent(
   return _getUdayLikeGlobalAgent(auth, args, {
     agentId: GLOBAL_AGENTS_SID.UDAY_DEEPSEEK,
     name: "uday-deepseek",
-    preferredModelConfiguration: FIREWORKS_DEEPSEEK_V4_PRO_MODEL_CONFIG,
+    preferredModelConfiguration: FIREWORKS_DEEPSEEKV4P1FLASH_MODEL_CONFIG,
     preferredReasoningEffort: "none",
   });
 }

@@ -1,11 +1,11 @@
 // @vitest-environment node
 
-import { ZAiGlmFiveDotTwoGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_five_dot_two_global_fireworks";
+import { MoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
 import { describe, expect, it } from "vitest";
 
 describe("FireworksStream", () => {
   it("includes names when replaying parallel tool results", () => {
-    const endpoint = new ZAiGlmFiveDotTwoGlobalFireworksStream({
+    const endpoint = new MoonshotAiKimiK3GlobalFireworksStream({
       FIREWORKS_API_KEY: "test",
     });
     const payload = endpoint.buildRequestPayload(
@@ -54,7 +54,7 @@ describe("FireworksStream", () => {
           ],
         },
       },
-      ZAiGlmFiveDotTwoGlobalFireworksStream.configSchema.parse({})
+      MoonshotAiKimiK3GlobalFireworksStream.configSchema.parse({})
     );
 
     expect(payload.messages).toContainEqual({

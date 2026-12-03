@@ -279,6 +279,15 @@ REQUIRED_FRONT = [
     # Uday-managed provider (GLM models for every workspace, BYOK rows
     # untouched and still take precedence for BYOK workspaces).
     "UDAY_MANAGED_ZAI_API_KEY",
+    # Platform-managed Fireworks key (2026-12-03): serves the
+    # Fireworks-hosted catalog (Kimi K3, DeepSeek V4.1 Flash snapshots,
+    # GLM-5.3 + Flash, Qwen3.8/Qwen4, MiniMax M3, Nemotron, Inkling, Ember,
+    # Muse Spark, Hy4 Flash) for every workspace. REQUIRED: the front task-def
+    # secrets block references it, so populate refuses to run until the
+    # operator stages UDAY_MANAGED_FIREWORKS_API_KEY in
+    # .env.aws-prod-d2.local (stage -> populate -> apply -> roll; the
+    # #278 boot-block class).
+    "UDAY_MANAGED_FIREWORKS_API_KEY",
     # KEEP-elected 2026-08-26 (#108): self-generatable pure secrets now
     # referenced by the front task-def secrets blocks (audit F7 fix).
     "UDAY_DEVELOPERS_SECRETS_SECRET", "UDAY_MCP_SERVER_CREDENTIALS_SECRET",

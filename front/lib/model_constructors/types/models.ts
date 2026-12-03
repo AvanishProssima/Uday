@@ -31,19 +31,36 @@ export const MISTRAL_MEDIUM_3_5 = "mistral-medium-3-5" as const;
 export const MISTRAL_SMALL = "mistral-small-latest" as const;
 export const MISTRAL_CODESTRAL = "codestral-latest" as const;
 
-export const DEEPSEEK_V3P2 = "deepseek-v3p2" as const;
-export const DEEPSEEK_V4_PRO = "deepseek-v4-pro" as const;
 export const DEEPSEEK_CHAT = "deepseek-chat" as const;
-export const KIMI_K2_INSTRUCT = "kimi-k2-instruct-0905" as const;
 export const KIMI_K2P5 = "kimi-k2p5" as const;
-export const KIMI_K2P6 = "kimi-k2p6" as const;
 export const KIMI_K3 = "kimi-k3" as const;
-export const MINIMAX_M2P5 = "minimax-m2p5" as const;
 export const GLM_5 = "glm-5" as const;
-export const GLM_5P2 = "glm-5p2" as const;
 export const GLM_5P3 = "glm-5p3" as const;
 
 export const GROK_4_5 = "grok-4.5" as const;
+
+// 2026-12-03 Fireworks lineup refresh + Bedrock additions.
+export const GLM_5P3_FLASH = "glm-5p3-flash" as const;
+export const MINIMAXM3 = "minimax-m3" as const;
+export const MINIMAXM3P1FLASH = "minimax-m3p1-flash" as const;
+export const NEMOTRON3ULTRANVFP4 = "nemotron-3-ultra-nvfp4" as const;
+export const NEMOTRONLIGHTNING3530BA3B =
+  "nemotron-lightning-3p5-30b-a3b" as const;
+export const KIMI_K3P1_PRO = "kimi-k3p1-pro" as const;
+export const QWEN3P8MAX = "qwen3p8-max" as const;
+export const QWEN4MAX = "qwen4-max" as const;
+export const QWEN3P82P4TA95B = "qwen3p8-2p4t-a95b" as const;
+export const DEEPSEEK_V4P1_FLASH = "deepseek-v4p1-flash" as const;
+export const DEEPSEEK_V4P1_FLASH_1017 = "deepseek-v4p1-flash-1017" as const;
+export const EMBER1 = "ember-1" as const;
+export const INKLING2SMALL = "inkling-2-small" as const;
+export const INKLING2MINI = "inkling-2-mini" as const;
+export const MUSESPARKOPEN = "muse-spark-open" as const;
+export const HY4FLASH = "hy4-flash" as const;
+export const ERGO1 = "ergo-1" as const;
+export const DEEPSEEK_V3 = "deepseek-v3" as const;
+export const KIMIK3BEDROCK = "kimi-k3-bedrock" as const;
+export const KIMIK31BEDROCK = "kimi-k31-bedrock" as const;
 
 // Dummy model used for local/dev testing (static replies, simulated credit
 // consumption). Served by the in-process noop endpoint, not an external API.
@@ -65,9 +82,7 @@ export const MAGISTRALSMALL2509 = "magistral-small-2509" as const;
 export const MINISTRAL33B = "ministral-3-3b" as const;
 export const MINISTRAL38B = "ministral-3-8b" as const;
 export const MINISTRAL314B = "ministral-3-14b" as const;
-export const MISTRAL7BINSTRUCT = "mistral-7b-instruct" as const;
 export const MISTRALLARGE2402 = "mistral-large-2402" as const;
-export const MIXTRAL8X7B = "mixtral-8x7b" as const;
 export const KIMIK2THINKING = "kimi-k2-thinking" as const;
 export const KIMIK2P5 = "kimi-k2p5" as const;
 export const NEMOTRONNANO12BV2 = "nemotron-nano-12b-v2" as const;
@@ -86,7 +101,6 @@ export const QWEN3VL235B = "qwen3-vl-235b" as const;
 export const GLM47 = "glm-4-7" as const;
 export const GLM47FLASH = "glm-4-7-flash" as const;
 export const GLM5 = "glm-5" as const;
-export const CLAUDE_SONNET_4_5_20250929 = "claude-sonnet-4-5-20250929" as const;
 
 export const MODELS = [
   GPT_5_6_SOL,
@@ -118,16 +132,10 @@ export const MODELS = [
   MISTRAL_MEDIUM_3_5,
   MISTRAL_SMALL,
   MISTRAL_CODESTRAL,
-  DEEPSEEK_V3P2,
-  DEEPSEEK_V4_PRO,
   DEEPSEEK_CHAT,
-  KIMI_K2_INSTRUCT,
   KIMI_K2P5,
-  KIMI_K2P6,
   KIMI_K3,
-  MINIMAX_M2P5,
   GLM_5,
-  GLM_5P2,
   GLM_5P3,
   GROK_4_5,
   NOVAPRO,
@@ -145,9 +153,7 @@ export const MODELS = [
   MINISTRAL33B,
   MINISTRAL38B,
   MINISTRAL314B,
-  MISTRAL7BINSTRUCT,
   MISTRALLARGE2402,
-  MIXTRAL8X7B,
   KIMIK2THINKING,
   KIMIK2P5,
   NEMOTRONNANO12BV2,
@@ -166,7 +172,26 @@ export const MODELS = [
   GLM47,
   GLM47FLASH,
   GLM5,
-  CLAUDE_SONNET_4_5_20250929,
+  GLM_5P3_FLASH,
+  MINIMAXM3,
+  MINIMAXM3P1FLASH,
+  NEMOTRON3ULTRANVFP4,
+  NEMOTRONLIGHTNING3530BA3B,
+  KIMI_K3P1_PRO,
+  QWEN3P8MAX,
+  QWEN4MAX,
+  QWEN3P82P4TA95B,
+  DEEPSEEK_V4P1_FLASH,
+  DEEPSEEK_V4P1_FLASH_1017,
+  EMBER1,
+  INKLING2SMALL,
+  INKLING2MINI,
+  MUSESPARKOPEN,
+  HY4FLASH,
+  ERGO1,
+  DEEPSEEK_V3,
+  KIMIK3BEDROCK,
+  KIMIK31BEDROCK,
   NOOP_MODEL,
 ] as const;
 

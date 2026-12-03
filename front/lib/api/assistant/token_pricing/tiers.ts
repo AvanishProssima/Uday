@@ -196,11 +196,6 @@ export const STATIC_MODEL_TIERS: StaticModelTiersLookup = {
     medium: "balanced",
     high: "premium",
   },
-  "claude-sonnet-4-5-20250929": {
-    light: "cost_efficient",
-    medium: "balanced",
-    high: "premium",
-  },
   "claude-opus-4-5-20251101": {
     light: "premium",
     medium: "premium",
@@ -339,44 +334,10 @@ export const STATIC_MODEL_TIERS: StaticModelTiersLookup = {
   "deepseek-chat": {
     none: "cost_efficient",
   },
-  "accounts/fireworks/models/deepseek-v3p2": {
-    none: "cost_efficient",
-  },
-  "accounts/fireworks/models/deepseek-v4-pro": {
-    none: "balanced",
-  },
-  "accounts/fireworks/models/kimi-k2-instruct-0905": {
-    light: "balanced",
-  },
-  "accounts/fireworks/models/kimi-k2p5": {
-    none: "balanced",
-    light: "balanced",
-    medium: "balanced",
-    high: "balanced",
-  },
-  "accounts/fireworks/models/kimi-k2p6": {
-    none: "balanced",
-    light: "balanced",
-    medium: "balanced",
-    high: "balanced",
-  },
   "accounts/fireworks/models/kimi-k3": {
     light: "balanced",
     medium: "premium",
     high: "premium",
-  },
-  "accounts/fireworks/models/minimax-m2p5": {
-    light: "cost_efficient",
-    medium: "cost_efficient",
-    high: "cost_efficient",
-  },
-  "accounts/fireworks/models/glm-5": {
-    light: "cost_efficient",
-    medium: "cost_efficient",
-    high: "cost_efficient",
-  },
-  "accounts/fireworks/models/glm-5p2": {
-    high: "balanced",
   },
   "glm-5p3": {
     high: "balanced",
@@ -468,14 +429,8 @@ export const STATIC_MODEL_TIERS: StaticModelTiersLookup = {
   "ministral-3-14b": {
     none: "cost_efficient",
   },
-  "mistral-7b-instruct": {
-    none: "cost_efficient",
-  },
   "mistral-large-2402": {
     none: "premium",
-  },
-  "mixtral-8x7b": {
-    none: "balanced",
   },
   "kimi-k2-thinking": {
     none: "balanced",
@@ -530,5 +485,131 @@ export const STATIC_MODEL_TIERS: StaticModelTiersLookup = {
   },
   "glm-5": {
     none: "premium",
+  },
+  "accounts/fireworks/models/glm-5p3": {
+    none: "balanced",
+    light: "balanced",
+    medium: "premium",
+    high: "premium",
+  },
+  "accounts/fireworks/models/glm-5p3-flash": {
+    none: "cost_efficient",
+    light: "cost_efficient",
+    medium: "cost_efficient",
+    high: "cost_efficient",
+  },
+  "accounts/fireworks/models/minimax-m3": {
+    none: "balanced",
+    light: "balanced",
+    medium: "balanced",
+    high: "balanced",
+  },
+  "accounts/fireworks/models/minimax-m3p1-flash": {
+    none: "cost_efficient",
+    light: "cost_efficient",
+    medium: "cost_efficient",
+    high: "cost_efficient",
+  },
+  "accounts/fireworks/models/nemotron-3-ultra-nvfp4": {
+    none: "balanced",
+    light: "balanced",
+    medium: "balanced",
+    high: "balanced",
+  },
+  "accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b": {
+    none: "cost_efficient",
+    light: "cost_efficient",
+    medium: "cost_efficient",
+    high: "cost_efficient",
+  },
+  "accounts/fireworks/models/kimi-k3p1-pro": {
+    none: "balanced",
+    light: "balanced",
+    medium: "premium",
+    high: "premium",
+  },
+  "accounts/fireworks/models/qwen3p8-max": {
+    none: "balanced",
+    light: "balanced",
+    medium: "premium",
+    high: "premium",
+  },
+  "accounts/fireworks/models/qwen4-max": {
+    none: "balanced",
+    light: "balanced",
+    medium: "premium",
+    high: "premium",
+  },
+  "accounts/fireworks/models/qwen3p8-2p4t-a95b": {
+    none: "balanced",
+    light: "balanced",
+    medium: "premium",
+    high: "premium",
+  },
+  "accounts/fireworks/models/deepseek-v4p1-flash": {
+    none: "cost_efficient",
+    light: "cost_efficient",
+    medium: "cost_efficient",
+    high: "cost_efficient",
+  },
+  "accounts/fireworks/models/deepseek-v4p1-flash-1017": {
+    none: "cost_efficient",
+    light: "cost_efficient",
+    medium: "cost_efficient",
+    high: "cost_efficient",
+  },
+  "accounts/fireworks/models/ember-1": {
+    none: "balanced",
+    light: "balanced",
+    medium: "premium",
+    high: "premium",
+  },
+  "accounts/fireworks/models/inkling-2-small": {
+    none: "cost_efficient",
+    light: "cost_efficient",
+    medium: "cost_efficient",
+    high: "cost_efficient",
+  },
+  "accounts/fireworks/models/inkling-2-mini": {
+    none: "cost_efficient",
+    light: "cost_efficient",
+    medium: "cost_efficient",
+    high: "cost_efficient",
+  },
+  "accounts/fireworks/models/muse-spark-open": {
+    none: "balanced",
+    light: "balanced",
+    medium: "balanced",
+    high: "balanced",
+  },
+  "accounts/fireworks/models/hy4-flash": {
+    none: "cost_efficient",
+    light: "cost_efficient",
+    medium: "cost_efficient",
+    high: "cost_efficient",
+  },
+  "ergo-1": {
+    none: "balanced",
+    light: "balanced",
+    medium: "balanced",
+    high: "balanced",
+  },
+  "deepseek-v3": {
+    none: "cost_efficient",
+    light: "cost_efficient",
+    medium: "cost_efficient",
+    high: "cost_efficient",
+  },
+  "kimi-k3-bedrock": {
+    none: "balanced",
+    light: "balanced",
+    medium: "premium",
+    high: "premium",
+  },
+  "kimi-k31-bedrock": {
+    none: "balanced",
+    light: "balanced",
+    medium: "premium",
+    high: "premium",
   },
 } satisfies StaticModelTiersMap;

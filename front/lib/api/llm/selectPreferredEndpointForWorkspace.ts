@@ -1,5 +1,9 @@
 import config from "@app/lib/api/config";
-import { getWorkspaceFilter, legacyModelIdToModel } from "@app/lib/api/llm";
+import {
+  getWorkspaceFilter,
+  legacyModelIdToModel,
+  PROVIDER_ID_TO_HOST,
+} from "@app/lib/api/llm";
 import { config as multiRegionsConfig } from "@app/lib/api/regions/config";
 import type { Authenticator } from "@app/lib/auth";
 import { getFeatureFlags } from "@app/lib/auth";
@@ -20,6 +24,7 @@ import {
   isCreditPricedPlanPrefix,
   isEnterpriseOrUday,
 } from "@app/lib/plans/plan_codes";
+import type { ModelProviderIdType } from "@app/lib/resources/storage/models/workspace";
 import type { ModelIdType } from "@app/types/assistant/models/types";
 
 // Selects the endpoint best matching the current region for the workspace,
@@ -93,6 +98,33 @@ export async function selectPreferredBatchEndpointForWorkspace(
     );
 
   return batchEndpoint;
+}
+
+// Resolves a model configuration (providerId + legacy model id) to its
+// preferred stream endpoint for the workspace, or null if the model id is
+// unknown or no endpoint is available.
+//
+// Provider-aware: when the config's provider id maps to a serving host
+// (PROVIDER_ID_TO_HOST), the host is pinned so two catalog configs sharing a
+// bare router id (e.g. `glm-5p3` on Z.ai and on Fireworks) each resolve to
+// their own endpoint instead of whatever the registry order sorts first.
+export async function selectEndpointForModelConfig(
+  auth: Authenticator,
+  // `modelId` is a plain string: stored agents can carry ids that are no
+  // longer in the catalog union, and legacyModelIdToModel is the validator.
+  config: { providerId: ModelProviderIdType; modelId: string }
+) {
+  const model = legacyModelIdToModel(config.modelId);
+  if (!model) {
+    return null;
+  }
+
+  const host = PROVIDER_ID_TO_HOST[config.providerId];
+
+  return selectPreferredStreamEndpointForWorkspace(auth, {
+    model: { eq: model },
+    ...(host ? { host: { eq: host } } : {}),
+  });
 }
 
 // Resolves a legacy model id to its preferred stream endpoint for the

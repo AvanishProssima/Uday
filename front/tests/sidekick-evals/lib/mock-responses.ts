@@ -56,7 +56,7 @@ export function getMockToolResponse(
         "</provider>",
         "",
         '<provider id="anthropic">',
-        "- **Claude Sonnet 4.5** (modelId: claude-sonnet-4-5-20250929): Claude Sonnet 4.5 (no vision)",
+        "- **Claude Sonnet 4.6** (modelId: claude-sonnet-4-6): Claude Sonnet 4.6 (no vision)",
         "- **Claude Opus 4** (modelId: claude-opus-4-20250514): Claude Opus 4 (no vision)",
         "</provider>",
         "</available_models>",

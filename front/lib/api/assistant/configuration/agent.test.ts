@@ -58,7 +58,7 @@ describe("createAgentConfiguration with pending agent", () => {
       scope: "hidden",
       model: {
         providerId: "anthropic",
-        modelId: "claude-sonnet-4-5-20250929",
+        modelId: "claude-sonnet-4-6",
         temperature: 0.5,
       },
       agentConfigurationId: pendingId,
@@ -104,7 +104,7 @@ describe("createAgentConfiguration with pending agent", () => {
       scope: "hidden",
       model: {
         providerId: "anthropic",
-        modelId: "claude-sonnet-4-5-20250929",
+        modelId: "claude-sonnet-4-6",
         temperature: 0.7,
       },
       agentConfigurationId: nonExistentId,
@@ -161,7 +161,7 @@ describe("createAgentConfiguration with pending agent", () => {
       scope: "hidden",
       model: {
         providerId: "anthropic",
-        modelId: "claude-sonnet-4-5-20250929",
+        modelId: "claude-sonnet-4-6",
         temperature: 0.7,
       },
       agentConfigurationId: pendingId,
@@ -200,7 +200,7 @@ describe("createAgentConfiguration with pending agent", () => {
       scope: "hidden",
       model: {
         providerId: "anthropic",
-        modelId: "claude-sonnet-4-5-20250929",
+        modelId: "claude-sonnet-4-6",
         temperature: 0.7,
       },
       agentConfigurationId: existingAgent.sId,
@@ -263,7 +263,7 @@ describe("createAgentConfiguration with pending agent", () => {
       scope: "hidden",
       model: {
         providerId: "anthropic",
-        modelId: "claude-sonnet-4-5-20250929",
+        modelId: "claude-sonnet-4-6",
         temperature: 0.5,
       },
       agentConfigurationId: pendingId,
@@ -325,7 +325,7 @@ describe("create agent capability", () => {
       scope: "hidden",
       model: {
         providerId: "anthropic",
-        modelId: "claude-sonnet-4-5-20250929",
+        modelId: "claude-sonnet-4-6",
         temperature: 0.7,
       },
       templateId: null,
@@ -356,7 +356,7 @@ describe("create agent capability", () => {
       scope: "hidden",
       model: {
         providerId: "anthropic",
-        modelId: "claude-sonnet-4-5-20250929",
+        modelId: "claude-sonnet-4-6",
         temperature: 0.7,
       },
       // Doesn't match any real row, so this would otherwise take the "create new" branch.
@@ -397,7 +397,7 @@ describe("create agent capability", () => {
       scope: "hidden",
       model: {
         providerId: "anthropic",
-        modelId: "claude-sonnet-4-5-20250929",
+        modelId: "claude-sonnet-4-6",
         temperature: 0.7,
       },
       templateId: null,
@@ -441,7 +441,7 @@ describe("create agent capability", () => {
       scope: "hidden",
       model: {
         providerId: "anthropic",
-        modelId: "claude-sonnet-4-5-20250929",
+        modelId: "claude-sonnet-4-6",
         temperature: 0.7,
       },
       agentConfigurationId: existingAgent.sId,
@@ -984,7 +984,7 @@ describe("publish agent capability", () => {
       scope,
       model: {
         providerId: "anthropic",
-        modelId: "claude-sonnet-4-5-20250929",
+        modelId: "claude-sonnet-4-6",
         temperature: 0.7,
       },
       agentConfigurationId: agent.sId,

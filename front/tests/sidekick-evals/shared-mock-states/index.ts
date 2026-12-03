@@ -5,7 +5,7 @@ export const BLANK_AGENT: MockAgentState = {
   description: "",
   instructions: "",
   model: {
-    modelId: "claude-sonnet-4-5-20250929",
+    modelId: "claude-sonnet-4-6",
     temperature: 0.7,
   },
   tools: [],
@@ -17,7 +17,7 @@ export const TEMPLATE_SEEDED_AGENT: MockAgentState = {
   description: "Help the sales team with their daily tasks",
   instructions: "",
   model: {
-    modelId: "claude-sonnet-4-5-20250929",
+    modelId: "claude-sonnet-4-6",
     temperature: 0.7,
   },
   tools: [],
@@ -29,7 +29,7 @@ export const MINIMAL_INSTRUCTIONS_AGENT: MockAgentState = {
   description: "A helpful assistant",
   instructions: "You are a helpful assistant. Answer questions accurately.",
   model: {
-    modelId: "claude-sonnet-4-5-20250929",
+    modelId: "claude-sonnet-4-6",
     temperature: 0.7,
   },
   tools: [],
@@ -43,7 +43,7 @@ export const SPARSE_INSTRUCTIONS_AGENT: MockAgentState = {
 Be polite and helpful.
 If you don't know something, say so.`,
   model: {
-    modelId: "claude-sonnet-4-5-20250929",
+    modelId: "claude-sonnet-4-6",
     temperature: 0.7,
   },
   tools: [],
@@ -82,7 +82,7 @@ Be professional but approachable. Use technical language appropriately but avoid
 - Always cite the source of your information
 </constraints>`,
   model: {
-    modelId: "claude-sonnet-4-5-20250929",
+    modelId: "claude-sonnet-4-6",
     temperature: 0.7,
   },
   tools: [],
@@ -113,7 +113,7 @@ Hello! Welcome to the team! I'm your onboarding assistant. I'm here to help you 
 - Offer to connect with relevant team members when appropriate
 </guidelines>`,
   model: {
-    modelId: "claude-sonnet-4-5-20250929",
+    modelId: "claude-sonnet-4-6",
     temperature: 0.7,
   },
   tools: [],
@@ -132,7 +132,7 @@ Your responsibilities:
 
 Always be accurate and cite your sources.`,
   model: {
-    modelId: "claude-sonnet-4-5-20250929",
+    modelId: "claude-sonnet-4-6",
     temperature: 0.7,
   },
   tools: [
@@ -159,7 +159,7 @@ You have access to various tools. Use them when helpful.
 
 Be helpful and thorough in your responses.`,
   model: {
-    modelId: "claude-sonnet-4-5-20250929",
+    modelId: "claude-sonnet-4-6",
     temperature: 0.7,
   },
   tools: [
@@ -202,7 +202,7 @@ You are a Project Manager Bot that helps teams stay organized and on track with 
 - Highlight urgent items prominently
 </response_format>`,
   model: {
-    modelId: "claude-sonnet-4-5-20250929",
+    modelId: "claude-sonnet-4-6",
     temperature: 0.7,
   },
   tools: [],
@@ -222,7 +222,7 @@ Answer questions about:
 
 Always reference official policies when answering.`,
   model: {
-    modelId: "claude-sonnet-4-5-20250929",
+    modelId: "claude-sonnet-4-6",
     temperature: 0.7,
   },
   tools: [],
@@ -251,7 +251,7 @@ When you need to look up best practices or documentation:
 
 Provide constructive feedback that helps developers learn.`,
   model: {
-    modelId: "claude-sonnet-4-5-20250929",
+    modelId: "claude-sonnet-4-6",
     temperature: 0.7,
   },
   tools: [],
@@ -280,7 +280,7 @@ Be friendly, patient, and empathetic. Remember that frustrated customers need ex
 If you cannot resolve an issue, offer to connect the customer with a human support agent.
 </escalation>`,
   model: {
-    modelId: "claude-sonnet-4-5-20250929",
+    modelId: "claude-sonnet-4-6",
     temperature: 0.7,
   },
   tools: [

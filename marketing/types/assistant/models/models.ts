@@ -164,28 +164,93 @@ export const SUPPORTED_MODEL_CONFIGS: ReadonlyArray<ModelConfig> = [
     providerId: "deepseek",
   },
   {
-    modelId: "accounts/fireworks/models/deepseek-v4-pro",
-    displayName: "DeepSeek V4 Pro (Fireworks)",
+    modelId: "accounts/fireworks/models/glm-5p3",
+    displayName: "GLM 5.3 (Fireworks)",
     providerId: "fireworks",
   },
   {
-    modelId: "accounts/fireworks/models/kimi-k2p5",
-    displayName: "Kimi K2.5 (Fireworks)",
+    modelId: "accounts/fireworks/models/glm-5p3-flash",
+    displayName: "GLM 5.3 Flash (Fireworks)",
     providerId: "fireworks",
   },
   {
-    modelId: "accounts/fireworks/models/kimi-k2p6",
-    displayName: "Kimi K2.6 (Fireworks)",
+    modelId: "accounts/fireworks/models/minimax-m3",
+    displayName: "MiniMax M3 (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/minimax-m3p1-flash",
+    displayName: "MiniMax M3.1 Flash (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/nemotron-3-ultra-nvfp4",
+    displayName: "Nemotron 3 Ultra (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b",
+    displayName: "Nemotron 3.5 Lightning 30B (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/kimi-k3p1-pro",
+    displayName: "Kimi K3.1 Pro (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/qwen3p8-max",
+    displayName: "Qwen 3.8 Max (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/qwen4-max",
+    displayName: "Qwen 4 Max (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/qwen3p8-2p4t-a95b",
+    displayName: "Qwen 3.8 2.4T A95B (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/deepseek-v4p1-flash",
+    displayName: "DeepSeek V4.1 Flash (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/deepseek-v4p1-flash-1017",
+    displayName: "DeepSeek V4.1 Flash (1017) (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/ember-1",
+    displayName: "Ember-1 (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/inkling-2-small",
+    displayName: "Inkling 2 Small (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/inkling-2-mini",
+    displayName: "Inkling 2 Mini (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/muse-spark-open",
+    displayName: "Muse Spark Open (Fireworks)",
+    providerId: "fireworks",
+  },
+  {
+    modelId: "accounts/fireworks/models/hy4-flash",
+    displayName: "Hy4 Flash (Fireworks)",
     providerId: "fireworks",
   },
   {
     modelId: "accounts/fireworks/models/kimi-k3",
     displayName: "Kimi K3 (Fireworks)",
-    providerId: "fireworks",
-  },
-  {
-    modelId: "accounts/fireworks/models/glm-5p2",
-    displayName: "GLM-5.2 (Fireworks)",
     providerId: "fireworks",
   },
   {
@@ -279,28 +344,18 @@ export const SUPPORTED_MODEL_CONFIGS: ReadonlyArray<ModelConfig> = [
     providerId: "bedrock",
   },
   {
-    modelId: "mistral-7b-instruct",
-    displayName: "Mistral 7B Instruct",
-    providerId: "bedrock",
-  },
-  {
     modelId: "mistral-large-2402",
     displayName: "Mistral Large 2 (2402)",
     providerId: "bedrock",
   },
   {
-    modelId: "mixtral-8x7b",
-    displayName: "Mixtral 8x7B Instruct",
+    modelId: "kimi-k2p5",
+    displayName: "Kimi K2.5",
     providerId: "bedrock",
   },
   {
     modelId: "kimi-k2-thinking",
     displayName: "Kimi K2 Thinking",
-    providerId: "bedrock",
-  },
-  {
-    modelId: "kimi-k2p5",
-    displayName: "Kimi K2.5",
     providerId: "bedrock",
   },
   {
@@ -384,8 +439,23 @@ export const SUPPORTED_MODEL_CONFIGS: ReadonlyArray<ModelConfig> = [
     providerId: "bedrock",
   },
   {
-    modelId: "claude-sonnet-4-5-20250929",
-    displayName: "Claude 4.5 Sonnet",
-    providerId: "anthropic",
+    modelId: "ergo-1",
+    displayName: "Ergo 1",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "deepseek-v3",
+    displayName: "DeepSeek V3",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "kimi-k3-bedrock",
+    displayName: "Kimi K3 (Bedrock)",
+    providerId: "bedrock",
+  },
+  {
+    modelId: "kimi-k31-bedrock",
+    displayName: "Kimi K3.1 (Bedrock)",
+    providerId: "bedrock",
   },
 ];

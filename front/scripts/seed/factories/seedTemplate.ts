@@ -28,7 +28,7 @@ export async function seedTemplate(
       presetDescription: null,
       presetTemperature: "balanced",
       presetProviderId: "anthropic",
-      presetModelId: "claude-sonnet-4-5-20250929",
+      presetModelId: "claude-sonnet-4-6",
       presetActions: [],
       helpInstructions: null,
       helpActions: null,

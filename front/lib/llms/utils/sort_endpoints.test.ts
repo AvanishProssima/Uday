@@ -238,7 +238,7 @@ describe("sortEndpointsByPreferredRegion", () => {
       expect(order).toEqual(["litellm", "native"]);
     });
 
-    it("keeps litellm-only models (the deepseek-v3p2 shape) on their single endpoint", () => {
+    it("keeps litellm-only models (the glm-4-7-flash shape) on their single endpoint", () => {
       const order = orderUnderBothMappings(
         [{ id: "litellm-only", region: GLOBAL, host: LITELLM_HOST }],
         LITELLM_HOST
@@ -288,11 +288,11 @@ describe("sortEndpointsByPreferredRegion", () => {
         expect(winnerUnderAws.host).toBe(LITELLM_HOST);
       });
 
-      it("keeps litellm-only deepseek-v3p2 on its single endpoint under both mappings", () => {
+      it("keeps litellm-only glm-4-7-flash on its single endpoint under both mappings", () => {
         const endpoints = Object.entries(STREAM_ENDPOINTS)
-          .filter(([id]) => id.split("/")[1] === "deepseek-v3p2")
+          .filter(([id]) => id.split("/")[1] === "glm-4-7-flash")
           .map(([, endpoint]) => endpoint);
-        // The documented D5 asymmetry: deepseek-v3p2 has NO native fallback.
+        // A litellm-only model has NO native fallback (the glm-4-7-flash shape).
         expect(endpoints).toHaveLength(1);
         expect(endpoints[0].host).toBe(LITELLM_HOST);
 
@@ -335,7 +335,6 @@ describe("sortEndpointsByPreferredRegion", () => {
       "anthropic/claude-opus-4-7/global/litellm",
       "anthropic/claude-opus-4-8/global/litellm",
       "anthropic/claude-opus-5/global/litellm",
-      "anthropic/claude-sonnet-4-5-20250929/global/litellm",
       "anthropic/claude-sonnet-4-6/global/litellm",
       "anthropic/claude-sonnet-5/global/litellm",
       "bedrock/devstral-2-123b/global/litellm",
@@ -356,9 +355,7 @@ describe("sortEndpointsByPreferredRegion", () => {
       "bedrock/ministral-3-14b/global/litellm",
       "bedrock/ministral-3-3b/global/litellm",
       "bedrock/ministral-3-8b/global/litellm",
-      "bedrock/mistral-7b-instruct/global/litellm",
       "bedrock/mistral-large-2402/global/litellm",
-      "bedrock/mixtral-8x7b/global/litellm",
       "bedrock/nemotron-nano-12b-v2/global/litellm",
       "bedrock/nemotron-nano-3-30b/global/litellm",
       "bedrock/nemotron-nano-9b-v2/global/litellm",
@@ -374,8 +371,11 @@ describe("sortEndpointsByPreferredRegion", () => {
       "bedrock/qwen3-coder-next/global/litellm",
       "bedrock/qwen3-next-80b/global/litellm",
       "bedrock/qwen3-vl-235b/global/litellm",
+      "bedrock/deepseek-v3/global/litellm",
+      "bedrock/ergo-1/global/litellm",
+      "bedrock/kimi-k31-bedrock/global/litellm",
+      "bedrock/kimi-k3-bedrock/global/litellm",
       "deepseek/deepseek-chat/global/litellm",
-      "deepseek/deepseek-v3p2/global/litellm",
       "mistral/mistral-large-latest/global/litellm",
     ].sort();
 

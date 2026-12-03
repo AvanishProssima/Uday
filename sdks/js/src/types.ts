@@ -149,7 +149,29 @@ export type KnownModelLLMId =
   | "noop" // Noop
   | "auto" // Auto
   | "auto_fast" // Fast stream tier
-  | "auto_complex"; // Complex stream tier
+  | "auto_complex" // Complex stream tier
+  | "accounts/fireworks/models/glm-5p3"
+  | "accounts/fireworks/models/glm-5p3-flash"
+  | "accounts/fireworks/models/minimax-m3"
+  | "accounts/fireworks/models/minimax-m3p1-flash"
+  | "accounts/fireworks/models/nemotron-3-ultra-nvfp4"
+  | "accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b"
+  | "accounts/fireworks/models/kimi-k3p1-pro"
+  | "accounts/fireworks/models/qwen3p8-max"
+  | "accounts/fireworks/models/qwen4-max"
+  | "accounts/fireworks/models/qwen3p8-2p4t-a95b"
+  | "accounts/fireworks/models/deepseek-v4p1-flash"
+  | "accounts/fireworks/models/deepseek-v4p1-flash-1017"
+  | "accounts/fireworks/models/ember-1"
+  | "accounts/fireworks/models/inkling-2-small"
+  | "accounts/fireworks/models/inkling-2-mini"
+  | "accounts/fireworks/models/muse-spark-open"
+  | "accounts/fireworks/models/hy4-flash"
+  | "ergo-1"
+  | "deepseek-v3"
+  | "kimi-k3-bedrock"
+  | "kimi-k31-bedrock";
+// fireworks lineup refresh + bedrock additions (2026-12-03)
 
 // Cast to allow custom/unknown model IDs while preserving autocomplete.
 const ModelLLMIdSchema = FlexibleEnumSchema<KnownModelLLMId>() as z.ZodType<

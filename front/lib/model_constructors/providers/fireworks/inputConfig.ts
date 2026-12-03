@@ -16,3 +16,14 @@ export const fireworksConfigSchema = inputConfigSchema.extend({
 });
 
 export type FireworksInputConfig = z.infer<typeof fireworksConfigSchema>;
+
+// The default per-model reasoning contract for the 2026-12-03 lineup (16 of
+// 17 configs): every effort through `high`, `low` the default, `none`/`low`
+// dropping `reasoning_effort` on the wire. `kimi_k3.ts` deliberately differs
+// (no `none` — thinking always on); it keeps its own extension.
+export const fireworksReasoningConfigSchema = fireworksConfigSchema.extend({
+  reasoning: z
+    .object({ effort: z.enum(["none", "low", "medium", "high"]) })
+    .optional()
+    .default({ effort: "low" }),
+});

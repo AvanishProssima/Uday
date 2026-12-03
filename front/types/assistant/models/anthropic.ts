@@ -4,8 +4,6 @@ export const CLAUDE_4_OPUS_20250514_MODEL_ID =
   "claude-4-opus-20250514" as const;
 export const CLAUDE_4_SONNET_20250514_MODEL_ID =
   "claude-4-sonnet-20250514" as const;
-export const CLAUDE_4_5_SONNET_20250929_MODEL_ID =
-  "claude-sonnet-4-5-20250929" as const;
 export const CLAUDE_3_OPUS_2024029_MODEL_ID = "claude-3-opus-20240229" as const;
 export const CLAUDE_3_5_SONNET_20240620_MODEL_ID =
   "claude-3-5-sonnet-20240620" as const;
@@ -17,6 +15,9 @@ export const CLAUDE_3_HAIKU_20240307_MODEL_ID =
   "claude-3-haiku-20240307" as const;
 export const CLAUDE_3_5_HAIKU_20241022_MODEL_ID =
   "claude-3-5-haiku-20241022" as const;
+export const CLAUDE_4_5_SONNET_20250929_MODEL_ID =
+  "claude-sonnet-4-5-20250929" as const;
+
 export const CLAUDE_4_5_HAIKU_20251001_MODEL_ID =
   "claude-haiku-4-5-20251001" as const;
 export const CLAUDE_4_5_OPUS_20251101_MODEL_ID =
@@ -95,41 +96,6 @@ export const CLAUDE_4_SONNET_DEFAULT_MODEL_CONFIG: StaticModelConfigurationType 
       "us-central1": true,
       "ap-southeast-2": true,
       "europe-west1": false,
-    },
-  };
-export const CLAUDE_4_5_SONNET_DEFAULT_MODEL_CONFIG: StaticModelConfigurationType =
-  {
-    providerId: "anthropic",
-    modelId: CLAUDE_4_5_SONNET_20250929_MODEL_ID,
-    displayName: "Claude 4.5 Sonnet",
-    contextSize: 200_000,
-    recommendedTopK: 16,
-    recommendedExhaustiveTopK: 64,
-    largeModel: true,
-    description:
-      "Anthropic's Claude 4.5 Sonnet model with enhanced reasoning and tool use (200k context).",
-    shortDescription: "Anthropic's previous balanced model.",
-    isLegacy: false,
-    isLatest: false,
-    generationTokensCount: 64_000,
-    supportsVision: true,
-    supportsResponseFormat: true,
-    supportedReasoningEfforts: {
-      none: false,
-      light: true,
-      medium: true,
-      high: true,
-    },
-    defaultReasoningEffort: "light",
-    tokenCountAdjustment: ANTHROPIC_TOKEN_COUNT_ADJUSTMENT,
-    supportsPromptCaching: true,
-    supportsBatchProcessing: true,
-    supportsToolSearch: true,
-    tokenizer: { type: "tiktoken", base: "anthropic_base" },
-    regionalAvailability: {
-      "us-central1": true,
-      "ap-southeast-2": true,
-      "europe-west1": true,
     },
   };
 export const CLAUDE_3_5_HAIKU_DEFAULT_MODEL_CONFIG: StaticModelConfigurationType =

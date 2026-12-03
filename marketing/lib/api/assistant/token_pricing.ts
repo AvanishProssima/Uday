@@ -164,12 +164,6 @@ const CURRENT_MODEL_PRICING: Record<StaticModelIdType, PricingEntry> = {
     cache_creation_input_tokens: 3.75,
     cache_read_input_tokens: 0.3,
   },
-  "claude-sonnet-4-5-20250929": {
-    input: 3.0,
-    output: 15.0,
-    cache_creation_input_tokens: 3.75,
-    cache_read_input_tokens: 0.3,
-  },
   "claude-opus-4-5-20251101": {
     input: 5.0,
     output: 25.0,
@@ -366,62 +360,115 @@ const CURRENT_MODEL_PRICING: Record<StaticModelIdType, PricingEntry> = {
     input: 0.14,
     output: 0.28,
   },
-  // https://fireworks.ai/models/fireworks/deepseek-v3p2
-  "accounts/fireworks/models/deepseek-v3p2": {
-    input: 0.56,
-    output: 1.68,
-    cache_read_input_tokens: 0.28,
-  },
-  // https://fireworks.ai/models/deepseek-ai/deepseek-v4-pro
-  "accounts/fireworks/models/deepseek-v4-pro": {
-    input: 1.74,
-    output: 3.48,
-    cache_read_input_tokens: 0.14,
-  },
-  // https://fireworks.ai/models/fireworks/kimi-k2-instruct-0905
-  "accounts/fireworks/models/kimi-k2-instruct-0905": {
-    input: 0.6,
-    output: 2.5,
-    cache_read_input_tokens: 0.3,
-  },
-  // https://fireworks.ai/models/fireworks/kimi-k2p5
-  "accounts/fireworks/models/kimi-k2p5": {
-    input: 0.6,
-    output: 3.0,
-    cache_read_input_tokens: 0.1,
-  },
-  // https://fireworks.ai/models/fireworks/kimi-k2p6
-  "accounts/fireworks/models/kimi-k2p6": {
-    input: 0.95,
-    output: 4.0,
-    cache_read_input_tokens: 0.16,
-  },
   // https://docs.fireworks.ai/serverless/pricing
   "accounts/fireworks/models/kimi-k3": {
     input: 3.75,
     output: 18.75,
     cache_read_input_tokens: 0.375,
   },
-  // https://app.fireworks.ai/models/fireworks/minimax-m2p5
-  "accounts/fireworks/models/minimax-m2p5": {
-    input: 0.3,
-    output: 0.2,
-    cache_read_input_tokens: 0.029,
-  },
-  // https://app.fireworks.ai/models/fireworks/glm-5
-  "accounts/fireworks/models/glm-5": {
-    input: 0.01,
-    output: 0.2,
-    cache_read_input_tokens: 0.002,
-  },
-  // https://fireworks.ai/models/fireworks/glm-5p2
-  "accounts/fireworks/models/glm-5p2": {
+  // Z.ai PaaS list rates (coding plan bills credits, not tokens) —
+  // display only. https://models.dev/providers/zai
+  "accounts/fireworks/models/glm-5p3": {
     input: 1.4,
     output: 4.4,
     cache_read_input_tokens: 0.26,
   },
-  // Z.ai PaaS list rates (coding plan bills credits, not tokens) —
-  // display only. https://models.dev/providers/zai
+  "accounts/fireworks/models/glm-5p3-flash": {
+    input: 0.15,
+    output: 0.5,
+    cache_read_input_tokens: 0.03,
+  },
+  "accounts/fireworks/models/minimax-m3": {
+    input: 0.3,
+    output: 1.2,
+    cache_read_input_tokens: 0.06,
+  },
+  "accounts/fireworks/models/minimax-m3p1-flash": {
+    input: 0.3,
+    output: 1.2,
+    cache_read_input_tokens: 0.06,
+  },
+  "accounts/fireworks/models/nemotron-3-ultra-nvfp4": {
+    input: 0.6,
+    output: 2.4,
+    cache_read_input_tokens: 0.12,
+  },
+  "accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b": {
+    input: 0.05,
+    output: 0.2,
+    cache_read_input_tokens: 0.01,
+  },
+  "accounts/fireworks/models/kimi-k3p1-pro": {
+    input: 2.0,
+    output: 10.0,
+    cache_read_input_tokens: 0.2,
+  },
+  "accounts/fireworks/models/qwen3p8-max": {
+    input: 2.0,
+    output: 6.0,
+    cache_read_input_tokens: 0.25,
+  },
+  "accounts/fireworks/models/qwen4-max": {
+    input: 2.0,
+    output: 6.0,
+    cache_read_input_tokens: 0.25,
+  },
+  "accounts/fireworks/models/qwen3p8-2p4t-a95b": {
+    input: 2.0,
+    output: 6.0,
+    cache_read_input_tokens: 0.25,
+  },
+  "accounts/fireworks/models/deepseek-v4p1-flash": {
+    input: 0.3,
+    output: 1.2,
+    cache_read_input_tokens: 0.006,
+  },
+  "accounts/fireworks/models/deepseek-v4p1-flash-1017": {
+    input: 0.3,
+    output: 1.2,
+    cache_read_input_tokens: 0.006,
+  },
+  "accounts/fireworks/models/ember-1": {
+    input: 3.0,
+    output: 15.0,
+    cache_read_input_tokens: 0.3,
+  },
+  "accounts/fireworks/models/inkling-2-small": {
+    input: 0.3,
+    output: 1.2,
+    cache_read_input_tokens: 0.06,
+  },
+  "accounts/fireworks/models/inkling-2-mini": {
+    input: 0.15,
+    output: 0.6,
+    cache_read_input_tokens: 0.03,
+  },
+  "accounts/fireworks/models/muse-spark-open": {
+    input: 1.25,
+    output: 4.25,
+    cache_read_input_tokens: 0.15,
+  },
+  "accounts/fireworks/models/hy4-flash": {
+    input: 0.15,
+    output: 0.5,
+    cache_read_input_tokens: 0.03,
+  },
+  "ergo-1": {
+    input: 1.0,
+    output: 4.0,
+  },
+  "deepseek-v3": {
+    input: 0.5,
+    output: 1.5,
+  },
+  "kimi-k3-bedrock": {
+    input: 3.0,
+    output: 15.0,
+  },
+  "kimi-k31-bedrock": {
+    input: 2.0,
+    output: 10.0,
+  },
   "glm-5p3": {
     input: 1.4,
     output: 4.4,
@@ -710,17 +757,9 @@ export const MODEL_PRICING: Record<string, PricingEntry> = {
     input: 0.206,
     output: 0.206,
   },
-  "mistral-7b-instruct": {
-    input: 0.2,
-    output: 0.26,
-  },
   "mistral-large-2402": {
     input: 5.2,
     output: 15.6,
-  },
-  "mixtral-8x7b": {
-    input: 0.59,
-    output: 0.91,
   },
   "kimi-k2-thinking": {
     input: 0.618,

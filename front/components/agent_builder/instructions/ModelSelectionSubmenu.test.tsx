@@ -5,8 +5,8 @@ import {
   GLM47FLASH_MODEL_CONFIG,
 } from "@app/types/assistant/models/bedrock";
 import {
-  FIREWORKS_GLM_5_MODEL_CONFIG,
-  FIREWORKS_GLM_5P2_MODEL_CONFIG,
+  FIREWORKS_GLM5P3_MODEL_CONFIG,
+  FIREWORKS_GLM5P3FLASH_MODEL_CONFIG,
 } from "@app/types/assistant/models/fireworks";
 import { GPT_5_6_TERRA_MODEL_CONFIG } from "@app/types/assistant/models/openai";
 import { ZAI_GLM_5P3_MODEL_CONFIG } from "@app/types/assistant/models/zai";
@@ -119,8 +119,8 @@ const MODELS: EnabledModelConfigurationType[] = [
   m(GLM5_MODEL_CONFIG), // bedrock
   m(GLM47_MODEL_CONFIG), // bedrock
   m(GLM47FLASH_MODEL_CONFIG), // bedrock
-  m(FIREWORKS_GLM_5P2_MODEL_CONFIG), // fireworks
-  m(FIREWORKS_GLM_5_MODEL_CONFIG), // fireworks
+  m(FIREWORKS_GLM5P3FLASH_MODEL_CONFIG), // fireworks
+  m(FIREWORKS_GLM5P3_MODEL_CONFIG), // fireworks
 ];
 
 describe("ModelSelectionSubmenu — UDAY Anant (Free) surface", () => {

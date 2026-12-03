@@ -53,6 +53,14 @@
 #
 # Do NOT add entries with unverified ids — they 404/ValidationException at
 # request time.
+# LEGACY SUNSET (live-probed 2026-12-03): mistral-7b-instruct, mixtral-8x7b
+# and claude-sonnet-4-5-20250929 are gone from this config - AWS marks them
+# "Legacy and you have not been actively using the model in the last 30
+# days" (ResourceNotFoundException on every invocation). claude-fable-5
+# moved to its global. inference profile (no au. profile exists; live
+# BAD_ID). The account-gated newest Claude generations (sonnet-5, fable-5,
+# opus-5/4-8/4-7) stay mapped: they serve unchanged once AWS grants
+# availability (contact AWS Sales).
 #
 # EMBEDDINGS (2026-10-08): data-source document embedding (core's OpenAI
 # embedder) routes here via CORE_DATA_SOURCES_OPENAI_EMBEDDINGS_BASE_URL.
@@ -81,7 +89,7 @@ model_list:
       aws_region_name: ap-southeast-2
   - model_name: claude-fable-5
     litellm_params:
-      model: bedrock/au.anthropic.claude-fable-5
+      model: bedrock/global.anthropic.claude-fable-5
       aws_region_name: ap-southeast-2
   - model_name: claude-opus-5
     litellm_params:
@@ -124,10 +132,6 @@ model_list:
   # deepseek-v3p2 both map to V3.2. deepseek-v4-pro has no Bedrock equivalent —
   # it stays on the native host.
   - model_name: deepseek-chat
-    litellm_params:
-      model: bedrock/deepseek.v3.2
-      aws_region_name: ap-southeast-2
-  - model_name: deepseek-v3p2
     litellm_params:
       model: bedrock/deepseek.v3.2
       aws_region_name: ap-southeast-2
@@ -199,17 +203,9 @@ model_list:
     litellm_params:
       model: bedrock/mistral.ministral-3-14b-instruct
       aws_region_name: ap-southeast-2
-  - model_name: mistral-7b-instruct
-    litellm_params:
-      model: bedrock/mistral.mistral-7b-instruct-v0:2
-      aws_region_name: ap-southeast-2
   - model_name: mistral-large-2402
     litellm_params:
       model: bedrock/mistral.mistral-large-2402-v1:0
-      aws_region_name: ap-southeast-2
-  - model_name: mixtral-8x7b
-    litellm_params:
-      model: bedrock/mistral.mixtral-8x7b-instruct-v0:1
       aws_region_name: ap-southeast-2
 
   # ---- Moonshot AI (Kimi) — 2 models (live-probed 2026-09-07) ----
@@ -295,9 +291,23 @@ model_list:
       aws_region_name: ap-southeast-2
 
   # ---- Anthropic addition — au. profile (live-probed 2026-09-07) ----
-  - model_name: claude-sonnet-4-5-20250929
+
+  # ---- Bedrock additions (live-probed 2026-12-03) ------------------------
+  - model_name: ergo-1
     litellm_params:
-      model: bedrock/au.anthropic.claude-sonnet-4-5-20250929-v1:0
+      model: bedrock/global.amazon.ergo-1.0
+      aws_region_name: ap-southeast-2
+  - model_name: deepseek-v3
+    litellm_params:
+      model: bedrock/deepseek.v3-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: kimi-k3-bedrock
+    litellm_params:
+      model: bedrock/global.moonshotai.kimi-k3
+      aws_region_name: ap-southeast-2
+  - model_name: kimi-k31-bedrock
+    litellm_params:
+      model: bedrock/global.moonshotai.kimi-k3.1
       aws_region_name: ap-southeast-2
 
 general_settings:
