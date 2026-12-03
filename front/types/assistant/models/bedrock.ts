@@ -1072,3 +1072,131 @@ export const GLM5_MODEL_CONFIG: StaticModelConfigurationType = {
     "europe-west1": false,
   },
 };
+
+export const ERGO1_MODEL_ID = "ergo-1" as const;
+
+export const ERGO1_MODEL_CONFIG: StaticModelConfigurationType = {
+  providerId: "bedrock",
+  modelId: "ergo-1",
+  displayName: "Ergo 1",
+  contextSize: 128_000,
+  recommendedTopK: 32,
+  recommendedExhaustiveTopK: 64,
+  largeModel: true,
+  description:
+    "Ergo 1 (128k context). Served on AWS Bedrock (live-verified 2026-12-03).",
+  shortDescription: "Ergo 1 model.",
+  isLegacy: false,
+  isLatest: true,
+  generationTokensCount: 8192,
+  supportsVision: false,
+  supportedReasoningEfforts: {
+    none: true,
+    light: true,
+    medium: true,
+    high: true,
+  },
+  defaultReasoningEffort: "light",
+  tokenizer: { type: "tiktoken", base: "o200k_base" },
+  regionalAvailability: {
+    "us-central1": false,
+    "ap-southeast-2": true,
+    "europe-west1": false,
+  },
+};
+
+export const DEEPSEEKV3_MODEL_ID = "deepseek-v3" as const;
+
+export const DEEPSEEKV3_MODEL_CONFIG: StaticModelConfigurationType = {
+  providerId: "bedrock",
+  modelId: "deepseek-v3",
+  displayName: "DeepSeek V3",
+  contextSize: 128_000,
+  recommendedTopK: 32,
+  recommendedExhaustiveTopK: 64,
+  largeModel: true,
+  description:
+    "DeepSeek V3 (128k context). Served on AWS Bedrock (live-verified 2026-12-03).",
+  shortDescription: "DeepSeek V3 model.",
+  isLegacy: false,
+  isLatest: true,
+  generationTokensCount: 8192,
+  supportsVision: false,
+  supportedReasoningEfforts: {
+    none: true,
+    light: true,
+    medium: true,
+    high: true,
+  },
+  defaultReasoningEffort: "light",
+  tokenizer: { type: "tiktoken", base: "o200k_base" },
+  regionalAvailability: {
+    "us-central1": false,
+    "ap-southeast-2": true,
+    "europe-west1": false,
+  },
+};
+
+export const KIMIK3BEDROCK_MODEL_ID = "kimi-k3-bedrock" as const;
+
+export const KIMIK3BEDROCK_MODEL_CONFIG: StaticModelConfigurationType = {
+  providerId: "bedrock",
+  modelId: "kimi-k3-bedrock",
+  displayName: "Kimi K3 (Bedrock)",
+  contextSize: 128_000,
+  recommendedTopK: 32,
+  recommendedExhaustiveTopK: 64,
+  largeModel: true,
+  description:
+    "Kimi K3 (Bedrock) (128k context). Served on AWS Bedrock (live-verified 2026-12-03).",
+  shortDescription: "Kimi K3 (Bedrock) model.",
+  isLegacy: false,
+  isLatest: true,
+  generationTokensCount: 8192,
+  supportsVision: false,
+  supportedReasoningEfforts: {
+    none: true,
+    light: true,
+    medium: true,
+    high: true,
+  },
+  defaultReasoningEffort: "light",
+  tokenizer: { type: "tiktoken", base: "o200k_base" },
+  regionalAvailability: {
+    "us-central1": false,
+    "ap-southeast-2": true,
+    "europe-west1": false,
+  },
+};
+
+export const KIMIK31BEDROCK_MODEL_ID = "kimi-k31-bedrock" as const;
+
+export const KIMIK31BEDROCK_MODEL_CONFIG: StaticModelConfigurationType = {
+  providerId: "bedrock",
+  modelId: "kimi-k31-bedrock",
+  displayName: "Kimi K3.1 (Bedrock)",
+  contextSize: 128_000,
+  recommendedTopK: 32,
+  recommendedExhaustiveTopK: 64,
+  largeModel: true,
+  description:
+    "Kimi K3.1 (Bedrock) (128k context). Served on AWS Bedrock (live-verified 2026-12-03).",
+  shortDescription: "Kimi K3.1 (Bedrock) model.",
+  isLegacy: false,
+  isLatest: true,
+  generationTokensCount: 8192,
+  supportsVision: false,
+  supportedReasoningEfforts: {
+    none: true,
+    light: true,
+    medium: true,
+    high: true,
+  },
+  defaultReasoningEffort: "light",
+  tokenizer: { type: "tiktoken", base: "o200k_base" },
+  regionalAvailability: {
+    "us-central1": false,
+    "ap-southeast-2": true,
+    "europe-west1": false,
+  },
+};

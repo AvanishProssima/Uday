@@ -22,7 +22,9 @@ import { AnthropicClaudeSonnetFiveGlobalLiteLLMStream } from "@app/lib/model_con
 import { AnthropicClaudeSonnetFourDotSixEuropeAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_four_dot_six_eu_agent_platform";
 import { AnthropicClaudeSonnetFourDotSixGlobalAnthropicStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_anthropic";
 import { AnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/anthropic_claude_sonnet_four_dot_six_global_litellm";
+import { BedrockDeepSeekV3GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_deepseek_v3_global_litellm";
 import { BedrockDevstral2123bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_devstral_2_123b_global_litellm";
+import { BedrockErgo1GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_ergo_1_global_litellm";
 import { BedrockGemma34bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_gemma_3_4b_global_litellm";
 import { BedrockGemma312bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_gemma_3_12b_global_litellm";
 import { BedrockGemma327bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_gemma_3_27b_global_litellm";
@@ -33,6 +35,8 @@ import { BedrockGptOss20bGlobalLiteLLMStream } from "@app/lib/model_constructors
 import { BedrockGptOss120bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_gpt_oss_120b_global_litellm";
 import { BedrockKimiK2ThinkingGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_kimi_k2_thinking_global_litellm";
 import { BedrockKimiK2p5GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_kimi_k2p5_global_litellm";
+import { BedrockKimiK3BedrockGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_kimi_k3_bedrock_global_litellm";
+import { BedrockKimiK31BedrockGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_kimi_k31_bedrock_global_litellm";
 import { BedrockMagistralSmall2509GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_magistral_small_2509_global_litellm";
 import { BedrockMinimaxM2GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_minimax_m2_global_litellm";
 import { BedrockMinimaxM2p1GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_minimax_m2p1_global_litellm";
@@ -58,8 +62,23 @@ import { BedrockQwen3Next80bGlobalLiteLLMStream } from "@app/lib/model_construct
 import { BedrockQwen3Vl235bGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/bedrock_qwen3_vl_235b_global_litellm";
 import { DeepSeekDeepSeekChatGlobalDeepseekStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_deepseek";
 import { DeepSeekDeepSeekChatGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_chat_global_litellm";
-import { DeepSeekDeepSeekV3P2GlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_v3p2_global_litellm";
-import { DeepSeekDeepSeekV4ProGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/deepseek_deepseek_v4_pro_global_fireworks";
+import { DeepSeekDeepSeekV4p1Flash } from "@app/lib/model_constructors/stream/endpoints/fireworks_deepseek_v4p1_flash";
+import { DeepSeekDeepSeekV4p1Flash1017 } from "@app/lib/model_constructors/stream/endpoints/fireworks_deepseek_v4p1_flash_1017";
+import { FireworksEmber1 } from "@app/lib/model_constructors/stream/endpoints/fireworks_ember_1";
+import { ZAiGlmFiveDotThree } from "@app/lib/model_constructors/stream/endpoints/fireworks_glm_5p3";
+import { ZAiGlmFiveDotThreeFlash } from "@app/lib/model_constructors/stream/endpoints/fireworks_glm_5p3_flash";
+import { FireworksHy4Flash } from "@app/lib/model_constructors/stream/endpoints/fireworks_hy4_flash";
+import { FireworksInkling2Mini } from "@app/lib/model_constructors/stream/endpoints/fireworks_inkling_2_mini";
+import { FireworksInkling2Small } from "@app/lib/model_constructors/stream/endpoints/fireworks_inkling_2_small";
+import { MoonshotAiKimiK3p1Pro } from "@app/lib/model_constructors/stream/endpoints/fireworks_kimi_k3p1_pro";
+import { FireworksMinimaxM3 } from "@app/lib/model_constructors/stream/endpoints/fireworks_minimax_m3";
+import { FireworksMinimaxM3p1Flash } from "@app/lib/model_constructors/stream/endpoints/fireworks_minimax_m3p1_flash";
+import { FireworksMuseSparkOpen } from "@app/lib/model_constructors/stream/endpoints/fireworks_muse_spark_open";
+import { FireworksNemotron3Ultra } from "@app/lib/model_constructors/stream/endpoints/fireworks_nemotron_3_ultra_nvfp4";
+import { FireworksNemotronLightning35 } from "@app/lib/model_constructors/stream/endpoints/fireworks_nemotron_lightning_3p5_30b_a3b";
+import { FireworksQwen3p8A95b } from "@app/lib/model_constructors/stream/endpoints/fireworks_qwen3p8_2p4t_a95b";
+import { FireworksQwen3p8Max } from "@app/lib/model_constructors/stream/endpoints/fireworks_qwen3p8_max";
+import { FireworksQwen4Max } from "@app/lib/model_constructors/stream/endpoints/fireworks_qwen4_max";
 import { GoogleGeminiThreeDotOneFlashLiteGlobalAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/google_gemini_3_1_flash_lite_global_agent_platform";
 import { GoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream } from "@app/lib/model_constructors/stream/endpoints/google_gemini_3_1_flash_lite_global_google_ai_studio";
 import { GoogleGeminiThreeDotOneProGlobalAgentPlatformStream } from "@app/lib/model_constructors/stream/endpoints/google_gemini_3_1_pro_global_agent_platform";
@@ -75,9 +94,6 @@ import { MistralMistralLargeEuropeMistralStream } from "@app/lib/model_construct
 import { MistralMistralLargeGlobalLiteLLMStream } from "@app/lib/model_constructors/stream/endpoints/mistral_mistral_large_global_litellm";
 import { MistralMistralMedium35EuropeMistralStream } from "@app/lib/model_constructors/stream/endpoints/mistral_mistral_medium_3_5_eu_mistral";
 import { MistralMistralSmallEuropeMistralStream } from "@app/lib/model_constructors/stream/endpoints/mistral_mistral_small_eu_mistral";
-import { MoonshotAiKimiK2Dot5GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k2_dot_five_global_fireworks";
-import { MoonshotAiKimiK2Dot6GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k2_dot_six_global_fireworks";
-import { MoonshotAiKimiK2InstructGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k2_instruct_global_fireworks";
 import { MoonshotAiKimiK3GlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/moonshot_ai_kimi_k3_global_fireworks";
 import { NoopNoopGlobalNoopStream } from "@app/lib/model_constructors/stream/endpoints/noop_noop_global_noop";
 import { OpenAIGptFiveDotFiveEuropeOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_dot_five_eu_openai_responses";
@@ -106,7 +122,6 @@ import { OpenAIGptFiveNanoEuropeOpenAIResponsesStream } from "@app/lib/model_con
 import { OpenAIGptFiveNanoGlobalOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_nano_global_openai_responses";
 import { XaiGrokFourDotFiveGlobalXaiStream } from "@app/lib/model_constructors/stream/endpoints/xai_grok_four_dot_five_global_xai";
 import { ZAiGlmFiveDotThreeGlobalZaiStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_5p3_global_z_ai";
-import { ZAiGlmFiveDotTwoGlobalFireworksStream } from "@app/lib/model_constructors/stream/endpoints/z_ai_glm_five_dot_two_global_fireworks";
 
 export const STREAM_ENDPOINTS = {
   [AnthropicClaudeFableFiveEuropeAgentPlatformStream.id]:
@@ -165,25 +180,30 @@ export const STREAM_ENDPOINTS = {
     AnthropicClaudeSonnetFourDotSixGlobalAnthropicStream,
   [AnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream.id]:
     AnthropicClaudeSonnetFourDotSixGlobalLiteLLMStream,
-  [DeepSeekDeepSeekV4ProGlobalFireworksStream.id]:
-    DeepSeekDeepSeekV4ProGlobalFireworksStream,
   [DeepSeekDeepSeekChatGlobalDeepseekStream.id]:
     DeepSeekDeepSeekChatGlobalDeepseekStream,
   [DeepSeekDeepSeekChatGlobalLiteLLMStream.id]:
     DeepSeekDeepSeekChatGlobalLiteLLMStream,
-  [DeepSeekDeepSeekV3P2GlobalLiteLLMStream.id]:
-    DeepSeekDeepSeekV3P2GlobalLiteLLMStream,
-  [ZAiGlmFiveDotTwoGlobalFireworksStream.id]:
-    ZAiGlmFiveDotTwoGlobalFireworksStream,
   [ZAiGlmFiveDotThreeGlobalZaiStream.id]: ZAiGlmFiveDotThreeGlobalZaiStream,
-  [MoonshotAiKimiK2Dot5GlobalFireworksStream.id]:
-    MoonshotAiKimiK2Dot5GlobalFireworksStream,
-  [MoonshotAiKimiK2InstructGlobalFireworksStream.id]:
-    MoonshotAiKimiK2InstructGlobalFireworksStream,
-  [MoonshotAiKimiK2Dot6GlobalFireworksStream.id]:
-    MoonshotAiKimiK2Dot6GlobalFireworksStream,
   [MoonshotAiKimiK3GlobalFireworksStream.id]:
     MoonshotAiKimiK3GlobalFireworksStream,
+  [FireworksHy4Flash.id]: FireworksHy4Flash,
+  [FireworksMuseSparkOpen.id]: FireworksMuseSparkOpen,
+  [FireworksInkling2Mini.id]: FireworksInkling2Mini,
+  [FireworksInkling2Small.id]: FireworksInkling2Small,
+  [FireworksEmber1.id]: FireworksEmber1,
+  [DeepSeekDeepSeekV4p1Flash1017.id]: DeepSeekDeepSeekV4p1Flash1017,
+  [DeepSeekDeepSeekV4p1Flash.id]: DeepSeekDeepSeekV4p1Flash,
+  [FireworksQwen3p8A95b.id]: FireworksQwen3p8A95b,
+  [FireworksQwen4Max.id]: FireworksQwen4Max,
+  [FireworksQwen3p8Max.id]: FireworksQwen3p8Max,
+  [MoonshotAiKimiK3p1Pro.id]: MoonshotAiKimiK3p1Pro,
+  [FireworksNemotronLightning35.id]: FireworksNemotronLightning35,
+  [FireworksNemotron3Ultra.id]: FireworksNemotron3Ultra,
+  [FireworksMinimaxM3p1Flash.id]: FireworksMinimaxM3p1Flash,
+  [FireworksMinimaxM3.id]: FireworksMinimaxM3,
+  [ZAiGlmFiveDotThreeFlash.id]: ZAiGlmFiveDotThreeFlash,
+  [ZAiGlmFiveDotThree.id]: ZAiGlmFiveDotThree,
   [GoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream.id]:
     GoogleGeminiThreeDotOneFlashLiteGlobalGoogleAiStudioStream,
   [GoogleGeminiThreeDotFiveFlashLiteGlobalGoogleAiStudioStream.id]:
@@ -308,6 +328,13 @@ export const STREAM_ENDPOINTS = {
   [BedrockGlm47FlashGlobalLiteLLMStream.id]:
     BedrockGlm47FlashGlobalLiteLLMStream,
   [BedrockGlm5GlobalLiteLLMStream.id]: BedrockGlm5GlobalLiteLLMStream,
+  [BedrockKimiK31BedrockGlobalLiteLLMStream.id]:
+    BedrockKimiK31BedrockGlobalLiteLLMStream,
+  [BedrockKimiK3BedrockGlobalLiteLLMStream.id]:
+    BedrockKimiK3BedrockGlobalLiteLLMStream,
+  [BedrockDeepSeekV3GlobalLiteLLMStream.id]:
+    BedrockDeepSeekV3GlobalLiteLLMStream,
+  [BedrockErgo1GlobalLiteLLMStream.id]: BedrockErgo1GlobalLiteLLMStream,
 } as const satisfies Record<string, StreamEndpointConstructor>;
 
 export type StreamEndpointId = keyof typeof STREAM_ENDPOINTS;

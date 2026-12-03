@@ -32,13 +32,9 @@ export const MISTRAL_SMALL = "mistral-small-latest" as const;
 export const MISTRAL_CODESTRAL = "codestral-latest" as const;
 
 export const DEEPSEEK_V3P2 = "deepseek-v3p2" as const;
-export const DEEPSEEK_V4_PRO = "deepseek-v4-pro" as const;
 export const DEEPSEEK_CHAT = "deepseek-chat" as const;
-export const KIMI_K2_INSTRUCT = "kimi-k2-instruct-0905" as const;
 export const KIMI_K2P5 = "kimi-k2p5" as const;
-export const KIMI_K2P6 = "kimi-k2p6" as const;
 export const KIMI_K3 = "kimi-k3" as const;
-export const MINIMAX_M2P5 = "minimax-m2p5" as const;
 export const GLM_5 = "glm-5" as const;
 export const GLM_5P2 = "glm-5p2" as const;
 export const GLM_5P3 = "glm-5p3" as const;
@@ -47,6 +43,27 @@ export const GROK_4_5 = "grok-4.5" as const;
 
 // Dummy model used for local/dev testing (static replies, simulated credit
 // consumption). Served by the in-process noop endpoint, not an external API.
+export const GLM_5P3_FLASH = "glm-5p3-flash" as const;
+export const MINIMAXM3 = "minimax-m3" as const;
+export const MINIMAXM3P1FLASH = "minimax-m3p1-flash" as const;
+export const NEMOTRON3ULTRANVFP4 = "nemotron-3-ultra-nvfp4" as const;
+export const NEMOTRONLIGHTNING3530BA3B =
+  "nemotron-lightning-3p5-30b-a3b" as const;
+export const KIMI_K3P1_PRO = "kimi-k3p1-pro" as const;
+export const QWEN3P8MAX = "qwen3p8-max" as const;
+export const QWEN4MAX = "qwen4-max" as const;
+export const QWEN3P82P4TA95B = "qwen3p8-2p4t-a95b" as const;
+export const DEEPSEEK_V4P1_FLASH = "deepseek-v4p1-flash" as const;
+export const DEEPSEEK_V4P1_FLASH_1017 = "deepseek-v4p1-flash-1017" as const;
+export const EMBER1 = "ember-1" as const;
+export const INKLING2SMALL = "inkling-2-small" as const;
+export const INKLING2MINI = "inkling-2-mini" as const;
+export const MUSESPARKOPEN = "muse-spark-open" as const;
+export const HY4FLASH = "hy4-flash" as const;
+export const ERGO1 = "ergo-1" as const;
+export const DEEPSEEK_V3 = "deepseek-v3" as const;
+export const KIMIK3BEDROCK = "kimi-k3-bedrock" as const;
+export const KIMIK31BEDROCK = "kimi-k31-bedrock" as const;
 export const NOOP_MODEL = "noop" as const;
 
 // One const per static model id (the model_constructors vocabulary).
@@ -116,13 +133,9 @@ export const MODELS = [
   MISTRAL_SMALL,
   MISTRAL_CODESTRAL,
   DEEPSEEK_V3P2,
-  DEEPSEEK_V4_PRO,
   DEEPSEEK_CHAT,
-  KIMI_K2_INSTRUCT,
   KIMI_K2P5,
-  KIMI_K2P6,
   KIMI_K3,
-  MINIMAX_M2P5,
   GLM_5,
   GLM_5P2,
   GLM_5P3,
@@ -161,6 +174,26 @@ export const MODELS = [
   GLM47,
   GLM47FLASH,
   GLM5,
+  GLM_5P3_FLASH,
+  MINIMAXM3,
+  MINIMAXM3P1FLASH,
+  NEMOTRON3ULTRANVFP4,
+  NEMOTRONLIGHTNING3530BA3B,
+  KIMI_K3P1_PRO,
+  QWEN3P8MAX,
+  QWEN4MAX,
+  QWEN3P82P4TA95B,
+  DEEPSEEK_V4P1_FLASH,
+  DEEPSEEK_V4P1_FLASH_1017,
+  EMBER1,
+  INKLING2SMALL,
+  INKLING2MINI,
+  MUSESPARKOPEN,
+  HY4FLASH,
+  ERGO1,
+  DEEPSEEK_V3,
+  KIMIK3BEDROCK,
+  KIMIK31BEDROCK,
   NOOP_MODEL,
 ] as const;
 

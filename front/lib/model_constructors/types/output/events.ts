@@ -73,7 +73,10 @@ export interface ReasoningEvent {
 // passthrough blocks under the "openai" provider, so "xai" never appears as a
 // passthrough value either. All are excluded to keep the value mappable to the
 // persisted provider vocabulary.
-export type PassthroughLab = Exclude<Lab, "moonshot_ai" | "z_ai" | "xai">;
+export type PassthroughLab = Exclude<
+  Lab,
+  "moonshot_ai" | "z_ai" | "xai" | "fireworks"
+>;
 
 export type ProviderPassthroughContent = {
   provider: PassthroughLab;

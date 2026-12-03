@@ -20,6 +20,7 @@ export const LABS = [
   Z_AI_LAB,
   XAI_LAB,
   BEDROCK_LAB,
+  FIREWORKS_LAB,
   NOOP_LAB,
 ] as const;
 export type Lab = (typeof LABS)[number];

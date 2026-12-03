@@ -930,6 +930,7 @@ const LAB_TO_PROVIDER_ID: Record<Lab, ModelProviderIdType> = {
   mistral: "mistral",
   google: "google_ai_studio",
   deepseek: "deepseek",
+  fireworks: "fireworks",
   xai: "xai",
   noop: "noop",
   // Should never happen

@@ -1,4 +1,5 @@
 import { AgentConfigurationModel } from "@app/lib/models/agent/agent";
+import type { ModelIdType } from "@app/types/assistant/models/types";
 import type { ModelStaticWorkspaceAware } from "@app/lib/resources/storage/wrappers/workspace_models";
 import { makeScript } from "@app/scripts/helpers";
 
@@ -12,7 +13,11 @@ import { makeScript } from "@app/scripts/helpers";
 // are removed from the codebase, and won't silently change target if the
 // "latest DeepSeek model" pointer moves later.
 const TARGET_PROVIDER_ID = "fireworks";
-const TARGET_MODEL_ID = "accounts/fireworks/models/deepseek-v4-pro";
+// Frozen snapshot: this id was intentionally removed from the live catalog
+// union (the model no longer exists on Fireworks). The cast keeps the
+// migration compiling without changing its runtime behavior.
+const TARGET_MODEL_ID =
+  "accounts/fireworks/models/deepseek-v4-pro" as ModelIdType;
 
 const SOURCE_MODEL_IDS = [
   "accounts/fireworks/models/deepseek-r1-0528", // fireworks

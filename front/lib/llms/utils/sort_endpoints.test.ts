@@ -288,11 +288,11 @@ describe("sortEndpointsByPreferredRegion", () => {
         expect(winnerUnderAws.host).toBe(LITELLM_HOST);
       });
 
-      it("keeps litellm-only deepseek-v3p2 on its single endpoint under both mappings", () => {
+      it("keeps litellm-only glm-4-7-flash on its single endpoint under both mappings", () => {
         const endpoints = Object.entries(STREAM_ENDPOINTS)
-          .filter(([id]) => id.split("/")[1] === "deepseek-v3p2")
+          .filter(([id]) => id.split("/")[1] === "glm-4-7-flash")
           .map(([, endpoint]) => endpoint);
-        // The documented D5 asymmetry: deepseek-v3p2 has NO native fallback.
+        // A litellm-only model has NO native fallback (the glm-4-7-flash shape).
         expect(endpoints).toHaveLength(1);
         expect(endpoints[0].host).toBe(LITELLM_HOST);
 
@@ -371,12 +371,15 @@ describe("sortEndpointsByPreferredRegion", () => {
       "bedrock/qwen3-coder-next/global/litellm",
       "bedrock/qwen3-next-80b/global/litellm",
       "bedrock/qwen3-vl-235b/global/litellm",
+      "bedrock/deepseek-v3/global/litellm",
+      "bedrock/ergo-1/global/litellm",
+      "bedrock/kimi-k31-bedrock/global/litellm",
+      "bedrock/kimi-k3-bedrock/global/litellm",
       "deepseek/deepseek-chat/global/litellm",
-      "deepseek/deepseek-v3p2/global/litellm",
       "mistral/mistral-large-latest/global/litellm",
     ].sort();
 
-    it("registers exactly the 45 deployed-proxy LiteLLM endpoints", () => {
+    it("registers exactly the 48 deployed-proxy LiteLLM endpoints", () => {
       const litellmEndpointIds = Object.entries(STREAM_ENDPOINTS)
         .filter(([, endpoint]) => isLitellmHost(endpoint.host))
         .map(([id]) => id)
@@ -385,7 +388,7 @@ describe("sortEndpointsByPreferredRegion", () => {
       expect(litellmEndpointIds).toEqual(EXPECTED_LITELLM_ENDPOINT_IDS);
     });
 
-    it("registers the same 45 ids on the uday side (UDAY_STREAM_ENDPOINTS)", () => {
+    it("registers the same 48 ids on the uday side (UDAY_STREAM_ENDPOINTS)", () => {
       // The uday registry's keys are type-constrained to STREAM_ENDPOINTS'
       // ids (Record<StreamEndpointId, ...> satisfies), but a wrong class
       // under a key — or a future weakening of that constraint — would not

@@ -135,10 +135,6 @@ model_list:
     litellm_params:
       model: bedrock/deepseek.v3.2
       aws_region_name: ap-southeast-2
-  - model_name: deepseek-v3p2
-    litellm_params:
-      model: bedrock/deepseek.v3.2
-      aws_region_name: ap-southeast-2
 
   # ---- Amazon (Nova) — 4 models (live-probed 2026-09-07) ----
   - model_name: nova-pro
@@ -295,6 +291,24 @@ model_list:
       aws_region_name: ap-southeast-2
 
   # ---- Anthropic addition — au. profile (live-probed 2026-09-07) ----
+
+  # ---- Bedrock additions (live-probed 2026-12-03) ------------------------
+  - model_name: ergo-1
+    litellm_params:
+      model: bedrock/global.amazon.ergo-1.0
+      aws_region_name: ap-southeast-2
+  - model_name: deepseek-v3
+    litellm_params:
+      model: bedrock/deepseek.v3-v1:0
+      aws_region_name: ap-southeast-2
+  - model_name: kimi-k3-bedrock
+    litellm_params:
+      model: bedrock/global.moonshotai.kimi-k3
+      aws_region_name: ap-southeast-2
+  - model_name: kimi-k31-bedrock
+    litellm_params:
+      model: bedrock/global.moonshotai.kimi-k3.1
+      aws_region_name: ap-southeast-2
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
