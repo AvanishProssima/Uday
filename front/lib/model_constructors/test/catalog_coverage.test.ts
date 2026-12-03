@@ -104,7 +104,7 @@ describe("catalog endpoint coverage", () => {
     const hosted = SUPPORTED_MODEL_CONFIGS.filter(
       (m) => m.providerId === "bedrock" || m.providerId === "fireworks"
     );
-    const endpointModels = new Set(
+    const endpointModels = new Set<string>(
       Object.values(STREAM_ENDPOINTS).map((e) => e.model)
     );
     const missing = hosted
@@ -116,7 +116,7 @@ describe("catalog endpoint coverage", () => {
             ? m.modelId.slice(FIREWORKS_MODEL_PREFIX.length)
             : m.modelId,
       }))
-      .filter(({ bare }) => !endpointModels.has(bare as never));
+      .filter(({ bare }) => !endpointModels.has(bare));
     expect(missing.map((m) => m.modelId)).toEqual([]);
   });
 });
