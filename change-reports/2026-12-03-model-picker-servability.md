@@ -230,3 +230,41 @@ sequenceDiagram
 - **GREEN after:** coverage `5 passed`; model_constructors + llms lane `306 passed | 112 skipped` (skip = live-API matrices without creds); `sort_endpoints.test.ts` `23 passed` (includes the 45-census + uday-parity); DB-backed `configuration/agent.test.ts` + `agent_suggestion_pruning.test.ts` `50 passed` and picker/sidekick `64 passed` (test DB 5433).
 - **Gates:** tsgo `10 errors` — byte-identical list on a pristine `origin/main` worktree (baseline proof; the error text itself cites two different `@anthropic-ai/sdk` paths); biome exit 0 on all changed files; `check_d2_secret_contract.sh` `[front] 40 keys - contract OK`; `terraform fmt -check` exit 0; `yaml.safe_load(config.yaml)` OK.
 - **Not run:** full front CI suite (CI runs it on the PR), live Fireworks invocation (no account key exists yet — the new endpoint's live matrix is keyed on `UDAY_MANAGED_FIREWORKS_API_KEY`), post-deploy browser check of the picker.
+
+## Continued — 2026-12-03 (later): Fireworks lineup refresh + 4 Bedrock additions (commit 755af69dfe)
+
+The operator supplied the real `UDAY_MANAGED_FIREWORKS_API_KEY`. Staging it
+exposed and survived a real drift incident (the `#278` class, live):
+
+- **Staging incident:** running `populate_d2_secrets.sh` from the main
+  checkout (a stale docs-branch script) **dropped** the live-referenced
+  `UDAY_MANAGED_FIREWORKS_API_KEY` (Firecrawl, UDAY-named) from the payload
+  and did not stage the new key. Detected by the hash-diff; the payload was
+  restored to the known-good 53 keys, then the Fireworks key was added as a
+  surgical single-key `put-secret-value` (payload now 54). The env file now
+  carries every payload key populate manages (Firecrawl UDAY-named, Zoho
+  stand-in), so future populates cannot drop referenced keys. Live task-def
+  references were enumerated to confirm the exposure window ended.
+- **Live catalog truth with the real key** (`GET /v1/models` + probes):
+  8 of the 9 catalog's Fireworks models are retired from Fireworks (404);
+  only kimi-k3 survives. 17 new models serve (chat 200, reasoning_effort
+  accepted, forced tool-call emitted — 17/17).
+- **Refresh:** the 8 dead models removed end-to-end (incl. the orphaned
+  deepseek-v3p2 litellm pair and the z_ai glm-5p2 fireworks endpoint — the
+  z_ai catalog itself moved to glm-5p3); 17 models added with ids as-is
+  (context from the Fireworks API; pricing from fireworks.ai/pricing, 6
+  unlisted models estimated from the sibling size class with TODO markers);
+  4 Bedrock additions live-probed (ergo-1, deepseek-v3, kimi-k3,
+  kimi-k3.1); SDK `KnownModelLLMId` union extended + dist rebuilt;
+  `transitionLLM` fireworks lab mapping added; `PassthroughLab` narrows
+  fireworks away (persisted passthrough union is Anthropic-only by
+  design); uday.ts global agents re-pointed to live models; the frozen
+  deepseek-r1 migration gets an explicit `ModelIdType` cast (runtime
+  unchanged); census 45→48.
+- **Operational finding:** the free tier's own Fireworks key
+  (`UDAY_MANAGED_ZAI_API_KEY`) returns **401 UNAUTHORIZED** — every UDAY
+  Anant (Free) request is failing platform-wide right now. Needs a
+  replacement key from the operator.
+- **Gates:** tsgo = the 10 proven-baseline errors; biome exit 0; DB-free
+  lane 306 passed; coverage 5/5; census 28/28; DB-backed suites 51 passed;
+  secret contract 40/40; yaml parses; 17/17 live tool-call probes green.
