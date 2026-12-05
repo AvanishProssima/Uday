@@ -64,6 +64,36 @@ describe("extractTextHandler", () => {
     });
   });
 
+  it("OCRs an image: eligibility, extraction, and .extracted.txt sibling", async () => {
+    // #531 follow-up: screenshots are the primary agent input; the tool must
+    // accept raster images and write their OCR'd text next to the source.
+    fileStorageMock.setFileMetadata((filePath) =>
+      filePath.endsWith(".png")
+        ? { contentType: "image/png", size: "2048" }
+        : filePath.endsWith(".pdf")
+          ? { contentType: "application/pdf", size: "1024" }
+          : null
+    );
+    fileStorageMock.setFileContent((filePath) =>
+      filePath.endsWith(".png") ? "fake png bytes" : null
+    );
+    textExtractionMock.setOutputChunks(["INR 2,499  TENDER NO 2024/25"]);
+
+    const { auth, conversation } = await setupProjectConversation();
+
+    const result = await extractTextHandler(
+      { path: `conversation-${conversation.sId}/Screenshot.png` },
+      makeExtra(auth, conversation)
+    );
+
+    assert(result.isOk());
+    const saveCalls = fileStorageMock.saveFileCalls.filter((c) =>
+      c.filePath.endsWith(".extracted.txt")
+    );
+    expect(saveCalls).toHaveLength(1);
+    expect(String(saveCalls[0]?.content)).toContain("TENDER NO 2024/25");
+  });
+
   it("fails loud on a zero-text extraction: tracked error, no file written", async () => {
     textExtractionMock.setOutputChunks([""]);
     const { auth, conversation } = await setupProjectConversation();

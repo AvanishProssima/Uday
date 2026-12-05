@@ -97,7 +97,7 @@ describe("sandbox image registry", () => {
     const image = getUdayBaseImage();
     expect(image.imageId).toEqual({
       imageName: "uday-base",
-      tag: "0.8.61",
+      tag: "0.8.62",
     });
     // Dual-tool transition image (E4, #24): BOTH capabilities stay
     // registered until the S3 data-plane cutover completes — dropping
@@ -439,6 +439,27 @@ describe("sandbox image registry", () => {
     expect(installCommand).toContain(
       "chown root:root /opt/bin/litestream && chmod 755 /opt/bin/litestream"
     );
+  });
+
+  test("installs the OCR toolchain (tesseract binary + pytesseract in the venv)", () => {
+    // #531 follow-up: agents must be able to extract text from images in the
+    // sandbox. The pip package alone is a wrapper — the apt binary AND the
+    // traineddata must ship in the same image or pytesseract fails at
+    // tesseract-not-found, the exact failure the user hit on 0.8.61.
+    const runCommands = getRunCommands(getUdayBaseImageOperations());
+
+    expect(runCommands).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("tesseract-ocr tesseract-ocr-hin"),
+      ])
+    );
+    const pythonInstall = runCommands.find((command) =>
+      command.startsWith("uv pip install")
+    );
+    expect(pythonInstall).toBeDefined();
+    expect(pythonInstall).toContain("pytesseract==0.3.13");
+    // The tool manifest surfaces the binary to the model.
+    expect(getUdayBaseImage().tools.map((t) => t.name)).toContain("tesseract");
   });
 
   test("creates the uday-state user and the pod-state directory layout", () => {

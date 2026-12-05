@@ -20,6 +20,7 @@ export default defineConfig({
     environment: "node",
     include: [
       "lib/file_storage/backend.test.ts",
+      "lib/file_storage/s3_list_content_type.test.ts",
       "temporal/relocation/lib/file_storage/transfer.test.ts",
     ],
     passWithNoTests: false,

@@ -29,10 +29,42 @@ const supportedContentTypes = [
 
 type SupportedContentTypes = (typeof supportedContentTypes)[number];
 
+// Raster image types the Tika server can OCR (Leptonica-supported inputs;
+// SVG/ICO are excluded — vector/icon formats are rasterized upstream, not
+// OCR-able). These are deliberately NOT in `supportedContentTypes`: that list
+// gates every ingestion path (upload processing guard, Drive/Jira/Microsoft
+// attachment readers), several of which run with `enableOcr: false` and would
+// silently trade an honest "unsupported" error for empty text. Image OCR is
+// opt-in per consumer — today the `files__extract_text` tool — via
+// `isOcrEligibleImageContentType`. They carry no `contentTypeConfig` entry,
+// so extraction uses the plain text handler with no transform.
+const ocrEligibleImageContentTypes = [
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+  "image/bmp",
+] as const;
+
+type OcrEligibleImageContentType =
+  (typeof ocrEligibleImageContentTypes)[number];
+
+export type ExtractionEligibleContentType =
+  | SupportedContentTypes
+  | OcrEligibleImageContentType;
+
+export function isOcrEligibleImageContentType(
+  contentType: string
+): contentType is OcrEligibleImageContentType {
+  return ocrEligibleImageContentTypes.includes(
+    contentType as OcrEligibleImageContentType
+  );
+}
+
 type Handler = "html" | "text";
 
 type ContentTypeConfig = {
-  [key in SupportedContentTypes]?: {
+  [key in ExtractionEligibleContentType]?: {
     handler: Handler;
     transformer: "document" | "csv";
     selector: string;
@@ -126,7 +158,7 @@ export class TextExtraction {
   // Method to extract text from a stream.
   async fromStream(
     fileStream: Readable,
-    contentType: SupportedContentTypes
+    contentType: ExtractionEligibleContentType
   ): Promise<Readable> {
     const config = contentTypeConfig[contentType];
     const handler = config?.handler ?? DEFAULT_HANDLER;

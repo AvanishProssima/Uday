@@ -15,7 +15,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
-    include: ["types/shared/text_extraction/index.test.ts"],
+    include: ["types/shared/text_extraction/index.test.ts", "types/shared/text_extraction/image_ocr.test.ts"],
     passWithNoTests: false,
   },
   resolve: {

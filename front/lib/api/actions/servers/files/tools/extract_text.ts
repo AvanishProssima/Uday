@@ -16,6 +16,7 @@ import { Err, Ok } from "@app/types/shared/result";
 import {
   collectExtractionOutput,
   isEmptyTextExtraction,
+  isOcrEligibleImageContentType,
   isTextExtractionSupportedContentType,
   TextExtraction,
 } from "@app/types/shared/text_extraction";
@@ -60,11 +61,17 @@ export async function extractTextHandler(
   }
 
   const { contentType } = statResult.value;
-
-  if (!isTextExtractionSupportedContentType(contentType)) {
+  // Image OCR is opt-in here (not on the shared supported list): this tool
+  // runs with enableOcr: true and surfaces an honest "returned no text" error
+  // for text-less images, where the enableOcr:false ingestion paths would
+  // silently emit empty text.
+  if (
+    !isTextExtractionSupportedContentType(contentType) &&
+    !isOcrEligibleImageContentType(contentType)
+  ) {
     return new Err(
       new MCPError(
-        `\`${contentType}\` is not supported for text extraction. Supported formats: PDF, DOCX, DOC, PPTX, PPT, XLSX, XLS.`,
+        `\`${contentType}\` is not supported for text extraction. Supported formats: PDF, DOCX, DOC, PPTX, PPT, XLSX, XLS, and images (PNG, JPEG, GIF, WebP, BMP) via OCR.`,
         { tracked: false }
       )
     );

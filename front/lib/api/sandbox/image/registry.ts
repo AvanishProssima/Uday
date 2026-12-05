@@ -29,7 +29,11 @@ import path from "path";
 // version is the operator's post-deploy tail) and uday-base 0.8.60 -> 0.8.61
 // (adds the s3_pod_state capability + the S3-ready litestream unit).
 const UDAY_BEDROCK_IMAGE_VERSION = "1.12.0";
-const UDAY_BASE_IMAGE_VERSION = "0.8.61";
+// OCR round (#531 follow-up): 0.8.61 -> 0.8.62 adds the in-sandbox OCR
+// toolchain — tesseract-ocr (eng + hin traineddata) and pytesseract — so
+// agents can extract text from images/PDFs. pdf2image + poppler were already
+// present; pytesseract completes the PDF-OCR path too.
+const UDAY_BASE_IMAGE_VERSION = "0.8.62";
 const DSBX_CLI_VERSION = "0.1.38";
 // Identity, not coverage list: agent-proxied is a specific Linux user. The
 // nftables ruleset covers SANDBOX_UNTRUSTED_UIDS as a set; reordering that
@@ -116,6 +120,11 @@ const PYTHON_LIBRARIES: PythonLibrary[] = [
     name: "pdf2image",
     version: "1.17.0",
     description: "PDF to image conversion",
+  },
+  {
+    name: "pytesseract",
+    version: "0.3.13",
+    description: "OCR wrapper over the tesseract binary",
   },
 ];
 
@@ -360,6 +369,11 @@ const UDAY_BASE_IMAGE = SandboxImage.fromDocker(
   .runCmd(
     "apt-get update && apt-get install -y jq pandoc imagemagick ffmpeg unzip file " +
       "sqlite3 libreoffice poppler-utils qpdf " +
+      // OCR engine for in-sandbox text extraction (pytesseract in the venv
+      // wraps this binary). tesseract-ocr pulls the eng traineddata by
+      // default; hin covers Hindi-language documents, the primary
+      // non-English workload of this deployment.
+      "tesseract-ocr tesseract-ocr-hin " +
       "fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation2 " +
       "fonts-noto-core && fc-cache -f",
     { user: "root" }
@@ -378,6 +392,11 @@ const UDAY_BASE_IMAGE = SandboxImage.fromDocker(
     },
     { name: "ffmpeg", description: "Media processing", runtime: "system" },
     { name: "unzip", description: "Archive extraction", runtime: "system" },
+    {
+      name: "tesseract",
+      description: "OCR engine (text extraction from images)",
+      runtime: "system",
+    },
     {
       name: "lsb-release",
       description: "Linux distribution info",

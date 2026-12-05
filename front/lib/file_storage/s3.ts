@@ -35,7 +35,7 @@ import {
   isStorageNotFound,
   type StorageAPIError,
 } from "@app/lib/file_storage/types";
-import { withRetry } from "@app/lib/utils/async_utils";
+import { concurrentExecutor, withRetry } from "@app/lib/utils/async_utils";
 import logger from "@app/logger/logger";
 import type { AllSupportedFileContentType } from "@app/types/files";
 import type { Result } from "@app/types/shared/result";
@@ -73,6 +73,15 @@ const S3_MULTIPART_DEFAULT_PART_SIZE_BYTES = 8 * 1024 * 1024;
 // Number of parts uploaded concurrently. Bounded with partSize, this caps the
 // uploader's in-memory buffer at queueSize * partSize.
 const S3_MULTIPART_QUEUE_SIZE = 4;
+
+// HeadObject fan-out concurrency for list enrichment. ListObjectsV2 — unlike
+// the GCS list API — does not return object ContentType, so the list methods
+// below head each listed key to restore the StorageFile.contentType contract
+// the GCS backend satisfies natively. Consumers surface this to agents
+// (files__list); the octet-stream default for listed images is what defeated
+// the vision gate in #531 even though the objects themselves carry the right
+// ContentType.
+const S3_LIST_HEAD_CONCURRENCY = 10;
 
 // S3 SDK error names that are worth retrying (throttling / transient 5xx).
 // The S3 SDK throws typed exceptions (S3ServiceException subclasses) whose
@@ -607,7 +616,7 @@ export class S3StorageBackend implements StorageBackend {
         MaxKeys: maxResults,
       })
     );
-    return (res.Contents ?? [])
+    const files = (res.Contents ?? [])
       .filter(
         (o): o is { Key: string; LastModified?: Date; Size?: number } =>
           o.Key !== undefined
@@ -617,6 +626,7 @@ export class S3StorageBackend implements StorageBackend {
         updated: o.LastModified?.toISOString(),
         size: o.Size,
       }));
+    return this.enrichWithContentTypes(files);
   }
 
   async getAllFilesByPrefix({
@@ -653,7 +663,60 @@ export class S3StorageBackend implements StorageBackend {
         ? res.NextContinuationToken
         : undefined;
     } while (continuationToken);
-    return { files: allFiles, pageFetchCount };
+    return {
+      files: await this.enrichWithContentTypes(allFiles),
+      pageFetchCount,
+    };
+  }
+
+  // ListObjectsV2 omits ContentType (HeadObject carries it): head each listed
+  // key — folder placeholders excluded, they are surfaced as directories and
+  // never read with a content type — so StorageFile.contentType parity with
+  // the GCS backend holds for every list consumer. A failed head (object
+  // deleted between list and head, transient error) degrades to the entry
+  // keeping contentType undefined rather than failing the listing; callers
+  // apply their own octet-stream default for that case.
+  private async enrichWithContentTypes(
+    files: StorageFile[]
+  ): Promise<StorageFile[]> {
+    const targets = files.filter(
+      (f) => f.contentType === undefined && !f.name.endsWith("/")
+    );
+    if (targets.length === 0) {
+      return files;
+    }
+    let failures = 0;
+    const contentTypes = await concurrentExecutor(
+      targets,
+      async (f) => {
+        try {
+          const res = await this.client.send(
+            new HeadObjectCommand({ Bucket: this.bucketName, Key: f.name })
+          );
+          return res.ContentType;
+        } catch {
+          failures++;
+          return undefined;
+        }
+      },
+      { concurrency: S3_LIST_HEAD_CONCURRENCY }
+    );
+    if (failures > 0) {
+      logger.warn(
+        { bucket: this.bucketName, failures, listed: targets.length },
+        "S3 list ContentType enrichment: some HeadObject calls failed; those entries keep an unset contentType"
+      );
+    }
+    const byName = new Map(
+      targets.map((f, i) => [f.name, contentTypes[i]] as const)
+    );
+    return files.map((f) => {
+      if (f.contentType !== undefined || !byName.has(f.name)) {
+        return f;
+      }
+      const contentType = byName.get(f.name);
+      return contentType === undefined ? f : { ...f, contentType };
+    });
   }
 
   async getSortedFileVersions({
