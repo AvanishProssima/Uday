@@ -25,7 +25,15 @@ import type { Readable } from "stream";
 const HEAD_SNIFF_BYTES = 64;
 
 /** Labels that carry no information about the file's actual format. */
-const GENERIC_CONTENT_TYPES = new Set(["application/octet-stream", ""]);
+const GENERIC_CONTENT_TYPES = new Set([
+  // The backend's fallback for a fully-absent ContentType header (GCS parity).
+  "application/octet-stream",
+  // S3's STORED default when the writer supplies no type — what Mountpoint
+  // objects actually carry (live-proven: HeadObject on the PO page scans
+  // returns binary/octet-stream, the header is present, not absent).
+  "binary/octet-stream",
+  "",
+]);
 
 export function hasGenericContentTypeLabel(contentType: string): boolean {
   // MIME parameters carry no format information either — the gate layer

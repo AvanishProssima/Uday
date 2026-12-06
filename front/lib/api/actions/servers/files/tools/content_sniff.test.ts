@@ -29,8 +29,11 @@ const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 const GZIP_MAGIC = Buffer.from([0x1f, 0x8b, 0x08]);
 
 describe("hasGenericContentTypeLabel", () => {
-  it("treats octet-stream and empty as generic, everything else as a label", () => {
+  it("treats octet-stream variants and empty as generic, everything else as a label", () => {
     expect(hasGenericContentTypeLabel("application/octet-stream")).toBe(true);
+    // S3's stored default when a writer (Mountpoint) supplies no type —
+    // live-proven on the PO page objects.
+    expect(hasGenericContentTypeLabel("binary/octet-stream")).toBe(true);
     expect(hasGenericContentTypeLabel("")).toBe(true);
     expect(hasGenericContentTypeLabel("image/png")).toBe(false);
     expect(hasGenericContentTypeLabel("text/csv")).toBe(false);

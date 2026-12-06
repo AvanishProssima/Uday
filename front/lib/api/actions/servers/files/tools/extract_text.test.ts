@@ -111,12 +111,13 @@ describe("extractTextHandler", () => {
   });
 
   it("OCRs an UNLABELED sandbox-written image by sniffing its bytes", async () => {
-    // Files written into the sandbox mount carry no content-type label
-    // (Mountpoint uploads objects bare), so stat reports octet-stream and
-    // both eligibility gates would refuse — the PO/MA page-image flow hit
+    // Files written into the sandbox mount carry no informative label —
+    // Mountpoint writes bare objects and S3 stores them as
+    // binary/octet-stream (live-proven on the PO page objects), so both
+    // eligibility gates would refuse — the PO/MA page-image flow hit
     // exactly this. The magic bytes identify the PNG.
     fileStorageMock.setFileMetadata(() => ({
-      contentType: "application/octet-stream",
+      contentType: "binary/octet-stream",
       size: "2048",
     }));
     fileStorageMock.setFileContent(() =>
@@ -144,7 +145,7 @@ describe("extractTextHandler", () => {
 
   it("extracts an UNLABELED sandbox-written pdf by its magic bytes", async () => {
     fileStorageMock.setFileMetadata(() => ({
-      contentType: "application/octet-stream",
+      contentType: "binary/octet-stream",
       size: "1024",
     }));
     fileStorageMock.setFileContent(() =>

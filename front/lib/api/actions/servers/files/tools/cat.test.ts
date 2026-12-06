@@ -7,11 +7,12 @@ import { fileStorageMock } from "@app/tests/utils/mocks/file_storage";
 import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import { beforeEach, describe, expect, it } from "vitest";
 
-// Files written into the sandbox mount arrive without a content-type label
-// (Mountpoint uploads objects bare) — stat defaults those to
-// application/octet-stream. The suite pins both sides of the gate: labeled
-// files keep their exact prior behavior, unlabeled files are recovered from
-// their contents (the PO/MA cross-agent page-image flow).
+// Files written into the sandbox mount arrive with no informative label —
+// Mountpoint writes bare objects and S3 stores them as binary/octet-stream
+// (live-proven on the PO page objects); the backend's application/octet-stream
+// fallback covers fully-absent headers. The suite pins both sides of the
+// gate: labeled files keep their exact prior behavior, unlabeled files are
+// recovered from their contents (the PO/MA cross-agent page-image flow).
 
 const PNG_BYTES = Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -68,11 +69,13 @@ describe("catHandler content-type gating", () => {
   });
 
   it("emits a vision block for an UNLABELED image sniffed from its bytes", async () => {
-    // The reported failure: sandbox-written PNGs carry octet-stream labels,
-    // so files__cat answered "binary file" and the reader agent never saw
-    // the page. The bytes identify the PNG.
+    // The reported failure: sandbox-written PNGs carry binary/octet-stream
+    // (S3's stored default when Mountpoint writes without a Content-Type —
+    // live-proven on the PO page objects), so files__cat answered "binary
+    // file" and the reader agent never saw the page. The bytes identify
+    // the PNG.
     fileStorageMock.setFileMetadata(() => ({
-      contentType: "application/octet-stream",
+      contentType: "binary/octet-stream",
       size: "2048",
     }));
     fileStorageMock.setFileContent(() => PNG_BYTES);
@@ -97,7 +100,7 @@ describe("catHandler content-type gating", () => {
 
   it("reads an unlabeled text file saved from the sandbox", async () => {
     fileStorageMock.setFileMetadata(() => ({
-      contentType: "application/octet-stream",
+      contentType: "binary/octet-stream",
       size: "14",
     }));
     fileStorageMock.setFileContent(() => Buffer.from("col1,col2\n1,2\n"));
@@ -120,7 +123,7 @@ describe("catHandler content-type gating", () => {
 
   it("refuses an unlabeled pdf honestly (magic typed, extract_text hinted)", async () => {
     fileStorageMock.setFileMetadata(() => ({
-      contentType: "application/octet-stream",
+      contentType: "binary/octet-stream",
       size: "4096",
     }));
     fileStorageMock.setFileContent(() =>
