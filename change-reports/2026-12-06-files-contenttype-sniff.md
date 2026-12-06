@@ -317,3 +317,23 @@ Nine-gap ledger posted on the PR (8 fix, 1 question); 8 fixed on the branch:
 2. Fresh worktree `tsgo` fails en masse with `@uday-tt/sparkle` not-found until `npm run build -w sparkle` completes; chain it, don't race it.
 3. `git stash push -- <paths>` does not stash untracked files; the stash-aside red-first pattern with a saved patch + explicit moves is the reliable shape.
 4. `path.extname(".hidden")` returns `""` (dotfiles are not extensions) — the extension map relies on this and tests pin it.
+
+## Continued — 2026-12-06: live ground truth, PR #537, deploy + live verification
+
+**Live ground truth (pre-deploy, the decisive wrinkle):** located the REAL failed run's files in prod — `w/HUSJWOfOVI/pods/vlt_W10jrd6biO/files/runs/RUN-20261206-0811-PO/pages/` (workspace HUSJWOfOVI, project space "PO and Amendments", 4 pages + 2 jpg retries, all unlabeled). HeadObject on them returned **`ContentType: binary/octet-stream`** — NOT the `application/octet-stream` this report's earlier sections assumed. S3 STORES its own default when the writer (Mountpoint) supplies no type: the header is present, not absent, so the backend's fallback never applies and #536's generic set (`application/octet-stream`/empty) **missed the exact label the reported failure runs on**. The user-visible "unknown file type" rendering is this value. PR #536 as merged would NOT have healed these files — caught by verifying against reality before deploying, not by tests (the mocks had mirrored the assumed shape).
+
+**PR #537 (squash 1c0a936672):** widen `GENERIC_CONTENT_TYPES` with `binary/octet-stream`; integration tests switched to the live label shape (one `application/octet-stream` case kept for the backend-default shape). Red-first against the narrow set: **5 failed | 8 passed**; after: tools dir **86/86**, storage suite **46 passed**, tsgo 0, biome clean, CI green. Stale #536-only build cancelled before rolling so no incomplete fix ships.
+
+**Deploy (operator-authorized "merge and make sure it works"):** build 47618387294 ✓ (uday/front-api `sha256:c4d201c6…` 12:05:58 IST, uday/front-workers `sha256:b0a8ead2…` 12:06:11 IST) → `deploy_gate.sh deploy front-api front-workers` exit 0 (pre-deploy gate 3/3 OK → roll → services-stable → post-deploy front-migrate OK; connectors-migrate correctly skipped) → running task digests == the new pushes (front-api:37 on c4d201c6, front-workers:61 on b0a8ead2) → `/api/healthz` 200 → 0 alarms.
+
+**Live verification (one-off front-api:37 task, real tool path, harness `/home/dust/filesniff-live/files_cat_live.ts` via the sbx-diag run-task pattern):** actor avanish.upadhyay@prossimatech.com (admin), space "PO and Amendments" (project), conversation bGiGTunrhp:
+```
+[harness] stat pod-vlt_W10jrd6biO/runs/RUN-20261206-0811-PO/pages/pg-1.png -> {"contentType":"binary/octet-stream","sizeBytes":1522177}
+CAT_RESULT      type=resource imageContentType=image/png
+EXTRACT_RESULT  ok: … pg-1.extracted.txt (4 KB)
+```
+The exact object that answered "binary file (binary/octet-stream) and cannot be read as text" pre-deploy now emits the **vision block** (`image/png`), and `files__extract_text` OCR'd the scan into a 4 KB `.extracted.txt` sibling (the tool's standard artifact — left in place, it is useful to the flow). `HARNESS_EXIT=0`; the one-off task stopped naturally (no residue).
+
+**New gotchas (live-deploy round):** this host's awscli rejects camelCase `--launchType`/`--startedBy` on `ecs run-task` (use `--launch-type`; `--startedBy` dropped) and falls back to EC2 launch type without it ("No Container Instances were found in your cluster" on a Fargate-only cluster). Pod-file scoped paths need the `pod-<spaceSId>/` prefix (`UdayFileSystem.list` fails with "Path does not belong to any known mount" without it — the mount root is not the FS root). The live repos are `uday/front-api`/`uday/front-workers`; legacy `dust/*` repos still resolve but the task defs pull `uday/*:latest` — verify digest roll on the repo the task def references.
+
+**Still owed (unchanged):** write-side story (Mountpoint keeps emitting unlabeled objects; the sniff is load-bearing); grep/edit + twin-surface heal (pr-review question 9); `list` still renders "unknown" for unlabeled objects (cat/extract are authoritative).

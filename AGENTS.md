@@ -2,7 +2,46 @@
 
 # Work history
 
-## FILES CONTENT-TYPE WALL FIXED IN CODE — the "PO Reader never saw the pages" failure root-caused to Mountpoint storing sandbox-written objects WITHOUT Content-Type (stat → octet-stream → both label gates refuse) — PR #536 open (issue #535), read-time content sniffing at files__cat + files__extract_text (added 2026-12-06)
+## FILES CONTENT-TYPE WALL FIXED, MERGED, DEPLOYED + LIVE-VERIFIED ON THE REAL PO PAGES — #536 + #537 merged, front-api c4d201c6 / front-workers b0a8ead2 rolled, files__cat now emits the vision block for pg-1.png (binary/octet-stream, the REAL Mountpoint label) (added 2026-12-06)
+
+**The failure:** PO & MA Lead wrote the four scanned PO pages into the pod files mount
+(w/HUSJWOfOVI/pods/vlt_W10jrd6biO/files/runs/RUN-20261206-0811-PO/pages/); PO Reader's
+files__cat answered "binary file and cannot be read as text" on every page; the run
+burned its tool budget and stopped honestly. NOT the #534 regression — a latent
+class: Mountpoint writes objects with no Content-Type.
+
+**THE CRITICAL LIVE LESSON: S3 STORES its own default `binary/octet-stream` when the
+writer supplies no type — the header is PRESENT, not absent**, so the backend's
+application/octet-stream fallback never applies and #536's generic-label set missed
+the exact label the failure runs on. Caught by HeadObjecting the REAL objects before
+deploying (not by tests — the mocks had mirrored the assumed shape). #537 widened
+GENERIC_CONTENT_TYPES; integration tests now use the live label shape. Always verify
+a label-shape assumption against real prod bytes before shipping a gate fix.
+
+**Shipped:** #536 (read-time sniffing: magic bytes → vision block / honest typed
+refusal; extension fallback; no-NUL text heuristic; isReadableAsText moved to
+@app/types/files) + #537 (binary/octet-stream), both red-first (6 then 5 reds),
+pr-review ledger closed by a concurrent session (8 fixes: parameterized labels,
+shared isExtractionEligibleContentType type guard, exhaustive switch, no speculative
+ext entries; open Q9: grep/edit + twins still refuse unlabeled files). Deployed via
+deploy_gate (gate 3/3, roll, stable, post-deploy OK, healthz 200, 0 alarms), running
+digests == pushes.
+
+**Live proof (one-off front-api task, real tool path):** stat pg-1.png → binary/
+octet-stream; CAT_RESULT type=resource imageContentType=image/png (was the binary
+refusal); EXTRACT_RESULT ok → pg-1.extracted.txt 4 KB OCR'd. The four pages (+jpg
+retries) are readable NOW; the PO/MA run can restart without recreating anything.
+Harness: /home/dust/filesniff-live/{files_cat_live.ts,run_cat_harness.py}.
+
+**Gotchas (new):** this awscli rejects camelCase --launchType/--startedBy on
+ecs run-task (use --launch-type; without it you get EC2 fallback → "No Container
+Instances" on a Fargate-only cluster); pod-file scoped paths need the pod-<spaceSId>/
+prefix (mount root ≠ FS root); the live repos are uday/front-api / uday/front-workers
+(legacy dust/* still resolve but task defs pull uday/*:latest — verify roll by digest
+on the referenced repo); vite.setup.ts globally mocks text_extraction always-true —
+gate tests must restore real predicates per-file via importOriginal.
+
+## FILES CONTENT-TYPE WALL FIXED IN CODE — the "PO Reader never saw the pages" failure root-caused to Mountpoint storing sandbox-written objects WITHOUT Content-Type (stat → octet-stream → both label gates refuse) — SUPERSEDED by the entry above: #536+#537 MERGED+DEPLOYED+LIVE-VERIFIED same day (added 2026-12-06)
 
 **The chain (code-pinned on main = #534 tip 981b2b54):** PO & MA Lead wrote the four
 scanned PO pages as PNGs through the sandbox FUSE mount → `mount-s3` PUTs objects with
