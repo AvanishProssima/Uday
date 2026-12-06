@@ -22,11 +22,7 @@ import type { StorageFileHandle } from "@app/lib/file_storage/backend";
 import { SpaceResource } from "@app/lib/resources/space_resource";
 import type { ConversationWithoutContentType } from "@app/types/assistant/conversation";
 import { isPodConversation } from "@app/types/assistant/conversation";
-import {
-  frameContentType,
-  frameSlideshowContentType,
-  stripMimeParameters,
-} from "@app/types/files";
+import { stripMimeParameters } from "@app/types/files";
 import type { Result } from "@app/types/shared/result";
 import { Err, Ok } from "@app/types/shared/result";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
@@ -178,20 +174,6 @@ export function frameSourceUpdatedNotice(): string {
   );
 }
 
-// TODO(20260429 FILE SYSTEM): Find a more exhaustive approach to cover more files.
-export function isReadableAsText(contentType: string): boolean {
-  const mime = stripMimeParameters(contentType);
-  return (
-    mime.startsWith("text/") ||
-    [
-      "application/javascript",
-      "application/json",
-      "application/typescript",
-      "application/x-ndjson",
-      "application/xml",
-      "application/yaml",
-      frameContentType,
-      frameSlideshowContentType,
-    ].includes(mime)
-  );
-}
+// The text gate lives in @app/types/files (with its TODO) so DB-free modules
+// can share it; re-exported here for the tools that import it from this module.
+export { isReadableAsText } from "@app/types/files";

@@ -19,6 +19,7 @@ export default defineConfig({
     globals: true,
     environment: "node",
     include: [
+      "lib/api/actions/servers/files/tools/content_sniff.test.ts",
       "lib/file_storage/backend.test.ts",
       "lib/file_storage/s3_list_content_type.test.ts",
       "temporal/relocation/lib/file_storage/transfer.test.ts",

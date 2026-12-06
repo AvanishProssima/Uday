@@ -2,6 +2,57 @@
 
 # Work history
 
+## FILES CONTENT-TYPE WALL FIXED IN CODE — the "PO Reader never saw the pages" failure root-caused to Mountpoint storing sandbox-written objects WITHOUT Content-Type (stat → octet-stream → both label gates refuse) — PR #536 open (issue #535), read-time content sniffing at files__cat + files__extract_text (added 2026-12-06)
+
+**The chain (code-pinned on main = #534 tip 981b2b54):** PO & MA Lead wrote the four
+scanned PO pages as PNGs through the sandbox FUSE mount → `mount-s3` PUTs objects with
+NO ContentType (no MIME inference; the mount command passes only `--prefix`) → `stat()`
+defaults to `application/octet-stream` (gcs_file_system_backend.ts:333-338) →
+`files__cat` refuses at cat.ts:176-187 (not vision-labeled, not text-readable) and
+`files__extract_text` refuses OCR identically. NOT the user's #534 (last night): #534
+healed UPLOADED files (objects carry image/png, list-side only); sandbox-written
+objects store no type at all, so no listing-side fix can see them — latent since the
+E4/E5 read-write mounts, first cross-agent binary handoff is the PO/MA flow. Blast
+radius: MA Reader, both intake verifiers, Document Collector — restarting pre-fix
+fails at the same wall.
+
+**The fix:** `content_sniff.ts` — when the label is GENERIC (octet-stream/empty),
+readHeadBytes (64 bytes, stream destroyed) → resolveCatReadAction /
+resolveExtractionContentType: magic bytes first (PNG/JPEG/GIF/WebP/BMP → vision block;
+PDF/zip/gzip → honest refusal, pdf hints files__extract_text), filename extension
+second (zip→docx/xlsx/pptx refinement, text proof), no-NUL heuristic third (unknown
+names with textual bytes read as text). Wired into BOTH gated tools; labeled files
+keep byte-identical behavior. `isReadableAsText` moved to @app/types/files
+(re-exported from tools utils) so the sniffer stays DB-free-importable.
+
+**Red-first:** 6 tests red on main (unlabeled image/text/pdf via cat; unlabeled
+image/pdf extraction + refusal suffix), 13/13 green after; sniff suite 20/20 in
+vitest.storage.config.mjs; full tools dir 86/86; tsgo 0; biome clean. Deploy note:
+front-api + front-workers roll; existing unlabeled objects heal at read time — the
+stuck run can restart as-is, no backfill.
+
+**pr-review round (same day):** 9-gap ledger (8 fix, 1 question) — 8 landed on the
+branch: PDF extract hint scoped to the SNIFFED path (labeled refusals now truly
+byte-identical, pinned both ways), exhaustive switch + assertNever on CatReadAction
+(GEN6), stripMimeParameters in the generic-label gate, shared isExtractionEligible_
+ContentType type guard (a bare-boolean refactor breaks fromStream narrowing — found
+live via tsgo), GEN4 in-guard in cat.test.ts, dead .gz/.svg ext entries dropped,
+orphaned TODO pruned, evidence numbers corrected (suite is 20 tests, not 21; numstat
+rows were --stat totals). Question open: files__grep/files__edit + the standalone
+twins still hard-refuse unlabeled files — same label-gate class, follow-up scope
+decision owed.
+
+**Gotchas (new):** vite.setup.ts GLOBALLY mocks @app/types/shared/text_extraction
+with isTextExtractionSupportedContentType ALWAYS-TRUE — every DB-backed test bypasses
+the extraction eligibility gate unless the file restores real predicates via
+`vi.mock(..., importOriginal)` (first red run looked fake-green because of this; the
+debug instrumentation printing supported=true under test vs false under tsx was the
+proof). Fresh-worktree tsgo fails en masse on @uday-tt/sparkle until
+`npm run build -w sparkle` finishes — chain it, don't race it. `git stash push --
+<path>` skips untracked files — the stash-aside red-first pattern (saved patch +
+explicit moves) is the reliable shape. The write side stays unfixed by design:
+Mountpoint keeps emitting label-less objects, the sniff stays load-bearing.
+
 ## LAST DUST ARTWORK REPLACED + GUARD PINNED — the "check the icon, it is still there" screenshot root-caused to THREE surviving Dust-artwork legs (self-hosted droid/spirit mascots; dev-mode local_favicon on the tab; AppIcon_180 = the ORIGINAL Dust icon, corr 1.000 vs initial commit despite the Oct-1 "Uday renders" swap) — PR #497, tarball UPLOAD-ME-uday-dde1dfd514-FLAT (added 2026-11-26)
 
 **The three legs (all pixel/correlation-pinned, not eyeballed):**

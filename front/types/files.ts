@@ -1024,6 +1024,26 @@ export function stripMimeParameters(contentType: string): string {
   return contentType.split(";")[0];
 }
 
+// TODO(20260429 FILE SYSTEM): Find a more exhaustive approach to cover more files.
+// Lives here (not in the files-tools utils) so DB-free modules — the read-time
+// content sniffer in particular — can share the exact text gate.
+export function isReadableAsText(contentType: string): boolean {
+  const mime = stripMimeParameters(contentType);
+  return (
+    mime.startsWith("text/") ||
+    [
+      "application/javascript",
+      "application/json",
+      "application/typescript",
+      "application/x-ndjson",
+      "application/xml",
+      "application/yaml",
+      frameContentType,
+      frameSlideshowContentType,
+    ].includes(mime)
+  );
+}
+
 export function stripFileExtension(fileName: string): string {
   return fileName.replace(/\.[^.]+$/, "");
 }

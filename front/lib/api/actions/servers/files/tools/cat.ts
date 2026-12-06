@@ -10,9 +10,15 @@ import {
   requireAgentLoopConversation,
   scopedPathsFromArgs,
 } from "@app/lib/api/actions/servers/files/tools/agent_loop_fs";
+import {
+  hasGenericContentTypeLabel,
+  readHeadBytes,
+  resolveCatReadAction,
+} from "@app/lib/api/actions/servers/files/tools/content_sniff";
 import { isReadableAsText } from "@app/lib/api/actions/servers/files/tools/utils";
 import { isLLMVisionSupportedImageContentType } from "@app/types/files";
 import { Err, Ok } from "@app/types/shared/result";
+import { assertNever } from "@app/types/shared/utils/assert_never";
 import { normalizeError } from "@app/types/shared/utils/error_utils";
 import { INTERNAL_MIME_TYPES } from "@uday-tt/client";
 import * as readline from "readline";
@@ -171,17 +177,53 @@ export async function catHandler(
     );
   }
 
-  const { contentType: mimeType, sizeBytes } = statResult.value;
+  const { contentType, sizeBytes } = statResult.value;
 
-  if (isLLMVisionSupportedImageContentType(mimeType)) {
-    return catImage(path, { path, mimeType, sizeBytes });
+  if (isLLMVisionSupportedImageContentType(contentType)) {
+    return catImage(path, { path, mimeType: contentType, sizeBytes });
   }
 
-  if (!isReadableAsText(mimeType)) {
+  let mimeType = contentType;
+  let readableAsText = isReadableAsText(mimeType);
+  let sniffedBinaryType: string | null = null;
+  if (!readableAsText && hasGenericContentTypeLabel(mimeType)) {
+    // Files written into the sandbox mount carry no content-type label
+    // (Mountpoint uploads objects bare), so stat defaults them to
+    // application/octet-stream. Inspect the contents before refusing —
+    // this gate is the read path for every cross-agent page image.
+    const head = await readHeadBytes(udayFs, path);
+    const action = resolveCatReadAction({ head, fileName: path });
+    switch (action.kind) {
+      case "vision-image":
+        return catImage(path, {
+          path,
+          mimeType: action.contentType,
+          sizeBytes,
+        });
+      case "text":
+        readableAsText = true;
+        break;
+      case "binary":
+        sniffedBinaryType = action.contentType;
+        break;
+      default:
+        assertNever(action);
+    }
+  }
+
+  if (!readableAsText) {
+    // The extract hint belongs to the sniffed path only — labeled files keep
+    // byte-identical prior behavior.
+    const hint =
+      sniffedBinaryType === "application/pdf"
+        ? " Use `files__extract_text` to pull its text."
+        : "";
     return new Ok([
       {
         type: "text",
-        text: `\`${path}\` is a binary file (${mimeType}) and cannot be read as text.`,
+        text: `\`${path}\` is a binary file (${
+          sniffedBinaryType ?? mimeType
+        }) and cannot be read as text.${hint}`,
       },
     ]);
   }
