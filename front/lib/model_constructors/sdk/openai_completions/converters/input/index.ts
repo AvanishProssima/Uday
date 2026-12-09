@@ -16,9 +16,15 @@ import {
 } from "@app/lib/model_constructors/sdk/openai_completions/converters/input/utils";
 import type { InputConfig } from "@app/lib/model_constructors/types/input/configuration";
 import { toToolChoiceInput } from "@app/lib/model_constructors/types/input/configuration";
-import type { Payload } from "@app/lib/model_constructors/types/input/messages";
+import type {
+  BaseConversation,
+  Payload,
+} from "@app/lib/model_constructors/types/input/messages";
 import type { Model } from "@app/lib/model_constructors/types/models";
-import type { ChatCompletionCreateParams } from "openai/resources/chat/completions";
+import type {
+  ChatCompletionCreateParams,
+  ChatCompletionMessageParam,
+} from "openai/resources/chat/completions";
 
 type AbstractConstructor<T> = abstract new (...args: any[]) => T;
 
@@ -45,6 +51,18 @@ export function WithOpenAICompletionsInputConverter<
     // (e.g. Fireworks' `accounts/fireworks/models/...` path) override this.
     modelToHostModel = (modelId: Model): string => modelId;
 
+    // Overridable composite: assembles the full chat message array from the
+    // provider-agnostic conversation. Endpoints with provider-specific wire
+    // quirks override this to post-process the assembled array (e.g.
+    // `FireworksStream` merges consecutive single-call assistant messages —
+    // Fireworks' Kimi family cannot resolve grouped tool results against
+    // them).
+    conversationToMessages(
+      conversation: BaseConversation
+    ): ChatCompletionMessageParam[] {
+      return conversationToOpenAICompletionsMessages(conversation, this);
+    }
+
     // Returns the union (not `NonStreaming`) so streaming clients can override
     // this and add `stream`/`stream_options` while still calling `super`.
     buildRequestPayload(
@@ -63,7 +81,7 @@ export function WithOpenAICompletionsInputConverter<
       // the legacy client.
       return {
         model: this.modelToHostModel(this.constructor.model),
-        messages: conversationToOpenAICompletionsMessages(conversation, this),
+        messages: this.conversationToMessages(conversation),
         temperature,
         tool_choice: forceToolNameToToolChoice(
           tools,

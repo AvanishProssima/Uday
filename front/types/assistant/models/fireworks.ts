@@ -98,7 +98,7 @@ export const FIREWORKS_GLM5P3FLASH_MODEL_CONFIG: StaticModelConfigurationType =
     isLegacy: false,
     isLatest: false,
     generationTokensCount: 8192,
-    supportsVision: false,
+    supportsVision: true,
     // Thinking is always on for this model, so there is no `none` tier:
     // `light` reaches Fireworks as `low`, then `medium`/`high` straight through.
     supportedReasoningEfforts: {
@@ -135,7 +135,7 @@ export const FIREWORKS_MINIMAXM3_MODEL_CONFIG: StaticModelConfigurationType = {
   isLegacy: false,
   isLatest: false,
   generationTokensCount: 8192,
-  supportsVision: false,
+  supportsVision: true,
   supportedReasoningEfforts: {
     none: true,
     light: true,
@@ -169,7 +169,7 @@ export const FIREWORKS_MINIMAXM3P1FLASH_MODEL_CONFIG: StaticModelConfigurationTy
     isLegacy: false,
     isLatest: true,
     generationTokensCount: 8192,
-    supportsVision: false,
+    supportsVision: true,
     supportedReasoningEfforts: {
       none: true,
       light: true,
@@ -271,7 +271,7 @@ export const FIREWORKS_KIMIK3P1PRO_MODEL_CONFIG: StaticModelConfigurationType =
     isLegacy: false,
     isLatest: true,
     generationTokensCount: 8192,
-    supportsVision: false,
+    supportsVision: true,
     supportedReasoningEfforts: {
       none: true,
       light: true,
@@ -304,7 +304,7 @@ export const FIREWORKS_QWEN3P8MAX_MODEL_CONFIG: StaticModelConfigurationType = {
   isLegacy: false,
   isLatest: false,
   generationTokensCount: 8192,
-  supportsVision: false,
+  supportsVision: true,
   supportedReasoningEfforts: {
     none: true,
     light: true,
@@ -337,7 +337,7 @@ export const FIREWORKS_QWEN4MAX_MODEL_CONFIG: StaticModelConfigurationType = {
   isLegacy: false,
   isLatest: true,
   generationTokensCount: 8192,
-  supportsVision: false,
+  supportsVision: true,
   supportedReasoningEfforts: {
     none: true,
     light: true,
@@ -472,7 +472,7 @@ export const FIREWORKS_EMBER1_MODEL_CONFIG: StaticModelConfigurationType = {
   isLegacy: false,
   isLatest: true,
   generationTokensCount: 8192,
-  supportsVision: false,
+  supportsVision: true,
   supportedReasoningEfforts: {
     none: true,
     light: true,
@@ -540,7 +540,7 @@ export const FIREWORKS_INKLING2MINI_MODEL_CONFIG: StaticModelConfigurationType =
     isLegacy: false,
     isLatest: false,
     generationTokensCount: 8192,
-    supportsVision: false,
+    supportsVision: true,
     // Thinking is always on for this model, so there is no `none` tier:
     // `light` reaches Fireworks as `low`, then `medium`/`high` straight through.
     supportedReasoningEfforts: {
@@ -578,7 +578,7 @@ export const FIREWORKS_MUSESPARKOPEN_MODEL_CONFIG: StaticModelConfigurationType 
     isLegacy: false,
     isLatest: true,
     generationTokensCount: 8192,
-    supportsVision: false,
+    supportsVision: true,
     // Thinking is always on for this model, so there is no `none` tier:
     // `light` reaches Fireworks as `low`, then `medium`/`high` straight through.
     supportedReasoningEfforts: {
@@ -615,7 +615,7 @@ export const FIREWORKS_HY4FLASH_MODEL_CONFIG: StaticModelConfigurationType = {
   isLegacy: false,
   isLatest: true,
   generationTokensCount: 8192,
-  supportsVision: false,
+  supportsVision: true,
   supportedReasoningEfforts: {
     none: true,
     light: true,

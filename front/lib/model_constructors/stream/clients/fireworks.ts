@@ -9,6 +9,7 @@ import { StreamEndpoint } from "@app/lib/model_constructors/stream/endpoint";
 import type { Credentials } from "@app/lib/model_constructors/types/credentials";
 import { FIREWORKS_HOST } from "@app/lib/model_constructors/types/hosts";
 import type {
+  BaseConversation,
   BaseToolCallResultMessage,
   Payload,
 } from "@app/lib/model_constructors/types/input/messages";
@@ -16,8 +17,10 @@ import type { Model } from "@app/lib/model_constructors/types/models";
 import type { ModelResponseEvent } from "@app/lib/model_constructors/types/output/events";
 import OpenAI from "openai";
 import type {
+  ChatCompletionAssistantMessageParam,
   ChatCompletionChunk,
   ChatCompletionCreateParamsStreaming,
+  ChatCompletionMessageParam,
   ChatCompletionToolMessageParam,
 } from "openai/resources/chat/completions";
 
@@ -39,6 +42,54 @@ function toolCallResultMessageToFireworksMessage(
     // Preserve the name for Fireworks models that require it to resolve parallel results.
     name: message.content.toolName,
   };
+}
+
+/**
+ * Fireworks' Kimi K3 family resolves each `tool` result against the assistant
+ * tool_calls that precede it by explicit name (ambiguous for same-tool
+ * batches) or by order — and the order matcher only works against the
+ * canonical OpenAI shape of ONE assistant message carrying every call. The
+ * converter emits N consecutive single-call assistant messages instead, so
+ * grouped results 400 with "Kimi K3 tool messages need a resolvable tool
+ * name" (live-verified 2026-12-07 against api.fireworks.ai). Merge runs of
+ * consecutive pure-tool-call assistant messages into the canonical shape;
+ * everything else (text, reasoning, single calls) passes through untouched.
+ */
+function mergeConsecutiveAssistantToolCalls(
+  messages: ChatCompletionMessageParam[]
+): ChatCompletionMessageParam[] {
+  const out: ChatCompletionMessageParam[] = [];
+  let pending: ChatCompletionAssistantMessageParam[] = [];
+  const flush = () => {
+    if (pending.length === 0) {
+      return;
+    }
+    if (pending.length === 1) {
+      out.push(pending[0]);
+    } else {
+      out.push({
+        role: "assistant",
+        content: null,
+        tool_calls: pending.flatMap((m) => m.tool_calls ?? []),
+      });
+    }
+    pending = [];
+  };
+  for (const m of messages) {
+    if (
+      m.role === "assistant" &&
+      Array.isArray(m.tool_calls) &&
+      m.tool_calls.length === 1 &&
+      (m.content ?? null) === null
+    ) {
+      pending.push(m);
+    } else {
+      flush();
+      out.push(m);
+    }
+  }
+  flush();
+  return out;
 }
 
 export abstract class FireworksStream extends WithOpenAICompletionsInputConverter(
@@ -64,6 +115,16 @@ export abstract class FireworksStream extends WithOpenAICompletionsInputConverte
 
   override toolCallResultMessageToMessage =
     toolCallResultMessageToFireworksMessage;
+
+  // See `mergeConsecutiveAssistantToolCalls`: the Kimi family only resolves
+  // grouped tool results in the canonical one-assistant-message shape.
+  override conversationToMessages(
+    conversation: BaseConversation
+  ): ChatCompletionMessageParam[] {
+    return mergeConsecutiveAssistantToolCalls(
+      super.conversationToMessages(conversation)
+    );
+  }
 
   // Model ids are stored bare (e.g. `glm-5p3`); Fireworks' API expects the full
   // account-scoped model path.
