@@ -2,6 +2,82 @@
 
 # Work history
 
+## FIREWORKS VISION+WIRE FIXED END-TO-END — the "PO intake dead + vision models can't read images" pair root-caused to (1) Fireworks Kimi-family tool-message wire contract and (2) 10 wrongly-false catalog vision flags — PR #539 merged + DEPLOYED front-api:38/front-workers:62 + ACCEPTANCE-VERIFIED via probe (added 2026-12-09)
+
+**The diagnosis chain (all live, one-off front-api tasks running the REAL endpoint
+classes; scripts `.scratch/po-diag/`, reusable as the vision/wire audit):** the
+PO flow's `run_agent`→PO_Reader child died with "The request was invalid" on
+every attempt since Dec 6 — byte-pinned in CloudWatch as Fireworks' `400 Kimi
+K3 tool messages need a resolvable tool name: carry 'tool'/'name', or match a
+preceding assistant tool_call by order`. Root cause 1 (wire): the openai-
+completions converter emitted N consecutive single-call assistant messages for
+parallel tool calls; Fireworks' Kimi family only resolves grouped results in
+the canonical one-assistant-message-with-N-calls shape (name is ambiguous for
+same-tool batches like files__cat ×3). Root cause 2 (catalog): 10 Fireworks
+models that LIVE-READ a test image correctly (kimi-k3p1-pro, minimax-m3,
+minimax-m3p1-flash, glm-5p3-flash, ember-1, qwen4-max, qwen3p8-max,
+muse-spark-open, inkling-2-mini, hy4-flash) were catalogued
+`supportsVision: false`, and the renderer gates image blocks on that flag —
+so those agents silently received JSON metadata instead of pixels. Manager's
+"vision models can't read images" = defect 2; kimi additionally had defect 1.
+Genuinely blind on Fireworks: glm-5p3 + nemotron-lightning-3p5 (live 400
+"image inputs not supported" — flags correctly false); deepseek-v4p1-flash
+FLAKY (correct "739158" once, empty-response once — flag held false pending a
+dedicated probe); qwen3-vl (bedrock) misread 3/3 probe runs — deprioritized.
+
+**The fix (PR #539, squash 127e7b3a30):** (1) wire — `conversationToMessages`
+is now an overridable composite on `WithOpenAICompletionsInputConverter`
+(default = the same free function; byte-identical for all non-Fireworks
+clients), and `FireworksStream` overrides it with
+`mergeConsecutiveAssistantToolCalls`: one linear pass merging runs of
+consecutive pure-tool-call assistant messages into the canonical shape;
+single-call and text-bearing messages byte-identical; non-adjacent calls
+intentionally not merged. Client-level override ⇒ all ~20 Fireworks endpoints
+covered with zero per-endpoint changes. (2) catalog — the 10 flags flipped
+true. Red-first: 3 tests failed pre-fix (soloCalls 3≠0), 5/5 after; guards
+for single-call byte-identity, mixed-name batches, non-adjacent non-merge;
+new DB-free `vitest.fireworks-client.config.mjs` (also covers zai/kimi_k3
+payload tests). Gates: tsgo at the pre-existing local baseline (11 pristine
+= 11 with change, none in touched files), biome clean, litellm registration
+23/23. CI: 9/9 pass after `marketing-snapshot-ack` label (verified
+`supportsVision` appears 0× in all four marketing snapshot files).
+
+**Deploy + ACCEPTANCE:** build-aws green → `deploy_gate.sh deploy front-api
+front-workers` (gate 3/3, exit 0 — NOTE: it does NOT register task-def
+revisions; the manual register-from-service-ARN + explicit
+`update-service --task-definition :38/:62` procedure was needed, script
+`.scratch/roll_fwfix.sh` in the dust-fwfix worktree) → services STABLE,
+healthz 200, 0 alarms. **ACCEPTANCE: probe re-run on front-api:38 — the red
+control flipped: `[A kimi-k3/fireworks 3-parallel] OK text="DONE"` (was
+400); vision matrix unchanged (12 models read 739158 correctly, blind
+models still live-400).** Agent side now unblocked: PO_Reader can go back
+to Fireworks kimi (or minimax/glm-flash/ember/qwen4/hy4/inkling/muse for
+vision work) without the model-avoidance workaround.
+
+**Gotchas (new):** Fireworks model-ids in the catalog are account-scoped
+strings; the ECR repos to roll are `uday/front-api`/`uday/front-workers`
+(dust/* copies are stale-debt); `latest` there IS the newest build
+(build-aws tags commit-sha + latest), but `deploy_gate.sh deploy` alone
+just re-rolls the OLD task-def revision — a manual register (strip to the
+accepted param whitelist; blacklist misses `registeredAt`) + explicit
+`update-service --task-definition` is required; registering a revision does
+NOT repoint the service. Local `@uday-tt/client` resolves types from
+sdks/js/dist — a stale dist makes `sdk_drift.test.ts` fail as a PHANTOM
+(rebuild `npm run build -w sdks/js`); CI builds fresh and is green.
+Lefthook's `front-typecheck` runs FULL-project tsgo and fails on the
+pre-existing local baseline — exclude via the documented
+`LEFTHOOK_EXCLUDE=front-typecheck` only after verifying your touched files
+add zero errors (pristine-baseline diff method). `run_probe.py` in
+`.scratch/po-diag/` is the standing acceptance harness for model-layer
+changes (parallel-batch shape + vision matrix + workspace gating check).
+
+**Next:** ticket-worthy — wire the vision/wire audit into the endpoint-suite
+harness so new Fireworks models can't ship with wrong flags; settle
+deepseek-v4p1-flash vision with dedicated probe runs; operators may now
+republish PO_Reader/MA_Reader/Intake_Verifier/Case-Paper_Verifier back onto
+Fireworks models (or stay on nova-pro) and re-run "Intake PO" with a
+spot-check.
+
 ## FILES CONTENT-TYPE WALL FIXED, MERGED, DEPLOYED + LIVE-VERIFIED ON THE REAL PO PAGES — #536 + #537 merged, front-api c4d201c6 / front-workers b0a8ead2 rolled, files__cat now emits the vision block for pg-1.png (binary/octet-stream, the REAL Mountpoint label) (added 2026-12-06)
 
 **The failure:** PO & MA Lead wrote the four scanned PO pages into the pod files mount
