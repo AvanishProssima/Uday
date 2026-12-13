@@ -437,7 +437,7 @@ export async function processToolResults(
                 ? Buffer.byteLength(block.resource.blob, "utf8")
                 : 0,
             },
-            "MCP tool returned an embedded resource with an unsupported or missing mimeType; storing it inline in the conversation."
+            "MCP tool returned an embedded resource that is not persisted as a file; storing it inline in the conversation (expected for typed inline resources such as vision images and thinking blocks)."
           );
 
           return {

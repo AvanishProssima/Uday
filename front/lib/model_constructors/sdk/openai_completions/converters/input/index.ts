@@ -9,6 +9,7 @@ import {
   outputFormatToResponseFormat,
   systemMessageToMessage,
   toolCallResultMessageToMessage,
+  toolResultImagesToUserMessage,
   toReasoningEffortParam,
   toTool,
   userImageMessageToMessage,
@@ -43,6 +44,7 @@ export function WithOpenAICompletionsInputConverter<
     userTextMessageToMessage = userTextMessageToMessage;
     userImageMessageToMessage = userImageMessageToMessage;
     toolCallResultMessageToMessage = toolCallResultMessageToMessage;
+    toolResultImagesToUserMessage = toolResultImagesToUserMessage;
     assistantTextMessageToMessage = assistantTextMessageToMessage;
     assistantReasoningMessageToMessage = assistantReasoningMessageToMessage;
     assistantToolCallRequestToMessage = assistantToolCallRequestToMessage;

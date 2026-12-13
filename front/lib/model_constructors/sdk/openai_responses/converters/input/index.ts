@@ -13,6 +13,7 @@ import {
   reasoningToOpenAIResponsesReasoning,
   systemMessagesToInputItems,
   toolCallResultMessageToInputItem,
+  toolResultImagesToUserInputItem,
   toolSpecsToOpenAITools,
   userImageMessageToInputItem,
 } from "@app/lib/model_constructors/sdk/openai_responses/converters/input/utils";
@@ -43,6 +44,7 @@ export function WithOpenAIResponsesInputConverter<
     promptCacheBreakpointFor = promptCacheBreakpointFor;
     userImageMessageToInputItem = userImageMessageToInputItem;
     toolCallResultMessageToInputItem = toolCallResultMessageToInputItem;
+    toolResultImagesToUserInputItem = toolResultImagesToUserInputItem;
     assistantTextMessageToInputItem = assistantTextMessageToInputItem;
     assistantReasoningMessageToInputItems =
       assistantReasoningMessageToInputItems;

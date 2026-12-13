@@ -3,7 +3,13 @@ import {
   assistantReasoningMessageToInputItems,
   assistantTextMessageToInputItem,
   assistantToolCallRequestToInputItem,
+  conversationToInput,
+  type MessageItemConverters,
+  promptCacheBreakpointFor,
+  toolCallResultMessageToInputItem,
+  toolResultImagesToUserInputItem,
   toolSpecsToOpenAITools,
+  userImageMessageToInputItem,
 } from "@app/lib/model_constructors/sdk/openai_responses/converters/input/utils";
 import { OpenAIGptFiveDotFourGlobalOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_dot_four_global_openai_responses";
 import { OpenAIGptFiveDotSixSolGlobalOpenAIResponsesStream } from "@app/lib/model_constructors/stream/endpoints/openai_gpt_five_dot_six_sol_global_openai_responses";
@@ -12,6 +18,7 @@ import type {
   BaseAssistantReasoningMessage,
   BaseAssistantTextMessage,
   BaseAssistantToolCallRequestMessage,
+  BaseUserMessage,
   BaseUserTextMessage,
   SystemTextMessage,
 } from "@app/lib/model_constructors/types/input/messages";
@@ -498,5 +505,100 @@ describe("assistantProviderPassthroughMessageToInputItems", () => {
     expect(assistantProviderPassthroughMessageToInputItems(message)).toEqual([
       message.content.block,
     ]);
+  });
+});
+
+// Tool results may carry image parts (files__cat vision blocks). The Responses
+// `function_call_output` takes a single string, so an image part must never be
+// flattened into it (the model would receive the presigned URL as text). They
+// ride a follow-up user item in the same shape as user-attached images.
+describe("tool results carrying images", () => {
+  const converters: MessageItemConverters = {
+    promptCacheBreakpointFor,
+    userImageMessageToInputItem,
+    toolCallResultMessageToInputItem,
+    toolResultImagesToUserInputItem,
+    assistantTextMessageToInputItem,
+    assistantReasoningMessageToInputItems,
+    assistantToolCallRequestToInputItem,
+    assistantProviderPassthroughMessageToInputItems,
+  };
+
+  const imageResult: BaseUserMessage = {
+    role: "user",
+    type: "tool_call_result",
+    content: {
+      callId: "call_1",
+      toolName: "files__cat",
+      parts: [{ type: "image_url", url: "https://s3.example/p-1" }],
+      isError: false,
+    },
+  };
+
+  it("keeps the function_call_output text-only", () => {
+    expect(toolCallResultMessageToInputItem(imageResult)).toEqual({
+      type: "function_call_output",
+      call_id: "call_1",
+      output: "",
+    });
+  });
+
+  it("emits the image as a follow-up user item, not URL text", () => {
+    const items = conversationToInput(
+      { system: [], messages: [imageResult] },
+      converters
+    );
+
+    expect(items).toContainEqual({
+      type: "function_call_output",
+      call_id: "call_1",
+      output: "",
+    });
+    expect(items).toContainEqual({
+      role: "user",
+      content: [
+        { type: "input_text", text: "[Tool files__cat returned 1 image:]" },
+        {
+          type: "input_image",
+          image_url: "https://s3.example/p-1",
+          detail: "auto",
+        },
+      ],
+    });
+  });
+
+  it("adds no follow-up item for text-only tool results", () => {
+    const items = conversationToInput(
+      {
+        system: [],
+        messages: [
+          {
+            role: "assistant",
+            type: "tool_call_request",
+            content: {
+              callId: "call_1",
+              toolName: "files__cat",
+              arguments: "{}",
+            },
+          },
+          {
+            role: "user",
+            type: "tool_call_result",
+            content: {
+              callId: "call_1",
+              toolName: "files__cat",
+              parts: [{ type: "text", text: "doc one" }],
+              isError: false,
+            },
+          },
+        ],
+      },
+      converters
+    );
+
+    expect(items.filter((i) => "role" in i && i.role === "user")).toHaveLength(
+      0
+    );
+    expect(items).toHaveLength(2);
   });
 });

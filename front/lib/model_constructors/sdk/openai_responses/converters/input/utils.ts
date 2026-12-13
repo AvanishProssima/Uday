@@ -20,6 +20,11 @@ import type {
   CacheOption,
   SystemTextMessage,
 } from "@app/lib/model_constructors/types/input/messages";
+import {
+  toolResultImagesCaption,
+  toolResultImageUrls,
+  toolResultText,
+} from "@app/lib/model_constructors/types/input/tool_result_parts";
 import { assertNever } from "@app/types/shared/utils/assert_never";
 import type {
   FunctionTool,
@@ -75,6 +80,14 @@ export interface MessageItemConverters {
   userImageMessageToInputItem(message: BaseUserImageMessage): ResponseInputItem;
   toolCallResultMessageToInputItem(
     message: BaseToolCallResultMessage
+  ): ResponseInputItem;
+  // Replays image parts of a tool result as a follow-up user item. The
+  // Responses `function_call_output` takes a single string, so images cannot
+  // ride the output item itself — and flattening a URL into it does not give
+  // the model pixels (it sees characters).
+  toolResultImagesToUserInputItem(
+    toolName: string,
+    imageUrls: string[]
   ): ResponseInputItem;
   assistantTextMessageToInputItem(
     message: BaseAssistantTextMessage
@@ -164,23 +177,34 @@ export function userImageMessageToInputItem(
 export function toolCallResultMessageToInputItem(
   message: BaseToolCallResultMessage
 ): ResponseInputItem {
-  // The Responses function_call_output takes a single string; flatten parts.
-  const output = message.content.parts
-    .map((part) => {
-      switch (part.type) {
-        case "text":
-          return part.text;
-        case "image_url":
-          return `[image: ${part.url}]`;
-        default:
-          return assertNever(part);
-      }
-    })
-    .join("\n");
+  // The Responses function_call_output takes a single string, so text parts
+  // only. Image parts are replayed by `toolResultImagesToUserInputItem` as a
+  // follow-up user item: the previous behavior (returning `[image: <url>]` as
+  // the string) handed the model a URL in characters instead of the image.
   return {
     type: "function_call_output",
     call_id: message.content.callId,
-    output,
+    output: toolResultText(message),
+  };
+}
+
+export function toolResultImagesToUserInputItem(
+  toolName: string,
+  imageUrls: string[]
+): ResponseInputItem {
+  return {
+    role: "user",
+    content: [
+      {
+        type: "input_text",
+        text: toolResultImagesCaption(toolName, imageUrls.length),
+      },
+      ...imageUrls.map((url) => ({
+        type: "input_image" as const,
+        image_url: url,
+        detail: "auto" as const,
+      })),
+    ],
   };
 }
 
@@ -252,8 +276,21 @@ export function userMessageToInputItems(
       return [userTextMessageToInputItem(message, converters)];
     case "image_url":
       return [converters.userImageMessageToInputItem(message)];
-    case "tool_call_result":
-      return [converters.toolCallResultMessageToInputItem(message)];
+    case "tool_call_result": {
+      const items: ResponseInputItem[] = [
+        converters.toolCallResultMessageToInputItem(message),
+      ];
+      const imageUrls = toolResultImageUrls(message);
+      if (imageUrls.length > 0) {
+        items.push(
+          converters.toolResultImagesToUserInputItem(
+            message.content.toolName,
+            imageUrls
+          )
+        );
+      }
+      return items;
+    }
     default:
       assertNever(message);
   }

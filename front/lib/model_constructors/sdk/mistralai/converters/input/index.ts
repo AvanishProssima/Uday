@@ -10,6 +10,7 @@ import {
   outputFormatToResponseFormat,
   systemMessageToMessage,
   toolCallResultMessageToMessage,
+  toolResultImagesToUserMessage,
   toTool,
   userImageMessageToMessage,
   userTextMessageToMessage,
@@ -34,6 +35,7 @@ export function WithMistralAIInputConverter<
     userTextMessageToMessage = userTextMessageToMessage;
     userImageMessageToMessage = userImageMessageToMessage;
     toolCallResultMessageToMessage = toolCallResultMessageToMessage;
+    toolResultImagesToUserMessage = toolResultImagesToUserMessage;
     assistantTextMessageToMessage = assistantTextMessageToMessage;
     assistantReasoningMessageToMessage = assistantReasoningMessageToMessage;
     assistantToolCallRequestToMessage = assistantToolCallRequestToMessage;
